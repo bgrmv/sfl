@@ -1,0 +1,85 @@
+/**
+ * Calendar of the league (GLOSSARY.md: «Сезон», «Номер матча»).
+ *
+ * A season starts on the first Saturday after 1 December and is named by the year it
+ * ends: S26 runs from 6 December 2025 to 28 November 2026, S27 starts on 5 December 2026.
+ * Game 1 is that Saturday, then one game every Saturday (52 or 53 a season). The same weeks
+ * are used by the ANCIENT and POSITIONAL scoring systems.
+ *
+ * All dates are calendar days in UTC: the league plays in the afternoon, so the UTC day of
+ * `playedAt` is the Saturday of the game.
+ */
+
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+const SATURDAY = 6;
+
+/** The first season with statistics (S11). */
+export const FIRST_SEASON = 2011;
+
+export type SeasonCalendarMismatch = 'not-saturday' | 'season' | 'number';
+
+const startOfUtcDay = (date: Date) =>
+  Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
+/** The Saturday that starts the season: strictly after 1 December of the year before. */
+export function seasonStart(season: number): Date {
+  const firstOfDecember = Date.UTC(season - 1, 11, 1);
+  const weekday = new Date(firstOfDecember).getUTCDay();
+  const daysToSaturday = (SATURDAY - weekday + 7) % 7 || 7;
+  return new Date(firstOfDecember + daysToSaturday * DAY_MS);
+}
+
+/** The season a day belongs to; the days between 1 December and the first Saturday are still the old one. */
+export function seasonOf(date: Date): number {
+  const day = startOfUtcDay(date);
+  const year = date.getUTCFullYear();
+  return day >= seasonStart(year + 1).getTime() ? year + 1 : year;
+}
+
+/** `S26` for the season 2026. */
+export function seasonLabel(season: number): string {
+  return `S${String(season).slice(-2)}`;
+}
+
+/** Number of the game (week of the season, from 1) of the Saturday the date falls in. */
+export function gameWeek(date: Date): number {
+  const start = seasonStart(seasonOf(date)).getTime();
+  return Math.floor((startOfUtcDay(date) - start) / WEEK_MS) + 1;
+}
+
+/** 52 or 53: the number of Saturdays of the season. */
+export function weeksInSeason(season: number): number {
+  return Math.round(
+    (seasonStart(season + 1).getTime() - seasonStart(season).getTime()) /
+      WEEK_MS,
+  );
+}
+
+/** Every Saturday of the season, game 1 first. */
+export function saturdaysOfSeason(season: number): Date[] {
+  const start = seasonStart(season).getTime();
+  return Array.from(
+    { length: weeksInSeason(season) },
+    (_, i) => new Date(start + i * WEEK_MS),
+  );
+}
+
+/** The league plays on Saturdays only. */
+export function isGameDay(date: Date): boolean {
+  return date.getUTCDay() === SATURDAY;
+}
+
+/** Whether `season` and `number` of a game follow from its date; says what is wrong first. */
+export function matchesSeasonCalendar(game: {
+  playedAt: Date;
+  season: number;
+  number: number;
+}): { ok: true } | { ok: false; reason: SeasonCalendarMismatch } {
+  if (!isGameDay(game.playedAt)) return { ok: false, reason: 'not-saturday' };
+  if (seasonOf(game.playedAt) !== game.season)
+    return { ok: false, reason: 'season' };
+  if (gameWeek(game.playedAt) !== game.number)
+    return { ok: false, reason: 'number' };
+  return { ok: true };
+}
