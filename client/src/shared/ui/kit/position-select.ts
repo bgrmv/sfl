@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   model,
   signal,
@@ -33,6 +35,10 @@ let seq = 0;
   selector: 'sfl-position-select',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(focusout)': 'onFocusOut($event)',
+    '(document:click)': 'onDocClick($event)',
+  },
   styles: `
     :host {
       position: relative;
@@ -43,7 +49,7 @@ let seq = 0;
       align-items: center;
       gap: 8px;
       min-width: 150px;
-      min-height: 40px;
+      min-height: var(--sfl-target);
       padding: 0 12px;
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
@@ -144,7 +150,10 @@ let seq = 0;
       type="button"
       class="trigger"
       [class.bad]="invalid()"
+      role="combobox"
       aria-haspopup="listbox"
+      [attr.aria-controls]="open() ? uid + '-list' : null"
+      [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-activedescendant]="open() ? uid + '-' + active() : null"
       [attr.aria-label]="label() + ': ' + (current()?.name ?? 'none')"
@@ -168,6 +177,8 @@ let seq = 0;
       <ul
         class="list"
         role="listbox"
+        [id]="uid + '-list'"
+        (mousedown)="$event.preventDefault()"
         [attr.aria-label]="label()"
       >
         @for (o of items(); track o.code; let i = $index) {
@@ -196,6 +207,8 @@ let seq = 0;
     <div
       class="row"
       role="radiogroup"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-label]="label()"
     >
       @for (o of positions; track o.code) {
@@ -220,6 +233,7 @@ let seq = 0;
       <span
         class="err"
         role="alert"
+        [id]="uid + '-err'"
       >
         No position
       </span>
@@ -245,6 +259,18 @@ export class PositionSelectComponent {
   protected readonly current = computed(
     () => POSITIONS.find(p => p.code === this.value()) ?? null,
   );
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected onFocusOut(e: FocusEvent) {
+    const next = e.relatedTarget as Node | null;
+    if (next && !this.host.nativeElement.contains(next)) this.open.set(false);
+  }
+
+  protected onDocClick(e: Event) {
+    if (!this.host.nativeElement.contains(e.target as Node))
+      this.open.set(false);
+  }
 
   protected toggle() {
     if (this.open()) this.open.set(false);

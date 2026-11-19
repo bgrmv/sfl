@@ -43,7 +43,7 @@ const PATHS: Record<string, string> = {
   pass: '<path d="M4 12h13M12 6l6 6-6 6"/>',
   mvp: '<path fill="currentColor" stroke="none" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   captain:
-    '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, #0D0C0A)"/>',
+    '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
   transfer: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   players:
     '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',

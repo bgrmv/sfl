@@ -99,4 +99,27 @@ describe('sfl-position-select (S10.28)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('GK');
   });
+
+  it('closes when the user clicks outside', () => {
+    const { button, listbox, fixture } = setup();
+    button().click();
+    fixture.detectChanges();
+    expect(listbox()).not.toBeNull();
+    document.body.click();
+    fixture.detectChanges();
+    expect(listbox()).toBeNull();
+  });
+
+  it('links the list and the error to the control', () => {
+    const { button, el, fixture } = setup('', true);
+    expect(button().getAttribute('role')).toBe('combobox');
+    expect(el.querySelector('.err')!.id).toBe(
+      button().getAttribute('aria-describedby'),
+    );
+    button().click();
+    fixture.detectChanges();
+    expect(el.querySelector('[role="listbox"]')!.id).toBe(
+      button().getAttribute('aria-controls'),
+    );
+  });
 });
