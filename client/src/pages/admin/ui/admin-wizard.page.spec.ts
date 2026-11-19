@@ -369,4 +369,19 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.fixture.detectChanges();
     expect(w.el.textContent).toContain('Available players · 4');
   });
+
+  it('the statistics step has a column of own goals that writes to the player (S10.85)', () => {
+    const w = setup();
+    draft(w);
+    w.click('4 · Statistics');
+    const input = w.el.querySelector(
+      'input[aria-label="Own goals of P-b"]',
+    ) as HTMLInputElement;
+    expect(input).not.toBeNull();
+    input.value = '1';
+    input.dispatchEvent(new Event('change'));
+    w.fixture.detectChanges();
+    const b = w.store.statisticsEntities().find(r => r.playerId === 'b')!;
+    expect(b.goalsByAuto).toBe(1);
+  });
 });

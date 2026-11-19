@@ -275,6 +275,7 @@ const KIND_LABEL: Record<GameEventKind, string> = {
                   <th>Goals</th>
                   <th>Header</th>
                   <th>Penalty</th>
+                  <th>Own goals</th>
                   <th>Passes</th>
                   <th>MVP</th>
                 </tr>
@@ -622,6 +623,7 @@ export class AdminWizardPageComponent {
     { key: 'goalsByLeg', label: 'Goals' },
     { key: 'goalsByHead', label: 'Headers' },
     { key: 'goalsByPenalty', label: 'Penalties' },
+    { key: 'goalsByAuto', label: 'Own goals' },
     { key: 'passes', label: 'Passes' },
   ] as const;
 
