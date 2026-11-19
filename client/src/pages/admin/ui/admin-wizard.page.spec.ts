@@ -397,4 +397,15 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(g.notes).toEqual(['Great defence', 'Tired legs']);
     expect(w.el.textContent).toContain('26 / 5000');
   });
+
+  it('marks a week without a game as skipped and back (S10.81)', () => {
+    const w = setup();
+    const box = () => w.el.querySelector('#wz-skipped') as HTMLInputElement;
+    box().click();
+    w.fixture.detectChanges();
+    expect(w.store.game().status).toBe('skipped');
+    box().click();
+    w.fixture.detectChanges();
+    expect(w.store.game().status).toBe('new');
+  });
 });

@@ -33,6 +33,7 @@ import {
   scoreAfter,
 } from '@features/game-edit';
 import {
+  EnumGameStatus,
   gameEventViolations,
   type GameEvent,
   type GameEventKind,
@@ -160,6 +161,15 @@ const KIND_LABEL: Record<GameEventKind, string> = {
             <p class="k-hint">
               One tour is one game; a season has 52 or 53 tours.
             </p>
+            <label class="k-small">
+              <input
+                id="wz-skipped"
+                type="checkbox"
+                [checked]="game().status === 'skipped'"
+                (change)="setSkipped($any($event.target).checked)"
+              />
+              No game this week (skipped): no squads, outside every rating
+            </label>
             <div class="k-grid">
               <div class="k-field">
                 <label for="wz-link">Link (optional)</label>
@@ -891,6 +901,11 @@ export class AdminWizardPageComponent {
     if (!Number.isNaN(date.getTime())) {
       this.store.updateGameFields({ playedAt: date });
     }
+  }
+  protected setSkipped(skipped: boolean) {
+    this.store.updateStatus(
+      skipped ? EnumGameStatus.Skipped : EnumGameStatus.New,
+    );
   }
   protected setText(key: 'link' | 'description', value: string) {
     this.store.updateGameFields({ [key]: value });
