@@ -71,11 +71,12 @@ const stored = { ...saved, status: 'draft', teams, statistics: lineup };
 function setup(
   leaseState: 'none' | 'held' | 'busy' = 'none',
   params: Record<string, string> = {},
+  history: unknown[] = [stored],
 ) {
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
-    find: vi.fn(() => of([stored])),
+    find: vi.fn(() => of(history)),
   };
   const lease = {
     state: signal(leaseState),
@@ -347,5 +348,25 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         vi.useRealTimers();
       }
     });
+  });
+
+  it('hides the rare players of the draft until asked, when the history tells who is active (S10.84)', () => {
+    const recent = {
+      ...stored,
+      id: 'g0',
+      status: 'published',
+      playedAt: new Date(),
+      statistics: lineup.filter(l => l.playerId !== 'd'),
+    };
+    const w = setup('none', {}, [recent]);
+    w.click('3 · Draft');
+    expect(w.el.textContent).toContain('Available players · 3');
+    expect(w.el.textContent).toContain('Show 1 rare players');
+    const box = w.el.querySelector(
+      'input[type="checkbox"]',
+    ) as HTMLInputElement;
+    box.click();
+    w.fixture.detectChanges();
+    expect(w.el.textContent).toContain('Available players · 4');
   });
 });

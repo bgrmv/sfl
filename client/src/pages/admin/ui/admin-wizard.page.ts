@@ -183,6 +183,16 @@ const KIND_LABEL: Record<GameEventKind, string> = {
             <div class="k-grid">
               <div>
                 <h3>Available players · {{ pool().length }}</h3>
+                @if (rareCount() > 0) {
+                  <label class="k-small">
+                    <input
+                      type="checkbox"
+                      [checked]="showRare()"
+                      (change)="showRare.set(!showRare())"
+                    />
+                    Show {{ rareCount() }} rare players (no game in six months)
+                  </label>
+                }
                 <ul class="k-list">
                   @for (p of pool(); track p.id) {
                     <li>
@@ -646,10 +656,24 @@ export class AdminWizardPageComponent {
   protected readonly goalAuthor = signal('');
   protected readonly goalAssists = signal<string[]>([]);
 
-  protected readonly pool = computed(() => {
+  /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). */
+  protected readonly showRare = signal(false);
+  private readonly free = computed(() => {
     const taken = new Set(this.rows().map(r => r.playerId));
     return this.players().filter(p => !taken.has(p.id));
   });
+  /** Without any history nobody can be called rare: then everyone is shown. */
+  private readonly hasHistory = computed(() => this.activity().active.size > 0);
+  protected readonly rareCount = computed(() =>
+    this.hasHistory()
+      ? this.free().filter(p => !this.activity().active.has(p.id)).length
+      : 0,
+  );
+  protected readonly pool = computed(() =>
+    this.showRare() || !this.hasHistory()
+      ? this.free()
+      : this.free().filter(p => this.activity().active.has(p.id)),
+  );
   protected readonly withoutPosition = computed(() =>
     this.rows().filter(r => !r.position),
   );
