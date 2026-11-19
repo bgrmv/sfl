@@ -31,7 +31,6 @@ import {
   scoreAfter,
 } from '@features/game-edit';
 import {
-  EnumPlayerPosition,
   gameEventViolations,
   type GameEvent,
   type GameEventKind,
@@ -289,31 +288,12 @@ const KIND_LABEL: Record<GameEventKind, string> = {
                     <td>{{ teamName(r.teamId) }}</td>
                     <td>{{ r.playerData.nickname }}</td>
                     <td>
-                      <select
-                        class="k-select"
-                        style="width:110px"
-                        [attr.aria-label]="
-                          'Position of ' + r.playerData.nickname
-                        "
-                        (change)="
-                          store.changePosition(r, $any($event.target).value)
-                        "
-                      >
-                        <option
-                          value=""
-                          [selected]="!r.position"
-                        >
-                          —
-                        </option>
-                        @for (o of positions; track o) {
-                          <option
-                            [value]="o"
-                            [selected]="o === r.position"
-                          >
-                            {{ o }}
-                          </option>
-                        }
-                      </select>
+                      <sfl-position-select
+                        [label]="'Position of ' + r.playerData.nickname"
+                        [value]="r.position ?? ''"
+                        [invalid]="!r.position"
+                        (valueChange)="store.changePosition(r, $any($event))"
+                      />
                     </td>
                     @for (f of fields; track f.key) {
                       <td>
@@ -637,7 +617,6 @@ export class AdminWizardPageComponent {
     'own',
   ];
   protected readonly kindLabel = KIND_LABEL;
-  protected readonly positions = Object.values(EnumPlayerPosition);
   protected readonly fields = [
     { key: 'goalsByLeg', label: 'Goals' },
     { key: 'goalsByHead', label: 'Headers' },
