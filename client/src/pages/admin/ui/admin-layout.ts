@@ -53,6 +53,11 @@ import { AdminCommentsQueue } from '../model/comments-queue';
       color: var(--sfl-on-accent);
       border-radius: var(--sfl-radius);
       font: 700 18px var(--sfl-font-head);
+      text-decoration: none;
+    }
+    .logo:focus-visible {
+      outline: 2px solid var(--sfl-text);
+      outline-offset: 2px;
     }
     .brand span:last-child {
       font: 600 16px var(--sfl-font-head);
@@ -125,7 +130,13 @@ import { AdminCommentsQueue } from '../model/comments-queue';
   template: `
     <aside>
       <div class="brand">
-        <span class="logo">SFL</span>
+        <a
+          class="logo"
+          routerLink="/home"
+          aria-label="SFL, home"
+        >
+          SFL
+        </a>
         <span>Admin</span>
       </div>
       <nav aria-label="Admin">
