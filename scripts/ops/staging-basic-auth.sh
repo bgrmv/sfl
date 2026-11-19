@@ -2,7 +2,7 @@
 # Replaces the Basic Auth login and password of staging (the browser popup before the site).
 # Runs ON THE VPS as `deploy`; asks everything, nothing is passed as an argument.
 #   scp -i ~/.ssh/sfl-deploy scripts/ops/staging-basic-auth.sh deploy@<host>:~/
-#   ssh -t -i ~/.ssh/sfl-deploy deploy@<host> bash ~/staging-basic-auth.sh
+#   ssh -t -i ~/.ssh/sfl-deploy deploy@<host> 'bash ~/staging-basic-auth.sh'
 # What it does: backs up /opt/edge/.env, swaps SFL_STAGING_AUTH_USER/HASH, recreates the edge
 # Caddy, checks the new login against the real site, and restores the backup if the check fails.
 set -euo pipefail
