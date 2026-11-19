@@ -889,6 +889,24 @@
       "w": 360,
       "x": 1360,
       "y": 110800
+    },
+    "SaturdayPicker.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "SaturdayPicker · Шаг 1: только субботы, сезон S11–S26 1280 · тёмная",
+      "w": 1280,
+      "x": 1360,
+      "y": 116700
+    },
+    "SmartSelect.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "is_interactive": true,
+      "title": "SmartSelect · Умный селект: капитаны, драфт, позиция 1280 · тёмная",
+      "w": 1280,
+      "x": 0,
+      "y": 116700
     }
   },
   "createdOnFiles": {
@@ -936,7 +954,9 @@
     "t9",
     "n6",
     "t10",
-    "n7"
+    "n7",
+    "t11",
+    "n8"
   ],
   "notes": {
     "n1": {
@@ -1227,6 +1247,21 @@
       "w": 420,
       "x": 1800,
       "y": 110800
+    },
+    "n8": {
+      "fill": "gray",
+      "text": "Замечания владельца к мастеру новой игры 2026-11-19: один умный селект (поиск, группы Recent и Others, аватар, числа по системе счёта, фильтр is / is not) для капитанов, драфта, позиции, вида гола и сезона; в дате можно выбрать только субботу. Сезон начинается в первую субботу после 1 декабря и называется по году окончания: S27 стартует 5 декабря 2026. Истории S10.82, S10.83, S10.84, S10.85. Данные выдуманы.",
+      "w": 420,
+      "x": 2720,
+      "y": 116700
+    },
+    "t11": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "11. Умный селект и датапикер субботы (S10.82–S10.85, 2026-11-19)",
+      "w": 240,
+      "x": 0,
+      "y": 116400
     }
   },
   "order": [
@@ -1340,8 +1375,15 @@
     "CaptainsDuel.dc.html",
     "CaptainsDuelPhone.dc.html",
     "CaptainsPoster.dc.html",
-    "CaptainsPosterPhone.dc.html"
+    "CaptainsPosterPhone.dc.html",
+    "SmartSelect.dc.html",
+    "SaturdayPicker.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Page 1"
+    }
+  ],
   "title": "SFL UI Kit"
 }

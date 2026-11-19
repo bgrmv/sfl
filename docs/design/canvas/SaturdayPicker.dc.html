@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SFL Saturday picker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap&subset=latin-ext,cyrillic">
+<style>
+body{margin:0}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #FFD21F;outline-offset:1px}
+</style>
+</helmet>
+<div style="min-height: 100%; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.5; padding: 20px; display: flex; flex-direction: column; gap: 28px;">
+
+  <header style="display: flex; flex-direction: column; gap: 6px; max-width: 70ch;">
+    <h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 39px; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase;">Game date · Saturdays only</h1>
+    <p style="margin: 0; color: {{t.muted}};">Step 1 of the new game wizard. Only Saturdays can be picked and they use the site accent; every other day is grey and cannot be pressed. Game number and season come from the date and cannot be typed. Story S10.82. Data on the board is made up. The calendar works: change the month, pick a Saturday, pick a season.</p>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+
+    <section aria-labelledby="sp1" style="flex: 1 1 340px; min-width: 0; max-width: 400px; display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="sp1" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase;">Date</h2>
+      <div role="group" aria-label="Game date, Saturdays only" style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <button type="button" aria-label="Previous month" onClick="{{prev}}" style="width: 44px; height: 44px; border: 0; border-radius: 4px; background: transparent; color: {{t.muted}}; font-size: 22px; cursor: pointer;">‹</button>
+          <strong aria-live="polite" style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 19px; letter-spacing: 0.04em; text-transform: uppercase;">{{monthTitle}}</strong>
+          <button type="button" aria-label="Next month" onClick="{{next}}" style="width: 44px; height: 44px; border: 0; border-radius: 4px; background: transparent; color: {{t.muted}}; font-size: 22px; cursor: pointer;">›</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center;">
+          <sc-for list="{{dows}}" as="w" hint-placeholder-count="7">
+            <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: {{w.color}}; font-weight: {{w.weight}}; padding-bottom: 4px;">{{w.label}}</span>
+          </sc-for>
+          <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+            <sc-if value="{{c.blank}}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+            <sc-if value="{{c.day}}" hint-placeholder-val="{{ true }}">
+              <button type="button" disabled="{{c.disabled}}" aria-pressed="{{c.pressed}}" aria-label="{{c.label}}" onClick="{{c.pick}}" style="position: relative; height: 44px; border-radius: 4px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: {{c.weight}}; font-variant-numeric: tabular-nums; cursor: {{c.cursor}};">{{c.d}}<sc-if value="{{c.sat}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; top: 2px; right: 4px; font-size: 10px; font-weight: 600; opacity: 0.8;">{{c.wk}}</span></sc-if><sc-if value="{{c.first}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 8px; right: 8px; bottom: 4px; height: 2px; background: currentColor;"></span></sc-if></button>
+            </sc-if>
+          </sc-for>
+        </div>
+        <p style="margin: 10px 0 0; font-size: 12px; color: {{t.muted}};">Small number: game number. Underline: game 1 of the season.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="sp2" style="flex: 1 1 260px; min-width: 0; max-width: 340px; display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="sp2" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase;">From the date</h2>
+      <div aria-live="polite" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+        <div style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 10px;"><div style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; color: {{t.accent}}; font-variant-numeric: tabular-nums;">{{game}}</div><div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: {{t.muted}};">Game of {{weeks}}</div></div>
+        <div style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 10px;"><div style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1;">{{seasonLabel}}</div><div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: {{t.muted}};">Season</div></div>
+        <div style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 10px;"><div style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1;">{{dayLabel}}</div><div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: {{t.muted}};">Saturday</div></div>
+      </div>
+      <ul style="margin: 0; padding-left: 18px; color: {{t.muted}}; font-size: 13px; display: flex; flex-direction: column; gap: 4px;">
+        <li>A season starts on the first Saturday after 1 December and is named by the year it ends: S27 starts on 5 December 2026.</li>
+        <li>If 1 December is a Saturday, the season starts a week later.</li>
+        <li>Game number and season are read only. For a skipped week the number can be set by hand.</li>
+        <li>The server rejects a match whose date is not a Saturday or does not fit its number and season.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="sp3" style="flex: 1 1 260px; min-width: 0; max-width: 340px; display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="sp3" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase;">Season select</h2>
+      <div role="listbox" aria-label="Season" style="background: {{t.surface}}; border: 1px solid {{t.chip}}; border-radius: 4px; overflow: auto; max-height: 360px;">
+        <sc-for list="{{seasons}}" as="o" hint-placeholder-count="8">
+          <button type="button" role="option" aria-selected="{{o.selected}}" onClick="{{o.pick}}" style="display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 0; border-left: 3px solid {{o.edge}}; background: {{o.bg}}; color: {{t.text}}; text-align: left; font-size: 15px; cursor: pointer;">
+            <strong style="flex: 0 0 48px; font-family: 'Oswald', sans-serif; font-size: 17px;">{{o.label}}</strong>
+            <span style="flex: 1 1 auto; font-size: 12px; color: {{t.muted}};">{{o.range}}</span>
+            <span style="font-size: 12px; color: {{t.muted}}; font-variant-numeric: tabular-nums;">{{o.weeks}} games</span>
+          </button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: {{t.muted}};">From S11, the first season with statistics, to the current one. Picking a season jumps the calendar to its first Saturday.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  startOf(y) { const d = Date.UTC(y - 1, 11, 1); const dow = new Date(d).getUTCDay(); return d + (((6 - dow) % 7) || 7) * 864e5; }
+  seasonOf(t) { const y = new Date(t).getUTCFullYear(); return t >= this.startOf(y + 1) ? y + 1 : y; }
+  weekOf(t) { return Math.floor((t - this.startOf(this.seasonOf(t))) / (7 * 864e5)) + 1; }
+  weeksIn(s) { return Math.round((this.startOf(s + 1) - this.startOf(s)) / (7 * 864e5)); }
+  renderVals() {
+    this.DAY = 864e5;
+    const t = { bg: '#0D0C0A', surface: '#16140F', surface2: '#1F1C15', border: '#2E2A20', chip: '#3A3629', text: '#F6F1E4', muted: '#B3AA94', accent: '#FFD21F', onAccent: '#0D0C0A' };
+    const s = Object.assign({ y: 2026, m: 10, sel: Date.UTC(2026, 10, 21) }, this.state), MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const first = Date.UTC(s.y, s.m, 1), lead = (new Date(first).getUTCDay() + 6) % 7, days = new Date(Date.UTC(s.y, s.m + 1, 0)).getUTCDate();
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push({ blank: true, day: false });
+    for (let d = 1; d <= days; d++) {
+      const ts = Date.UTC(s.y, s.m, d), sat = new Date(ts).getUTCDay() === 6, sel = ts === s.sel;
+      const se = this.seasonOf(ts), wk = this.weekOf(ts);
+      cells.push({
+        blank: false, day: true, d, sat, wk, first: ts === this.startOf(se), disabled: !sat, pressed: sel ? 'true' : 'false',
+        label: sat ? 'Saturday ' + d + ' ' + MON[s.m] + ', game ' + wk + ' of season S' + String(se).slice(2) : d + ' ' + MON[s.m] + ', not a game day',
+        bg: sel ? t.accent : (sat ? t.surface2 : 'transparent'), fg: sel ? t.onAccent : (sat ? t.accent : '#6F6753'),
+        border: sel ? t.accent : (sat ? t.chip : 'transparent'), weight: sat ? 700 : 400, cursor: sat ? 'pointer' : 'not-allowed',
+        pick: () => this.setState({ sel: ts })
+      });
+    }
+    const se = this.seasonOf(s.sel), dt = new Date(s.sel);
+    const seasons = [];
+    for (let y = 2026; y >= 2011; y--) {
+      const on = y === se, st = new Date(this.startOf(y)), en = new Date(this.startOf(y + 1) - this.DAY);
+      const fmt = (x) => x.getUTCDate() + ' ' + MON[x.getUTCMonth()].slice(0, 3) + ' ' + x.getUTCFullYear();
+      seasons.push({ label: 'S' + String(y).slice(2), range: fmt(st) + ' – ' + fmt(en), weeks: this.weeksIn(y), selected: on ? 'true' : 'false', edge: on ? t.accent : 'transparent', bg: on ? t.surface2 : 'transparent',
+        pick: () => this.setState({ sel: this.startOf(y), y: new Date(this.startOf(y)).getUTCFullYear(), m: new Date(this.startOf(y)).getUTCMonth() }) });
+    }
+    return {
+      t, cells, seasons,
+      dows: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l) => ({ label: l, color: l === 'Sat' ? t.accent : t.muted, weight: l === 'Sat' ? 700 : 500 })),
+      monthTitle: MON[s.m] + ' ' + s.y,
+      prev: () => this.setState(s.m === 0 ? { y: s.y - 1, m: 11 } : { m: s.m - 1 }),
+      next: () => this.setState(s.m === 11 ? { y: s.y + 1, m: 0 } : { m: s.m + 1 }),
+      game: this.weekOf(s.sel), weeks: this.weeksIn(se), seasonLabel: 'S' + String(se).slice(2), dayLabel: dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()].slice(0, 3)
+    };
+  }
+}
+</script>
+</body>
+</html>
