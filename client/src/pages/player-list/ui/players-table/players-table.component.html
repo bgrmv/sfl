@@ -241,6 +241,7 @@
         mat-icon-button
         color="primary"
         aria-label="Open the player page"
+        title="Open the player page"
         [disabled]="!element.id"
         (click)="openPlayerDetailsPage(element.id)"
       >
@@ -253,6 +254,7 @@
           [disabled]="false && !user?.roles?.includes('ADMIN')"
           color="primary"
           aria-label="Edit the player"
+          title="Edit the player"
           (click)="editPlayer(element)"
         >
           <mat-icon fontIcon="edit" />
@@ -263,6 +265,7 @@
           [disabled]="false && !user?.roles?.includes('ADMIN')"
           color="primary"
           aria-label="Delete the player"
+          title="Delete the player"
           (click)="deletePlayer(element)"
         >
           <mat-icon

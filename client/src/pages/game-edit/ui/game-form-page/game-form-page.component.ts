@@ -27,11 +27,11 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatOptionModule } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -50,6 +50,7 @@ import { GameDeleteDialogComponent } from '@features/game-delete';
 import { PlayersService } from '@entities/player';
 import { TeamsService, type TTeamFinal } from '@entities/team';
 import { TeamPlayersAutocompleteComponent } from '../team-players-autocomplete/team-players-autocomplete.component';
+import { ConfirmDialogComponent } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { getTotalWeeksBySeason } from '@shared/lib/date';
 import { AuthService } from '@shared/auth/auth.service';
 import { getYear } from 'date-fns';
@@ -70,7 +71,7 @@ import { distinctUntilChanged, filter, map } from 'rxjs';
     MatOptionModule,
     ReactiveFormsModule,
     MatProgressBarModule,
-    MatListModule,
+    MatDividerModule,
     MatExpansionModule,
     // CDK
     CdkDropList,
@@ -241,6 +242,24 @@ export class GameFormPageComponent implements OnInit {
 
   save() {
     this.newGameStore.saveGame();
+  }
+
+  /** Leaves the form; asks first when there are edits that are not saved yet (S10.16). */
+  cancel() {
+    if (!this.isFormChangedSignal()) {
+      this.router.navigate(['games']);
+      return;
+    }
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: 'Leave without saving?',
+          text: 'The changes of this game are not saved yet and will be lost.',
+          confirmLabel: 'Leave',
+        },
+      })
+      .afterClosed()
+      .subscribe(leave => leave && this.router.navigate(['games']));
   }
 
   // TODO REPLACE

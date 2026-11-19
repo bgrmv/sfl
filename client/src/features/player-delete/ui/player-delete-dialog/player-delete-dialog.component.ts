@@ -61,6 +61,7 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
             matSuffix
             mat-icon-button
             aria-label="Copy"
+            title="Copy"
             [disabled]="true"
           >
             <mat-icon fontIcon="content_copy" />

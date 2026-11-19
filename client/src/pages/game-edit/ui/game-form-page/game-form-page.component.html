@@ -59,6 +59,14 @@
     }
   }
 
+  <button
+    mat-stroked-button
+    type="button"
+    (click)="cancel()"
+  >
+    Cancel
+  </button>
+
   @if (gameId()) {
     <button
       mat-raised-button
@@ -70,6 +78,20 @@
     </button>
   }
 </div>
+
+@if (storeLoaded() && errors().size) {
+  <div
+    class="validation-errors"
+    role="status"
+  >
+    <p><strong>Why the game cannot be saved yet:</strong></p>
+    <ul>
+      @for (error of errors() | keyvalue; track error.key) {
+        <li>{{ error.value }}</li>
+      }
+    </ul>
+  </div>
+}
 
 <form [formGroup]="formGroup">
   <fieldset class="in-row">
@@ -172,6 +194,7 @@
           <button
             mat-icon-button
             aria-label="Swap the teams"
+            title="Swap the teams"
             (click)="swapStatistics()"
             [disabled]="!swapEnabled() || !!errors().size"
           >
@@ -181,6 +204,7 @@
           <button
             mat-icon-button
             aria-label="Drag to reorder the teams"
+            title="Drag to reorder the teams"
             [disabled]="!!errors().size"
             cdkDragHandle
           >
@@ -196,22 +220,11 @@
             <sfl-team-players-autocomplete [teamId]="team.id" />
           </sfl-game-team-create>
         } @else {
-          Loading or error
+          Loading the teams…
         }
       </div>
     }
   </div>
 } @else {
-  <p>No teams found!</p>
-}
-
-@if (storeLoaded() && errors().size) {
-  <div class="validation-errors">
-    <label for="list">Validations errors:</label>
-    <mat-list role="list">
-      @for (error of errors() | keyvalue; track error.key) {
-        <mat-list-item role="listitem">- {{ error.value }}</mat-list-item>
-      }
-    </mat-list>
-  </div>
+  <p>No teams yet. Pick the season and the number of the game first.</p>
 }

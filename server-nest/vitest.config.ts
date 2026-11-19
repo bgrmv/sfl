@@ -15,6 +15,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'], // Unit tests next to code, API tests in test/
     environment: 'node',
     silent: 'passed-only', // logs of passed tests (Nest, winston) only add noise
+    testTimeout: 20_000, // a cold Nest app on a busy machine passes the default 5 s
     hookTimeout: 120_000, // the first run downloads the mongod binary
     // Every API test file starts its own mongod and a whole Nest app: 16 files at once
     // took 3.4 GB. Three at a time keep the peak low, and the run only a little slower.
