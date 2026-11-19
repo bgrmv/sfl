@@ -6,3 +6,4 @@ export * from './player-season-metadata.js';
 export * from './metadata-compare.js';
 export * from './win-chance.js';
 export * from './season-calendar.js';
+export * from './player-activity.js';

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { leagueActivity } from '@sfl/domain';
+import { gamesToActivity, playerOptions } from './player-options';
+
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const stat = (playerId: string, isCaptain = false) => ({ playerId, isCaptain });
+const TODAY = day('2026-11-19');
+
+const players = [
+  { id: 'a', nickname: 'Alex' },
+  { id: 'b', nickname: 'Boris' },
+  { id: 'c', nickname: 'Chris' },
+];
+
+describe('player options for sfl-select (S10.84)', () => {
+  it('turns published games into the input of the activity rule, drafts are skipped', () => {
+    const games = [
+      {
+        status: 'published',
+        playedAt: day('2026-11-12'),
+        statistics: [stat('a', true), stat('b')],
+      },
+      {
+        status: 'draft',
+        playedAt: day('2026-11-05'),
+        statistics: [stat('c', true)],
+      },
+    ];
+    const a = leagueActivity(gamesToActivity(games), TODAY);
+    expect([...a.active].sort()).toEqual(['a', 'b']);
+    expect([...a.recentCaptains]).toEqual(['a']);
+  });
+
+  it('puts recent captains in "Recent" and the rest in "Others", with initials as the avatar', () => {
+    const activity = leagueActivity(
+      [
+        {
+          playedAt: day('2026-11-12'),
+          playerIds: ['a', 'b'],
+          captainIds: ['a'],
+        },
+      ],
+      TODAY,
+    );
+    const options = playerOptions(players, { activity, recent: 'captains' });
+    expect(options.find(o => o.id === 'a')).toMatchObject({
+      group: 'Recent',
+      avatar: 'A',
+    });
+    expect(options.find(o => o.id === 'b')?.group).toBe('Others');
+    expect(options.find(o => o.id === 'c')?.group).toBe('Others');
+  });
+
+  it('disables a player of the other team with the reason', () => {
+    const activity = leagueActivity([], TODAY);
+    const options = playerOptions(players, {
+      activity,
+      recent: 'captains',
+      disabledReason: id => (id === 'b' ? 'In the other team' : null),
+    });
+    expect(options.find(o => o.id === 'b')?.disabled).toBe('In the other team');
+    expect(options.find(o => o.id === 'a')?.disabled).toBeUndefined();
+  });
+});

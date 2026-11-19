@@ -9,15 +9,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { debounceTime } from 'rxjs';
+import { catchError, debounceTime, forkJoin, of } from 'rxjs';
 import { GameService, type TPlayerStatisticFinal } from '@entities/game';
 import {
+  gamesToActivity,
   leagueAverage,
+  playerOptions,
   PlayersService,
   PlayersStatsStore,
   strengthInput,
 } from '@entities/player';
-import { winChance } from '@sfl/domain';
+import { leagueActivity, winChance, type LeagueActivity } from '@sfl/domain';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import {
   AUTOSAVE_MS,
@@ -165,28 +167,13 @@ const KIND_LABEL: Record<GameEventKind, string> = {
                 <div class="k-callout">
                   <b class="k-head">{{ team.name }}</b>
                   <div class="k-field">
-                    <label [for]="'wz-cap-' + team.id">Captain</label>
-                    <select
-                      [id]="'wz-cap-' + team.id"
-                      class="k-select"
-                      (change)="setCaptain(team.id, $any($event.target).value)"
-                    >
-                      <option
-                        value=""
-                        [selected]="!captainOf(team.id)"
-                      >
-                        Choose a player
-                      </option>
-                      @for (p of players(); track p.id) {
-                        <option
-                          [value]="p.id"
-                          [selected]="p.id === captainOf(team.id)"
-                          [disabled]="takenByOther(p.id, team.id)"
-                        >
-                          {{ p.nickname }}
-                        </option>
-                      }
-                    </select>
+                    <sfl-select
+                      [label]="'Captain · ' + team.name"
+                      placeholder="Choose a captain"
+                      [options]="captainOptions(team.id)"
+                      [value]="captainOf(team.id) ?? null"
+                      (valueChange)="setCaptain(team.id, $event ?? '')"
+                    />
                   </div>
                 </div>
               }
@@ -608,6 +595,10 @@ export class AdminWizardPageComponent {
   private readonly stats = inject(PlayersStatsStore);
   private readonly rating = inject(RatingSystemStore);
   protected readonly lease = inject(GameLease);
+  private readonly gameApi = inject(GameService);
+  private readonly activity = signal<LeagueActivity>(
+    leagueActivity([], new Date()),
+  );
 
   protected readonly steps = WIZARD_STEPS;
   protected readonly kinds: GameEventKind[] = [
@@ -750,6 +741,20 @@ export class AdminWizardPageComponent {
   );
 
   constructor() {
+    // Who played and who captained in the last six months: the games of this year and the
+    // years around it (the season is named by the year it ends, S10.82; data not checked yet)
+    const year = new Date().getFullYear();
+    forkJoin(
+      [year - 1, year, year + 1].map(season =>
+        this.gameApi.find({ season }).pipe(catchError(() => of([]))),
+      ),
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe(lists =>
+        this.activity.set(
+          leagueActivity(gamesToActivity(lists.flat()), new Date()),
+        ),
+      );
     // The lease of a saved game is taken when it is loaded and renewed by a pulse
     effect(() => {
       const id = this.store.gameId();
@@ -794,6 +799,15 @@ export class AdminWizardPageComponent {
   }
   protected passers(e: GameEvent) {
     return e.assistIds.map(id => this.nick(id)).join(', ');
+  }
+  /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
+  protected captainOptions(teamId: string) {
+    return playerOptions(this.players(), {
+      activity: this.activity(),
+      recent: 'captains',
+      disabledReason: id =>
+        this.takenByOther(id, teamId) ? 'In the other team' : null,
+    });
   }
   protected captainOf(teamId: string) {
     return this.rows().find(r => r.teamId === teamId && r.isCaptain)?.playerId;

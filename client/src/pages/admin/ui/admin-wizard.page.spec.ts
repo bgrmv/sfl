@@ -129,6 +129,21 @@ function setup(
     fixture.detectChanges();
   };
   const pick = (id: string, value: string) => {
+    if (id.startsWith('wz-cap-')) {
+      // The captain field is `sfl-select`: open the list and press the option
+      const team = teams.find(t => `wz-cap-${t.id}` === id)!;
+      const input = el.querySelector(
+        `input[aria-label="Captain · ${team.name}"]`,
+      ) as HTMLInputElement;
+      input.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      const option = [...el.querySelectorAll('[role="option"]')].find(o =>
+        o.textContent?.includes(`P-${value}`),
+      ) as HTMLElement;
+      option.click();
+      fixture.detectChanges();
+      return;
+    }
     const select = el.querySelector(`#${id}`) as HTMLSelectElement;
     select.value = value;
     select.dispatchEvent(new Event('change'));
