@@ -874,7 +874,12 @@ export class AdminWizardPageComponent {
   }
   protected setStat(
     row: TPlayerStatisticFinal,
-    key: 'goalsByLeg' | 'goalsByHead' | 'goalsByPenalty' | 'passes',
+    key:
+      | 'goalsByLeg'
+      | 'goalsByHead'
+      | 'goalsByPenalty'
+      | 'goalsByAuto'
+      | 'passes',
     value: string,
   ) {
     const next = Math.max(0, Math.trunc(Number(value) || 0));
