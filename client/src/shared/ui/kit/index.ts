@@ -5,6 +5,7 @@ export * from './icon';
 export * from './table';
 export * from './flip';
 export * from './ribbon';
+export * from './saturday-picker';
 
 import { FeatureDirective } from './feature';
 import {
@@ -31,6 +32,7 @@ import {
 import { IconComponent } from './icon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
+import { SaturdayPickerComponent } from './saturday-picker';
 import {
   FilterBarComponent,
   SortHeaderComponent,
@@ -63,4 +65,5 @@ export const KIT = [
   SortSelectComponent,
   FlipDigitsComponent,
   SeasonRibbonComponent,
+  SaturdayPickerComponent,
 ] as const;
