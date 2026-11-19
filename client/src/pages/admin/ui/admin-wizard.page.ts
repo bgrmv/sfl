@@ -160,6 +160,48 @@ const KIND_LABEL: Record<GameEventKind, string> = {
             <p class="k-hint">
               One tour is one game; a season has 52 or 53 tours.
             </p>
+            <div class="k-grid">
+              <div class="k-field">
+                <label for="wz-link">Link (optional)</label>
+                <input
+                  id="wz-link"
+                  class="k-input"
+                  type="url"
+                  [value]="game().link"
+                  (change)="setText('link', $any($event.target).value)"
+                />
+              </div>
+              @for (i of [0, 1]; track i) {
+                <div class="k-field">
+                  <label [for]="'wz-note-' + i">
+                    Note on {{ teams()[i]?.name ?? 'team ' + (i + 1) }}
+                    (optional)
+                  </label>
+                  <input
+                    [id]="'wz-note-' + i"
+                    class="k-input"
+                    type="text"
+                    [value]="game().notes[i]"
+                    (change)="setNote(i, $any($event.target).value)"
+                  />
+                </div>
+              }
+            </div>
+            <div class="k-field">
+              <label for="wz-description">Story of the game (optional)</label>
+              <textarea
+                id="wz-description"
+                class="k-input"
+                rows="4"
+                maxlength="5000"
+                [value]="game().description"
+                (change)="setText('description', $any($event.target).value)"
+              ></textarea>
+              <span class="k-hint">
+                {{ game().description.length }} / 5000. The text becomes public
+                with the game.
+              </span>
+            </div>
           }
           @case (1) {
             <div class="k-grid">
@@ -849,6 +891,14 @@ export class AdminWizardPageComponent {
     if (!Number.isNaN(date.getTime())) {
       this.store.updateGameFields({ playedAt: date });
     }
+  }
+  protected setText(key: 'link' | 'description', value: string) {
+    this.store.updateGameFields({ [key]: value });
+  }
+  protected setNote(index: number, value: string) {
+    const notes: [string, string] = [...this.game().notes];
+    notes[index] = value;
+    this.store.updateGameFields({ notes });
   }
   protected setNumber(key: 'number' | 'season', value: string) {
     const parsed = Number(value);

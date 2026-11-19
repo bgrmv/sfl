@@ -384,4 +384,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const b = w.store.statisticsEntities().find(r => r.playerId === 'b')!;
     expect(b.goalsByAuto).toBe(1);
   });
+
+  it('keeps the link, the story and a note for each team on the first step (S10.81, S10.39)', () => {
+    const w = setup();
+    w.type('wz-link', 'https://example.com/photos');
+    w.type('wz-description', 'A cold day, a late winner.');
+    w.type('wz-note-0', 'Great defence');
+    w.type('wz-note-1', 'Tired legs');
+    const g = w.store.game();
+    expect(g.link).toBe('https://example.com/photos');
+    expect(g.description).toBe('A cold day, a late winner.');
+    expect(g.notes).toEqual(['Great defence', 'Tired legs']);
+    expect(w.el.textContent).toContain('26 / 5000');
+  });
 });
