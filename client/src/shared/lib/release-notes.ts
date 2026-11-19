@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { format, parseISO } from 'date-fns';
 import { RELEASES_DATA } from '../../environments/releases.generated';
 
 export type ReleaseKind = 'New' | 'Improved' | 'Fixed' | 'Under the hood';
@@ -40,6 +41,16 @@ export const RELEASE_NOTES = RELEASES_DATA as {
   releases: ReleaseNote[];
   early: EarlyStage[];
 };
+
+/** "Release 1.0.0 · 18 Nov 2026": the footer line; the date comes from the notes of that release. */
+export function releaseLine(
+  version: string,
+  notes: readonly ReleaseNote[],
+): string {
+  const note = notes.find(n => n.version === version);
+  const head = `Release ${version}`;
+  return note ? `${head} · ${format(parseISO(note.date), 'd MMM yyyy')}` : head;
+}
 
 export function filterByArea<
   T extends { readonly changes: readonly ReleaseChange[] },

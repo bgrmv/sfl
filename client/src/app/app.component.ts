@@ -17,7 +17,11 @@ import { CookieService } from '@shared/lib/cookie.service';
 import { HttpService } from '@shared/api/http.service';
 import { JwtService } from '@shared/auth/jwt.service';
 import { BUILD_INFO } from '@shared/config/build-info';
-import { ReleaseSeenService } from '@shared/lib/release-notes';
+import {
+  RELEASE_NOTES,
+  ReleaseSeenService,
+  releaseLine,
+} from '@shared/lib/release-notes';
 import { AuthService } from '@shared/auth/auth.service';
 import {
   RATING_SYSTEMS,
@@ -59,6 +63,10 @@ export class AppComponent {
 
   protected readonly releaseSeen = inject(ReleaseSeenService);
   protected readonly version = BUILD_INFO.version;
+  protected readonly releaseLine = releaseLine(
+    BUILD_INFO.version,
+    RELEASE_NOTES.releases,
+  );
   protected readonly year = new Date().getFullYear();
 
   protected readonly links: readonly NavLink[] = [
