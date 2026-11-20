@@ -11,6 +11,7 @@ import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameLease, NewGameStore } from '@features/game-edit';
+import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminWizardPageComponent } from './admin-wizard.page';
@@ -158,35 +159,22 @@ function setup(
   };
   /** Presses a Saturday in the calendar: the month is moved with the arrows first. */
   const saturday = (iso: string) => {
-    const [y, m, d] = iso.split('-').map(Number);
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    const want = `${months[m - 1]} ${y}`;
-    for (let i = 0; i < 400; i++) {
-      const title = el.querySelector('.title')!.textContent!.trim();
-      if (title === want) break;
-      const [tm, ty] = title.split(' ');
-      const now = Number(ty) * 12 + months.indexOf(tm);
-      const dir = now < y * 12 + m - 1 ? 'Next month' : 'Previous month';
+    const wanted = parseISO(iso);
+    const shown = parse(
+      el.querySelector('.title')!.textContent!.trim(),
+      'LLLL yyyy',
+      new Date(),
+    );
+    const delta = differenceInCalendarMonths(wanted, shown);
+    const arrow = delta > 0 ? 'Next month' : 'Previous month';
+    for (let i = 0; i < Math.abs(delta); i++) {
       (
-        el.querySelector(`button[aria-label="${dir}"]`) as HTMLButtonElement
+        el.querySelector(`button[aria-label="${arrow}"]`) as HTMLButtonElement
       ).click();
       fixture.detectChanges();
     }
     const day = [...el.querySelectorAll<HTMLButtonElement>('.day.sat')].find(
-      b => b.firstChild?.textContent?.trim() === String(d),
+      b => b.firstChild?.textContent?.trim() === format(wanted, 'd'),
     )!;
     day.click();
     fixture.detectChanges();
