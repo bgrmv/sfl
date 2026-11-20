@@ -460,11 +460,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
   it('lists the seasons from the latest down to S11 and jumps to the first Saturday of a chosen one (S10.82)', () => {
     const w = setup();
-    const select = w.el.querySelector('#wz-season') as HTMLSelectElement;
-    const labels = [...select.options].map(o => o.textContent!.trim());
+    const options = () => [
+      ...w.el.querySelectorAll<HTMLButtonElement>(
+        'sfl-season-list [role="option"]',
+      ),
+    ];
+    const labels = options().map(o =>
+      o.querySelector('strong')!.textContent!.trim(),
+    );
     expect(labels.at(-1)).toBe('S11');
     expect(Number(labels[0].slice(1))).toBeGreaterThanOrEqual(26);
-    w.pick('wz-season', '2020');
+    options()
+      .find(o => o.textContent!.includes('S20'))!
+      .click();
+    w.fixture.detectChanges();
     expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
   });
 });

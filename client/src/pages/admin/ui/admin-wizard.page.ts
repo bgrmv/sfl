@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { format } from 'date-fns';
 import { catchError, debounceTime, forkJoin, of } from 'rxjs';
 import { GameService, type TPlayerStatisticFinal } from '@entities/game';
 import {
@@ -80,6 +81,53 @@ const KIND_LABEL: Record<GameEventKind, string> = {
 @Component({
   selector: 'sfl-admin-wizard-page',
   imports: [RouterLink, DatePipe, ...KIT],
+  styles: `
+    .wz-date {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap-lg);
+      align-items: flex-start;
+    }
+    .wz-date > section {
+      flex: 1 1 260px;
+      min-width: 0;
+      max-width: 400px;
+    }
+    .wz-date h3 {
+      margin: 0 0 var(--sfl-gap);
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .wz-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .wz-tile {
+      padding: 10px;
+      background: var(--sfl-surface);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+    }
+    .wz-big {
+      font: 600 26px/1.1 var(--sfl-font-head);
+      font-variant-numeric: tabular-nums;
+    }
+    .wz-big.accent {
+      color: var(--sfl-accent);
+    }
+    .wz-cap {
+      font-size: var(--sfl-fs-label);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .wz-notes {
+      margin: var(--sfl-gap) 0 0;
+      padding-left: 18px;
+    }
+  `,
   providers: [
     NewGameStore,
     GameService,
@@ -140,47 +188,68 @@ const KIND_LABEL: Record<GameEventKind, string> = {
       <sfl-card [title]="steps[step()]">
         @switch (step()) {
           @case (0) {
-            <div class="k-grid">
-              <div class="k-field">
-                <span id="wz-date-label">Date: Saturdays only</span>
+            <div class="wz-date">
+              <section aria-labelledby="wz-date-h">
+                <h3 id="wz-date-h">Date · Saturdays only</h3>
                 <sfl-saturday-picker
                   [value]="pickedDay()"
                   (valueChange)="setDay($event)"
                 />
                 @if (!pickedDay() && game().playedAt) {
-                  <span
+                  <p
                     class="k-hint"
                     role="alert"
                   >
                     The saved date is not a Saturday. Pick a game day.
-                  </span>
+                  </p>
                 }
-              </div>
-              <div class="k-field">
-                <label for="wz-season">Season</label>
-                <select
-                  id="wz-season"
-                  class="k-select"
-                  (change)="setSeason($any($event.target).value)"
+              </section>
+              <section aria-labelledby="wz-from-h">
+                <h3 id="wz-from-h">From the date</h3>
+                <div
+                  class="wz-tiles"
+                  aria-live="polite"
                 >
-                  @for (s of seasonChoices; track s) {
-                    <option
-                      [value]="s"
-                      [selected]="s === game().season"
+                  <div class="wz-tile">
+                    <div
+                      id="wz-number"
+                      class="wz-big accent"
                     >
-                      {{ seasonName(s) }}
-                    </option>
-                  }
-                </select>
-                <span class="k-hint">Named by the year it ends.</span>
-              </div>
-              <div class="k-field">
-                <span>Game number</span>
-                <strong id="wz-number">
-                  {{ game().number || '—' }} of {{ weeks() }}
-                </strong>
-                <span class="k-hint">Counted from the date.</span>
-              </div>
+                      {{ game().number || '—' }}
+                    </div>
+                    <div class="wz-cap">Game of {{ weeks() }}</div>
+                  </div>
+                  <div class="wz-tile">
+                    <div class="wz-big">
+                      {{ game().season ? seasonName(game().season) : '—' }}
+                    </div>
+                    <div class="wz-cap">Season</div>
+                  </div>
+                  <div class="wz-tile">
+                    <div class="wz-big">{{ dayText() }}</div>
+                    <div class="wz-cap">Saturday</div>
+                  </div>
+                </div>
+                <ul class="k-hint wz-notes">
+                  <li>
+                    A season starts on the first Saturday after 1 December and
+                    is named by the year it ends.
+                  </li>
+                  <li>The game number and the season come from the date.</li>
+                </ul>
+              </section>
+              <section aria-labelledby="wz-season-h">
+                <h3 id="wz-season-h">Season</h3>
+                <sfl-season-list
+                  [seasons]="seasonChoices"
+                  [value]="game().season || null"
+                  (valueChange)="setSeason($event)"
+                />
+                <p class="k-hint">
+                  From S11, the first season with statistics. Picking a season
+                  moves the calendar to its first Saturday.
+                </p>
+              </section>
             </div>
             <p class="k-hint">
               One tour is one game; a season has 52 or 53 tours.
@@ -910,6 +979,15 @@ export class AdminWizardPageComponent {
   });
   protected readonly seasonChoices = seasonChoices(new Date());
   protected readonly seasonName = seasonLabel;
+  protected readonly dayText = computed(() => {
+    const day = this.pickedDay();
+    return day
+      ? format(
+          new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
+          'd MMM',
+        )
+      : '—';
+  });
   protected readonly weeks = computed(() =>
     this.game().season ? weeksInSeason(this.game().season) : 52,
   );
@@ -929,9 +1007,8 @@ export class AdminWizardPageComponent {
     });
   }
   /** A chosen season moves the date to its first Saturday unless the date is already in it. */
-  protected setSeason(value: string) {
-    const season = Number(value);
-    if (!Number.isFinite(season)) return;
+  protected setSeason(season: number | null) {
+    if (season === null) return;
     const day = this.pickedDay();
     if (day && seasonOf(day) === season) return;
     this.setDay(seasonStart(season));
