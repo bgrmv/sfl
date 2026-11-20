@@ -19,7 +19,17 @@ import {
   PlayersStatsStore,
   strengthInput,
 } from '@entities/player';
-import { leagueActivity, winChance, type LeagueActivity } from '@sfl/domain';
+import {
+  gameWeek,
+  isGameDay,
+  leagueActivity,
+  seasonLabel,
+  seasonOf,
+  seasonStart,
+  weeksInSeason,
+  winChance,
+  type LeagueActivity,
+} from '@sfl/domain';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import {
   AUTOSAVE_MS,
@@ -39,6 +49,12 @@ import {
   type GameEventKind,
 } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
+
+/** The latest season first, S11 (2011) last. */
+export function seasonChoices(today: Date): number[] {
+  const latest = seasonOf(today);
+  return Array.from({ length: latest - 2011 + 1 }, (_, i) => latest - i);
+}
 
 export const WIZARD_STEPS = [
   'Game',
@@ -126,36 +142,44 @@ const KIND_LABEL: Record<GameEventKind, string> = {
           @case (0) {
             <div class="k-grid">
               <div class="k-field">
-                <label for="wz-date">Date</label>
-                <input
-                  id="wz-date"
-                  class="k-input"
-                  type="date"
-                  [value]="dateValue()"
-                  (change)="setDate($any($event.target).value)"
+                <span id="wz-date-label">Date: Saturdays only</span>
+                <sfl-saturday-picker
+                  [value]="pickedDay()"
+                  (valueChange)="setDay($event)"
                 />
-              </div>
-              <div class="k-field">
-                <label for="wz-number">Game number</label>
-                <input
-                  id="wz-number"
-                  class="k-input"
-                  type="number"
-                  min="1"
-                  max="53"
-                  [value]="game().number || ''"
-                  (change)="setNumber('number', $any($event.target).value)"
-                />
+                @if (!pickedDay() && game().playedAt) {
+                  <span
+                    class="k-hint"
+                    role="alert"
+                  >
+                    The saved date is not a Saturday. Pick a game day.
+                  </span>
+                }
               </div>
               <div class="k-field">
                 <label for="wz-season">Season</label>
-                <input
+                <select
                   id="wz-season"
-                  class="k-input"
-                  type="number"
-                  [value]="game().season || ''"
-                  (change)="setNumber('season', $any($event.target).value)"
-                />
+                  class="k-select"
+                  (change)="setSeason($any($event.target).value)"
+                >
+                  @for (s of seasonChoices; track s) {
+                    <option
+                      [value]="s"
+                      [selected]="s === game().season"
+                    >
+                      {{ seasonName(s) }}
+                    </option>
+                  }
+                </select>
+                <span class="k-hint">Named by the year it ends.</span>
+              </div>
+              <div class="k-field">
+                <span>Game number</span>
+                <strong id="wz-number">
+                  {{ game().number || '—' }} of {{ weeks() }}
+                </strong>
+                <span class="k-hint">Counted from the date.</span>
               </div>
             </div>
             <p class="k-hint">
@@ -181,21 +205,6 @@ const KIND_LABEL: Record<GameEventKind, string> = {
                   (change)="setText('link', $any($event.target).value)"
                 />
               </div>
-              @for (i of [0, 1]; track i) {
-                <div class="k-field">
-                  <label [for]="'wz-note-' + i">
-                    Note on {{ teams()[i]?.name ?? 'team ' + (i + 1) }}
-                    (optional)
-                  </label>
-                  <input
-                    [id]="'wz-note-' + i"
-                    class="k-input"
-                    type="text"
-                    [value]="game().notes[i]"
-                    (change)="setNote(i, $any($event.target).value)"
-                  />
-                </div>
-              }
             </div>
             <div class="k-field">
               <label for="wz-description">Story of the game (optional)</label>
@@ -697,12 +706,6 @@ export class AdminWizardPageComponent {
     const { number, season } = this.game();
     return number && season ? `Game ${number} · season ${season}` : 'New game';
   });
-  protected readonly dateValue = computed(() => {
-    const date = new Date(this.game().playedAt);
-    return Number.isNaN(date.getTime())
-      ? ''
-      : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  });
 
   // The form of a goal
   protected readonly goalTeam = signal('');
@@ -896,11 +899,42 @@ export class AdminWizardPageComponent {
     );
   }
 
-  protected setDate(value: string) {
-    const date = new Date(`${value}T12:00:00`);
-    if (!Number.isNaN(date.getTime())) {
-      this.store.updateGameFields({ playedAt: date });
-    }
+  /** The picker works with UTC midnight; a game is stored at noon of its local day. */
+  protected readonly pickedDay = computed(() => {
+    const at = new Date(this.game().playedAt);
+    if (Number.isNaN(at.getTime())) return null;
+    const day = new Date(
+      Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()),
+    );
+    return isGameDay(day) ? day : null;
+  });
+  protected readonly seasonChoices = seasonChoices(new Date());
+  protected readonly seasonName = seasonLabel;
+  protected readonly weeks = computed(() =>
+    this.game().season ? weeksInSeason(this.game().season) : 52,
+  );
+
+  /** Date, season and number go together: the number and the season follow from the day (S10.82). */
+  protected setDay(day: Date | null) {
+    if (!day) return;
+    this.store.updateGameFields({
+      playedAt: new Date(
+        day.getUTCFullYear(),
+        day.getUTCMonth(),
+        day.getUTCDate(),
+        12,
+      ),
+      season: seasonOf(day),
+      number: gameWeek(day),
+    });
+  }
+  /** A chosen season moves the date to its first Saturday unless the date is already in it. */
+  protected setSeason(value: string) {
+    const season = Number(value);
+    if (!Number.isFinite(season)) return;
+    const day = this.pickedDay();
+    if (day && seasonOf(day) === season) return;
+    this.setDay(seasonStart(season));
   }
   protected setSkipped(skipped: boolean) {
     this.store.updateStatus(
@@ -910,16 +944,6 @@ export class AdminWizardPageComponent {
   protected setText(key: 'link' | 'description', value: string) {
     this.store.updateGameFields({ [key]: value });
   }
-  protected setNote(index: number, value: string) {
-    const notes: [string, string] = [...this.game().notes];
-    notes[index] = value;
-    this.store.updateGameFields({ notes });
-  }
-  protected setNumber(key: 'number' | 'season', value: string) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) this.store.updateGameFields({ [key]: parsed });
-  }
-
   /** A player put at the captain place takes the row of the team and the badge. */
   protected setCaptain(teamId: string, playerId: string) {
     if (!playerId) return;

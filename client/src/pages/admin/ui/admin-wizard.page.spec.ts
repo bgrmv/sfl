@@ -156,7 +156,53 @@ function setup(
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
-  return { fixture, el, store, games, lease, navigate, click, pick, type };
+  /** Presses a Saturday in the calendar: the month is moved with the arrows first. */
+  const saturday = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    const want = `${months[m - 1]} ${y}`;
+    for (let i = 0; i < 400; i++) {
+      const title = el.querySelector('.title')!.textContent!.trim();
+      if (title === want) break;
+      const [tm, ty] = title.split(' ');
+      const now = Number(ty) * 12 + months.indexOf(tm);
+      const dir = now < y * 12 + m - 1 ? 'Next month' : 'Previous month';
+      (
+        el.querySelector(`button[aria-label="${dir}"]`) as HTMLButtonElement
+      ).click();
+      fixture.detectChanges();
+    }
+    const day = [...el.querySelectorAll<HTMLButtonElement>('.day.sat')].find(
+      b => b.firstChild?.textContent?.trim() === String(d),
+    )!;
+    day.click();
+    fixture.detectChanges();
+  };
+  return {
+    fixture,
+    el,
+    store,
+    games,
+    lease,
+    navigate,
+    click,
+    pick,
+    type,
+    saturday,
+  };
 }
 
 /** Both teams drafted: a, b in BMW (a captain), c, d in HONDA (c captain). */
@@ -264,14 +310,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(save().disabled).toBe(true);
 
     w.click('1 · Game');
-    w.type('wz-number', '3');
-    w.type('wz-season', '2026');
+    w.saturday('2026-01-03');
     w.click('6 · Review');
     save().click();
 
     expect(w.games.create).toHaveBeenCalledTimes(1);
     expect(w.games.create.mock.calls[0][0]).toMatchObject({
-      number: 3,
+      number: 5,
       season: 2026,
     });
     // The draft stays in the wizard
@@ -296,7 +341,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     draft(w);
     w.click('1 · Game');
-    w.type('wz-season', '2026');
+    w.saturday('2026-01-03');
     w.click('6 · Review');
 
     const text = w.el.querySelector(
@@ -323,7 +368,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.games.update.mockClear();
 
         w.click('1 · Game');
-        w.type('wz-number', '4');
+        w.saturday('2026-01-10');
         expect(w.el.textContent).toContain('Saved on its own');
         vi.advanceTimersByTime(4100);
 
@@ -339,7 +384,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         const w = edit('busy');
         vi.advanceTimersByTime(5000);
         w.click('1 · Game');
-        w.type('wz-number', '4');
+        w.saturday('2026-01-10');
         vi.advanceTimersByTime(5000);
 
         expect(w.games.update).not.toHaveBeenCalled();
@@ -385,16 +430,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(b.goalsByAuto).toBe(1);
   });
 
-  it('keeps the link, the story and a note for each team on the first step (S10.81, S10.39)', () => {
+  it('keeps the link and the story on the first step (S10.81, S10.39)', () => {
     const w = setup();
     w.type('wz-link', 'https://example.com/photos');
     w.type('wz-description', 'A cold day, a late winner.');
-    w.type('wz-note-0', 'Great defence');
-    w.type('wz-note-1', 'Tired legs');
     const g = w.store.game();
     expect(g.link).toBe('https://example.com/photos');
     expect(g.description).toBe('A cold day, a late winner.');
-    expect(g.notes).toEqual(['Great defence', 'Tired legs']);
     expect(w.el.textContent).toContain('26 / 5000');
   });
 
@@ -407,5 +449,34 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     box().click();
     w.fixture.detectChanges();
     expect(w.store.game().status).toBe('new');
+  });
+
+  it('takes the game number and the season from the date, only Saturdays can be pressed (S10.82)', () => {
+    const w = setup();
+    w.saturday('2026-01-03'); // the 5th Saturday after 1 Dec 2025
+    expect(w.store.game()).toMatchObject({ season: 2026, number: 5 });
+    expect(w.el.querySelector('#wz-number')?.textContent).toContain('5');
+    expect(w.el.querySelectorAll('.day:not(.sat)').length).toBeGreaterThan(0);
+    expect(
+      [...w.el.querySelectorAll<HTMLButtonElement>('.day:not(.sat)')].every(
+        b => b.disabled,
+      ),
+    ).toBe(true);
+  });
+
+  it('a Saturday of December belongs to the next season: game 1 (S10.82)', () => {
+    const w = setup();
+    w.saturday('2026-12-05');
+    expect(w.store.game()).toMatchObject({ season: 2027, number: 1 });
+  });
+
+  it('lists the seasons from the latest down to S11 and jumps to the first Saturday of a chosen one (S10.82)', () => {
+    const w = setup();
+    const select = w.el.querySelector('#wz-season') as HTMLSelectElement;
+    const labels = [...select.options].map(o => o.textContent!.trim());
+    expect(labels.at(-1)).toBe('S11');
+    expect(Number(labels[0].slice(1))).toBeGreaterThanOrEqual(26);
+    w.pick('wz-season', '2020');
+    expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
   });
 });
