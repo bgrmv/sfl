@@ -84,8 +84,7 @@ describe('authGuard', () => {
       const guardOf = (path: string) =>
         admin.children!.find(c => c.path === path)!.canActivate ?? [];
 
-      expect(admin.canActivate).toHaveLength(2);
-      expect(admin.canActivate).toContain(staffGuard);
+      expect(admin.canActivate).toEqual([staffGuard]);
       for (const path of ['confirm', 'comments', '']) {
         expect(guardOf(path), path).not.toContain(authGuard);
       }

@@ -176,7 +176,6 @@ export const FEATURE_CATALOG = {
   FF_PAGE_SCORING: live('How points work'),
   FF_PAGE_PROFILE: live('My profile'),
   FF_PAGE_CONNECT: live('Connect an account'),
-  FF_PAGE_ADMIN: live('Admin area'),
   FF_PAGE_LEGACY: live('Old Material pages under /legacy'),
 } as const satisfies Record<string, FeatureMeta>;
 

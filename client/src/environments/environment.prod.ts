@@ -120,7 +120,6 @@ export const environment = {
     FF_PAGE_SCORING: false,
     FF_PAGE_PROFILE: false,
     FF_PAGE_CONNECT: false,
-    FF_PAGE_ADMIN: false,
     FF_PAGE_LEGACY: false,
   } satisfies Record<FeatureKey, boolean>,
 };

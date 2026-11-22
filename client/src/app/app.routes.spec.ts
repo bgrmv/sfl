@@ -20,9 +20,9 @@ describe('app routes', () => {
     },
   );
 
-  it('the admin area is behind the guard', () => {
+  it('the admin area is behind the staff guard only, without a feature flag', () => {
     const admin = routes.find(r => r.path === 'admin');
-    expect(admin?.canActivate).toContain(staffGuard);
+    expect(admin?.canActivate).toEqual([staffGuard]);
   });
 
   it('keeps the unknown url on the not found page', () => {

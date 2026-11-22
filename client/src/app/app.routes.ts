@@ -231,7 +231,7 @@ export const routes: Routes = [
   {
     path: 'admin',
     title: 'Admin',
-    canActivate: [featureGuard('FF_PAGE_ADMIN'), staffGuard],
+    canActivate: [staffGuard],
     loadComponent: () =>
       import('@pages/admin').then(c => c.AdminLayoutComponent),
     children: [
