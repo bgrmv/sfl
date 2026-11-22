@@ -33,7 +33,7 @@ import { KIT } from '@shared/ui/kit';
         @if (isAdmin()) {
           <a
             sflBtn
-            routerLink="/games/create"
+            routerLink="/admin/wizard"
           >
             Create game
           </a>
@@ -144,7 +144,7 @@ import { KIT } from '@shared/ui/kit';
                           sflBtn
                           size="sm"
                           variant="ghost"
-                          [routerLink]="['/games/edit', g.season, g.number]"
+                          [routerLink]="['/admin/wizard', g.season, g.number]"
                         >
                           Edit
                         </a>

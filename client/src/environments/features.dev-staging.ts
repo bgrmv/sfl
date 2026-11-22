@@ -81,7 +81,7 @@ export const DEV_STAGING_FEATURES = {
   FF_ADMIN_DASHBOARD: false,
   FF_ADMIN_SIDEBAR_COUNTS: false,
   FF_ADMIN_DASHBOARD_FEED: false,
-  FF_ADMIN_WIZARD: false,
+  FF_ADMIN_WIZARD: true,
   FF_ADMIN_CONFIRM: false,
   FF_ADMIN_PROCESS: false,
   FF_ADMIN_PLAYERS: false,
@@ -97,7 +97,6 @@ export const DEV_STAGING_FEATURES = {
   // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
   FF_PAGE_GAMES: false,
   FF_PAGE_GAME: false,
-  FF_PAGE_GAME_EDIT: false,
   FF_PAGE_PLAYERS: false,
   FF_PAGE_PLAYER: false,
   FF_PAGE_CAPTAINS: false,

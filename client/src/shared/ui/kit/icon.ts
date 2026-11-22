@@ -14,11 +14,15 @@ const PATHS: Record<string, string> = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   calendar:
     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  // The crest of a team: a filled shield in the colour of the team
+  crest:
+    '<path d="M12 .75l9 3v7.5c0 6-3.75 9.75-9 12-5.25-2.25-9-6-9-12v-7.5z" fill="currentColor" stroke="none"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>',
   trophy:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   camera:
     '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/>',

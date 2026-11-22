@@ -157,7 +157,6 @@ export const FEATURE_CATALOG = {
   // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
   FF_PAGE_GAMES: live('Games list'),
   FF_PAGE_GAME: live('One game'),
-  FF_PAGE_GAME_EDIT: live('Old create and edit form of a game'),
   FF_PAGE_PLAYERS: live('Players ranking'),
   FF_PAGE_PLAYER: live('One player'),
   FF_PAGE_CAPTAINS: live('Captains'),

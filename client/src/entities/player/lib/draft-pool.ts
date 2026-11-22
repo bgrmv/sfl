@@ -21,7 +21,13 @@ export interface DraftStats {
 export interface DraftRow {
   id: string;
   nickname: string;
+  number: number | null;
+  /** The position the player prefers (his profile), null when unknown. */
+  position: string | null;
   active: boolean;
+  /** Games and points of the season in the chosen system; 0 without games. */
+  games: number;
+  points: number;
   stats: DraftStats | null;
 }
 
@@ -31,6 +37,9 @@ export interface DraftPoolConfig {
   season: SeasonKey;
   status: DraftStatus;
   query: string;
+  /** A preferred position, `none` for the players without one; all when left out. */
+  position?: string;
+  sort?: 'name' | 'points';
 }
 
 /**
@@ -40,18 +49,24 @@ export interface DraftPoolConfig {
  */
 export function draftPool(
   players: readonly PlayerLike[],
-  { active, system, season, status, query }: DraftPoolConfig,
+  { active, system, season, status, query, position, sort }: DraftPoolConfig,
 ): DraftRow[] {
   const q = query.trim().toLocaleLowerCase();
+  const byNumber = /^\d+$/.test(q);
   const hasHistory = active.size > 0;
   return players
     .map(p => {
       const m = seasonMetadata(p, season);
       const rating = m && m.totalGames > 0 ? ratingOf(m, system) : null;
+      const pref = (p as { position?: string | null }).position ?? null;
       return {
         id: p.id,
         nickname: p.nickname,
+        number: p.number ?? null,
+        position: pref,
         active: !hasHistory || active.has(p.id),
+        games: rating ? m!.totalGames : 0,
+        points: rating?.totalPoints ?? 0,
         stats:
           m && rating
             ? {
@@ -66,9 +81,18 @@ export function draftPool(
     .filter(
       r =>
         (status === 'any' || (status === 'active') === r.active) &&
-        (!q || r.nickname.toLocaleLowerCase().includes(q)),
+        (!position ||
+          (position === 'none' ? !r.position : r.position === position)) &&
+        (!q ||
+          (byNumber
+            ? String(r.number ?? '').startsWith(q)
+            : r.nickname.toLocaleLowerCase().includes(q))),
     )
-    .sort((a, b) => a.nickname.localeCompare(b.nickname));
+    .sort((a, b) =>
+      sort === 'points'
+        ? b.points - a.points || a.nickname.localeCompare(b.nickname)
+        : a.nickname.localeCompare(b.nickname),
+    );
 }
 
 /** `goals/passes/±/LP`; a player without a game this season has a dash. */

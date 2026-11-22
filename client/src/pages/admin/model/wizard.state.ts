@@ -1,0 +1,872 @@
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { format } from 'date-fns';
+import { catchError, debounceTime, forkJoin, of } from 'rxjs';
+import { GameService, type TPlayerStatisticFinal } from '@entities/game';
+import {
+  ALL_TIME,
+  captainRecord,
+  captainsMeetings,
+  draftPool,
+  draftStatLine,
+  formLetters,
+  gamesToActivity,
+  initials,
+  leagueAverage,
+  playerOptions,
+  PlayersStatsStore,
+  ratingOf,
+  seasonMetadata,
+  strengthInput,
+} from '@entities/player';
+import {
+  calculateGameMetadata,
+  gameWeek,
+  isGameDay,
+  leagueActivity,
+  seasonLabel,
+  seasonOf,
+  seasonStart,
+  weeksInSeason,
+  winChance,
+  type LeagueActivity,
+} from '@sfl/domain';
+import { injectNotifier } from '@shared/store/inject-notifier';
+import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  AUTOSAVE_MS,
+  autosaveLabel,
+  canAutosave,
+  DEFAULT_STATISTIC_VALUES,
+  EnumGameMode,
+  GameLease,
+  generatePlayerStatisticID,
+  NewGameStore,
+  scoreAfter,
+} from '@features/game-edit';
+import {
+  EnumGameStatus,
+  EnumPlayerPosition,
+  gameEventViolations,
+  type GameEvent,
+  type GameEventKind,
+} from '@sfl/schemas';
+import {
+  defaultGameDay,
+  gameLinkProblem,
+  wizardStepMarks,
+} from './wizard-steps';
+import { summarySides } from './wizard-summary';
+import { goalsToPlace, orderComplete } from './goal-pool';
+
+/** The latest season first, S11 (2011) last. */
+export function seasonChoices(today: Date): number[] {
+  const latest = seasonOf(today);
+  return Array.from({ length: latest - 2011 + 1 }, (_, i) => latest - i);
+}
+
+export const WIZARD_STEPS = [
+  'Game',
+  'Captains',
+  'Draft',
+  'Statistics',
+  'Goal order',
+  'Review',
+] as const;
+
+/** The season chosen last time, kept in this browser only. */
+const RECENT_SEASON_KEY = 'sfl.wizard.season';
+function readRecentSeason(): number | null {
+  try {
+    const v = Number(localStorage.getItem(RECENT_SEASON_KEY));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+function writeRecentSeason(season: number) {
+  try {
+    localStorage.setItem(RECENT_SEASON_KEY, String(season));
+  } catch {
+    // Private mode or blocked storage: the default is the latest season then
+  }
+}
+const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
+export const POS_ICON: Record<string, string> = {
+  GK: 'gk',
+  DEF: 'df',
+  MID: 'mf',
+  FRWD: 'fw',
+};
+
+/** How the order of the goals is entered (board Order). */
+export type OrderMode = 'From totals' | 'Live scorer' | 'Skip, order unknown';
+
+export type StatKey =
+  'goalsByLeg' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByAuto' | 'passes';
+
+export const KIND_LABEL: Record<GameEventKind, string> = {
+  goal: 'Goal',
+  head: 'Header',
+  penalty: 'Penalty',
+  own: 'Own goal',
+};
+
+/**
+ * The state of the match wizard (S10.67), one per page: the steps read and change the same
+ * store as the form of a game, so a draft is saved on the server under the lease (S10.54).
+ */
+@Injectable()
+export class WizardState {
+  readonly store = inject(NewGameStore);
+  private readonly stats = inject(PlayersStatsStore);
+  private readonly rating = inject(RatingSystemStore);
+  readonly lease = inject(GameLease);
+  private readonly gameApi = inject(GameService);
+  private readonly router = inject(Router);
+  /** `?date=2026-01-10`: a new game opens on that Saturday (a link of a calendar). */
+  private readonly address = toSignal(inject(ActivatedRoute).queryParamMap);
+  private askedDay() {
+    const value = this.address()?.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const day = new Date(`${value}T00:00:00Z`);
+    return isGameDay(day) ? day : null;
+  }
+  private readonly notify = injectNotifier();
+  private readonly closeAfterSave = signal(false);
+  private readonly activity = signal<LeagueActivity>(
+    leagueActivity([], new Date()),
+  );
+
+  readonly steps = WIZARD_STEPS;
+  readonly kindLabel = KIND_LABEL;
+  /** Goals to the rivals, then the passes, then the goals into the own net (a block each). */
+  readonly fields = [
+    { key: 'goalsByLeg', label: 'Goals', one: 'goal', group: 'g-goals' },
+    { key: 'goalsByHead', label: 'Headers', one: 'header', group: 'g-goals' },
+    {
+      key: 'goalsByPenalty',
+      label: 'Penalties',
+      one: 'penalty',
+      group: 'g-goals',
+    },
+    { key: 'passes', label: 'Passes', one: 'pass', group: 'g-pass' },
+    { key: 'goalsByAuto', label: 'Own goals', one: 'own goal', group: 'g-own' },
+  ] as const;
+  /** The points of each action in a game (GLOSSARY: points of a player). */
+  readonly legend = [
+    'goal +1',
+    'header +2',
+    'penalty +1',
+    'own goal −1',
+    'pass +1',
+  ] as const;
+  readonly positionFilters = ['All', 'GK', 'DEF', 'MID', 'FRWD', 'None'];
+  readonly sorts = ['Name', 'Points'] as const;
+  readonly statLine = draftStatLine;
+
+  readonly step = signal(0);
+  /** The season is changed rarely: its list opens from the card of the season. */
+  readonly seasonOpen = signal(false);
+  readonly periods = ['Season', 'Career'] as const;
+  readonly period = signal<'Season' | 'Career'>('Career');
+  readonly next = computed(() =>
+    Math.min(this.step() + 1, this.steps.length - 1),
+  );
+
+  readonly game = this.store.game;
+  readonly teams = this.store.teamsEntities;
+  readonly players = this.store.playersEntities;
+  readonly rows = this.store.statisticsEntities;
+  readonly events = computed<GameEvent[]>(() => this.game().events ?? []);
+
+  readonly summary = computed(() => summarySides(this.teams(), this.rows()));
+  readonly crumb = computed(() => {
+    const { id, number, season } = this.game();
+    return id && number && season
+      ? `Game ${number} · ${seasonLabel(season)}`
+      : 'New game';
+  });
+  readonly title = computed(() => {
+    const { number, season } = this.game();
+    return number && season ? `Game ${number} · season ${season}` : 'New game';
+  });
+
+  /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). */
+  readonly showRare = signal(false);
+  readonly free = computed(() => {
+    const taken = new Set(this.rows().map(r => r.playerId));
+    return this.players().filter(p => !taken.has(p.id));
+  });
+  /** Without any history nobody can be called rare: then everyone is shown. */
+  private readonly hasHistory = computed(() => this.activity().active.size > 0);
+  readonly rareCount = computed(() =>
+    this.hasHistory()
+      ? this.free().filter(p => !this.activity().active.has(p.id)).length
+      : 0,
+  );
+  // The smart search of the draft: reset after every pick
+  readonly query = signal('');
+  readonly posFilter = signal('All');
+  readonly sortBy = signal<'Name' | 'Points'>('Name');
+  readonly filtersOn = computed(
+    () =>
+      !!this.query().trim() ||
+      this.posFilter() !== 'All' ||
+      this.sortBy() !== 'Name' ||
+      this.showRare(),
+  );
+  /** The free players with their season (numbers from the statistics of the league). */
+  readonly pool = computed(() => {
+    const byId = new Map(this.stats.playersEntities().map(p => [p.id, p]));
+    const filter = this.posFilter();
+    return draftPool(
+      this.free().map(p => ({
+        ...p,
+        metadata:
+          (byId.get(p.id) as { metadata?: unknown } | undefined)?.metadata ??
+          (p as { metadata?: unknown }).metadata,
+      })),
+      {
+        active: this.activity().active,
+        system: this.rating.system(),
+        season: String(this.game().season || seasonOf(new Date())),
+        status: this.showRare() || !this.hasHistory() ? 'any' : 'active',
+        query: this.query(),
+        position:
+          filter === 'All' ? undefined : filter === 'None' ? 'none' : filter,
+        sort: this.sortBy() === 'Points' ? 'points' : 'name',
+      },
+    );
+  });
+  /** The team with fewer players picks next; on a tie the first one. */
+  readonly nextTeam = computed(() => {
+    const [a, b] = this.teams();
+    if (!a || !b) return a ?? null;
+    return this.rowsOf(b.id).length < this.rowsOf(a.id).length ? b : a;
+  });
+  readonly withoutPosition = computed(() =>
+    this.rows().filter(r => !r.position),
+  );
+  readonly scores = computed(() => scoreAfter(this.events(), this.teamIds()));
+  /** "1 : 0" before goal i (after = false) or after it. */
+  scoreText(i: number, after: boolean) {
+    const s = after ? this.scores()[i] : (this.scores()[i - 1] ?? [0, 0]);
+    return s ? `${s[0]} : ${s[1]}` : '0 : 0';
+  }
+  readonly orderProblems = computed(() =>
+    gameEventViolations({
+      teams: this.teams(),
+      statistics: this.rows(),
+      events: this.events(),
+    }),
+  );
+  /** Real mistakes of the order (a wrong team, a goal the totals do not have), not the goals left. */
+  readonly orderErrors = computed(() =>
+    this.orderProblems().filter(v => /^events\.\d+\./.test(v.path)),
+  );
+  /** All placed, or no order at all: only such an order is saved (S10.27: all or none). */
+  readonly orderDone = computed(() =>
+    orderComplete(this.rows(), this.events(), this.teamIds()),
+  );
+  /**
+   * "From totals" places the goals of the statistics; "Live scorer" adds each goal as it
+   * happens and the totals follow; "Skip" leaves the order unknown.
+   */
+  readonly orderModes = [
+    'From totals',
+    'Live scorer',
+    'Skip, order unknown',
+  ] as const;
+  readonly orderMode = signal<OrderMode>('From totals');
+  readonly toPlace = computed(() =>
+    goalsToPlace(this.rows(), this.events(), this.teamIds()),
+  );
+  /** The checks of the review (board Review): what was found, and the step that fixes it. */
+  readonly checks = computed(() => {
+    const teams = this.teams();
+    const captainsOf = (id: string) =>
+      this.rows().filter(r => r.teamId === id && r.isCaptain);
+    const names = (ids: readonly string[]) =>
+      ids.length > 2
+        ? `${ids
+            .slice(0, 2)
+            .map(id => this.nick(id))
+            .join(', ')} and ${ids.length - 2} more`
+        : ids.map(id => this.nick(id)).join(' and ');
+    const squads =
+      teams.length === 2 && teams.every(t => this.rowsOf(t.id).length > 0);
+    const captains =
+      teams.length === 2 && teams.every(t => captainsOf(t.id).length === 1);
+    const { number, season } = this.game();
+    const mvps = this.mvps();
+    return [
+      {
+        text: 'Both teams have players',
+        ok: squads,
+        hint: teams
+          .map(t => `${t.name} ${this.rowsOf(t.id).length}`)
+          .join(' · '),
+        step: 2,
+      },
+      {
+        text: 'One captain in each team',
+        ok: captains,
+        hint: captains
+          ? names(teams.map(t => captainsOf(t.id)[0].playerId))
+          : 'A captain leads the team and picks first',
+        step: 1,
+      },
+      {
+        text: 'Every player has a position',
+        ok: this.rows().length > 0 && this.withoutPosition().length === 0,
+        hint: this.withoutPosition().length
+          ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
+          : 'A published game needs a position for every player',
+        step: 3,
+      },
+      {
+        text: 'A game number and a season',
+        ok: !!number && !!season,
+        hint:
+          number && season
+            ? `Game ${number} · ${seasonLabel(season)}`
+            : 'From the date',
+        step: 0,
+      },
+      {
+        text: 'MVP',
+        ok: mvps.length > 0,
+        hint: mvps.length
+          ? `${mvps.length} · ${names(mvps.map(m => m.id))}`
+          : 'The leaders by goals and passes get it by themselves; add yours on the statistics step',
+        step: 3,
+      },
+      {
+        text: 'The goal order',
+        ok: this.orderDone() && this.orderErrors().length === 0,
+        hint: !this.orderDone()
+          ? 'The goal order is not complete: it is saved once every goal and pass is placed'
+          : this.events().length
+            ? `All ${this.events().length} goals placed`
+            : 'No goal order: the game page lists the goals without numbers',
+        step: 4,
+      },
+    ];
+  });
+  /** The numbers of the game as publishing will count them; null while the squads are incomplete. */
+  private readonly metadata = computed(() => {
+    try {
+      return calculateGameMetadata({
+        teams: this.teams(),
+        statistics: this.rows() as never,
+        events: this.orderDone() ? this.events() : undefined,
+      });
+    } catch {
+      return null;
+    }
+  });
+  /** MVPs (GLOSSARY): the leaders by goals and by passes by themselves, then the ones you assign. */
+  readonly mvps = computed(() => {
+    const m = this.metadata();
+    const out: { id: string; kind: string; source: 'auto' | 'you' }[] = [];
+    const add = (id: string, kind: string, source: 'auto' | 'you') => {
+      if (!out.some(x => x.id === id)) out.push({ id, kind, source });
+    };
+    for (const id of m?.mvpByGoalsIds ?? []) add(id, 'by goals', 'auto');
+    for (const id of m?.mvpByPassesIds ?? []) add(id, 'by passes', 'auto');
+    for (const r of this.rows())
+      if (r.isMVP) add(r.playerId, 'assigned', 'you');
+    return out;
+  });
+  /** What publishing changes (board Review): the players, the plus-minus, the awards. */
+  readonly effects = computed(() => {
+    const [a, b] = this.summary().score;
+    const d = a - b;
+    const sign = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${-x}` : '0');
+    const [ta, tb] = this.teams();
+    return [
+      {
+        value: String(new Set(this.rows().map(r => r.playerId)).size),
+        label: 'players get a game in their stats',
+      },
+      {
+        value: `${sign(d)} / ${sign(-d)}`,
+        label: `plus-minus of ${ta?.name ?? 'A'} / ${tb?.name ?? 'B'}`,
+      },
+      { value: `${this.mvps().length} MVP`, label: 'added to the awards' },
+    ];
+  });
+  /** The estimate of the squads (GLOSSARY: win chance); none until both squads exist. */
+  readonly chance = computed(() => {
+    const [first, second] = this.teams();
+    if (!first || !second) return null;
+    const system = this.rating.system();
+    const season = String(this.game().season);
+    const everybody = this.stats.playersEntities();
+    const squad = (teamId: string) =>
+      this.rowsOf(teamId).map(r =>
+        strengthInput(
+          everybody.find(p => p.id === r.playerId) ?? r.playerData,
+          system,
+          season,
+        ),
+      );
+    const a = squad(first.id);
+    const b = squad(second.id);
+    if (!a.length || !b.length) return null;
+    return winChance(a, b, leagueAverage(everybody, system, season));
+  });
+  readonly skipped = computed(
+    () => this.game().status === EnumGameStatus.Skipped,
+  );
+  readonly linkProblem = computed(() =>
+    gameLinkProblem(this.game().link ?? ''),
+  );
+  /** Only a saved game can have a wrong date; a new one simply has none picked yet. */
+  readonly badDate = computed(() => !!this.game().id && !this.pickedDay());
+  readonly marks = computed(() => {
+    const teams = this.teams();
+    return wizardStepMarks({
+      skipped: this.skipped(),
+      dated: !!this.pickedDay() && !!this.game().number && !!this.game().season,
+      badDate: this.badDate(),
+      linkProblem: this.linkProblem(),
+      captains: teams.map(
+        t => this.rowsOf(t.id).filter(r => r.isCaptain).length,
+      ),
+      squads: teams.map(t => this.rowsOf(t.id).length),
+      withoutPosition: this.withoutPosition().length,
+      hasMvp: this.rows().some(r => r.isMVP),
+      goals: this.orderDone() ? this.events().length : 0,
+      orderProblems: this.orderErrors().length,
+    });
+  });
+
+  /** The metadata of a captain in the chosen period; null without his history. */
+  private captainMeta(playerId: string) {
+    const p =
+      this.stats.playersEntities().find(x => x.id === playerId) ??
+      this.players().find(x => x.id === playerId);
+    if (!p) return null;
+    const key =
+      this.period() === 'Season' ? String(this.game().season) : ALL_TIME;
+    const m = seasonMetadata(p, key);
+    return m && Array.isArray(m.captainedGamesIds) ? m : null;
+  }
+  readonly captainViews = computed(() =>
+    this.teams().map(team => {
+      const id = this.captainOf(team.id);
+      const name = id ? this.nick(id) : '';
+      if (!id) return { team, captain: null };
+      const m = this.captainMeta(id);
+      const rec = m ? captainRecord(m) : null;
+      return {
+        team,
+        captain: {
+          id,
+          name,
+          ini: initials(name),
+          rec: rec && rec.games > 0 ? rec : null,
+        },
+      };
+    }),
+  );
+  /** Two captains face to face (board CaptainsDuel): facts of past games, the better value marked. */
+  readonly duel = computed(() => {
+    const [first, second] = this.captainViews();
+    const a = first?.captain;
+    const b = second?.captain;
+    if (!a || !b) return null;
+    const ma = this.captainMeta(a.id);
+    const mb = this.captainMeta(b.id);
+    const system = this.rating.system();
+    const num = (
+      label: string,
+      pick: (m: NonNullable<typeof ma>) => number,
+      unit = '',
+    ) => {
+      const x = ma ? pick(ma) : null;
+      const y = mb ? pick(mb) : null;
+      const lead: 'a' | 'b' | null =
+        x === null || y === null || x === y ? null : x > y ? 'a' : 'b';
+      return {
+        label,
+        a: x === null ? '—' : `${x}${unit}`,
+        b: y === null ? '—' : `${y}${unit}`,
+        lead,
+      };
+    };
+    const rec = (m: typeof ma) => (m ? captainRecord(m) : null);
+    return {
+      a: a.name,
+      b: b.name,
+      rows: [
+        num('Points', m => ratingOf(m, system).totalPoints),
+        num('Games as captain', m => rec(m)!.games),
+        num('Win rate as captain', m => rec(m)!.rate, '%'),
+        {
+          label: 'W · D · L',
+          a: a.rec ? `${a.rec.w} · ${a.rec.d} · ${a.rec.l}` : '—',
+          b: b.rec ? `${b.rec.w} · ${b.rec.d} · ${b.rec.l}` : '—',
+          lead: null,
+        },
+        {
+          label: 'Form',
+          a: ma ? formLetters(ma.gamesResults) || '—' : '—',
+          b: mb ? formLetters(mb.gamesResults) || '—' : '—',
+          lead: null,
+        },
+        num('Best win streak', m => m.gamesMaxWinStreak),
+      ],
+      met:
+        ma && mb
+          ? captainsMeetings(ma, mb)
+          : { games: 0, aWins: 0, draws: 0, bWins: 0 },
+    };
+  });
+
+  readonly canSave = computed(
+    () =>
+      !this.store.saving() &&
+      this.lease.state() !== 'busy' &&
+      !!this.game().number &&
+      !!this.game().season &&
+      !this.linkProblem() &&
+      this.store.errors().size === 0,
+  );
+
+  constructor() {
+    // Who played and who captained in the last six months: the games of this year and the
+    // years around it (the season is named by the year it ends, S10.82; data not checked yet)
+    const year = new Date().getFullYear();
+    forkJoin(
+      [year - 1, year, year + 1].map(season =>
+        this.gameApi.find({ season }).pipe(catchError(() => of([]))),
+      ),
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe(lists =>
+        this.activity.set(
+          leagueActivity(gamesToActivity(lists.flat()), new Date()),
+        ),
+      );
+    // A new game opens on the season chosen last time, else on the last Saturday of the latest one
+    let started = false;
+    effect(() => {
+      if (started || this.store.mode() !== EnumGameMode.Create) return;
+      started = true;
+      untracked(() => {
+        if (!this.pickedDay())
+          this.setDay(
+            this.askedDay() ?? defaultGameDay(new Date(), readRecentSeason()),
+          );
+      });
+    });
+    // "Save draft and close" leaves for the list once the save is done
+    effect(() => {
+      if (this.closeAfterSave() && !this.store.saving() && this.game().id) {
+        untracked(() => {
+          this.closeAfterSave.set(false);
+          void this.router.navigate(['/admin/confirm']);
+        });
+      }
+    });
+    // The lease of a saved game is taken when it is loaded and renewed by a pulse
+    effect(() => {
+      const id = this.store.gameId();
+      if (id) this.lease.start(id);
+    });
+    // A draft is saved by itself a few seconds after the last change (S10.54)
+    toObservable(this.store.game)
+      .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
+      .subscribe(() => {
+        if (canAutosave(this.autosaveInput())) this.store.updateGame();
+      });
+  }
+
+  private readonly autosaveInput = computed(() => ({
+    mode: this.store.mode(),
+    lease: this.lease.state(),
+    valid:
+      this.store.errors().size === 0 &&
+      !this.linkProblem() &&
+      !!this.game().number &&
+      !!this.game().season,
+    changed: this.store.isFormChanged(),
+    saving: this.store.saving(),
+  }));
+  readonly autosaveLabel = computed(() => autosaveLabel(this.autosaveInput()));
+
+  readonly teamIds = computed<[string, string]>(() => [
+    this.teams()[0]?.id ?? '',
+    this.teams()[1]?.id ?? '',
+  ]);
+
+  rowsOf(teamId: string) {
+    return this.rows().filter(r => r.teamId === teamId);
+  }
+  /** The captain first, then the players in the order they were picked. */
+  orderedRowsOf(teamId: string) {
+    const rows = this.rowsOf(teamId);
+    return [
+      ...rows.filter(r => r.isCaptain),
+      ...rows.filter(r => !r.isCaptain),
+    ];
+  }
+  /** BMW is yellow, HONDA red, in every step of the wizard. */
+  teamColor(index: number) {
+    return index === 0 ? 'var(--sfl-accent)' : 'var(--sfl-honda)';
+  }
+  posIcon(code: string) {
+    return POS_ICON[code] ?? 'position';
+  }
+  captainName(teamId: string) {
+    const id = this.captainOf(teamId);
+    return id ? `Captain ${this.nick(id)}` : '';
+  }
+  resetFilters() {
+    this.query.set('');
+    this.posFilter.set('All');
+    this.sortBy.set('Name');
+    this.showRare.set(false);
+  }
+  /** A pick resets the search and its filters. */
+  pickTo(playerId: string, teamId: string) {
+    this.addToTeam(playerId, teamId);
+    this.resetFilters();
+  }
+
+  rivalOf(teamId: string) {
+    return this.teamIds().find(t => t !== teamId) ?? '';
+  }
+  saveAndClose(event: Event) {
+    event.preventDefault();
+    if (!this.canSave()) return;
+    // A new game is created on another route, so the store leaves for the list itself
+    if (!this.game().id) {
+      this.store.saveGame(['/admin/confirm']);
+      return;
+    }
+    this.closeAfterSave.set(true);
+    this.store.updateGame();
+  }
+  teamName(id: string) {
+    return this.teams().find(t => t.id === id)?.name ?? '';
+  }
+  nick(playerId: string) {
+    return this.players().find(p => p.id === playerId)?.nickname ?? '';
+  }
+  passers(e: GameEvent) {
+    return e.assistIds.map(id => this.nick(id)).join(', ');
+  }
+  /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
+  captainOptions(teamId: string) {
+    return playerOptions(this.players(), {
+      activity: this.activity(),
+      recent: 'captains',
+      disabledReason: id =>
+        this.takenByOther(id, teamId) ? 'In the other team' : null,
+    });
+  }
+  captainOf(teamId: string) {
+    return this.rows().find(r => r.teamId === teamId && r.isCaptain)?.playerId;
+  }
+  takenByOther(playerId: string, teamId: string) {
+    return this.rows().some(
+      r => r.playerId === playerId && r.teamId !== teamId,
+    );
+  }
+
+  /** The picker works with UTC midnight; a game is stored at noon of its local day. */
+  readonly pickedDay = computed(() => {
+    const at = new Date(this.game().playedAt);
+    if (Number.isNaN(at.getTime())) return null;
+    const day = new Date(
+      Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()),
+    );
+    return isGameDay(day) ? day : null;
+  });
+  readonly seasonChoices = seasonChoices(new Date());
+  readonly seasonName = seasonLabel;
+  readonly dayText = computed(() => {
+    const day = this.pickedDay();
+    return day
+      ? format(
+          new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
+          'd MMM',
+        )
+      : '—';
+  });
+  readonly weeks = computed(() =>
+    this.game().season ? weeksInSeason(this.game().season) : 52,
+  );
+
+  /** Date, season and number go together: the number and the season follow from the day (S10.82). */
+  setDay(day: Date | null) {
+    if (!day) return;
+    this.store.updateGameFields({
+      playedAt: new Date(
+        day.getUTCFullYear(),
+        day.getUTCMonth(),
+        day.getUTCDate(),
+        12,
+      ),
+      season: seasonOf(day),
+      number: gameWeek(day),
+    });
+    writeRecentSeason(seasonOf(day));
+  }
+  /** A chosen season moves the date to its first Saturday unless the date is already in it. */
+  setSeason(season: number | null) {
+    if (season === null) return;
+    const day = this.pickedDay();
+    if (day && seasonOf(day) === season) return;
+    this.setDay(seasonStart(season));
+  }
+  /** The list of seasons closes when the focus leaves its card. */
+  closeSeason(event: FocusEvent) {
+    const box = event.currentTarget as HTMLElement;
+    if (!box.contains(event.relatedTarget as Node | null))
+      this.seasonOpen.set(false);
+  }
+  setSkipped(skipped: boolean) {
+    this.store.updateStatus(
+      skipped ? EnumGameStatus.Skipped : EnumGameStatus.New,
+    );
+  }
+  setText(key: 'link' | 'description', value: string) {
+    this.store.updateGameFields({ [key]: value });
+  }
+  /** A player put at the captain place takes the row of the team and the badge. */
+  /** The former captain leaves the team with his badge, unless a goal of the order names him. */
+  setCaptain(teamId: string, playerId: string) {
+    const former = this.rows().find(r => r.teamId === teamId && r.isCaptain);
+    if (former && former.playerId !== playerId) {
+      const named = this.events().some(
+        e =>
+          e.authorId === former.playerId ||
+          e.assistIds.includes(former.playerId),
+      );
+      if (named) this.store.toggleIsCaptain({ id: '', teamId } as never);
+      else this.store.removeStatisticPlayer(former.id);
+    }
+    if (!playerId) return;
+    const id = generatePlayerStatisticID({ teamId, playerId });
+    if (!this.rows().some(r => r.id === id)) this.addToTeam(playerId, teamId);
+    this.store.toggleIsCaptain({ id, teamId } as never);
+  }
+  /** The squads change teams; every goal of the order goes with its scorers. */
+  swapTeams() {
+    if (!this.store.swapEnabled()) return;
+    this.store.swapStatistics();
+    const events = this.game().events;
+    if (events?.length)
+      this.store.setEvents(
+        events.map(e => ({ ...e, teamId: this.rivalOf(e.teamId) })),
+      );
+  }
+  /** Transfer (GLOSSARY): the player also plays for the other team, there from zero. */
+  setTransfer(row: TPlayerStatisticFinal) {
+    this.store.toggleTransferable({
+      ...row,
+      goalsByLeg: 0,
+      goalsByHead: 0,
+      goalsByPenalty: 0,
+      goalsByAuto: 0,
+      passes: 0,
+      isMVP: false,
+      isTransfer: true,
+    } as never);
+  }
+  /** A row leaves its team; the other row of a transfer stops being one. */
+  removeFromTeam(row: TPlayerStatisticFinal) {
+    if (row.isTransfer)
+      this.store.toggleTransferable({ ...row, isTransfer: false } as never);
+    else this.store.removeStatisticPlayer(row.id);
+  }
+  /** The name of the other team of a row: where its player would transfer to. */
+  otherTeamName(teamId: string) {
+    return this.teamName(this.rivalOf(teamId));
+  }
+
+  /** Somebody else holds the lease: the steps can be looked through, not changed. */
+  readonly locked = computed(() => this.lease.state() === 'busy');
+  readonly confirmDelete = signal(false);
+  readonly deleting = signal(false);
+  /** Deletes the saved game (it goes to the deleted games, S10.2) and opens the list. */
+  deleteGame() {
+    const id = this.game().id;
+    if (!id) return;
+    this.deleting.set(true);
+    this.gameApi.delete(id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.confirmDelete.set(false);
+        this.notify.success('Game deleted; it can be restored');
+        void this.router.navigate(['/admin/confirm']);
+      },
+      error: (e: unknown) => {
+        this.deleting.set(false);
+        this.notify.error(e as never);
+      },
+    });
+  }
+  /** What keeps the game from being saved (rules of the server and of the form). */
+  readonly blockers = computed(() => [...this.store.errors().values()]);
+
+  addToTeam(playerId: string, teamId: string) {
+    const playerData = this.players().find(p => p.id === playerId);
+    if (!playerData) return;
+    // The position the player prefers is the default, it can be changed on the statistics step
+    const preferred = (playerData as { position?: string | null }).position;
+    this.store.addStatisticPlayer({
+      ...DEFAULT_STATISTIC_VALUES,
+      position:
+        preferred && POSITION_CODES.has(preferred)
+          ? (preferred as EnumPlayerPosition)
+          : null,
+      playerId,
+      teamId,
+      playerData,
+    } as TPlayerStatisticFinal);
+  }
+  /** One more or one less of a number of a player, never below zero. */
+  stepStat(row: TPlayerStatisticFinal, key: StatKey, by: 1 | -1) {
+    this.setStat(row, key, String((row[key] ?? 0) + by));
+  }
+  setStat(
+    row: TPlayerStatisticFinal,
+    key:
+      | 'goalsByLeg'
+      | 'goalsByHead'
+      | 'goalsByPenalty'
+      | 'goalsByAuto'
+      | 'passes',
+    value: string,
+  ) {
+    const next = Math.max(0, Math.trunc(Number(value) || 0));
+    this.store.patchNumberKeysStatistics({
+      statistic: row as never,
+      number: next - (row[key] ?? 0),
+      key,
+    });
+  }
+
+  save() {
+    if (this.game().id) this.store.updateGame();
+    else this.store.saveGame();
+  }
+}

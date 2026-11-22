@@ -101,7 +101,6 @@ export const environment = {
     // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
     FF_PAGE_GAMES: false,
     FF_PAGE_GAME: false,
-    FF_PAGE_GAME_EDIT: false,
     FF_PAGE_PLAYERS: false,
     FF_PAGE_PLAYER: false,
     FF_PAGE_CAPTAINS: false,

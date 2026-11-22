@@ -1,0 +1,78 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { KIT } from '@shared/ui/kit';
+import { WizardState } from '../../model/wizard.state';
+import { WizardStatsTableComponent } from './wizard-stats-table';
+
+/** Step 4 (board Stats): the totals of every player, the source of the goal order. */
+@Component({
+  selector: 'sfl-wizard-stats-step',
+  imports: [WizardStatsTableComponent, ...KIT],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+    }
+    .wz-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-legend li {
+      padding: 2px 10px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius-pill);
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    .wz-todo {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-color: var(--sfl-accent);
+    }
+    .wz-todo sfl-icon {
+      color: var(--sfl-accent);
+    }
+  `,
+  template: `
+    <ul
+      class="wz-legend"
+      aria-label="Legend"
+    >
+      @for (item of w.legend; track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+    @if (w.withoutPosition().length) {
+      <p
+        class="k-callout wz-todo"
+        role="status"
+      >
+        <sfl-icon
+          name="info"
+          [size]="16"
+        />
+        <span>
+          <b>
+            {{ w.withoutPosition()[0].playerData.nickname }}
+            @if (w.withoutPosition().length > 1) {
+              and {{ w.withoutPosition().length - 1 }} more
+            }
+            without a position.
+          </b>
+          Publishing needs a position for every player; the row is marked with a
+          dashed edge.
+        </span>
+      </p>
+    }
+    <sfl-wizard-stats-table />
+  `,
+})
+export class WizardStatsStepComponent {
+  protected readonly w = inject(WizardState);
+}

@@ -53,7 +53,7 @@ export const routes: Routes = [
       import('@pages/captains-board').then(c => c.CaptainsBoardPageComponent),
   },
 
-  // ---- games (create and edit are the working forms)
+  // ---- games
   {
     path: 'games',
     title: 'Games',
@@ -64,19 +64,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('@pages/games-board').then(c => c.GamesBoardPageComponent),
       },
-      {
-        path: 'create',
-        title: 'Create game',
-        canActivate: [featureGuard('FF_PAGE_GAME_EDIT'), authGuard],
-        loadComponent: () =>
-          import('@pages/game-edit').then(c => c.GameFormPageComponent),
-      },
+      // The classic form is gone: old bookmarks open the wizard of the admin area
+      { path: 'create', redirectTo: '/admin/wizard' },
       {
         path: 'edit/:season/:number',
-        title: 'Edit game',
-        canActivate: [featureGuard('FF_PAGE_GAME_EDIT'), authGuard],
-        loadComponent: () =>
-          import('@pages/game-edit').then(c => c.GameFormPageComponent),
+        redirectTo: '/admin/wizard/:season/:number',
       },
       {
         path: 'details/:season/:number',

@@ -90,7 +90,15 @@ describe('NewGameStore', () => {
     answer.next({ season: 2026, number: 3 });
     answer.complete();
     expect(store.saving()).toBe(false);
-    expect(router.navigate).toHaveBeenCalledWith(['games', 'edit', 2026, 3]);
+    expect(router.navigate).toHaveBeenCalledWith(['admin', 'wizard', 2026, 3]);
+  });
+
+  it('a created game leaves for the address given to the save, else for its wizard (S10.81)', () => {
+    gameService.create.mockReturnValue(of({ season: 2026, number: 3 }));
+    const store = TestBed.inject(NewGameStore);
+
+    store.saveGame(['/admin/confirm']);
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/confirm']);
   });
 
   it('a failed save shows the error and unlocks the button (8)', () => {
@@ -160,7 +168,7 @@ describe('NewGameStore', () => {
     expect(store.errors().has('statistics:teamA:atleastOne')).toBe(true);
   });
 
-  it('the order of the goals sets the totals of the players and is sent with the game (S10.67)', () => {
+  it('the order of the goals places the totals: it does not change them and is sent only when complete (S10.27)', () => {
     gameService.update.mockReturnValue(
       of({ id: 'g1', number: 1, season: 2026 }),
     );
@@ -171,11 +179,11 @@ describe('NewGameStore', () => {
         id: 't1~a',
         playerId: 'a',
         teamId: 't1',
-        goalsByLeg: 5,
-        goalsByHead: 0,
+        goalsByLeg: 0,
+        goalsByHead: 2,
         goalsByPenalty: 0,
         goalsByAuto: 0,
-        passes: 5,
+        passes: 0,
         isMVP: false,
         isCaptain: true,
         isTransfer: false,
@@ -192,14 +200,16 @@ describe('NewGameStore', () => {
       },
     ];
 
+    // One header of two: the order is not complete, the game goes without it
     store.setEvents(events);
     store.updateGame();
+    expect(store.statisticsEntities()[0]).toMatchObject({ goalsByHead: 2 });
+    expect(gameService.update.mock.calls[0][1].events).toBeUndefined();
+    expect(store.game().events).toEqual(events);
 
-    expect(store.statisticsEntities()[0]).toMatchObject({
-      goalsByLeg: 0,
-      goalsByHead: 1,
-      passes: 0,
-    });
-    expect(gameService.update.mock.calls[0][1].events).toEqual(events);
+    const both = [...events, { ...events[0], n: 2 }];
+    store.setEvents(both);
+    store.updateGame();
+    expect(gameService.update.mock.calls[1][1].events).toEqual(both);
   });
 });

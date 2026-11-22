@@ -1,0 +1,411 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { KIT } from '@shared/ui/kit';
+import { WizardState } from '../../model/wizard.state';
+import { WizardStatsTableComponent } from './wizard-stats-table';
+
+/**
+ * Step 6 (board Review): the checks with what they found and a way to fix them, the MVPs,
+ * the final table read only and what publishing changes. Publishing itself needs two
+ * confirmations on the list of games (S10.35).
+ */
+@Component({
+  selector: 'sfl-wizard-review-step',
+  imports: [RouterLink, WizardStatsTableComponent, ...KIT],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
+    }
+    h3 {
+      margin: 0;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .wz-top {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+      gap: var(--sfl-gap-lg);
+      align-items: start;
+    }
+    @media (max-width: 1099px) {
+      .wz-top {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .wz-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: var(--sfl-pad-card);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    .wz-checks,
+    .wz-mvps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-checks li,
+    .wz-mvps li {
+      display: flex;
+      gap: var(--sfl-gap);
+      align-items: center;
+      min-height: var(--sfl-target);
+      padding: 8px 0;
+      border-top: 1px solid var(--sfl-border);
+    }
+    .wz-checks li:first-child,
+    .wz-mvps li:first-child {
+      border-top: 0;
+    }
+    .wz-mark {
+      flex: none;
+      display: inline-grid;
+      place-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-chip);
+      color: var(--sfl-muted);
+      font-weight: 700;
+    }
+    .ok .wz-mark {
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+    }
+    .wz-what {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .wz-what small {
+      display: block;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+    }
+    .todo .wz-what > span {
+      color: var(--sfl-muted);
+    }
+    .wz-mvps .kind {
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-mvps .source {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-chip);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-mvps .source.auto {
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+    }
+    .wz-effects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--sfl-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-effects li {
+      padding: var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    .wz-effects .value {
+      font: 600 var(--sfl-fs-h2) var(--sfl-font-head);
+      font-variant-numeric: tabular-nums;
+    }
+    .wz-effects .label {
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-final {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+    }
+    .wz-goals {
+      margin: 0;
+      padding-left: 20px;
+      font-size: var(--sfl-fs-sm);
+      columns: 2 260px;
+    }
+    .wz-blockers {
+      border-color: var(--sfl-neg);
+    }
+    .wz-blockers ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .wz-delete {
+      margin-left: auto;
+      color: var(--sfl-neg);
+    }
+    .wz-danger {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      border-color: var(--sfl-neg);
+    }
+    .wz-danger p {
+      margin: 0;
+    }
+    .wz-ready {
+      animation: wz-glow 1.6s ease-out 1;
+    }
+    @keyframes wz-glow {
+      from {
+        box-shadow: 0 0 0 0
+          color-mix(in srgb, var(--sfl-accent) 70%, transparent);
+      }
+      to {
+        box-shadow: 0 0 0 10px transparent;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wz-ready {
+        animation: none;
+      }
+    }
+  `,
+  template: `
+    @if (w.blockers().length) {
+      <section
+        class="k-callout wz-blockers"
+        role="status"
+      >
+        <b>Problems that block saving</b>
+        <ul aria-label="Problems that block saving">
+          @for (b of w.blockers(); track b) {
+            <li>{{ b }}</li>
+          }
+        </ul>
+      </section>
+    }
+    <div class="wz-top">
+      <section
+        class="wz-box"
+        aria-labelledby="wz-checks-h"
+      >
+        <h3 id="wz-checks-h">Before publishing</h3>
+        <ul
+          class="wz-checks"
+          aria-label="Checks"
+        >
+          @for (c of w.checks(); track c.text) {
+            <li
+              [class.ok]="c.ok"
+              [class.todo]="!c.ok"
+            >
+              <span
+                class="wz-mark"
+                aria-hidden="true"
+              >
+                {{ c.ok ? '✓' : '○' }}
+              </span>
+              <span class="wz-what">
+                <span>{{ c.text }}</span>
+                <span class="k-visually-hidden">
+                  {{ c.ok ? ', done' : ', not filled yet' }}
+                </span>
+                <small>{{ c.hint }}</small>
+              </span>
+              @if (!c.ok) {
+                <button
+                  sflBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  [attr.aria-label]="'Fix: ' + c.text"
+                  (click)="w.step.set(c.step)"
+                >
+                  Fix
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+      <section
+        class="wz-box"
+        aria-labelledby="wz-mvp-h"
+      >
+        <h3 id="wz-mvp-h">MVP · {{ w.mvps().length }}</h3>
+        <ul class="wz-mvps">
+          @for (m of w.mvps(); track m.id) {
+            <li>
+              <b>{{ w.nick(m.id) }}</b>
+              <span class="kind">{{ m.kind }}</span>
+              <span
+                class="source"
+                [class.auto]="m.source === 'auto'"
+              >
+                {{ m.source }}
+              </span>
+            </li>
+          } @empty {
+            <li class="k-muted">No MVP yet</li>
+          }
+        </ul>
+        <p class="k-hint">
+          The leaders by goals and by passes get it by themselves (a header
+          counts double, a tie gives it to all). The rest are yours, from the
+          statistics step.
+        </p>
+      </section>
+    </div>
+
+    <section
+      class="wz-box wz-final"
+      aria-labelledby="wz-final-h"
+    >
+      <h3 id="wz-final-h">Final statistics · read only</h3>
+      @if (w.teams().length === 2) {
+        <sfl-scoreboard
+          [aName]="w.teams()[0].name"
+          [bName]="w.teams()[1].name"
+          [a]="w.summary().score[0]"
+          [b]="w.summary().score[1]"
+          [aSub]="w.captainName(w.teams()[0].id)"
+          [bSub]="w.captainName(w.teams()[1].id)"
+        />
+      }
+      @if (w.chance(); as c) {
+        <div
+          class="wz-chance"
+          aria-label="Win chance estimate"
+          role="group"
+        >
+          <p class="k-row k-between">
+            <b class="k-num">{{ w.teams()[0].name }} {{ c.a }}%</b>
+            <span class="k-muted">Win chance · estimate</span>
+            <b class="k-num">{{ w.teams()[1].name }} {{ c.b }}%</b>
+          </p>
+          <sfl-split-bar
+            [a]="c.a"
+            [b]="c.b"
+            [aLabel]="w.teams()[0].name"
+            [bLabel]="w.teams()[1].name"
+          />
+          <p class="k-hint">
+            Win chance before the game, an estimate, not a bet: the points and
+            games of the players in the chosen scoring system this season,
+            pulled to the league average while a player has few games, plus a
+            quarter of his last game; never below 25% or above 75%.
+          </p>
+        </div>
+      }
+      <sfl-wizard-stats-table [readonly]="true" />
+      @if (w.events().length) {
+        <ol
+          class="wz-goals"
+          aria-label="Goals of the game"
+        >
+          @for (e of w.events(); track e.n; let i = $index) {
+            <li>
+              <b class="k-num">{{ w.scoreText(i, true) }}</b>
+              {{ w.nick(e.authorId) }} ({{ w.kindLabel[e.kind].toLowerCase() }})
+              @if (e.assistIds.length) {
+                · pass {{ w.passers(e) }}
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <section aria-labelledby="wz-effect-h">
+      <h3 id="wz-effect-h">What publishing changes</h3>
+      <ul class="wz-effects">
+        @for (e of w.effects(); track e.label) {
+          <li>
+            <div class="value">{{ e.value }}</div>
+            <div class="label">{{ e.label }}</div>
+          </li>
+        }
+      </ul>
+      <p class="k-small k-muted">
+        After two confirmations of two different people the game counts in the
+        ratings of the season and of the career. A published game returns to a
+        draft only by a revoke with a reason.
+      </p>
+    </section>
+
+    <div class="k-row">
+      <button
+        sflBtn
+        type="button"
+        [class.wz-ready]="w.canSave() && w.marks()[5] === 'ok'"
+        [disabled]="!w.canSave()"
+        (click)="w.save()"
+      >
+        {{ w.store.saving() ? 'Saving…' : 'Save draft' }}
+      </button>
+      @if (w.game().id) {
+        <a
+          sflBtn
+          variant="ghost"
+          routerLink="/admin/confirm"
+        >
+          Go to confirmation
+        </a>
+        <button
+          sflBtn
+          variant="ghost"
+          type="button"
+          class="wz-delete"
+          [attr.aria-expanded]="w.confirmDelete()"
+          aria-controls="wz-delete-confirm"
+          (click)="w.confirmDelete.set(!w.confirmDelete())"
+        >
+          Delete game
+        </button>
+      }
+    </div>
+    @if (w.game().id && w.confirmDelete()) {
+      <div
+        id="wz-delete-confirm"
+        class="k-callout wz-danger"
+        role="alertdialog"
+        aria-labelledby="wz-delete-h"
+      >
+        <p id="wz-delete-h">
+          <b>Delete game {{ w.game().number }}?</b>
+          It leaves the list and the ratings; it can be restored from the
+          deleted games.
+        </p>
+        <div class="k-row">
+          <button
+            sflBtn
+            variant="danger"
+            type="button"
+            [disabled]="w.deleting()"
+            (click)="w.deleteGame()"
+          >
+            {{ w.deleting() ? 'Deleting…' : 'Yes, delete' }}
+          </button>
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+            (click)="w.confirmDelete.set(false)"
+          >
+            Keep it
+          </button>
+        </div>
+      </div>
+    }
+  `,
+})
+export class WizardReviewStepComponent {
+  protected readonly w = inject(WizardState);
+}

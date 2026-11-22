@@ -83,7 +83,7 @@ import { KIT } from '@shared/ui/kit';
             <a
               sflBtn
               variant="ghost"
-              [routerLink]="['/games/edit', season(), number()]"
+              [routerLink]="['/admin/wizard', season(), number()]"
             >
               Edit
             </a>

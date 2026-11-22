@@ -41,6 +41,15 @@ describe('sfl-icon sprite (S10.26)', () => {
     expect(svg.getAttribute('stroke')).toBe('currentColor');
   });
 
+  it('draws the crest of a team as a filled shield in the colour of the text', () => {
+    const path = render('crest').querySelector('svg path')!;
+    expect(path.getAttribute('fill')).toBe('currentColor');
+  });
+
+  it('draws the handle of a moving panel as arrows to the four sides', () => {
+    expect(render('move').querySelector('svg')!.innerHTML).toContain('path');
+  });
+
   it('draws nothing for an unknown name', () => {
     expect(render('nope').querySelector('svg')!.innerHTML).toBe('');
   });

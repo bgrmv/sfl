@@ -25,6 +25,13 @@ describe('app routes', () => {
     expect(admin?.canActivate).toEqual([staffGuard]);
   });
 
+  it('the old addresses of the classic game form open the wizard (S10.81)', () => {
+    const games = routes.find(r => r.path === 'games')!.children!;
+    const to = (path: string) => games.find(r => r.path === path)?.redirectTo;
+    expect(to('create')).toBe('/admin/wizard');
+    expect(to('edit/:season/:number')).toBe('/admin/wizard/:season/:number');
+  });
+
   it('keeps the unknown url on the not found page', () => {
     expect(routes.at(-1)?.path).toBe('**');
   });

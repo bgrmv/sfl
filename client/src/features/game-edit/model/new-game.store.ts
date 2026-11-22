@@ -29,9 +29,8 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import type { GameEvent } from '@sfl/schemas';
+import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
-import { applyEvents } from './goal-order';
 import { EnumGameStatus } from '@entities/game';
 import { GameService } from '@entities/game';
 import { IGameDTO, TGameFinal, TPlayerStatisticFinal } from '@entities/game';
@@ -123,6 +122,12 @@ export const NewGameStore = signalStore(
     ) => {
       const notify = injectNotifier();
 
+      const orderSendable = (events: GameEvent[]) =>
+        gameEventViolations({
+          teams: store.teamsEntities(),
+          statistics: store.getStatististicsDTOs(),
+          events,
+        }).length === 0;
       const buildGameDTO = (): IGameDTO => {
         const {
           id,
@@ -145,7 +150,8 @@ export const NewGameStore = signalStore(
           link,
           description,
           notes,
-          ...(events ? { events } : null),
+          // All or none (S10.27): an order still being placed stays in the wizard
+          ...(events?.length && orderSendable(events) ? { events } : null),
           teams: store.teamsEntities(),
           statistics: store.getStatististicsDTOs(),
         } as IGameDTO;
@@ -162,12 +168,8 @@ export const NewGameStore = signalStore(
          * The order of the goals (S10.27): the totals of the players are taken from
          * it, so the two cannot disagree. `null` drops the order, the totals stay.
          */
+        /** The order places the totals (S10.27): it never changes them. */
         setEvents(events: GameEvent[] | null): void {
-          if (events) {
-            store.initEntityStatistics(
-              applyEvents(store.statisticsEntities(), events),
-            );
-          }
           patchState(store, state => ({
             game: { ...state.game, events: events ?? undefined },
           }));
@@ -177,21 +179,21 @@ export const NewGameStore = signalStore(
             game: { ...state.game, ...game },
           }));
         },
-        /** Create: `exhaustMap` ignores a second click while a request runs. */
-        saveGame: rxMethod<void>(
+        /**
+         * Create, then leave for the given address, else for the wizard of the new game.
+         * `exhaustMap` ignores a second click while a request runs.
+         */
+        saveGame: rxMethod<readonly unknown[] | void>(
           pipe(
-            exhaustMap(() => {
+            exhaustMap(next => {
               patchState(store, { saving: true });
               return gameService.create(buildGameDTO()).pipe(
                 toResult(),
                 tapResult({
                   ok: ({ season, number }) => {
                     notify.success('Game created');
-                    // The wizard stays in the wizard, the form in the form
                     router.navigate(
-                      router.url?.startsWith('/admin/wizard')
-                        ? ['admin', 'wizard', season, number]
-                        : ['games', 'edit', season, number],
+                      next ? [...next] : ['admin', 'wizard', season, number],
                     );
                   },
                   err: notify.error,
@@ -214,7 +216,14 @@ export const NewGameStore = signalStore(
                   toResult(),
                   tapResult({
                     ok: saved => {
-                      const game = normalizeSavedGame(saved);
+                      // An order still being placed was not sent: it stays here
+                      const local = dto.events
+                        ? undefined
+                        : store.game().events;
+                      const game = {
+                        ...normalizeSavedGame(saved),
+                        ...(local?.length ? { events: local } : null),
+                      };
                       patchState(store, {
                         game,
                         initialValue: cloneDeep(game),

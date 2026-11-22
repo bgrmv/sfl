@@ -278,6 +278,24 @@ export function captainRecord(m: MetadataView) {
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
 
+/**
+ * Meetings of two captains: the games both of them captained (they lead the two teams of a game),
+ * counted from the side of the first one.
+ */
+export function captainsMeetings(a: MetadataView, b: MetadataView) {
+  const theirs = new Set(b.captainedGamesIds);
+  const results = a.captainedGamesIds
+    .filter(id => theirs.has(id))
+    .map(id => a.gamesResults[a.gamesIds.indexOf(id)])
+    .filter(r => r !== undefined);
+  return {
+    games: results.length,
+    aWins: results.filter(r => r === 1).length,
+    draws: results.filter(r => r === 0).length,
+    bWins: results.filter(r => r === -1).length,
+  };
+}
+
 const gamesOfSeason = (p: PlayerLike, season: string) =>
   Object.entries(metadataOf(p).byGame ?? {}).flatMap(([key, g]) => {
     const [s, n] = key.split(':');

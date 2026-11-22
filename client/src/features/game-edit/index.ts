@@ -6,5 +6,4 @@ export {
   DEFAULT_STATISTIC_VALUES,
   generatePlayerStatisticID,
 } from './model/statistics.feature';
-export { GameTeamCreateComponent } from './ui/game-team-create/game-team-create.component';
-export { applyEvents, renumber, scoreAfter } from './model/goal-order';
+export { renumber, scoreAfter } from './model/goal-order';

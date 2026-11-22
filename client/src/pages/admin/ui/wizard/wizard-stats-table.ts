@@ -1,0 +1,357 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+} from '@angular/core';
+import { KIT } from '@shared/ui/kit';
+import { WizardState } from '../../model/wizard.state';
+
+/**
+ * The table of the players of the game (board Stats): one block per team, the captain first.
+ * On the statistics step every number has − and +; on the review it is read only.
+ */
+@Component({
+  selector: 'sfl-wizard-stats-table',
+  imports: [...KIT],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: block;
+    }
+    /* The table grows down with the page: a scroll box would also clip the position menu.
+       Only where the table cannot fit beside the admin menu does it scroll sideways. */
+    @media (max-width: 1199px) {
+      .wz-scroll {
+        overflow-x: auto;
+      }
+    }
+    .wz-stats {
+      table-layout: fixed;
+      min-width: 840px;
+    }
+    .wz-stats .c-player {
+      width: 20%;
+    }
+    .wz-stats .c-pos {
+      width: 184px;
+    }
+    .wz-stats .c-mvp {
+      width: 64px;
+    }
+    .wz-stats th,
+    .wz-stats td {
+      text-align: center;
+      vertical-align: middle;
+    }
+    .wz-stats th:first-child,
+    .wz-stats .wz-name {
+      text-align: left;
+    }
+    .wz-stats td {
+      padding: 8px 4px;
+    }
+    .wz-stats col.g-goals {
+      background:
+        repeating-linear-gradient(
+          135deg,
+          transparent 0 8px,
+          rgb(0 0 0 / 22%) 8px 16px
+        ),
+        color-mix(in srgb, var(--sfl-accent) 7%, transparent);
+    }
+    .wz-stats col.g-pass {
+      background: color-mix(in srgb, var(--sfl-sea) 55%, transparent);
+    }
+    .wz-stats col.g-own {
+      background: color-mix(in srgb, var(--sfl-neg) 14%, transparent);
+    }
+    .wz-stats th.g-own {
+      color: var(--sfl-neg);
+    }
+    .wz-groups th {
+      border-bottom: 0;
+      font-size: var(--sfl-fs-label);
+      white-space: normal;
+      line-height: 1.2;
+    }
+    .wz-groups th.g-goals {
+      color: var(--sfl-accent);
+    }
+    .wz-groups sfl-icon {
+      vertical-align: -2px;
+    }
+    .wz-team-row th {
+      padding: 8px 12px;
+      text-align: left;
+      color: var(--team);
+      border-left: 4px solid var(--team);
+      background: var(--sfl-surface-2);
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+    }
+    .wz-team-rows td:first-child {
+      border-left: 4px solid color-mix(in srgb, var(--team) 45%, transparent);
+      padding-left: 12px;
+    }
+    tr.wz-bad td:first-child {
+      border-left-style: dashed;
+    }
+    .wz-name {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+    }
+    .wz-name sfl-icon {
+      color: var(--team);
+    }
+    .wz-no {
+      flex: 0 0 24px;
+      color: var(--sfl-muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .wz-nick {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wz-transfer {
+      padding: 0 6px;
+      border: 1px solid var(--sfl-chip);
+      border-radius: var(--sfl-radius-pill);
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    .wz-step {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    .wz-step button {
+      width: 28px;
+      height: 32px;
+      border: 0;
+      background: none;
+      color: var(--sfl-text);
+      font: 700 var(--sfl-fs-body) var(--sfl-font-body);
+      cursor: pointer;
+    }
+    .wz-step button:hover:not(:disabled) {
+      background: var(--sfl-chip);
+    }
+    .wz-step button:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: -2px;
+    }
+    .wz-step button:disabled {
+      color: var(--sfl-muted);
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .wz-step output,
+    .wz-val {
+      min-width: 22px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--sfl-muted);
+    }
+    .wz-step output.on,
+    .wz-val.on {
+      color: var(--sfl-text);
+    }
+    .g-own .wz-step output.on,
+    .g-own .wz-val.on {
+      color: var(--sfl-neg);
+    }
+  `,
+  template: `
+    <div class="wz-scroll">
+      <table
+        class="k-table wz-stats"
+        [class.wz-readonly]="readonly()"
+        [attr.aria-label]="
+          readonly() ? 'Final statistics of the players' : 'Players of the game'
+        "
+      >
+        <colgroup>
+          <col class="c-player" />
+          <col class="c-pos" />
+          <col
+            span="3"
+            class="g-goals"
+          />
+          <col class="g-pass" />
+          <col class="g-own" />
+          <col class="c-mvp" />
+        </colgroup>
+        <thead>
+          <tr class="wz-groups">
+            <td colspan="2"></td>
+            <th
+              colspan="3"
+              scope="colgroup"
+              class="g-goals"
+            >
+              <sfl-icon
+                name="goal"
+                [size]="14"
+              />
+              Goals to the rivals
+            </th>
+            <th
+              scope="colgroup"
+              class="g-pass"
+            >
+              <sfl-icon
+                name="pass"
+                [size]="14"
+              />
+              Passes
+            </th>
+            <th
+              scope="colgroup"
+              class="g-own"
+            >
+              Into own net
+            </th>
+            <td></td>
+          </tr>
+          <tr>
+            <th scope="col">Player</th>
+            <th scope="col">Position</th>
+            @for (f of w.fields; track f.key) {
+              <th
+                scope="col"
+                [class]="f.group"
+              >
+                {{ f.label }}
+              </th>
+            }
+            <th scope="col">MVP</th>
+          </tr>
+        </thead>
+        @for (team of w.teams(); track team.id; let ti = $index) {
+          <tbody
+            class="wz-team-rows"
+            [style.--team]="w.teamColor(ti)"
+          >
+            <tr class="wz-team-row">
+              <th
+                colspan="8"
+                scope="rowgroup"
+              >
+                {{ team.name }} · {{ w.rowsOf(team.id).length }} players ·
+                {{ w.summary().sides[ti]?.goals ?? 0 }} goals
+              </th>
+            </tr>
+            @for (r of w.orderedRowsOf(team.id); track r.id) {
+              <tr [class.wz-bad]="!r.position">
+                <td>
+                  <div class="wz-name">
+                    <span class="wz-no">{{ r.playerData.number ?? '' }}</span>
+                    @if (r.isCaptain) {
+                      <sfl-icon
+                        name="captain"
+                        [size]="14"
+                      />
+                    }
+                    <span class="wz-nick">{{ r.playerData.nickname }}</span>
+                    @if (r.isTransfer) {
+                      <span class="wz-transfer">transfer</span>
+                    }
+                    @if (r.isCaptain) {
+                      <span class="k-visually-hidden">(captain)</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  @if (readonly()) {
+                    {{ r.position ?? '—' }}
+                  } @else {
+                    <sfl-position-select
+                      [label]="'Position of ' + r.playerData.nickname"
+                      [value]="r.position ?? ''"
+                      (valueChange)="w.store.changePosition(r, $any($event))"
+                    />
+                  }
+                </td>
+                @for (f of w.fields; track f.key) {
+                  <td [class]="f.group">
+                    @if (readonly()) {
+                      <span
+                        class="wz-val"
+                        [class.on]="!!r[f.key]"
+                      >
+                        {{ r[f.key] ?? 0 }}
+                      </span>
+                    } @else {
+                      <span class="wz-step">
+                        <button
+                          type="button"
+                          [disabled]="!r[f.key]"
+                          [attr.aria-label]="
+                            'Remove one ' +
+                            f.one +
+                            ' for ' +
+                            r.playerData.nickname
+                          "
+                          (click)="w.stepStat(r, f.key, -1)"
+                        >
+                          −
+                        </button>
+                        <output
+                          [class.on]="!!r[f.key]"
+                          [attr.aria-label]="
+                            f.label + ' of ' + r.playerData.nickname
+                          "
+                        >
+                          {{ r[f.key] ?? 0 }}
+                        </output>
+                        <button
+                          type="button"
+                          [attr.aria-label]="
+                            'Add one ' + f.one + ' for ' + r.playerData.nickname
+                          "
+                          (click)="w.stepStat(r, f.key, 1)"
+                        >
+                          +
+                        </button>
+                      </span>
+                    }
+                  </td>
+                }
+                <td>
+                  @if (readonly()) {
+                    @if (r.isMVP) {
+                      <sfl-icon
+                        name="mvp"
+                        [size]="16"
+                      />
+                      <span class="k-visually-hidden">MVP</span>
+                    }
+                  } @else {
+                    <input
+                      class="k-box"
+                      type="checkbox"
+                      [checked]="r.isMVP"
+                      [attr.aria-label]="'MVP ' + r.playerData.nickname"
+                      (change)="w.store.toggleIsMVP(r)"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  `,
+})
+export class WizardStatsTableComponent {
+  protected readonly w = inject(WizardState);
+  readonly readonly = input(false);
+}

@@ -1,0 +1,883 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import type { GameEventKind } from '@sfl/schemas';
+import { KIT } from '@shared/ui/kit';
+import { WizardOrderEditor } from '../../model/wizard-order-editor';
+import { WizardState } from '../../model/wizard.state';
+
+/**
+ * Step 5 (board Order): the totals of the statistics are placed in time. The list on the right
+ * holds the goals still to place; a placed goal opens as three choices: the team, the scorer,
+ * the passes. The order is saved only when every goal and pass is placed (S10.27).
+ */
+@Component({
+  selector: 'sfl-wizard-order-step',
+  imports: [NgTemplateOutlet, ...KIT],
+  providers: [WizardOrderEditor],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
+    }
+    h3 {
+      margin: 0;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .wz-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap);
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .wz-head p {
+      flex: 1 1 360px;
+      margin: 0;
+      max-width: 72ch;
+      color: var(--sfl-muted);
+    }
+    .wz-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+      gap: var(--sfl-gap-lg);
+      align-items: start;
+    }
+    @media (max-width: 1099px) {
+      .wz-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .wz-seq,
+    .wz-aside {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+    }
+    .wz-aside section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+
+    /* the checks of the order */
+    .wz-verify {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-verify li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: var(--sfl-target);
+      padding: 6px var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-verify li.ok {
+      border-color: color-mix(in srgb, var(--sfl-accent) 50%, transparent);
+    }
+    .wz-verify li.ok > sfl-icon {
+      color: var(--sfl-accent);
+    }
+    .wz-verify li.todo {
+      color: var(--sfl-muted);
+    }
+    .wz-verify li.bad {
+      border-color: var(--sfl-neg);
+      background: color-mix(in srgb, var(--sfl-neg) 8%, transparent);
+    }
+    .wz-verify li.bad > sfl-icon {
+      color: var(--sfl-neg);
+    }
+
+    /* the sequence */
+    .wz-goals {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-goal {
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    .wz-goal.open {
+      border: 2px solid var(--sfl-accent);
+    }
+    .wz-goal-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px var(--sfl-gap);
+      padding: 8px var(--sfl-gap);
+    }
+    .wz-n {
+      display: inline-grid;
+      place-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-chip);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .wz-score {
+      display: inline-flex;
+      gap: 6px;
+      align-items: baseline;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      font-variant-numeric: tabular-nums;
+    }
+    .wz-score .before {
+      color: var(--sfl-muted);
+    }
+    .wz-chip {
+      padding: 2px 10px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--team);
+      color: var(--sfl-on-accent);
+      font: 700 var(--sfl-fs-xs) var(--sfl-font-body);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .wz-tools {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .wz-who {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px var(--sfl-gap);
+      align-items: center;
+      padding: 0 var(--sfl-gap) 10px
+        calc(var(--sfl-gap) + 28px + var(--sfl-gap));
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-who .own {
+      color: var(--sfl-neg);
+    }
+    .wz-pass {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      color: var(--sfl-muted);
+    }
+    .wz-next {
+      padding: 10px var(--sfl-gap);
+      border: 1px dashed var(--sfl-chip);
+      border-radius: var(--sfl-radius);
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+    }
+
+    /* the editor of a goal */
+    .wz-editor {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      padding: var(--sfl-gap);
+      border-top: 1px solid var(--sfl-border);
+      background: var(--sfl-surface-2);
+    }
+    .wz-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--sfl-gap);
+    }
+    .wz-choice {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .wz-choice legend,
+    .wz-choice-title {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 0;
+      font-weight: 700;
+    }
+    .wz-step-no {
+      display: inline-grid;
+      place-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-teams {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wz-team-pick {
+      position: relative;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      min-height: var(--sfl-target);
+      padding: 0 14px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .wz-team-pick input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .wz-team-pick sfl-icon {
+      color: var(--team);
+    }
+    .wz-team-pick:has(input:checked) {
+      border: 2px solid var(--sfl-accent);
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+    }
+    .wz-team-pick:has(input:checked) sfl-icon {
+      color: var(--sfl-on-accent);
+    }
+    .wz-team-pick:has(input:focus-visible) {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+    .wz-slot {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .wz-slot label {
+      flex: 0 0 auto;
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    .wz-own-note {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--sfl-neg);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px var(--sfl-gap);
+      justify-content: space-between;
+      padding: 8px var(--sfl-gap);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* the list on the right */
+    .wz-place {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      min-height: var(--sfl-target);
+      padding: 8px 10px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-bg);
+      color: var(--sfl-text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .wz-place:hover {
+      border-color: var(--sfl-accent);
+    }
+    .wz-place:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+    .wz-place small {
+      display: block;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-place .go {
+      margin-left: auto;
+      color: var(--sfl-accent);
+      font-size: var(--sfl-fs-xs);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .wz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-list li {
+      display: flex;
+      gap: 8px;
+    }
+    .wz-list .tick {
+      color: var(--sfl-accent);
+    }
+    .wz-list .goal-no {
+      margin-left: auto;
+      color: var(--sfl-muted);
+    }
+    .wz-rules {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-errors {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--sfl-neg);
+    }
+  `,
+  template: `
+    <div class="wz-head">
+      <p>
+        The totals of the statistics say
+        <em>who</em>
+        scored and passed. Here you say
+        <em>in which order</em>
+        : place each goal, then choose who passed. Statistics and ratings do not
+        depend on the order.
+      </p>
+      <sfl-segmented
+        label="How to enter"
+        [options]="w.orderModes"
+        [value]="w.orderMode()"
+        (changed)="ed.setOrderMode($any($event))"
+      />
+    </div>
+
+    @if (w.orderMode() === 'Skip, order unknown') {
+      <p class="k-callout">
+        The order is unknown: the game page lists the goals without numbers.
+        Choose "From totals" to place them.
+      </p>
+    } @else {
+      <ul
+        class="wz-verify"
+        aria-label="Checks of the order"
+      >
+        @for (c of ed.verify(); track c.key) {
+          <li
+            [class.ok]="c.ok"
+            [class.todo]="!c.ok && c.key !== 'people'"
+            [class.bad]="!c.ok && c.key === 'people'"
+            [attr.data-check]="c.key"
+          >
+            <sfl-icon
+              [name]="ed.checkIcon[c.key]"
+              [size]="18"
+            />
+            <span class="k-grow">{{ c.text }}</span>
+            <span class="k-visually-hidden">
+              {{ c.ok ? ', done' : ', not yet' }}
+            </span>
+          </li>
+        }
+      </ul>
+
+      <div class="wz-layout">
+        <section
+          class="wz-seq"
+          aria-labelledby="wz-seq-h"
+        >
+          <h3 id="wz-seq-h">
+            Sequence · {{ w.events().length }} of
+            {{ w.events().length + ed.goalsLeft() }} placed
+          </h3>
+          <ol
+            class="wz-goals"
+            aria-label="Goals in order"
+            aria-live="polite"
+          >
+            @for (e of w.events(); track e.n; let i = $index) {
+              <li
+                class="wz-goal"
+                [class.open]="ed.editing() === i"
+                [style.--team]="w.teamColor(w.teamIds().indexOf(e.teamId))"
+              >
+                <div class="wz-goal-row">
+                  <span class="wz-n">{{ e.n }}</span>
+                  <span
+                    class="wz-score"
+                    [attr.aria-label]="
+                      'Score changes from ' +
+                      w.scoreText(i, false) +
+                      ' to ' +
+                      w.scoreText(i, true)
+                    "
+                  >
+                    <span class="before">{{ w.scoreText(i, false) }}</span>
+                    <span aria-hidden="true">→</span>
+                    <span>{{ w.scoreText(i, true) }}</span>
+                  </span>
+                  <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
+                  <span class="wz-tools">
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [disabled]="i === 0"
+                      [attr.aria-label]="'Move goal ' + e.n + ' up'"
+                      (click)="ed.move(i, -1)"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [disabled]="i === w.events().length - 1"
+                      [attr.aria-label]="'Move goal ' + e.n + ' down'"
+                      (click)="ed.move(i, 1)"
+                    >
+                      ▼
+                    </button>
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      [variant]="ed.editing() === i ? 'primary' : 'ghost'"
+                      [attr.aria-label]="'Edit goal ' + e.n"
+                      [attr.aria-expanded]="ed.editing() === i"
+                      [attr.aria-controls]="
+                        ed.editing() === i ? 'wz-editor-' + e.n : null
+                      "
+                      (click)="ed.openGoal(i)"
+                    >
+                      {{ ed.editing() === i ? 'Editing' : 'Edit' }}
+                    </button>
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [attr.aria-label]="'Return goal ' + e.n + ' to the list'"
+                      (click)="ed.removeGoal(i)"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+                @if (ed.editing() !== i) {
+                  <div class="wz-who">
+                    <b>{{ w.nick(e.authorId) }}</b>
+                    <span [class.own]="e.kind === 'own'">
+                      {{ w.kindLabel[e.kind].toLowerCase() }}
+                      @if (e.kind === 'head') {
+                        ×2
+                      }
+                    </span>
+                    @if (e.assistIds.length) {
+                      <span class="k-muted">
+                        {{ e.kind === 'own' ? 'involved:' : 'passes:' }}
+                      </span>
+                      @for (id of e.assistIds; track id) {
+                        <span class="wz-pass">
+                          <sfl-icon
+                            name="pass"
+                            [size]="14"
+                          />
+                          {{ w.nick(id) }}
+                        </span>
+                      }
+                    }
+                  </div>
+                } @else {
+                  <ng-container
+                    *ngTemplateOutlet="editor; context: { $implicit: i }"
+                  />
+                }
+              </li>
+            }
+            @if (ed.editing() === w.events().length) {
+              <li class="wz-goal open">
+                <div class="wz-goal-row">
+                  <span class="wz-n">{{ w.events().length + 1 }}</span>
+                  <b>New goal</b>
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="
+                    editor;
+                    context: { $implicit: w.events().length }
+                  "
+                />
+              </li>
+            }
+            @if (!ed.live() && w.toPlace().length) {
+              <li class="wz-next">
+                <b>Next goal.</b>
+                Press a goal of the list: the team and the scorer come from the
+                totals, then choose the passes.
+              </li>
+            }
+          </ol>
+          @if (w.orderErrors().length) {
+            <ul
+              class="wz-errors"
+              aria-live="polite"
+              aria-label="Problems of the order"
+            >
+              @for (v of w.orderErrors(); track v.path) {
+                <li>! {{ v.message }}</li>
+              }
+            </ul>
+          }
+        </section>
+
+        <aside class="wz-aside">
+          @if (ed.live()) {
+            <section aria-labelledby="wz-live-h">
+              <h3 id="wz-live-h">Live scorer</h3>
+              <button
+                sflBtn
+                type="button"
+                [disabled]="ed.editing() !== null"
+                (click)="ed.startNew()"
+              >
+                Add a goal
+              </button>
+              <p class="k-hint">
+                Each goal adds to the totals of its scorer and passers; a goal
+                returned to the list takes them back.
+              </p>
+            </section>
+          } @else {
+            <section aria-labelledby="wz-pool-h">
+              <h3 id="wz-pool-h">Goals to place · {{ ed.goalsLeft() }}</h3>
+              @for (g of w.toPlace(); track g.authorId + g.kind + g.teamId) {
+                <button
+                  class="wz-place"
+                  type="button"
+                  [attr.aria-label]="
+                    'Place ' +
+                    w.nick(g.authorId) +
+                    ' · ' +
+                    w.kindLabel[g.kind].toLowerCase()
+                  "
+                  (click)="ed.placeNext(g)"
+                >
+                  <sfl-icon
+                    [name]="g.kind === 'own' ? 'own-goal' : 'goal'"
+                    [size]="20"
+                  />
+                  <span>
+                    <b>{{ w.nick(g.authorId) }}</b>
+                    · {{ w.kindLabel[g.kind].toLowerCase() }}
+                    @if (g.left > 1) {
+                      ×{{ g.left }}
+                    }
+                    <small>
+                      {{ w.teamName(g.teamId) }} · +{{
+                        g.kind === 'head' ? 2 : 1
+                      }}
+                      on the score
+                    </small>
+                  </span>
+                  <span class="go">Place next</span>
+                </button>
+              } @empty {
+                <p class="k-hint">
+                  Every goal of the totals is placed. Change the totals on the
+                  statistics step.
+                </p>
+              }
+            </section>
+          }
+          <section aria-labelledby="wz-passes-h">
+            <h3 id="wz-passes-h">
+              Passes · {{ ed.passesUsed().length }} of
+              {{ ed.passesTotal() }} used
+            </h3>
+            <ul class="wz-list">
+              @for (u of ed.passesUsed(); track $index) {
+                <li>
+                  <span
+                    class="tick"
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                  <b>{{ u.name }}</b>
+                  <span class="goal-no">→ goal {{ u.goal }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+          <section aria-labelledby="wz-rules-h">
+            <h3 id="wz-rules-h">Rules the form checks</h3>
+            <ul class="wz-rules">
+              <li>Scorers come only from the goals left in the totals.</li>
+              <li>
+                Up to 3 passes per goal, all from the scoring team, none of them
+                the scorer.
+              </li>
+              <li>
+                Own goal: its author plays for the other team; up to 4 involved
+                players of the team it counts for.
+              </li>
+              <li>Each pass of the totals belongs to exactly one goal.</li>
+              <li>
+                A header moves the score by 2, an own goal counts for the
+                opponent.
+              </li>
+              <li>
+                The order is saved when every goal and pass is placed, or not at
+                all.
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    }
+
+    <ng-template
+      #editor
+      let-i
+    >
+      <div
+        class="wz-editor"
+        [id]="'wz-editor-' + (i + 1)"
+      >
+        <div class="wz-choices">
+          <fieldset class="wz-choice">
+            <legend>
+              <span class="wz-step-no">1</span>
+              Which team scored?
+            </legend>
+            <div class="wz-teams">
+              @for (t of w.teams(); track t.id; let ti = $index) {
+                <label
+                  class="wz-team-pick"
+                  [style.--team]="w.teamColor(ti)"
+                >
+                  <input
+                    type="radio"
+                    name="wz-team"
+                    [value]="t.id"
+                    [checked]="t.id === ed.goalTeam()"
+                    (change)="ed.setGoalTeam(t.id)"
+                  />
+                  <sfl-icon
+                    name="crest"
+                    [size]="18"
+                  />
+                  {{ t.name }}
+                </label>
+              }
+            </div>
+            <span class="k-hint">The team whose score goes up.</span>
+          </fieldset>
+
+          <div class="wz-choice">
+            <label
+              class="wz-choice-title"
+              for="wz-author"
+            >
+              <span class="wz-step-no">2</span>
+              Who scored?
+            </label>
+            <select
+              id="wz-author"
+              class="k-select"
+              (change)="ed.setScorer($any($event.target).value)"
+            >
+              <option
+                value=""
+                [selected]="!ed.goalAuthor()"
+              >
+                Choose the scorer
+              </option>
+              <optgroup
+                [label]="
+                  ed.live() ? 'Players of the team' : 'Players with goals left'
+                "
+              >
+                @for (o of ed.scorerOptions(); track o.value) {
+                  @if (!o.own) {
+                    <option
+                      [value]="o.value"
+                      [selected]="o.value === ed.scorerValue()"
+                    >
+                      {{ o.label }}
+                    </option>
+                  }
+                }
+              </optgroup>
+              <optgroup label="Own goal by an opponent">
+                @for (o of ed.scorerOptions(); track o.value) {
+                  @if (o.own) {
+                    <option
+                      [value]="o.value"
+                      [selected]="o.value === ed.scorerValue()"
+                    >
+                      {{ o.label }}
+                    </option>
+                  }
+                }
+              </optgroup>
+            </select>
+            @if (ed.live() && ed.goalKind() !== 'own') {
+              <label
+                class="wz-choice-title"
+                for="wz-kind"
+              >
+                Kind
+              </label>
+              <select
+                id="wz-kind"
+                class="k-select"
+                (change)="ed.setKind($any($event.target).value)"
+              >
+                @for (k of kinds; track k) {
+                  <option
+                    [value]="k"
+                    [selected]="k === ed.goalKind()"
+                  >
+                    {{ w.kindLabel[k] }}
+                  </option>
+                }
+              </select>
+            }
+            <span class="k-hint">
+              {{
+                ed.live()
+                  ? 'Any player of the team; the goal adds to his totals.'
+                  : 'Only players with goals left in the totals; the kind comes from the totals.'
+              }}
+            </span>
+          </div>
+
+          <div class="wz-choice">
+            <span class="wz-choice-title">
+              <span class="wz-step-no">3</span>
+              {{ ed.goalKind() === 'own' ? 'Own goal or pass' : 'Who passed?' }}
+            </span>
+            @if (ed.goalKind() === 'own') {
+              <span class="wz-own-note">
+                <sfl-icon
+                  name="own-goal"
+                  [size]="16"
+                />
+                Own goal · no pass
+              </span>
+            }
+            @for (slot of ed.passSlots(); track slot) {
+              <div class="wz-slot">
+                <label [for]="'wz-pass-' + slot">
+                  {{ ed.goalKind() === 'own' ? 'Involved' : 'Pass' }}
+                  {{ slot + 1 }}
+                </label>
+                <select
+                  class="k-select"
+                  [id]="'wz-pass-' + slot"
+                  (change)="ed.setAssist(slot, $any($event.target).value)"
+                >
+                  <option
+                    value=""
+                    [selected]="!ed.goalAssists()[slot]"
+                  >
+                    No one
+                  </option>
+                  @for (o of ed.passOptions(); track o.id) {
+                    <option
+                      [value]="o.id"
+                      [disabled]="!o.free && o.id !== ed.goalAssists()[slot]"
+                      [selected]="o.id === ed.goalAssists()[slot]"
+                    >
+                      {{ o.label }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+            <span class="k-hint">
+              {{
+                ed.goalKind() === 'own'
+                  ? 'Up to 4 involved players of the team the goal counts for, optional.'
+                  : 'Up to 3 teammates with a free pass, not the scorer.'
+              }}
+            </span>
+          </div>
+        </div>
+
+        @if (ed.goalPreview(); as preview) {
+          <p class="wz-preview">
+            <span>{{ preview }}</span>
+            <span
+              class="k-num"
+              [hidden]="i >= w.events().length"
+            >
+              {{ w.scoreText(i, false) }} →
+              {{ w.scoreText(i, true) }}
+            </span>
+          </p>
+        }
+        <div class="wz-actions">
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+            (click)="ed.closeGoal()"
+          >
+            Cancel
+          </button>
+          <button
+            sflBtn
+            type="button"
+            [disabled]="!ed.canAddGoal()"
+            (click)="ed.saveGoal()"
+          >
+            Save goal {{ i + 1 }}
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  `,
+})
+export class WizardOrderStepComponent {
+  protected readonly w = inject(WizardState);
+  protected readonly ed = inject(WizardOrderEditor);
+  protected readonly kinds: GameEventKind[] = ['goal', 'head', 'penalty'];
+}

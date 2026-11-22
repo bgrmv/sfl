@@ -13,18 +13,21 @@ import { TeamsService } from '@entities/team';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import { of } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { WizardState } from '../model/wizard.state';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
 const teams = [
   { id: 't1', name: 'BMW' },
   { id: 't2', name: 'HONDA' },
 ];
+/** b prefers to defend: his position is set when he is drafted. */
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
   id,
   nickname: `P-${id}`,
   number: i + 1,
   isCaptain: false,
+  ...(id === 'b' ? { position: 'DEF' } : {}),
 }));
 /** `a` and `b` have a season: a is strong, c and d have no history. */
 const season = (points: number) => ({
@@ -40,11 +43,34 @@ const season = (points: number) => ({
     },
   },
 });
+/** The career of a captain: every game listed was captained by him. */
+const career = (gamesIds: string[], gamesResults: number[]) => ({
+  totalGames: gamesIds.length,
+  gamesIds,
+  gamesResults,
+  captainedGamesIds: gamesIds,
+  gamesMaxWinStreak: 2,
+  ancientRatingSystem: { totalPoints: 30, lastResult: 0, plusMinus: 0 },
+  positionalRatingSystem: { totalPoints: 30, lastResult: 0, plusMinus: 0 },
+});
+/** a and c met as captains in g1 (a won) and g2 (a draw). */
 const withHistory = players.map(p =>
   p.id === 'a'
-    ? { ...p, metadata: season(40) }
+    ? {
+        ...p,
+        metadata: {
+          ...season(40),
+          byCareer: career(['g1', 'g2', 'g3'], [1, 0, 1]),
+        },
+      }
     : p.id === 'c'
-      ? { ...p, metadata: season(4) }
+      ? {
+          ...p,
+          metadata: {
+            ...season(4),
+            byCareer: career(['g1', 'g2', 'g5'], [-1, 0, 1]),
+          },
+        }
       : p,
 );
 const lineup = [
@@ -73,10 +99,12 @@ function setup(
   leaseState: 'none' | 'held' | 'busy' = 'none',
   params: Record<string, string> = {},
   history: unknown[] = [stored],
+  query: Record<string, string> = {},
 ) {
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
+    delete: vi.fn<(id: string) => unknown>(() => of(null)),
     find: vi.fn(() => of(history)),
   };
   const lease = {
@@ -95,7 +123,7 @@ function setup(
         provide: ActivatedRoute,
         useValue: {
           paramMap: of(convertToParamMap(params)),
-          queryParamMap: of(convertToParamMap({})),
+          queryParamMap: of(convertToParamMap(query)),
         },
       },
     ],
@@ -111,6 +139,7 @@ function setup(
           useValue: { playersEntities: signal(withHistory) },
         },
         { provide: GameLease, useValue: lease },
+        WizardState,
       ],
     },
   });
@@ -208,6 +237,8 @@ function draft(w: ReturnType<typeof setup>) {
 }
 
 describe('AdminWizardPageComponent (S10.67)', () => {
+  beforeEach(() => localStorage.removeItem('sfl.wizard.season'));
+
   it('shows six steps and moves between them', () => {
     const w = setup();
 
@@ -238,49 +269,209 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toEqual(['a', 'c']);
   });
 
-  it('a goal added in the order sets the totals and the score', () => {
+  it('a captain replaced or cleared leaves the team, unless a goal of the order names him', () => {
     const w = setup();
-    draft(w);
-    w.click('5 · Goal order');
+    w.click('2 · Captains');
+    const squad = () =>
+      w.store
+        .statisticsEntities()
+        .map(r => `${r.teamId}:${r.playerId}${r.isCaptain ? '*' : ''}`)
+        .sort();
 
-    w.pick('wz-team', 't1');
-    w.pick('wz-kind', 'head');
-    w.pick('wz-author', 'a');
-    w.pick('wz-pass-0', 'b');
-    w.click('Add goal');
+    w.pick('wz-cap-t1', 'a');
+    w.pick('wz-cap-t1', 'b');
+    expect(squad()).toEqual(['t1:b*']);
 
-    const a = w.store.statisticsEntities().find(r => r.playerId === 'a')!;
-    const b = w.store.statisticsEntities().find(r => r.playerId === 'b')!;
-    expect(a.goalsByHead).toBe(1);
-    expect(b.passes).toBe(1);
-    expect(
-      w.el.querySelector('ol[aria-label="Goals in order"]')?.textContent,
-    ).toContain('1:0');
-    expect(
-      w.el.querySelector('[aria-label="Problems of the order"] li'),
-    ).toBeNull();
+    (
+      w.el.querySelector(
+        'button[aria-label="Clear Captain · BMW"]',
+      ) as HTMLButtonElement
+    ).click();
+    w.fixture.detectChanges();
+    expect(squad()).toEqual([]);
+
+    // A former captain with a goal in the order stays: the goal needs its scorer
+    w.pick('wz-cap-t1', 'a');
+    w.store.setEvents([
+      { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
+    ]);
+    w.pick('wz-cap-t1', 'b');
+    expect(squad()).toEqual(['t1:a', 't1:b*']);
   });
 
-  it('moves and removes goals, the numbers follow', () => {
-    const w = setup();
-    draft(w);
-    w.click('5 · Goal order');
-    for (const [team, author] of [
-      ['t1', 'a'],
-      ['t2', 'c'],
-    ]) {
-      w.pick('wz-team', team);
-      w.pick('wz-author', author);
-      w.click('Add goal');
-    }
+  describe('the goal order places the totals (board Order, S10.27)', () => {
+    /** a heads one goal with a pass of b, c scores one for HONDA, d puts one into his own net. */
+    const totals = (w: ReturnType<typeof setup>) => {
+      draft(w);
+      w.click('4 · Statistics');
+      w.click('Add one header for P-a');
+      w.click('Add one pass for P-b');
+      w.click('Add one goal for P-c');
+      w.click('Add one own goal for P-d');
+      w.click('5 · Goal order');
+    };
+    const order = (w: ReturnType<typeof setup>) => w.store.game().events ?? [];
+    const pool = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('[aria-labelledby="wz-pool-h"]')!.textContent;
+    const check = (w: ReturnType<typeof setup>, key: string) =>
+      w.el.querySelector(`[data-check="${key}"]`) as HTMLElement;
 
-    w.click('Move goal 2 up');
-    expect(w.store.game().events!.map(e => e.authorId)).toEqual(['c', 'a']);
-    expect(w.store.game().events!.map(e => e.n)).toEqual([1, 2]);
+    it('lists the goals to place from the totals; a placed goal opens for its passes', () => {
+      const w = setup();
+      totals(w);
+      expect(pool(w)).toContain('Goals to place · 3');
 
-    w.click('Remove goal 1');
-    expect(w.store.game().events).toHaveLength(1);
-    expect(w.store.game().events![0]).toMatchObject({ n: 1, authorId: 'a' });
+      w.click('Place P-a · header');
+      expect(order(w)).toEqual([
+        { n: 1, kind: 'head', teamId: 't1', authorId: 'a', assistIds: [] },
+      ]);
+      expect(pool(w)).toContain('Goals to place · 2');
+      // The goal is open: the team and the scorer come from the totals
+      const radio = w.el.querySelector(
+        'input[name="wz-team"][value="t1"]',
+      ) as HTMLInputElement;
+      expect(radio.checked).toBe(true);
+      expect(
+        (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
+      ).toBe('a|head');
+      w.pick('wz-pass-0', 'b');
+      w.click('Save goal 1');
+
+      expect(order(w)[0].assistIds).toEqual(['b']);
+      // The totals are not changed by the order
+      const a = w.store.statisticsEntities().find(r => r.playerId === 'a')!;
+      expect(a.goalsByHead).toBe(1);
+      // A header moves the score by 2
+      expect(
+        w.el.querySelector('[aria-label="Score changes from 0 : 0 to 2 : 0"]'),
+      ).not.toBeNull();
+    });
+
+    it('an own goal counts for the rivals of its author and has no pass', () => {
+      const w = setup();
+      totals(w);
+      w.click('Place P-d · own goal');
+      expect(order(w)[0]).toMatchObject({
+        kind: 'own',
+        teamId: 't1',
+        authorId: 'd',
+      });
+      expect(w.el.textContent).toContain('Own goal · no pass');
+      expect(w.el.querySelector('#wz-pass-0')).not.toBeNull();
+      expect(
+        w.el.querySelector('label[for="wz-pass-0"]')?.textContent,
+      ).toContain('Involved 1');
+    });
+
+    it('checks every goal and pass; the order is complete when all are placed', () => {
+      const w = setup();
+      totals(w);
+      expect(check(w, 'goal').textContent).toContain('0 of 1 goal');
+
+      w.click('Place P-c · goal');
+      w.click('Save goal 1');
+      w.click('Place P-a · header');
+      w.pick('wz-pass-0', 'b');
+      w.click('Save goal 2');
+      expect(check(w, 'pass').classList).toContain('ok');
+      expect(check(w, 'own').classList).toContain('todo');
+      w.click('Place P-d · own goal');
+      w.click('Save goal 3');
+
+      expect(pool(w)).toContain('Goals to place · 0');
+      expect(check(w, 'goal').classList).toContain('ok');
+      expect(check(w, 'people').classList).toContain('ok');
+      expect(
+        w.el.querySelector('[aria-labelledby="wz-passes-h"]')?.textContent,
+      ).toContain('Passes · 1 of 1 used');
+    });
+
+    it('moves, reopens and returns goals; the numbers follow', () => {
+      const w = setup();
+      totals(w);
+      w.click('Place P-a · header');
+      w.click('Save goal 1');
+      w.click('Place P-c · goal');
+      w.click('Save goal 2');
+
+      w.click('Move goal 2 up');
+      expect(order(w).map(e => e.authorId)).toEqual(['c', 'a']);
+      expect(order(w).map(e => e.n)).toEqual([1, 2]);
+
+      w.click('Edit goal 2');
+      expect(
+        w.el
+          .querySelector('[aria-label="Edit goal 2"]')
+          ?.getAttribute('aria-expanded'),
+      ).toBe('true');
+      w.pick('wz-pass-0', 'b');
+      w.click('Cancel');
+      expect(order(w)[1].assistIds).toEqual([]);
+
+      w.click('Return goal 1 to the list');
+      expect(order(w)).toEqual([
+        { n: 1, kind: 'head', teamId: 't1', authorId: 'a', assistIds: [] },
+      ]);
+      expect(pool(w)).toContain('Goals to place · 2');
+    });
+
+    it('an order not yet complete is kept but not saved; the review says so', () => {
+      const w = setup();
+      totals(w);
+      w.click('Place P-c · goal');
+      w.click('Save goal 1');
+      w.click('6 · Review');
+      expect(
+        w.el.querySelector('[aria-label="Checks"]')!.textContent,
+      ).toContain('The goal order is not complete');
+      // Saving is not blocked: the game goes without the order
+      const save = [...w.el.querySelectorAll('button')].find(
+        b => b.textContent?.trim() === 'Save draft',
+      ) as HTMLButtonElement;
+      expect(save.disabled).toBe(false);
+    });
+
+    it('"Live scorer" adds each goal as it happens; the totals follow every change', () => {
+      const w = setup();
+      draft(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      const stat = (id: string) =>
+        w.store.statisticsEntities().find(r => r.playerId === id)!;
+
+      w.click('Add a goal');
+      w.pick('wz-author', 'a|live');
+      w.pick('wz-kind', 'head');
+      w.pick('wz-pass-0', 'b');
+      w.click('Save goal 1');
+      expect(order(w)).toEqual([
+        { n: 1, kind: 'head', teamId: 't1', authorId: 'a', assistIds: ['b'] },
+      ]);
+      expect(stat('a').goalsByHead).toBe(1);
+      expect(stat('b').passes).toBe(1);
+
+      // A change of the goal moves the totals with it
+      w.click('Edit goal 1');
+      w.pick('wz-kind', 'goal');
+      w.click('Save goal 1');
+      expect(stat('a')).toMatchObject({ goalsByHead: 0, goalsByLeg: 1 });
+
+      w.click('Return goal 1 to the list');
+      expect(order(w)).toEqual([]);
+      expect(stat('a').goalsByLeg).toBe(0);
+      expect(stat('b').passes).toBe(0);
+    });
+
+    it('"Skip, order unknown" clears the order and hides the list', () => {
+      const w = setup();
+      totals(w);
+      w.click('Place P-c · goal');
+      w.click('Skip, order unknown');
+      expect(order(w)).toEqual([]);
+      expect(w.el.querySelector('[aria-labelledby="wz-pool-h"]')).toBeNull();
+      w.click('From totals');
+      expect(pool(w)).toContain('Goals to place · 3');
+    });
   });
 
   it('the review lists what is missing; the draft is saved when it is complete', () => {
@@ -289,13 +480,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('6 · Review');
     const text = () => w.el.querySelector('[aria-label="Checks"]')!.textContent;
 
-    expect(text()).toContain('✗ Every player has a position');
-    expect(text()).toContain('✗ A game number and a season');
+    // An empty field is not filled yet, not an error; the list comes before the final table
+    expect(text()).toContain('○ Every player has a position');
+    expect(text()).not.toContain('✗');
+    const checks = w.el.querySelector('[aria-label="Checks"]')!;
+    const final = w.el.querySelector('.wz-final')!;
+    expect(
+      checks.compareDocumentPosition(final) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // A new game opens on a Saturday, so the number and the season are there
+    expect(text()).toContain('✓ A game number and a season');
     const save = () =>
-      [...w.el.querySelectorAll('button')].find(b =>
-        b.textContent?.includes('Save draft'),
+      [...w.el.querySelectorAll('button')].find(
+        b => b.textContent?.trim() === 'Save draft',
       ) as HTMLButtonElement;
-    expect(save().disabled).toBe(true);
 
     w.click('1 · Game');
     w.saturday('2026-01-03');
@@ -309,6 +507,174 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
     // The draft stays in the wizard
     expect(w.navigate).toHaveBeenCalledWith(['admin', 'wizard', 2026, 3]);
+  });
+
+  describe('what the classic form had (S10.81)', () => {
+    it('a player can also play for the other team (transfer): a second row from zero, undone by its ×', () => {
+      const w = setup();
+      draft(w);
+      w.click('4 · Statistics');
+      w.click('Add one goal for P-b');
+      w.click('3 · Draft');
+      const rows = () =>
+        w.store
+          .statisticsEntities()
+          .filter(r => r.playerId === 'b')
+          .map(r => ({
+            team: r.teamId,
+            transfer: r.isTransfer,
+            goals: r.goalsByLeg,
+          }));
+
+      w.click('Transfer P-b to HONDA too');
+      expect(rows()).toEqual([
+        { team: 't1', transfer: true, goals: 1 },
+        { team: 't2', transfer: true, goals: 0 },
+      ]);
+      expect(
+        w.el.querySelector('[aria-labelledby="wz-squad-t2"] .wz-picks')
+          ?.textContent,
+      ).toMatch(/P-b[\s\S]*transfer/);
+
+      w.click('Remove P-b from HONDA');
+      expect(rows()).toEqual([{ team: 't1', transfer: false, goals: 1 }]);
+    });
+
+    it('the teams swap their squads, and the goals of the order follow', () => {
+      const w = setup();
+      draft(w);
+      w.store.setEvents([
+        { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
+      ]);
+      w.click('3 · Draft');
+      w.click('Swap the teams');
+
+      const squad = (team: string) =>
+        w.store
+          .statisticsEntities()
+          .filter(r => r.teamId === team)
+          .map(r => r.playerId)
+          .sort();
+      expect(squad('t1')).toEqual(['c', 'd']);
+      expect(squad('t2')).toEqual(['a', 'b']);
+      expect(w.store.game().events![0].teamId).toBe('t2');
+    });
+
+    it('a saved game is deleted after a confirmation, then the list of games opens', () => {
+      const w = setup('held', { season: '2026', number: '3' });
+      w.click('6 · Review');
+      w.click('Delete game');
+      expect(w.games.delete).not.toHaveBeenCalled();
+      expect(w.el.textContent).toContain('can be restored');
+      w.click('Yes, delete');
+      expect(w.games.delete).toHaveBeenCalledWith('g1');
+      expect(w.navigate).toHaveBeenCalledWith(['/admin/confirm']);
+    });
+
+    it('a new game has nothing to delete', () => {
+      const w = setup();
+      w.click('6 · Review');
+      expect(
+        [...w.el.querySelectorAll('button')].some(b =>
+          b.textContent?.includes('Delete game'),
+        ),
+      ).toBe(false);
+    });
+
+    it('while somebody else edits the game, its fields are locked', () => {
+      const w = setup('busy', { season: '2026', number: '3' });
+      const link = w.el.querySelector('#wz-link') as HTMLInputElement;
+      expect(link.closest('fieldset')?.disabled).toBe(true);
+      // The steps can still be looked through
+      w.click('6 · Review');
+      expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
+    });
+
+    it('the review lists the problems that block saving', () => {
+      const w = setup();
+      w.click('6 · Review');
+      const problems = () =>
+        w.el.querySelector('[aria-label="Problems that block saving"]');
+      expect(problems()?.querySelectorAll('li').length).toBeGreaterThan(0);
+      draft(w);
+      w.click('6 · Review');
+      expect(problems()).toBeNull();
+    });
+  });
+
+  describe('the review (board Review)', () => {
+    it('each check says what it found; one not done has a button to its step', () => {
+      const w = setup();
+      draft(w);
+      w.click('6 · Review');
+      const checks = w.el.querySelector('[aria-label="Checks"]')!;
+      // The captains are named under their check
+      expect(checks.textContent).toContain('P-a and P-c');
+      expect(
+        checks.querySelector(
+          'button[aria-label="Fix: One captain in each team"]',
+        ),
+      ).toBeNull();
+
+      w.click('Fix: Every player has a position');
+      expect(w.el.querySelector('sfl-wizard-stats-step')).not.toBeNull();
+    });
+
+    it('lists the MVPs: the leaders by goals and passes by themselves, the rest assigned', () => {
+      const w = setup();
+      draft(w);
+      w.click('4 · Statistics');
+      w.click('Add one goal for P-a');
+      w.click('Add one pass for P-b');
+      (
+        w.el.querySelector('input[aria-label="MVP P-d"]') as HTMLInputElement
+      ).click();
+      w.fixture.detectChanges();
+      w.click('6 · Review');
+
+      const mvp = w.el.querySelector(
+        '[aria-labelledby="wz-mvp-h"]',
+      )!.textContent!;
+      expect(mvp).toContain('MVP · 3');
+      expect(mvp).toMatch(/P-a\s*by goals\s*auto/);
+      expect(mvp).toMatch(/P-b\s*by passes\s*auto/);
+      expect(mvp).toMatch(/P-d\s*assigned\s*you/);
+    });
+
+    it('a saved draft links to the confirmation', () => {
+      const w = setup('held', { season: '2026', number: '3' });
+      w.click('6 · Review');
+      const link = [...w.el.querySelectorAll('a')].find(x =>
+        x.textContent?.includes('Go to confirmation'),
+      )!;
+      expect(link.getAttribute('href')).toBe('/admin/confirm');
+    });
+
+    it('says what publishing changes: the players, the plus-minus of the teams, the MVPs', () => {
+      const w = setup();
+      draft(w);
+      w.click('4 · Statistics');
+      w.click('Add one header for P-a');
+      w.click('6 · Review');
+
+      const effect = w.el.querySelector(
+        '[aria-labelledby="wz-effect-h"]',
+      )!.textContent!;
+      expect(effect).toMatch(/4\s*players get a game/);
+      expect(effect).toMatch(/\+2 \/ −2\s*plus-minus of BMW \/ HONDA/);
+      expect(effect).toMatch(/1 MVP\s*added to the awards/);
+    });
+  });
+
+  it('"Save draft and close" saves the draft and leaves for the list of games', () => {
+    const w = setup();
+    draft(w);
+    w.click('1 · Game');
+    w.saturday('2026-01-03');
+    w.click('Save draft and close');
+
+    expect(w.games.create).toHaveBeenCalledTimes(1);
+    expect(w.navigate).toHaveBeenCalledWith(['/admin/confirm']);
   });
 
   it('does not save while somebody else holds the lease, and tells who', () => {
@@ -371,8 +737,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       try {
         const w = edit('busy');
         vi.advanceTimersByTime(5000);
-        w.click('1 · Game');
-        w.saturday('2026-01-10');
+        // The fields are locked; a change that still reaches the store is not saved
+        w.store.updateGameFields({ description: 'changed' });
+        w.fixture.detectChanges();
         vi.advanceTimersByTime(5000);
 
         expect(w.games.update).not.toHaveBeenCalled();
@@ -403,29 +770,204 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('Available players · 4');
   });
 
-  it('the statistics step has a column of own goals that writes to the player (S10.85)', () => {
+  it('the statistics step counts each number with − and + (board Stats), own goals too (S10.85)', () => {
     const w = setup();
     draft(w);
     w.click('4 · Statistics');
-    const input = w.el.querySelector(
-      'input[aria-label="Own goals of P-b"]',
-    ) as HTMLInputElement;
-    expect(input).not.toBeNull();
-    input.value = '1';
-    input.dispatchEvent(new Event('change'));
-    w.fixture.detectChanges();
-    const b = w.store.statisticsEntities().find(r => r.playerId === 'b')!;
-    expect(b.goalsByAuto).toBe(1);
+    const b = () => w.store.statisticsEntities().find(r => r.playerId === 'b')!;
+    const minus = () =>
+      w.el.querySelector(
+        'button[aria-label="Remove one own goal for P-b"]',
+      ) as HTMLButtonElement;
+
+    expect(minus().disabled).toBe(true);
+    w.click('Add one own goal for P-b');
+    w.click('Add one own goal for P-b');
+    expect(b().goalsByAuto).toBe(2);
+    expect(
+      w.el.querySelector('output[aria-label="Own goals of P-b"]')?.textContent,
+    ).toContain('2');
+    w.click('Remove one own goal for P-b');
+    expect(b().goalsByAuto).toBe(1);
+
+    w.click('Add one header for P-b');
+    w.click('Add one pass for P-b');
+    expect(b()).toMatchObject({ goalsByHead: 1, passes: 1 });
+  });
+
+  it('the statistics step shows the points of each action and the number of each player', () => {
+    const w = setup();
+    draft(w);
+    w.click('4 · Statistics');
+    const legend = w.el.querySelector('[aria-label="Legend"]')!.textContent;
+    for (const item of [
+      'goal +1',
+      'header +2',
+      'penalty +1',
+      'own goal −1',
+      'pass +1',
+    ])
+      expect(legend).toContain(item);
+    // P-a wears number 1
+    const row = [...w.el.querySelectorAll('table.wz-stats tbody tr')].find(tr =>
+      tr.textContent?.includes('P-a'),
+    )!;
+    expect(row.querySelector('.wz-no')?.textContent?.trim()).toBe('1');
   });
 
   it('keeps the link and the story on the first step (S10.81, S10.39)', () => {
     const w = setup();
-    w.type('wz-link', 'https://example.com/photos');
+    w.type('wz-link', 'https://sport.kornatovsky.lv/game-50/');
     w.type('wz-description', 'A cold day, a late winner.');
     const g = w.store.game();
-    expect(g.link).toBe('https://example.com/photos');
+    expect(g.link).toBe('https://sport.kornatovsky.lv/game-50/');
     expect(g.description).toBe('A cold day, a late winner.');
     expect(w.el.textContent).toContain('26 / 5000');
+  });
+
+  it('keeps the story at hand as a floating panel on the steps 2 to 5, without a way to close it (S10.81)', () => {
+    const w = setup();
+    const panel = () =>
+      w.el.querySelector(
+        '[role="complementary"][aria-label="Story of the game"]',
+      );
+    w.type('wz-description', 'A cold day.');
+    expect(panel()).toBeNull();
+
+    for (const step of [
+      '2 · Captains',
+      '3 · Draft',
+      '4 · Statistics',
+      '5 · Goal order',
+    ]) {
+      w.click(step);
+      const box = panel()!.querySelector('textarea') as HTMLTextAreaElement;
+      expect(box.value, step).toContain('A cold day.');
+      expect(w.el.querySelector('#wz-description'), step).toBeNull();
+      expect(
+        [...panel()!.querySelectorAll('button')].map(b => b.textContent),
+        step,
+      ).not.toContainEqual(expect.stringMatching(/close|hide/i));
+    }
+    w.type('wz-story-float', 'A cold day, a late winner.');
+    expect(w.store.game().description).toBe('A cold day, a late winner.');
+    expect(panel()!.textContent).toContain('26 / 5000');
+
+    w.click('6 · Review');
+    expect(panel()).toBeNull();
+    w.click('1 · Game');
+    expect(
+      (w.el.querySelector('#wz-description') as HTMLTextAreaElement).value,
+    ).toBe('A cold day, a late winner.');
+  });
+
+  it('the story panel moves freely by its handle, with the pointer or the arrows, and stays where it was put (S10.81)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const panel = () =>
+      w.el.querySelector(
+        '[role="complementary"][aria-label="Story of the game"]',
+      ) as HTMLElement;
+    const handle = () =>
+      panel().querySelector(
+        'button[aria-label="Move the story panel"]',
+      ) as HTMLButtonElement;
+    const at = () => [panel().style.left, panel().style.top];
+
+    handle().dispatchEvent(
+      new MouseEvent('pointerdown', { clientX: 10, clientY: 10, button: 0 }),
+    );
+    handle().dispatchEvent(
+      new MouseEvent('pointermove', { clientX: 110, clientY: 60 }),
+    );
+    handle().dispatchEvent(new MouseEvent('pointerup'));
+    w.fixture.detectChanges();
+    expect(at()).toEqual(['100px', '50px']);
+    // After the release the pointer moves without the panel
+    handle().dispatchEvent(
+      new MouseEvent('pointermove', { clientX: 300, clientY: 300 }),
+    );
+    w.fixture.detectChanges();
+    expect(at()).toEqual(['100px', '50px']);
+
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown'])
+      handle().dispatchEvent(new KeyboardEvent('keydown', { key }));
+    w.fixture.detectChanges();
+    expect(at()).toEqual(['116px', '82px']);
+    // Never out of the screen
+    handle().dispatchEvent(
+      new MouseEvent('pointerdown', { clientX: 116, clientY: 82, button: 0 }),
+    );
+    handle().dispatchEvent(
+      new MouseEvent('pointermove', { clientX: -500, clientY: -500 }),
+    );
+    handle().dispatchEvent(new MouseEvent('pointerup'));
+    w.fixture.detectChanges();
+    expect(at()).toEqual(['0px', '0px']);
+
+    handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    w.click('4 · Statistics');
+    expect(at()).toEqual(['16px', '0px']);
+  });
+
+  it('the story panel grows from its top left corner, the bottom right corner stays (S10.81)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const panel = w.el.querySelector(
+      '[role="complementary"][aria-label="Story of the game"]',
+    ) as HTMLElement;
+    const grip = panel.querySelector(
+      'button[aria-label="Move the story panel"]',
+    )!;
+    const corner = panel.querySelector(
+      '[aria-label="Resize the story panel from the top left corner"]',
+    )!;
+    const size = () => ({ w: panel.offsetWidth || 360, h: 220 });
+    // jsdom draws nothing: the panel reports its size from the styles
+    panel.getBoundingClientRect = () =>
+      ({
+        left: parseFloat(panel.style.left) || 0,
+        top: parseFloat(panel.style.top) || 0,
+        width: parseFloat(panel.style.width) || size().w,
+        height: parseFloat(panel.style.height) || size().h,
+      }) as DOMRect;
+    const box = () => [
+      panel.style.left,
+      panel.style.top,
+      panel.style.width,
+      panel.style.height,
+    ];
+    const pull = (
+      from: [number, number],
+      to: [number, number],
+      el = corner,
+    ) => {
+      el.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          clientX: from[0],
+          clientY: from[1],
+          button: 0,
+        }),
+      );
+      el.dispatchEvent(
+        new MouseEvent('pointermove', { clientX: to[0], clientY: to[1] }),
+      );
+      el.dispatchEvent(new MouseEvent('pointerup'));
+      w.fixture.detectChanges();
+    };
+
+    pull([0, 0], [300, 200], grip);
+    expect(box().slice(0, 2)).toEqual(['300px', '200px']);
+    // Bigger: left and up by 40 and 30
+    pull([300, 200], [260, 170]);
+    expect(box()).toEqual(['260px', '170px', '400px', '250px']);
+    // Smaller than the least size: it stops there, the right bottom corner stays at 660, 420
+    pull([260, 170], [900, 900]);
+    expect(box()).toEqual(['420px', '280px', '240px', '140px']);
+    // The arrows on the corner: left grows it to the left
+    corner.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    w.fixture.detectChanges();
+    expect(box()).toEqual(['404px', '280px', '256px', '140px']);
   });
 
   it('marks a week without a game as skipped and back (S10.81)', () => {
@@ -460,6 +1002,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
   it('lists the seasons from the latest down to S11 and jumps to the first Saturday of a chosen one (S10.82)', () => {
     const w = setup();
+    const card = () => w.el.querySelector('#wz-season') as HTMLButtonElement;
+    expect(w.el.querySelector('sfl-season-list')).toBeNull();
+    card().click();
+    w.fixture.detectChanges();
+    expect(card().getAttribute('aria-expanded')).toBe('true');
     const options = () => [
       ...w.el.querySelectorAll<HTMLButtonElement>(
         'sfl-season-list [role="option"]',
@@ -475,5 +1022,199 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       .click();
     w.fixture.detectChanges();
     expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
+    expect(w.el.querySelector('sfl-season-list')).toBeNull();
+    expect(card().textContent).toContain('S20');
+  });
+
+  it('a link outside sport.kornatovsky.lv or without https is shown as a problem and blocks the save', () => {
+    const w = setup();
+    w.type('wz-link', 'http://sport.kornatovsky.lv/game-50/');
+    const input = w.el.querySelector('#wz-link') as HTMLInputElement;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(w.el.querySelector('#wz-link-error')?.textContent).toContain(
+      'https://',
+    );
+    w.type('wz-link', 'https://sport.kornatovsky.lv/game-50/');
+    expect(w.el.querySelector('#wz-link-error')).toBeNull();
+  });
+
+  it('marks each step: a check when done, an exclamation on a problem, nothing before (S10.67)', () => {
+    const w = setup();
+    const mark = (n: number) =>
+      w.el
+        .querySelectorAll('ol[aria-label="Steps"] li')
+        .item(n)
+        .querySelector('[data-mark]')
+        ?.getAttribute('data-mark') ?? 'none';
+    // The game opens on a Saturday: the first step is done, the others are not
+    expect([0, 1, 2, 3, 4, 5].map(mark)).toEqual([
+      'ok',
+      'none',
+      'none',
+      'none',
+      'none',
+      'none',
+    ]);
+    w.type('wz-link', 'https://example.com');
+    expect(mark(0)).toBe('error');
+    draft(w);
+    expect(mark(1)).toBe('ok');
+    expect(mark(2)).toBe('ok');
+  });
+
+  it('the skipped week is a big switch that says what it does (S10.81)', () => {
+    const w = setup();
+    const box = w.el.querySelector('#wz-skipped') as HTMLInputElement;
+    expect(box.closest('label')?.classList).toContain('wz-skip');
+    box.click();
+    w.fixture.detectChanges();
+    expect(box.closest('label')?.textContent).toContain('outside every rating');
+  });
+
+  it('a chosen captain shows his record as captain: wins, draws, losses', () => {
+    const w = setup();
+    draft(w);
+    const bmw = w.el.querySelector('[data-captain="t1"]')!;
+    expect(bmw.textContent).toContain('P-a');
+    expect(bmw.textContent).toContain('3 games as captain');
+    expect(bmw.textContent).toMatch(/2\s*W\s*·\s*1\s*D\s*·\s*0\s*L/);
+  });
+
+  it('the captains duel compares the two captains and counts their meetings', () => {
+    const w = setup();
+    draft(w);
+    const duel = w.el.querySelector('#wz-duel')!;
+    expect(duel.querySelector('table')).not.toBeNull();
+    expect(duel.textContent).toContain('When they met · 2 games');
+    expect(duel.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      'P-a 1 wins, 1 draws, P-c 0 wins',
+    );
+  });
+
+  describe('the header and the defaults', () => {
+    it('shows the breadcrumbs and the summary bar with the score', () => {
+      const w = setup();
+      const crumbs = w.el.querySelector('nav[aria-label="Breadcrumb"]')!;
+      expect(crumbs.textContent).toMatch(/Admin\s*Games\s*New game/);
+      draft(w);
+      w.click('4 · Statistics');
+      w.click('Add one goal for P-a');
+      const bar = w.el.querySelector('sfl-wizard-summary-bar')!;
+      expect(bar.textContent).toContain('1 : 0');
+      // A header weighs 2 in the score (GLOSSARY: score)
+      w.click('Add one header for P-b');
+      expect(bar.textContent).toContain('3 : 0');
+      expect(bar.textContent).toMatch(/BMW[\s\S]*2\s*players/);
+    });
+
+    it('opens a new game on the Saturday given in the address (S10.81)', () => {
+      const w = setup('none', {}, [stored], { date: '2026-01-10' });
+      expect(w.store.game()).toMatchObject({ season: 2026, number: 6 });
+      // Not a Saturday: the usual default
+      const v = setup('none', {}, [stored], { date: '2026-01-11' });
+      expect(v.store.game().number).not.toBe(6);
+    });
+
+    it('opens a new game on the season chosen last time', () => {
+      localStorage.setItem('sfl.wizard.season', '2015');
+      const w = setup();
+      expect(w.store.game()).toMatchObject({ season: 2015, number: 1 });
+    });
+
+    it('remembers the season picked in the calendar for the next new game', () => {
+      const w = setup();
+      w.saturday('2026-01-03');
+      expect(localStorage.getItem('sfl.wizard.season')).toBe('2026');
+    });
+
+    it('a drafted player gets the position he prefers', () => {
+      const w = setup();
+      draft(w);
+      const pos = (id: string) =>
+        w.store.statisticsEntities().find(r => r.playerId === id)?.position;
+      expect(pos('b')).toBe('DEF');
+      expect(pos('d')).toBeNull();
+    });
+  });
+
+  describe('the draft', () => {
+    const search = (w: ReturnType<typeof setup>, value: string) => {
+      const input = w.el.querySelector('#wz-search') as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      w.fixture.detectChanges();
+      return input;
+    };
+    const names = (w: ReturnType<typeof setup>) =>
+      [...w.el.querySelectorAll('[aria-label="Players to pick"] li b')].map(b =>
+        b.textContent!.trim(),
+      );
+
+    it('searches by nickname or number and resets the search after a pick', () => {
+      const w = setup();
+      w.click('3 · Draft');
+      search(w, 'P-d');
+      expect(names(w)).toEqual(['P-d']);
+      search(w, '2');
+      expect(names(w)).toEqual(['P-b']);
+      w.click('Add P-b to BMW');
+      expect((w.el.querySelector('#wz-search') as HTMLInputElement).value).toBe(
+        '',
+      );
+      expect(names(w)).toEqual(['P-a', 'P-c', 'P-d']);
+    });
+
+    it('narrows by the preferred position and the filters are reset by a pick', () => {
+      const w = setup();
+      w.click('3 · Draft');
+      w.click('DEF');
+      expect(names(w)).toEqual(['P-b']);
+      expect(w.el.textContent).toContain('Reset filters');
+      w.click('Add P-b to HONDA');
+      expect(names(w)).toEqual(['P-a', 'P-c', 'P-d']);
+      expect(w.el.textContent).not.toContain('Reset filters');
+    });
+
+    it('Enter adds the first player found to the team that picks next', () => {
+      const w = setup();
+      w.click('3 · Draft');
+      const input = search(w, 'P-c');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      w.fixture.detectChanges();
+      const c = w.store.statisticsEntities().find(r => r.playerId === 'c');
+      expect(c?.teamId).toBe('t1');
+      expect(w.el.textContent).toContain('HONDA picks next');
+    });
+  });
+
+  it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {
+    const w = setup();
+    draft(w);
+    w.click('4 · Statistics');
+    const bodies = w.el.querySelectorAll('table.wz-stats tbody');
+    expect(bodies.length).toBe(2);
+    expect(bodies[0].querySelector('.wz-team-row')?.textContent).toContain(
+      'BMW',
+    );
+    expect(bodies[0].querySelector('tr:nth-child(2)')?.textContent).toContain(
+      'P-a',
+    );
+    expect(
+      w.el.querySelector('input[aria-label="MVP P-a"]')?.classList,
+    ).toContain('k-box');
+  });
+
+  it('the review shows the final statistics read only', () => {
+    const w = setup();
+    draft(w);
+    w.click('6 · Review');
+    const table = w.el.querySelector(
+      'table[aria-label="Final statistics of the players"]',
+    )!;
+    expect(table.textContent).toContain('P-a');
+    expect(table.querySelector('input, button')).toBeNull();
+    // The same table as on the statistics step, without the controls
+    expect(table.closest('sfl-wizard-stats-table')).not.toBeNull();
+    expect(w.el.querySelector('sfl-scoreboard')).not.toBeNull();
   });
 });

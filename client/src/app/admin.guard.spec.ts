@@ -108,8 +108,9 @@ describe('authGuard', () => {
       return child?.canActivate?.includes(authGuard) ?? false;
     };
 
-    it.each(['games/create', 'games/edit/:season/:number'])('guards %s', path =>
-      expect(guarded(path)).toBe(true),
+    it.each(['admin/wizard', 'admin/wizard/:season/:number'])(
+      'guards %s',
+      path => expect(guarded(path)).toBe(true),
     );
 
     it.each([

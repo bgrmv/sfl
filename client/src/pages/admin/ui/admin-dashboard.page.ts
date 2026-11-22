@@ -401,7 +401,7 @@ export class AdminDashboardPageComponent {
           problem: isNew ? 'no squads yet' : 'ready to check and publish',
           step: isNew ? 0 : 1,
           secondary: isNew ? 'Open' : 'Check',
-          secondaryLink: ['/games/edit', g.season, g.number],
+          secondaryLink: ['/admin/wizard', g.season, g.number],
           primary: isNew ? 'Start draft' : 'Publish',
           primaryLink: isNew ? '/admin/wizard' : '/admin/confirm',
         };

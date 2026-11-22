@@ -132,7 +132,7 @@ function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
               <a
                 sflBtn
                 variant="ghost"
-                [routerLink]="['/games/edit', g.season, g.number]"
+                [routerLink]="['/admin/wizard', g.season, g.number]"
               >
                 Edit
               </a>

@@ -273,10 +273,77 @@ p {
   gap: 8px;
   font-size: 14px;
 }
-.k-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--sfl-accent);
+// Checkbox of the kit: a large box with a check, the standard one is too small to hit
+.k-check input,
+.k-box {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--sfl-chip);
+  border-radius: var(--sfl-radius);
+  background: var(--sfl-surface);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+.k-check input::before,
+.k-box::before {
+  content: '';
+  width: 12px;
+  height: 7px;
+  margin-top: -3px;
+  border: solid var(--sfl-on-accent);
+  border-width: 0 0 3px 3px;
+  transform: rotate(-45deg) scale(0);
+  transition: transform 0.15s;
+}
+.k-check input:hover,
+.k-box:hover {
+  border-color: var(--sfl-muted);
+}
+.k-check input:checked,
+.k-box:checked {
+  background: var(--sfl-accent);
+  border-color: var(--sfl-accent);
+}
+.k-check input:checked::before,
+.k-box:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+.k-check input:active,
+.k-box:active {
+  transform: scale(0.9);
+}
+.k-check input:focus-visible,
+.k-box:focus-visible {
+  outline: 2px solid var(--sfl-accent);
+  outline-offset: 2px;
+}
+.k-check input:disabled,
+.k-box:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+// A field with a problem: red outline, the hint under it explains
+.k-input[aria-invalid='true'],
+.k-select[aria-invalid='true'],
+.k-textarea[aria-invalid='true'] {
+  border-color: var(--sfl-neg);
+  box-shadow: 0 0 0 1px var(--sfl-neg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-check input,
+  .k-box,
+  .k-check input::before,
+  .k-box::before {
+    transition: none;
+  }
 }
 
 // Table (boards Players, CaptainsTable): on a surface with a border

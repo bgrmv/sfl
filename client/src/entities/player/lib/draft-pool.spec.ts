@@ -96,6 +96,69 @@ describe('draft pool (S10.84)', () => {
     expect(rows.find(r => r.id === 'b')?.stats).toBeNull();
   });
 
+  describe('smart search of the wizard', () => {
+    const SQUAD = [
+      { ...player('a', 'Alex', season(4, 2, 5, 1)), number: 7, position: 'GK' },
+      { ...player('b', 'Boris'), number: 17, position: 'DEF' },
+      { ...player('c', 'Chris', season(0, 1, -2, -1)), number: 9 },
+    ];
+    const base = {
+      active: ACTIVE,
+      system: 'Ancient' as const,
+      season: '2026',
+      status: 'any' as const,
+      query: '',
+    };
+
+    it('finds a player by the start of his number', () => {
+      expect(ids(draftPool(SQUAD, { ...base, query: '7' }))).toEqual(['a']);
+      expect(ids(draftPool(SQUAD, { ...base, query: '1' }))).toEqual(['b']);
+    });
+
+    it('narrows by the preferred position; a player without one is found by "none"', () => {
+      expect(ids(draftPool(SQUAD, { ...base, position: 'DEF' }))).toEqual([
+        'b',
+      ]);
+      expect(ids(draftPool(SQUAD, { ...base, position: 'none' }))).toEqual([
+        'c',
+      ]);
+    });
+
+    it('sorts by the points of the season when asked, the best first', () => {
+      const rows = draftPool(
+        SQUAD.map((p, i) => ({
+          ...p,
+          metadata: {
+            bySeason: {
+              '2026': {
+                ...season(0, 0, 0, 0),
+                ancientRatingSystem: {
+                  plusMinus: 0,
+                  lastResult: 0,
+                  totalPoints: [3, 9, 5][i],
+                },
+              },
+            },
+          },
+        })),
+        { ...base, sort: 'points' },
+      );
+      expect(ids(rows)).toEqual(['b', 'c', 'a']);
+    });
+
+    it('carries the number, the preferred position, the games and the points', () => {
+      const [alex] = draftPool(SQUAD, base);
+      expect(alex).toMatchObject({
+        number: 7,
+        position: 'GK',
+        games: 3,
+        points: 0,
+      });
+      const boris = draftPool(SQUAD, base).find(r => r.id === 'b')!;
+      expect(boris).toMatchObject({ games: 0, points: 0, position: 'DEF' });
+    });
+  });
+
   it('writes the numbers as goals/passes/±/LP with signs', () => {
     expect(draftStatLine({ goals: 4, passes: 2, pm: 5, lr: -1 })).toBe(
       '4/2/+5/-1',

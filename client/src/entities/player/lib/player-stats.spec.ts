@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   captainRecord,
+  captainsMeetings,
   lastPlayedGame,
   seasonSaturdays,
   formLetters,
@@ -150,6 +151,26 @@ describe('player page helpers', () => {
     const m = meta({ captainedGamesIds: ['a', 'b'] });
     expect(captainRecord(m)).toEqual({ games: 2, w: 1, d: 0, l: 1, rate: 50 });
     expect(captainRecord(meta()).rate).toBe(0);
+  });
+
+  it('counts the meetings of two captains: the games both of them captained, from the side of the first', () => {
+    const a = meta({
+      gamesIds: ['g1', 'g2', 'g3', 'g4'],
+      gamesResults: [1, 0, -1, 1],
+      captainedGamesIds: ['g1', 'g2', 'g3', 'g4'],
+    });
+    const b = meta({
+      gamesIds: ['g1', 'g2', 'g3', 'g9'],
+      gamesResults: [-1, 0, 1, 1],
+      captainedGamesIds: ['g1', 'g2', 'g3', 'g9'],
+    });
+    expect(captainsMeetings(a, b)).toEqual({
+      games: 3,
+      aWins: 1,
+      draws: 1,
+      bWins: 1,
+    });
+    expect(captainsMeetings(a, meta()).games).toBe(0);
   });
 });
 

@@ -19,7 +19,7 @@ import { getTotalWeeksBySeason } from '@shared/lib/date';
 import { AuthService } from '@shared/auth/auth.service';
 import { differenceInCalendarDays, isBefore } from 'date-fns';
 import { EnumGameStatus } from '@entities/game';
-import { GameDeleteDialogComponent } from '@features/game-delete';
+import { GameDeleteDialogComponent } from '../game-delete-dialog/game-delete-dialog.component';
 
 @Component({
   selector: 'sfl-game-card',
@@ -96,7 +96,7 @@ export class GameCardComponent {
 
   edit() {
     const { season, number } = this.gameCard();
-    this.router.navigate(['games', 'edit', season, number]);
+    this.router.navigate(['admin', 'wizard', season, number]);
   }
 
   delete() {
