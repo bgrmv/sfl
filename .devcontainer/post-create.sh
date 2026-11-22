@@ -86,4 +86,7 @@ fi
 echo "==> Synthetic seed (skipped if the database is not empty)"
 node .devcontainer/seed.cjs
 
+# Rich league for manual checks (3 seasons, 48 players): `pnpm seed:dev`, see docs/development.md.
+# Not run here: it needs a build and a replica set, and the light seed above is enough to start.
+
 echo "==> Done. See README.md, section 'Dev-container'"

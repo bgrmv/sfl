@@ -37,6 +37,7 @@ import { FileLoggerService } from './shared/services/logger.service';
       exclude: ['/rest/{*any}'],
     }),
     ConfigModule.forRoot({
+      envFilePath: process.env.ENV_FILE || '.env',
       load: [configuration],
     }),
     MongooseModule.forRootAsync({

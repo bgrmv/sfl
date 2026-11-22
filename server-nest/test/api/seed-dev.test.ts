@@ -1,0 +1,177 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gameEventViolations, gameRuleViolations } from '@sfl/schemas';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { seedDev, type SeedSummary } from '../../src/seed/dev-seed';
+import { createTestApp, type TestApp } from '../helpers/test-app';
+
+// `pnpm seed:dev` (src/seed): the same league on every run
+
+const COLLECTIONS = [
+  'Role',
+  'User',
+  'Team',
+  'Player',
+  'Game',
+  'Comment',
+  'Media',
+] as const;
+
+describe('seed:dev', { timeout: 180_000 }, () => {
+  let ctx: TestApp;
+  let mediaDir: string;
+  let first: SeedSummary;
+  const snapshot = async () => {
+    const out: Record<string, unknown[]> = {};
+    for (const name of COLLECTIONS) {
+      out[name] = JSON.parse(
+        JSON.stringify(
+          await ctx.model(name).find().sort({ _id: 1 }).lean().exec(),
+        ),
+      );
+    }
+    // argon2 salts the password of the admin: the hash differs, the account does not
+    for (const user of out.User as { email: string; password: string }[]) {
+      if (user.password.startsWith('$argon2id$')) user.password = '<argon2id>';
+    }
+    return out;
+  };
+  let afterFirst: Record<string, unknown[]>;
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    mediaDir = mkdtempSync(join(tmpdir(), 'sfl-seed-media-'));
+    first = await seedDev(ctx.app, { mediaDir });
+    afterFirst = await snapshot();
+  });
+  afterAll(async () => {
+    await ctx.close();
+    rmSync(mediaDir, { recursive: true, force: true });
+  });
+
+  it('gives exactly the same database on the second run', async () => {
+    const second = await seedDev(ctx.app, { mediaDir });
+
+    expect(second).toEqual(first);
+    expect(await snapshot()).toEqual(afterFirst);
+  });
+
+  it('is a league with enough of everything', () => {
+    expect(first.games).toBeGreaterThanOrEqual(60);
+    expect(first.players).toBeGreaterThanOrEqual(40);
+    expect(Object.keys(first.seasons)).toHaveLength(3);
+    expect(first.gamesByStatus).toMatchObject({
+      published: expect.any(Number),
+      draft: 2,
+      skipped: 1,
+      new: 1,
+    });
+    expect(first.comments).toBeGreaterThan(0);
+    expect(first.media).toBeGreaterThan(0);
+  });
+
+  it('keeps the dev admin able to sign in', async () => {
+    const res = await ctx
+      .api()
+      .post('/rest/auth/sign-in')
+      .send({ email: 'admin@sfl.local', password: 'admin' });
+    expect(res.status).toBeLessThan(300);
+    expect(res.body.data.accessToken).toBeTruthy();
+  });
+
+  it('has squads, rules and a score that agree with the goals in every game', async () => {
+    const games = (await ctx.model('Game').find().lean().exec()) as any[];
+    const players = (await ctx.model('Player').find().lean().exec()) as any[];
+    const playerIds = new Set(players.map(p => String(p._id)));
+
+    for (const game of games) {
+      const label = `S${game.season}/${game.number}`;
+      if (game.status === 'skipped' || game.status === 'new') {
+        expect(game.statistics, label).toHaveLength(0);
+        continue;
+      }
+      const stats = game.statistics.map((s: any) => ({
+        ...s,
+        playerId: String(s.playerId),
+        teamId: String(s.teamId),
+      }));
+      const teams = game.teams.map((t: any) => ({ id: String(t.id) }));
+      expect(stats.length, label).toBeGreaterThanOrEqual(10);
+      expect(
+        stats.every((s: any) => playerIds.has(s.playerId)),
+        label,
+      ).toBe(true);
+      expect(
+        gameRuleViolations({
+          status: 'published' as never,
+          teams,
+          statistics: stats,
+        }),
+        label,
+      ).toEqual([]);
+      if (game.events) {
+        expect(
+          gameEventViolations({
+            teams,
+            statistics: stats,
+            events: game.events,
+          }),
+          label,
+        ).toEqual([]);
+      }
+
+      // The scoreboard: a head goal weighs 2, an own goal is a goal of the rival
+      const score = [0, 0];
+      for (const s of stats) {
+        const side = s.teamId === teams[0].id ? 0 : 1;
+        score[side] += s.goalsByLeg + 2 * s.goalsByHead + s.goalsByPenalty;
+        score[1 - side] += s.goalsByAuto;
+      }
+      expect(game.metadata.score, label).toEqual(score);
+      expect(game.metadata.totalGoals, label).toBe(score[0] + score[1]);
+      expect(
+        game.metadata.captainFirstDraft && game.metadata.captainSecondDraft,
+        label,
+      ).toBeTruthy();
+      expect(Object.keys(game.metadata.players), label).toHaveLength(
+        new Set(stats.map((s: any) => s.playerId)).size,
+      );
+    }
+  });
+
+  it('counts only published games in the seasons and the career of the players', async () => {
+    const games = (await ctx.model('Game').find().lean().exec()) as any[];
+    const players = (await ctx.model('Player').find().lean().exec()) as any[];
+
+    const published = (season?: number) =>
+      games.filter(
+        g => g.status === 'published' && (!season || g.season === season),
+      );
+    const total = (playerId: string, field: string, season?: number) =>
+      published(season).reduce(
+        (sum, g) => sum + (g.metadata.players[playerId]?.[field] ?? 0),
+        0,
+      );
+    const played = (playerId: string, season?: number) =>
+      published(season).filter(g => g.metadata.players[playerId]).length;
+
+    expect(
+      players.filter(p => p.metadata?.byCareer).length,
+    ).toBeGreaterThanOrEqual(40);
+    for (const player of players) {
+      const id = String(player._id);
+      const { bySeason = {}, byCareer } = player.metadata ?? {};
+      for (const season of Object.keys(bySeason)) {
+        expect(bySeason[season].totalGoals, id).toBe(
+          total(id, 'totalGoals', Number(season)),
+        );
+        expect(bySeason[season].totalGames, id).toBe(
+          played(id, Number(season)),
+        );
+      }
+      expect(byCareer?.totalGoals ?? 0, id).toBe(total(id, 'totalGoals'));
+      expect(byCareer?.totalGames ?? 0, id).toBe(played(id));
+    }
+  });
+});

@@ -11,6 +11,7 @@ paths = [
   '''^_dumps/''',
   '''^_backups/''',
   '''^ssl/''',
+  '''^_dictation/''',
   '''(^|/)\.pnpm-store/''',
   '''(^|/)node_modules/''',
   '''(^|/)dist/''',

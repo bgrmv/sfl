@@ -72,6 +72,8 @@ Thumbs.db
 # env
 .env
 .env.*
+# local server against the Atlas staging database (S7)
+.staging.env
 
 ssl/
 /ssl
@@ -89,6 +91,7 @@ sfl-ssr-keep/
 # Database dumps from .devcontainer/db-dump.cjs
 /_dumps/
 /_backups/
+/_dictation/
 
 # Shared packages: build output and installed dependencies
 /packages/*/dist

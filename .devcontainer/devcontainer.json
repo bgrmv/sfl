@@ -12,8 +12,16 @@
   // docker-compose.yml publishes these ports; VS Code must not forward
   // them again to a random local port
   "portsAttributes": {
-    "4200": { "label": "client (ng serve)", "protocol": "https", "onAutoForward": "ignore" },
-    "3001": { "label": "server-nest", "protocol": "https", "onAutoForward": "ignore" }
+    "4200": {
+      "label": "client (ng serve)",
+      "protocol": "https",
+      "onAutoForward": "ignore"
+    },
+    "3001": {
+      "label": "server-nest",
+      "protocol": "https",
+      "onAutoForward": "ignore"
+    }
   },
 
   "postCreateCommand": "bash .devcontainer/post-create.sh",
@@ -35,7 +43,8 @@
         "mongodb.mongodb-vscode",
         "mikestead.dotenv",
         "hediet.vscode-drawio",
-        "anthropic.claude-code"
+        "anthropic.claude-code",
+        "ms-vscode.vscode-speech"
       ]
     }
   }
