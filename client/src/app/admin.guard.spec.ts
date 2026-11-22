@@ -84,7 +84,8 @@ describe('authGuard', () => {
       const guardOf = (path: string) =>
         admin.children!.find(c => c.path === path)!.canActivate ?? [];
 
-      expect(admin.canActivate).toEqual([staffGuard]);
+      expect(admin.canActivate).toHaveLength(2);
+      expect(admin.canActivate).toContain(staffGuard);
       for (const path of ['confirm', 'comments', '']) {
         expect(guardOf(path), path).not.toContain(authGuard);
       }
@@ -123,7 +124,8 @@ describe('authGuard', () => {
       const child = parent?.children?.find(
         c => c.path === rest.join('/') || (!rest.length && c.path === ''),
       );
-      expect(child?.canActivate).toBeUndefined();
+      expect(child?.canActivate ?? []).not.toContain(authGuard);
+      expect(child?.canActivate ?? []).not.toContain(staffGuard);
     });
   });
 });

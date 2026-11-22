@@ -18,11 +18,16 @@ import { AuthService } from '@shared/auth/auth.service';
 import { safeReturnUrl } from '@shared/auth/return-url';
 import { finalize } from 'rxjs';
 import { environment } from '@environment/environment';
-import { ButtonDirective } from '@shared/ui/kit';
+import { ButtonDirective, FeatureDirective } from '@shared/ui/kit';
 
 @Component({
   selector: 'sfl-sign-in',
-  imports: [RouterModule, ReactiveFormsModule, ButtonDirective],
+  imports: [
+    RouterModule,
+    ReactiveFormsModule,
+    ButtonDirective,
+    FeatureDirective,
+  ],
   templateUrl: './sign-in.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./sign-in.component.css'],

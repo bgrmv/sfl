@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (compare.systems): the table must be generated from @sfl/domain. */
+/** DUMMY (FF_COMPARE_SYSTEMS): the table must be generated from @sfl/domain. */
 @Component({
   selector: 'sfl-compare-systems-page',
   imports: [RouterLink, ...KIT],
@@ -16,7 +16,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'compare.systems'"
+      *sflFeature="'FF_COMPARE_SYSTEMS'"
     >
       <sfl-page-head
         title="Two systems, side by side"
@@ -33,7 +33,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
       <div class="k-grid">
         <sfl-card
-          flag="compare.systems"
+          flag="FF_COMPARE_SYSTEMS"
           title="Ancient (default)"
         >
           <p class="k-small">
@@ -49,7 +49,7 @@ import { KIT } from '@shared/ui/kit';
           </a>
         </sfl-card>
         <sfl-card
-          flag="compare.systems"
+          flag="FF_COMPARE_SYSTEMS"
           title="Positional"
         >
           <p class="k-small">
@@ -69,7 +69,7 @@ import { KIT } from '@shared/ui/kit';
           </button>
         </sfl-card>
       </div>
-      <sfl-card flag="compare.systems">
+      <sfl-card flag="FF_COMPARE_SYSTEMS">
         <table class="k-table">
           <caption class="k-visually-hidden">
             Metrics of the two rating systems
@@ -99,7 +99,7 @@ import { KIT } from '@shared/ui/kit';
         </table>
       </sfl-card>
       <sfl-card
-        flag="compare.systems"
+        flag="FF_COMPARE_SYSTEMS"
         title="Try it: the same game in both systems"
       >
         <p>

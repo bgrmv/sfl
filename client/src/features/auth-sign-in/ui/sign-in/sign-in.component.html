@@ -63,7 +63,10 @@
       {{ loading() ? 'Signing in…' : 'Sign in' }}
     </button>
 
-    <p class="k-muted k-small">
+    <p
+      *sflFeature="'FF_PAGE_CONNECT'"
+      class="k-muted k-small"
+    >
       No account?
       <a
         class="k-link"

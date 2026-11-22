@@ -16,7 +16,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Games list of the design. LIVE (games.list): rows come from GamesStore.
+ * Games list of the design. LIVE (FF_GAMES_LIST): rows come from GamesStore.
  * Still dummy here: the pagination (the API returns the whole season).
  */
 @Component({
@@ -41,8 +41,8 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
 
       <sfl-card
-        *sflFeature="'games.list'"
-        flag="games.list"
+        *sflFeature="'FF_GAMES_LIST'"
+        flag="FF_GAMES_LIST"
       >
         <div class="k-row">
           <span class="k-label">Season</span>
@@ -61,7 +61,7 @@ import { KIT } from '@shared/ui/kit';
           />
         </div>
         <sfl-season-ribbon
-          *sflFeature="'design.seasonRibbon'"
+          *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
           [cells]="ribbon()"
           [label]="'Saturdays of season ' + season()"
         />

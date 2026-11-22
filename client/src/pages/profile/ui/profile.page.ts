@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Profile. LIVE (profile.account): the signed-in user from AuthService. DUMMY (profile.page): the
+ * Profile. LIVE (FF_PROFILE_ACCOUNT): the signed-in user from AuthService. DUMMY (FF_PROFILE_PAGE): the
  * account-player link, providers, preferences and data export are S8.13/S10.17; buttons do nothing yet.
  */
 import { PlayerHeaderComponent } from '@entities/player';
@@ -15,14 +15,14 @@ import { PlayerHeaderComponent } from '@entities/player';
   template: `
     <div
       class="k-page"
-      *sflFeature="'profile.page'"
+      *sflFeature="'FF_PROFILE_PAGE'"
       style="max-width:760px"
     >
       <sfl-page-head title="My profile" />
       @if (user(); as u) {
         <sfl-card
-          *sflFeature="'profile.account'"
-          flag="profile.account"
+          *sflFeature="'FF_PROFILE_ACCOUNT'"
+          flag="FF_PROFILE_ACCOUNT"
           title="Account"
         >
           <div class="k-row">
@@ -47,7 +47,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         </sfl-state>
       }
       <sfl-card
-        flag="profile.page"
+        flag="FF_PROFILE_PAGE"
         title="My player"
       >
         <sfl-player-header
@@ -79,7 +79,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         </div>
       </sfl-card>
       <sfl-card
-        flag="profile.page"
+        flag="FF_PROFILE_PAGE"
         title="Sign-in"
       >
         <ul class="k-list">
@@ -124,7 +124,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         </p>
       </sfl-card>
       <sfl-card
-        flag="profile.page"
+        flag="FF_PROFILE_PAGE"
         title="Preferences"
       >
         <div class="k-field">
@@ -176,7 +176,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         </button>
       </sfl-card>
       <sfl-card
-        flag="profile.page"
+        flag="FF_PROFILE_PAGE"
         title="My data"
       >
         <p class="k-small k-muted">

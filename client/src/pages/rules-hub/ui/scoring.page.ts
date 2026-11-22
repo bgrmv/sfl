@@ -4,7 +4,7 @@ import { POSITIONS } from '@shared/dummy';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (scoring.page): texts mirror GLOSSARY.md; the numbers must come from @sfl/domain. */
+/** DUMMY (FF_SCORING_PAGE): texts mirror GLOSSARY.md; the numbers must come from @sfl/domain. */
 @Component({
   selector: 'sfl-scoring-page',
   imports: [RouterLink, ...KIT],
@@ -12,7 +12,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'scoring.page'"
+      *sflFeature="'FF_SCORING_PAGE'"
     >
       <sfl-page-head
         title="How points work"
@@ -32,7 +32,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
 
       <sfl-card
-        flag="scoring.page"
+        flag="FF_SCORING_PAGE"
         title="What gives points"
       >
         <div class="k-grid-sm">
@@ -48,7 +48,7 @@ import { KIT } from '@shared/ui/kit';
 
       @if (system() === 'Positional') {
         <sfl-card
-          flag="scoring.page"
+          flag="FF_SCORING_PAGE"
           title="Bonus for the result, by position"
         >
           <p class="k-small k-muted">
@@ -85,7 +85,7 @@ import { KIT } from '@shared/ui/kit';
       }
 
       <sfl-card
-        flag="scoring.page"
+        flag="FF_SCORING_PAGE"
         title="Worked example"
       >
         <table class="k-table">
@@ -119,7 +119,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-card>
 
       <sfl-card
-        flag="scoring.page"
+        flag="FF_SCORING_PAGE"
         title="Where the numbers come from"
       >
         <ol class="k-small">

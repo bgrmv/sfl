@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RELEASES } from '@shared/dummy';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (admin.releases): technical releases (S10.51). */
+/** DUMMY (FF_ADMIN_RELEASES): technical releases (S10.51). */
 @Component({
   selector: 'sfl-admin-releases-page',
   imports: [...KIT],
@@ -10,7 +10,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.releases'"
+      *sflFeature="'FF_ADMIN_RELEASES'"
     >
       <sfl-page-head
         title="Releases"
@@ -33,7 +33,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
       @if (draft()) {
         <sfl-card
-          flag="admin.releases"
+          flag="FF_ADMIN_RELEASES"
           title="Draft a new release"
         >
           <div class="k-field">
@@ -82,7 +82,7 @@ import { KIT } from '@shared/ui/kit';
       }
       @for (r of releases; track r.v; let i = $index) {
         <sfl-card
-          flag="admin.releases"
+          flag="FF_ADMIN_RELEASES"
           [title]="'v' + r.v"
         >
           <div class="k-row">
@@ -126,7 +126,7 @@ export class AdminReleasesPageComponent {
   protected readonly draft = signal(false);
 }
 
-/** DUMMY (admin.schedule): statuses of Saturdays, skipped weeks, transfers (S10.18). */
+/** DUMMY (FF_ADMIN_SCHEDULE): statuses of Saturdays, skipped weeks, transfers (S10.18). */
 @Component({
   selector: 'sfl-admin-schedule-page',
   imports: [...KIT],
@@ -134,13 +134,13 @@ export class AdminReleasesPageComponent {
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.schedule'"
+      *sflFeature="'FF_ADMIN_SCHEDULE'"
     >
       <sfl-page-head
         title="Schedule"
         lead="Every Saturday, since 1980. The game is played in any weather."
       />
-      <sfl-card flag="admin.schedule">
+      <sfl-card flag="FF_ADMIN_SCHEDULE">
         <ul class="k-list">
           @for (w of weeks; track w.date) {
             <li>
@@ -164,7 +164,7 @@ export class AdminReleasesPageComponent {
       </sfl-card>
       @if (skip()) {
         <sfl-card
-          flag="admin.schedule"
+          flag="FF_ADMIN_SCHEDULE"
           [title]="'Mark ' + skip() + ' as skipped'"
         >
           <div class="k-field">
@@ -198,7 +198,7 @@ export class AdminReleasesPageComponent {
         </sfl-card>
       }
       <sfl-card
-        flag="admin.schedule"
+        flag="FF_ADMIN_SCHEDULE"
         title="Transfers in game 46"
       >
         <p class="k-small k-muted">

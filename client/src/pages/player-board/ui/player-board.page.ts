@@ -37,7 +37,7 @@ import { KIT } from '@shared/ui/kit';
 /**
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
  * Saturdays of the season, seasons table, results as captain (PlayersStatsStore). DUMMY: radar,
- * rivals, head to head and first picks (see `player.radar`, `player.rivals`, `player.captainH2H`).
+ * rivals, head to head and first picks (see `FF_PLAYER_RADAR`, `FF_PLAYER_RIVALS`, `FF_PLAYER_CAPTAIN_H2_H`).
  */
 @Component({
   selector: 'sfl-player-board-page',
@@ -112,7 +112,7 @@ import { KIT } from '@shared/ui/kit';
       } @else {
         @let p = player()!;
         <header
-          *sflFeature="'player.header'"
+          *sflFeature="'FF_PLAYER_HEADER'"
           class="k-row"
           style="gap: 20px"
         >
@@ -172,8 +172,8 @@ import { KIT } from '@shared/ui/kit';
 
         @if (tab() === 'Player') {
           <sfl-section
-            *sflFeature="'player.media'"
-            flag="player.media"
+            *sflFeature="'FF_PLAYER_MEDIA'"
+            flag="FF_PLAYER_MEDIA"
             title="Photos"
           >
             <sfl-photo-grid
@@ -189,8 +189,8 @@ import { KIT } from '@shared/ui/kit';
             />
           } @else {
             <sfl-section
-              *sflFeature="'player.numbers'"
-              flag="player.numbers"
+              *sflFeature="'FF_PLAYER_NUMBERS'"
+              flag="FF_PLAYER_NUMBERS"
               title="Numbers"
             >
               <div class="k-grid-sm">
@@ -211,8 +211,8 @@ import { KIT } from '@shared/ui/kit';
             </sfl-section>
 
             <sfl-section
-              *sflFeature="'player.charts'"
-              flag="player.charts"
+              *sflFeature="'FF_PLAYER_CHARTS'"
+              flag="FF_PLAYER_CHARTS"
               title="Form and trend"
             >
               <div class="k-grid">
@@ -291,19 +291,19 @@ import { KIT } from '@shared/ui/kit';
                   </div>
                 </sfl-card>
                 <sfl-card
-                  *sflFeature="'player.radar'"
-                  flag="player.radar"
+                  *sflFeature="'FF_PLAYER_RADAR'"
+                  flag="FF_PLAYER_RADAR"
                   [sub]="true"
                   title="Style of play"
                 >
-                  <!-- DUMMY (player.radar): the league average per axis needs league totals -->
+                  <!-- DUMMY (FF_PLAYER_RADAR): the league average per axis needs league totals -->
                   <sfl-radar [axes]="radar" />
                 </sfl-card>
               </div>
             </sfl-section>
 
             <sfl-section
-              *sflFeature="'player.charts'"
+              *sflFeature="'FF_PLAYER_CHARTS'"
               title="Where the points come from"
             >
               <div class="k-grid">
@@ -337,11 +337,11 @@ import { KIT } from '@shared/ui/kit';
           }
 
           <sfl-section
-            *sflFeature="'player.rivals'"
-            flag="player.rivals"
+            *sflFeature="'FF_PLAYER_RIVALS'"
+            flag="FF_PLAYER_RIVALS"
             title="Opponents and allies"
           >
-            <!-- DUMMY (player.rivals): rivals and allies need the history of games with both squads -->
+            <!-- DUMMY (FF_PLAYER_RIVALS): rivals and allies need the history of games with both squads -->
             <div class="k-grid">
               <sfl-card
                 [sub]="true"
@@ -384,8 +384,8 @@ import { KIT } from '@shared/ui/kit';
           </sfl-section>
 
           <sfl-section
-            *sflFeature="'player.seasons'"
-            flag="player.seasons"
+            *sflFeature="'FF_PLAYER_SEASONS'"
+            flag="FF_PLAYER_SEASONS"
             title="Seasons"
           >
             <div class="k-scroll">
@@ -475,8 +475,8 @@ import { KIT } from '@shared/ui/kit';
           </sfl-section>
         } @else {
           <sfl-section
-            *sflFeature="'player.captainTab'"
-            flag="player.captainTab"
+            *sflFeature="'FF_PLAYER_CAPTAIN_TAB'"
+            flag="FF_PLAYER_CAPTAIN_TAB"
             title="Results and draft"
           >
             <div class="k-grid">
@@ -516,11 +516,11 @@ import { KIT } from '@shared/ui/kit';
             </div>
           </sfl-section>
           <sfl-section
-            *sflFeature="'player.captainH2H'"
-            flag="player.captainH2H"
+            *sflFeature="'FF_PLAYER_CAPTAIN_H2_H'"
+            flag="FF_PLAYER_CAPTAIN_H2_H"
             title="Rival captains and picks"
           >
-            <!-- DUMMY (player.captainH2H): needs the captains of every game and the draft order -->
+            <!-- DUMMY (FF_PLAYER_CAPTAIN_H2_H): needs the captains of every game and the draft order -->
             <div class="k-scroll">
               <table class="k-table">
                 <caption class="k-visually-hidden">

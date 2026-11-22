@@ -14,6 +14,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { of } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { SignInComponent } from './sign-in.component';
 
 describe('SignInComponent', () => {
@@ -148,5 +149,41 @@ describe('SignInComponent return to the page', () => {
 
   it('ignores a returnUrl that leads to another site', () => {
     expect(signInFrom('https://evil.example')).toHaveBeenCalledWith('/');
+  });
+
+  describe('the link "Ask the league administrator"', () => {
+    const link = (connectOn: boolean) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideNoopAnimations(),
+          {
+            provide: FEATURE_FLAGS,
+            useValue: {
+              ...FEATURES,
+              FF_PAGE_CONNECT: {
+                ...FEATURES.FF_PAGE_CONNECT,
+                enabled: connectOn,
+              },
+            },
+          },
+        ],
+      });
+      const f = TestBed.createComponent(SignInComponent);
+      f.detectChanges();
+      return f.nativeElement.querySelector('a[href="/connect"]');
+    };
+
+    it('leads to the connect page while the page exists', () => {
+      expect(link(true)).not.toBeNull();
+    });
+
+    it('is not shown when the page is switched off (FF_PAGE_CONNECT)', () => {
+      expect(link(false)).toBeNull();
+    });
   });
 });

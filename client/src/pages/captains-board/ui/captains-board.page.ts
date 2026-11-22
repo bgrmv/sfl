@@ -24,9 +24,9 @@ import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Captains. LIVE (captains.ranking): the captains of the league and their record as captain
+ * Captains. LIVE (FF_CAPTAINS_RANKING): the captains of the league and their record as captain
  * (PlayersStatsStore). DUMMY: captains of the next Saturday and the head-to-head matrix
- * (`captains.nextDay`, `captains.matrix`), goals for/against and win rate by pick order.
+ * (`FF_CAPTAINS_NEXT_DAY`, `FF_CAPTAINS_MATRIX`), goals for/against and win rate by pick order.
  */
 @Component({
   selector: 'sfl-captains-board-page',
@@ -66,12 +66,12 @@ import { KIT } from '@shared/ui/kit';
       </div>
 
       <sfl-card
-        *sflFeature="'captains.nextDay'"
-        flag="captains.nextDay"
+        *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
+        flag="FF_CAPTAINS_NEXT_DAY"
         tone="score"
         title="Next Saturday"
       >
-        <!-- DUMMY (captains.nextDay): the captains of the day are chosen in the match wizard -->
+        <!-- DUMMY (FF_CAPTAINS_NEXT_DAY): the captains of the day are chosen in the match wizard -->
         <div class="k-row">
           <b class="k-head">Captains of the day</b>
           <sfl-avatar text="FA" />
@@ -86,8 +86,8 @@ import { KIT } from '@shared/ui/kit';
       </sfl-card>
 
       <sfl-card
-        *sflFeature="'captains.ranking'"
-        flag="captains.ranking"
+        *sflFeature="'FF_CAPTAINS_RANKING'"
+        flag="FF_CAPTAINS_RANKING"
         [title]="'Captains ranking by win rate, ' + season()"
       >
         @if (view() === 'Cards') {
@@ -247,11 +247,11 @@ import { KIT } from '@shared/ui/kit';
       </sfl-card>
 
       <sfl-card
-        *sflFeature="'captains.matrix'"
-        flag="captains.matrix"
+        *sflFeature="'FF_CAPTAINS_MATRIX'"
+        flag="FF_CAPTAINS_MATRIX"
         title="Head to head"
       >
-        <!-- DUMMY (captains.matrix): needs the captains of both squads of every game -->
+        <!-- DUMMY (FF_CAPTAINS_MATRIX): needs the captains of both squads of every game -->
         <div class="k-scroll">
           <table class="k-table">
             <caption class="k-visually-hidden">

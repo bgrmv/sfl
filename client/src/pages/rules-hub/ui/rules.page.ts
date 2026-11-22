@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { RULE_SECTIONS } from '@shared/dummy';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (rules.page): demo text based on the glossary; the final wording is the owner's. */
+/** DUMMY (FF_RULES_PAGE): demo text based on the glossary; the final wording is the owner's. */
 @Component({
   selector: 'sfl-rules-page',
   imports: [RouterLink, ...KIT],
@@ -11,7 +11,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'rules.page'"
+      *sflFeature="'FF_RULES_PAGE'"
     >
       <sfl-page-head
         title="Codex"
@@ -51,7 +51,7 @@ import { KIT } from '@shared/ui/kit';
         >
           @for (s of sections; track s.n) {
             <sfl-card
-              flag="rules.page"
+              flag="FF_RULES_PAGE"
               [title]="s.n + '. ' + s.t"
             >
               @for (a of s.items; track a.no) {

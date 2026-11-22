@@ -4,7 +4,7 @@ import { KIT } from '@shared/ui/kit';
 import { AdminCommentsQueue } from '../model/comments-queue';
 
 /**
- * Moderation of comments (S10.22). LIVE (admin.comments): the queue of comments
+ * Moderation of comments (S10.22). LIVE (FF_ADMIN_COMMENTS): the queue of comments
  * that wait, approve, reject, delete. The text is shown as plain text.
  */
 @Component({
@@ -14,14 +14,14 @@ import { AdminCommentsQueue } from '../model/comments-queue';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.comments'"
+      *sflFeature="'FF_ADMIN_COMMENTS'"
     >
       <sfl-page-head
         title="Comments"
         lead="Comments wait here until you approve them. Visitors see only the approved ones."
       />
       <sfl-card
-        flag="admin.comments"
+        flag="FF_ADMIN_COMMENTS"
         [title]="'Waiting for review · ' + queue().length"
       >
         @if (loading()) {

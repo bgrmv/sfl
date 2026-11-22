@@ -19,8 +19,8 @@ import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Seasons. LIVE (seasons.page): season numbers, top three, awards and the seasons compared come
- * from PlayersStatsStore. DUMMY: BMW against HONDA and the hall of fame (`seasons.fame`).
+ * Seasons. LIVE (FF_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
+ * from PlayersStatsStore. DUMMY: BMW against HONDA and the hall of fame (`FF_SEASONS_FAME`).
  */
 @Component({
   selector: 'sfl-seasons-page',
@@ -47,9 +47,9 @@ import { KIT } from '@shared/ui/kit';
           [value]="current()"
           (changed)="picked.set(keyOf($event))"
         />
-        <ng-container *sflFeature="'seasons.page'">
+        <ng-container *sflFeature="'FF_SEASONS_PAGE'">
           <sfl-card
-            flag="seasons.page"
+            flag="FF_SEASONS_PAGE"
             tone="score"
             [title]="'Season ' + key()"
           >
@@ -72,7 +72,7 @@ import { KIT } from '@shared/ui/kit';
 
           <div class="k-grid">
             <sfl-card
-              flag="seasons.page"
+              flag="FF_SEASONS_PAGE"
               title="Top three"
             >
               <ul class="k-list">
@@ -98,7 +98,7 @@ import { KIT } from '@shared/ui/kit';
               </ul>
             </sfl-card>
             <sfl-card
-              flag="seasons.page"
+              flag="FF_SEASONS_PAGE"
               title="Awards of the season"
             >
               <ul class="k-list">
@@ -117,7 +117,7 @@ import { KIT } from '@shared/ui/kit';
               </ul>
             </sfl-card>
             <sfl-card
-              flag="seasons.page"
+              flag="FF_SEASONS_PAGE"
               title="Seasons compared"
             >
               <table class="k-table">
@@ -169,11 +169,11 @@ import { KIT } from '@shared/ui/kit';
       }
 
       <sfl-card
-        *sflFeature="'seasons.fame'"
-        flag="seasons.fame"
+        *sflFeature="'FF_SEASONS_FAME'"
+        flag="FF_SEASONS_FAME"
         title="BMW against HONDA and the hall of fame"
       >
-        <!-- DUMMY (seasons.fame): wins by colour and the records since 1980 are made up -->
+        <!-- DUMMY (FF_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
         <sfl-split-bar
           [a]="5"
           [b]="5"

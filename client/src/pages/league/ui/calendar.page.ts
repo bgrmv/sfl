@@ -12,9 +12,9 @@ import { monthCells, nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Calendar. LIVE (calendar.page): the Saturdays of the month are computed (the league plays
+ * Calendar. LIVE (FF_CALENDAR_PAGE): the Saturdays of the month are computed (the league plays
  * every Saturday) and the played games come from GamesStore. DUMMY: birthdays, votes and
- * "on this day" entries of the list (`calendar.events`).
+ * "on this day" entries of the list (`FF_CALENDAR_EVENTS`).
  */
 @Component({
   selector: 'sfl-calendar-page',
@@ -24,7 +24,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page k-page--wide k-page--tight"
-      *sflFeature="'calendar.page'"
+      *sflFeature="'FF_CALENDAR_PAGE'"
     >
       <sfl-page-head
         title="Calendar"
@@ -46,7 +46,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
       <div class="k-grid-2">
         <sfl-card
-          flag="calendar.page"
+          flag="FF_CALENDAR_PAGE"
           [title]="label()"
         >
           <div class="k-row k-between">
@@ -83,11 +83,11 @@ import { KIT } from '@shared/ui/kit';
           </div>
         </sfl-card>
         <sfl-card
-          *sflFeature="'calendar.events'"
-          flag="calendar.events"
+          *sflFeature="'FF_CALENDAR_EVENTS'"
+          flag="FF_CALENDAR_EVENTS"
           title="Next 30 days"
         >
-          <!-- DUMMY (calendar.events): birthdays (S10.44) and ends of votes (S10.35) are made up -->
+          <!-- DUMMY (FF_CALENDAR_EVENTS): birthdays (S10.44) and ends of votes (S10.35) are made up -->
           <ul class="k-list">
             <li>
               <div style="width: 44px; text-align: center">
@@ -127,7 +127,7 @@ import { KIT } from '@shared/ui/kit';
         </sfl-card>
       </div>
       <sfl-card
-        flag="calendar.page"
+        flag="FF_CALENDAR_PAGE"
         title="What is here"
       >
         <ul class="k-small k-muted">
@@ -171,7 +171,7 @@ export class CalendarPageComponent {
     this.cursor.update(d => addMonths(d, by));
   }
 
-  // DUMMY (calendar.events)
+  // DUMMY (FF_CALENDAR_EVENTS)
   protected readonly upcoming = [
     { day: 19, mon: 'Nov', t: 'Lynx turns 32', s: 'Birthday' },
     {

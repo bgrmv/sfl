@@ -41,7 +41,7 @@ function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
 }
 
 /**
- * Publication of the games (S10.35). LIVE (admin.confirm): the drafts and the
+ * Publication of the games (S10.35). LIVE (FF_ADMIN_CONFIRM): the drafts and the
  * published games of the season, the confirmation of the person who is signed in,
  * taking it back, and the revoke with a reason. Two different people publish a draft.
  */
@@ -52,7 +52,7 @@ function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.confirm'"
+      *sflFeature="'FF_ADMIN_CONFIRM'"
     >
       <sfl-page-head
         title="Publish games"
@@ -68,7 +68,7 @@ function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
       }
       @for (g of rows(); track g.id) {
         <sfl-card
-          flag="admin.confirm"
+          flag="FF_ADMIN_CONFIRM"
           [title]="'Game ' + g.number + ' · ' + g.date"
         >
           <div class="k-row k-between">
@@ -279,7 +279,7 @@ export class AdminConfirmPageComponent {
   }
 }
 
-/** DUMMY (admin.process): queue of old games with notes (S10.40). */
+/** DUMMY (FF_ADMIN_PROCESS): queue of old games with notes (S10.40). */
 @Component({
   selector: 'sfl-admin-process-page',
   imports: [...KIT],
@@ -287,7 +287,7 @@ export class AdminConfirmPageComponent {
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.process'"
+      *sflFeature="'FF_ADMIN_PROCESS'"
     >
       <sfl-page-head
         title="Process games"
@@ -316,7 +316,7 @@ export class AdminConfirmPageComponent {
         />
       </div>
       <sfl-card
-        flag="admin.process"
+        flag="FF_ADMIN_PROCESS"
         title="Saturdays by year"
       >
         <sfl-bars
@@ -327,7 +327,7 @@ export class AdminConfirmPageComponent {
         <p class="k-hint">1980–2010: no statistics kept.</p>
       </sfl-card>
       <sfl-card
-        flag="admin.process"
+        flag="FF_ADMIN_PROCESS"
         title="Queue"
       >
         <ul class="k-list">

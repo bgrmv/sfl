@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { draftPool, draftStatLine } from './draft-pool';
+
+const season = (goals: number, passes: number, pm: number, lr: number) => ({
+  totalGames: 3,
+  totalGoals: goals,
+  totalPasses: passes,
+  ancientRatingSystem: { plusMinus: pm, lastResult: lr, totalPoints: 0 },
+  positionalRatingSystem: { plusMinus: -pm, lastResult: -lr, totalPoints: 0 },
+});
+
+const player = (
+  id: string,
+  nickname: string,
+  m?: ReturnType<typeof season>,
+) => ({
+  id,
+  nickname,
+  metadata: m ? { bySeason: { '2026': m } } : undefined,
+});
+
+const PLAYERS = [
+  player('a', 'Alex', season(4, 2, 5, 1)),
+  player('b', 'Boris'),
+  player('c', 'Chris', season(0, 1, -2, -1)),
+];
+const ACTIVE = new Set(['a', 'c']);
+
+const ids = (rows: { id: string }[]) => rows.map(r => r.id);
+
+describe('draft pool (S10.84)', () => {
+  it('shows the active players by default, the rare ones when asked', () => {
+    const base = { active: ACTIVE, system: 'Ancient' as const, season: '2026' };
+    expect(
+      ids(draftPool(PLAYERS, { ...base, status: 'active', query: '' })),
+    ).toEqual(['a', 'c']);
+    expect(
+      ids(draftPool(PLAYERS, { ...base, status: 'rare', query: '' })),
+    ).toEqual(['b']);
+    expect(
+      ids(draftPool(PLAYERS, { ...base, status: 'any', query: '' })),
+    ).toEqual(['a', 'b', 'c']);
+  });
+
+  it('shows everybody when there is no history to tell who is active', () => {
+    const rows = draftPool(PLAYERS, {
+      active: new Set(),
+      system: 'Ancient',
+      season: '2026',
+      status: 'active',
+      query: '',
+    });
+    expect(ids(rows)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('searches the nickname without case and sorts by name', () => {
+    const rows = draftPool(PLAYERS, {
+      active: ACTIVE,
+      system: 'Ancient',
+      season: '2026',
+      status: 'any',
+      query: ' ch ',
+    });
+    expect(ids(rows)).toEqual(['c']);
+  });
+
+  it('carries the goals, passes, plus-minus and last result of the season in the chosen system', () => {
+    const base = {
+      active: ACTIVE,
+      season: '2026',
+      status: 'any' as const,
+      query: '',
+    };
+    const [alex] = draftPool(PLAYERS, { ...base, system: 'Ancient' });
+    expect(alex.stats).toEqual({ goals: 4, passes: 2, pm: 5, lr: 1 });
+    const [alexPositional] = draftPool(PLAYERS, {
+      ...base,
+      system: 'Positional',
+    });
+    expect(alexPositional.stats).toEqual({
+      goals: 4,
+      passes: 2,
+      pm: -5,
+      lr: -1,
+    });
+  });
+
+  it('has no numbers for a player without a game in the season', () => {
+    const rows = draftPool(PLAYERS, {
+      active: ACTIVE,
+      system: 'Ancient',
+      season: '2026',
+      status: 'any',
+      query: '',
+    });
+    expect(rows.find(r => r.id === 'b')?.stats).toBeNull();
+  });
+
+  it('writes the numbers as goals/passes/±/LP with signs', () => {
+    expect(draftStatLine({ goals: 4, passes: 2, pm: 5, lr: -1 })).toBe(
+      '4/2/+5/-1',
+    );
+    expect(draftStatLine(null)).toBe('—');
+  });
+});

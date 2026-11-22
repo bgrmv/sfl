@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { VOTES } from '@shared/dummy';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (vote.page): votes are made up (S10.35); the answer is kept only in the signal. */
+/** DUMMY (FF_VOTE_PAGE): votes are made up (S10.35); the answer is kept only in the signal. */
 @Component({
   selector: 'sfl-vote-page',
   imports: [RouterLink, ...KIT],
@@ -11,7 +11,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'vote.page'"
+      *sflFeature="'FF_VOTE_PAGE'"
     >
       <sfl-page-head
         title="Vote"
@@ -32,7 +32,7 @@ import { KIT } from '@shared/ui/kit';
       <div class="k-grid">
         @for (v of votes; track v.id) {
           <sfl-card
-            flag="vote.page"
+            flag="FF_VOTE_PAGE"
             [title]="v.title"
           >
             <div class="k-row">

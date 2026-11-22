@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Route } from '@angular/router';
+import { staffGuard } from './admin.guard';
 import { routes } from './app.routes';
 
 const flatten = (rs: Route[]): Route[] =>
@@ -21,10 +22,17 @@ describe('app routes', () => {
 
   it('the admin area is behind the guard', () => {
     const admin = routes.find(r => r.path === 'admin');
-    expect(admin?.canActivate?.length).toBe(1);
+    expect(admin?.canActivate).toContain(staffGuard);
   });
 
   it('keeps the unknown url on the not found page', () => {
     expect(routes.at(-1)?.path).toBe('**');
+  });
+
+  it('every page except home, sign-in and the unknown url has a feature flag guard', () => {
+    const open = ['', 'home', 'sign-in', '**'];
+    for (const r of routes.filter(r => !open.includes(r.path ?? ''))) {
+      expect(r.canActivate?.length, r.path).toBeGreaterThan(0);
+    }
   });
 });

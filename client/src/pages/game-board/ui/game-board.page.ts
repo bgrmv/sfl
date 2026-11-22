@@ -26,7 +26,7 @@ import { KIT } from '@shared/ui/kit';
 /**
  * Game page of the design. LIVE: the score, captains, MVP, scorers, squads and the story
  * (GamesStore + PlayersStore), the goals in order when the game has them. DUMMY: the line-up map
- * (`game.map`); the photos and the comments are LIVE (MediaService, CommentsService).
+ * (`FF_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
  */
 @Component({
   selector: 'sfl-game-board-page',
@@ -91,7 +91,7 @@ import { KIT } from '@shared/ui/kit';
         </sfl-page-head>
 
         <sfl-scoreboard
-          *sflFeature="'game.scoreboard'"
+          *sflFeature="'FF_GAME_SCOREBOARD'"
           [aName]="v.a.name"
           [bName]="v.b.name"
           [a]="v.a.score"
@@ -102,8 +102,8 @@ import { KIT } from '@shared/ui/kit';
 
         <div class="k-grid">
           <sfl-section
-            *sflFeature="'game.mvp'"
-            flag="game.mvp"
+            *sflFeature="'FF_GAME_MVP'"
+            flag="FF_GAME_MVP"
             [title]="'MVP · ' + v.mvp.length"
           >
             <ul class="k-list">
@@ -129,8 +129,8 @@ import { KIT } from '@shared/ui/kit';
           </sfl-section>
 
           <sfl-section
-            *sflFeature="'game.events'"
-            flag="game.events"
+            *sflFeature="'FF_GAME_EVENTS'"
+            flag="FF_GAME_EVENTS"
             title="Goals"
           >
             @if (v.timeline.length) {
@@ -177,11 +177,11 @@ import { KIT } from '@shared/ui/kit';
         </div>
 
         <sfl-section
-          *sflFeature="'game.map'"
-          flag="game.map"
+          *sflFeature="'FF_GAME_MAP'"
+          flag="FF_GAME_MAP"
           title="Line-up map"
         >
-          <!-- DUMMY (game.map): positions on the pitch (x, y) are not stored (S10.38) -->
+          <!-- DUMMY (FF_GAME_MAP): positions on the pitch (x, y) are not stored (S10.38) -->
           <sfl-pitch [players]="lineup" />
           <p class="k-hint">
             The beach pitch in Jūrmala: the sea is on the north side, the dunes
@@ -190,8 +190,8 @@ import { KIT } from '@shared/ui/kit';
         </sfl-section>
 
         <sfl-section
-          *sflFeature="'game.squads'"
-          flag="game.squads"
+          *sflFeature="'FF_GAME_SQUADS'"
+          flag="FF_GAME_SQUADS"
           title="Draft and squads"
         >
           <div class="k-grid">
@@ -234,8 +234,8 @@ import { KIT } from '@shared/ui/kit';
 
         @if (v.story) {
           <sfl-section
-            *sflFeature="'game.story'"
-            flag="game.story"
+            *sflFeature="'FF_GAME_STORY'"
+            flag="FF_GAME_STORY"
             title="Story of the game"
           >
             <p
@@ -248,8 +248,8 @@ import { KIT } from '@shared/ui/kit';
         }
 
         <sfl-section
-          *sflFeature="'game.media'"
-          flag="game.media"
+          *sflFeature="'FF_GAME_MEDIA'"
+          flag="FF_GAME_MEDIA"
           title="Photo"
         >
           <sfl-photo-grid
@@ -259,8 +259,8 @@ import { KIT } from '@shared/ui/kit';
         </sfl-section>
 
         <sfl-section
-          *sflFeature="'game.comments'"
-          flag="game.comments"
+          *sflFeature="'FF_GAME_COMMENTS'"
+          flag="FF_GAME_COMMENTS"
           title="Comments"
         >
           @if (gameId(); as id) {

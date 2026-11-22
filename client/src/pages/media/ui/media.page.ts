@@ -16,7 +16,7 @@ import { KIT } from '@shared/ui/kit';
 const PAGE = 24;
 
 /**
- * Photos of the league (S10.23). LIVE (media.page): the newest first, "Show more",
+ * Photos of the league (S10.23). LIVE (FF_MEDIA_PAGE): the newest first, "Show more",
  * a filter by player and by game of a season. Video and tags are not done.
  */
 @Component({
@@ -33,13 +33,13 @@ const PAGE = 24;
   template: `
     <div
       class="k-page"
-      *sflFeature="'media.page'"
+      *sflFeature="'FF_MEDIA_PAGE'"
     >
       <sfl-page-head
         title="Photos"
         lead="Photos of the games and the players, the newest first."
       />
-      <sfl-card flag="media.page">
+      <sfl-card flag="FF_MEDIA_PAGE">
         <div class="k-row">
           <div class="k-field">
             <label for="media-season">Season</label>

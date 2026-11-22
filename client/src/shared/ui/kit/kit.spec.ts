@@ -14,19 +14,19 @@ import { KIT } from './index';
   imports: [...KIT],
   template: `
     <div
-      *sflFeature="'home.vote'"
+      *sflFeature="'FF_HOME_VOTE'"
       id="on"
     >
       vote block
     </div>
     <div
-      *sflFeature="'admin.media'"
+      *sflFeature="'FF_ADMIN_MEDIA'"
       id="off"
     >
       media block
     </div>
     <sfl-card
-      flag="home.vote"
+      flag="FF_HOME_VOTE"
       title="Vote"
     >
       body
@@ -59,7 +59,7 @@ describe('feature flags registry', () => {
     }
   });
 
-  it('every block of the design is enabled by default', () => {
+  it('unit tests run with every block enabled (environment.unit.ts)', () => {
     expect(Object.values(FEATURES).every(flag => flag.enabled)).toBe(true);
   });
 });
@@ -67,7 +67,7 @@ describe('feature flags registry', () => {
 describe('sflFeature and kit', () => {
   const flags = {
     ...FEATURES,
-    'admin.media': { enabled: false, dummy: true, needs: 'x' },
+    FF_ADMIN_MEDIA: { enabled: false, dummy: true, needs: 'x' },
   } as Record<FeatureKey, unknown>;
 
   it('renders a block only when its flag is enabled', () => {
@@ -79,7 +79,7 @@ describe('sflFeature and kit', () => {
   it('marks a dummy block with a ribbon and its data attribute', () => {
     const el = render(flags);
     expect(el.querySelector('.dummy')?.textContent).toContain('dummy');
-    expect(el.querySelector('[data-dummy="home.vote"]')).not.toBeNull();
+    expect(el.querySelector('[data-dummy="FF_HOME_VOTE"]')).not.toBeNull();
   });
 
   it('hides the ribbon outside dev mode', () => {

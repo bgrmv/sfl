@@ -21,7 +21,7 @@ import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Ranking of players. LIVE (players.ranking): PlayersStatsStore (players with metadata).
+ * Ranking of players. LIVE (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata).
  * Still dummy here: the arrow of the place (change since the previous game) needs the ranking history.
  */
 @Component({
@@ -52,8 +52,8 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
 
       <sfl-card
-        *sflFeature="'players.ranking'"
-        flag="players.ranking"
+        *sflFeature="'FF_PLAYERS_RANKING'"
+        flag="FF_PLAYERS_RANKING"
       >
         <div class="k-row">
           <sfl-segmented

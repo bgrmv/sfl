@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, staffGuard } from './admin.guard';
+import { featureGuard } from './feature.guard';
 
 /**
  * Routes of the "Табло" design. The pages marked DUMMY (see `@shared/config/feature-flags`)
@@ -28,6 +29,7 @@ export const routes: Routes = [
   {
     path: 'players',
     title: 'Players',
+    canActivate: [featureGuard('FF_PAGE_PLAYERS')],
     children: [
       {
         path: '',
@@ -37,6 +39,7 @@ export const routes: Routes = [
       {
         path: ':id',
         title: 'Player',
+        canActivate: [featureGuard('FF_PAGE_PLAYER')],
         loadComponent: () =>
           import('@pages/player-board').then(c => c.PlayerBoardPageComponent),
       },
@@ -45,6 +48,7 @@ export const routes: Routes = [
   {
     path: 'captains',
     title: 'Captains',
+    canActivate: [featureGuard('FF_PAGE_CAPTAINS')],
     loadComponent: () =>
       import('@pages/captains-board').then(c => c.CaptainsBoardPageComponent),
   },
@@ -53,6 +57,7 @@ export const routes: Routes = [
   {
     path: 'games',
     title: 'Games',
+    canActivate: [featureGuard('FF_PAGE_GAMES')],
     children: [
       {
         path: '',
@@ -62,20 +67,21 @@ export const routes: Routes = [
       {
         path: 'create',
         title: 'Create game',
-        canActivate: [authGuard],
+        canActivate: [featureGuard('FF_PAGE_GAME_EDIT'), authGuard],
         loadComponent: () =>
           import('@pages/game-edit').then(c => c.GameFormPageComponent),
       },
       {
         path: 'edit/:season/:number',
         title: 'Edit game',
-        canActivate: [authGuard],
+        canActivate: [featureGuard('FF_PAGE_GAME_EDIT'), authGuard],
         loadComponent: () =>
           import('@pages/game-edit').then(c => c.GameFormPageComponent),
       },
       {
         path: 'details/:season/:number',
         title: 'Game',
+        canActivate: [featureGuard('FF_PAGE_GAME')],
         loadComponent: () =>
           import('@pages/game-board').then(c => c.GameBoardPageComponent),
       },
@@ -85,24 +91,28 @@ export const routes: Routes = [
   // ---- league
   {
     path: 'seasons',
+    canActivate: [featureGuard('FF_PAGE_SEASONS')],
     title: 'Seasons',
     loadComponent: () =>
       import('@pages/league').then(c => c.SeasonsPageComponent),
   },
   {
     path: 'calendar',
+    canActivate: [featureGuard('FF_PAGE_CALENDAR')],
     title: 'Calendar',
     loadComponent: () =>
       import('@pages/league').then(c => c.CalendarPageComponent),
   },
   {
     path: 'history',
+    canActivate: [featureGuard('FF_PAGE_HISTORY')],
     title: 'History',
     loadComponent: () =>
       import('@pages/league').then(c => c.HistoryPageComponent),
   },
   {
     path: 'privacy',
+    canActivate: [featureGuard('FF_PAGE_PRIVACY')],
     title: 'Privacy',
     loadComponent: () =>
       import('@pages/league').then(c => c.PrivacyPageComponent),
@@ -110,11 +120,13 @@ export const routes: Routes = [
   {
     path: 'releases',
     title: 'Release notes',
+    canActivate: [featureGuard('FF_PAGE_RELEASES')],
     loadComponent: () =>
       import('@pages/league').then(c => c.ReleasesPageComponent),
   },
   {
     path: 'states',
+    canActivate: [featureGuard('FF_PAGE_STATES')],
     title: 'States',
     loadComponent: () =>
       import('@pages/league').then(c => c.StatesPageComponent),
@@ -122,30 +134,35 @@ export const routes: Routes = [
   {
     path: 'media',
     title: 'Photo and video',
+    canActivate: [featureGuard('FF_PAGE_MEDIA')],
     loadComponent: () => import('@pages/media').then(c => c.MediaPageComponent),
   },
 
   // ---- rules
   {
     path: 'rules',
+    canActivate: [featureGuard('FF_PAGE_RULES')],
     title: 'Codex',
     loadComponent: () =>
       import('@pages/rules-hub').then(c => c.RulesPageComponent),
   },
   {
     path: 'vote',
+    canActivate: [featureGuard('FF_PAGE_VOTE')],
     title: 'Vote',
     loadComponent: () =>
       import('@pages/rules-hub').then(c => c.VotePageComponent),
   },
   {
     path: 'suggest',
+    canActivate: [featureGuard('FF_PAGE_SUGGEST')],
     title: 'Proposal or complaint',
     loadComponent: () =>
       import('@pages/rules-hub').then(c => c.SuggestPageComponent),
   },
   {
     path: 'scoring',
+    canActivate: [featureGuard('FF_PAGE_SCORING')],
     title: 'How points work',
     loadComponent: () =>
       import('@pages/rules-hub').then(c => c.ScoringPageComponent),
@@ -153,6 +170,7 @@ export const routes: Routes = [
   {
     path: 'compare',
     title: 'Compare',
+    canActivate: [featureGuard('FF_PAGE_COMPARE')],
     children: [
       {
         path: '',
@@ -162,6 +180,7 @@ export const routes: Routes = [
       {
         path: 'systems',
         title: 'Compare systems',
+        canActivate: [featureGuard('FF_PAGE_COMPARE_SYSTEMS')],
         loadComponent: () =>
           import('@pages/compare').then(c => c.CompareSystemsPageComponent),
       },
@@ -171,6 +190,7 @@ export const routes: Routes = [
   // ---- account
   {
     path: 'profile',
+    canActivate: [featureGuard('FF_PAGE_PROFILE')],
     title: 'My profile',
     loadComponent: () =>
       import('@pages/profile').then(c => c.ProfilePageComponent),
@@ -178,12 +198,14 @@ export const routes: Routes = [
   {
     path: 'connect',
     title: 'Connect account',
+    canActivate: [featureGuard('FF_PAGE_CONNECT')],
     loadComponent: () =>
       import('@pages/connect').then(c => c.ConnectPageComponent),
   },
   // The one-day link of an admin, and the two places the API sends the browser back to (S8.13)
   {
     path: 'connect/failed',
+    canActivate: [featureGuard('FF_PAGE_CONNECT')],
     title: 'Connect account',
     data: { result: 'failed' },
     loadComponent: () =>
@@ -191,12 +213,14 @@ export const routes: Routes = [
   },
   {
     path: 'connect/:token',
+    canActivate: [featureGuard('FF_PAGE_CONNECT')],
     title: 'Connect account',
     loadComponent: () =>
       import('@pages/connect').then(c => c.ConnectInvitationPageComponent),
   },
   {
     path: 'connected',
+    canActivate: [featureGuard('FF_PAGE_CONNECT')],
     title: 'Connected',
     data: { result: 'connected' },
     loadComponent: () =>
@@ -207,7 +231,7 @@ export const routes: Routes = [
   {
     path: 'admin',
     title: 'Admin',
-    canActivate: [staffGuard],
+    canActivate: [featureGuard('FF_PAGE_ADMIN'), staffGuard],
     loadComponent: () =>
       import('@pages/admin').then(c => c.AdminLayoutComponent),
     children: [
@@ -304,6 +328,7 @@ export const routes: Routes = [
   // ---- legacy pages with real data (Material) until the design blocks are wired
   {
     path: 'legacy',
+    canActivate: [featureGuard('FF_PAGE_LEGACY')],
     children: [
       {
         path: 'games',

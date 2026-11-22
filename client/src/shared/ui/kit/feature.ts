@@ -31,7 +31,7 @@ export class FeatureService {
   }
 }
 
-/** `<section *sflFeature="'home.vote'">`: renders the block only when its flag is enabled. */
+/** `<section *sflFeature="'FF_HOME_VOTE'">`: renders the block only when its flag is enabled. */
 @Directive({ selector: '[sflFeature]' })
 export class FeatureDirective {
   private readonly features = inject(FeatureService);

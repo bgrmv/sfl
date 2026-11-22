@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (suggest.page): nothing is sent; the anonymous endpoint is S10.37. */
+/** DUMMY (FF_SUGGEST_PAGE): nothing is sent; the anonymous endpoint is S10.37. */
 @Component({
   selector: 'sfl-suggest-page',
   imports: [FormsModule, ...KIT],
@@ -10,14 +10,14 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'suggest.page'"
+      *sflFeature="'FF_SUGGEST_PAGE'"
     >
       <sfl-page-head
         title="Proposal or complaint"
         lead="Write what should change. A moderator checks the text, and a good one goes to the vote."
       />
       <sfl-card
-        flag="suggest.page"
+        flag="FF_SUGGEST_PAGE"
         style="max-width:640px"
       >
         <form

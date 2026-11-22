@@ -27,13 +27,18 @@ import {
   RATING_SYSTEMS,
   RatingSystemStore,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
+import { type FeatureKey } from '@shared/config/feature-flags';
+import { FeatureService, KIT } from '@shared/ui/kit';
 
 interface NavLink {
   readonly name: string;
   readonly href: string;
   readonly badge?: boolean;
+  /** `FF_PAGE_*` of the page: the item is in the menu only while the flag is on */
+  readonly flag?: FeatureKey;
 }
+
+type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
 
 @Component({
   selector: 'sfl-root',
@@ -69,35 +74,53 @@ export class AppComponent {
   );
   protected readonly year = new Date().getFullYear();
 
-  protected readonly links: readonly NavLink[] = [
-    { name: 'Home', href: '/home' },
-    { name: 'Games', href: '/games' },
-    { name: 'Players', href: '/players' },
-    { name: 'Captains', href: '/captains' },
-    { name: 'Compare', href: '/compare' },
-    { name: 'Release notes', href: '/releases', badge: true },
-    { name: 'Seasons', href: '/seasons' },
-    { name: 'Calendar', href: '/calendar' },
-    { name: 'Rules', href: '/rules' },
-    { name: 'Vote', href: '/vote' },
-    { name: 'Photo and video', href: '/media' },
-  ];
+  private readonly features = inject(FeatureService);
+  protected readonly isOn = (key: FeatureKey) => this.features.isOn(key);
 
-  protected readonly footerLeague = [
-    ['Games', '/games'],
-    ['Players', '/players'],
-    ['Captains', '/captains'],
-    ['Seasons', '/seasons'],
-    ['History', '/history'],
-    ['Photo and video', '/media'],
-  ] as const;
-  protected readonly footerRules = [
-    ['Codex', '/rules'],
-    ['Vote', '/vote'],
-    ['How points work', '/scoring'],
-    ['Suggest or complain anonymously', '/suggest'],
-    ['Privacy', '/privacy'],
-  ] as const;
+  private readonly allLinks: readonly NavLink[] = [
+    { name: 'Home', href: '/home' },
+    { name: 'Games', href: '/games', flag: 'FF_PAGE_GAMES' },
+    { name: 'Players', href: '/players', flag: 'FF_PAGE_PLAYERS' },
+    { name: 'Captains', href: '/captains', flag: 'FF_PAGE_CAPTAINS' },
+    { name: 'Compare', href: '/compare', flag: 'FF_PAGE_COMPARE' },
+    {
+      name: 'Release notes',
+      href: '/releases',
+      flag: 'FF_PAGE_RELEASES',
+      badge: true,
+    },
+    { name: 'Seasons', href: '/seasons', flag: 'FF_PAGE_SEASONS' },
+    { name: 'Calendar', href: '/calendar', flag: 'FF_PAGE_CALENDAR' },
+    { name: 'Rules', href: '/rules', flag: 'FF_PAGE_RULES' },
+    { name: 'Vote', href: '/vote', flag: 'FF_PAGE_VOTE' },
+    { name: 'Photo and video', href: '/media', flag: 'FF_PAGE_MEDIA' },
+  ];
+  protected readonly links = this.allLinks.filter(
+    l => !l.flag || this.features.isOn(l.flag),
+  );
+
+  private readonly allFooterLeague: readonly FooterLink[] = [
+    ['Games', '/games', 'FF_PAGE_GAMES'],
+    ['Players', '/players', 'FF_PAGE_PLAYERS'],
+    ['Captains', '/captains', 'FF_PAGE_CAPTAINS'],
+    ['Seasons', '/seasons', 'FF_PAGE_SEASONS'],
+    ['History', '/history', 'FF_PAGE_HISTORY'],
+    ['Photo and video', '/media', 'FF_PAGE_MEDIA'],
+  ];
+  private readonly allFooterRules: readonly FooterLink[] = [
+    ['Codex', '/rules', 'FF_PAGE_RULES'],
+    ['Vote', '/vote', 'FF_PAGE_VOTE'],
+    ['How points work', '/scoring', 'FF_PAGE_SCORING'],
+    ['Suggest or complain anonymously', '/suggest', 'FF_PAGE_SUGGEST'],
+    ['Privacy', '/privacy', 'FF_PAGE_PRIVACY'],
+  ];
+  /** The footer repeats the state of the flags: a link of a switched off page is not there */
+  protected readonly footerLeague = this.allFooterLeague.filter(l =>
+    this.features.isOn(l[2]),
+  );
+  protected readonly footerRules = this.allFooterRules.filter(l =>
+    this.features.isOn(l[2]),
+  );
 
   onSignOut() {
     this.authService.signOut().subscribe(response => {

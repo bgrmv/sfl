@@ -1,12 +1,12 @@
 <div class="k-page k-page--wide k-compact">
   <div class="k-grid-hero">
     <sfl-card
-      *sflFeature="'home.nextGame'"
-      flag="home.nextGame"
+      *sflFeature="'FF_HOME_NEXT_GAME'"
+      flag="FF_HOME_NEXT_GAME"
       tone="score"
       title="Next game · every Saturday"
     >
-      <!-- DUMMY (home.nextGame): the date and countdown are real; captains of the day, head to head and RSVP are made up -->
+      <!-- DUMMY (FF_HOME_NEXT_GAME): the date and countdown are real; captains of the day, head to head and RSVP are made up -->
       <div class="score-title">{{ nextLabel }}</div>
       <div
         class="count"
@@ -50,8 +50,8 @@
     </sfl-card>
 
     <sfl-card
-      *sflFeature="'home.lastGame'"
-      flag="home.lastGame"
+      *sflFeature="'FF_HOME_LAST_GAME'"
+      flag="FF_HOME_LAST_GAME"
       [title]="
         last()
           ? 'Last game · ' + last()!.date + ' · Game ' + last()!.number
@@ -113,7 +113,7 @@
   </div>
 
   <div
-    *sflFeature="'home.kpis'"
+    *sflFeature="'FF_HOME_KPIS'"
     class="k-grid-kpi"
   >
     @for (k of kpis(); track k.l) {
@@ -130,8 +130,8 @@
   </div>
 
   <sfl-section
-    *sflFeature="'design.seasonRibbon'"
-    flag="design.seasonRibbon"
+    *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
+    flag="FF_DESIGN_SEASON_RIBBON"
     [title]="'Saturdays of season ' + season"
     link="/games"
     linkLabel="All games"
@@ -144,8 +144,8 @@
 
   <div class="k-grid">
     <sfl-card
-      *sflFeature="'home.topSeason'"
-      flag="home.topSeason"
+      *sflFeature="'FF_HOME_TOP_SEASON'"
+      flag="FF_HOME_TOP_SEASON"
       title="Top of the season"
       link="/players"
       linkLabel="Full table"
@@ -168,10 +168,10 @@
       </ul>
     </sfl-card>
 
-    <!-- DUMMY (home.hot): records feed is made up -->
+    <!-- DUMMY (FF_HOME_HOT): records feed is made up -->
     <sfl-card
-      *sflFeature="'home.hot'"
-      flag="home.hot"
+      *sflFeature="'FF_HOME_HOT'"
+      flag="FF_HOME_HOT"
       title="Hot right now"
       link="/seasons"
       linkLabel="All records"
@@ -196,8 +196,8 @@
     </sfl-card>
 
     <sfl-card
-      *sflFeature="'home.form'"
-      flag="home.form"
+      *sflFeature="'FF_HOME_FORM'"
+      flag="FF_HOME_FORM"
       title="Form of the season"
       link="/seasons"
       linkLabel="Details"
@@ -222,10 +222,10 @@
       }
     </sfl-card>
 
-    <!-- DUMMY (home.onThisDay): memories of past years are made up -->
+    <!-- DUMMY (FF_HOME_ON_THIS_DAY): memories of past years are made up -->
     <sfl-card
-      *sflFeature="'home.onThisDay'"
-      flag="home.onThisDay"
+      *sflFeature="'FF_HOME_ON_THIS_DAY'"
+      flag="FF_HOME_ON_THIS_DAY"
       title="On this day"
       link="/history"
       linkLabel="More memories"
@@ -242,10 +242,10 @@
       </p>
     </sfl-card>
 
-    <!-- DUMMY (home.birthdays): birthdays only with player consent (S10.44) -->
+    <!-- DUMMY (FF_HOME_BIRTHDAYS): birthdays only with player consent (S10.44) -->
     <sfl-card
-      *sflFeature="'home.birthdays'"
-      flag="home.birthdays"
+      *sflFeature="'FF_HOME_BIRTHDAYS'"
+      flag="FF_HOME_BIRTHDAYS"
       title="Birthdays"
       link="/calendar"
       linkLabel="Calendar"
@@ -272,8 +272,8 @@
     </sfl-card>
 
     <sfl-card
-      *sflFeature="'home.miniCalendar'"
-      flag="home.miniCalendar"
+      *sflFeature="'FF_HOME_MINI_CALENDAR'"
+      flag="FF_HOME_MINI_CALENDAR"
       [title]="monthLabel"
       link="/calendar"
       linkLabel="Full calendar"
@@ -289,10 +289,10 @@
       </div>
     </sfl-card>
 
-    <!-- DUMMY (home.vote): open votes are made up -->
+    <!-- DUMMY (FF_HOME_VOTE): open votes are made up -->
     <sfl-card
-      *sflFeature="'home.vote'"
-      flag="home.vote"
+      *sflFeature="'FF_HOME_VOTE'"
+      flag="FF_HOME_VOTE"
       title="Vote"
       link="/vote"
       linkLabel="All votes"
@@ -331,8 +331,8 @@
     </sfl-card>
 
     <sfl-card
-      *sflFeature="'home.captains'"
-      flag="home.captains"
+      *sflFeature="'FF_HOME_CAPTAINS'"
+      flag="FF_HOME_CAPTAINS"
       title="Captains"
       link="/captains"
       linkLabel="All captains"
@@ -357,10 +357,10 @@
       <p class="k-hint">Win rate as captain, season</p>
     </sfl-card>
 
-    <!-- DUMMY (home.playerFocus): player of the week is made up -->
+    <!-- DUMMY (FF_HOME_PLAYER_FOCUS): player of the week is made up -->
     <sfl-card
-      *sflFeature="'home.playerFocus'"
-      flag="home.playerFocus"
+      *sflFeature="'FF_HOME_PLAYER_FOCUS'"
+      flag="FF_HOME_PLAYER_FOCUS"
       title="Player in focus"
       [link]="'/players/' + focus.id"
       linkLabel="Open page"
@@ -396,10 +396,10 @@
     </sfl-card>
   </div>
 
-  <!-- DUMMY (home.photos): no media storage yet (S10.19) -->
+  <!-- DUMMY (FF_HOME_PHOTOS): no media storage yet (S10.19) -->
   <sfl-card
-    *sflFeature="'home.photos'"
-    flag="home.photos"
+    *sflFeature="'FF_HOME_PHOTOS'"
+    flag="FF_HOME_PHOTOS"
     title="Fresh photos"
     link="/media"
     linkLabel="Album"
@@ -420,10 +420,10 @@
   </sfl-card>
 
   <div class="k-grid">
-    <!-- DUMMY (home.comments): comments are not implemented (S10.22) -->
+    <!-- DUMMY (FF_HOME_COMMENTS): comments are not implemented (S10.22) -->
     <sfl-card
-      *sflFeature="'home.comments'"
-      flag="home.comments"
+      *sflFeature="'FF_HOME_COMMENTS'"
+      flag="FF_HOME_COMMENTS"
       title="Latest comments"
       link="/games"
       linkLabel="All games"
@@ -450,8 +450,8 @@
     </sfl-card>
 
     <sfl-card
-      *sflFeature="'home.latestGames'"
-      flag="home.latestGames"
+      *sflFeature="'FF_HOME_LATEST_GAMES'"
+      flag="FF_HOME_LATEST_GAMES"
       title="Latest games"
       link="/games"
       linkLabel="All games"
@@ -478,7 +478,7 @@
   </div>
 
   <section
-    *sflFeature="'home.explore'"
+    *sflFeature="'FF_HOME_EXPLORE'"
     aria-labelledby="ex"
   >
     <h2
@@ -502,7 +502,7 @@
 
   @if (!signedIn()) {
     <section
-      *sflFeature="'home.join'"
+      *sflFeature="'FF_HOME_JOIN'"
       class="join"
       aria-label="Join"
     >

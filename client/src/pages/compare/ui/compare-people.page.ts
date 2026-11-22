@@ -19,8 +19,8 @@ import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Compare two players. LIVE (compare.people): numbers and form from PlayersStatsStore.
- * DUMMY: games together and against each other (`compare.together`, needs the game history)
+ * Compare two players. LIVE (FF_COMPARE_PEOPLE): numbers and form from PlayersStatsStore.
+ * DUMMY: games together and against each other (`FF_COMPARE_TOGETHER`, needs the game history)
  * and the captains mode.
  */
 @Component({
@@ -56,7 +56,7 @@ import { KIT } from '@shared/ui/kit';
         </div>
         <div class="k-grid">
           @for (side of sides(); track side.key) {
-            <sfl-card flag="compare.people">
+            <sfl-card flag="FF_COMPARE_PEOPLE">
               <div class="k-field">
                 <label [for]="side.key">{{ side.title }}</label>
                 <select
@@ -88,7 +88,7 @@ import { KIT } from '@shared/ui/kit';
 
         @if (a() && b()) {
           <sfl-card
-            flag="compare.people"
+            flag="FF_COMPARE_PEOPLE"
             title="Numbers"
           >
             <table class="k-table">
@@ -124,7 +124,7 @@ import { KIT } from '@shared/ui/kit';
           </sfl-card>
           <div class="k-grid">
             <sfl-card
-              flag="compare.people"
+              flag="FF_COMPARE_PEOPLE"
               title="Form"
             >
               <div class="k-row">
@@ -137,11 +137,11 @@ import { KIT } from '@shared/ui/kit';
               </div>
             </sfl-card>
             <sfl-card
-              *sflFeature="'compare.together'"
-              flag="compare.together"
+              *sflFeature="'FF_COMPARE_TOGETHER'"
+              flag="FF_COMPARE_TOGETHER"
               title="Together and against each other"
             >
-              <!-- DUMMY (compare.together): needs the squads of every game to count meetings -->
+              <!-- DUMMY (FF_COMPARE_TOGETHER): needs the squads of every game to count meetings -->
               <div class="k-grid-sm">
                 <sfl-stat
                   label="Games"

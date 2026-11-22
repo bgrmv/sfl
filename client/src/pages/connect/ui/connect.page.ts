@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (connect.pages): landing, login, expired, done: one component with a step switch. Token check is S8.13. */
+/** DUMMY (FF_CONNECT_PAGES): landing, login, expired, done: one component with a step switch. Token check is S8.13. */
 import { PlayerHeaderComponent } from '@entities/player';
 @Component({
   selector: 'sfl-connect-page',
@@ -11,7 +11,7 @@ import { PlayerHeaderComponent } from '@entities/player';
   template: `
     <div
       class="k-page"
-      *sflFeature="'connect.pages'"
+      *sflFeature="'FF_CONNECT_PAGES'"
       style="max-width:520px"
     >
       <sfl-segmented
@@ -23,7 +23,7 @@ import { PlayerHeaderComponent } from '@entities/player';
       @switch (step()) {
         @case ('Landing') {
           <sfl-card
-            flag="connect.pages"
+            flag="FF_CONNECT_PAGES"
             title="Link your account"
           >
             <sfl-player-header
@@ -64,7 +64,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         }
         @case ('Login') {
           <sfl-card
-            flag="connect.pages"
+            flag="FF_CONNECT_PAGES"
             title="Create a login"
           >
             <p class="k-small k-muted">
@@ -115,7 +115,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         }
         @case ('Expired') {
           <sfl-card
-            flag="connect.pages"
+            flag="FF_CONNECT_PAGES"
             title="This link has expired"
           >
             <p>
@@ -132,7 +132,7 @@ import { PlayerHeaderComponent } from '@entities/player';
         }
         @default {
           <sfl-card
-            flag="connect.pages"
+            flag="FF_CONNECT_PAGES"
             title="You are connected, Lynx"
           >
             <ul class="k-small">

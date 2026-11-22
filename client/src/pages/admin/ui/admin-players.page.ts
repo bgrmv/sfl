@@ -23,7 +23,7 @@ import { TableQuery } from '@shared/lib/table-query';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Players admin. LIVE (admin.players): the list, search, edit and delete through the existing
+ * Players admin. LIVE (FF_ADMIN_PLAYERS): the list, search, edit and delete through the existing
  * dialogs and PlayersStore. DUMMY: account status and archive (S10.32 replaces delete).
  */
 @Component({
@@ -34,7 +34,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.players'"
+      *sflFeature="'FF_ADMIN_PLAYERS'"
     >
       <sfl-page-head title="Players">
         <sfl-player-create-button />
@@ -47,7 +47,7 @@ import { KIT } from '@shared/ui/kit';
         [value]="q()"
         (input)="q.set($any($event.target).value)"
       />
-      <sfl-card flag="admin.players">
+      <sfl-card flag="FF_ADMIN_PLAYERS">
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
           <sfl-state kind="loading" />
@@ -134,7 +134,7 @@ import { KIT } from '@shared/ui/kit';
             </table>
           </div>
         }
-        <!-- DUMMY (admin.players): "Archive" replaces delete in S10.32; the account column shows only whether a user is attached -->
+        <!-- DUMMY (FF_ADMIN_PLAYERS): "Archive" replaces delete in S10.32; the account column shows only whether a user is attached -->
         <p class="k-hint">
           Delete removes the player for good. The archive (hide from lists, keep
           the games) is not built yet.
@@ -212,7 +212,7 @@ export class AdminPlayersPageComponent {
   }
 }
 
-/** DUMMY (admin.newPlayer): full profile and quick add; nothing is saved. */
+/** DUMMY (FF_ADMIN_NEW_PLAYER): full profile and quick add; nothing is saved. */
 @Component({
   selector: 'sfl-admin-new-player-page',
   imports: [...KIT],
@@ -220,7 +220,7 @@ export class AdminPlayersPageComponent {
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.newPlayer'"
+      *sflFeature="'FF_ADMIN_NEW_PLAYER'"
       style="max-width:760px"
     >
       <sfl-page-head
@@ -234,7 +234,7 @@ export class AdminPlayersPageComponent {
         (changed)="mode.set($event)"
       />
       <sfl-card
-        flag="admin.newPlayer"
+        flag="FF_ADMIN_NEW_PLAYER"
         title="Who is this"
       >
         <div class="k-field">
@@ -285,7 +285,7 @@ export class AdminPlayersPageComponent {
       </sfl-card>
       @if (mode() === 'Full profile') {
         <sfl-card
-          flag="admin.newPlayer"
+          flag="FF_ADMIN_NEW_PLAYER"
           title="On the pitch"
         >
           <sfl-segmented
@@ -299,7 +299,7 @@ export class AdminPlayersPageComponent {
           </label>
         </sfl-card>
         <sfl-card
-          flag="admin.newPlayer"
+          flag="FF_ADMIN_NEW_PLAYER"
           title="About"
         >
           <div class="k-field">

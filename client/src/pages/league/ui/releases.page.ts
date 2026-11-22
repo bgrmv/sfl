@@ -18,7 +18,7 @@ import { KIT } from '@shared/ui/kit';
 
 /**
  * LIVE: releases and the early history are built from docs/releases (S10.51, ADR 0022).
- * DUMMY (releases.next): the list “What is next” is made up.
+ * DUMMY (FF_RELEASES_NEXT): the list “What is next” is made up.
  */
 @Component({
   selector: 'sfl-releases-page',
@@ -137,7 +137,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-card>
 
       <sfl-card
-        flag="releases.next"
+        flag="FF_RELEASES_NEXT"
         title="What is next"
       >
         <p class="k-small k-muted">

@@ -46,12 +46,20 @@ Angular Material остаётся только как слой поведени�
 
 ## Feature flags блоков
 
-Реестр — `client/src/shared/config/feature-flags.ts`, один ключ на блок или страницу дизайна.
+Маска имени: `FF_<ИМЯ_ФИЧИ_ИЛИ_БЛОКА>` (`FF_HOME_VOTE`, `FF_PAGE_GAMES`). Три среды, значения лежат в `client/src/environments/`:
 
-- `enabled: true` — блок показывается (`*sflFeature="'home.vote'"`).
-- `dummy: true` — блок показывает **выдуманные** данные из `@shared/dummy`: вид готов, настоящих данных нет. Поле `needs` говорит, что подключить (стор, сервис, история).
-- В dev-режиме на таком блоке виден значок «dummy» (`SHOW_DUMMY_MARKERS`), в разметке стоит `data-dummy`, рядом комментарий `DUMMY (<ключ>): …`.
-- Подключили данные — ставьте `dummy: false` (функция `live(...)`) и уберите импорт из `@shared/dummy`.
+| Среда   | Файл                     | Сборка и запуск                                 |
+| ------- | ------------------------ | ----------------------------------------------- |
+| dev     | `environment.ts`         | `pnpm dev`                                      |
+| staging | `environment.staging.ts` | `pnpm build:staging`, `pnpm dev:staging:client` |
+| prod    | `environment.prod.ts`    | `pnpm build:prod`                               |
+| тесты   | `environment.unit.ts`    | `ng test`: все флаги включены                   |
+
+- Каждый файл объявляет **все** флаги (`features: {...} satisfies Record<FeatureKey, boolean>`): новый флаг без значения в любой среде не соберётся. Начальное состояние всех трёх сред — всё `false`, главная «голая»; включаем по одному.
+- `false` — блок не рендерится (`*sflFeature="'FF_HOME_VOTE'"`), пункт меню и ссылка футера пропадают, маршрут страницы (`FF_PAGE_*`) закрыт `featureGuard` и уводит на `/home`. Шапка, футер и боковое меню админки строятся из тех же флагов (`app.component.ts`, `admin-layout.ts`), отдельного списка нет.
+- Каталог — `client/src/shared/config/feature-catalog.ts`: что известно о блоке (`dummy`, `needs`). Новый флаг: строка в каталоге и `false` в трёх `environment*.ts` (и `true` в `environment.unit.ts`); `environments.spec.ts` сверяет наборы.
+- `dummy: true` — блок показывает **выдуманные** данные из `@shared/dummy`; `needs` говорит, что подключить. В dev-режиме виден значок «dummy», в разметке `data-dummy`, рядом комментарий `DUMMY (<ключ>): …`. Подключили данные — `dummy(...)` → `live(...)` и уберите импорт из `@shared/dummy`.
+- Всегда открыты: `/home`, `/sign-in`, `**`; вход и выход в шапке не под флагами.
 
 Список блоков с `dummy: true` — это очередь работ по «функциональной части».
 

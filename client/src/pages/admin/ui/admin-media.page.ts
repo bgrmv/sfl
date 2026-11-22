@@ -15,7 +15,7 @@ import { injectNotifier } from '@shared/store/inject-notifier';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Photos of the league (S10.19). LIVE (admin.media): upload, caption, link to a game
+ * Photos of the league (S10.19). LIVE (FF_ADMIN_MEDIA): upload, caption, link to a game
  * and a player, delete. Video and tagging many photos at once are not done.
  */
 @Component({
@@ -32,14 +32,14 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.media'"
+      *sflFeature="'FF_ADMIN_MEDIA'"
     >
       <sfl-page-head
         title="Photos"
         lead="Upload a photo, give it a caption and link it to a game or a player. The public pages show it at once."
       />
       <sfl-card
-        flag="admin.media"
+        flag="FF_ADMIN_MEDIA"
         title="Add a photo"
       >
         <form
@@ -123,7 +123,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-card>
 
       <sfl-card
-        flag="admin.media"
+        flag="FF_ADMIN_MEDIA"
         [title]="'All photos · ' + photos().length"
       >
         @if (loading()) {

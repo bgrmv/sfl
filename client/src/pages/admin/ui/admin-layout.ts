@@ -8,13 +8,23 @@ import {
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
+import { type FeatureKey } from '@shared/config/feature-flags';
+import { FeatureService } from '@shared/ui/kit';
 
 /**
  * Admin shell of the design (boards Dashboard, AdminPlayers, ...): a sidebar with counters and
  * the content. The public header and footer are hidden on `/admin` (see AppComponent).
- * LIVE: the count of games to publish and of comments to review. DUMMY (`admin.sidebarCounts`): the other counters.
+ * LIVE: the count of games to publish and of comments to review. DUMMY (`FF_ADMIN_SIDEBAR_COUNTS`): the other counters.
  */
 import { AdminCommentsQueue } from '../model/comments-queue';
+
+interface AdminLink {
+  readonly label: string;
+  readonly href: string;
+  readonly flag: FeatureKey;
+  readonly count: number;
+  readonly exact: boolean;
+}
 
 @Component({
   selector: 'sfl-admin-layout',
@@ -188,10 +198,11 @@ export class AdminLayoutComponent {
   );
 
   private readonly isAdmin = inject(AuthService).isAdmin;
+  private readonly features = inject(FeatureService);
 
   /** A moderator sees the pages he may use: the overview, publication and comments. */
   protected readonly links = computed(() => {
-    const all = this.allLinks();
+    const all = this.allLinks().filter(l => this.features.isOn(l.flag));
     return this.isAdmin()
       ? all
       : all.filter(l =>
@@ -199,38 +210,84 @@ export class AdminLayoutComponent {
         );
   });
 
-  private readonly allLinks = computed(() => [
-    { label: 'Overview', href: '/admin', count: 0, exact: true },
-    { label: 'New game', href: '/admin/wizard', count: 0, exact: false },
+  private readonly allLinks = computed((): AdminLink[] => [
     {
-      label: 'Games',
-      href: '/admin/confirm',
-      count: this.toPublish(),
-      exact: false,
+      label: 'Overview',
+      href: '/admin',
+      flag: 'FF_ADMIN_DASHBOARD',
+      count: 0,
+      exact: true,
     },
-    // DUMMY (admin.sidebarCounts): the queue size comes from S10.40
     {
-      label: 'Process games',
-      href: '/admin/process',
-      count: 586,
-      exact: false,
-    },
-    { label: 'Players', href: '/admin/players', count: 0, exact: false },
-    {
-      label: 'Connect accounts',
-      href: '/admin/connect',
+      label: 'New game',
+      href: '/admin/wizard',
+      flag: 'FF_ADMIN_WIZARD',
       count: 0,
       exact: false,
     },
-    { label: 'Users and access', href: '/admin/users', count: 0, exact: false },
-    { label: 'Schedule', href: '/admin/schedule', count: 0, exact: false },
+    {
+      label: 'Games',
+      href: '/admin/confirm',
+      flag: 'FF_ADMIN_CONFIRM',
+      count: this.toPublish(),
+      exact: false,
+    },
+    // DUMMY (FF_ADMIN_SIDEBAR_COUNTS): the queue size comes from S10.40
+    {
+      label: 'Process games',
+      href: '/admin/process',
+      flag: 'FF_ADMIN_PROCESS',
+      count: this.features.isOn('FF_ADMIN_SIDEBAR_COUNTS') ? 586 : 0,
+      exact: false,
+    },
+    {
+      label: 'Players',
+      href: '/admin/players',
+      flag: 'FF_ADMIN_PLAYERS',
+      count: 0,
+      exact: false,
+    },
+    {
+      label: 'Connect accounts',
+      href: '/admin/connect',
+      flag: 'FF_ADMIN_CONNECT',
+      count: 0,
+      exact: false,
+    },
+    {
+      label: 'Users and access',
+      href: '/admin/users',
+      flag: 'FF_ADMIN_USERS',
+      count: 0,
+      exact: false,
+    },
+    {
+      label: 'Schedule',
+      href: '/admin/schedule',
+      flag: 'FF_ADMIN_SCHEDULE',
+      count: 0,
+      exact: false,
+    },
     {
       label: 'Comments',
       href: '/admin/comments',
+      flag: 'FF_ADMIN_COMMENTS',
       count: this.comments.queue().length,
       exact: false,
     },
-    { label: 'Photo and video', href: '/admin/media', count: 0, exact: false },
-    { label: 'Releases', href: '/admin/releases', count: 1, exact: false },
+    {
+      label: 'Photo and video',
+      href: '/admin/media',
+      flag: 'FF_ADMIN_MEDIA',
+      count: 0,
+      exact: false,
+    },
+    {
+      label: 'Releases',
+      href: '/admin/releases',
+      flag: 'FF_ADMIN_RELEASES',
+      count: 1,
+      exact: false,
+    },
   ]);
 }

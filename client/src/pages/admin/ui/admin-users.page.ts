@@ -26,14 +26,14 @@ import { UsersAdminService } from '../api/users-admin.service';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.users'"
+      *sflFeature="'FF_ADMIN_USERS'"
     >
       <sfl-page-head
         title="Users and access"
         lead="Only an admin gives roles. Nobody can take the admin role from himself."
       />
       <sfl-card
-        flag="admin.users"
+        flag="FF_ADMIN_USERS"
         title="Levels"
       >
         <ul class="k-small">
@@ -56,7 +56,7 @@ import { UsersAdminService } from '../api/users-admin.service';
         </ul>
       </sfl-card>
       <sfl-card
-        flag="admin.users"
+        flag="FF_ADMIN_USERS"
         [title]="'Accounts · ' + shown().length"
       >
         <div class="k-field">

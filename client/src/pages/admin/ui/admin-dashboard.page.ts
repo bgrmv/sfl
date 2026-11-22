@@ -16,9 +16,9 @@ import { AdminCommentsQueue } from '../model/comments-queue';
 import { describeAction } from '../model/describe-action';
 
 /**
- * Overview (board Dashboard). LIVE (admin.dashboard): the next Saturday, games to publish, the
+ * Overview (board Dashboard). LIVE (FF_ADMIN_DASHBOARD): the next Saturday, games to publish, the
  * season numbers and the goals chart come from GamesStore (provided by the admin layout).
- * LIVE (admin.dashboardFeed): the comments to review and the log of the actions (S10.21, S10.22).
+ * LIVE (FF_ADMIN_DASHBOARD_FEED): the comments to review and the log of the actions (S10.21, S10.22).
  */
 @Component({
   selector: 'sfl-admin-dashboard-page',
@@ -131,7 +131,7 @@ import { describeAction } from '../model/describe-action';
   template: `
     <div
       class="k-page"
-      *sflFeature="'admin.dashboard'"
+      *sflFeature="'FF_ADMIN_DASHBOARD'"
     >
       <sfl-page-head title="Overview">
         <a
@@ -168,7 +168,7 @@ import { describeAction } from '../model/describe-action';
 
       <div class="k-grid">
         <sfl-card
-          flag="admin.dashboard"
+          flag="FF_ADMIN_DASHBOARD"
           title="Goals per game"
         >
           @if (bars().length) {
@@ -188,7 +188,7 @@ import { describeAction } from '../model/describe-action';
           }
         </sfl-card>
         <sfl-card
-          flag="admin.dashboard"
+          flag="FF_ADMIN_DASHBOARD"
           title="Games of the season"
         >
           <sfl-split-bar
@@ -260,7 +260,7 @@ import { describeAction } from '../model/describe-action';
 
       <div
         class="cols"
-        *sflFeature="'admin.dashboardFeed'"
+        *sflFeature="'FF_ADMIN_DASHBOARD_FEED'"
       >
         <section style="flex: 3 1 360px">
           <h2>Comments to review · {{ queue().length }}</h2>

@@ -16,7 +16,11 @@
     "test": "ng test",
     "prelint": "node scripts/set-env.mjs",
     "lint": "ng lint",
-    "lint:fix": "ng lint --fix"
+    "lint:fix": "ng lint --fix",
+    "prebuild:staging": "node scripts/set-env.mjs && pnpm --dir .. build:packages",
+    "build:staging": "ng build --configuration staging",
+    "dev:staging": "ng serve --configuration staging",
+    "predev:staging": "node scripts/set-env.mjs && pnpm --dir .. build:packages"
   },
   "private": true,
   "dependencies": {

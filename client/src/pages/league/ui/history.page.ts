@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (history.page): placeholders only: the texts are written by the owner (S10.24). */
+/** DUMMY (FF_HISTORY_PAGE): placeholders only: the texts are written by the owner (S10.24). */
 @Component({
   selector: 'sfl-history-page',
   imports: [...KIT],
@@ -9,7 +9,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page"
-      *sflFeature="'history.page'"
+      *sflFeature="'FF_HISTORY_PAGE'"
     >
       <sfl-page-head
         title="History of the league"
@@ -30,7 +30,7 @@ import { KIT } from '@shared/ui/kit';
       </div>
       @for (y of years; track y) {
         <sfl-card
-          flag="history.page"
+          flag="FF_HISTORY_PAGE"
           [title]="y"
         >
           <p class="k-prose k-muted">
@@ -46,7 +46,7 @@ import { KIT } from '@shared/ui/kit';
         </sfl-card>
       }
       <sfl-card
-        flag="history.page"
+        flag="FF_HISTORY_PAGE"
         title="Records from the data"
       >
         <p class="k-small k-muted">
