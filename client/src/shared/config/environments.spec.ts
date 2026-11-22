@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { environment as dev } from '../../environments/environment';
 import { environment as prod } from '../../environments/environment.prod';
 import { environment as staging } from '../../environments/environment.staging';
 import { environment as test } from '../../environments/environment.unit';
+import { DEV_STAGING_FEATURES } from '../../environments/features.dev-staging';
 import { FEATURE_KEYS } from './feature-catalog';
 import { resolveFeatures } from './feature-flags';
 
+// The test build swaps environment.ts for environment.unit.ts, so dev is checked through its flag set
 describe('feature flags of the environments', () => {
   it.each([
-    ['dev', dev],
+    ['dev', { features: DEV_STAGING_FEATURES }],
     ['staging', staging],
     ['prod', prod],
     ['unit', test],
@@ -18,6 +19,10 @@ describe('feature flags of the environments', () => {
       expect(key).toMatch(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/);
       expect(typeof env.features[key]).toBe('boolean');
     }
+  });
+
+  it('dev and staging share one set of flags', () => {
+    expect(staging.features).toBe(DEV_STAGING_FEATURES);
   });
 
   it('a flag missing from the environment means the block is off', () => {

@@ -55,9 +55,10 @@ Angular Material остаётся только как слой поведени�
 | prod    | `environment.prod.ts`    | `pnpm build:prod`                               |
 | тесты   | `environment.unit.ts`    | `ng test`: все флаги включены                   |
 
-- Каждый файл объявляет **все** флаги (`features: {...} satisfies Record<FeatureKey, boolean>`): новый флаг без значения в любой среде не соберётся. Начальное состояние всех трёх сред — всё `false`, главная «голая»; включаем по одному.
+- **dev и staging — один набор флагов**: оба файла берут `features` из `features.dev-staging.ts`, включили флаг там — он включён в обеих средах (`environments.spec.ts` это проверяет). Отдельный импорт нужен потому, что в staging-сборке `fileReplacements` подменяет `environment.ts` и staging не может импортировать его. Prod и тесты объявляют флаги у себя.
+- Каждый набор объявляет **все** флаги (`satisfies Record<FeatureKey, boolean>`): новый флаг без значения в любой среде не соберётся. Включаем по одному, начиная с dev/staging.
 - `false` — блок не рендерится (`*sflFeature="'FF_HOME_VOTE'"`), пункт меню и ссылка футера пропадают, маршрут страницы (`FF_PAGE_*`) закрыт `featureGuard` и уводит на `/home`. Шапка, футер и боковое меню админки строятся из тех же флагов (`app.component.ts`, `admin-layout.ts`), отдельного списка нет.
-- Каталог — `client/src/shared/config/feature-catalog.ts`: что известно о блоке (`dummy`, `needs`). Новый флаг: строка в каталоге и `false` в трёх `environment*.ts` (и `true` в `environment.unit.ts`); `environments.spec.ts` сверяет наборы.
+- Каталог — `client/src/shared/config/feature-catalog.ts`: что известно о блоке (`dummy`, `needs`). Новый флаг: строка в каталоге, `false` в `features.dev-staging.ts` и `environment.prod.ts` (и `true` в `environment.unit.ts`); `environments.spec.ts` сверяет наборы.
 - `dummy: true` — блок показывает **выдуманные** данные из `@shared/dummy`; `needs` говорит, что подключить. В dev-режиме виден значок «dummy», в разметке `data-dummy`, рядом комментарий `DUMMY (<ключ>): …`. Подключили данные — `dummy(...)` → `live(...)` и уберите импорт из `@shared/dummy`.
 - Всегда открыты: `/home`, `/sign-in`, `**`; вход и выход в шапке не под флагами.
 
