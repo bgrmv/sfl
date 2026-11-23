@@ -85,7 +85,6 @@ export const environment = {
     FF_ADMIN_DASHBOARD: false,
     FF_ADMIN_SIDEBAR_COUNTS: false,
     FF_ADMIN_DASHBOARD_FEED: false,
-    FF_ADMIN_WIZARD: false,
     FF_ADMIN_CONFIRM: false,
     FF_ADMIN_PROCESS: false,
     FF_ADMIN_PLAYERS: false,

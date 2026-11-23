@@ -21,7 +21,8 @@ import { AdminCommentsQueue } from '../model/comments-queue';
 interface AdminLink {
   readonly label: string;
   readonly href: string;
-  readonly flag: FeatureKey;
+  /** Without a flag the link is always there. */
+  readonly flag?: FeatureKey;
   readonly count: number;
   readonly exact: boolean;
 }
@@ -202,7 +203,9 @@ export class AdminLayoutComponent {
 
   /** A moderator sees the pages he may use: the overview, publication and comments. */
   protected readonly links = computed(() => {
-    const all = this.allLinks().filter(l => this.features.isOn(l.flag));
+    const all = this.allLinks().filter(
+      l => !l.flag || this.features.isOn(l.flag),
+    );
     return this.isAdmin()
       ? all
       : all.filter(l =>
@@ -221,7 +224,6 @@ export class AdminLayoutComponent {
     {
       label: 'New game',
       href: '/admin/wizard',
-      flag: 'FF_ADMIN_WIZARD',
       count: 0,
       exact: false,
     },

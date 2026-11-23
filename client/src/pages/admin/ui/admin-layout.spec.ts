@@ -3,11 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GamesStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
+import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsQueue } from '../model/comments-queue';
 import { AdminLayoutComponent } from './admin-layout';
 
-function setup() {
+function setup(flagsOn = true) {
   TestBed.resetTestingModule();
   TestBed.overrideComponent(AdminLayoutComponent, {
     set: { providers: [] },
@@ -15,6 +16,9 @@ function setup() {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      ...(flagsOn
+        ? []
+        : [{ provide: FeatureService, useValue: { isOn: () => false } }]),
       {
         provide: GamesStore,
         useValue: {
@@ -54,5 +58,14 @@ describe('AdminLayoutComponent', () => {
     const link = setup().querySelector<HTMLAnchorElement>('.foot a');
 
     expect(link?.getAttribute('href')).toBe('/home');
+  });
+
+  it('the link to the match wizard has no flag: it is there with every flag off', () => {
+    const links = [...setup(false).querySelectorAll('a')].map(a =>
+      a.getAttribute('href'),
+    );
+
+    expect(links).toContain('/admin/wizard');
+    expect(links).not.toContain('/admin/confirm');
   });
 });

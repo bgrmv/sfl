@@ -133,9 +133,6 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_DASHBOARD_FEED: live(
     'Comments, votes and the action log (S10.22, S10.35)',
   ),
-  FF_ADMIN_WIZARD: live(
-    'NewGameStore, GameLease: six steps, draft on the server (S10.67)',
-  ),
   FF_ADMIN_CONFIRM: live('GameService: confirm, take back, revoke (S10.35)'),
   FF_ADMIN_PROCESS: dummy('Queue of old games with notes (S10.40)'),
   FF_ADMIN_PLAYERS: live(
