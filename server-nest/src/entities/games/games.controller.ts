@@ -48,15 +48,16 @@ const canSeeDrafts = (req: Request): boolean =>
 const accountOf = (req: Request): string =>
   String((req as { user?: { _id?: string } }).user?._id);
 
-/** Who confirmed and why a game was revoked is for the people who work with the game. */
+/** Who filled and confirmed a game and why it was revoked is for the people who work with it. */
 function present(game: object | null, privileged: boolean) {
   if (!game) return game;
   const json = (
     'toJSON' in game && typeof game.toJSON === 'function' ? game.toJSON() : game
   ) as Record<string, unknown>;
   if (privileged) return json;
-  const { confirmations, revoked, lock, ...rest } = json;
+  const { confirmations, editors, revoked, lock, ...rest } = json;
   void confirmations;
+  void editors;
   void revoked;
   void lock;
   return rest;
@@ -159,8 +160,8 @@ export class GamesController {
     description: 'The record has been successfully created.',
   })
   @UsePipes(new ZodValidationPipe(SaveGameDTO))
-  async save(@Body() game: IGame) {
-    return await this.gamesService.create(game);
+  async save(@Body() game: IGame, @Req() req: Request) {
+    return present(await this.gamesService.create(game, accountOf(req)), true);
   }
 
   @Patch(':id')

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStoryComponent } from './wizard-story';
 
 @Component({
   selector: 'sfl-wizard-game-step',
-  imports: [WizardStoryComponent, ...KIT],
+  imports: [RouterLink, WizardStoryComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 1: game */
@@ -245,8 +246,21 @@ import { WizardStoryComponent } from './wizard-story';
         </h3>
         <sfl-saturday-picker
           [value]="w.pickedDay()"
+          [taken]="w.takenDays()"
           (valueChange)="w.setDay($event)"
         />
+        @if (w.takenGame(); as t) {
+          <p
+            class="k-hint wz-error"
+            role="alert"
+            data-taken-day
+          >
+            Game {{ t.number }} of {{ w.seasonName(t.season) }} is already saved
+            on this Saturday. Pick another day or
+            <a [routerLink]="['/admin/wizard', t.season, t.number]">open it</a>
+            .
+          </p>
+        }
         @if (w.badDate()) {
           <p
             class="k-hint wz-error"

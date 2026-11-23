@@ -579,6 +579,8 @@ export async function seedDev(
           number % 3 === 0 ? `https://youtu.be/seed-${season}-${number}` : '',
         notes: number % 10 === 0 ? ['Wet pitch', 'Late start'] : ['', ''],
         confirmations,
+        // The admin fills every game: the moderator is the one who did not
+        editors: status === EnumGameStatus.New ? [] : [ADMIN_UUID.toString()],
         ...(isRevoked
           ? {
               revoked: {

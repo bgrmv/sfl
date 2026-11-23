@@ -19,6 +19,9 @@ export interface Notifier {
   notice(message: string): void;
 }
 
+/** An error stays longer and is coloured as one (styles: `.sfl-snack-error` in kit.scss). */
+const ERROR = { duration: 10000, panelClass: 'sfl-snack-error' };
+
 /**
  * The rule of the client: every action of the user gets an answer. A store
  * calls `success` after the server accepted a change and `error` when it did
@@ -30,19 +33,22 @@ export function injectNotifier(): Notifier {
 
   return {
     success: message => {
-      snackBar.open(message, undefined, { duration: 3000 });
+      snackBar.open(message, undefined, {
+        duration: 3000,
+        panelClass: 'sfl-snack-success',
+      });
     },
     error: error => {
       const message = apiErrorMessage(error);
       console.error(error);
       if (!isGlobalApiError(error)) {
-        snackBar.open(message, 'Close', { duration: 10000 });
+        snackBar.open(message, 'Close', ERROR);
       }
       return message;
     },
     fail: message => {
       console.error(message);
-      snackBar.open(message, 'Close', { duration: 10000 });
+      snackBar.open(message, 'Close', ERROR);
     },
     notice: message => {
       snackBar.open(message, 'Close', { duration: 10000 });

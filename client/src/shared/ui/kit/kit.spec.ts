@@ -31,6 +31,14 @@ import { KIT } from './index';
     >
       body
     </sfl-card>
+    <sfl-card
+      id="done"
+      state="done"
+    />
+    <sfl-card
+      id="attention"
+      state="attention"
+    />
     <sfl-form-dots form="WDL" />
     <sfl-bars [bars]="[{ v: 2 }, { v: 4, win: true }]" />
   `,
@@ -99,5 +107,18 @@ describe('sflFeature and kit', () => {
     expect(
       el.querySelector('sfl-bars [role="img"]')?.getAttribute('aria-label'),
     ).toBe('Bar chart');
+  });
+});
+
+describe('sfl-card state', () => {
+  it('a done card is marked by the accent, a card waiting for the reader runs a border', () => {
+    const el = render(FEATURES);
+    const card = (id: string) =>
+      el.querySelector(`#${id} .card`) as HTMLElement;
+    expect(card('done').classList).toContain('done');
+    expect(card('attention').classList).toContain('attention');
+    expect(
+      el.querySelector('sfl-card:not([id]) .card')?.classList,
+    ).not.toContain('attention');
   });
 });

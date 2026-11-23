@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,7 +10,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
-import { FeatureService } from '@shared/ui/kit';
+import { FeatureService, IconComponent } from '@shared/ui/kit';
+import { confirmedBy, isSaved, waitsFor } from '../model/confirm-queue';
 
 /**
  * Admin shell of the design (boards Dashboard, AdminPlayers, ...): a sidebar with counters and
@@ -25,11 +27,25 @@ interface AdminLink {
   readonly flag?: FeatureKey;
   readonly count: number;
   readonly exact: boolean;
+  /** A symbol of the UI kit before the label. */
+  readonly icon: string;
+  /** The count is shown at 0 too: the queue is empty, not unknown. */
+  readonly showZero?: boolean;
+  /** What the count counts, for the screen reader: "waiting" by default. */
+  readonly countOf?: string;
+  /** The heading of the group the link belongs to; its links are shown under it. */
+  readonly group?: string;
 }
 
 @Component({
   selector: 'sfl-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    IconComponent,
+    NgTemplateOutlet,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+  ],
   providers: [GameService, GamesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -84,7 +100,7 @@ interface AdminLink {
     }
     nav a {
       display: flex;
-      justify-content: space-between;
+      gap: 10px;
       align-items: center;
       min-height: 44px;
       padding: 0 12px;
@@ -95,9 +111,27 @@ interface AdminLink {
       background: var(--sfl-surface-2);
       text-decoration: none;
     }
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .group-label {
+      padding: 12px 12px 4px;
+      font-size: var(--sfl-fs-label);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .group a {
+      padding-left: 24px;
+    }
     nav a.active {
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
+    }
+    nav a .label {
+      flex: 1 1 auto;
     }
     .count {
       min-width: 22px;
@@ -108,6 +142,11 @@ interface AdminLink {
       border-radius: 999px;
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
+    }
+    .count.zero {
+      background: transparent;
+      color: var(--sfl-muted);
+      box-shadow: inset 0 0 0 1px var(--sfl-border);
     }
     a.active .count {
       background: var(--sfl-on-accent);
@@ -151,24 +190,63 @@ interface AdminLink {
         <span>Admin</span>
       </div>
       <nav aria-label="Admin">
-        @for (l of links(); track l.href) {
+        @for (s of sections(); track s.key) {
+          @if (s.group) {
+            <div
+              class="group"
+              role="group"
+              [attr.aria-labelledby]="'nav-' + s.key"
+            >
+              <span
+                class="group-label"
+                [id]="'nav-' + s.key"
+              >
+                {{ s.group }}
+              </span>
+              @for (l of s.links; track l.href) {
+                <ng-container
+                  *ngTemplateOutlet="item; context: { $implicit: l }"
+                />
+              }
+            </div>
+          } @else {
+            @for (l of s.links; track l.href) {
+              <ng-container
+                *ngTemplateOutlet="item; context: { $implicit: l }"
+              />
+            }
+          }
+        }
+        <ng-template
+          #item
+          let-l
+        >
           <a
             [routerLink]="l.href"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: l.exact }"
             ariaCurrentWhenActive="page"
           >
-            {{ l.label }}
-            @if (l.count) {
+            <sfl-icon
+              [name]="l.icon"
+              [size]="18"
+            />
+            <span class="label">{{ l.label }}</span>
+            @if (l.count || l.showZero) {
               <span
                 class="count"
-                [attr.aria-label]="l.count + ' waiting'"
+                [class.zero]="!l.count"
+                [attr.aria-label]="
+                  l.count
+                    ? l.count + ' ' + (l.countOf ?? 'waiting')
+                    : 'nothing ' + (l.countOf ?? 'waiting')
+                "
               >
                 {{ l.count }}
               </span>
             }
           </a>
-        }
+        </ng-template>
       </nav>
       <div class="foot">
         Signed in as {{ user()?.email }}
@@ -191,14 +269,23 @@ export class AdminLayoutComponent {
     );
   }
 
-  private readonly toPublish = computed(
-    () =>
-      this.games
-        .gamesEntities()
-        .filter(g => g.status === 'draft' || g.status === 'new').length,
+  private readonly auth = inject(AuthService);
+  /** The drafts that wait for the signed-in person: the cards with a running border. */
+  private readonly toPublish = computed(() => {
+    const me = this.auth.user()?.id;
+    return this.games.gamesEntities().filter(g => waitsFor(g, me)).length;
+  });
+  /** The games of the season with my confirmation, as "Confirmed by me" lists them. */
+  private readonly confirmedByMe = computed(() => {
+    const me = this.auth.user()?.id;
+    return this.games.gamesEntities().filter(g => confirmedBy(g, me)).length;
+  });
+  /** The saved games of this season, as "All games" shows it first. */
+  private readonly saved = computed(
+    () => this.games.gamesEntities().filter(isSaved).length,
   );
 
-  private readonly isAdmin = inject(AuthService).isAdmin;
+  private readonly isAdmin = this.auth.isAdmin;
   private readonly features = inject(FeatureService);
 
   /** A moderator sees the pages he may use: the overview, publication and comments. */
@@ -209,13 +296,30 @@ export class AdminLayoutComponent {
     return this.isAdmin()
       ? all
       : all.filter(l =>
-          ['/admin', '/admin/confirm', '/admin/comments'].includes(l.href),
+          [
+            '/admin',
+            '/admin/games',
+            '/admin/confirm',
+            '/admin/confirm/mine',
+            '/admin/comments',
+          ].includes(l.href),
         );
+  });
+  /** The links in order; the links of one group come together under its heading. */
+  protected readonly sections = computed(() => {
+    const out: { key: string; group?: string; links: AdminLink[] }[] = [];
+    for (const l of this.links()) {
+      const last = out[out.length - 1];
+      if (l.group && last?.group === l.group) last.links.push(l);
+      else out.push({ key: l.group ?? l.href, group: l.group, links: [l] });
+    }
+    return out;
   });
 
   private readonly allLinks = computed((): AdminLink[] => [
     {
       label: 'Overview',
+      icon: 'score',
       href: '/admin',
       flag: 'FF_ADMIN_DASHBOARD',
       count: 0,
@@ -223,20 +327,48 @@ export class AdminLayoutComponent {
     },
     {
       label: 'New game',
+      icon: 'plus',
       href: '/admin/wizard',
       count: 0,
       exact: false,
+      group: 'Games',
     },
     {
-      label: 'Games',
+      label: 'To confirm',
+      icon: 'clock',
       href: '/admin/confirm',
       flag: 'FF_ADMIN_CONFIRM',
       count: this.toPublish(),
-      exact: false,
+      showZero: true,
+      exact: true,
+      group: 'Games',
+    },
+    {
+      label: 'Confirmed by me',
+      icon: 'check',
+      href: '/admin/confirm/mine',
+      flag: 'FF_ADMIN_CONFIRM',
+      count: this.confirmedByMe(),
+      showZero: true,
+      countOf: 'games',
+      exact: true,
+      group: 'Games',
+    },
+    {
+      label: 'All games',
+      icon: 'list',
+      href: '/admin/games',
+      flag: 'FF_ADMIN_CONFIRM',
+      count: this.saved(),
+      showZero: true,
+      countOf: 'games',
+      exact: true,
+      group: 'Games',
     },
     // DUMMY (FF_ADMIN_SIDEBAR_COUNTS): the queue size comes from S10.40
     {
       label: 'Process games',
+      icon: 'ball',
       href: '/admin/process',
       flag: 'FF_ADMIN_PROCESS',
       count: this.features.isOn('FF_ADMIN_SIDEBAR_COUNTS') ? 586 : 0,
@@ -244,6 +376,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Players',
+      icon: 'players',
       href: '/admin/players',
       flag: 'FF_ADMIN_PLAYERS',
       count: 0,
@@ -251,6 +384,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Connect accounts',
+      icon: 'user',
       href: '/admin/connect',
       flag: 'FF_ADMIN_CONNECT',
       count: 0,
@@ -258,6 +392,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Users and access',
+      icon: 'key',
       href: '/admin/users',
       flag: 'FF_ADMIN_USERS',
       count: 0,
@@ -265,6 +400,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Schedule',
+      icon: 'calendar',
       href: '/admin/schedule',
       flag: 'FF_ADMIN_SCHEDULE',
       count: 0,
@@ -272,6 +408,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Comments',
+      icon: 'comment',
       href: '/admin/comments',
       flag: 'FF_ADMIN_COMMENTS',
       count: this.comments.queue().length,
@@ -279,6 +416,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Photo and video',
+      icon: 'camera',
       href: '/admin/media',
       flag: 'FF_ADMIN_MEDIA',
       count: 0,
@@ -286,6 +424,7 @@ export class AdminLayoutComponent {
     },
     {
       label: 'Releases',
+      icon: 'book',
       href: '/admin/releases',
       flag: 'FF_ADMIN_RELEASES',
       count: 1,

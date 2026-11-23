@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultGameDay,
   gameLinkProblem,
+  openSteps,
   wizardStepMarks,
   type WizardStepInput,
 } from './wizard-steps';
@@ -110,6 +111,102 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
         goals: 0,
       }),
     ).toEqual(['ok', 'none', 'none', 'none', 'none', 'ok']);
+  });
+});
+
+describe('openSteps: a step opens when the steps before it are done', () => {
+  const marks = (i: Partial<WizardStepInput>) =>
+    wizardStepMarks({ ...complete, ...i });
+
+  it('a complete game opens every step', () => {
+    expect(openSteps(marks({}), false)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('a new game opens only the game step; a date opens the captains', () => {
+    const empty = {
+      dated: false,
+      captains: [0, 0],
+      squads: [0, 0],
+      hasMvp: false,
+      goals: 0,
+    };
+    expect(openSteps(marks(empty), false)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(openSteps(marks({ ...empty, dated: true }), false)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('the captains open the draft, the squads the statistics, the statistics the order and the review', () => {
+    expect(
+      openSteps(marks({ squads: [1, 1], hasMvp: false, goals: 0 }), false),
+    ).toEqual([true, true, true, false, false, false]);
+    expect(openSteps(marks({ hasMvp: false, goals: 0 }), false)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    // A game without goals has no order: the review opens all the same
+    expect(openSteps(marks({ goals: 0 }), false)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('a problem of a step closes the steps after it', () => {
+    expect(openSteps(marks({ captains: [2, 1] }), false)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('a skipped week closes the steps 2 to 5; the review opens with the date', () => {
+    const skipped = marks({ skipped: true, squads: [0, 0] });
+    expect(openSteps(skipped, true)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(openSteps(marks({ skipped: true, dated: false }), true)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

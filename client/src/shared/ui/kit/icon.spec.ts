@@ -50,6 +50,11 @@ describe('sfl-icon sprite (S10.26)', () => {
     expect(render('move').querySelector('svg')!.innerHTML).toContain('path');
   });
 
+  it('has the symbols of the admin menu: a list, a clock, a key and a comment', () => {
+    for (const name of ['list', 'clock', 'key', 'comment'])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
   it('draws nothing for an unknown name', () => {
     expect(render('nope').querySelector('svg')!.innerHTML).toBe('');
   });

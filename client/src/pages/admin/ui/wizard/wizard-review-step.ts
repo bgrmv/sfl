@@ -226,7 +226,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
                   variant="ghost"
                   type="button"
                   [attr.aria-label]="'Fix: ' + c.text"
-                  (click)="w.step.set(c.step)"
+                  (click)="w.go(c.step)"
                 >
                   Fix
                 </button>
@@ -247,7 +247,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
               <span class="kind">{{ m.kind }}</span>
               <span
                 class="source"
-                [class.auto]="m.source === 'auto'"
+                [class.auto]="m.source === 'automatic'"
               >
                 {{ m.source }}
               </span>

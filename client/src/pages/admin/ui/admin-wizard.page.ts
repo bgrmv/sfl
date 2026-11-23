@@ -235,7 +235,9 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
               type="button"
               [variant]="i === w.step() ? 'primary' : 'ghost'"
               [attr.aria-current]="i === w.step() ? 'step' : null"
-              (click)="w.step.set(i)"
+              [disabled]="!w.open()[i]"
+              [title]="w.open()[i] ? '' : 'Finish the steps before it first'"
+              (click)="w.go(i)"
             >
               {{ i + 1 }} · {{ s }}
               @switch (w.marks()[i]) {
@@ -320,8 +322,8 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
             type="button"
             [variant]="w.marks()[w.step()] === 'error' ? 'danger' : 'primary'"
             [class.wz-ready]="w.marks()[w.step()] === 'ok'"
-            [disabled]="w.step() === w.steps.length - 1"
-            (click)="w.step.set(w.step() + 1)"
+            [disabled]="w.step() === w.steps.length - 1 || !w.open()[w.next()]"
+            (click)="w.go(w.next())"
           >
             @if (w.marks()[w.step()] === 'error') {
               <sfl-icon
@@ -332,6 +334,14 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
             Next: {{ w.steps[w.next()] }} →
           </button>
         </div>
+        @if (w.waitsFor(); as why) {
+          <p
+            class="k-hint wz-waits"
+            data-waits
+          >
+            {{ why }}
+          </p>
+        }
       </sfl-card>
       <!-- Steps 2 to 5: the story floats over the page, outside the step, so it keeps its size -->
       @if (w.step() >= 1 && w.step() <= 4) {

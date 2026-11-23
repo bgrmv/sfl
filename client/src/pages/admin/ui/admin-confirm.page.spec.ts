@@ -36,11 +36,16 @@ const game = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-function setup(games: unknown[], roles = ['ADMIN']) {
+function setup(
+  games: unknown[],
+  roles = ['ADMIN'],
+  view: 'todo' | 'mine' | 'all' | undefined = 'todo',
+) {
   const service = {
     confirm: vi.fn(() => of({})),
     unconfirm: vi.fn(() => of({})),
     revoke: vi.fn(() => of({})),
+    find: vi.fn(() => of(games)),
   };
   const store = {
     loading: signal(false),
@@ -70,6 +75,7 @@ function setup(games: unknown[], roles = ['ADMIN']) {
     },
   });
   const fixture = TestBed.createComponent(AdminConfirmPageComponent);
+  fixture.componentRef.setInput('view', view);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const button = (label: string) =>
@@ -79,6 +85,9 @@ function setup(games: unknown[], roles = ['ADMIN']) {
   return { fixture, el, service, store, button };
 }
 
+/** My confirmation, the signed-in person is `me`. */
+const mine = { accountId: 'me', at: 'x' };
+
 describe('AdminConfirmPageComponent (S10.35)', () => {
   it('a draft shows its score, the confirmations and a button to confirm', () => {
     const { el, button } = setup([
@@ -87,7 +96,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
 
     expect(el.textContent).toContain('Game 7');
     expect(el.textContent).toContain('4 : 2');
-    expect(el.textContent).toContain('1 of 2 confirmations');
+    expect(el.textContent).toMatch(/1 of 2\s*confirmations/);
     expect(button('Confirm: the game is correct')).toBeTruthy();
     expect(button('Take my confirmation back')).toBeUndefined();
   });
@@ -103,9 +112,11 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
   });
 
   it('my own confirmation can be taken back, and cannot be given twice', () => {
-    const { fixture, service, button } = setup([
-      game({ confirmations: [{ accountId: 'me', at: 'x' }] }),
-    ]);
+    const { fixture, service, button } = setup(
+      [game({ confirmations: [{ accountId: 'me', at: 'x' }] })],
+      ['ADMIN'],
+      'mine',
+    );
 
     expect(button('Confirm: the game is correct')).toBeUndefined();
     button('Take my confirmation back')!.click();
@@ -114,10 +125,215 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(service.unconfirm).toHaveBeenCalledWith('g1');
   });
 
-  it('a revoke asks for a reason and sends it trimmed; the button waits for the reason', () => {
-    const { fixture, el, service, button } = setup([
-      game({ status: 'published' }),
+  it('two people who both filled the game do not publish it alone: the second one is told why', () => {
+    const { el, button } = setup([
+      game({
+        confirmations: [{ accountId: 'other', at: 'x' }],
+        editors: ['other', 'me'],
+      }),
     ]);
+
+    expect(button('Confirm: the game is correct')).toBeUndefined();
+    expect(el.textContent).toContain(
+      'You both filled this game: someone who did not fill it confirms it.',
+    );
+  });
+
+  it('the one who filled the game confirms it first; one who did not fill it is the second', () => {
+    const first = setup([game({ editors: ['me'] })]);
+    expect(first.button('Confirm: the game is correct')).toBeTruthy();
+
+    const second = setup([
+      game({
+        confirmations: [{ accountId: 'other', at: 'x' }],
+        editors: ['other'],
+      }),
+    ]);
+    expect(second.button('Confirm: the game is correct')).toBeTruthy();
+  });
+
+  it('an admin edits a draft in the wizard; a moderator reviews it on the game page', () => {
+    const link = (el: HTMLElement, text: string) =>
+      [...el.querySelectorAll('a')].find(a => a.textContent?.trim() === text);
+
+    const admin = setup([game({})]);
+    expect(link(admin.el, 'Edit')?.getAttribute('href')).toBe(
+      '/admin/wizard/2026/7',
+    );
+    expect(link(admin.el, 'Review')).toBeUndefined();
+
+    const moderator = setup([game({})], ['MODERATOR']);
+    expect(link(moderator.el, 'Review')?.getAttribute('href')).toBe(
+      '/games/2026/7',
+    );
+    expect(link(moderator.el, 'Edit')).toBeUndefined();
+  });
+
+  it('my confirmed game is marked done; a game waiting for my confirmation runs its border', () => {
+    const games = [
+      game({ id: 'g1', confirmations: [{ accountId: 'me', at: 'x' }] }),
+      game({ id: 'g2', number: 6 }),
+      game({ id: 'g3', number: 5, statistics: [] }),
+    ];
+    const cardIn = (el: HTMLElement, n: number) =>
+      [...el.querySelectorAll('sfl-card .card')].find(c =>
+        c.textContent?.includes(`Game ${n} ·`),
+      )!;
+    const mine = setup(games, ['ADMIN'], 'mine').el;
+    expect(cardIn(mine, 7).classList).toContain('done');
+    expect(cardIn(mine, 7).textContent).toContain(
+      'You confirmed it · waits for a second person',
+    );
+
+    const { el } = setup(games);
+    const card = (n: number) => cardIn(el, n);
+    expect(card(6).classList).toContain('attention');
+    // Not ready to confirm: nothing calls for it
+    expect(card(5).classList).not.toContain('attention');
+    expect(card(5).classList).not.toContain('done');
+  });
+
+  it('"To confirm" lists the drafts I have not confirmed; "Confirmed by me" the games with my confirmation', () => {
+    const games = [
+      game({ id: 'g1', number: 7 }),
+      game({
+        id: 'g2',
+        number: 6,
+        confirmations: [{ accountId: 'me', at: 'x' }],
+      }),
+      game({
+        id: 'g3',
+        number: 5,
+        status: 'published',
+        confirmations: [
+          { accountId: 'me', at: 'x' },
+          { accountId: 'other', at: 'y' },
+        ],
+      }),
+      game({ id: 'g4', number: 4, status: 'new', statistics: [] }),
+    ];
+    const titles = (el: HTMLElement) =>
+      [...el.querySelectorAll('sfl-card h2')].map(h => h.textContent!.trim());
+
+    const todo = setup(games);
+    expect(todo.el.querySelector('h1')?.textContent).toContain('To confirm');
+    expect(titles(todo.el)).toEqual([expect.stringContaining('Game 7')]);
+
+    const mine = setup(games, ['ADMIN'], 'mine');
+    expect(mine.el.querySelector('h1')?.textContent).toContain(
+      'Confirmed by me',
+    );
+    expect(titles(mine.el)).toEqual([
+      expect.stringContaining('Game 6'),
+      expect.stringContaining('Game 5'),
+    ]);
+  });
+
+  it('"All games" shows the season as a ribbon of Saturdays; a picked one opens its game', () => {
+    const games = [
+      game({ id: 'g1', number: 7, playedAt: new Date(2026, 0, 17) }),
+      game({
+        id: 'g2',
+        number: 6,
+        playedAt: new Date(2026, 0, 10),
+        status: 'published',
+        metadata: { scoreFirstDraft: 2, scoreSecondDraft: 1 },
+        confirmations: [
+          { accountId: 'ann', name: 'Ann', at: 'x' },
+          { accountId: 'bob', name: 'Bob', at: 'y' },
+        ],
+      }),
+      game({
+        id: 'g3',
+        number: 5,
+        playedAt: new Date(2026, 0, 3),
+        status: 'new',
+        statistics: [],
+      }),
+    ];
+    const { fixture, el, service, button } = setup(games, ['ADMIN'], 'all');
+    const season = el.querySelector('#season') as HTMLSelectElement;
+    season.value = '2026';
+    season.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(el.querySelector('h1')?.textContent).toContain('All games');
+    expect(service.find).toHaveBeenLastCalledWith({ season: 2026 });
+    const cell = (n: number) =>
+      el.querySelector(`sfl-season-ribbon li:nth-child(${n}) .cell`)!;
+    expect(cell(7).classList).toContain('confirm');
+    expect(cell(5).classList).toContain('new');
+    expect(cell(6).classList).toContain('played');
+    // No card until a Saturday is picked
+    expect(el.querySelector('sfl-card')).toBeNull();
+
+    (cell(6) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(
+      [...el.querySelectorAll('sfl-card .slot.filled')].map(x =>
+        x.textContent!.trim(),
+      ),
+    ).toEqual(['Ann', 'Bob']);
+    expect(el.querySelector('sfl-card .pub')?.textContent).toContain(
+      'Published · counts in the ratings',
+    );
+    expect(button('Revoke publication')).toBeTruthy();
+
+    (cell(8) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const fill = [...el.querySelectorAll('a')].find(
+      a => a.textContent?.trim() === 'Fill this week',
+    );
+    expect(fill?.getAttribute('href')).toBe('/admin/wizard?date=2026-01-24');
+  });
+
+  it('in the ribbon a draft that fails the checklist is still being filled', () => {
+    const { fixture, el } = setup(
+      [
+        game({
+          id: 'g1',
+          number: 5,
+          playedAt: new Date(2026, 0, 3),
+          statistics: [],
+        }),
+      ],
+      ['ADMIN'],
+      'all',
+    );
+    const season = el.querySelector('#season') as HTMLSelectElement;
+    season.value = '2026';
+    season.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const cell = el.querySelector('sfl-season-ribbon li:nth-child(5) .cell')!;
+    expect(cell.classList).toContain('new');
+    expect(cell.getAttribute('aria-label')).toContain('being filled');
+  });
+
+  it('the publication strip names who confirmed it, me as "you", and the free place', () => {
+    const { el } = setup(
+      [
+        game({
+          confirmations: [{ accountId: 'me', name: 'Admin', at: 'x' }],
+        }),
+      ],
+      ['ADMIN'],
+      'mine',
+    );
+    const slots = [...el.querySelectorAll('.slot')].map(x =>
+      x.textContent!.trim(),
+    );
+    expect(slots).toEqual(['you', 'waiting']);
+    expect(el.querySelector('.pub')?.getAttribute('aria-label')).toBe(
+      'Publication: 1 of 2 confirmations',
+    );
+  });
+
+  it('a revoke asks for a reason and sends it trimmed; the button waits for the reason', () => {
+    const { fixture, el, service, button } = setup(
+      [game({ status: 'published', confirmations: [mine] })],
+      ['ADMIN'],
+      'mine',
+    );
 
     button('Revoke publication')!.click();
     fixture.detectChanges();
@@ -150,9 +366,8 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
   });
 
   it('a moderator confirms but has no revoke button; the revoked reason is shown on the draft', () => {
-    const { el, button } = setup(
+    const { el } = setup(
       [
-        game({ status: 'published' }),
         game({
           id: 'g2',
           number: 8,
@@ -161,9 +376,15 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
       ],
       ['MODERATOR'],
     );
-
-    expect(button('Revoke publication')).toBeUndefined();
     expect(el.textContent).toContain('Revoked: Wrong score');
+
+    const published = setup(
+      [game({ status: 'published', confirmations: [mine] })],
+      ['MODERATOR'],
+      'mine',
+    );
+    expect(published.el.textContent).toContain('Published');
+    expect(published.button('Revoke publication')).toBeUndefined();
   });
 
   it('the checklist shows what is missing and holds the confirm button back', () => {
@@ -198,7 +419,15 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(button('Confirm: the game is correct')!.disabled).toBe(true);
   });
 
-  it('says so when there is nothing to publish', () => {
-    expect(setup([]).el.textContent).toContain('Nothing to publish');
+  it('says there is nothing to review now and where to go; a route without data is "To confirm"', () => {
+    // The router binds a missing route data as undefined
+    const { el } = setup([], ['ADMIN'], undefined);
+    expect(el.querySelector('h1')?.textContent).toContain('To confirm');
+    expect(el.textContent).toContain('No games to review right now');
+    const links = [...el.querySelectorAll('sfl-state a, .k-state a, a')].map(
+      a => a.getAttribute('href'),
+    );
+    expect(links).toContain('/admin/games');
+    expect(links).toContain('/admin/wizard');
   });
 });

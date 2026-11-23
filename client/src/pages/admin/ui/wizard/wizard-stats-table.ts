@@ -337,9 +337,14 @@ import { WizardState } from '../../model/wizard.state';
                     <input
                       class="k-box"
                       type="checkbox"
-                      [checked]="r.isMVP"
+                      [checked]="r.isMVP || w.autoMvps().has(r.playerId)"
+                      [disabled]="w.autoMvps().has(r.playerId)"
+                      [title]="
+                        w.autoMvps().get(r.playerId) ??
+                        'One MVP by hand: a tick moves it here'
+                      "
                       [attr.aria-label]="'MVP ' + r.playerData.nickname"
-                      (change)="w.store.toggleIsMVP(r)"
+                      (change)="w.tickMvp(r)"
                     />
                   }
                 </td>

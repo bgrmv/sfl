@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  input,
   linkedSignal,
   model,
 } from '@angular/core';
@@ -35,6 +36,7 @@ interface Cell {
   day: number;
   saturday: boolean;
   selected: boolean;
+  taken: boolean;
   first: boolean;
   week: number;
   label: string;
@@ -120,6 +122,13 @@ interface Cell {
     .day.sat:hover {
       border-color: var(--sfl-accent);
     }
+    .day.sat.taken {
+      color: var(--sfl-muted);
+      background: transparent;
+      border-style: dashed;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
     .day.selected {
       background: var(--sfl-accent);
       border-color: var(--sfl-accent);
@@ -199,8 +208,9 @@ interface Cell {
             class="day"
             [class.sat]="c.saturday"
             [class.selected]="c.selected"
+            [class.taken]="c.taken"
             [class.first]="c.first"
-            [disabled]="!c.saturday"
+            [disabled]="!c.saturday || c.taken"
             [attr.aria-pressed]="c.saturday ? c.selected : null"
             [attr.aria-label]="c.label"
             (click)="pick(c)"
@@ -219,13 +229,16 @@ interface Cell {
       }
     </div>
     <p class="hint">
-      Small number: game number. Underline: game 1 of the season.
+      Small number: game number. Underline: game 1 of the season. Crossed out: a
+      game is already saved on that day.
     </p>
   `,
 })
 export class SaturdayPickerComponent {
   /** The chosen Saturday, UTC midnight; `null` before a choice. */
   readonly value = model<Date | null>(null);
+  /** The Saturdays (UTC midnight, ms) that already have a saved game; the chosen one stays free. */
+  readonly taken = input<readonly number[]>([]);
 
   protected readonly dows = DOWS;
 
@@ -244,6 +257,7 @@ export class SaturdayPickerComponent {
     const lead = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     const chosen = this.value()?.getTime();
+    const taken = new Set(this.taken());
     const out: Cell[] = [];
     for (let i = 0; i < lead; i++) {
       out.push({
@@ -252,6 +266,7 @@ export class SaturdayPickerComponent {
         day: 0,
         saturday: false,
         selected: false,
+        taken: false,
         first: false,
         week: 0,
         label: '',
@@ -263,17 +278,23 @@ export class SaturdayPickerComponent {
       const season = seasonOf(date);
       const week = gameWeek(date);
       const text = `${day} ${MONTHS[month]} ${year}`;
+      const busy =
+        saturday && date.getTime() !== chosen && taken.has(date.getTime());
+      const game = `game ${week} of season ${seasonLabel(season)}`;
       out.push({
         blank: false,
         date,
         day,
         saturday,
         selected: saturday && date.getTime() === chosen,
+        taken: busy,
         first: saturday && date.getTime() === seasonStart(season).getTime(),
         week,
-        label: saturday
-          ? `Saturday ${text}, game ${week} of season ${seasonLabel(season)}`
-          : `${text}, not a game day`,
+        label: !saturday
+          ? `${text}, not a game day`
+          : busy
+            ? `Saturday ${text}, ${game} is already saved`
+            : `Saturday ${text}, ${game}`,
       });
     }
     return out;
@@ -286,6 +307,6 @@ export class SaturdayPickerComponent {
   }
 
   protected pick(cell: Cell) {
-    if (cell.saturday) this.value.set(cell.date);
+    if (cell.saturday && !cell.taken) this.value.set(cell.date);
   }
 }

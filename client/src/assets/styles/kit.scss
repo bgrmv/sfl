@@ -413,3 +413,20 @@ sfl-card .k-scroll {
   min-height: 1.5em;
   line-height: 1.5;
 }
+
+// Snack bars of the notifier: an error is red with a light text, a success has the accent
+.mat-mdc-snack-bar-container.sfl-snack-error {
+  --mat-snack-bar-container-color: var(--sfl-neg);
+  --mdc-snackbar-container-color: var(--sfl-neg);
+  --mat-snack-bar-supporting-text-color: #1a0d0b;
+  --mdc-snackbar-supporting-text-color: #1a0d0b;
+  --mat-snack-bar-button-color: #1a0d0b;
+  font-weight: 600;
+}
+.mat-mdc-snack-bar-container.sfl-snack-success {
+  --mat-snack-bar-container-color: var(--sfl-surface-2);
+  --mdc-snackbar-container-color: var(--sfl-surface-2);
+  --mat-snack-bar-supporting-text-color: var(--sfl-text);
+  --mdc-snackbar-supporting-text-color: var(--sfl-text);
+  border-left: 4px solid var(--sfl-accent);
+}

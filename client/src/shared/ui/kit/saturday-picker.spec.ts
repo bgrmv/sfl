@@ -84,6 +84,40 @@ describe('sfl-saturday-picker', () => {
     );
   });
 
+  it('a Saturday with a game already saved cannot be pressed and says so', () => {
+    @Component({
+      imports: [SaturdayPickerComponent],
+      template: `
+        <sfl-saturday-picker
+          [(value)]="value"
+          [taken]="taken"
+        />
+      `,
+    })
+    class TakenHostComponent {
+      value = signal<Date | null>(new Date('2026-11-21T00:00:00.000Z'));
+      taken = [Date.UTC(2026, 10, 14), Date.UTC(2026, 10, 21)];
+    }
+    const fixture = TestBed.createComponent(TakenHostComponent);
+    fixture.detectChanges();
+    const days = [
+      ...(
+        fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLButtonElement>('.day'),
+    ];
+    const day = (n: string) =>
+      days.find(b => b.textContent?.trim().split(/\s+/)[0] === n)!;
+
+    expect(day('14').disabled).toBe(true);
+    expect(day('14').classList).toContain('taken');
+    expect(day('14').getAttribute('aria-label')).toBe(
+      'Saturday 14 November 2026, game 50 of season S26 is already saved',
+    );
+    // The chosen day stays pressed even if it is in the list: it is the game itself
+    expect(day('21').disabled).toBe(false);
+    expect(day('28').disabled).toBe(false);
+  });
+
   it('opens on the current month when there is no value', () => {
     const fixture = TestBed.createComponent(SaturdayPickerComponent);
     fixture.detectChanges();

@@ -65,6 +65,7 @@ import {
 } from '@sfl/schemas';
 import {
   defaultGameDay,
+  openSteps,
   gameLinkProblem,
   wizardStepMarks,
 } from './wizard-steps';
@@ -182,8 +183,11 @@ export class WizardState {
   readonly seasonOpen = signal(false);
   readonly periods = ['Season', 'Career'] as const;
   readonly period = signal<'Season' | 'Career'>('Career');
+  /** The step after this one; a skipped week goes from the date straight to the review. */
   readonly next = computed(() =>
-    Math.min(this.step() + 1, this.steps.length - 1),
+    this.skipped() && this.step() === 0
+      ? this.steps.length - 1
+      : Math.min(this.step() + 1, this.steps.length - 1),
   );
 
   readonly game = this.store.game;
@@ -381,16 +385,38 @@ export class WizardState {
   /** MVPs (GLOSSARY): the leaders by goals and by passes by themselves, then the ones you assign. */
   readonly mvps = computed(() => {
     const m = this.metadata();
-    const out: { id: string; kind: string; source: 'auto' | 'you' }[] = [];
-    const add = (id: string, kind: string, source: 'auto' | 'you') => {
+    const out: { id: string; kind: string; source: 'automatic' | 'by hand' }[] =
+      [];
+    const add = (id: string, kind: string, source: 'automatic' | 'by hand') => {
       if (!out.some(x => x.id === id)) out.push({ id, kind, source });
     };
-    for (const id of m?.mvpByGoalsIds ?? []) add(id, 'by goals', 'auto');
-    for (const id of m?.mvpByPassesIds ?? []) add(id, 'by passes', 'auto');
+    for (const id of m?.mvpByGoalsIds ?? [])
+      add(id, 'leader by goals', 'automatic');
+    for (const id of m?.mvpByPassesIds ?? [])
+      add(id, 'leader by passes', 'automatic');
     for (const r of this.rows())
-      if (r.isMVP) add(r.playerId, 'assigned', 'you');
+      if (r.isMVP) add(r.playerId, 'ticked on the statistics step', 'by hand');
     return out;
   });
+  /** The players who are MVP by themselves, with the reason: the leaders by goals and by passes. */
+  readonly autoMvps = computed(() => {
+    const m = this.metadata();
+    const out = new Map<string, string>();
+    for (const id of m?.mvpByPassesIds ?? []) out.set(id, 'MVP by passes');
+    for (const id of m?.mvpByGoalsIds ?? []) out.set(id, 'MVP by goals');
+    return out;
+  });
+  /**
+   * One MVP is added by hand (GLOSSARY: MVP), to a player who is not MVP by himself: a tick
+   * moves the MVP from the player who had it, a second tick takes it off.
+   */
+  tickMvp(row: TPlayerStatisticFinal) {
+    if (this.autoMvps().has(row.playerId)) return;
+    for (const r of this.rows())
+      if (r.isMVP && r.id !== row.id) this.store.toggleIsMVP(r);
+    this.store.toggleIsMVP(row);
+  }
+
   /** What publishing changes (board Review): the players, the plus-minus, the awards. */
   readonly effects = computed(() => {
     const [a, b] = this.summary().score;
@@ -449,11 +475,26 @@ export class WizardState {
       ),
       squads: teams.map(t => this.rowsOf(t.id).length),
       withoutPosition: this.withoutPosition().length,
-      hasMvp: this.rows().some(r => r.isMVP),
+      hasMvp: this.mvps().length > 0,
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,
     });
   });
+
+  /** The steps that can be opened: each one after the steps before it are done. */
+  readonly open = computed(() => openSteps(this.marks(), this.skipped()));
+  /** What the closed next step waits for, said under the Next button. */
+  readonly waitsFor = computed(() => {
+    const next = this.next();
+    if (next === this.step() || this.open()[next]) return null;
+    if (this.skipped()) return 'A skipped week has no squads: go to the review';
+    const first = this.marks().findIndex(m => m !== 'ok');
+    return `Finish the step ${first + 1} · ${this.steps[first]} first`;
+  });
+  /** Opens a step if the steps before it are done. */
+  go(step: number) {
+    if (this.open()[step]) this.step.set(step);
+  }
 
   /** The metadata of a captain in the chosen period; null without his history. */
   private captainMeta(playerId: string) {
@@ -544,6 +585,7 @@ export class WizardState {
       this.lease.state() !== 'busy' &&
       !!this.game().number &&
       !!this.game().season &&
+      !this.takenGame() &&
       !this.linkProblem() &&
       this.store.errors().size === 0,
   );
@@ -558,11 +600,27 @@ export class WizardState {
       ),
     )
       .pipe(takeUntilDestroyed())
-      .subscribe(lists =>
+      .subscribe(lists => {
+        this.knownGames.update(known => [...known, ...lists.flat()]);
+        untracked(() => this.leaveTakenDefault());
         this.activity.set(
           leagueActivity(gamesToActivity(lists.flat()), new Date()),
-        ),
-      );
+        );
+      });
+    // An older season (a link "Fill this week", a season picked in the calendar): its games
+    // are loaded too, so its taken Saturdays are crossed out as well
+    const around = new Set([year - 1, year, year + 1]);
+    effect(() => {
+      const season = this.game().season;
+      if (!season || around.has(season)) return;
+      around.add(season);
+      this.gameApi
+        .find({ season })
+        .pipe(catchError(() => of([])))
+        .subscribe(list =>
+          this.knownGames.update(known => [...known, ...list]),
+        );
+    });
     // A new game opens on the season chosen last time, else on the last Saturday of the latest one
     let started = false;
     effect(() => {
@@ -573,7 +631,15 @@ export class WizardState {
           this.setDay(
             this.askedDay() ?? defaultGameDay(new Date(), readRecentSeason()),
           );
+        this.leaveTakenDefault();
       });
+    });
+    // A player who becomes MVP by goals or passes needs no MVP by hand: the hand one is free again
+    effect(() => {
+      const auto = this.autoMvps();
+      const twice = this.rows().filter(r => r.isMVP && auto.has(r.playerId));
+      if (twice.length)
+        untracked(() => twice.forEach(r => this.store.toggleIsMVP(r)));
     });
     // "Save draft and close" leaves for the list once the save is done
     effect(() => {
@@ -690,6 +756,33 @@ export class WizardState {
     );
   }
 
+  /** The games of the seasons around this year, as loaded for the activity. */
+  private readonly knownGames = signal<
+    readonly {
+      id?: string;
+      playedAt: Date | string;
+      number: number;
+      season: number;
+    }[]
+  >([]);
+  /** The Saturdays (UTC midnight) that have another saved game: a game day holds one game. */
+  private readonly otherGames = computed(() => {
+    const own = this.game().id;
+    const out = new Map<number, { number: number; season: number }>();
+    for (const g of this.knownGames()) {
+      if (own && g.id === own) continue;
+      const day = utcDay(g.playedAt);
+      if (day !== null) out.set(day, { number: g.number, season: g.season });
+    }
+    return out;
+  });
+  readonly takenDays = computed(() => [...this.otherGames().keys()]);
+  /** The saved game on the chosen Saturday, if it is not this one. */
+  readonly takenGame = computed(() => {
+    const day = this.pickedDay();
+    return day ? (this.otherGames().get(day.getTime()) ?? null) : null;
+  });
+
   /** The picker works with UTC midnight; a game is stored at noon of its local day. */
   readonly pickedDay = computed(() => {
     const at = new Date(this.game().playedAt);
@@ -713,6 +806,20 @@ export class WizardState {
   readonly weeks = computed(() =>
     this.game().season ? weeksInSeason(this.game().season) : 52,
   );
+
+  /**
+   * A new game opened on the default Saturday that already has a game moves to the next
+   * free one; a day asked in the address stays, and the alert of the date step says why.
+   */
+  private leaveTakenDefault() {
+    if (this.store.mode() !== EnumGameMode.Create || this.game().id) return;
+    if (this.askedDay()) return;
+    let day = this.pickedDay();
+    const taken = this.otherGames();
+    for (let i = 0; day && taken.has(day.getTime()) && i < 60; i++)
+      day = new Date(day.getTime() + WEEK_MS);
+    if (day && day.getTime() !== this.pickedDay()?.getTime()) this.setDay(day);
+  }
 
   /** Date, season and number go together: the number and the season follow from the day (S10.82). */
   setDay(day: Date | null) {
@@ -869,4 +976,13 @@ export class WizardState {
     if (this.game().id) this.store.updateGame();
     else this.store.saveGame();
   }
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The local day of a stored game as UTC midnight, the way the picker counts days. */
+function utcDay(at: Date | string): number | null {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return null;
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 }

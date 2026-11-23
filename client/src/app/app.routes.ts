@@ -248,7 +248,22 @@ export const routes: Routes = [
       },
       {
         path: 'confirm',
-        title: 'Confirm game',
+        title: 'Games to confirm',
+        data: { view: 'todo' },
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminConfirmPageComponent),
+      },
+      {
+        path: 'games',
+        title: 'All games',
+        data: { view: 'all' },
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminConfirmPageComponent),
+      },
+      {
+        path: 'confirm/mine',
+        title: 'Games confirmed by me',
+        data: { view: 'mine' },
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminConfirmPageComponent),
       },

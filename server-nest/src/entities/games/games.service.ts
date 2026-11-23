@@ -12,6 +12,8 @@ import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
   GameMetadataError,
+  confirmationRefusal,
+  savedGameStatus,
 } from '@sfl/domain';
 import { gameRuleViolations, GAME_RULE_MESSAGES } from '@sfl/schemas';
 import mongoose, { ClientSession, Model } from 'mongoose';
@@ -110,9 +112,18 @@ export class GamesService {
     }
   }
 
-  async create(game: IGame) {
+  /** New without statistics, a draft with them (GLOSSARY): the wizard saves a game as new. */
+  private withStatus(game: IGame): IGame {
+    return {
+      ...game,
+      status: savedGameStatus(game.status, game.statistics?.length ?? 0),
+    };
+  }
+
+  async create(game: IGame, accountId: string) {
     this.logger.info('Create game', game);
     this.assertNotPublished(game);
+    game = { ...this.withStatus(game), editors: [accountId] };
     if (
       await this.gameModel.findOne({
         number: game.number,
@@ -207,12 +218,7 @@ export class GamesService {
    */
   async lock(_id: string, accountId: string) {
     const now = new Date();
-    const user = await this.userModel
-      .findById(new mongoose.Types.UUID(accountId))
-      .select('name email')
-      .lean()
-      .exec();
-    const name = user?.name || user?.email || 'Someone';
+    const name = await this.nameOf(accountId);
 
     const taken = await this.gameModel
       .findOneAndUpdate(
@@ -256,6 +262,16 @@ export class GamesService {
     );
   }
 
+  /** The name a person is shown by: the name, else the email. */
+  private async nameOf(accountId: string) {
+    const user = await this.userModel
+      .findById(new mongoose.Types.UUID(accountId))
+      .select('name email')
+      .lean()
+      .exec();
+    return user?.name || user?.email || 'Someone';
+  }
+
   /** Only the holder releases; the lease of another stays. */
   async unlock(_id: string, accountId: string) {
     await this.gameModel
@@ -266,7 +282,15 @@ export class GamesService {
 
   async update(_id: string, game: IGame, editor: Editor) {
     this.logger.info('Update game', { _id });
-    await this.assertEditable(_id, game, editor);
+    const stored = await this.assertEditable(_id, game, editor);
+    // A patch without statistics keeps the stored ones, and they decide the status
+    game = {
+      ...game,
+      status: savedGameStatus(
+        game.status ?? stored.status,
+        (game.statistics ?? stored.statistics ?? []).length,
+      ),
+    };
 
     try {
       return await this.transactions.run(async session => {
@@ -274,7 +298,11 @@ export class GamesService {
           // A change of the content takes the confirmations back and raises the version
           .findOneAndUpdate(
             { _id },
-            { $set: { ...game, confirmations: [] }, $inc: { version: 1 } },
+            {
+              $set: { ...game, confirmations: [] },
+              $addToSet: { editors: editor.accountId },
+              $inc: { version: 1 },
+            },
           )
           .session(session)
           .exec();
@@ -306,6 +334,7 @@ export class GamesService {
 
   async replace(_id: string, game: IGame, editor: Editor) {
     const stored = await this.assertEditable(_id, game, editor);
+    game = this.withStatus(game);
     try {
       return await this.transactions.run(async session => {
         const updatedGame = await this.gameModel
@@ -314,6 +343,9 @@ export class GamesService {
             {
               ...game,
               confirmations: [],
+              editors: [
+                ...new Set([...(stored.editors ?? []), editor.accountId]),
+              ],
               version: (stored.version ?? 1) + 1,
               lock: stored.lock,
             },
@@ -362,8 +394,14 @@ export class GamesService {
       if (game.status !== EnumGameStatus.Draft) {
         throw new ConflictException('Only a draft is confirmed');
       }
-      if ((game.confirmations ?? []).some(c => c.accountId === accountId)) {
+      const refusal = confirmationRefusal(game, accountId);
+      if (refusal === 'twice') {
         throw new ConflictException('You have already confirmed this game');
+      }
+      if (refusal === 'fillers') {
+        throw new ConflictException(
+          'Both of you filled this game: someone who did not fill it confirms it',
+        );
       }
 
       // The rules of a published game: one captain per team, a position for everybody
@@ -385,9 +423,10 @@ export class GamesService {
       const confirmations = [
         ...(game.confirmations ?? []).map(c => ({
           accountId: c.accountId,
+          name: c.name,
           at: c.at,
         })),
-        { accountId, at: new Date() },
+        { accountId, name: await this.nameOf(accountId), at: new Date() },
       ];
       const published = new Set(confirmations.map(c => c.accountId)).size >= 2;
 

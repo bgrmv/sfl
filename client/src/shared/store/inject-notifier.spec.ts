@@ -41,4 +41,16 @@ describe('injectNotifier', () => {
       expect(open).not.toHaveBeenCalled();
     },
   );
+
+  it('an error and a failure look like errors, a success like a success', () => {
+    notifier().error({ status: 409, code: 'CONFLICT', message: 'Taken' });
+    notifier().fail('Broken');
+    notifier().success('Saved');
+    const classes = open.mock.calls.map(c => c[2]?.panelClass);
+    expect(classes).toEqual([
+      'sfl-snack-error',
+      'sfl-snack-error',
+      'sfl-snack-success',
+    ]);
+  });
 });

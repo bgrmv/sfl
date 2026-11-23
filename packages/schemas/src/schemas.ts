@@ -213,6 +213,8 @@ export type GameEvent = z.infer<typeof gameEventSchema>;
 /** A confirmation of a draft: who and when. The public answer has no confirmations. */
 export const gameConfirmationShape = z.object({
   accountId: z.optional(z.string()),
+  /** Who confirmed, by name; a confirmation made before the names has none. */
+  name: z.optional(z.string()),
   at: z.string(),
 });
 
@@ -234,6 +236,8 @@ export const gameShape = z.object({
   version: z.optional(z.number()),
   lock: z.nullish(z.looseObject({ name: z.string(), expiresAt: z.string() })),
   confirmations: z.optional(z.array(gameConfirmationShape)),
+  /** Who saved the game: at least one confirming person is not among them. */
+  editors: z.optional(z.array(z.string())),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
   statistics: z.array(playerStatisticSchema),
   /** The order of the goals; absent in a game whose order is not known. */

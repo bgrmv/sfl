@@ -84,6 +84,10 @@ describe('API: publishing a game by two confirmations', () => {
     const second = await confirm(id, mod());
     expect(second.body.data.status).toBe('published');
     expect(second.body.data.confirmations).toHaveLength(2);
+    // Who confirmed is kept by name, for the list of the games
+    expect(
+      second.body.data.confirmations.map((c: { name: string }) => c.name),
+    ).toEqual(['Admin', 'Moderator']);
     expect(second.body.data.metadata.scoreFirstDraft).toBe(2);
     expect(await playerPoints()).toBe(before + 1);
   });
@@ -109,8 +113,41 @@ describe('API: publishing a game by two confirmations', () => {
     expect(res.body.error.message).toContain('position');
   });
 
+  it('the game keeps who filled it; two people who both filled it do not publish it alone', async () => {
+    const id = await draft();
+    const first = await confirm(id, admin());
+    const adminId = first.body.data.confirmations[0].accountId as string;
+    expect(first.body.data.editors).toEqual([adminId]);
+    // The moderator did not fill it: his confirmation publishes
+    expect((await confirm(id, mod())).body.data.status).toBe('published');
+    // The public does not see who filled the game
+    const seen = await gameOf(id, user());
+    expect(seen.status).toBe('published');
+    expect(seen.editors).toBeUndefined();
+
+    const both = await draft();
+    await confirm(both, admin());
+    const moderatorId = (await confirm(await draft(), mod())).body.data
+      .confirmations[0].accountId as string;
+    await t
+      .model('Game')
+      .updateOne(
+        { _id: both },
+        { $set: { editors: [adminId, moderatorId] } },
+      );
+
+    const second = await confirm(both, mod());
+    expect(second.status).toBe(409);
+    expect(second.body.error.message).toContain('did not fill');
+    expect((await gameOf(both)).status).toBe('draft');
+  });
+
   it('only a draft is confirmed: a new game and a published one answer 409', async () => {
-    const id = await draft({ status: 'new' });
+    // A new game (the next week of the seed) is only in the database: a saved one has statistics
+    const id = await draft();
+    await t
+      .model('Game')
+      .updateOne({ _id: id }, { $set: { status: 'new', statistics: [] } });
     expect((await confirm(id)).status).toBe(409);
 
     const published = await draft();
@@ -149,6 +186,50 @@ describe('API: publishing a game by two confirmations', () => {
         link: 'x',
       });
     expect((await gameOf(id)).confirmations ?? []).toHaveLength(0);
+  });
+
+  it('the status follows the statistics: a game saved as new with statistics is a draft to confirm', async () => {
+    // The wizard saves a game as new; with statistics it waits for the confirmations
+    const created = await t
+      .api()
+      .post('/rest/games')
+      .set(admin())
+      .send(gameBody(ids, { number: ++counter, status: 'new' }));
+    expect(created.body.data.status).toBe('draft');
+    const id = created.body.data.id as string;
+    expect((await confirm(id, admin())).status).toBe(201);
+
+    await lockGame(t, id);
+    const put = await t
+      .api()
+      .put(`/rest/games/${id}`)
+      .set(admin())
+      .send(gameBody(ids, { number: counter, status: 'new' }));
+    expect(put.body.data.status).toBe('draft');
+
+    const patch = await t
+      .api()
+      .patch(`/rest/games/${id}`)
+      .set(admin())
+      .send({
+        ...gameBody(ids, { number: counter, status: 'new' }),
+        id,
+        link: 'x',
+      });
+    expect(patch.body.data.status).toBe('draft');
+
+    const skipped = await t
+      .api()
+      .post('/rest/games')
+      .set(admin())
+      .send(
+        gameBody(ids, {
+          number: ++counter,
+          status: 'skipped',
+          statistics: [],
+        }),
+      );
+    expect(skipped.body.data.status).toBe('skipped');
   });
 
   it('a published game is not edited: it is revoked first', async () => {

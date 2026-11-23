@@ -58,6 +58,8 @@
 
 **Данные.** Только настоящие: `GamesStore`. Чистая функция `seasonRibbon(games, season, today)` в `client/src/entities/game/lib/season-ribbon.ts` строит клетки поверх существующих `buildSeasonCards` (все субботы сезона) и `nextSaturday`; тест `season-ribbon.spec.ts`. Компонент: `client/src/shared/ui/kit/ribbon.ts` (`sfl-season-ribbon`). Флаг: `design.seasonRibbon`.
 
+**Админка (2026-11-24).** Та же лента на странице «All games» (`/admin/games`): режим `[selectable]` делает клетки кнопками, клик выбирает субботу (`picked`), под лентой открывается карточка игры или ссылка «Fill this week» в мастер. Два состояния только для админки: `new` — игра заполняется (статус «new» или черновик, не прошедший чек-лист; бегущие полоски) и `confirm` — черновик ждёт подтверждения вошедшего (бегущая рамка). Легенда показывает только состояния выбранного сезона. При `prefers-reduced-motion` анимаций нет, рамка пунктирная. Тест `ribbon.spec.ts`.
+
 ## Что дальше
 
 - Отметка пропущенной недели в ленте после [S10.18](../backlog/E10-product-features/S10.18.md).

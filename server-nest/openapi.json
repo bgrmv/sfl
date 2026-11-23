@@ -2138,12 +2138,21 @@
                 "accountId": {
                   "type": "string"
                 },
+                "name": {
+                  "type": "string"
+                },
                 "at": {
                   "type": "string"
                 }
               },
               "required": ["at"],
               "additionalProperties": false
+            }
+          },
+          "editors": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "revoked": {

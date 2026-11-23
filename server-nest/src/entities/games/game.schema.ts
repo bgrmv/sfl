@@ -34,7 +34,9 @@ export interface IGame {
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
   /** Who confirmed the draft (S10.35). */
-  confirmations?: { accountId: string; at: Date }[];
+  confirmations?: { accountId: string; name?: string; at: Date }[];
+  /** Who saved the game (S10.35): they alone do not publish it. */
+  editors?: string[];
   revoked?: { reason: string; accountId: string; at: Date };
   version?: number;
   deletedAt?: Date | null;
@@ -193,10 +195,17 @@ export class Game implements IGame {
    * of the content clears them. `accountId` is the id of the user.
    */
   @Prop({
-    type: [{ _id: false, accountId: String, at: Date }],
+    type: [{ _id: false, accountId: String, name: String, at: Date }],
     default: [],
   })
-  confirmations: { accountId: string; at: Date }[];
+  confirmations: { accountId: string; name?: string; at: Date }[];
+
+  /**
+   * The accounts that saved the game: one of them may confirm it, but a second
+   * confirmation of someone who did not fill it is needed (S10.35). Edits add to it.
+   */
+  @Prop({ type: [String], default: [] })
+  editors: string[];
 
   /** Grows with every change of the game: a save of an old version is refused (S10.54). */
   @Prop({ type: Number, default: 1 })

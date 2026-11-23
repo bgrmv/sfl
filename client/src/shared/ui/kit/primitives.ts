@@ -46,6 +46,44 @@ export class ButtonDirective {
       flex-direction: column;
       gap: 12px;
     }
+    /* Done: the accent marks it, nothing moves */
+    .card.done {
+      border-color: var(--sfl-accent);
+      background: color-mix(in srgb, var(--sfl-accent) 6%, var(--sfl-surface));
+    }
+    /* Waits for the reader: a bright piece of the border runs around the card */
+    .card.attention {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(var(--sfl-surface), var(--sfl-surface)) padding-box,
+        conic-gradient(
+            from var(--sfl-run-angle),
+            var(--sfl-accent),
+            transparent 25%,
+            transparent 75%,
+            var(--sfl-accent)
+          )
+          border-box,
+        linear-gradient(var(--sfl-border), var(--sfl-border)) border-box;
+      animation: sfl-run 3s linear infinite;
+    }
+    @property --sfl-run-angle {
+      syntax: '<angle>';
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @keyframes sfl-run {
+      to {
+        --sfl-run-angle: 360deg;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card.attention {
+        animation: none;
+        background: var(--sfl-surface);
+        border: 2px dashed var(--sfl-accent);
+      }
+    }
     .card h2 {
       font-size: var(--sfl-fs-h2-compact);
     }
@@ -78,6 +116,8 @@ export class ButtonDirective {
     <section
       class="card"
       [class.score]="tone() === 'score'"
+      [class.done]="state() === 'done'"
+      [class.attention]="state() === 'attention'"
       [attr.aria-label]="title()"
       [attr.data-dummy]="dummy() ? flag() : null"
     >
@@ -118,6 +158,8 @@ export class CardComponent {
   readonly link = input<string | null>(null);
   readonly linkLabel = input('');
   readonly tone = input<'default' | 'score'>('default');
+  /** `done`: finished, marked by the accent; `attention`: waits for the reader, its border runs. */
+  readonly state = input<'default' | 'done' | 'attention'>('default');
   /** A card inside a section: the title is an h3 of the boards. */
   readonly sub = input(false);
   readonly flag = input<FeatureKey | null>(null);
