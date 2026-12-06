@@ -170,6 +170,16 @@ for (const [name, docs] of Object.entries(output)) {
   written[name] = { docs: docs.length, text: text.toLowerCase() };
 }
 
+// The kept account and its player stay whole on purpose, and another account
+// may share a value with them (the same password hash): that is not a leak
+for (const doc of [
+  keptUser,
+  ...collections.players.docs.filter(p => keptId && String(p.user) === keptId),
+]) {
+  for (const value of Object.values(doc ?? {}))
+    if (typeof value === 'string') secrets.delete(value.trim().toLowerCase());
+}
+
 // Leak check: not one collected value may be left in the output
 let leaks = 0;
 for (const secret of secrets) {

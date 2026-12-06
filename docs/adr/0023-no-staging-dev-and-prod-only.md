@@ -23,4 +23,4 @@
 
 ## Последствия
 
-[S7.16](../backlog/E07-vps-hosting/S7.16.md) (удаление staging), [S8.18](../backlog/E08-security-privacy/S8.18.md) (защита dev от прод-базы), [S6.11](../backlog/E06-data-migration/S6.11.md) (`db:pull-prod`). [S7.10](../backlog/E07-vps-hosting/S7.10.md) выполнена и больше не актуальна, [S7.11](../backlog/E07-vps-hosting/S7.11.md) отменена. Базу прода (`sfl` в Atlas) стек не использует, пока владелец не обработает данные.
+[S7.16](../backlog/E07-vps-hosting/S7.16.md) (удаление staging), [S8.18](../backlog/E08-security-privacy/S8.18.md) (защита dev от прод-базы), [S6.11](../backlog/E06-data-migration/S6.11.md) (`db:pull-prod`). [S7.10](../backlog/E07-vps-hosting/S7.10.md) выполнена и больше не актуальна, [S7.11](../backlog/E07-vps-hosting/S7.11.md) отменена. Базу прода (`prod` в Atlas) стек не использует, пока владелец не обработает данные.
