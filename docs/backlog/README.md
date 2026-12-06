@@ -390,6 +390,7 @@ flowchart LR
 |   ❌   | [S10.84](E10-product-features/S10.84.md) | Капитаны и драфт на умном селекте: недавние, активные, статистика                       |    P2     |   M    | [S10.83](E10-product-features/S10.83.md), [S10.67](E10-product-features/S10.67.md)                                                                                                                               |
 |   ❌   | [S10.85](E10-product-features/S10.85.md) | Шаг «Statistics»: позиции, автогол, проверка голов, MVP                                 |    P2     |   M    | [S10.83](E10-product-features/S10.83.md), [S10.28](E10-product-features/S10.28.md), [S10.34](E10-product-features/S10.34.md)                                                                                     |
 |   ❌   | [S10.86](E10-product-features/S10.86.md) | Две оценки «Estimate before the game»: ANCIENT и POSITIONAL                             |    P3     |   M    | [S10.25](E10-product-features/S10.25.md), [S10.67](E10-product-features/S10.67.md)                                                                                                                               |
+|   ❌   | [S10.87](E10-product-features/S10.87.md) | Спортивный жаргон в коде и интерфейсе: `passes` → `assists`                             |    P3     |   L    | [S10.85](E10-product-features/S10.85.md)                                                                                                                                                                         |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 

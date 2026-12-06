@@ -799,6 +799,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     box.click();
     w.fixture.detectChanges();
     expect(w.el.textContent).toContain('Available players · 2');
+
+    w.click('Points');
+    w.click('Reset filters');
+    expect(
+      (w.el.querySelector('input[type="checkbox"]') as HTMLInputElement)
+        .checked,
+    ).toBe(true);
   });
 
   it('the statistics step counts each number with − and + (board Stats), own goals too (S10.85)', () => {

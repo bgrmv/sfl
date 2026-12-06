@@ -208,7 +208,7 @@ export class WizardState {
     return number && season ? `Game ${number} · season ${season}` : 'New game';
   });
 
-  /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). */
+  /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). Lives apart from the filters: a pick or "Reset filters" keeps it. */
   readonly showRare = signal(false);
   readonly free = computed(() => {
     const taken = new Set(this.rows().map(r => r.playerId));
@@ -229,8 +229,7 @@ export class WizardState {
     () =>
       !!this.query().trim() ||
       this.posFilter() !== 'All' ||
-      this.sortBy() !== 'Name' ||
-      this.showRare(),
+      this.sortBy() !== 'Name',
   );
   /** The free players with their season (numbers from the statistics of the league). */
   readonly pool = computed(() => {
@@ -352,10 +351,12 @@ export class WizardState {
       },
       {
         text: 'MVP',
-        ok: mvps.length > 0,
+        ok: mvps.length > 0 || !this.hasScoring(),
         hint: mvps.length
           ? `${mvps.length} · ${names(mvps.map(m => m.id))}`
-          : 'The leaders by goals and passes get it by themselves; add yours on the statistics step',
+          : !this.hasScoring()
+            ? 'No goals or passes: nobody leads, no MVP is needed'
+            : 'The leaders by goals and passes get it by themselves; add yours on the statistics step',
         step: 3,
       },
       {
@@ -382,6 +383,18 @@ export class WizardState {
       return null;
     }
   });
+  /** Some goal, own goal or pass is entered; a 0:0 game has none. */
+  readonly hasScoring = computed(() =>
+    this.rows().some(
+      r =>
+        r.goalsByLeg +
+          r.goalsByHead +
+          r.goalsByPenalty +
+          r.goalsByAuto +
+          r.passes >
+        0,
+    ),
+  );
   /** MVPs (GLOSSARY): the leaders by goals and by passes by themselves, then the ones you assign. */
   readonly mvps = computed(() => {
     const m = this.metadata();
@@ -476,6 +489,7 @@ export class WizardState {
       squads: teams.map(t => this.rowsOf(t.id).length),
       withoutPosition: this.withoutPosition().length,
       hasMvp: this.mvps().length > 0,
+      hasScoring: this.hasScoring(),
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,
     });
@@ -707,7 +721,6 @@ export class WizardState {
     this.query.set('');
     this.posFilter.set('All');
     this.sortBy.set('Name');
-    this.showRare.set(false);
   }
   /** A pick resets the search and its filters. */
   pickTo(playerId: string, teamId: string) {

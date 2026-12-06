@@ -16,6 +16,7 @@ const complete: WizardStepInput = {
   squads: [5, 5],
   withoutPosition: 0,
   hasMvp: true,
+  hasScoring: true,
   goals: 4,
   orderProblems: 0,
 };
@@ -90,9 +91,16 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
     expect(wizardStepMarks({ ...complete, hasMvp: false })[3]).toBe('none');
   });
 
+  it('a game that ended 0:0 needs no MVP and no goal order', () => {
+    const nil = { ...complete, hasMvp: false, hasScoring: false, goals: 0 };
+    expect(wizardStepMarks(nil)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'ok']);
+    // nobody has a position yet: the statistics are not done, so the order is not either
+    expect(wizardStepMarks({ ...nil, withoutPosition: 1 })[4]).toBe('none');
+  });
+
   it('a problem of the goal order is an error; no goals yet is no mark', () => {
     expect(wizardStepMarks({ ...complete, orderProblems: 2 })[4]).toBe('error');
-    expect(wizardStepMarks({ ...complete, goals: 0 })[4]).toBe('none');
+    expect(wizardStepMarks({ ...complete, goals: 0 })[4]).toBe('none'); // goals entered, order not placed
   });
 
   it('the review is an error while any step has one, no mark while a step is not done', () => {
