@@ -248,7 +248,7 @@ flowchart LR
 |   ❌   | [S6.8](E06-data-migration/S6.8.md)   | Отключение Azure                                    |    P4     |   S    | [S6.7](E06-data-migration/S6.7.md)                                                                                                                               |
 |   ❌   | [S6.9](E06-data-migration/S6.9.md)   | Перенос MongoDB из Atlas в compose на MVPS          |    P4     |   M    | [S6.8](E06-data-migration/S6.8.md), [S7.8](E07-vps-hosting/S7.8.md)                                                                                              |
 |   ❌   | [S6.10](E06-data-migration/S6.10.md) | Автоматический дамп базы по расписанию              |    P2     |   S    | [S6.1](E06-data-migration/S6.1.md)                                                                                                                               |
-|   ❌   | [S6.11](E06-data-migration/S6.11.md) | `pnpm db:pull-prod`: обезличенная копия прода в dev |    P2     |   M    | [S11.2](E11-dx-docs/S11.2.md), [S8.18](E08-security-privacy/S8.18.md)                                                                                            |
+|   ✅   | [S6.11](E06-data-migration/S6.11.md) | `pnpm db:pull-prod`: обезличенная копия прода в dev |    P2     |   M    | [S11.2](E11-dx-docs/S11.2.md), [S8.18](E08-security-privacy/S8.18.md)                                                                                            |
 
 ## Эпик 7 — Хостинг на VPS
 
@@ -292,7 +292,7 @@ flowchart LR
 |   ❌   | [S8.15](E08-security-privacy/S8.15.md) | Удалить оставшиеся SHA-512 хеши через 12 месяцев после выкатки на прод |    P4     |   S    | [S8.7](E08-security-privacy/S8.7.md), [S6.7](E06-data-migration/S6.7.md)                                           |
 |   ❌   | [S8.16](E08-security-privacy/S8.16.md) | Cookies и согласие: перечень хранилищ и баннер, если он нужен          |    P3     |   M    | [S8.4](E08-security-privacy/S8.4.md)                                                                               |
 |   ✅   | [S8.17](E08-security-privacy/S8.17.md) | Выдача ссылок и ролей из админки                                       |    P3     |   M    | [S8.13](E08-security-privacy/S8.13.md), [S8.9](E08-security-privacy/S8.9.md)                                       |
-|   ❌   | [S8.18](E08-security-privacy/S8.18.md) | Dev не может писать в прод-базу                                        |    P1     |   S    | —                                                                                                                  |
+|   ✅   | [S8.18](E08-security-privacy/S8.18.md) | Dev не может писать в прод-базу                                        |    P1     |   S    | —                                                                                                                  |
 
 ## Эпик 9 — Наблюдаемость
 
