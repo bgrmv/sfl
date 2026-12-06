@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { buildInfoSource, readBuildInfo } from './build-info.mjs';
 import { loadReleases, releasesSource, rssFeed } from './releases.mjs';
 
-const ENVS = ['local', 'preview', 'staging', 'production'];
+const ENVS = ['local', 'preview', 'production'];
 const LOCAL_API_URL = 'https://sfl.com:3001/rest';
 
 const appEnv = process.env.APP_ENV || 'local';

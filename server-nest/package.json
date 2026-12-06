@@ -13,7 +13,6 @@
     "start": "nest start",
     "predev": "pnpm --dir .. build:packages && pnpm --dir .. backup:status",
     "dev": "NODE_ENV=development nest start --watch",
-    "dev:staging": "ENV_FILE=.staging.env NODE_ENV=development nest start --watch",
     "start:dev": "pnpm dev",
     "prestart:debug": "pnpm --dir .. build:packages",
     "start:debug": "NODE_ENV=development nest start --debug --watch",
@@ -25,7 +24,9 @@
     "pretest:coverage": "pnpm --dir .. build:packages",
     "test:coverage": "vitest run --coverage",
     "preseed:dev": "pnpm --dir .. build:packages",
-    "seed:dev": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/cli.js"
+    "seed:dev": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/cli.js",
+    "predb:adapt": "pnpm --dir .. build:packages",
+    "db:adapt": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/adapt-cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.5.0",

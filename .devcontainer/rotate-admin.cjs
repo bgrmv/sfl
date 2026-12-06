@@ -1,7 +1,7 @@
 // Replaces the email and the password of the seeded administrator on a database that is
-// already seeded (S7.10). Nothing is dropped: users, players and teams stay as they are.
+// already seeded. Nothing is dropped: users, players and teams stay as they are.
 //
-//   DATABASE_URL=... DATABASE_DB=sfl_staging \
+//   DATABASE_URL=... DATABASE_DB=prod \
 //   SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD=... \
 //   node .devcontainer/rotate-admin.cjs
 //
@@ -59,7 +59,7 @@ if (require.main === module) {
     if (!DATABASE_URL || !DATABASE_DB) {
       throw new Error('set DATABASE_URL and DATABASE_DB explicitly');
     }
-    const { db, dbName } = await connect();
+    const { db, dbName } = await connect({ access: 'remote-write' });
     const closed = await rotateAdmin(db, {
       from: process.env.OLD_ADMIN_EMAIL || 'admin@sfl.local',
       to: process.env.SEED_ADMIN_EMAIL,

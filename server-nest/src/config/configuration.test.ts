@@ -54,3 +54,33 @@ describe('configuration: JWT secrets (S8.12)', () => {
     );
   });
 });
+
+describe('configuration: the database outside production (ADR 0023)', () => {
+  const before = { ...process.env };
+  afterEach(() => {
+    process.env = { ...before };
+  });
+
+  const load = (overrides: Record<string, string>) => {
+    process.env = { ...before, ...ENV, ...overrides };
+    return configuration();
+  };
+
+  it('refuses Atlas when NODE_ENV is not production', () => {
+    expect(() =>
+      load({
+        NODE_ENV: 'development',
+        DATABASE_URL: 'mongodb+srv://u:p@cluster.mongodb.net',
+      }),
+    ).toThrow(/local/);
+  });
+
+  it('lets production use a remote database', () => {
+    expect(
+      load({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mongodb+srv://u:p@cluster.mongodb.net',
+      }).DATABASE_URL,
+    ).toContain('mongodb+srv');
+  });
+});

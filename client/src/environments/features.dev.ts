@@ -1,11 +1,11 @@
 import type { FeatureKey } from '../shared/config/feature-catalog';
 
 /**
- * Feature flags of dev and staging: one set for both environments.
+ * Feature flags of the dev environment (`environment.ts`). Prod and the unit tests declare theirs in their own files.
  * `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`. false - the block, the menu item,
  * the footer link and the route of the page do not exist. Names: shared/config/feature-catalog.ts.
  */
-export const DEV_STAGING_FEATURES = {
+export const DEV_FEATURES = {
   // ---- shell
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: false,

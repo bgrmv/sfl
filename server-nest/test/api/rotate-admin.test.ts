@@ -15,7 +15,7 @@ describe('rotate-admin.cjs', { timeout: 60_000 }, () => {
   const NEW = {
     from: 'admin@sfl.local',
     to: 'owner@example.test',
-    password: 'a-long-staging-password',
+    password: 'a-long-owner-password',
   };
 
   beforeAll(async () => {

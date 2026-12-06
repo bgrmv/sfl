@@ -1,26 +1,22 @@
 name: Deploy
 
-# The title of a run in the list shows where it goes: staging on push, a chosen one by hand
-run-name: "Deploy → ${{ inputs.environment || 'staging' }}: ${{ inputs.tag || github.event.head_commit.message }}"
+# The title of a run in the list: the image tag by hand, the commit message on push
+run-name: 'Deploy → production: ${{ inputs.tag || github.event.head_commit.message }}'
 
-# push to main: check -> image in GHCR -> staging
-# manual run with environment=production: the given image tag -> production (needs approval)
+# Two environments only, dev and prod (ADR 0023).
+# push to main: check -> image in GHCR -> production (waits for the approval of the owner)
+# manual run: the given image tag -> production (a rollback; needs approval too)
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      environment:
-        description: Where to deploy
-        type: choice
-        options: [staging, production]
-        default: production
       tag:
-        description: 'Image tag (sha-<commit> that passed staging, or a rollback target)'
+        description: 'Image tag to deploy: sha-<commit>, a rollback target'
         required: true
 
 concurrency:
-  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  group: deploy-production
   cancel-in-progress: false
 
 permissions:
@@ -74,12 +70,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy-staging:
+  deploy-push:
     needs: image
     if: github.event_name == 'push'
     uses: ./.github/workflows/deploy-env.yml
     with:
-      environment: staging
       tag: ${{ needs.image.outputs.tag }}
     secrets: inherit
 
@@ -87,6 +82,5 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/deploy-env.yml
     with:
-      environment: ${{ github.event.inputs.environment }}
       tag: ${{ github.event.inputs.tag }}
     secrets: inherit

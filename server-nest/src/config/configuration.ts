@@ -1,5 +1,6 @@
 import { cleanEnv, num, str } from 'envalid';
 import { MIN_SECRET_LENGTH } from '../entities/auth/auth.constants';
+import { assertLocalDatabase } from '../shared/utils/local-database';
 
 export default () => {
   const env = cleanEnv(process.env, {
@@ -33,6 +34,9 @@ export default () => {
     API_LIMIT: num({ default: 300 }), // requests per window, per IP
     API_WINDOW_SEC: num({ default: 60 }),
   });
+
+  // A dev or test run never gets a remote (production) database
+  assertLocalDatabase(env.DATABASE_URL, process.env.NODE_ENV);
 
   // A weak or shared secret makes tokens forgeable, so the app does not start (S8.12)
   const { ACCESS_TOKEN_SECRET: access, REFRESH_TOKEN_SECRET: refresh } = env;

@@ -1,5 +1,5 @@
 import { API_URL } from './api-url.generated';
-import { DEV_STAGING_FEATURES } from './features.dev-staging';
+import { DEV_FEATURES } from './features.dev';
 
 export const environment = {
   name: 'dev' as const,
@@ -9,5 +9,5 @@ export const environment = {
     password: 'admin',
   } as { email: string; password: string } | null,
   apiUrl: API_URL,
-  features: DEV_STAGING_FEATURES,
+  features: DEV_FEATURES,
 };

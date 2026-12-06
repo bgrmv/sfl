@@ -1,6 +1,6 @@
 /**
  * Catalog of the feature flags. The VALUE of a flag (on/off) lives in the environment files
- * (`environment.ts`, `environment.staging.ts`, `environment.prod.ts`) under the same name;
+ * (`features.dev.ts` for `environment.ts`, `environment.prod.ts`) under the same name;
  * this file keeps only what is known about a block: does it show made up data, what is
  * still missing. Name mask: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`.
  *

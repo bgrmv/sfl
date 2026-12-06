@@ -125,27 +125,26 @@ docker compose -f .devcontainer/docker-compose.yml stop    # stop; start brings 
 - **Как устроено.** Код в `server-nest/src/seed/` (`cli.ts`, `dev-seed.ts`, данные игроков в `dev-seed.data.ts`). Скрипт собирает его `nest build --path tsconfig.seed.json` в `server-nest/dist-seed/` (отдельная папка, чтобы не мешать `pnpm dev` с `dist/`; игнорируется git) и запускает `node`. Новых зависимостей нет: TS-раннера в проекте нет, а импорты `src/...` и декораторы Nest разрешает только сборка Nest.
 - **Восстановление.** Состояние испортилось или подтянули прод-копию: снова `pnpm seed:dev` (около 15 секунд). Это не входит в `post-create.sh`, контейнер создаётся с лёгким `seed.cjs`; после первого запуска сервера можно выполнить `pnpm seed:dev` вручную.
 
-### Working with a copy of prod data
+### Работа с копией прод-данных (db:pull-prod)
 
-A way to develop on real data. For everyday work and tests use the anonymized set (next section); this one is for what only real data shows. The dump holds real emails and password hashes: keep it in `_dumps/` (ignored by git), never commit or share it, and do not paste its content into chats.
+Единственный разрешённый способ взять прод-данные в dev ([ADR 0023](adr/0023-no-staging-dev-and-prod-only.md)). Запускает владелец, вручную; в `pnpm dev` команда не встроена. Сервер и скрипты `.devcontainer/` не подключаются к удалённой базе вне production, а `pnpm dev` с Atlas в `DATABASE_URL` отказывается стартовать, поэтому из dev в прод ничего не записать.
 
-1. In Atlas create a database user with the role **Read any database** only (Security → Database Access). Use a password of letters and digits, or percent-encode `@ : / ? # %`.
-2. In the container terminal. The connection string goes into a variable without echo, so it stays out of the shell history. It has no path and no `?options`; the database is `prod`:
+1. В Atlas создайте пользователя только с ролью **Read any database** (Security → Database Access). Пароль из букв и цифр или с процентным кодированием `@ : / ? # %`.
+2. В терминале dev-container. Строка подключения идёт в переменную без эха, без пути и без `?options`:
    ```bash
-   read -rs ATLAS_URL    # paste mongodb+srv://<user>:<password>@<cluster>.mongodb.net, press Enter
-   DATABASE_URL="$ATLAS_URL" DATABASE_DB=prod node .devcontainer/db-dump.cjs _dumps/prod-$(date +%F)
-   unset ATLAS_URL
+   read -rs SFL_PROD_URI && export SFL_PROD_URI    # вставьте mongodb+srv://<user>:<password>@<cluster>.mongodb.net
+   SFL_KEEP_EMAIL=<ваш email> pnpm db:pull-prod    # SFL_PROD_DB=<имя базы> если она не `prod`
+   unset SFL_PROD_URI
    ```
-3. Load it into the local database. This **replaces** the collections, local changes are lost:
-   ```bash
-   node .devcontainer/db-restore.cjs _dumps/prod-<date> --drop
-   ```
+3. Команда по шагам: дамп прода (только чтение) → обезличивание ([anonymize-dump.cjs](../.devcontainer/anonymize-dump.cjs): имена, email, хеши паролей и свободный текст матчей заменяются, `_id`, связи, счёт и статистика остаются) → сырой дамп **удаляется** → восстановление в локальную `sfl` с заменой → `pnpm --filter ./server-nest run db:adapt`.
+4. `SFL_KEEP_EMAIL` оставляет ваш аккаунт и привязанного игрока как есть (email, пароль или Google, роли), чтобы входить под своим логином. Остальные аккаунты обезличены (пароль `dev`). Если не задать, `admin@sfl.local` / `admin` по-прежнему создаёт `DevAdminSeeder`.
+5. `db:adapt` приводит данные к модели текущего кода, не переименовывая коллекции и поля: старый `players.user` строкой становится UUID, метаданные матчей и итоги игроков пересчитываются теми же функциями `@sfl/domain`, затем каждый документ проверяется схемами Mongoose. Отчёт содержит числа и имена полей, значений нет. Расхождения со схемой не чинятся молча: они перечислены в `invalid`, а пропущенные матчи с причиной в `skipped`. Код выхода 2, если пересчёт не стабилен.
 
-Repeat both steps to refresh. The dump of 2026-11-12 held 16 games, 232 players, 233 users, 2 teams and 2 roles. To go back to synthetic data: `node .devcontainer/seed.cjs --reset`.
+Сырой дамп существует только во время шага 3. Обезличенная копия остаётся в `_dumps/` (в .gitignore); ваш аккаунт в ней настоящий, не публикуйте её. Вернуться к синтетическим данным: `pnpm seed:dev`.
 
 ### Anonymized copy of prod data
 
-[S11.2](backlog/E11-dx-docs/S11.2.md). From a dump made as above, a copy without personal data: names, emails, avatars, ages, nicknames, password hashes and the free text of games are replaced, ids, links, scores and statistics stay.
+[S11.2](backlog/E11-dx-docs/S11.2.md). From a dump made by `.devcontainer/db-dump.cjs` (`pnpm db:pull-prod` does it all in one command), a copy without personal data: names, emails, avatars, ages, nicknames, password hashes and the free text of games are replaced, ids, links, scores and statistics stay.
 
 ```bash
 node .devcontainer/anonymize-dump.cjs _dumps/prod-<date>     # -> _dumps/prod-<date>-anonymized/
@@ -178,10 +177,9 @@ Client variables (`APP_ENV`, `API_URL`) are listed in [client/.env.example](../c
 | ---------------------- | --------------- | --------------------------- |
 | `local` (по умолчанию) | dev-container   | `https://sfl.com:3001/rest` |
 | `preview`              | предпросмотр PR | тот же origin: `/rest`      |
-| `staging`              | staging         | тот же origin: `/rest`      |
 | `production`           | прод            | тот же origin: `/rest`      |
 
-Пример: `APP_ENV=staging API_URL=https://staging.example.com/rest pnpm build:prod`. Поле в коде называется `environment.apiUrl`.
+Пример: `APP_ENV=production API_URL=https://prod.example.com/rest pnpm build:prod`. Поле в коде называется `environment.apiUrl`.
 
 ## Pre-commit хуки
 

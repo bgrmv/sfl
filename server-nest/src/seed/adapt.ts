@@ -1,0 +1,68 @@
+import { INestApplicationContext } from '@nestjs/common';
+import { getConnectionToken } from '@nestjs/mongoose';
+import { Connection, Model } from 'mongoose';
+import {
+  MigrationsService,
+  RecalculateGamesReport,
+} from '../entities/migrations/migrations.service';
+
+export interface AdaptReport {
+  /** Players whose `user` was a string and is now a UUID (the old form). */
+  playersUserConverted: number;
+  recalculate: RecalculateGamesReport;
+  /** A second dry run changes nothing: the metadata is stable. */
+  stableAfterRecalculation: boolean;
+  /** Model name -> field path -> number of documents that break the current schema. */
+  invalid: Record<string, Record<string, number>>;
+}
+
+/**
+ * Brings a copy of production to the model of the current code without renaming a
+ * collection or a field (ADR 0023): the old `players.user` strings become UUIDs, the
+ * metadata of the games and the totals of the players are calculated by the current
+ * rules (`@sfl/domain`), and every document is checked against the current schemas.
+ * The report holds counts and field paths only, never a value (a value may be personal).
+ * Idempotent. Deletes nothing: the caller checks that the database is local.
+ */
+export async function adaptToCurrentModel(
+  app: INestApplicationContext,
+): Promise<AdaptReport> {
+  const connection = app.get<Connection>(getConnectionToken(), {
+    strict: false,
+  });
+  const migrations = app.get(MigrationsService, { strict: false });
+
+  const oldUsers = await connection
+    .collection('players')
+    .countDocuments({ user: { $type: 'string' } });
+  if (oldUsers > 0) await migrations.convertPlayerUserToUUID();
+
+  const recalculate = await migrations.recalculateGames({ apply: true });
+  const check = await migrations.recalculateGames({ apply: false });
+
+  const invalid: AdaptReport['invalid'] = {};
+  for (const [name, model] of Object.entries(connection.models)) {
+    const paths = await invalidPaths(model);
+    if (Object.keys(paths).length) invalid[name] = paths;
+  }
+
+  return {
+    playersUserConverted: oldUsers,
+    recalculate,
+    stableAfterRecalculation: !check.gamesChanged && !check.playersChanged,
+    invalid,
+  };
+}
+
+async function invalidPaths(
+  model: Model<any>,
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for await (const doc of model.find().lean().cursor()) {
+    const error = new model(doc).validateSync();
+    for (const path of Object.keys(error?.errors ?? {})) {
+      counts[path] = (counts[path] ?? 0) + 1;
+    }
+  }
+  return counts;
+}

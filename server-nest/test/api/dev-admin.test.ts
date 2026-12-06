@@ -31,7 +31,7 @@ describe('development admin', { timeout: 30_000 }, () => {
   });
 
   it('is not created when STAGE is not development', async () => {
-    t = await createTestApp({ STAGE: 'staging' });
+    t = await createTestApp({ STAGE: 'production' });
 
     expect((await signIn(t)).status).toBe(401);
   });

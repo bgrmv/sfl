@@ -1,0 +1,109 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+
+// .devcontainer/anonymize-dump.cjs with SFL_KEEP_EMAIL: the owner's own account stays usable in dev (ADR 0023)
+
+const SCRIPT = resolve(__dirname, '../../../.devcontainer/anonymize-dump.cjs');
+const ADMIN_ROLE = '00000000-0000-4000-8000-0000000000a1';
+const OWNER = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
+
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'sfl-anon-'));
+  dirs.push(dir);
+  const write = (name: string, docs: unknown[]) =>
+    writeFileSync(join(dir, `prod.${name}.json`), JSON.stringify(docs));
+  write('roles', [{ _id: ADMIN_ROLE, name: 'ADMIN' }]);
+  write('users', [
+    {
+      _id: OTHER,
+      email: 'other.person@mail.example',
+      name: 'Otherfirst',
+      surname: 'Otherlast',
+      password: 'hash-of-other',
+      roles: [],
+    },
+    {
+      _id: OWNER,
+      email: 'owner.real@mail.example',
+      name: 'Ownerfirst',
+      surname: 'Ownerlast',
+      password: 'argon-hash-of-owner',
+      passwordAlgorithm: 'argon2id',
+      googleSub: 'google-sub-of-owner',
+      tokenVersion: 3,
+      roles: [ADMIN_ROLE],
+    },
+  ]);
+  write('players', [
+    { _id: 'p1', user: OWNER, nickname: 'OwnerNick' },
+    { _id: 'p2', user: OTHER, nickname: 'OtherNick' },
+  ]);
+  write('games', [{ _id: 'g1', status: 'published', link: '' }]);
+  return dir;
+}
+
+function run(dir: string, env: Record<string, string>) {
+  const out = `${dir}-out`;
+  dirs.push(out);
+  const log = execFileSync('node', [SCRIPT, dir, out], {
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+  });
+  const read = (name: string) =>
+    JSON.parse(readFileSync(join(out, `prod.${name}.json`), 'utf8'));
+  return { users: read('users'), players: read('players'), log };
+}
+
+describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
+  it('keeps the chosen account whole and de-identifies the others', () => {
+    const { users, players } = run(fixture(), {
+      SFL_KEEP_EMAIL: 'Owner.Real@mail.example',
+    });
+    const owner = users.find((u: any) => u._id === OWNER);
+    expect(owner).toMatchObject({
+      email: 'owner.real@mail.example',
+      name: 'Ownerfirst',
+      password: 'argon-hash-of-owner',
+      passwordAlgorithm: 'argon2id',
+      googleSub: 'google-sub-of-owner',
+      roles: [ADMIN_ROLE],
+    });
+    const other = users.find((u: any) => u._id === OTHER);
+    expect(JSON.stringify(other)).not.toMatch(
+      /other\.person|Otherfirst|hash-of-other/,
+    );
+    expect(players.find((p: any) => p._id === 'p1').nickname).toBe('OwnerNick');
+    expect(players.find((p: any) => p._id === 'p2').nickname).not.toBe(
+      'OtherNick',
+    );
+  });
+
+  it('keeps nobody without the variable and never prints the address', () => {
+    const { users, log } = run(fixture(), {});
+    expect(JSON.stringify(users)).not.toMatch(
+      /owner\.real|argon-hash|google-sub/,
+    );
+    expect(log).not.toMatch(/owner\.real/);
+  });
+
+  it('fails when the chosen account is not in the dump, without the address in the message', () => {
+    let message = '';
+    try {
+      run(fixture(), { SFL_KEEP_EMAIL: 'nobody@mail.example' });
+    } catch (error) {
+      message = String((error as { stderr?: string }).stderr);
+    }
+    expect(message).toMatch(/SFL_KEEP_EMAIL/);
+    expect(message).not.toMatch(/nobody@mail/);
+  });
+});

@@ -1,4 +1,8 @@
 // Shared helpers for seed.cjs, db-dump.cjs and db-restore.cjs.
+//
+// Outside production nothing writes to a remote database (ADR 0023): connect() takes
+// the kind of access of the script and refuses a remote URL (Atlas, any host that is not
+// the dev-container) unless the script only reads.
 const { createRequire } = require('node:module');
 const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -25,8 +29,35 @@ function readEnv() {
   };
 }
 
-async function connect() {
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'mongodb']);
+
+// The same rule as server-nest/src/shared/utils/local-database.ts (pinned by a test)
+function isLocalMongoUrl(url) {
+  if (!url.startsWith('mongodb://')) return false;
+  const hosts = url
+    .replace(/^mongodb:\/\//, '')
+    .replace(/^[^@/]*@/, '')
+    .split(/[/?]/)[0]
+    .split(',')
+    .map(host => host.replace(/:\d+$/, '').toLowerCase());
+  return hosts.length > 0 && hosts.every(host => LOCAL_HOSTS.has(host));
+}
+
+// access: 'local' (default, writes, local only), 'read' (a remote read is fine, the dump),
+// 'remote-write' (a script that gets an explicit remote URL, needs SFL_ALLOW_REMOTE_DB=1)
+function assertDatabaseAccess(url, access = 'local', env = process.env) {
+  if (isLocalMongoUrl(url) || access === 'read') return;
+  if (access === 'remote-write' && env.SFL_ALLOW_REMOTE_DB === '1') return;
+  throw new Error(
+    access === 'remote-write'
+      ? 'This script changes a remote database: set SFL_ALLOW_REMOTE_DB=1 for this one command'
+      : `This script only runs on a local MongoDB (${[...LOCAL_HOSTS].join(', ')}), not on Atlas or a remote host`,
+  );
+}
+
+async function connect({ access = 'local' } = {}) {
   const { url, db } = readEnv();
+  assertDatabaseAccess(url, access);
   await mongoose.connect(url, { dbName: db });
   return { db: mongoose.connection.db, dbName: db };
 }
@@ -46,4 +77,6 @@ module.exports = {
   EJSON: mongoose.mongo.BSON.EJSON,
   connect,
   run,
+  isLocalMongoUrl,
+  assertDatabaseAccess,
 };

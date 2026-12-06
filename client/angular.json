@@ -142,33 +142,6 @@
                   "with": "src/environments/environment.unit.ts"
                 }
               ]
-            },
-            "staging": {
-              "optimization": {
-                "scripts": true,
-                "styles": false,
-                "fonts": true
-              },
-              "sourceMap": true,
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.staging.ts"
-                }
-              ],
-              "budgets": [
-                {
-                  "type": "initial",
-                  "maximumWarning": "700kb",
-                  "maximumError": "900kb"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "10kb",
-                  "maximumError": "20kb"
-                }
-              ],
-              "outputHashing": "all"
             }
           },
           "defaultConfiguration": "production"
@@ -181,9 +154,6 @@
             },
             "development": {
               "buildTarget": "sfl-client:build:development"
-            },
-            "staging": {
-              "buildTarget": "sfl-client:build:staging"
             }
           },
           "defaultConfiguration": "development",

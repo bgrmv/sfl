@@ -17,7 +17,7 @@ function defaultDir(dbName) {
 }
 
 run(async () => {
-  const { db, dbName } = await connect();
+  const { db, dbName } = await connect({ access: 'read' });
   const dir = process.argv[2] ? resolve(process.argv[2]) : defaultDir(dbName);
   mkdirSync(dir, { recursive: true });
 

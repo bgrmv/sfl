@@ -1,8 +1,8 @@
-# Stack of one environment on the VPS: /opt/sfl/prod or /opt/sfl/staging (S7.2).
+# Stack of the prod environment on the VPS: /opt/sfl/prod (S7.2, ADR 0023).
 # Started by the deploy workflow:
 #   docker compose --env-file .env --env-file .deploy.env up -d --wait
 # .env holds the secrets of the app (see server-nest/.env.example), .deploy.env is
-# written by the workflow: SFL_ENV (prod|staging) and SFL_TAG (image tag).
+# written by the workflow: SFL_ENV (prod) and SFL_TAG (image tag).
 # No ports are published: the edge proxy (infra/edge) reaches the app by its alias.
 name: sfl-${SFL_ENV:-prod}
 

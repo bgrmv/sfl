@@ -11,7 +11,7 @@ export type { FeatureKey } from './feature-catalog';
 
 /**
  * A feature flag of a block, a menu item, a footer link or a page: `FF_<NAME>`.
- * `enabled` comes from the environment file of the build (dev, staging, prod),
+ * `enabled` comes from the environment file of the build (dev, prod),
  * `dummy` and `needs` from the catalog. A disabled block is not rendered at all.
  */
 export interface FeatureFlag extends FeatureMeta {

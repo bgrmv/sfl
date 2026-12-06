@@ -8,6 +8,10 @@
 // person: names, emails, avatars, ages, nicknames, password hashes and the
 // free text of games. The script prints counts, never values.
 //
+// SFL_KEEP_EMAIL=<email> keeps that one account whole (email, name, password hash, Google link,
+// roles) and the player linked to it, so the owner can sign in to a copy of production with
+// their own login (ADR 0023). Everybody else is de-identified. The address is never printed.
+//
 // The result is for local use (seed, tests). It is not committed until the
 // owner has looked at it: the whole of _dumps/ is in .gitignore.
 const { createHash } = require('node:crypto');
@@ -60,6 +64,17 @@ const remember = value => {
   if (text.length >= 4 && !ALLOWED.has(text)) secrets.add(text);
 };
 
+const keepEmail = (process.env.SFL_KEEP_EMAIL || '').trim().toLowerCase();
+const keptUser = keepEmail
+  ? collections.users.docs.find(
+      u => typeof u.email === 'string' && u.email.toLowerCase() === keepEmail,
+    )
+  : undefined;
+if (keepEmail && !keptUser) {
+  throw new Error('SFL_KEEP_EMAIL is set, but no such user is in the dump');
+}
+const keptId = keptUser ? String(keptUser._id) : undefined;
+
 const adminRoleIds = new Set(
   collections.roles.docs
     .filter(r => r.name === 'ADMIN')
@@ -70,6 +85,10 @@ let adminDone = false;
 let userNo = 0;
 const users = collections.users.docs.map(user => {
   userNo += 1;
+  // The kept account stays whole: nothing of it is a secret to search for in the output
+  if (keptUser && String(user._id) === keptId) {
+    return { result: user, dropped: [] };
+  }
   for (const key of ['email', 'name', 'surname', 'avatar', 'password'])
     remember(user[key]);
   if (typeof user.email === 'string') remember(user.email.split('@')[0]);
@@ -103,6 +122,7 @@ const droppedUserFields = new Set(users.flatMap(u => u.dropped));
 let playerNo = 0;
 const players = collections.players.docs.map(player => {
   playerNo += 1;
+  if (keptId && String(player.user) === keptId) return player;
   remember(player.nickname);
   return { ...player, nickname: `Player${playerNo}` };
 });

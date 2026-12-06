@@ -4,7 +4,8 @@
 //   node .devcontainer/seed.cjs --reset  drop the database and seed again
 //
 // The administrator is admin@sfl.local / admin unless SEED_ADMIN_EMAIL and
-// SEED_ADMIN_PASSWORD are set. On a shared environment (staging) always set them.
+// SEED_ADMIN_PASSWORD are set. On a shared (remote) database always set them; it also needs
+// SFL_ALLOW_REMOTE_DB=1, and --reset never runs there.
 //
 // Games are not seeded: their metadata is calculated by the server,
 // so create them through the client or POST /rest/games as admin.
@@ -106,9 +107,12 @@ module.exports = { seed };
 
 if (require.main === module) {
   run(async () => {
-    const { db, dbName } = await connect();
+    const reset = process.argv.includes('--reset');
+    const { db, dbName } = await connect({
+      access: reset ? 'local' : 'remote-write',
+    });
     console.log(`Database "${dbName}"`);
-    const done = await seed(db, { reset: process.argv.includes('--reset') });
+    const done = await seed(db, { reset });
     // The password of a chosen administrator is not printed
     if (done) {
       const custom = Boolean(process.env.SEED_ADMIN_PASSWORD);

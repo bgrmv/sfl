@@ -1,5 +1,4 @@
-/** Hosts the dev seed is allowed to wipe: the local machine and the dev-container database. */
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'mongodb']);
+import { isLocalMongoUrl, LOCAL_HOSTS } from '../shared/utils/local-database';
 
 export const SEED_DATABASE = 'sfl';
 
@@ -8,15 +7,6 @@ export interface SeedTarget {
   dbName?: string;
   stage?: string;
   nodeEnv?: string;
-}
-
-/** Hostnames of a MongoDB URL, also a multi-host one (`mongodb://a:1,b:2/?x=y`). */
-function hostsOf(url: string): string[] {
-  const rest = url.replace(/^mongodb:\/\//, '').replace(/^[^@/]*@/, '');
-  return rest
-    .split(/[/?]/)[0]
-    .split(',')
-    .map(host => host.replace(/:\d+$/, '').toLowerCase());
 }
 
 /**
@@ -41,8 +31,7 @@ export function assertDevDatabase({
       'seed:dev needs DATABASE_URL as mongodb:// (no mongodb+srv, no Atlas)',
     );
   }
-  const hosts = hostsOf(url);
-  if (!hosts.length || hosts.some(host => !LOCAL_HOSTS.has(host))) {
+  if (!isLocalMongoUrl(url)) {
     throw new Error(
       `seed:dev runs only on a local MongoDB (${[...LOCAL_HOSTS].join(', ')})`,
     );
