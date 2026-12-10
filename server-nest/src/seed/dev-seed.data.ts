@@ -4,7 +4,7 @@ const {
   Goalkeeper: GK,
   Defender: DEF,
   Midfielder: MID,
-  ForwardStriker: FWD,
+  Forward: FWD,
 } = EnumPlayerPosition;
 
 export type Tier = 'core' | 'regular' | 'rare';

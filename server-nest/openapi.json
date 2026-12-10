@@ -913,6 +913,28 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/missing": {
+      "get": {
+        "operationId": "GamesController_missing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The past Saturdays that wait for their game: the total and the numbers by season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/deleted": {
       "get": {
         "operationId": "GamesController_deleted",
@@ -1918,6 +1940,151 @@
         },
         "tags": ["migrations"]
       }
+    },
+    "/rest/migrations/migrate-positions": {
+      "post": {
+        "operationId": "MigrationsController_migratePositions",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many players, games and statistic rows hold the old forward code FRWD and how many were changed to FWD"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
+    "/rest/migrations/set-game-author": {
+      "post": {
+        "operationId": "MigrationsController_setGameAuthor",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many games have no author yet and how many got the first of their editors"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
+    "/rest/migrations/rename-football-terms": {
+      "post": {
+        "operationId": "MigrationsController_renameFootballTerms",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many games and statistic rows hold the old field names (passes, goalsByLeg, goalsByAuto, isTransfer) and how many games were changed"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
+    "/rest/migrations/status": {
+      "get": {
+        "operationId": "MigrationsController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every known migration with its kind, whether it was applied, how many times and when"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
     }
   },
   "info": {
@@ -2155,6 +2322,9 @@
               "type": "string"
             }
           },
+          "createdBy": {
+            "type": "string"
+          },
           "revoked": {
             "type": "object",
             "properties": {
@@ -2179,7 +2349,7 @@
                 "teamId": {
                   "type": "string"
                 },
-                "goalsByLeg": {
+                "goalsByFoot": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2189,7 +2359,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "goalsByAuto": {
+                "goalsByOwn": {
                   "default": 0,
                   "type": "integer",
                   "minimum": 0,
@@ -2200,7 +2370,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "passes": {
+                "assists": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2208,26 +2378,28 @@
                 "isMVP": {
                   "type": "boolean"
                 },
-                "isTransfer": {
+                "isDual": {
                   "type": "boolean"
                 },
                 "isCaptain": {
                   "type": "boolean"
                 },
-                "position": {}
+                "position": {},
+                "positionDetail": {}
               },
               "required": [
                 "playerId",
                 "teamId",
-                "goalsByLeg",
+                "goalsByFoot",
                 "goalsByHead",
-                "goalsByAuto",
+                "goalsByOwn",
                 "goalsByPenalty",
-                "passes",
+                "assists",
                 "isMVP",
-                "isTransfer",
+                "isDual",
                 "isCaptain",
-                "position"
+                "position",
+                "positionDetail"
               ],
               "additionalProperties": {}
             }
@@ -2524,7 +2696,7 @@
                 "teamId": {
                   "type": "string"
                 },
-                "goalsByLeg": {
+                "goalsByFoot": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2534,7 +2706,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "goalsByAuto": {
+                "goalsByOwn": {
                   "default": 0,
                   "type": "integer",
                   "minimum": 0,
@@ -2545,7 +2717,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "passes": {
+                "assists": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2553,7 +2725,7 @@
                 "isMVP": {
                   "type": "boolean"
                 },
-                "isTransfer": {
+                "isDual": {
                   "type": "boolean"
                 },
                 "isCaptain": {
@@ -2562,18 +2734,35 @@
                 "position": {
                   "nullable": true,
                   "type": "string",
-                  "enum": ["GK", "DEF", "MID", "FRWD"]
+                  "enum": ["GK", "DEF", "MID", "FWD"]
+                },
+                "positionDetail": {
+                  "nullable": true,
+                  "type": "string",
+                  "enum": [
+                    "RB",
+                    "CB",
+                    "LB",
+                    "RM",
+                    "DM",
+                    "CM",
+                    "AM",
+                    "LM",
+                    "RF",
+                    "CF",
+                    "LF"
+                  ]
                 }
               },
               "required": [
                 "playerId",
                 "teamId",
-                "goalsByLeg",
+                "goalsByFoot",
                 "goalsByHead",
                 "goalsByPenalty",
-                "passes",
+                "assists",
                 "isMVP",
-                "isTransfer",
+                "isDual",
                 "isCaptain"
               ]
             }
@@ -2750,7 +2939,7 @@
                 "teamId": {
                   "type": "string"
                 },
-                "goalsByLeg": {
+                "goalsByFoot": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2760,7 +2949,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "goalsByAuto": {
+                "goalsByOwn": {
                   "default": 0,
                   "type": "integer",
                   "minimum": 0,
@@ -2771,7 +2960,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "passes": {
+                "assists": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
@@ -2779,7 +2968,7 @@
                 "isMVP": {
                   "type": "boolean"
                 },
-                "isTransfer": {
+                "isDual": {
                   "type": "boolean"
                 },
                 "isCaptain": {
@@ -2788,18 +2977,35 @@
                 "position": {
                   "nullable": true,
                   "type": "string",
-                  "enum": ["GK", "DEF", "MID", "FRWD"]
+                  "enum": ["GK", "DEF", "MID", "FWD"]
+                },
+                "positionDetail": {
+                  "nullable": true,
+                  "type": "string",
+                  "enum": [
+                    "RB",
+                    "CB",
+                    "LB",
+                    "RM",
+                    "DM",
+                    "CM",
+                    "AM",
+                    "LM",
+                    "RF",
+                    "CF",
+                    "LF"
+                  ]
                 }
               },
               "required": [
                 "playerId",
                 "teamId",
-                "goalsByLeg",
+                "goalsByFoot",
                 "goalsByHead",
                 "goalsByPenalty",
-                "passes",
+                "assists",
                 "isMVP",
-                "isTransfer",
+                "isDual",
                 "isCaptain"
               ]
             }

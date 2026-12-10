@@ -42,6 +42,30 @@ describe('UpdatePlayerDTO (the whitelist of PATCH /players/:id)', () => {
   });
 });
 
+describe('UpdatePlayerDTO: role and direction (S10.88)', () => {
+  it('accepts a direction of the role and null to clear it', () => {
+    expect(
+      UpdatePlayerDTO.parse({ position: 'DEF', positionDetail: 'LB' }),
+    ).toEqual({
+      position: 'DEF',
+      positionDetail: 'LB',
+    });
+    expect(
+      UpdatePlayerDTO.parse({ position: 'DEF', positionDetail: null })
+        .positionDetail,
+    ).toBeNull();
+  });
+
+  it.each([
+    ['a direction of another role', { position: 'MID', positionDetail: 'LB' }],
+    ['a direction of a goalkeeper', { position: 'GK', positionDetail: 'CB' }],
+    ['a direction without a role', { positionDetail: 'CB' }],
+    ['the old code FRWD', { position: 'FRWD' }],
+  ])('rejects %s', (_name, body) => {
+    expect(UpdatePlayerDTO.safeParse(body).success).toBe(false);
+  });
+});
+
 describe('UpdatePlayerDTO: personal fields of the user (S3.33)', () => {
   it('turns the birth date into a date and keeps the country code', () => {
     const { user } = UpdatePlayerDTO.parse({

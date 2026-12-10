@@ -6,7 +6,8 @@
 // would add about 90 kB (gzip) to the client bundle, mini about 7 kB.
 import * as z from 'zod/mini';
 
-import { EnumGameStatus, EnumPlayerPosition, EnumTeamColor } from './enums.js';
+import { EnumGameStatus, EnumPlayerPosition, EnumPlayerPositionDetail, EnumTeamColor } from './enums.js';
+import { isValidPosition } from './positions.js';
 
 const text = z.string().check(z.trim());
 /** `null` and a missing value become an empty string (the API never stores null text). */
@@ -20,26 +21,36 @@ const textOrEmpty = z.pipe(
 const count = z.int().check(z.gte(0));
 
 /**
- * What one player did in one game. A transfer has a row per team. `position` is
+ * What one player did in one game. A dual player has a row per team. `position` is
  * empty only in a game that is not published yet. Games saved before own goals
- * were counted have no `goalsByAuto`: it is 0.
+ * were counted have no `goalsByOwn`: it is 0.
  */
 export const playerStatisticSchema = z.object({
   playerId: text,
   teamId: text,
-  goalsByLeg: count,
+  goalsByFoot: count,
   goalsByHead: count,
-  goalsByAuto: z._default(count, 0),
+  goalsByOwn: z._default(count, 0),
   goalsByPenalty: count,
-  passes: count,
+  assists: count,
   isMVP: z.boolean(),
-  isTransfer: z.boolean(),
+  isDual: z.boolean(),
   isCaptain: z.boolean(),
   position: z.pipe(
     z.nullish(z.enum(EnumPlayerPosition)),
     z.transform(value => value ?? null),
   ),
-});
+  /** Direction inside the role (LB, CB, RF...); optional, a goalkeeper has none. */
+  positionDetail: z.pipe(
+    z.nullish(z.enum(EnumPlayerPositionDetail)),
+    z.transform(value => value ?? null),
+  ),
+}).check(
+  z.refine(
+    stat => isValidPosition(stat.position, stat.positionDetail),
+    { message: 'The direction does not belong to the role', path: ['positionDetail'] },
+  ),
+);
 
 // ---- Team --------------------------------------------------------------------
 
@@ -198,7 +209,7 @@ export type GameEventKind = (typeof GAME_EVENT_KINDS)[number];
 /**
  * One goal in the order it was scored: `n` from 1; `teamId` is the team the goal
  * counts for (for an own goal the team of the rivals of the author); `assistIds`
- * are the passers (up to 3), for an own goal the participants (up to 4). A pass
+ * are the assisters (up to 3), for an own goal the participants (up to 4). An assist
  * before a goal by head weighs 2 (GLOSSARY).
  */
 export const gameEventSchema = z.object({
@@ -238,6 +249,8 @@ export const gameShape = z.object({
   confirmations: z.optional(z.array(gameConfirmationShape)),
   /** Who saved the game: at least one confirming person is not among them. */
   editors: z.optional(z.array(z.string())),
+  /** Who created the game; set once. */
+  createdBy: z.optional(z.string()),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
   statistics: z.array(playerStatisticSchema),
   /** The order of the goals; absent in a game whose order is not known. */
@@ -254,6 +267,18 @@ export const gameSchema = z.looseObject({
   statistics: z.array(z.looseObject(playerStatisticSchema.shape)),
 });
 export const gamesSchema = z.array(gameSchema);
+
+/** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
+export const missingGamesSchema = z.object({
+  total: z.int().check(z.gte(0)),
+  seasons: z.array(
+    z.object({
+      season: z.int(),
+      numbers: z.array(z.int().check(z.gte(1), z.lte(53))),
+    }),
+  ),
+});
+export type MissingGames = z.infer<typeof missingGamesSchema>;
 
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
@@ -281,6 +306,7 @@ export type GameToCheck = {
     teamId: string;
     isCaptain: boolean;
     position?: EnumPlayerPosition | null;
+    positionDetail?: EnumPlayerPositionDetail | null;
   }[];
 };
 
@@ -347,33 +373,33 @@ export interface GameEventsToCheck {
   statistics: {
     playerId: string;
     teamId: string;
-    goalsByLeg?: number;
+    goalsByFoot?: number;
     goalsByHead?: number;
     goalsByPenalty?: number;
-    goalsByAuto?: number;
-    passes?: number;
+    goalsByOwn?: number;
+    assists?: number;
   }[];
   events?: GameEvent[];
 }
 
 export interface GameEventViolation {
-  /** Dotted, as the issues of the API: `events.2.assistIds.0`, `statistics.<playerId>.passes`. */
+  /** Dotted, as the issues of the API: `events.2.assistIds.0`, `statistics.<playerId>.assists`. */
   path: string;
   message: string;
 }
 
 const KIND_FIELD = {
-  goal: 'goalsByLeg',
+  goal: 'goalsByFoot',
   head: 'goalsByHead',
   penalty: 'goalsByPenalty',
-  own: 'goalsByAuto',
+  own: 'goalsByOwn',
 } as const;
 
 /**
  * Every place where the order of the goals disagrees with the totals of the
- * players (S10.27): the goals of each kind of each scorer and the passes of each
+ * players (S10.27): the goals of each kind of each scorer and the assists of each
  * player must be exactly those of the events. The participants of an own goal are
- * not passes. A game without events has no violations.
+ * not assists. A game without events has no violations.
  */
 export function gameEventViolations(
   game: GameEventsToCheck,
@@ -391,7 +417,7 @@ export function gameEventViolations(
   }
 
   const seen = new Map<string, number>();
-  const passes = new Map<string, number>();
+  const assists = new Map<string, number>();
   game.events.forEach((event, i) => {
     if (event.n !== i + 1) {
       add(`events.${i}.n`, 'The goals are numbered 1, 2, 3 in the order given');
@@ -429,19 +455,19 @@ export function gameEventViolations(
 
     const max = event.kind === 'own' ? 4 : 3;
     if (event.assistIds.length > max) {
-      add(`events.${i}.assistIds`, `A goal has up to ${max} ${event.kind === 'own' ? 'participants' : 'passers'}`);
+      add(`events.${i}.assistIds`, `A goal has up to ${max} ${event.kind === 'own' ? 'participants' : 'assisters'}`);
     }
     const inGoal = new Set<string>();
     event.assistIds.forEach((id, j) => {
       if (id === event.authorId) {
-        add(`events.${i}.assistIds.${j}`, 'A player does not pass to himself');
+        add(`events.${i}.assistIds.${j}`, 'A player does not assist himself');
       } else if (inGoal.has(id)) {
         add(`events.${i}.assistIds.${j}`, 'A player is named once in a goal');
       } else if (!teamsOf.get(id)?.has(event.teamId)) {
-        add(`events.${i}.assistIds.${j}`, 'The passer plays for the team of the goal');
+        add(`events.${i}.assistIds.${j}`, 'The assister plays for the team of the goal');
       }
       inGoal.add(id);
-      if (event.kind !== 'own') passes.set(id, (passes.get(id) ?? 0) + 1);
+      if (event.kind !== 'own') assists.set(id, (assists.get(id) ?? 0) + 1);
     });
   });
 
@@ -449,10 +475,10 @@ export function gameEventViolations(
   const totalGoals = game.statistics.reduce(
     (sum, stat) =>
       sum +
-      (stat.goalsByLeg ?? 0) +
+      (stat.goalsByFoot ?? 0) +
       (stat.goalsByHead ?? 0) +
       (stat.goalsByPenalty ?? 0) +
-      (stat.goalsByAuto ?? 0),
+      (stat.goalsByOwn ?? 0),
     0,
   );
   if (totalGoals !== game.events.length) {
@@ -468,11 +494,11 @@ export function gameEventViolations(
         add(`statistics.${playerId}.${field}`, 'The order of the goals has fewer goals than the totals');
       }
     }
-    const expectedPasses = game.statistics
+    const expectedAssists = game.statistics
       .filter(stat => stat.playerId === playerId)
-      .reduce((sum, stat) => sum + (stat.passes ?? 0), 0);
-    if ((passes.get(playerId) ?? 0) !== expectedPasses) {
-      add(`statistics.${playerId}.passes`, 'The passes of the order of the goals differ from the totals');
+      .reduce((sum, stat) => sum + (stat.assists ?? 0), 0);
+    if ((assists.get(playerId) ?? 0) !== expectedAssists) {
+      add(`statistics.${playerId}.assists`, 'The assists of the order of the goals differ from the totals');
     }
   }
   return out;

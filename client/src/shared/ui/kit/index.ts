@@ -7,6 +7,7 @@ export * from './flip';
 export * from './ribbon';
 export * from './saturday-picker';
 export * from './position-select';
+export * from './position-badge';
 export * from './select';
 export * from './season-list';
 export * from './select-options';
@@ -38,6 +39,7 @@ import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
 import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
+import { PositionBadgeComponent } from './position-badge';
 import { SelectComponent } from './select';
 import { SeasonListComponent } from './season-list';
 import {
@@ -74,6 +76,7 @@ export const KIT = [
   SeasonRibbonComponent,
   SaturdayPickerComponent,
   PositionSelectComponent,
+  PositionBadgeComponent,
   SelectComponent,
   SeasonListComponent,
 ] as const;

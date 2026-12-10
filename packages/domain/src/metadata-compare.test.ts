@@ -28,10 +28,10 @@ describe('compareMetadata', () => {
 
   it('reports a missing field as null', () => {
     const stored = clone();
-    delete stored.totalGoalsByAuto;
+    delete stored.totalGoalsByOwn;
 
     expect(compareMetadata(stored, clone())).toEqual([
-      { field: 'totalGoalsByAuto', stored: null, calculated: 0 },
+      { field: 'totalGoalsByOwn', stored: null, calculated: 0 },
     ]);
   });
 

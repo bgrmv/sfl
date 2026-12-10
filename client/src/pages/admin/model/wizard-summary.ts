@@ -7,11 +7,11 @@ interface TeamLike {
 interface RowLike {
   playerId: string;
   teamId: string;
-  goalsByLeg?: number | null;
+  goalsByFoot?: number | null;
   goalsByHead?: number | null;
   goalsByPenalty?: number | null;
-  goalsByAuto?: number | null;
-  passes?: number | null;
+  goalsByOwn?: number | null;
+  assists?: number | null;
 }
 
 export interface SummarySide {
@@ -20,14 +20,14 @@ export interface SummarySide {
   players: number;
   goals: number;
   heads: number;
-  passes: number;
+  assists: number;
 }
 
 const n = (x: number | null | undefined) => x ?? 0;
 
 /**
  * The numbers of the bar on top of the wizard (board SummaryBar): per team the players, the goals,
- * the headers and the passes, and the score. An own goal counts for the rivals of its author.
+ * the headers and the assists, and the score. An own goal counts for the rivals of its author.
  */
 export function summarySides(
   teams: readonly TeamLike[],
@@ -36,7 +36,7 @@ export function summarySides(
   const own = (teamId: string) =>
     rows
       .filter(r => r.teamId !== teamId)
-      .reduce((s, r) => s + n(r.goalsByAuto), 0);
+      .reduce((s, r) => s + n(r.goalsByOwn), 0);
   const sides = teams.slice(0, 2).map(t => {
     const mine = rows.filter(r => r.teamId === t.id);
     const sum = (k: keyof RowLike) =>
@@ -47,29 +47,29 @@ export function summarySides(
       players: mine.length,
       // GLOSSARY: score — a header weighs 2
       goals:
-        sum('goalsByLeg') +
+        sum('goalsByFoot') +
         sum('goalsByHead') * 2 +
         sum('goalsByPenalty') +
         own(t.id),
       heads: sum('goalsByHead'),
-      passes: sum('passes'),
+      assists: sum('assists'),
     };
   });
   return { sides, score: [sides[0]?.goals ?? 0, sides[1]?.goals ?? 0] };
 }
 
-/** Goals of each kind and passes: of the totals of the players or of the goal order. */
-export type KindTotals = Record<GameEventKind | 'pass', number>;
+/** Goals of each kind and assists: of the totals of the players or of the goal order. */
+export type KindTotals = Record<GameEventKind | 'assist', number>;
 
 export function totalsOfRows(rows: readonly RowLike[]): KindTotals {
   const sum = (k: keyof RowLike) =>
     rows.reduce((s, r) => s + n(r[k] as number | undefined), 0);
   return {
-    goal: sum('goalsByLeg'),
+    goal: sum('goalsByFoot'),
     head: sum('goalsByHead'),
     penalty: sum('goalsByPenalty'),
-    own: sum('goalsByAuto'),
-    pass: sum('passes'),
+    own: sum('goalsByOwn'),
+    assist: sum('assists'),
   };
 }
 
@@ -80,13 +80,13 @@ export function totalsOfOrder(events: readonly GameEvent[]): KindTotals {
     head: count('head'),
     penalty: count('penalty'),
     own: count('own'),
-    pass: events
+    assist: events
       .filter(e => e.kind !== 'own')
       .reduce((s, e) => s + e.assistIds.length, 0),
   };
 }
 
-export type OrderCheckKey = GameEventKind | 'pass' | 'people';
+export type OrderCheckKey = GameEventKind | 'assist' | 'people';
 
 export interface OrderCheck {
   key: OrderCheckKey;
@@ -94,24 +94,24 @@ export interface OrderCheck {
   text: string;
 }
 
-const WORD: Record<GameEventKind | 'pass', [string, string]> = {
+const WORD: Record<GameEventKind | 'assist', [string, string]> = {
   goal: ['goal', 'goals'],
   head: ['header', 'headers'],
   penalty: ['penalty', 'penalties'],
   own: ['own goal', 'own goals'],
-  pass: ['pass', 'passes'],
+  assist: ['assist', 'assists'],
 };
 
 /**
- * What the goal order proves, check by check: every goal of each kind and every pass of the totals
- * is in the order, and every scorer and passer plays for the right team.
+ * What the goal order proves, check by check: every goal of each kind and every assist of the totals
+ * is in the order, and every scorer and assister plays for the right team.
  */
 export function orderChecks(input: {
   totals: KindTotals;
   order: KindTotals;
   violations: readonly { path: string; message: string }[];
 }): OrderCheck[] {
-  const kinds = (['goal', 'head', 'penalty', 'own', 'pass'] as const).map(
+  const kinds = (['goal', 'head', 'penalty', 'own', 'assist'] as const).map(
     key => {
       const want = input.totals[key];
       const have = input.order[key];
@@ -137,7 +137,7 @@ export function orderChecks(input: {
       key: 'people',
       ok: !people,
       text:
-        people?.message ?? 'Every scorer and passer plays for the right team',
+        people?.message ?? 'Every scorer and assister plays for the right team',
     },
   ];
 }

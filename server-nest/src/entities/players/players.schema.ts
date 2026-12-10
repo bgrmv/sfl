@@ -4,7 +4,11 @@ import { EnumPlayerStatus } from '@sfl/schemas';
 import { User } from '../users';
 
 import mongoose from 'mongoose';
-import { EnumPlayerPosition, TPlayerMetadata } from '@sfl/domain';
+import {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  TPlayerMetadata,
+} from '@sfl/domain';
 
 export interface ServerPlayer {
   id: string;
@@ -16,6 +20,7 @@ export interface ServerPlayer {
   metadata: TPlayerMetadata;
 
   position?: EnumPlayerPosition;
+  positionDetail?: EnumPlayerPositionDetail;
 }
 
 export interface ClientPlayer {
@@ -94,8 +99,12 @@ export class Player implements ServerPlayer {
   status?: EnumPlayerStatus;
 
   @ApiProperty({ required: false })
-  @Prop({ type: String, enum: EnumPlayerPosition })
+  @Prop({ type: String, enum: EnumPlayerPosition, index: true })
   position?: EnumPlayerPosition;
+
+  @ApiProperty({ required: false, enum: EnumPlayerPositionDetail })
+  @Prop({ type: String, enum: EnumPlayerPositionDetail, index: true })
+  positionDetail?: EnumPlayerPositionDetail;
 
   @ApiProperty({ required: false })
   @Prop({ type: Number, isInteger: true })

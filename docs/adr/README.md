@@ -52,3 +52,5 @@
 | [0021](0021-google-sign-in-by-redirect-and-invitation-link.md)    | Вход через Google перенаправлением, привязка к игроку по одноразовой ссылке       | принято |
 | [0022](0022-semver-release-version-and-markdown-release-notes.md) | Версия релиза: семвер в корневом package.json, release notes в Markdown           | принято |
 | [0023](0023-no-staging-dev-and-prod-only.md)                      | Окружения dev и prod, staging убран; прод-данные в dev только обезличенной копией | принято |
+| [0024](0024-position-role-and-direction.md)                       | Позиция: роль и направление, `FRWD` → `FWD`                                       | принято |
+| [0025](0025-migrations-ledger-and-specs.md)                       | Журнал миграций в базе и спецификации изменений                                   | принято |

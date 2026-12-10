@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { draftPool, draftStatLine } from './draft-pool';
 
-const season = (goals: number, passes: number, pm: number, lr: number) => ({
+const season = (goals: number, assists: number, pm: number, lr: number) => ({
   totalGames: 3,
   totalGoals: goals,
-  totalPasses: passes,
+  totalAssists: assists,
   ancientRatingSystem: { plusMinus: pm, lastResult: lr, totalPoints: 0 },
   positionalRatingSystem: { plusMinus: -pm, lastResult: -lr, totalPoints: 0 },
 });
@@ -64,7 +64,7 @@ describe('draft pool (S10.84)', () => {
     expect(ids(rows)).toEqual(['c']);
   });
 
-  it('carries the goals, passes, plus-minus and last result of the season in the chosen system', () => {
+  it('carries the goals, assists, plus-minus and last result of the season in the chosen system', () => {
     const base = {
       active: ACTIVE,
       season: '2026',
@@ -72,14 +72,14 @@ describe('draft pool (S10.84)', () => {
       query: '',
     };
     const [alex] = draftPool(PLAYERS, { ...base, system: 'Ancient' });
-    expect(alex.stats).toEqual({ goals: 4, passes: 2, pm: 5, lr: 1 });
+    expect(alex.stats).toEqual({ goals: 4, assists: 2, pm: 5, lr: 1 });
     const [alexPositional] = draftPool(PLAYERS, {
       ...base,
       system: 'Positional',
     });
     expect(alexPositional.stats).toEqual({
       goals: 4,
-      passes: 2,
+      assists: 2,
       pm: -5,
       lr: -1,
     });
@@ -124,6 +124,24 @@ describe('draft pool (S10.84)', () => {
       ]);
     });
 
+    it('narrows by the preferred direction as by the role (S10.88)', () => {
+      const squad = [
+        { ...player('b', 'Boris'), position: 'DEF', positionDetail: 'LB' },
+        { ...player('d', 'Dima'), position: 'DEF', positionDetail: 'CB' },
+        { ...player('e', 'Egor'), position: 'DEF' },
+      ];
+      expect(ids(draftPool(squad, { ...base, position: 'LB' }))).toEqual(['b']);
+      expect(ids(draftPool(squad, { ...base, position: 'DEF' }))).toEqual([
+        'b',
+        'd',
+        'e',
+      ]);
+      expect(draftPool(squad, base).find(r => r.id === 'b')).toMatchObject({
+        position: 'DEF',
+        positionDetail: 'LB',
+      });
+    });
+
     it('sorts by the points of the season when asked, the best first', () => {
       const rows = draftPool(
         SQUAD.map((p, i) => ({
@@ -159,8 +177,8 @@ describe('draft pool (S10.84)', () => {
     });
   });
 
-  it('writes the numbers as goals/passes/±/LP with signs', () => {
-    expect(draftStatLine({ goals: 4, passes: 2, pm: 5, lr: -1 })).toBe(
+  it('writes the numbers as goals/assists/±/LP with signs', () => {
+    expect(draftStatLine({ goals: 4, assists: 2, pm: 5, lr: -1 })).toBe(
       '4/2/+5/-1',
     );
     expect(draftStatLine(null)).toBe('—');

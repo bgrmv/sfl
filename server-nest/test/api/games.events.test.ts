@@ -1,4 +1,4 @@
-// The order of the goals and the pass before a goal by head (S10.27).
+// The order of the goals and the assist before a goal by head (S10.27).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -26,18 +26,18 @@ describe('API: the order of the goals', () => {
 
   const admin = () => ({ Authorization: bearer(t) });
 
-  /** White: a scores with the head (pass of b) and with the leg (pass of c); red: x scores a penalty. */
+  /** White: a scores with the head (assist of b) and with the leg (assist of c); red: x scores a penalty. */
   const body = (over: Record<string, unknown> = {}, withEvents = true) => ({
     ...gameBody([p[0], p[3]], { number: ++counter, status: 'draft' }),
     statistics: [
       stat(p[0], TEAM_WHITE.id, {
         isCaptain: true,
         goalsByHead: 1,
-        goalsByLeg: 1,
-        position: 'FRWD',
+        goalsByFoot: 1,
+        position: 'FWD',
       }),
-      stat(p[1], TEAM_WHITE.id, { passes: 1, position: 'MID' }),
-      stat(p[2], TEAM_WHITE.id, { passes: 1, position: 'DEF' }),
+      stat(p[1], TEAM_WHITE.id, { assists: 1, position: 'MID' }),
+      stat(p[2], TEAM_WHITE.id, { assists: 1, position: 'DEF' }),
       stat(p[3], TEAM_RED.id, {
         isCaptain: true,
         goalsByPenalty: 1,
@@ -95,14 +95,14 @@ describe('API: the order of the goals', () => {
     ]);
   });
 
-  it('a pass before a goal by head is worth 2: the points of the passer and of the game', async () => {
+  it('an assist before a goal by head is worth 2: the points of the assister and of the game', async () => {
     const withEvents = await published(body());
     const without = await published(body({}, false));
 
     const points = (game: any, id: string) =>
       game.metadata.players[id].totalPoints;
-    expect(points(withEvents, p[1])).toBe(2); // pass before the head goal
-    expect(points(withEvents, p[2])).toBe(1); // pass before the leg goal
+    expect(points(withEvents, p[1])).toBe(2); // assist before the head goal
+    expect(points(withEvents, p[2])).toBe(1); // assist before the foot goal
     expect(points(without, p[1])).toBe(1);
     expect(withEvents.metadata.totalPoints).toBe(
       without.metadata.totalPoints + 1,
@@ -112,7 +112,7 @@ describe('API: the order of the goals', () => {
     expect(withEvents.metadata.mvpListIds).toEqual(without.metadata.mvpListIds);
   });
 
-  it('the season of the passer counts the extra point and equals a full calculation', async () => {
+  it('the season of the assister counts the extra point and equals a full calculation', async () => {
     const res = await t.api().get(`/rest/players/${p[1]}`).set(admin());
     const season = res.body.data.metadata.bySeason['2024'];
 

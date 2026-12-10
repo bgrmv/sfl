@@ -16,6 +16,7 @@ import {
   IGameMetadata,
 } from '../games/game.schema';
 import { Player } from '../players';
+import { KNOWN_MIGRATIONS, MigrationRecord } from './migration-record.schema';
 import { User } from '../users';
 import { hashPassword } from 'src/shared/utils/password';
 import {
@@ -23,6 +24,14 @@ import {
   PlayerMetadataService,
   TransactionService,
 } from '../statistics';
+
+/** Old name of a field of `games.statistics[]` → the football term (S10.87). */
+const FOOTBALL_TERMS: Record<string, string> = {
+  passes: 'assists',
+  goalsByLeg: 'goalsByFoot',
+  goalsByAuto: 'goalsByOwn',
+  isTransfer: 'isDual',
+};
 
 /** Games per transaction: short transactions, not one giant one (ADR 0017, S3.5). */
 const GAMES_PER_TRANSACTION = 10;
@@ -82,12 +91,206 @@ export class MigrationsService {
     @InjectModel(User.name)
     private userModel: Model<User>,
 
+    @InjectModel(MigrationRecord.name)
+    private recordModel: Model<MigrationRecord>,
+
     private readonly playerMetadata: PlayerMetadataService,
 
     private readonly transactions: TransactionService,
 
     private readonly logger: FileLoggerService,
   ) {}
+
+  /**
+   * Writes the ledger entry of a migration that was applied (never for a dry run, and not
+   * from `db:adapt`, which works on a local copy). Counts only.
+   */
+  async record(name: string, report: object): Promise<void> {
+    const summary: Record<string, number | boolean> = {};
+    for (const [key, value] of Object.entries(report)) {
+      if (typeof value === 'number' || typeof value === 'boolean')
+        summary[key] = value;
+      else if (Array.isArray(value)) summary[key] = value.length;
+    }
+    const now = new Date();
+    await this.recordModel
+      .updateOne(
+        { _id: name } as never,
+        {
+          $set: { lastAppliedAt: now, lastReport: summary },
+          $setOnInsert: { firstAppliedAt: now },
+          $inc: { runs: 1 },
+        },
+        { upsert: true },
+      )
+      .exec();
+  }
+
+  /** What was applied and what was not: the known migrations next to the ledger. */
+  async status() {
+    const records = await this.recordModel.find().lean().exec();
+    const byName = new Map(records.map(r => [String(r._id), r]));
+    return KNOWN_MIGRATIONS.map(known => {
+      const r = byName.get(known.name);
+      return {
+        ...known,
+        applied: !!r,
+        runs: r?.runs ?? 0,
+        firstAppliedAt: r?.firstAppliedAt ?? null,
+        lastAppliedAt: r?.lastAppliedAt ?? null,
+        lastReport: r?.lastReport ?? null,
+      };
+    });
+  }
+
+  /**
+   * S10.88: the forward role was stored as `FRWD`, it is `FWD` now (ADR 0024). Renames the
+   * value in `players.position` and in every row of `games.statistics`. The direction
+   * (`positionDetail`) is not guessed: old rows keep none. Raw collection writes, because
+   * the model no longer knows the old value. Idempotent; dry run unless `apply`. The
+   * stored metadata of the games (`hasPosition`) is rebuilt by `recalculateGames` after it.
+   */
+  async migratePositions({ apply }: { apply: boolean }) {
+    const OLD = 'FRWD';
+    const NEW = 'FWD';
+    const players = this.playerModel.collection;
+    const games = this.gameModel.collection;
+
+    const playersFound = await players.countDocuments({ position: OLD });
+    const gamesFound = await games.countDocuments({
+      'statistics.position': OLD,
+    });
+    const [{ rows = 0 } = {}] = await games
+      .aggregate<{ rows: number }>([
+        { $unwind: '$statistics' },
+        { $match: { 'statistics.position': OLD } },
+        { $count: 'rows' },
+      ])
+      .toArray();
+
+    let playersChanged = 0;
+    let gamesChanged = 0;
+    if (apply) {
+      playersChanged = (
+        await players.updateMany({ position: OLD }, { $set: { position: NEW } })
+      ).modifiedCount;
+      gamesChanged = (
+        await games.updateMany(
+          { 'statistics.position': OLD },
+          { $set: { 'statistics.$[row].position': NEW } },
+          { arrayFilters: [{ 'row.position': OLD }] },
+        )
+      ).modifiedCount;
+      this.logger.info('Positions migrated', { playersChanged, gamesChanged });
+    }
+
+    return {
+      applied: apply,
+      players: playersFound,
+      games: gamesFound,
+      statisticRows: rows,
+      playersChanged,
+      gamesChanged,
+    };
+  }
+
+  /**
+   * S10.89: `createdBy` is new; a game saved before it gets the first of its `editors`
+   * (the list starts with the account that created the game and only grows at its end).
+   * A game without editors stays without an author. Idempotent; dry run unless `apply`.
+   */
+  async setGameAuthor({ apply }: { apply: boolean }) {
+    const games = this.gameModel.collection;
+    const missing = {
+      createdBy: { $exists: false },
+      'editors.0': { $exists: true },
+    };
+    const found = await games.countDocuments(missing);
+
+    let gamesChanged = 0;
+    if (apply && found) {
+      gamesChanged = (
+        await games.updateMany(missing, [
+          { $set: { createdBy: { $arrayElemAt: ['$editors', 0] } } },
+        ])
+      ).modifiedCount;
+      this.logger.info('Game authors set', { gamesChanged });
+    }
+    return { applied: apply, games: found, gamesChanged };
+  }
+
+  /**
+   * S10.87, football terms: in every row of `games.statistics` `passes` becomes `assists`,
+   * `goalsByLeg` `goalsByFoot`, `goalsByAuto` `goalsByOwn`, `isTransfer` `isDual`
+   * (GLOSSARY). Raw collection writes, because the model no longer knows the old names.
+   * The stored metadata (`totalPasses`, `totalPlayedAsTransfer`, ...) is rebuilt by
+   * `recalculateGames` after it. Idempotent; dry run unless `apply`.
+   */
+  async renameFootballTerms({ apply }: { apply: boolean }) {
+    const games = this.gameModel.collection;
+    const old = Object.keys(FOOTBALL_TERMS);
+    const has = {
+      $or: old.map(key => ({ [`statistics.${key}`]: { $exists: true } })),
+    };
+    const gamesFound = await games.countDocuments(has);
+    const [{ rows = 0 } = {}] = await games
+      .aggregate<{ rows: number }>([
+        { $unwind: '$statistics' },
+        {
+          $match: {
+            $or: old.map(key => ({ [`statistics.${key}`]: { $exists: true } })),
+          },
+        },
+        { $count: 'rows' },
+      ])
+      .toArray();
+
+    let gamesChanged = 0;
+    if (apply && gamesFound) {
+      gamesChanged = (
+        await games.updateMany(has, [
+          {
+            $set: {
+              statistics: {
+                $map: {
+                  input: '$statistics',
+                  as: 'row',
+                  in: {
+                    $arrayToObject: {
+                      $map: {
+                        input: { $objectToArray: '$$row' },
+                        as: 'field',
+                        in: {
+                          k: {
+                            $switch: {
+                              branches: old.map(key => ({
+                                case: { $eq: ['$$field.k', key] },
+                                then: FOOTBALL_TERMS[key],
+                              })),
+                              default: '$$field.k',
+                            },
+                          },
+                          v: '$$field.v',
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ])
+      ).modifiedCount;
+      this.logger.info('Football terms renamed', { gamesChanged });
+    }
+
+    return {
+      applied: apply,
+      games: gamesFound,
+      statisticRows: rows,
+      gamesChanged,
+    };
+  }
 
   /**
    * S3.14: recalculates the stored metadata of every game by the current rules

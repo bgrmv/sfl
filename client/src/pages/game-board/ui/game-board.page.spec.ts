@@ -14,14 +14,14 @@ import { GameBoardPageComponent } from './game-board.page';
 const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
   teamId,
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
   goalsByPenalty: 0,
-  goalsByAuto: 0,
-  passes: 0,
+  goalsByOwn: 0,
+  assists: 0,
   isCaptain: false,
   isMVP: false,
-  isTransfer: false,
+  isDual: false,
   position: 'MID',
   ...over,
 });
@@ -38,9 +38,9 @@ const game = (events?: unknown[]) => ({
     { id: 'T2', name: 'HONDA' },
   ],
   statistics: [
-    stat('a', 'T1', { goalsByHead: 1, goalsByLeg: 1, isCaptain: true }),
-    stat('b', 'T1', { passes: 1 }),
-    stat('c', 'T1', { passes: 1 }),
+    stat('a', 'T1', { goalsByHead: 1, goalsByFoot: 1, isCaptain: true }),
+    stat('b', 'T1', { assists: 1 }),
+    stat('c', 'T1', { assists: 1 }),
     stat('x', 'T2', { goalsByPenalty: 1, isCaptain: true }),
   ],
   metadata: {
@@ -100,7 +100,7 @@ function render(g: ReturnType<typeof game>) {
 }
 
 describe('GameBoardPageComponent: the goals', () => {
-  it('shows the goals in the order they were scored, with the score after each and the weight of the pass', () => {
+  it('shows the goals in the order they were scored, with the score after each and the weight of the assist', () => {
     const el = render(
       game([
         { n: 1, kind: 'head', teamId: 'T1', authorId: 'a', assistIds: ['b'] },
@@ -115,9 +115,9 @@ describe('GameBoardPageComponent: the goals', () => {
       ),
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(rows).toEqual([
-      '2 : 0BMW A · header · pass B (+2)',
+      '2 : 0BMW A · header · assist B (+2)',
       '2 : 1HONDA X · penalty',
-      '3 : 1BMW A · goal · pass C',
+      '3 : 1BMW A · goal · assist C',
     ]);
     expect(el.textContent).not.toContain('The order of goals is not recorded');
   });

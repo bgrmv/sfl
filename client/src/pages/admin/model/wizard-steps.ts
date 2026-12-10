@@ -33,7 +33,7 @@ export interface WizardStepInput {
   squads: readonly number[];
   withoutPosition: number;
   hasMvp: boolean;
-  /** Any goal, own goal or pass is entered: a game that ended 0:0 has none, and needs no MVP or goal order. */
+  /** Any goal, own goal or assist is entered: a game that ended 0:0 has none, and needs no MVP or goal order. */
   hasScoring: boolean;
   goals: number;
   orderProblems: number;

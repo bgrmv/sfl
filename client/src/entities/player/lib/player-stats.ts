@@ -16,11 +16,11 @@ export interface MetadataView {
   totalDraws: number;
   totalLostGames: number;
   totalGoals: number;
-  totalGoalsByLeg: number;
+  totalGoalsByFoot: number;
   totalGoalsByHead: number;
   totalGoalsByPenalty: number;
-  totalGoalsByAuto: number;
-  totalPasses: number;
+  totalGoalsByOwn: number;
+  totalAssists: number;
   totalMvp: number;
   totalPlayedAsCaptain: number;
   totalPlayedAsFirstDraft: number;
@@ -60,7 +60,7 @@ export interface RankingRow {
   no: number | null;
   days: number;
   goals: number;
-  passes: number;
+  assists: number;
   og: number;
   pm: number;
   lr: number;
@@ -123,8 +123,8 @@ export function rankingRows(
           no: p.number ?? null,
           days: m.totalGames,
           goals: m.totalGoals,
-          passes: m.totalPasses,
-          og: m.totalGoalsByAuto,
+          assists: m.totalAssists,
+          og: m.totalGoalsByOwn,
           pm: r.plusMinus,
           lr: r.lastResult,
           mvp: m.totalMvp,
@@ -187,14 +187,14 @@ export function numberCards(
       tip: 'A header counts double in points.',
     },
     {
-      label: 'Passes',
-      value: String(m.totalPasses),
-      sub: perDay(m.totalPasses, m.totalGames),
-      tip: '+1 point for the passer.',
+      label: 'Assists',
+      value: String(m.totalAssists),
+      sub: perDay(m.totalAssists, m.totalGames),
+      tip: '+1 point for the assister.',
     },
     {
       label: 'Own goals',
-      value: String(m.totalGoalsByAuto),
+      value: String(m.totalGoalsByOwn),
       sub: '',
       tip: '−1 point for the author.',
     },

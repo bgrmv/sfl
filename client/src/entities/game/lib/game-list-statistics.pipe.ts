@@ -5,10 +5,10 @@ import { TGameFinal } from '../model/game';
 import { TPlayerStatisticFinal } from '../model/game-statistic';
 
 // TODO component with
-// head emoji (2) goalsByLeg emoji (1) goalsByPenalty emoji (0) passes emoji (1) mvp emoji (1)
+// head emoji (2) goalsByFoot emoji (1) goalsByPenalty emoji (0) assists emoji (1) mvp emoji (1)
 const calculateStats = (stats: TPlayerStatisticFinal[]): number => {
   return stats.reduce((acc, stat) => {
-    return acc + stat.goalsByLeg + stat.goalsByHead * 2 + stat.goalsByPenalty;
+    return acc + stat.goalsByFoot + stat.goalsByHead * 2 + stat.goalsByPenalty;
   }, 0);
 };
 

@@ -71,6 +71,16 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     expect(first.media).toBeGreaterThan(0);
   });
 
+  it('has drafts of two authors: Games on review shows my pending and to confirm', async () => {
+    const drafts = (await ctx
+      .model('Game')
+      .find({ status: 'draft' })
+      .lean()
+      .exec()) as any[];
+    expect(new Set(drafts.map(g => g.createdBy)).size).toBe(2);
+    for (const g of drafts) expect(g.editors).toEqual([g.createdBy]);
+  });
+
   it('keeps the dev admin able to sign in', async () => {
     const res = await ctx
       .api()
@@ -125,8 +135,8 @@ describe('seed:dev', { timeout: 180_000 }, () => {
       const score = [0, 0];
       for (const s of stats) {
         const side = s.teamId === teams[0].id ? 0 : 1;
-        score[side] += s.goalsByLeg + 2 * s.goalsByHead + s.goalsByPenalty;
-        score[1 - side] += s.goalsByAuto;
+        score[side] += s.goalsByFoot + 2 * s.goalsByHead + s.goalsByPenalty;
+        score[1 - side] += s.goalsByOwn;
       }
       expect(game.metadata.score, label).toEqual(score);
       expect(game.metadata.totalGoals, label).toBe(score[0] + score[1]);

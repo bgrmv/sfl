@@ -9,7 +9,7 @@ import { KIT } from '@shared/ui/kit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_RELEASES'"
     >
       <sfl-page-head
@@ -126,14 +126,14 @@ export class AdminReleasesPageComponent {
   protected readonly draft = signal(false);
 }
 
-/** DUMMY (FF_ADMIN_SCHEDULE): statuses of Saturdays, skipped weeks, transfers (S10.18). */
+/** DUMMY (FF_ADMIN_SCHEDULE): statuses of Saturdays, skipped weeks, dual players (S10.18). */
 @Component({
   selector: 'sfl-admin-schedule-page',
   imports: [...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_SCHEDULE'"
     >
       <sfl-page-head
@@ -199,11 +199,11 @@ export class AdminReleasesPageComponent {
       }
       <sfl-card
         flag="FF_ADMIN_SCHEDULE"
-        title="Transfers in game 46"
+        title="Dual players in game 46"
       >
         <p class="k-small k-muted">
-          A transfer played for both teams. His goals and passes count for the
-          team where they were made; win and loss are not counted.
+          A dual player played for both teams. His goals and assists count for
+          the team where they were made; win and loss are not counted.
         </p>
         <div class="k-row">
           <sfl-avatar text="RA" />
@@ -211,7 +211,7 @@ export class AdminReleasesPageComponent {
           <span class="k-muted k-small k-grow">
             BMW, then HONDA from the 2nd half
           </span>
-          <sfl-badge>Transfer</sfl-badge>
+          <sfl-badge>Dual</sfl-badge>
         </div>
         <button
           sflBtn
@@ -219,7 +219,7 @@ export class AdminReleasesPageComponent {
           size="sm"
           type="button"
         >
-          + Add transfer
+          + Add dual player
         </button>
       </sfl-card>
     </div>

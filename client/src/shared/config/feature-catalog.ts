@@ -134,6 +134,9 @@ export const FEATURE_CATALOG = {
     'Comments, votes and the action log (S10.22, S10.35)',
   ),
   FF_ADMIN_CONFIRM: live('GameService: confirm, take back, revoke (S10.35)'),
+  FF_ADMIN_MISSING: live(
+    'GET /games/missing: past Saturdays without a game, badge and list',
+  ),
   FF_ADMIN_PROCESS: dummy('Queue of old games with notes (S10.40)'),
   FF_ADMIN_PLAYERS: live(
     'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
@@ -143,7 +146,7 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),
-  FF_ADMIN_SCHEDULE: dummy('Schedule, skipped weeks, transfers (S10.18)'),
+  FF_ADMIN_SCHEDULE: dummy('Schedule, skipped weeks, dual players (S10.18)'),
   FF_ADMIN_MEDIA: live(
     'Upload, caption, links to a game and a player (S10.19)',
   ),

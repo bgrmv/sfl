@@ -24,13 +24,13 @@ import {
 const stat = (overrides: Record<string, unknown> = {}) => ({
   playerId: 'p1',
   teamId: 'team1',
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
-  goalsByAuto: 0,
+  goalsByOwn: 0,
   goalsByPenalty: 0,
-  passes: 0,
+  assists: 0,
   isMVP: false,
-  isTransfer: false,
+  isDual: false,
   isCaptain: false,
   position: EnumPlayerPosition.Goalkeeper,
   ...overrides,
@@ -75,11 +75,11 @@ describe('playerStatisticSchema', () => {
     expect(playerStatisticSchema.safeParse(stat()).success).toBe(true);
   });
 
-  it('a game saved before own goals has no goalsByAuto: it is 0', () => {
-    const { goalsByAuto, ...old } = stat();
-    expect(goalsByAuto).toBe(0);
+  it('a game saved before own goals has no goalsByOwn: it is 0', () => {
+    const { goalsByOwn, ...old } = stat();
+    expect(goalsByOwn).toBe(0);
 
-    expect(playerStatisticSchema.parse(old).goalsByAuto).toBe(0);
+    expect(playerStatisticSchema.parse(old).goalsByOwn).toBe(0);
   });
 
   it('a missing position is null (a game that is not published yet)', () => {
@@ -89,10 +89,28 @@ describe('playerStatisticSchema', () => {
     expect(playerStatisticSchema.parse(noPosition).position).toBeNull();
   });
 
+  it('a missing direction is null (a game saved before directions)', () => {
+    expect(playerStatisticSchema.parse(stat()).positionDetail).toBeNull();
+  });
+
+  it('keeps a direction of the role', () => {
+    const row = stat({ position: 'DEF', positionDetail: 'LB' });
+    expect(playerStatisticSchema.parse(row).positionDetail).toBe('LB');
+  });
+
   it.each([
-    ['negative goals', { goalsByLeg: -1 }],
-    ['fractional passes', { passes: 1.5 }],
-    ['unknown position', { position: 'LW' }],
+    ['a direction of another role', { position: 'MID', positionDetail: 'LB' }],
+    ['a direction for a goalkeeper', { position: 'GK', positionDetail: 'CB' }],
+    ['a direction without a role', { position: null, positionDetail: 'CB' }],
+    ['an unknown direction', { position: 'DEF', positionDetail: 'XX' }],
+  ])('rejects %s', (_name, overrides) => {
+    expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(false);
+  });
+
+  it.each([
+    ['negative goals', { goalsByFoot: -1 }],
+    ['fractional assists', { assists: 1.5 }],
+    ['unknown position', { position: 'XX' }],
     ['no player', { playerId: undefined }],
   ])('rejects %s', (_name, overrides) => {
     expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(

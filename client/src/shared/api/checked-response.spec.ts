@@ -15,12 +15,12 @@ const game = {
     {
       playerId: 'p1',
       teamId: 't1',
-      goalsByLeg: 1,
+      goalsByFoot: 1,
       goalsByHead: 0,
       goalsByPenalty: 0,
-      passes: 0,
+      assists: 0,
       isMVP: false,
-      isTransfer: false,
+      isDual: false,
       isCaptain: true,
       position: 'GK',
     },
@@ -35,7 +35,7 @@ describe('checkedResponse', () => {
       of(game).pipe(checkedResponse(gameSchema, 'GET games/g1')),
     )) as any;
 
-    expect(result.statistics[0].goalsByAuto).toBe(0);
+    expect(result.statistics[0].goalsByOwn).toBe(0);
     expect(result.link).toBe('');
   });
 

@@ -131,15 +131,42 @@ describe('API: publishing a game by two confirmations', () => {
       .confirmations[0].accountId as string;
     await t
       .model('Game')
-      .updateOne(
-        { _id: both },
-        { $set: { editors: [adminId, moderatorId] } },
-      );
+      .updateOne({ _id: both }, { $set: { editors: [adminId, moderatorId] } });
 
     const second = await confirm(both, mod());
     expect(second.status).toBe(409);
     expect(second.body.error.message).toContain('did not fill');
     expect((await gameOf(both)).status).toBe('draft');
+  });
+
+  it('the author is set once at creation, a save by someone else keeps it, the public does not see it', async () => {
+    const id = await draft();
+    const created = await gameOf(id);
+    const adminId = created.editors[0] as string;
+    expect(created.createdBy).toBe(adminId);
+
+    // The editors list changes with every save; the author does not
+    await t
+      .model('Game')
+      .updateOne({ _id: id }, { $set: { editors: ['somebody-else'] } });
+    await lockGame(t, id);
+    const edit = await t
+      .api()
+      .patch(`/rest/games/${id}`)
+      .set(admin())
+      .send({
+        ...gameBody(ids, { number: created.number, status: 'draft' }),
+        id,
+        link: 'https://youtu.be/x',
+      });
+    expect(edit.status, JSON.stringify(edit.body)).toBe(200);
+    const after = await gameOf(id);
+    expect(after.editors).toEqual(['somebody-else', adminId]);
+    expect(after.createdBy).toBe(adminId);
+
+    await confirm(id, admin());
+    await confirm(id, mod());
+    expect((await gameOf(id, user())).createdBy).toBeUndefined();
   });
 
   it('only a draft is confirmed: a new game and a published one answer 409', async () => {

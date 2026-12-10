@@ -9,7 +9,7 @@ const ok = {
 };
 
 describe('assertDevDatabase', () => {
-  it('lets the local database of the dev-container pass', () => {
+  it('lets the local database of the dev-container assist', () => {
     expect(() => assertDevDatabase(ok)).not.toThrow();
     expect(() =>
       assertDevDatabase({ ...ok, url: 'mongodb://localhost:27017' }),

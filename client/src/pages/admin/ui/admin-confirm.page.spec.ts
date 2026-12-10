@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { provideRouter } from '@angular/router';
-import { GameService, GamesStore } from '@entities/game';
+import { Router, provideRouter } from '@angular/router';
+import { GameService, GamesStore, SeasonStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,7 +39,7 @@ const game = (over: Record<string, unknown>) => ({
 function setup(
   games: unknown[],
   roles = ['ADMIN'],
-  view: 'todo' | 'mine' | 'all' | undefined = 'todo',
+  view: 'review' | 'todo' | 'mine' | 'all' | undefined = 'review',
 ) {
   const service = {
     confirm: vi.fn(() => of({})),
@@ -75,7 +75,15 @@ function setup(
     },
   });
   const fixture = TestBed.createComponent(AdminConfirmPageComponent);
-  fixture.componentRef.setInput('view', view);
+  // The route binds `view` from its data and `show` from the query, as the router does
+  fixture.componentRef.setInput(
+    'view',
+    view === 'all' ? 'all' : view && 'review',
+  );
+  fixture.componentRef.setInput(
+    'show',
+    view === 'mine' ? 'mine' : view === 'todo' ? 'confirm' : undefined,
+  );
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const button = (label: string) =>
@@ -115,7 +123,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     const { fixture, service, button } = setup(
       [game({ confirmations: [{ accountId: 'me', at: 'x' }] })],
       ['ADMIN'],
-      'mine',
+      'review',
     );
 
     expect(button('Confirm: the game is correct')).toBeUndefined();
@@ -169,6 +177,18 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(link(moderator.el, 'Edit')).toBeUndefined();
   });
 
+  it('the newest game by the date of the season is on top, whatever the number or the time it was created', () => {
+    const { el } = setup([
+      game({ id: 'a', number: 9, playedAt: new Date(2026, 11, 5) }),
+      game({ id: 'b', number: 3, playedAt: new Date(2026, 11, 19) }),
+      game({ id: 'c', number: 12, playedAt: new Date(2026, 10, 14) }),
+    ]);
+    const titles = [...el.querySelectorAll('sfl-card')].map(
+      c => /Game (\d+) ·/.exec(c.textContent!)?.[1],
+    );
+    expect(titles).toEqual(['3', '9', '12']);
+  });
+
   it('my confirmed game is marked done; a game waiting for my confirmation runs its border', () => {
     const games = [
       game({ id: 'g1', confirmations: [{ accountId: 'me', at: 'x' }] }),
@@ -179,7 +199,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
       [...el.querySelectorAll('sfl-card .card')].find(c =>
         c.textContent?.includes(`Game ${n} ·`),
       )!;
-    const mine = setup(games, ['ADMIN'], 'mine').el;
+    const mine = setup(games, ['ADMIN'], 'review').el;
     expect(cardIn(mine, 7).classList).toContain('done');
     expect(cardIn(mine, 7).textContent).toContain(
       'You confirmed it · waits for a second person',
@@ -193,43 +213,115 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(card(5).classList).not.toContain('done');
   });
 
-  it('"To confirm" lists the drafts I have not confirmed; "Confirmed by me" the games with my confirmation', () => {
+  it('Games on review: all the drafts, mine (created by me) and to confirm (by somebody else, not confirmed by me)', () => {
     const games = [
-      game({ id: 'g1', number: 7 }),
-      game({
-        id: 'g2',
-        number: 6,
-        confirmations: [{ accountId: 'me', at: 'x' }],
-      }),
+      game({ id: 'g1', number: 7, createdBy: 'ann' }),
+      game({ id: 'g2', number: 6, createdBy: 'me' }),
       game({
         id: 'g3',
         number: 5,
-        status: 'published',
-        confirmations: [
-          { accountId: 'me', at: 'x' },
-          { accountId: 'other', at: 'y' },
-        ],
+        createdBy: 'ann',
+        confirmations: [{ accountId: 'me', at: 'x' }],
       }),
-      game({ id: 'g4', number: 4, status: 'new', statistics: [] }),
+      game({ id: 'g4', number: 4, createdBy: 'me', status: 'published' }),
+      game({ id: 'g5', number: 3, status: 'new', statistics: [] }),
     ];
     const titles = (el: HTMLElement) =>
       [...el.querySelectorAll('sfl-card h2')].map(h => h.textContent!.trim());
+    const view = (v: 'review' | 'mine' | 'todo') => setup(games, ['ADMIN'], v);
 
-    const todo = setup(games);
-    expect(todo.el.querySelector('h1')?.textContent).toContain('To confirm');
-    expect(titles(todo.el)).toEqual([expect.stringContaining('Game 7')]);
-
-    const mine = setup(games, ['ADMIN'], 'mine');
-    expect(mine.el.querySelector('h1')?.textContent).toContain(
-      'Confirmed by me',
+    const all = view('review');
+    expect(all.el.querySelector('h1')?.textContent).toContain(
+      'Games on review',
     );
-    expect(titles(mine.el)).toEqual([
-      expect.stringContaining('Game 6'),
-      expect.stringContaining('Game 5'),
+    const options = (el: HTMLElement) =>
+      [...el.querySelectorAll('sfl-segmented button')].map(b =>
+        b.textContent?.trim(),
+      );
+    expect(options(all.el)).toEqual(['All 3', 'My pending 1', 'To confirm 1']);
+    expect(
+      all.el
+        .querySelector('sfl-segmented button[aria-checked="true"]')
+        ?.textContent?.trim(),
+    ).toBe('All 3');
+    expect(titles(all.el).map(t => t.match(/Game \d+/)![0])).toEqual([
+      'Game 7',
+      'Game 6',
+      'Game 5',
+    ]);
+
+    const mine = view('mine');
+    expect(mine.el.querySelector('h1')?.textContent).toContain(
+      'Games on review',
+    );
+    expect(
+      mine.el
+        .querySelector('sfl-segmented button[aria-checked="true"]')
+        ?.textContent?.trim(),
+    ).toBe('My pending 1');
+    expect(titles(mine.el)).toEqual([expect.stringContaining('Game 6')]);
+
+    const todo = view('todo');
+    expect(
+      todo.el
+        .querySelector('sfl-segmented button[aria-checked="true"]')
+        ?.textContent?.trim(),
+    ).toBe('To confirm 1');
+    expect(titles(todo.el)).toEqual([expect.stringContaining('Game 7')]);
+  });
+
+  it('a click on a filter opens it in the address; an unknown filter is All; All games has no filter', () => {
+    const games = [game({ id: 'g1', number: 7, createdBy: 'ann' })];
+    const { fixture, el } = setup(games, ['ADMIN'], 'review');
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const button = (label: string) =>
+      [...el.querySelectorAll('sfl-segmented button')].find(b =>
+        b.textContent?.includes(label),
+      ) as HTMLButtonElement;
+
+    button('To confirm').click();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { show: 'confirm' },
+      queryParamsHandling: 'merge',
+    });
+    button('All').click();
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { show: null },
+      queryParamsHandling: 'merge',
+    });
+
+    fixture.componentRef.setInput('show', 'nonsense');
+    fixture.detectChanges();
+    expect(
+      el
+        .querySelector('sfl-segmented button[aria-checked="true"]')
+        ?.textContent?.trim(),
+    ).toBe('All 1');
+
+    expect(
+      setup(games, ['ADMIN'], 'all').el.querySelector('sfl-segmented'),
+    ).toBeNull();
+  });
+
+  it('a draft says who created it: me, somebody else, or nothing when unknown', () => {
+    const games = [
+      game({ id: 'g1', number: 7, createdBy: 'me' }),
+      game({ id: 'g2', number: 6, createdBy: 'ann' }),
+      game({ id: 'g3', number: 5 }),
+    ];
+    const { el } = setup(games, ['ADMIN'], 'review');
+    const by = [...el.querySelectorAll('sfl-card')].map(c =>
+      c.querySelector('.pub-by')?.textContent?.trim(),
+    );
+    expect(by).toEqual([
+      'Created by you',
+      'Created by another person',
+      undefined,
     ]);
   });
 
-  it('"All games" shows the season as a ribbon of Saturdays; a picked one opens its game', () => {
+  it('"Season games" shows the season as a ribbon of Saturdays; a picked one opens its game', () => {
     const games = [
       game({ id: 'g1', number: 7, playedAt: new Date(2026, 0, 17) }),
       game({
@@ -252,15 +344,14 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
       }),
     ];
     const { fixture, el, service, button } = setup(games, ['ADMIN'], 'all');
-    const season = el.querySelector('#season') as HTMLSelectElement;
-    season.value = '2026';
-    season.dispatchEvent(new Event('change'));
+    TestBed.inject(SeasonStore).select(2026);
+    TestBed.tick();
     fixture.detectChanges();
 
-    expect(el.querySelector('h1')?.textContent).toContain('All games');
+    expect(el.querySelector('h1')?.textContent).toContain('Season games');
     expect(service.find).toHaveBeenLastCalledWith({ season: 2026 });
     const cell = (n: number) =>
-      el.querySelector(`sfl-season-ribbon li:nth-child(${n}) .cell`)!;
+      el.querySelectorAll('sfl-season-ribbon .cell')[n - 1]!;
     expect(cell(7).classList).toContain('confirm');
     expect(cell(5).classList).toContain('new');
     expect(cell(6).classList).toContain('played');
@@ -300,13 +391,12 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
       ['ADMIN'],
       'all',
     );
-    const season = el.querySelector('#season') as HTMLSelectElement;
-    season.value = '2026';
-    season.dispatchEvent(new Event('change'));
+    TestBed.inject(SeasonStore).select(2026);
+    TestBed.tick();
     fixture.detectChanges();
-    const cell = el.querySelector('sfl-season-ribbon li:nth-child(5) .cell')!;
+    const cell = el.querySelectorAll('sfl-season-ribbon .cell')[4]!;
     expect(cell.classList).toContain('new');
-    expect(cell.getAttribute('aria-label')).toContain('being filled');
+    expect(cell.getAttribute('aria-label')).toContain('not finished');
   });
 
   it('the publication strip names who confirmed it, me as "you", and the free place', () => {
@@ -317,7 +407,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
         }),
       ],
       ['ADMIN'],
-      'mine',
+      'review',
     );
     const slots = [...el.querySelectorAll('.slot')].map(x =>
       x.textContent!.trim(),
@@ -332,8 +422,15 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     const { fixture, el, service, button } = setup(
       [game({ status: 'published', confirmations: [mine] })],
       ['ADMIN'],
-      'mine',
+      'all',
     );
+    // A published game is opened from the ribbon of All games
+    (
+      fixture.componentInstance as unknown as {
+        picked: { set(n: number): void };
+      }
+    ).picked.set(7);
+    fixture.detectChanges();
 
     button('Revoke publication')!.click();
     fixture.detectChanges();
@@ -381,8 +478,14 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     const published = setup(
       [game({ status: 'published', confirmations: [mine] })],
       ['MODERATOR'],
-      'mine',
+      'all',
     );
+    (
+      published.fixture.componentInstance as unknown as {
+        picked: { set(n: number): void };
+      }
+    ).picked.set(7);
+    published.fixture.detectChanges();
     expect(published.el.textContent).toContain('Published');
     expect(published.button('Revoke publication')).toBeUndefined();
   });
@@ -419,11 +522,11 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(button('Confirm: the game is correct')!.disabled).toBe(true);
   });
 
-  it('says there is nothing to review now and where to go; a route without data is "To confirm"', () => {
+  it('says there is nothing to review now and where to go; a route without data is "Games on review"', () => {
     // The router binds a missing route data as undefined
     const { el } = setup([], ['ADMIN'], undefined);
-    expect(el.querySelector('h1')?.textContent).toContain('To confirm');
-    expect(el.textContent).toContain('No games to review right now');
+    expect(el.querySelector('h1')?.textContent).toContain('Games on review');
+    expect(el.textContent).toContain('No games on review');
     const links = [...el.querySelectorAll('sfl-state a, .k-state a, a')].map(
       a => a.getAttribute('href'),
     );

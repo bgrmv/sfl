@@ -1,12 +1,31 @@
 // One declaration of the values the client and the server exchange.
 // The words are the ones of GLOSSARY.md.
 
-/** Position of a player in a game (GLOSSARY: Position). */
+/**
+ * Role of a player in a game: the class of a position (GLOSSARY: Position).
+ * The score bonus depends on the role only. The direction inside a role is
+ * `EnumPlayerPositionDetail` (see `positions.ts`).
+ */
 export enum EnumPlayerPosition {
   Goalkeeper = 'GK',
   Defender = 'DEF',
   Midfielder = 'MID',
-  ForwardStriker = 'FRWD',
+  Forward = 'FWD',
+}
+
+/** Direction inside a role: the specialisation of a position (GLOSSARY: Position). A goalkeeper has none. */
+export enum EnumPlayerPositionDetail {
+  RightBack = 'RB',
+  CentreBack = 'CB',
+  LeftBack = 'LB',
+  RightMidfielder = 'RM',
+  DefensiveMidfielder = 'DM',
+  CentralMidfielder = 'CM',
+  AttackingMidfielder = 'AM',
+  LeftMidfielder = 'LM',
+  RightForward = 'RF',
+  CentreForward = 'CF',
+  LeftForward = 'LF',
 }
 
 /** State of the record of a game (GLOSSARY: Game status). */

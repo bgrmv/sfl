@@ -25,7 +25,7 @@ function setup(value = '', invalid = false) {
 
 describe('sfl-position-select (S10.28)', () => {
   it('lists the four positions of the league with an icon, a code and a name', () => {
-    expect(POSITIONS.map(p => p.code)).toEqual(['GK', 'DEF', 'MID', 'FRWD']);
+    expect(POSITIONS.map(p => p.code)).toEqual(['GK', 'DEF', 'MID', 'FWD']);
     for (const p of POSITIONS) {
       expect(p.icon).toMatch(/^pos-/);
       expect(p.name.length).toBeGreaterThan(2);
@@ -74,7 +74,7 @@ describe('sfl-position-select (S10.28)', () => {
     const { button, options, fixture } = setup('GK');
     button().click();
     fixture.detectChanges();
-    options()[3].click();
+    options()[6].click();
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('MID');
     button().click();
@@ -91,8 +91,8 @@ describe('sfl-position-select (S10.28)', () => {
   });
 
   it('has a row of large buttons for a phone, one per position', () => {
-    const { el, fixture } = setup('FRWD');
-    const radios = [...el.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const { el, fixture } = setup('FWD');
+    const radios = [...el.querySelectorAll<HTMLElement>('.big[role="radio"]')];
     expect(radios).toHaveLength(4);
     expect(radios[3].getAttribute('aria-checked')).toBe('true');
     radios[0].click();
@@ -121,5 +121,121 @@ describe('sfl-position-select (S10.28)', () => {
     expect(el.querySelector('[role="listbox"]')!.id).toBe(
       button().getAttribute('aria-controls'),
     );
+  });
+
+  describe('grouped list: a role and its directions under it', () => {
+    it('lists each role followed by its directions, with icon, code and a tooltip', () => {
+      const { button, options, fixture } = setup();
+      button().click();
+      fixture.detectChanges();
+      const codes = options().map(o =>
+        o.querySelector('.code')!.textContent!.trim(),
+      );
+      expect(codes).toEqual([
+        '—',
+        'GK',
+        'DEF',
+        'RB',
+        'CB',
+        'LB',
+        'MID',
+        'RM',
+        'DM',
+        'CM',
+        'AM',
+        'LM',
+        'FWD',
+        'RF',
+        'CF',
+        'LF',
+      ]);
+      const lb = options()[5];
+      expect(lb.classList).toContain('sub');
+      expect(lb.getAttribute('title')).toBe('Left-back (Defender)');
+      expect(lb.querySelector('svg')).not.toBeNull();
+      expect(options()[2].getAttribute('title')).toBe('Defender');
+    });
+
+    it('picks a direction of another role in one step', () => {
+      const { button, options, fixture } = setup('DEF');
+      const picked: unknown[] = [];
+      fixture.componentInstance.picked.subscribe(v => picked.push(v));
+      button().click();
+      fixture.detectChanges();
+      options()[9].click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.value()).toBe('MID');
+      expect(fixture.componentInstance.detail()).toBe('CM');
+      expect(picked).toEqual([{ role: 'MID', detail: 'CM' }]);
+      expect(button().textContent).toContain('CM');
+      expect(button().getAttribute('title')).toBe(
+        'Central midfielder (Midfielder)',
+      );
+    });
+
+    it('picks a role alone, which clears the direction', () => {
+      const { button, options, fixture } = setup('DEF');
+      fixture.componentRef.setInput('detail', 'LB');
+      button().click();
+      fixture.detectChanges();
+      options()[2].click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.detail()).toBe('');
+    });
+  });
+
+  describe('direction inside the role (S10.88)', () => {
+    const chips = (el: HTMLElement) => [
+      ...el.querySelectorAll<HTMLButtonElement>('.chip'),
+    ];
+
+    it('shows the directions of the chosen role with a name for a tooltip', () => {
+      const { el } = setup('DEF');
+      expect(chips(el).map(c => c.textContent!.trim())).toEqual([
+        'RB',
+        'CB',
+        'LB',
+      ]);
+      expect(chips(el)[2].getAttribute('title')).toBe('Left-back');
+      expect(chips(el)[2].getAttribute('aria-label')).toBe('Left-back');
+    });
+
+    it('shows no directions for a goalkeeper or without a role', () => {
+      expect(chips(setup('GK').el)).toEqual([]);
+      expect(chips(setup('').el)).toEqual([]);
+    });
+
+    it('picks a direction and clears it by a second click', () => {
+      const { el, fixture } = setup('DEF');
+      chips(el)[2].click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.detail()).toBe('LB');
+      expect(chips(el)[2].getAttribute('aria-checked')).toBe('true');
+      chips(el)[2].click();
+      expect(fixture.componentInstance.detail()).toBe('');
+    });
+
+    it('drops a direction that does not belong to the new role', () => {
+      const { el, fixture, key } = setup('DEF');
+      chips(el)[2].click();
+      expect(fixture.componentInstance.detail()).toBe('LB');
+      key('ArrowDown');
+      key('Home');
+      key('ArrowDown');
+      key('Enter');
+      expect(fixture.componentInstance.value()).toBe('GK');
+      expect(fixture.componentInstance.detail()).toBe('');
+    });
+
+    it('does not ask for a direction until it becomes mandatory (S27)', () => {
+      const { el, fixture } = setup('DEF');
+      expect(el.textContent).not.toContain('Choose a direction');
+      fixture.componentRef.setInput('requireDetail', true);
+      fixture.detectChanges();
+      expect(el.textContent).toContain('Choose a direction');
+      fixture.componentRef.setInput('detail', 'LB');
+      fixture.detectChanges();
+      expect(el.textContent).not.toContain('Choose a direction');
+    });
   });
 });

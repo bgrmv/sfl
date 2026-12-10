@@ -1,5 +1,5 @@
-// A pass before a goal by head is worth 2 (GLOSSARY, decision of the owner 2026-11-17, S10.27).
-// The order of the goals says which passes they were: without it a pass is 1.
+// An assist before a goal by head is worth 2 (GLOSSARY, decision of the owner 2026-11-17, S10.27).
+// The order of the goals says which assists they were: without it an assist is 1.
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -18,13 +18,13 @@ const stat = (playerId: string, teamId: string, over = {}) => ({
   ...over,
 });
 
-// a scores with the head after the pass of b, scores with the leg after the pass of c
+// a scores with the head after the assist of b, scores with the leg after the assist of c
 const base: GameInput = {
   teams: [{ id: 'T1' }, { id: 'T2' }],
   statistics: [
-    stat('a', 'T1', { goalsByHead: 1, goalsByLeg: 1 }),
-    stat('b', 'T1', { passes: 1 }),
-    stat('c', 'T1', { passes: 1 }),
+    stat('a', 'T1', { goalsByHead: 1, goalsByFoot: 1 }),
+    stat('b', 'T1', { assists: 1 }),
+    stat('c', 'T1', { assists: 1 }),
     stat('x', 'T2', {}),
   ],
 };
@@ -39,19 +39,19 @@ const result = (playerId: string, game: GameInput) =>
     metadata: calculateGameMetadata(game),
   });
 
-describe('a pass before a goal by head', () => {
-  it('weighs 2 for the passer, a pass before a leg goal stays 1', () => {
+describe('an assist before a goal by head', () => {
+  it('weighs 2 for the assister, an assist before a foot goal stays 1', () => {
     const game = { ...base, events };
 
     expect(result('b', game).totalPoints).toBe(2);
     expect(result('c', game).totalPoints).toBe(1);
-    expect(result('b', game).totalPassesForHead).toBe(1);
-    expect(result('c', game).totalPassesForHead).toBeUndefined();
+    expect(result('b', game).totalAssistsForHead).toBe(1);
+    expect(result('c', game).totalAssistsForHead).toBeUndefined();
   });
 
   it('is 1 without the order of the goals: nothing changes for a game without events', () => {
     expect(result('b', base).totalPoints).toBe(1);
-    expect(result('b', base).totalPassesForHead).toBeUndefined();
+    expect(result('b', base).totalAssistsForHead).toBeUndefined();
   });
 
   it('the points of the author and of the game do not change but the game counts the extra point', () => {
@@ -64,13 +64,13 @@ describe('a pass before a goal by head', () => {
     ).toBe(calculateGameMetadata(base).totalPoints + 1);
   });
 
-  it('a pass before a penalty or an own goal is 1', () => {
+  it('an assist before a penalty or an own goal is 1', () => {
     const game: GameInput = {
       teams: base.teams,
       statistics: [
         stat('a', 'T1', { goalsByPenalty: 1 }),
-        stat('b', 'T1', { passes: 1 }),
-        stat('x', 'T2', { goalsByAuto: 0 }),
+        stat('b', 'T1', { assists: 1 }),
+        stat('x', 'T2', { goalsByOwn: 0 }),
       ],
       events: [
         { kind: 'penalty', teamId: 'T1', authorId: 'a', assistIds: ['b'] },

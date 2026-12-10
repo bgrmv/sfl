@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { renumber } from '@features/game-edit';
 import type { GameEvent, GameEventKind } from '@sfl/schemas';
-import { freePasses, goalsToPlace, type GoalToPlace } from './goal-pool';
+import { freeAssists, goalsToPlace, type GoalToPlace } from './goal-pool';
 import { type OrderMode, WizardState } from './wizard.state';
 import {
   totalsOfOrder,
@@ -12,14 +12,14 @@ import {
 
 /**
  * The editor of the goal order (board Order), one per visit of the step: the goal open in
- * place, the three choices (team, scorer, passes) and the lists on the right. The order itself
+ * place, the three choices (team, scorer, assists) and the lists on the right. The order itself
  * lives in the store through `WizardState`, so the review and the marks of the steps see it.
  */
 const FIELD = {
-  goal: 'goalsByLeg',
+  goal: 'goalsByFoot',
   head: 'goalsByHead',
   penalty: 'goalsByPenalty',
-  own: 'goalsByAuto',
+  own: 'goalsByOwn',
 } as const;
 
 @Injectable()
@@ -31,10 +31,10 @@ export class WizardOrderEditor {
     head: 'ball',
     penalty: 'penalty',
     own: 'goal',
-    pass: 'pass',
+    assist: 'assist',
     people: 'players',
   };
-  /** Every goal and pass of the totals against the order (S10.27: the order places the totals). */
+  /** Every goal and assist of the totals against the order (S10.27: the order places the totals). */
   readonly verify = computed(() =>
     orderChecks({
       totals: totalsOfRows(this.w.rows()),
@@ -60,8 +60,8 @@ export class WizardOrderEditor {
   readonly goalsLeft = computed(() =>
     this.w.toPlace().reduce((s, g) => s + g.left, 0),
   );
-  /** Every pass given in the order, the goal it belongs to. */
-  readonly passesUsed = computed(() =>
+  /** Every assist given in the order, the goal it belongs to. */
+  readonly assistsUsed = computed(() =>
     this.w
       .events()
       .flatMap(e =>
@@ -70,7 +70,19 @@ export class WizardOrderEditor {
           : e.assistIds.map(id => ({ id, name: this.w.nick(id), goal: e.n })),
       ),
   );
-  readonly passesTotal = computed(() => totalsOfRows(this.w.rows()).pass);
+  readonly assistsTotal = computed(() => totalsOfRows(this.w.rows()).assist);
+  /** Players whose assists of the totals are not all given in the order yet, with how many are left. */
+  readonly assistsLeft = computed(() => {
+    const free = freeAssists(this.w.rows(), this.w.events());
+    return this.w
+      .rows()
+      .map(r => ({
+        id: r.playerId,
+        name: this.w.nick(r.playerId),
+        left: free.get(`${r.teamId}|${r.playerId}`) ?? 0,
+      }))
+      .filter(p => p.left > 0);
+  });
   /** "Live scorer": every goal changes the totals of its players, the order stays complete. */
   readonly live = computed(() => this.w.orderMode() === 'Live scorer');
   /** The value of the scorer select for the goal in the editor. */
@@ -84,37 +96,41 @@ export class WizardOrderEditor {
    * own goals of the rivals; live, every player of the team and every rival for an own goal.
    */
   readonly scorerOptions = computed(() => {
-    const team = this.goalTeam();
     if (this.live()) {
-      const rival = this.w.rivalOf(team);
-      return [
-        ...this.w.rowsOf(team).map(r => ({
+      return this.w.teams().flatMap(t => [
+        ...this.w.rowsOf(t.id).map(r => ({
           value: `${r.playerId}|live`,
           own: false,
-          label: r.playerData.nickname,
+          teamId: t.id,
+          label: `${r.playerData.nickname} (${t.name})`,
         })),
-        ...this.w.rowsOf(rival).map(r => ({
+        ...this.w.rowsOf(t.id).map(r => ({
           value: `${r.playerId}|own`,
           own: true,
-          label: `${r.playerData.nickname} (${this.w.teamName(rival)}) · own goal`,
+          teamId: this.w.rivalOf(t.id),
+          label: `${r.playerData.nickname} (${t.name}) · own goal`,
         })),
-      ];
+      ]);
     }
-    return goalsToPlace(this.w.rows(), this.others(), this.w.teamIds())
-      .filter(g => g.teamId === team)
-      .map(g => ({
-        value: `${g.authorId}|${g.kind}`,
-        own: g.kind === 'own',
-        label:
-          g.kind === 'own'
-            ? `${this.w.nick(g.authorId)} (${this.w.teamName(this.w.rivalOf(team))}) · own goal · ${g.left} left`
-            : `${this.w.nick(g.authorId)} · ${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left} left`,
-      }));
+    return goalsToPlace(this.w.rows(), this.others(), this.w.teamIds()).map(
+      g => {
+        const owner = g.kind === 'own' ? this.w.rivalOf(g.teamId) : g.teamId;
+        return {
+          value: `${g.authorId}|${g.kind}`,
+          own: g.kind === 'own',
+          teamId: g.teamId,
+          label:
+            g.kind === 'own'
+              ? `${this.w.nick(g.authorId)} (${this.w.teamName(owner)}) · own goal · ${g.left} left`
+              : `${this.w.nick(g.authorId)} (${this.w.teamName(owner)}) · ${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left} left`,
+        };
+      },
+    );
   });
-  /** Passers (or the people of an own goal): teammates of the team of the goal, not the scorer. */
+  /** Assisters (or the people of an own goal): teammates of the team of the goal, not the scorer. */
   readonly passOptions = computed(() => {
     const team = this.goalTeam();
-    const free = freePasses(this.w.rows(), this.others());
+    const free = freeAssists(this.w.rows(), this.others());
     const own = this.goalKind() === 'own';
     return this.w
       .rows()
@@ -134,7 +150,7 @@ export class WizardOrderEditor {
   readonly passSlots = computed(() =>
     this.goalKind() === 'own' ? [0, 1, 2, 3] : [0, 1, 2],
   );
-  /** "Wolf (BMW) · header ×2 · passes Falcon, Lynx · 3 people" of the goal in the editor. */
+  /** "Wolf (BMW) · header ×2 · assists Falcon, Lynx · 3 people" of the goal in the editor. */
   readonly goalPreview = computed(() => {
     const author = this.goalAuthor();
     if (!author) return '';
@@ -146,10 +162,10 @@ export class WizardOrderEditor {
       ? `Own goal by ${this.w.nick(author)} (${this.w.teamName(this.w.rivalOf(team))}) · counts for ${this.w.teamName(team)}`
       : `${this.w.nick(author)} (${this.w.teamName(team)}) · ${this.w.kindLabel[kind].toLowerCase()}${kind === 'head' ? ' ×2' : ''}`;
     const others = people.length
-      ? ` · ${own ? 'involved' : 'passes'} ${people.join(', ')}`
+      ? ` · ${own ? 'involved' : 'assists'} ${people.join(', ')}`
       : own
         ? ''
-        : ' · no pass';
+        : ' · no assist';
     const count = people.length + 1;
     return `${who}${others} · ${count} ${count === 1 ? 'person' : 'people'}`;
   });
@@ -158,6 +174,15 @@ export class WizardOrderEditor {
     () => !!this.goalTeam() && !!this.goalAuthor(),
   );
 
+  /**
+   * The editor lives as long as the game is made, so an open goal survives a visit to other
+   * steps; a goal that is gone from the order (the totals changed) closes.
+   */
+  revalidate() {
+    const at = this.editing();
+    if (at !== null && at > this.w.events().length) this.closeGoal();
+  }
+
   /** "Skip, order unknown" drops the order; the other modes keep it. */
   setOrderMode(mode: OrderMode) {
     this.w.orderMode.set(mode);
@@ -165,20 +190,24 @@ export class WizardOrderEditor {
     this.closeGoal();
     this.w.store.setEvents(null);
   }
+  /** One player assists once in a goal: a player of another slot is taken. */
+  takenElsewhere(slot: number, playerId: string): boolean {
+    return this.goalAssists().some((id, i) => id === playerId && i !== slot);
+  }
   setAssist(slot: number, playerId: string) {
+    if (playerId && this.takenElsewhere(slot, playerId)) return;
     const next = [...this.goalAssists()];
     next[slot] = playerId;
-    this.goalAssists.set([...new Set(next.filter(Boolean))]);
-  }
-  /** The team whose score goes up: the scorer and the passes are chosen again. */
-  setGoalTeam(teamId: string) {
-    this.goalTeam.set(teamId);
-    this.goalAuthor.set('');
-    this.goalAssists.set([]);
+    // Slots stay in order: "No one" in the middle closes the gap
+    this.goalAssists.set(next.filter(Boolean));
   }
   /** `playerId|kind`: the kind comes from the totals of the scorer; live, it is chosen apart. */
   setScorer(value: string) {
     const [author, kind] = value.split('|');
+    // The team is not chosen: it follows from the scorer (an own goal counts for the rivals)
+    const option = this.scorerOptions().find(o => o.value === value);
+    if (option) this.goalTeam.set(option.teamId);
+    else if (!author) this.goalTeam.set('');
     this.goalAuthor.set(author ?? '');
     if (kind === 'live') {
       if (this.goalKind() === 'own') this.goalKind.set('goal');
@@ -192,12 +221,12 @@ export class WizardOrderEditor {
   /** Live: a new goal opens at the end of the order. */
   startNew() {
     this.editing.set(this.w.events().length);
-    this.goalTeam.set(this.w.teamIds()[0]);
+    this.goalTeam.set('');
     this.goalKind.set('goal');
     this.goalAuthor.set('');
     this.goalAssists.set([]);
   }
-  /** The next goal of the list goes to the end of the order and opens for its passes. */
+  /** The next goal of the list goes to the end of the order and opens for its assists. */
   placeNext(g: GoalToPlace) {
     const n = this.w.events().length + 1;
     this.w.store.setEvents([
@@ -224,6 +253,7 @@ export class WizardOrderEditor {
   }
   closeGoal() {
     this.editing.set(null);
+    this.goalTeam.set('');
     this.goalAuthor.set('');
     this.goalAssists.set([]);
   }
@@ -270,7 +300,7 @@ export class WizardOrderEditor {
         : e.assistIds.map(id => ({
             playerId: id,
             teamId: e.teamId,
-            key: 'passes' as const,
+            key: 'assists' as const,
             by,
           }))),
     ];

@@ -61,16 +61,44 @@ describe('sfl-season-ribbon', () => {
       c.getAttribute('aria-label'),
     );
     expect(labels[1]).toContain('waits for your confirmation');
-    expect(labels[2]).toContain('being filled');
+    expect(labels[2]).toContain('not finished');
     expect(el.querySelector('.cell.confirm')).not.toBeNull();
     expect(el.querySelector('.cell.new')).not.toBeNull();
   });
 
   it('the legend lists only the states of the season', () => {
     const legend = setup().el.querySelector('.legend')!.textContent!;
-    expect(legend).toContain('Running border: waits for your confirmation');
-    expect(legend).toContain('Stripes: being filled');
-    expect(legend).not.toContain('Accent: next game');
-    expect(legend).not.toContain('Dim: no record');
+    expect(legend).toContain('Your turn');
+    expect(legend).toContain('To finish');
+    expect(legend).not.toContain('Next game');
+    expect(legend).not.toContain('No record');
+  });
+
+  it('the legend is above the strip and shows each state as a small cell of the same look', () => {
+    const { el } = setup();
+    const legend = el.querySelector('.legend')!;
+    expect(
+      legend.compareDocumentPosition(el.querySelector('ol')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const confirm = [...legend.querySelectorAll('li')].find(li =>
+      li.textContent?.includes('Your turn'),
+    )!;
+    expect(confirm.querySelector('.sw.confirm')).not.toBeNull();
+    expect(legend.querySelector('.sw.new')).not.toBeNull();
+    // The swatch is decoration: the words next to it say the state
+    expect(confirm.querySelector('.sw')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+  });
+
+  it('shows a state by an icon, not by a word, and keeps the words for the screen reader', () => {
+    const { el } = setup();
+    const cell = el.querySelector('.cell.confirm')!;
+    expect(cell.querySelector('svg.ico')).not.toBeNull();
+    expect(cell.textContent).not.toContain('your turn');
+    expect(cell.getAttribute('aria-label')).toContain('your confirmation');
+    expect(el.querySelector('.legend .sw.confirm svg')).not.toBeNull();
+    expect(el.querySelector('.cell.played svg')).toBeNull();
   });
 });

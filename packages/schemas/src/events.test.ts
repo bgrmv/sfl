@@ -11,21 +11,21 @@ const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
   teamId,
   isCaptain: false,
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
   goalsByPenalty: 0,
-  goalsByAuto: 0,
-  passes: 0,
+  goalsByOwn: 0,
+  assists: 0,
   ...over,
 });
 
-// T1: a scores with the head (pass of b) and with the leg (pass of c); T2: x scores a penalty
+// T1: a scores with the head (assist of b) and with the leg (assist of c); T2: x scores a penalty
 const game = (over: Partial<GameEventsToCheck> = {}): GameEventsToCheck => ({
   teams: [{ id: 'T1' }, { id: 'T2' }],
   statistics: [
-    stat('a', 'T1', { goalsByHead: 1, goalsByLeg: 1, isCaptain: true }),
-    stat('b', 'T1', { passes: 1 }),
-    stat('c', 'T1', { passes: 1 }),
+    stat('a', 'T1', { goalsByHead: 1, goalsByFoot: 1, isCaptain: true }),
+    stat('b', 'T1', { assists: 1 }),
+    stat('c', 'T1', { assists: 1 }),
     stat('x', 'T2', { goalsByPenalty: 1, isCaptain: true }),
   ],
   events: [
@@ -60,26 +60,26 @@ describe('gameEventViolations', () => {
     const g = game();
     g.events!.pop();
 
-    expect(paths(g)).toEqual(expect.arrayContaining(['events', 'statistics.a.goalsByLeg']));
+    expect(paths(g)).toEqual(expect.arrayContaining(['events', 'statistics.a.goalsByFoot']));
   });
 
-  it('a pass to the scorer himself is a violation', () => {
+  it('an assist to the scorer himself is a violation', () => {
     const g = game();
     g.events![0].assistIds = ['a'];
 
     expect(paths(g)).toContain('events.0.assistIds.0');
   });
 
-  it('a pass from a player of the other team is a violation', () => {
+  it('an assist from a player of the other team is a violation', () => {
     const g = game();
     g.events![0].assistIds = ['x'];
 
     expect(paths(g)).toContain('events.0.assistIds.0');
   });
 
-  it('four passers instead of three, and the same player twice in one goal', () => {
+  it('four assisters instead of three, and the same player twice in one goal', () => {
     const g = game();
-    g.statistics[1] = stat('b', 'T1', { passes: 2 });
+    g.statistics[1] = stat('b', 'T1', { assists: 2 });
     g.events![0].assistIds = ['b', 'b'];
     expect(paths(g)).toContain('events.0.assistIds.1');
 
@@ -88,11 +88,11 @@ describe('gameEventViolations', () => {
     expect(paths(many)).toContain('events.0.assistIds');
   });
 
-  it('the passes of the players must be the passes of the events', () => {
+  it('the assists of the players must be the assists of the events', () => {
     const g = game();
-    g.statistics[1] = stat('b', 'T1', { passes: 2 });
+    g.statistics[1] = stat('b', 'T1', { assists: 2 });
 
-    expect(paths(g)).toContain('statistics.b.passes');
+    expect(paths(g)).toContain('statistics.b.assists');
   });
 
   it('the goals are numbered 1, 2, 3 in the order given', () => {
@@ -116,7 +116,7 @@ describe('gameEventViolations', () => {
     const g: GameEventsToCheck = {
       teams: [{ id: 'T1' }, { id: 'T2' }],
       statistics: [
-        stat('a', 'T1', { goalsByAuto: 1, isCaptain: true }),
+        stat('a', 'T1', { goalsByOwn: 1, isCaptain: true }),
         stat('b', 'T2', { isCaptain: true }),
         stat('c', 'T2', {}),
       ],
@@ -128,21 +128,21 @@ describe('gameEventViolations', () => {
     expect(paths(g)).toContain('events.0.authorId');
   });
 
-  it('a pass before a penalty is allowed', () => {
+  it('an assist before a penalty is allowed', () => {
     const g = game();
     g.statistics[3] = stat('x', 'T2', { goalsByPenalty: 1, isCaptain: true });
-    g.statistics.push(stat('y', 'T2', { passes: 1 }));
+    g.statistics.push(stat('y', 'T2', { assists: 1 }));
     g.events![1].assistIds = ['y'];
 
     expect(gameEventViolations(g)).toEqual([]);
   });
 
-  it('a player of both teams (transfer) scores for the team of the goal', () => {
+  it('a player of both teams (dual) scores for the team of the goal', () => {
     const g: GameEventsToCheck = {
       teams: [{ id: 'T1' }, { id: 'T2' }],
       statistics: [
-        stat('a', 'T1', { goalsByLeg: 1, isCaptain: true }),
-        stat('a', 'T2', { goalsByLeg: 1 }),
+        stat('a', 'T1', { goalsByFoot: 1, isCaptain: true }),
+        stat('a', 'T2', { goalsByFoot: 1 }),
         stat('x', 'T2', { isCaptain: true }),
       ],
       events: [
@@ -169,8 +169,8 @@ describe('gameInputSchema with events', () => {
     description: '',
     notes: ['', ''],
     statistics: [
-      stat('a', 'T1', { goalsByLeg: 1, isCaptain: true, position: 'GK', isMVP: false, isTransfer: false }),
-      stat('x', 'T2', { isCaptain: true, position: 'DEF', isMVP: false, isTransfer: false }),
+      stat('a', 'T1', { goalsByFoot: 1, isCaptain: true, position: 'GK', isMVP: false, isDual: false }),
+      stat('x', 'T2', { isCaptain: true, position: 'DEF', isMVP: false, isDual: false }),
     ],
   };
 

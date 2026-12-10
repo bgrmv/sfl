@@ -19,15 +19,15 @@ const stat = (playerId: string, teamId: string, extra = {}) =>
     id: `s-${playerId}`,
     playerId,
     teamId,
-    goalsByLeg: 0,
+    goalsByFoot: 0,
     goalsByHead: 0,
     goalsByPenalty: 0,
-    goalsByAuto: 0,
-    passes: 0,
+    goalsByOwn: 0,
+    assists: 0,
     position: null,
     isMVP: false,
     isCaptain: false,
-    isTransfer: false,
+    isDual: false,
     ...extra,
   }) as never;
 
@@ -103,20 +103,20 @@ describe('isNewGameChanged', () => {
 
   it('sees a change of the own goals', () => {
     expect(
-      changed({}, [stat('p1', 't1', { goalsByAuto: 1 }), stat('p2', 't2')]),
+      changed({}, [stat('p1', 't1', { goalsByOwn: 1 }), stat('p2', 't2')]),
     ).toBe(true);
   });
 
   it('sees every field of a statistic row', () => {
     for (const field of [
-      { goalsByLeg: 1 },
+      { goalsByFoot: 1 },
       { goalsByHead: 1 },
       { goalsByPenalty: 1 },
-      { passes: 1 },
+      { assists: 1 },
       { position: 'wing' },
       { isMVP: true },
       { isCaptain: true },
-      { isTransfer: true },
+      { isDual: true },
     ]) {
       expect(changed({}, [stat('p1', 't1', field), stat('p2', 't2')])).toBe(
         true,

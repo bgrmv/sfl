@@ -39,7 +39,7 @@ interface PlayerOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_CONNECT'"
     >
       <sfl-page-head

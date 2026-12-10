@@ -5,7 +5,7 @@ import {
   calculatePlayerGameResultMetadata,
   GameMetadataError,
 } from './game-metadata.js';
-import { EnumPlayerPosition } from './metadata.js';
+import { EnumPlayerPosition, EnumPlayerPositionDetail } from './metadata.js';
 
 const WHITE = 'team-white'; // first draft
 const RED = 'team-red'; // second draft
@@ -21,15 +21,16 @@ const stat = (
 ) => ({
   playerId,
   teamId,
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
-  goalsByAuto: 0,
+  goalsByOwn: 0,
   goalsByPenalty: 0,
-  passes: 0,
+  assists: 0,
   isMVP: false,
-  isTransfer: false,
+  isDual: false,
   isCaptain: false,
   position: null,
+  positionDetail: null,
   ...overrides,
 });
 
@@ -57,9 +58,9 @@ const resultOf = (playerId: string, g: ReturnType<typeof game>) =>
   calcPlayer(playerId, { ...g, metadata: calcGame(g) });
 
 describe('Game: score', () => {
-  it('a leg goal and a penalty count 1 each', () => {
+  it('a foot goal and a penalty count 1 each', () => {
     const m = calcGame(
-      withCaptains({ goalsByLeg: 2, goalsByPenalty: 1 }, { goalsByLeg: 1 }),
+      withCaptains({ goalsByFoot: 2, goalsByPenalty: 1 }, { goalsByFoot: 1 }),
     );
 
     expect(m.score).toEqual([3, 1]);
@@ -75,8 +76,8 @@ describe('Game: score', () => {
   it('the goals of all players of a team add up', () => {
     const m = calcGame(
       game(
-        stat('white-2', WHITE, { goalsByLeg: 1 }),
-        stat('red-2', RED, { goalsByLeg: 2 }),
+        stat('white-2', WHITE, { goalsByFoot: 1 }),
+        stat('red-2', RED, { goalsByFoot: 2 }),
       ),
     );
 
@@ -98,20 +99,20 @@ describe('Game: score', () => {
     });
   });
 
-  it('a pass is a point but not a goal', () => {
-    const m = calcGame(withCaptains({ passes: 3 }, {}));
+  it('an assist is a point but not a goal', () => {
+    const m = calcGame(withCaptains({ assists: 3 }, {}));
 
-    expect(m).toMatchObject({ totalPasses: 3, totalGoals: 0, totalPoints: 3 });
+    expect(m).toMatchObject({ totalAssists: 3, totalGoals: 0, totalPoints: 3 });
   });
 
   it('a statistic of a team that is not in the game is an error', () => {
     expect(() =>
-      calcGame(game(stat('ghost', 'team-blue', { goalsByLeg: 1 }))),
+      calcGame(game(stat('ghost', 'team-blue', { goalsByFoot: 1 }))),
     ).toThrow(GameMetadataError);
   });
 
   it('an own goal counts for the opponent team', () => {
-    const m = calcGame(withCaptains({ goalsByAuto: 1 }, {}));
+    const m = calcGame(withCaptains({ goalsByOwn: 1 }, {}));
 
     expect(m.score).toEqual([0, 1]);
   });
@@ -119,7 +120,7 @@ describe('Game: score', () => {
 
 describe('Game: result of the teams', () => {
   it('the team with the bigger score wins, the other loses', () => {
-    const m = calcGame(withCaptains({ goalsByLeg: 2 }, { goalsByLeg: 1 }));
+    const m = calcGame(withCaptains({ goalsByFoot: 2 }, { goalsByFoot: 1 }));
 
     expect(m).toMatchObject({
       teamWon: WHITE,
@@ -132,7 +133,7 @@ describe('Game: result of the teams', () => {
   });
 
   it('the second draft can win too', () => {
-    const m = calcGame(withCaptains({}, { goalsByLeg: 1 }));
+    const m = calcGame(withCaptains({}, { goalsByFoot: 1 }));
 
     expect(m).toMatchObject({
       teamWon: RED,
@@ -142,7 +143,7 @@ describe('Game: result of the teams', () => {
   });
 
   it('a draw has neither a winner nor a loser', () => {
-    const m = calcGame(withCaptains({ goalsByLeg: 1 }, { goalsByLeg: 1 }));
+    const m = calcGame(withCaptains({ goalsByFoot: 1 }, { goalsByFoot: 1 }));
 
     expect(m).toMatchObject({
       scoreIsDraw: true,
@@ -156,7 +157,7 @@ describe('Game: result of the teams', () => {
 
 describe('Game: captains', () => {
   it('each draft has its captain; the winning captain is the winner', () => {
-    const m = calcGame(withCaptains({ goalsByLeg: 1 }, {}));
+    const m = calcGame(withCaptains({ goalsByFoot: 1 }, {}));
 
     expect(m).toMatchObject({
       captainFirstDraft: 'white-cap',
@@ -203,22 +204,22 @@ describe('Game: MVP', () => {
     expect(m.mvpListIds).toEqual(['star']);
   });
 
-  it('the pass leader is MVP by passes; leaders in a tie all are', () => {
+  it('the assist leader is MVP by assists; leaders in a tie all are', () => {
     const m = calcGame(
       withCaptains(
-        { passes: 2 },
-        { passes: 2 },
-        stat('x', WHITE, { passes: 1 }),
+        { assists: 2 },
+        { assists: 2 },
+        stat('x', WHITE, { assists: 1 }),
       ),
     );
 
-    expect(m.mvpByPassesIds.sort()).toEqual(['red-cap', 'white-cap']);
+    expect(m.mvpByAssistsIds.sort()).toEqual(['red-cap', 'white-cap']);
   });
 
-  it('without passes there is no MVP by passes', () => {
+  it('without assists there is no MVP by assists', () => {
     const m = calcGame(game());
 
-    expect(m.mvpByPassesIds).toEqual([]);
+    expect(m.mvpByAssistsIds).toEqual([]);
   });
 
   it('without goals there is no MVP by goals', () => {
@@ -228,13 +229,13 @@ describe('Game: MVP', () => {
   });
 
   it('the goal leader is MVP by goals, whatever the kind of goals', () => {
-    const m = calcGame(withCaptains({ goalsByLeg: 3 }, { goalsByLeg: 1 }));
+    const m = calcGame(withCaptains({ goalsByFoot: 3 }, { goalsByFoot: 1 }));
 
     expect(m.mvpByGoalsIds).toEqual(['white-cap']);
   });
 
-  it('a head goal is worth two leg goals for the MVP by goals', () => {
-    const m = calcGame(withCaptains({ goalsByLeg: 2 }, { goalsByHead: 1 }));
+  it('a head goal is worth two foot goals for the MVP by goals', () => {
+    const m = calcGame(withCaptains({ goalsByFoot: 2 }, { goalsByHead: 1 }));
 
     expect(m.mvpByGoalsIds.sort()).toEqual(['red-cap', 'white-cap']);
   });
@@ -242,7 +243,7 @@ describe('Game: MVP', () => {
 
 describe('Player in a Game: result', () => {
   it('a player of the winning first draft wins, of the losing second draft loses', () => {
-    const g = withCaptains({ goalsByLeg: 1 }, {}, stat('white-2', WHITE));
+    const g = withCaptains({ goalsByFoot: 1 }, {}, stat('white-2', WHITE));
 
     expect(resultOf('white-2', g)).toMatchObject({
       hasWon: true,
@@ -260,7 +261,7 @@ describe('Player in a Game: result', () => {
   });
 
   it('a player of the winning second draft wins', () => {
-    const g = withCaptains({}, { goalsByLeg: 3 }, stat('red-2', RED));
+    const g = withCaptains({}, { goalsByFoot: 3 }, stat('red-2', RED));
 
     expect(resultOf('red-2', g)).toMatchObject({
       hasWon: true,
@@ -270,7 +271,7 @@ describe('Player in a Game: result', () => {
   });
 
   it('a player of the losing second draft loses', () => {
-    const g = withCaptains({ goalsByLeg: 3 }, {}, stat('red-2', RED));
+    const g = withCaptains({ goalsByFoot: 3 }, {}, stat('red-2', RED));
 
     expect(resultOf('red-2', g)).toMatchObject({
       hasLose: true,
@@ -293,31 +294,50 @@ describe('Player in a Game: result', () => {
     });
   });
 
+  it('the direction reaches the player and does not change the role', () => {
+    const g = game(
+      stat('back', WHITE, {
+        position: EnumPlayerPosition.Defender,
+        positionDetail: EnumPlayerPositionDetail.LeftBack,
+      }),
+      stat('plain', RED, { position: EnumPlayerPosition.Midfielder }),
+    );
+
+    expect(resultOf('back', g)).toMatchObject({
+      hasPosition: 'DEF',
+      hasPositionDetail: 'LB',
+    });
+    expect(resultOf('plain', g)).toMatchObject({
+      hasPosition: 'MID',
+      hasPositionDetail: null,
+    });
+  });
+
   it('the MVP flags of the game reach the player', () => {
     const g = withCaptains(
-      { passes: 1 },
+      { assists: 1 },
       {},
       stat('star', RED, { isMVP: true }),
     );
 
     expect(resultOf('star', g)).toMatchObject({
       isMvp: true,
-      isMvpByPasses: false,
+      isMvpByAssists: false,
     });
     expect(resultOf('white-cap', g)).toMatchObject({
       isMvp: false,
-      isMvpByPasses: true,
+      isMvpByAssists: true,
     });
   });
 });
 
 describe('Player in a Game: goals and points', () => {
-  it('passes and leg goals add up to the points', () => {
-    const g = withCaptains({ goalsByLeg: 2, passes: 3 }, {});
+  it('assists and foot goals add up to the points', () => {
+    const g = withCaptains({ goalsByFoot: 2, assists: 3 }, {});
 
     expect(resultOf('white-cap', g)).toMatchObject({
-      totalGoalsByLeg: 2,
-      totalPasses: 3,
+      totalGoalsByFoot: 2,
+      totalAssists: 3,
       totalGoals: 2,
       totalPoints: 5,
     });
@@ -332,9 +352,9 @@ describe('Player in a Game: goals and points', () => {
     });
   });
 
-  it('a head goal weighs 2, a leg goal and a penalty 1, for the player', () => {
+  it('a head goal weighs 2, a foot goal and a penalty 1, for the player', () => {
     const g = withCaptains(
-      { goalsByLeg: 1, goalsByHead: 1, goalsByPenalty: 1, passes: 1 },
+      { goalsByFoot: 1, goalsByHead: 1, goalsByPenalty: 1, assists: 1 },
       {},
     );
 
@@ -345,26 +365,26 @@ describe('Player in a Game: goals and points', () => {
   });
 
   it('an own goal costs the author a point', () => {
-    const g = withCaptains({ goalsByAuto: 1, passes: 1 }, {});
+    const g = withCaptains({ goalsByOwn: 1, assists: 1 }, {});
 
     expect(resultOf('white-cap', g)).toMatchObject({
-      totalGoalsByAuto: 1,
+      totalGoalsByOwn: 1,
       totalPoints: 0,
     });
   });
 });
 
-describe('Player in a Game: transfer (plays for both teams)', () => {
-  const transferGame = () =>
+describe('Player in a Game: dual (plays for both teams)', () => {
+  const dualGame = () =>
     withCaptains(
-      { goalsByLeg: 2 },
+      { goalsByFoot: 2 },
       {},
-      stat('guest', WHITE, { goalsByLeg: 1, passes: 1 }),
-      stat('guest', RED, { goalsByLeg: 1 }),
+      stat('guest', WHITE, { goalsByFoot: 1, assists: 1 }),
+      stat('guest', RED, { goalsByFoot: 1 }),
     );
 
   it('neither wins, loses nor draws, and plays for both drafts', () => {
-    expect(resultOf('guest', transferGame())).toMatchObject({
+    expect(resultOf('guest', dualGame())).toMatchObject({
       hasWon: false,
       hasLose: false,
       hasDraw: false,
@@ -373,16 +393,16 @@ describe('Player in a Game: transfer (plays for both teams)', () => {
     });
   });
 
-  it('goals and passes of both teams count for the transfer', () => {
-    expect(resultOf('guest', transferGame())).toMatchObject({
-      totalGoalsByLeg: 2,
-      totalPasses: 1,
+  it('goals and assists of both teams count for the dual player', () => {
+    expect(resultOf('guest', dualGame())).toMatchObject({
+      totalGoalsByFoot: 2,
+      totalAssists: 1,
       totalPoints: 3,
     });
   });
 
-  it('the goals of a transfer go to the team they were scored for', () => {
-    const m = calcGame(transferGame());
+  it('the goals of a dual player go to the team they were scored for', () => {
+    const m = calcGame(dualGame());
 
     expect(m.score).toEqual([3, 1]);
   });
@@ -397,7 +417,7 @@ describe('Game: statistics of one player on both sides', () => {
     expect(m.totalPlayers).toBe(4);
   });
 
-  it('a transfer is one player, listed in both drafts', () => {
+  it('a dual player is one player, listed in both drafts', () => {
     const m = calcGame(game(stat('guest', WHITE), stat('guest', RED)));
 
     expect(m.totalPlayers).toBe(3);

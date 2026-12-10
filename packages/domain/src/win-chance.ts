@@ -7,7 +7,7 @@ export interface WinChancePlayer {
   games: number;
   /** Points of the chosen rating system in those games. */
   points: number;
-  /** The result of his last game: goals (a header counts 2) plus passes; 0 if none. */
+  /** The result of his last game: goals (a header counts 2) plus assists; 0 if none. */
   last: number;
 }
 

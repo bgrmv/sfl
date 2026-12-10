@@ -129,6 +129,11 @@ const CLOSED: Case[] = [
     published: true,
   },
   {
+    name: 'GET /games/missing',
+    method: 'get',
+    path: () => '/games/missing',
+  },
+  {
     name: 'GET /games/deleted',
     method: 'get',
     path: () => '/games/deleted',
@@ -208,6 +213,29 @@ const CLOSED: Case[] = [
     name: 'POST /migrations/recalculate-games',
     method: 'post',
     path: () => '/migrations/recalculate-games',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'GET /migrations/status',
+    method: 'get',
+    path: () => '/migrations/status',
+  },
+  {
+    name: 'POST /migrations/migrate-positions',
+    method: 'post',
+    path: () => '/migrations/migrate-positions',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'POST /migrations/set-game-author',
+    method: 'post',
+    path: () => '/migrations/set-game-author',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'POST /migrations/rename-football-terms',
+    method: 'post',
+    path: () => '/migrations/rename-football-terms',
     body: () => ({ apply: false }),
   },
   {

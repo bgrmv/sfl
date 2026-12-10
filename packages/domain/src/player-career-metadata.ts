@@ -32,14 +32,14 @@ export function accumulatePlayerCareerMetadata(
   )[];
 
   return {
-    totalPasses: sum(original.totalPasses, input.totalPasses),
-    totalGoalsByLeg: sum(original.totalGoalsByLeg, input.totalGoalsByLeg),
+    totalAssists: sum(original.totalAssists, input.totalAssists),
+    totalGoalsByFoot: sum(original.totalGoalsByFoot, input.totalGoalsByFoot),
     totalGoalsByHead: sum(original.totalGoalsByHead, input.totalGoalsByHead),
     totalGoalsByPenalty: sum(
       original.totalGoalsByPenalty,
       input.totalGoalsByPenalty,
     ),
-    totalGoalsByAuto: sum(original.totalGoalsByAuto, input.totalGoalsByAuto),
+    totalGoalsByOwn: sum(original.totalGoalsByOwn, input.totalGoalsByOwn),
     totalGoals: sum(original.totalGoals, input.totalGoals),
 
     totalGames: sum(original.totalGames, input.totalGames),
@@ -49,11 +49,11 @@ export function accumulatePlayerCareerMetadata(
 
     totalMvp: sum(original.totalMvp, input.totalMvp),
     totalMvpByGoals: sum(original.totalMvpByGoals, input.totalMvpByGoals),
-    totalMvpByPasses: sum(original.totalMvpByPasses, input.totalMvpByPasses),
+    totalMvpByAssists: sum(original.totalMvpByAssists, input.totalMvpByAssists),
 
-    totalPlayedAsTransfer: sum(
-      original.totalPlayedAsTransfer,
-      input.totalPlayedAsTransfer,
+    totalPlayedAsDual: sum(
+      original.totalPlayedAsDual,
+      input.totalPlayedAsDual,
     ),
     totalPlayedAsCaptain: sum(
       original.totalPlayedAsCaptain,

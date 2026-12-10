@@ -1,4 +1,9 @@
-import { EnumPlayerPosition, EnumPlayerStatus } from '@sfl/schemas';
+import {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  EnumPlayerStatus,
+  isValidPosition,
+} from '@sfl/schemas';
 import { z } from 'zod';
 
 export const RecalculateSeasonDTO = z.object({
@@ -33,28 +38,35 @@ const birthDateSchema = z.iso
 // Whitelist of what PATCH /players/:id may change (S8.9). Other keys in the body
 // (`roles`, `password`, `id`, `metadata`, ...) are dropped by the schema.
 // The user to update is taken from the player, never from the body.
-export const UpdatePlayerDTO = z.object({
-  nickname: z.string().trim().min(1).optional(),
-  number: z.number().int().min(1).max(999).optional(),
-  isCaptain: z.boolean().optional(),
-  status: z.enum(EnumPlayerStatus).optional(),
-  position: z.enum(EnumPlayerPosition).optional(),
-  user: z
-    .object({
-      email: z.email().trim().optional(),
-      name: z.string().trim().optional(),
-      surname: z.string().trim().optional(),
-      avatar: z.string().trim().optional(),
-      // `null` clears the value: many dates are lost for good (S3.33)
-      birthDate: birthDateSchema.nullable().optional(),
-      country: z
-        .string()
-        .regex(/^[A-Z]{2}$/, 'ISO 3166-1 alpha-2, upper case')
-        .nullable()
-        .optional(),
-    })
-    .optional(),
-});
+export const UpdatePlayerDTO = z
+  .object({
+    nickname: z.string().trim().min(1).optional(),
+    number: z.number().int().min(1).max(999).optional(),
+    isCaptain: z.boolean().optional(),
+    status: z.enum(EnumPlayerStatus).optional(),
+    position: z.enum(EnumPlayerPosition).optional(),
+    // `null` clears the direction; a direction is sent together with its role
+    positionDetail: z.enum(EnumPlayerPositionDetail).nullable().optional(),
+    user: z
+      .object({
+        email: z.email().trim().optional(),
+        name: z.string().trim().optional(),
+        surname: z.string().trim().optional(),
+        avatar: z.string().trim().optional(),
+        // `null` clears the value: many dates are lost for good (S3.33)
+        birthDate: birthDateSchema.nullable().optional(),
+        country: z
+          .string()
+          .regex(/^[A-Z]{2}$/, 'ISO 3166-1 alpha-2, upper case')
+          .nullable()
+          .optional(),
+      })
+      .optional(),
+  })
+  .refine(body => isValidPosition(body.position, body.positionDetail), {
+    message: 'The direction does not belong to the role',
+    path: ['positionDetail'],
+  });
 
 export type UpdatePlayerDTOOutput = z.output<typeof UpdatePlayerDTO>;
 

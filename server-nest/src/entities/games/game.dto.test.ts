@@ -21,13 +21,13 @@ function playerStat(
   return {
     playerId,
     teamId,
-    goalsByLeg: 0,
+    goalsByFoot: 0,
     goalsByHead: 0,
-    goalsByAuto: 0,
+    goalsByOwn: 0,
     goalsByPenalty: 0,
-    passes: 0,
+    assists: 0,
     isMVP: false,
-    isTransfer: false,
+    isDual: false,
     isCaptain: false,
     position: null,
     ...overrides,
@@ -45,7 +45,7 @@ const clientGame = {
   notes: ['', ''],
   statistics: [
     playerStat('p1', 'team1', { isCaptain: true, position: 'GK' }),
-    playerStat('p2', 'team2', { isCaptain: true, position: 'FRWD' }),
+    playerStat('p2', 'team2', { isCaptain: true, position: 'FWD' }),
   ],
 };
 
@@ -104,16 +104,16 @@ describe('game rules checked by the DTO', () => {
     ).toContain('Each team needs exactly one captain');
   });
 
-  it('a transfer (rows in both teams) does not break the captain rule', () => {
-    const transfer = { position: 'DEF' };
+  it('a dual player (rows in both teams) does not break the captain rule', () => {
+    const dual = { position: 'DEF' };
 
     expect(
       messagesOf(
         stats(
           captain1,
           captain2,
-          playerStat('p3', 'team1', transfer),
-          playerStat('p3', 'team2', transfer),
+          playerStat('p3', 'team1', dual),
+          playerStat('p3', 'team2', dual),
         ),
       ),
     ).toEqual([]);

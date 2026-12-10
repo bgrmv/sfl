@@ -60,6 +60,10 @@ import {
   EnumGameStatus,
   EnumPlayerPosition,
   gameEventViolations,
+  isValidPosition,
+  POSITION_DETAILS,
+  POSITION_ROLES,
+  type EnumPlayerPositionDetail,
   type GameEvent,
   type GameEventKind,
 } from '@sfl/schemas';
@@ -105,18 +109,12 @@ function writeRecentSeason(season: number) {
   }
 }
 const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
-export const POS_ICON: Record<string, string> = {
-  GK: 'gk',
-  DEF: 'df',
-  MID: 'mf',
-  FRWD: 'fw',
-};
 
 /** How the order of the goals is entered (board Order). */
 export type OrderMode = 'From totals' | 'Live scorer' | 'Skip, order unknown';
 
 export type StatKey =
-  'goalsByLeg' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByAuto' | 'passes';
+  'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn' | 'assists';
 
 export const KIND_LABEL: Record<GameEventKind, string> = {
   goal: 'Goal',
@@ -153,18 +151,48 @@ export class WizardState {
 
   readonly steps = WIZARD_STEPS;
   readonly kindLabel = KIND_LABEL;
-  /** Goals to the rivals, then the passes, then the goals into the own net (a block each). */
+  /** Goals to the rivals, then the assists, then the goals into the own net (a block each). */
   readonly fields = [
-    { key: 'goalsByLeg', label: 'Goals', one: 'goal', group: 'g-goals' },
-    { key: 'goalsByHead', label: 'Headers', one: 'header', group: 'g-goals' },
     {
-      key: 'goalsByPenalty',
-      label: 'Penalties',
-      one: 'penalty',
+      key: 'goalsByFoot',
+      short: 'Foot',
+      label: 'Goals',
+      one: 'goal',
+      icon: 'goal',
       group: 'g-goals',
     },
-    { key: 'passes', label: 'Passes', one: 'pass', group: 'g-pass' },
-    { key: 'goalsByAuto', label: 'Own goals', one: 'own goal', group: 'g-own' },
+    {
+      key: 'goalsByHead',
+      short: 'Head',
+      label: 'Headers',
+      one: 'header',
+      icon: 'goal-head',
+      group: 'g-goals',
+    },
+    {
+      key: 'goalsByPenalty',
+      short: 'Penalty',
+      label: 'Penalties',
+      one: 'penalty',
+      icon: 'penalty',
+      group: 'g-goals',
+    },
+    {
+      key: 'assists',
+      short: 'Assists',
+      label: 'Assists',
+      one: 'assist',
+      icon: 'assist',
+      group: 'g-assist',
+    },
+    {
+      key: 'goalsByOwn',
+      short: 'Own goal',
+      label: 'Own goals',
+      one: 'own goal',
+      icon: 'own-goal',
+      group: 'g-own',
+    },
   ] as const;
   /** The points of each action in a game (GLOSSARY: points of a player). */
   readonly legend = [
@@ -172,9 +200,15 @@ export class WizardState {
     'header +2',
     'penalty +1',
     'own goal −1',
-    'pass +1',
+    'assist +1',
   ] as const;
-  readonly positionFilters = ['All', 'GK', 'DEF', 'MID', 'FRWD', 'None'];
+  /** Roles first, then the directions of the catalogue: the draft can be narrowed to `LB` as to `DEF`. */
+  readonly positionFilters = [
+    'All',
+    ...POSITION_ROLES.map(r => r.code),
+    ...POSITION_DETAILS.map(d => d.code),
+    'None',
+  ];
   readonly sorts = ['Name', 'Points'] as const;
   readonly statLine = draftStatLine;
 
@@ -355,15 +389,15 @@ export class WizardState {
         hint: mvps.length
           ? `${mvps.length} · ${names(mvps.map(m => m.id))}`
           : !this.hasScoring()
-            ? 'No goals or passes: nobody leads, no MVP is needed'
-            : 'The leaders by goals and passes get it by themselves; add yours on the statistics step',
+            ? 'No goals or assists: nobody leads, no MVP is needed'
+            : 'The leaders by goals and assists get it by themselves; add yours on the statistics step',
         step: 3,
       },
       {
         text: 'The goal order',
         ok: this.orderDone() && this.orderErrors().length === 0,
         hint: !this.orderDone()
-          ? 'The goal order is not complete: it is saved once every goal and pass is placed'
+          ? 'The goal order is not complete: it is saved once every goal and assist is placed'
           : this.events().length
             ? `All ${this.events().length} goals placed`
             : 'No goal order: the game page lists the goals without numbers',
@@ -383,19 +417,19 @@ export class WizardState {
       return null;
     }
   });
-  /** Some goal, own goal or pass is entered; a 0:0 game has none. */
+  /** Some goal, own goal or assist is entered; a 0:0 game has none. */
   readonly hasScoring = computed(() =>
     this.rows().some(
       r =>
-        r.goalsByLeg +
+        r.goalsByFoot +
           r.goalsByHead +
           r.goalsByPenalty +
-          r.goalsByAuto +
-          r.passes >
+          r.goalsByOwn +
+          r.assists >
         0,
     ),
   );
-  /** MVPs (GLOSSARY): the leaders by goals and by passes by themselves, then the ones you assign. */
+  /** MVPs (GLOSSARY): the leaders by goals and by assists by themselves, then the ones you assign. */
   readonly mvps = computed(() => {
     const m = this.metadata();
     const out: { id: string; kind: string; source: 'automatic' | 'by hand' }[] =
@@ -405,17 +439,17 @@ export class WizardState {
     };
     for (const id of m?.mvpByGoalsIds ?? [])
       add(id, 'leader by goals', 'automatic');
-    for (const id of m?.mvpByPassesIds ?? [])
-      add(id, 'leader by passes', 'automatic');
+    for (const id of m?.mvpByAssistsIds ?? [])
+      add(id, 'leader by assists', 'automatic');
     for (const r of this.rows())
       if (r.isMVP) add(r.playerId, 'ticked on the statistics step', 'by hand');
     return out;
   });
-  /** The players who are MVP by themselves, with the reason: the leaders by goals and by passes. */
+  /** The players who are MVP by themselves, with the reason: the leaders by goals and by assists. */
   readonly autoMvps = computed(() => {
     const m = this.metadata();
     const out = new Map<string, string>();
-    for (const id of m?.mvpByPassesIds ?? []) out.set(id, 'MVP by passes');
+    for (const id of m?.mvpByAssistsIds ?? []) out.set(id, 'MVP by assists');
     for (const id of m?.mvpByGoalsIds ?? []) out.set(id, 'MVP by goals');
     return out;
   });
@@ -648,7 +682,7 @@ export class WizardState {
         this.leaveTakenDefault();
       });
     });
-    // A player who becomes MVP by goals or passes needs no MVP by hand: the hand one is free again
+    // A player who becomes MVP by goals or assists needs no MVP by hand: the hand one is free again
     effect(() => {
       const auto = this.autoMvps();
       const twice = this.rows().filter(r => r.isMVP && auto.has(r.playerId));
@@ -660,7 +694,7 @@ export class WizardState {
       if (this.closeAfterSave() && !this.store.saving() && this.game().id) {
         untracked(() => {
           this.closeAfterSave.set(false);
-          void this.router.navigate(['/admin/confirm']);
+          void this.router.navigate(['/admin/review/mine']);
         });
       }
     });
@@ -710,8 +744,14 @@ export class WizardState {
   teamColor(index: number) {
     return index === 0 ? 'var(--sfl-accent)' : 'var(--sfl-honda)';
   }
-  posIcon(code: string) {
-    return POS_ICON[code] ?? 'position';
+  /** The icon of the direction when there is one, else of the role. */
+  posIcon(code: string, detail?: string | null) {
+    const byDetail = POSITION_DETAILS.find(d => d.code === detail);
+    return (
+      byDetail?.icon ??
+      POSITION_ROLES.find(r => r.code === code)?.icon ??
+      'position'
+    );
   }
   captainName(teamId: string) {
     const id = this.captainOf(teamId);
@@ -736,7 +776,7 @@ export class WizardState {
     if (!this.canSave()) return;
     // A new game is created on another route, so the store leaves for the list itself
     if (!this.game().id) {
-      this.store.saveGame(['/admin/confirm']);
+      this.store.saveGame(['/admin/review/mine']);
       return;
     }
     this.closeAfterSave.set(true);
@@ -748,7 +788,7 @@ export class WizardState {
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';
   }
-  passers(e: GameEvent) {
+  assisters(e: GameEvent) {
     return e.assistIds.map(id => this.nick(id)).join(', ');
   }
   /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
@@ -888,6 +928,15 @@ export class WizardState {
     if (!this.rows().some(r => r.id === id)) this.addToTeam(playerId, teamId);
     this.store.toggleIsCaptain({ id, teamId } as never);
   }
+  /**
+   * Who drafts first (GLOSSARY, "Draft"): the first team of the game does. The teams change
+   * places, the squads and the goals of the order stay with their teams.
+   */
+  switchTeamOrder() {
+    const [first, second] = this.teams();
+    if (!first || !second || this.locked()) return;
+    this.store.updateTeams([second, first] as never);
+  }
   /** The squads change teams; every goal of the order goes with its scorers. */
   swapTeams() {
     if (!this.store.swapEnabled()) return;
@@ -898,26 +947,25 @@ export class WizardState {
         events.map(e => ({ ...e, teamId: this.rivalOf(e.teamId) })),
       );
   }
-  /** Transfer (GLOSSARY): the player also plays for the other team, there from zero. */
-  setTransfer(row: TPlayerStatisticFinal) {
-    this.store.toggleTransferable({
+  /** Dual (GLOSSARY): the player also plays for the other team, there from zero. */
+  setDual(row: TPlayerStatisticFinal) {
+    this.store.toggleDual({
       ...row,
-      goalsByLeg: 0,
+      goalsByFoot: 0,
       goalsByHead: 0,
       goalsByPenalty: 0,
-      goalsByAuto: 0,
-      passes: 0,
+      goalsByOwn: 0,
+      assists: 0,
       isMVP: false,
-      isTransfer: true,
+      isDual: true,
     } as never);
   }
-  /** A row leaves its team; the other row of a transfer stops being one. */
+  /** A row leaves its team; the other row of a dual player stops being one. */
   removeFromTeam(row: TPlayerStatisticFinal) {
-    if (row.isTransfer)
-      this.store.toggleTransferable({ ...row, isTransfer: false } as never);
+    if (row.isDual) this.store.toggleDual({ ...row, isDual: false } as never);
     else this.store.removeStatisticPlayer(row.id);
   }
-  /** The name of the other team of a row: where its player would transfer to. */
+  /** The name of the other team of a row: where its player would dual to. */
   otherTeamName(teamId: string) {
     return this.teamName(this.rivalOf(teamId));
   }
@@ -936,7 +984,7 @@ export class WizardState {
         this.deleting.set(false);
         this.confirmDelete.set(false);
         this.notify.success('Game deleted; it can be restored');
-        void this.router.navigate(['/admin/confirm']);
+        void this.router.navigate(['/admin/review/mine']);
       },
       error: (e: unknown) => {
         this.deleting.set(false);
@@ -952,11 +1000,22 @@ export class WizardState {
     if (!playerData) return;
     // The position the player prefers is the default, it can be changed on the statistics step
     const preferred = (playerData as { position?: string | null }).position;
+    const preferredDetail = (playerData as { positionDetail?: string | null })
+      .positionDetail;
     this.store.addStatisticPlayer({
       ...DEFAULT_STATISTIC_VALUES,
       position:
         preferred && POSITION_CODES.has(preferred)
           ? (preferred as EnumPlayerPosition)
+          : null,
+      positionDetail:
+        preferred &&
+        POSITION_CODES.has(preferred) &&
+        isValidPosition(
+          preferred as EnumPlayerPosition,
+          preferredDetail as EnumPlayerPositionDetail | undefined,
+        )
+          ? ((preferredDetail as EnumPlayerPositionDetail | undefined) ?? null)
           : null,
       playerId,
       teamId,
@@ -970,11 +1029,11 @@ export class WizardState {
   setStat(
     row: TPlayerStatisticFinal,
     key:
-      | 'goalsByLeg'
+      | 'goalsByFoot'
       | 'goalsByHead'
       | 'goalsByPenalty'
-      | 'goalsByAuto'
-      | 'passes',
+      | 'goalsByOwn'
+      | 'assists',
     value: string,
   ) {
     const next = Math.max(0, Math.trunc(Number(value) || 0));

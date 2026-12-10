@@ -191,7 +191,7 @@ describe('API: games', () => {
           statistics: [
             {
               ...gameBody(ids).statistics[0],
-              goalsByLeg: -1,
+              goalsByFoot: -1,
             },
           ],
         }),
@@ -330,7 +330,7 @@ describe('API: games', () => {
       );
       const id = created.body.data.id;
       const stats = gameBody(playerIds).statistics;
-      stats[1] = { ...stats[1], goalsByLeg: 5 };
+      stats[1] = { ...stats[1], goalsByFoot: 5 };
       await lockGame(t, id);
 
       const res = await t
@@ -373,5 +373,23 @@ describe('API: games', () => {
       await revokeGame(t, id);
       expect(await totalGames(a.id)).toBe(0);
     });
+  });
+
+  it('lists the past Saturdays without a game, admin only (missing)', async () => {
+    await post(gameBody(playerIds, { number: 7 }));
+
+    const res = await t
+      .api()
+      .get('/rest/games/missing')
+      .set({ Authorization: bearer(t) });
+    expect(res.status).toBe(200);
+    const s2024 = res.body.data.seasons.find(
+      (s: { season: number }) => s.season === 2024,
+    );
+    expect(s2024.numbers).not.toContain(7);
+    expect(s2024.numbers).toContain(8);
+    expect(res.body.data.total).toBeGreaterThan(s2024.numbers.length);
+
+    expect((await t.api().get('/rest/games/missing')).status).toBe(401);
   });
 });

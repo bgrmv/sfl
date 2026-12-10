@@ -17,3 +17,4 @@ export { AdminCommentsPageComponent } from './ui/admin-comments.page';
 export { AdminMediaPageComponent } from './ui/admin-media.page';
 export { AdminConnectPageComponent } from './ui/admin-connect.page';
 export { AdminUsersPageComponent } from './ui/admin-users.page';
+export { AdminMissingPageComponent } from './ui/admin-missing.page';

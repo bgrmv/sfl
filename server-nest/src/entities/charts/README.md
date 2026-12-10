@@ -4,7 +4,7 @@ Based on the criteria and interfaces you provided, several types of charts can b
 
    - [x] Total Points by Player: A bar chart displaying the totalPoints for each player. This can help compare overall performance across players.
 
-   - [ ] Goals Scored by Type: A stacked bar chart showing totalGoalsByLeg, totalGoalsByHead, totalGoalsByPenalty, and totalGoalsByAuto for each player, which provides insights into scoring methods.
+   - [ ] Goals Scored by Type: A stacked bar chart showing totalGoalsByFoot, totalGoalsByHead, totalGoalsByPenalty, and totalGoalsByOwn for each player, which provides insights into scoring methods.
 
    - [ ] Games Won/Lost: A grouped bar chart showing totalWonGames, totalLostGames, and totalDraws for each player.
 
@@ -30,7 +30,7 @@ Based on the criteria and interfaces you provided, several types of charts can b
 
 6. Radar Charts [individual]
 
-   Player Skills Comparison: A radar chart for each player representing multiple metrics like totalGoalsByLeg, totalGoalsByHead, totalPasses, plusMinus, and their performance in various rating systems. This helps to visualize strengths and weaknesses.
+   Player Skills Comparison: A radar chart for each player representing multiple metrics like totalGoalsByFoot, totalGoalsByHead, totalPasses, plusMinus, and their performance in various rating systems. This helps to visualize strengths and weaknesses.
 
 7. Stacked Area Charts
 

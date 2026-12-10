@@ -10,3 +10,4 @@ export * from './game-status.js';
 export * from './game-confirmation.js';
 export * from './player-activity.js';
 export * from './place-shift.js';
+export * from './missing-games.js';

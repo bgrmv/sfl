@@ -2,6 +2,7 @@
 // player gets out of it (GLOSSARY.md). Pure: plain objects in, metadata out.
 import {
   EnumPlayerPosition,
+  EnumPlayerPositionDetail,
   IGameMetadata,
   IPlayerCommonTotalsMetadata,
   IPlayerGameResultMetadata,
@@ -16,20 +17,21 @@ type IdLike = string | { toString(): string };
 export interface GamePlayerStatistic {
   playerId: IdLike;
   teamId: IdLike;
-  goalsByLeg?: number;
+  goalsByFoot?: number;
   goalsByHead?: number;
   goalsByPenalty?: number;
-  goalsByAuto?: number;
-  passes?: number;
+  goalsByOwn?: number;
+  assists?: number;
   isMVP?: boolean;
-  isTransfer?: boolean;
+  isDual?: boolean;
   isCaptain?: boolean;
   position?: EnumPlayerPosition | null;
+  positionDetail?: EnumPlayerPositionDetail | null;
 }
 
 /**
- * One goal of the game in the order it was scored (S10.27). Only the passes matter
- * to the calculation: a pass before a goal by head is worth 2.
+ * One goal of the game in the order it was scored (S10.27). Only the assists matter
+ * to the calculation: an assist before a goal by head is worth 2.
  */
 export interface GameEvent {
   kind: 'goal' | 'head' | 'penalty' | 'own';
@@ -41,12 +43,12 @@ export interface GameEvent {
 export interface GameInput {
   teams: [{ id: IdLike }, { id: IdLike }] | { id: IdLike }[];
   statistics: GamePlayerStatistic[];
-  /** Optional: the order of the goals; a game without it has passes of 1. */
+  /** Optional: the order of the goals; a game without it has assists of 1. */
   events?: GameEvent[];
 }
 
-/** How many passes of the player were passes before a goal by head. */
-function passesForHead(playerId: string, events: GameEvent[] | undefined) {
+/** How many assists of the player were assists before a goal by head. */
+function assistsForHead(playerId: string, events: GameEvent[] | undefined) {
   return (events ?? [])
     .filter(event => event.kind === 'head')
     .flatMap(event => event.assistIds)
@@ -69,15 +71,16 @@ export class GameMetadataError extends Error {
 interface AggregatedStatistic {
   playerId: string;
   teamId: string;
-  passes: number;
-  goalsByLeg: number;
+  assists: number;
+  goalsByFoot: number;
   goalsByHead: number;
-  goalsByAuto: number;
+  goalsByOwn: number;
   goalsByPenalty: number;
   isMVP: boolean;
   isCaptain: boolean;
-  isTransfer: boolean;
+  isDual: boolean;
   position: EnumPlayerPosition | null;
+  positionDetail: EnumPlayerPositionDetail | null;
 }
 
 export function calculateGameMetadata(game: GameInput): IGameMetadata {
@@ -91,24 +94,24 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   ): number =>
     game.statistics.reduce((curr, stat) => curr + (pick(stat) ?? 0), 0);
   const scoredGoals = (stat: GamePlayerStatistic): number =>
-    (stat.goalsByLeg ?? 0) +
+    (stat.goalsByFoot ?? 0) +
     (stat.goalsByHead ?? 0) * 2 +
     (stat.goalsByPenalty ?? 0);
 
   const totalPlayers: number = new Set(
     game.statistics.map(s => s.playerId.toString()),
   ).size;
-  const totalGoalsByLeg: number = sumOf(s => s.goalsByLeg);
+  const totalGoalsByFoot: number = sumOf(s => s.goalsByFoot);
   const totalGoalsByHead: number = sumOf(s => s.goalsByHead);
   const totalGoalsByPenalty: number = sumOf(s => s.goalsByPenalty);
-  const totalGoalsByAuto: number = sumOf(s => s.goalsByAuto);
-  const totalPasses: number = sumOf(s => s.passes);
+  const totalGoalsByOwn: number = sumOf(s => s.goalsByOwn);
+  const totalAssists: number = sumOf(s => s.assists);
 
   // Score
   const score: [number, number] = [0, 0];
   for (const next of game.statistics) {
     const own = scoredGoals(next);
-    const auto = next.goalsByAuto ?? 0;
+    const auto = next.goalsByOwn ?? 0;
 
     if (next.teamId.toString() === teamFirstIdHelper) {
       score[0] += own;
@@ -129,12 +132,12 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
 
   // Goals of the game: everything on the scoreboard, own goals included
   const totalGoals: number = scoreFirstDraft + scoreSecondDraft;
-  // Points of the players: goals and passes, minus own goals
+  // Points of the players: goals and assists, minus own goals
   const totalPoints: number =
     sumOf(scoredGoals) +
-    totalPasses +
-    sumOf(s => passesForHead(String(s.playerId), game.events)) -
-    totalGoalsByAuto;
+    totalAssists +
+    sumOf(s => assistsForHead(String(s.playerId), game.events)) -
+    totalGoalsByOwn;
 
   // Team
   const teamWon: string | null = scoreIsDraw
@@ -219,7 +222,7 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
       : [...totals].filter(([, total]) => total === max).map(([id]) => id);
   };
 
-  const mvpByPassesIds: string[] = leadersBy(s => s.passes);
+  const mvpByAssistsIds: string[] = leadersBy(s => s.assists);
   const mvpByGoalsIds: string[] = leadersBy(scoredGoals);
   const mvpByGoalsHeadIds: string[] = leadersBy(s => s.goalsByHead);
 
@@ -230,12 +233,12 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
 
   return {
     // Common
-    totalPasses,
+    totalAssists,
     totalPlayers,
-    totalGoalsByLeg,
+    totalGoalsByFoot,
     totalGoalsByHead,
     totalGoalsByPenalty,
-    totalGoalsByAuto,
+    totalGoalsByOwn,
     totalGoals,
     totalPoints,
 
@@ -271,7 +274,7 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
     // MVP
     mvpByGoalsIds,
     mvpByGoalsHeadIds,
-    mvpByPassesIds,
+    mvpByAssistsIds,
     mvpListIds,
 
     players: {},
@@ -298,37 +301,44 @@ export function calculatePlayerGameResultMetadata(
   );
   const isPlayerInBothTeams = statistics.length === 2;
 
-  // A transfer plays for both teams: the rows of both teams are summed
+  // A dual player plays for both teams: the rows of both teams are summed
   const statistic = statistics.reduce<AggregatedStatistic>(
     (acc, next) => ({
       playerId: next.playerId.toString(),
       teamId: next.teamId.toString(),
 
-      passes: acc.passes + (next.passes ?? 0),
-      goalsByLeg: acc.goalsByLeg + (next.goalsByLeg ?? 0),
+      assists: acc.assists + (next.assists ?? 0),
+      goalsByFoot: acc.goalsByFoot + (next.goalsByFoot ?? 0),
       goalsByHead: acc.goalsByHead + (next.goalsByHead ?? 0),
-      goalsByAuto: acc.goalsByAuto + (next.goalsByAuto ?? 0),
+      goalsByOwn: acc.goalsByOwn + (next.goalsByOwn ?? 0),
       goalsByPenalty: acc.goalsByPenalty + (next.goalsByPenalty ?? 0),
 
       isMVP: acc.isMVP || !!next.isMVP,
       isCaptain: acc.isCaptain || !!next.isCaptain,
-      isTransfer: acc.isTransfer || !!next.isTransfer,
+      isDual: acc.isDual || !!next.isDual,
       position: acc.position || next.position || null,
+      // The direction goes with the row that gave the role
+      positionDetail: acc.position
+        ? (acc.positionDetail ?? null)
+        : next.position
+          ? (next.positionDetail ?? null)
+          : null,
     }),
     {
       playerId: '',
       teamId: '',
 
-      passes: 0,
-      goalsByLeg: 0,
+      assists: 0,
+      goalsByFoot: 0,
       goalsByHead: 0,
-      goalsByAuto: 0,
+      goalsByOwn: 0,
       goalsByPenalty: 0,
 
       isMVP: false,
       isCaptain: false,
-      isTransfer: false,
+      isDual: false,
       position: null,
+      positionDetail: null,
     },
   );
 
@@ -344,15 +354,16 @@ export function calculatePlayerGameResultMetadata(
       ...METADATA_BY_GAME_DEFAULT,
 
       isMvp: gameMetadata.mvpListIds.includes(playerId),
-      isMvpByPasses: gameMetadata.mvpByPassesIds.includes(playerId),
+      isMvpByAssists: gameMetadata.mvpByAssistsIds.includes(playerId),
       isMvpByGoals: gameMetadata.mvpByGoalsIds.includes(playerId),
 
       asCaptain: statistic.isCaptain,
       asFirstDraft,
       asSecondDraft,
-      asTransfer: statistic.isTransfer,
+      asDual: statistic.isDual,
       hasPosition: statistic.position,
-      // The result is the result of the draft; a transfer has none
+      hasPositionDetail: statistic.positionDetail,
+      // The result is the result of the draft; a dual player has none
       hasWon: isPlayerInBothTeams
         ? false
         : asFirstDraft
@@ -366,26 +377,26 @@ export function calculatePlayerGameResultMetadata(
       hasDraw: isPlayerInBothTeams ? false : gameMetadata.scoreIsDraw,
     };
 
-    const totalPasses = statistic.passes;
-    const totalGoalsByLeg = statistic.goalsByLeg;
+    const totalAssists = statistic.assists;
+    const totalGoalsByFoot = statistic.goalsByFoot;
     const totalGoalsByHead = statistic.goalsByHead;
     const totalGoalsByPenalty = statistic.goalsByPenalty;
-    const totalGoalsByAuto = statistic.goalsByAuto;
+    const totalGoalsByOwn = statistic.goalsByOwn;
     // A head goal weighs 2; an own goal is not a goal of its author
     const totalGoals =
-      totalGoalsByLeg + totalGoalsByHead * 2 + totalGoalsByPenalty;
-    // A pass before a goal by head is worth 2: the extra point (S10.27)
-    const headPasses = passesForHead(playerId, game.events);
+      totalGoalsByFoot + totalGoalsByHead * 2 + totalGoalsByPenalty;
+    // An assist before a goal by head is worth 2: the extra point (S10.27)
+    const headAssists = assistsForHead(playerId, game.events);
 
     const playerCommonTotalsMetadata: IPlayerCommonTotalsMetadata = {
-      totalPasses,
-      totalGoalsByLeg,
+      totalAssists,
+      totalGoalsByFoot,
       totalGoalsByHead,
       totalGoalsByPenalty,
-      totalGoalsByAuto,
+      totalGoalsByOwn,
       totalGoals,
-      totalPoints: totalGoals + totalPasses + headPasses - totalGoalsByAuto,
-      ...(headPasses ? { totalPassesForHead: headPasses } : {}),
+      totalPoints: totalGoals + totalAssists + headAssists - totalGoalsByOwn,
+      ...(headAssists ? { totalAssistsForHead: headAssists } : {}),
     };
 
     playerGameResultMetadata = {

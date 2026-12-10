@@ -4,9 +4,11 @@ import { calculateGameMetadata, saturdaysOfSeason } from '@sfl/domain';
 import {
   EnumGameStatus,
   EnumPlayerPosition,
+  EnumPlayerPositionDetail,
   EnumPlayerStatus,
   EnumTeamColor,
   type GameEvent,
+  detailsOf,
 } from '@sfl/schemas';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -125,6 +127,7 @@ interface Person extends SeedPlayer {
 interface Slot {
   person: Person;
   position: EnumPlayerPosition;
+  positionDetail?: EnumPlayerPositionDetail | null;
 }
 
 interface SeedTeam {
@@ -136,29 +139,30 @@ interface SeedTeam {
 type Stat = {
   playerId: string;
   teamId: string;
-  goalsByLeg: number;
+  goalsByFoot: number;
   goalsByHead: number;
   goalsByPenalty: number;
-  goalsByAuto: number;
-  passes: number;
+  goalsByOwn: number;
+  assists: number;
   isMVP: boolean;
-  isTransfer: boolean;
+  isDual: boolean;
   isCaptain: boolean;
   position: EnumPlayerPosition;
+  positionDetail: EnumPlayerPositionDetail | null;
 };
 
-const { Goalkeeper, Defender, Midfielder, ForwardStriker } = EnumPlayerPosition;
+const { Goalkeeper, Defender, Midfielder, Forward } = EnumPlayerPosition;
 const ATTACK: Record<EnumPlayerPosition, number> = {
   [Goalkeeper]: 0.05,
   [Defender]: 0.6,
   [Midfielder]: 1.5,
-  [ForwardStriker]: 3,
+  [Forward]: 3,
 };
 const ASSIST: Record<EnumPlayerPosition, number> = {
   [Goalkeeper]: 0.1,
   [Defender]: 0.8,
   [Midfielder]: 2,
-  [ForwardStriker]: 1.5,
+  [Forward]: 1.5,
 };
 const COME_RATE: Record<Tier, number> = {
   core: 0.85,
@@ -176,20 +180,39 @@ const isAvailable = (p: Person, season: number, number: number) =>
     number > p.injuredAfterWeek
   );
 
+// A direction of the role taken from the player id, so the seed stays the same
+// on every run; the last turn of the cycle leaves it empty (a game without one).
+function seedDetail(
+  personId: string,
+  role: EnumPlayerPosition,
+): EnumPlayerPositionDetail | null {
+  const details = detailsOf(role);
+  if (!details.length) return null;
+  const n = [...personId].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return details[n % (details.length + 1)]?.code ?? null;
+}
+
 function assignPositions(rng: Rng, members: Person[]): Slot[] {
   const slots: Slot[] = members.map(person => ({
     person,
     position:
       person.position !== Goalkeeper && rng() < 0.2
-        ? pick(rng, [Defender, Midfielder, ForwardStriker])
+        ? pick(rng, [Defender, Midfielder, Forward])
         : person.position,
   }));
+  for (const slot of slots) {
+    slot.positionDetail = seedDetail(slot.person.id, slot.position);
+  }
   const keepers = slots.filter(s => s.position === Goalkeeper);
-  keepers.slice(1).forEach(s => (s.position = Defender));
+  keepers.slice(1).forEach(s => {
+    s.position = Defender;
+    s.positionDetail = seedDetail(s.person.id, Defender);
+  });
   if (!keepers.length) {
     // The last picked player who is not the captain stands in goal
     const last = slots.length > 1 ? slots[slots.length - 1] : slots[0];
     last.position = Goalkeeper;
+    last.positionDetail = null;
   }
   return slots;
 }
@@ -240,16 +263,16 @@ function playGame(
     assignPositions(rng, drafted[1]),
   ];
 
-  // A transfer plays for both teams
-  const transferChance = rng();
-  const transferCandidates = roster[1].filter(
+  // A dual player plays for both teams
+  const dualChance = rng();
+  const dualCandidates = roster[1].filter(
     s => s.person !== captains[1] && s.position !== Goalkeeper,
   );
-  const transfer =
-    transferChance < 0.12 && size >= 12 && transferCandidates.length
-      ? pick(rng, transferCandidates)
+  const dual =
+    dualChance < 0.12 && size >= 12 && dualCandidates.length
+      ? pick(rng, dualCandidates)
       : null;
-  if (transfer) roster[0].push({ ...transfer });
+  if (dual) roster[0].push({ ...dual });
 
   // Goals in the order they were scored
   const events: GameEvent[] = [];
@@ -271,7 +294,7 @@ function playGame(
               : 'goal';
       const authors =
         kind === 'own'
-          ? roster[t === 0 ? 1 : 0].filter(s => s.person !== transfer?.person)
+          ? roster[t === 0 ? 1 : 0].filter(s => s.person !== dual?.person)
           : roster[t];
       const author = weighted(rng, authors, s =>
         kind === 'own' ? 1 : ATTACK[s.position],
@@ -311,18 +334,19 @@ function playGame(
 
   // The totals of the players come from the goals in order, so they always agree
   const statistics: Stat[] = ([0, 1] as const).flatMap(t =>
-    roster[t].map(({ person, position }) => ({
+    roster[t].map(({ person, position, positionDetail }) => ({
       playerId: person.id,
       teamId: teams[t].id,
-      goalsByLeg: 0,
+      goalsByFoot: 0,
       goalsByHead: 0,
       goalsByPenalty: 0,
-      goalsByAuto: 0,
-      passes: 0,
+      goalsByOwn: 0,
+      assists: 0,
       isMVP: false,
-      isTransfer: person === transfer?.person,
+      isDual: person === dual?.person,
       isCaptain: person === captains[t],
       position,
+      positionDetail: positionDetail ?? null,
     })),
   );
   const rowOf = (playerId: string, teamId: string) =>
@@ -331,17 +355,17 @@ function playGame(
     teams[0].id === teamId ? teams[1].id : teams[0].id;
   for (const event of ordered) {
     if (event.kind === 'own') {
-      rowOf(event.authorId, rivalOf(event.teamId)).goalsByAuto++;
+      rowOf(event.authorId, rivalOf(event.teamId)).goalsByOwn++;
       continue;
     }
     const scorer = rowOf(event.authorId, event.teamId);
     if (event.kind === 'head') scorer.goalsByHead++;
     else if (event.kind === 'penalty') scorer.goalsByPenalty++;
-    else scorer.goalsByLeg++;
-    for (const id of event.assistIds) rowOf(id, event.teamId).passes++;
+    else scorer.goalsByFoot++;
+    for (const id of event.assistIds) rowOf(id, event.teamId).assists++;
   }
 
-  // MVP: the leaders by goals, else by passes (the domain finds them), and sometimes
+  // MVP: the leaders by goals, else by assists (the domain finds them), and sometimes
   // the keeper of the winners, whom the organizer adds by hand
   const calc = calculateGameMetadata({
     teams: [{ id: teams[0].id }, { id: teams[1].id }],
@@ -350,7 +374,7 @@ function playGame(
   });
   const leaders = calc.mvpByGoalsIds.length
     ? calc.mvpByGoalsIds
-    : calc.mvpByPassesIds;
+    : calc.mvpByAssistsIds;
   for (const id of leaders) {
     statistics.find(s => s.playerId === id)!.isMVP = true;
   }
@@ -482,6 +506,7 @@ export async function seedDev(
       number: ((i * 7) % 97) + 1,
       isCaptain: !!p.captain,
       position: p.position,
+      positionDetail: seedDetail(p.id, p.position),
       status:
         p.injuredAfterWeek !== undefined
           ? EnumPlayerStatus.Injured
@@ -563,6 +588,7 @@ export async function seedDev(
         number,
       );
       const at = hours(playedAt, 6);
+      const author = (isRevoked ? MODERATOR_UUID : ADMIN_UUID).toString();
       const confirmations = isDraft
         ? [{ accountId: ADMIN_UUID.toString(), at }]
         : isRevoked
@@ -580,7 +606,13 @@ export async function seedDev(
         notes: number % 10 === 0 ? ['Wet pitch', 'Late start'] : ['', ''],
         confirmations,
         // The admin fills every game: the moderator is the one who did not
-        editors: status === EnumGameStatus.New ? [] : [ADMIN_UUID.toString()],
+        // The moderator filled the revoked draft: it is "To confirm" for the admin
+        ...(status === EnumGameStatus.New
+          ? { editors: [] }
+          : {
+              editors: [author],
+              createdBy: author,
+            }),
         ...(isRevoked
           ? {
               revoked: {

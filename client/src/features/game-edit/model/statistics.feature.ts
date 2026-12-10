@@ -18,6 +18,7 @@ import {
 import { omit } from 'lodash-es';
 import { GamePlayerStatistic } from '@entities/game';
 import { EnumPlayerPosition } from '@entities/player';
+import type { EnumPlayerPositionDetail } from '@sfl/schemas';
 import {
   IPlayerStatisticDTO,
   IPlayerStatisticSettings,
@@ -46,14 +47,14 @@ export const DEFAULT_STATISTIC_IDS_VALUES: Partial<TPlayerStatisticFinalIds> = {
 export const DEFAULT_STATISTIC_BOOLEAN_VALUES: TPlayerStatisticFinalBoolean = {
   isMVP: false,
   isCaptain: false,
-  isTransfer: false,
+  isDual: false,
 };
 
 export const DEFAULT_STATISTIC_NUMBER_VALUES: TPlayerStatisticFinalNumber = {
-  goalsByAuto: 0,
-  goalsByLeg: 0,
+  goalsByOwn: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
-  passes: 0,
+  assists: 0,
   goalsByPenalty: 0,
 };
 
@@ -61,9 +62,13 @@ export const DEFAULT_STATISTIC_VALUES: Required<
   Pick<
     TPlayerStatisticFinal,
     TPlayerStatisticFinalNumberKeys | TPlayerStatisticFinalBooleanKeys
-  > & { position: EnumPlayerPosition | null }
+  > & {
+    position: EnumPlayerPosition | null;
+    positionDetail: EnumPlayerPositionDetail | null;
+  }
 > = {
   position: null,
+  positionDetail: null,
   ...DEFAULT_STATISTIC_IDS_VALUES,
   ...DEFAULT_STATISTIC_BOOLEAN_VALUES,
   ...DEFAULT_STATISTIC_NUMBER_VALUES,
@@ -139,10 +144,14 @@ export function withPlayerStatisticsFeature() {
       changePosition(
         { id }: TPlayerStatisticFinal,
         position: EnumPlayerPosition,
+        positionDetail: EnumPlayerPositionDetail | null = null,
       ): void {
         patchState(
           store,
-          updateEntity({ id, changes: { position } }, STATISTIC_ENTITY_CONFIG),
+          updateEntity(
+            { id, changes: { position, positionDetail } },
+            STATISTIC_ENTITY_CONFIG,
+          ),
         );
       },
       toggleIsMVP({ id }: TPlayerStatisticFinal): void {
@@ -176,31 +185,31 @@ export function withPlayerStatisticsFeature() {
         );
       },
 
-      // Here we get actual transferable state at once
-      toggleTransferable(statistic: GamePlayerStatistic): void {
-        const { id, teamId, playerId, isTransfer } = statistic;
+      // Here we get actual dual state at once
+      toggleDual(statistic: GamePlayerStatistic): void {
+        const { id, teamId, playerId, isDual } = statistic;
 
-        if (!isTransfer) {
+        if (!isDual) {
           const statisticsWithThisPlayerIdLength = store
             .statisticsEntities()
             .filter(stat => stat.playerId === playerId).length;
 
-          // Transferable false mean:
+          // Dual false mean:
           switch (statisticsWithThisPlayerIdLength) {
-            // If in statistics array only one player - set transferable false
+            // If in statistics array only one player - set dual false
             case 1:
               return patchState(
                 store,
                 updateEntity(
                   {
                     id: statistic.id,
-                    changes: { isTransfer: false },
+                    changes: { isDual: false },
                   },
                   STATISTIC_ENTITY_CONFIG,
                 ),
               );
             case 2:
-              // If in statistics array only one player - remove current and set second transferable false
+              // If in statistics array only one player - remove current and set second dual false
 
               return patchState(
                 store,
@@ -208,7 +217,7 @@ export function withPlayerStatisticsFeature() {
                 updateEntities(
                   {
                     predicate: statistic => statistic.playerId === playerId,
-                    changes: { isTransfer: false },
+                    changes: { isDual: false },
                   },
                   STATISTIC_ENTITY_CONFIG,
                 ),
@@ -233,7 +242,7 @@ export function withPlayerStatisticsFeature() {
           updateEntity(
             {
               id,
-              changes: { isTransfer: true },
+              changes: { isDual: true },
             },
             STATISTIC_ENTITY_CONFIG,
           ),
@@ -243,7 +252,7 @@ export function withPlayerStatisticsFeature() {
               id: oppositeId,
               teamId: oppositeTeamId,
               isCaptain: false,
-              isTransfer: true,
+              isDual: true,
             },
             STATISTIC_ENTITY_CONFIG,
           ),
@@ -279,7 +288,7 @@ export function withPlayerStatisticsFeature() {
             {
               ...statistic,
               id: generatePlayerStatisticID(statistic),
-              isTransfer: false,
+              isDual: false,
             },
             STATISTIC_ENTITY_CONFIG,
           ),

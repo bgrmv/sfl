@@ -13,6 +13,8 @@ import {
   calculatePlayerGameResultMetadata,
   GameMetadataError,
   confirmationRefusal,
+  countMissing,
+  missingGames,
   savedGameStatus,
 } from '@sfl/domain';
 import { gameRuleViolations, GAME_RULE_MESSAGES } from '@sfl/schemas';
@@ -103,6 +105,16 @@ export class GamesService {
     return await (cap ? query.limit(cap) : query).exec();
   }
 
+  /** Past Saturdays that wait for their game, season by season (`@sfl/domain`). */
+  async missing(today = new Date()) {
+    const saved = await this.gameModel
+      .find({ deletedAt: null }, { season: 1, number: 1, _id: 0 })
+      .lean()
+      .exec();
+    const seasons = missingGames(saved, today);
+    return { total: countMissing(seasons), seasons };
+  }
+
   /** The status `published` comes only from the confirmations (S10.35). */
   private assertNotPublished(game: { status?: string }) {
     if (game.status === EnumGameStatus.Published) {
@@ -123,7 +135,11 @@ export class GamesService {
   async create(game: IGame, accountId: string) {
     this.logger.info('Create game', game);
     this.assertNotPublished(game);
-    game = { ...this.withStatus(game), editors: [accountId] };
+    game = {
+      ...this.withStatus(game),
+      editors: [accountId],
+      createdBy: accountId,
+    };
     if (
       await this.gameModel.findOne({
         number: game.number,

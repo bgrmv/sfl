@@ -241,7 +241,7 @@ export class SeasonsPageComponent {
     };
     return [
       ...best(r => r.goals, 'Top scorer', 'goals'),
-      ...best(r => r.passes, 'Top passer', 'passes'),
+      ...best(r => r.assists, 'Top assister', 'assists'),
       ...best(r => r.mvp, 'Most MVP', 'MVP'),
       ...best(r => r.days, 'Ever present', 'days'),
     ];

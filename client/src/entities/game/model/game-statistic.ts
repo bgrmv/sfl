@@ -16,13 +16,13 @@ export type TPlayerStatisticFinalIds = Pick<
 >;
 export type TPlayerStatisticFinalNumber = Pick<
   TPlayerStatisticFinal,
-  'passes' | 'goalsByLeg' | 'goalsByHead' | 'goalsByAuto' | 'goalsByPenalty'
+  'assists' | 'goalsByFoot' | 'goalsByHead' | 'goalsByOwn' | 'goalsByPenalty'
 >;
 export type TPlayerStatisticFinalNumberKeys = keyof TPlayerStatisticFinalNumber;
 
 export type TPlayerStatisticFinalBoolean = Pick<
   TPlayerStatisticFinal,
-  'isMVP' | 'isCaptain' | 'isTransfer'
+  'isMVP' | 'isCaptain' | 'isDual'
 >;
 export type TPlayerStatisticFinalBooleanKeys =
   keyof TPlayerStatisticFinalBoolean;

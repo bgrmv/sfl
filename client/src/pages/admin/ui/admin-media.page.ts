@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { GameService, GamesStore } from '@entities/game';
+import { GameService, GamesStore, SeasonStore } from '@entities/game';
 import { MediaService, mediaUrl } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { MEDIA_MAX_BYTES, MEDIA_MIME_TYPES, type MediaDTO } from '@sfl/schemas';
@@ -31,7 +32,7 @@ import { KIT } from '@shared/ui/kit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_MEDIA'"
     >
       <sfl-page-head
@@ -226,7 +227,8 @@ export class AdminMediaPageComponent {
   protected readonly players = this.playersStore.playersEntities;
 
   constructor() {
-    this.gamesStore.initGamesStore({ season: new Date().getFullYear() });
+    const season = inject(SeasonStore).season;
+    effect(() => this.gamesStore.initGamesStore({ season: season() }));
     this.media
       .find()
       .pipe(toResult())

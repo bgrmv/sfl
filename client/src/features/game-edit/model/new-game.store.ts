@@ -31,7 +31,7 @@ import {
 } from 'rxjs';
 import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
-import { EnumGameStatus } from '@entities/game';
+import { EnumGameStatus, GamesStore, SeasonStore } from '@entities/game';
 import { GameService } from '@entities/game';
 import { IGameDTO, TGameFinal, TPlayerStatisticFinal } from '@entities/game';
 import { validateGameRules } from './game-rules';
@@ -112,12 +112,22 @@ export const NewGameStore = signalStore(
   withMethods(
     (
       store,
-      { router, activatedRoute, gameService, playersService, teamsService } = {
+      {
+        router,
+        activatedRoute,
+        gameService,
+        playersService,
+        teamsService,
+        games,
+        currentSeason,
+      } = {
         router: inject(Router),
         activatedRoute: inject(ActivatedRoute),
         gameService: inject(GameService),
         playersService: inject(PlayersService),
         teamsService: inject(TeamsService),
+        games: inject(GamesStore, { optional: true }),
+        currentSeason: inject(SeasonStore).season,
       },
     ) => {
       const notify = injectNotifier();
@@ -192,6 +202,7 @@ export const NewGameStore = signalStore(
                 tapResult({
                   ok: ({ season, number }) => {
                     notify.success('Game created');
+                    games?.initGamesStore({ season: currentSeason() });
                     router.navigate(
                       next ? [...next] : ['admin', 'wizard', season, number],
                     );
@@ -229,6 +240,7 @@ export const NewGameStore = signalStore(
                         initialValue: cloneDeep(game),
                       });
                       notify.success('Game saved');
+                      games?.initGamesStore({ season: currentSeason() });
                     },
                     err: notify.error,
                   }),
@@ -292,7 +304,6 @@ export const NewGameStore = signalStore(
                           'Some players of this game are missing and were left out',
                         );
                       }
-
                       store.initTeamsEntity(game.teams ?? teams);
                       store.initEntityPlayers(players);
                       store.initEntityStatistics(stats);

@@ -28,13 +28,13 @@ import { WizardState } from '../../model/wizard.state';
     }
     .wz-stats {
       table-layout: fixed;
-      min-width: 840px;
+      min-width: 904px;
     }
     .wz-stats .c-player {
       width: 20%;
     }
     .wz-stats .c-pos {
-      width: 184px;
+      width: 248px;
     }
     .wz-stats .c-mvp {
       width: 64px;
@@ -44,27 +44,50 @@ import { WizardState } from '../../model/wizard.state';
       text-align: center;
       vertical-align: middle;
     }
-    .wz-stats th:first-child,
+    .wz-stats th.c-player,
     .wz-stats .wz-name {
       text-align: left;
     }
     .wz-stats td {
       padding: 8px 4px;
     }
+    .wz-stats td:nth-child(2) {
+      padding-inline: 8px 12px;
+    }
+    .wz-stats .wz-groups th:nth-child(2) {
+      text-align: right;
+      padding-right: 12px;
+    }
+    .wz-stats td:nth-child(2) sfl-position-badge {
+      display: flex;
+      justify-content: flex-end;
+    }
     .wz-stats col.g-goals {
       background:
         repeating-linear-gradient(
           135deg,
-          transparent 0 8px,
-          rgb(0 0 0 / 22%) 8px 16px
+          transparent 0 3px,
+          rgb(0 0 0 / 9%) 3px 4px
         ),
-        color-mix(in srgb, var(--sfl-accent) 7%, transparent);
+        color-mix(in srgb, var(--sfl-accent) 5%, transparent);
     }
-    .wz-stats col.g-pass {
-      background: color-mix(in srgb, var(--sfl-sea) 55%, transparent);
+    .wz-stats col.g-assist {
+      background:
+        repeating-linear-gradient(
+          135deg,
+          transparent 0 3px,
+          rgb(0 0 0 / 9%) 3px 4px
+        ),
+        color-mix(in srgb, var(--sfl-sea) 55%, transparent);
     }
     .wz-stats col.g-own {
-      background: color-mix(in srgb, var(--sfl-neg) 14%, transparent);
+      background:
+        repeating-linear-gradient(
+          135deg,
+          transparent 0 3px,
+          rgb(0 0 0 / 9%) 3px 4px
+        ),
+        color-mix(in srgb, var(--sfl-neg) 14%, transparent);
     }
     .wz-stats th.g-own {
       color: var(--sfl-neg);
@@ -75,11 +98,33 @@ import { WizardState } from '../../model/wizard.state';
       white-space: normal;
       line-height: 1.2;
     }
-    .wz-groups th.g-goals {
+    .wz-groups th.g-title {
+      color: var(--sfl-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-bottom: 2px;
+    }
+    .wz-stats thead th {
+      vertical-align: bottom;
+    }
+    .wz-stats thead sfl-icon {
+      display: block;
+      margin: 0 auto 2px;
+    }
+    .wz-col-label {
+      display: block;
+      font-size: var(--sfl-fs-label);
+      font-weight: 500;
+      line-height: 1.2;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .wz-kinds th {
+      padding-top: 0;
       color: var(--sfl-accent);
     }
-    .wz-groups sfl-icon {
-      vertical-align: -2px;
+    .wz-stats th.g-assist {
+      color: var(--sfl-text);
     }
     .wz-team-row th {
       padding: 8px 12px;
@@ -117,7 +162,7 @@ import { WizardState } from '../../model/wizard.state';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .wz-transfer {
+    .wz-dual {
       padding: 0 6px;
       border: 1px solid var(--sfl-chip);
       border-radius: var(--sfl-radius-pill);
@@ -184,54 +229,90 @@ import { WizardState } from '../../model/wizard.state';
             span="3"
             class="g-goals"
           />
-          <col class="g-pass" />
+          <col class="g-assist" />
           <col class="g-own" />
           <col class="c-mvp" />
         </colgroup>
         <thead>
           <tr class="wz-groups">
-            <td colspan="2"></td>
+            <th
+              rowspan="2"
+              scope="col"
+              class="c-player"
+            >
+              Player
+            </th>
+            <th
+              rowspan="2"
+              scope="col"
+              title="Position"
+            >
+              <sfl-icon
+                name="position"
+                [size]="18"
+              />
+              <span class="wz-col-label">Position</span>
+            </th>
             <th
               colspan="3"
               scope="colgroup"
-              class="g-goals"
+              class="g-goals g-title"
             >
-              <sfl-icon
-                name="goal"
-                [size]="14"
-              />
               Goals to the rivals
             </th>
             <th
-              scope="colgroup"
-              class="g-pass"
+              rowspan="2"
+              scope="col"
+              class="g-assist"
+              title="Assists"
             >
               <sfl-icon
-                name="pass"
-                [size]="14"
+                name="assist"
+                [size]="18"
               />
-              Passes
+              <span class="wz-col-label">Assists</span>
             </th>
             <th
-              scope="colgroup"
+              rowspan="2"
+              scope="col"
               class="g-own"
+              title="Goals into the own net"
             >
-              Into own net
+              <sfl-icon
+                name="own-goal"
+                [size]="18"
+              />
+              <span class="wz-col-label">Own goal</span>
             </th>
-            <td></td>
+            <th
+              rowspan="2"
+              scope="col"
+              title="MVP"
+            >
+              <sfl-icon
+                name="mvp"
+                [size]="18"
+              />
+              <span class="wz-col-label">MVP</span>
+            </th>
           </tr>
-          <tr>
-            <th scope="col">Player</th>
-            <th scope="col">Position</th>
+          <tr class="wz-kinds">
             @for (f of w.fields; track f.key) {
-              <th
-                scope="col"
-                [class]="f.group"
-              >
-                {{ f.label }}
-              </th>
+              @if (f.group === 'g-goals') {
+                <th
+                  scope="col"
+                  [class]="f.group"
+                  [attr.title]="f.label"
+                >
+                  <sfl-icon
+                    [name]="f.icon"
+                    [size]="18"
+                  />
+                  <span class="wz-col-label">{{ f.short }}</span>
+                  <span class="k-visually-hidden">{{ f.label }}</span>
+                </th>
+              }
             }
-            <th scope="col">MVP</th>
           </tr>
         </thead>
         @for (team of w.teams(); track team.id; let ti = $index) {
@@ -260,8 +341,8 @@ import { WizardState } from '../../model/wizard.state';
                       />
                     }
                     <span class="wz-nick">{{ r.playerData.nickname }}</span>
-                    @if (r.isTransfer) {
-                      <span class="wz-transfer">transfer</span>
+                    @if (r.isDual) {
+                      <span class="wz-dual">dual</span>
                     }
                     @if (r.isCaptain) {
                       <span class="k-visually-hidden">(captain)</span>
@@ -270,12 +351,23 @@ import { WizardState } from '../../model/wizard.state';
                 </td>
                 <td>
                   @if (readonly()) {
-                    {{ r.position ?? '—' }}
+                    <sfl-position-badge
+                      [role]="r.position"
+                      [detail]="r.positionDetail"
+                    />
                   } @else {
                     <sfl-position-select
+                      [fill]="true"
                       [label]="'Position of ' + r.playerData.nickname"
                       [value]="r.position ?? ''"
-                      (valueChange)="w.store.changePosition(r, $any($event))"
+                      [detail]="r.positionDetail ?? ''"
+                      (picked)="
+                        w.store.changePosition(
+                          r,
+                          $any($event.role),
+                          $any($event.detail) || null
+                        )
+                      "
                     />
                   }
                 </td>

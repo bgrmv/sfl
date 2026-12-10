@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -46,7 +47,7 @@ export class HomeComponent {
   readonly signedIn = computed(() => !!this.auth.user());
 
   private readonly today = new Date();
-  protected readonly season = this.today.getFullYear();
+  protected readonly season = seasonOf(this.today);
   protected readonly loading = computed(
     () => this.games.loading() || this.players.loading(),
   );
@@ -117,8 +118,8 @@ export class HomeComponent {
       mvps,
       story: g.description,
       heads: m.totalGoalsByHead ?? 0,
-      passes: m.totalPasses ?? 0,
-      og: m.totalGoalsByAuto ?? 0,
+      assists: m.totalAssists ?? 0,
+      og: m.totalGoalsByOwn ?? 0,
     };
   });
 

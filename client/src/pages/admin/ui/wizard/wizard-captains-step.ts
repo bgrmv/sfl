@@ -191,8 +191,17 @@ import { WizardState } from '../../model/wizard.state';
   template: `
     <div class="wz-caps-head">
       <p class="k-muted">
-        One captain per team. The captain leads the team and picks in the draft.
+        One captain per team. The captain leads the team and picks in the draft;
+        the first team (yellow) drafts first.
       </p>
+      <button
+        sflBtn
+        type="button"
+        [disabled]="w.locked()"
+        (click)="w.switchTeamOrder()"
+      >
+        Switch team order
+      </button>
       <sfl-segmented
         label="Statistics of the captains"
         [options]="w.periods"

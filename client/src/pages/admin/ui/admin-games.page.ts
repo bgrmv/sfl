@@ -6,19 +6,16 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { format } from 'date-fns';
 import { catchError, Observable, of } from 'rxjs';
-import {
-  confirmationRefusal,
-  seasonLabel,
-  seasonOf,
-  seasonStart,
-} from '@sfl/domain';
+import { confirmationRefusal, seasonLabel, seasonStart } from '@sfl/domain';
 import {
   GameService,
   GamesStore,
+  SeasonStore,
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
@@ -28,16 +25,18 @@ import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { KIT } from '@shared/ui/kit';
 import {
+  authorOf,
   checklistOf,
-  confirmedBy,
+  isMyPending,
+  isOnReview,
+  isToConfirm,
   isSaved,
   waitsFor,
 } from '../model/confirm-queue';
-import { seasonChoices } from '../model/wizard.state';
 
 /**
  * Publication of the games (S10.35). LIVE (FF_ADMIN_CONFIRM): three views of the season.
- * "All games": every saved game, where an admin revokes a published one.
+ * "Season games": every saved game, where an admin revokes a published one.
  * "To confirm": the drafts the signed-in person has not confirmed. "Confirmed by me": the
  * drafts and published games with his confirmation, to take it back or revoke the game.
  * Two different people publish a draft.
@@ -66,6 +65,13 @@ function noteOf(g: IGameDTO, me: string | undefined): string {
     : 'Your confirmation is the first of two';
 }
 
+/** Who created the draft, for the card; nothing when the author is not known. */
+function createdByLabel(g: IGameDTO, me: string | undefined) {
+  const author = authorOf(g);
+  if (!author) return undefined;
+  return author === me ? 'Created by you' : 'Created by another person';
+}
+
 const STATUS_LABEL: Record<string, string> = {
   new: 'New',
   draft: 'Draft',
@@ -74,28 +80,42 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const PUBLISHING =
   'A game is published when two different admins or moderators confirm that it is filled in correctly. Until then it is a draft and counts in no rating.';
-/** The words of the three views of the menu group Games. */
+/** The words of the views of the menu group Games: three of Games on review and Season games. */
 const VIEWS = {
   all: {
-    title: 'All games',
-    lead: `Every saved game of the season. ${PUBLISHING}`,
+    title: 'Season games',
+    lead: `Every saved game of the season chosen in the menu. ${PUBLISHING}`,
     empty: 'No games yet',
     emptyText: 'The games of this season appear here once saved.',
   },
-  todo: {
-    title: 'To confirm',
+  review: {
+    title: 'Games on review',
     lead: PUBLISHING,
-    empty: 'No games to review right now',
-    emptyText:
-      'Every draft of this season is confirmed by you or not saved yet. A new draft appears here.',
+    empty: 'No games on review',
+    emptyText: 'A draft that waits for confirmations appears here.',
   },
   mine: {
-    title: 'Confirmed by me',
-    lead: 'The games you confirmed: a draft waits for a second person, a published game counts in the ratings.',
-    empty: 'Nothing confirmed yet',
-    emptyText: 'The games of this season you confirm appear here.',
+    title: 'My pending games',
+    lead: `The drafts you created. ${PUBLISHING}`,
+    empty: 'No pending games of yours',
+    emptyText:
+      'A game you create and save as a draft stays here until two other people confirm it.',
+  },
+  todo: {
+    title: 'To confirm',
+    lead: `The drafts other people created and ask you to review. ${PUBLISHING}`,
+    empty: 'No games to review right now',
+    emptyText:
+      'Every draft of other people is confirmed by you or not saved yet. A new draft appears here.',
   },
 } as const;
+type View = keyof typeof VIEWS;
+/** The filters of Games on review: the word in the address `?show=` and the words of the screen. */
+const FILTERS = [
+  { key: 'review', show: null, label: 'All' },
+  { key: 'mine', show: 'mine', label: 'My pending' },
+  { key: 'todo', show: 'confirm', label: 'To confirm' },
+] as const;
 
 @Component({
   selector: 'sfl-admin-confirm-page',
@@ -165,6 +185,11 @@ const VIEWS = {
       color: var(--sfl-on-accent);
       font-weight: 700;
     }
+    .pub-by {
+      margin: 0;
+      font-size: var(--sfl-fs-label);
+      color: var(--sfl-muted);
+    }
     .pub-note {
       margin: 0;
       font-size: var(--sfl-fs-sm);
@@ -173,27 +198,22 @@ const VIEWS = {
   `,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_CONFIRM'"
     >
       <sfl-page-head
-        [title]="text().title"
-        [lead]="text().lead"
+        [title]="view() === 'all' ? text().title : VIEWS.review.title"
+        [lead]="view() === 'all' ? text().lead : VIEWS.review.lead"
       />
+      @if (view() !== 'all') {
+        <sfl-segmented
+          label="Games on review"
+          [options]="filterLabels()"
+          [value]="filterLabel()"
+          (changed)="pickFilter($event)"
+        />
+      }
       @if (view() === 'all') {
-        <div class="k-row">
-          <label for="season">Season</label>
-          <select
-            id="season"
-            class="k-input"
-            [value]="season()"
-            (change)="pickSeason($any($event.target).value)"
-          >
-            @for (s of seasons; track s) {
-              <option [value]="s">{{ seasonName(s) }}</option>
-            }
-          </select>
-        </div>
         <sfl-season-ribbon
           [cells]="cells()"
           [selectable]="true"
@@ -226,7 +246,7 @@ const VIEWS = {
             variant="ghost"
             routerLink="/admin/games"
           >
-            All games
+            Season games
           </a>
           @if (isAdmin()) {
             <a
@@ -293,6 +313,9 @@ const VIEWS = {
                 </ul>
               </div>
               <p class="pub-note">{{ g.pubNote }}</p>
+              @if (g.createdBy) {
+                <p class="pub-by">{{ g.createdBy }}</p>
+              }
             </section>
           }
           <div class="k-row k-between">
@@ -448,17 +471,50 @@ export class AdminConfirmPageComponent {
   private readonly auth = inject(AuthService);
   private readonly notify = injectNotifier();
   /** The view, from the data of the route: the drafts to confirm or the games I confirmed. */
-  // The router binds a route without this data as undefined: that route is "To confirm"
-  readonly view = input<
-    'todo' | 'mine' | 'all',
-    'todo' | 'mine' | 'all' | undefined
-  >('todo', { transform: v => v ?? 'todo' });
-  protected readonly text = computed(() => VIEWS[this.view()]);
+  // The router binds a route without this data as undefined: that route is "Games on review"
+  readonly view = input<'review' | 'all', 'review' | 'all' | undefined>(
+    'review',
+    { transform: v => v ?? 'review' },
+  );
+  /** The filter of Games on review, from `?show=`; an unknown word is All. */
+  readonly show = input<string | undefined>();
+  private readonly router = inject(Router);
+  protected readonly VIEWS = VIEWS;
+  private readonly filter = computed(
+    () => FILTERS.find(f => f.show === this.show())?.key ?? 'review',
+  );
+  /** What the list shows: All games, or one of the three filters of Games on review. */
+  private readonly mode = computed<View>(() =>
+    this.view() === 'all' ? 'all' : this.filter(),
+  );
+  protected readonly text = computed(() => VIEWS[this.mode()]);
+  private readonly counts = computed(() => {
+    const me = this.auth.user()?.id;
+    const games = this.games.gamesEntities();
+    return {
+      review: games.filter(isOnReview).length,
+      mine: games.filter(g => isMyPending(g, me)).length,
+      todo: games.filter(g => isToConfirm(g, me)).length,
+    };
+  });
+  protected readonly filterLabels = computed(() =>
+    FILTERS.map(f => `${f.label} ${this.counts()[f.key]}`),
+  );
+  protected readonly filterLabel = computed(
+    () => this.filterLabels()[FILTERS.findIndex(f => f.key === this.filter())],
+  );
+  protected pickFilter(label: string) {
+    const index = this.filterLabels().indexOf(label);
+    void this.router.navigate([], {
+      queryParams: { show: FILTERS[index]?.show ?? null },
+      queryParamsHandling: 'merge',
+    });
+  }
 
-  // "All games": one season at a time, as a ribbon of its Saturdays
-  protected readonly seasons = seasonChoices(new Date());
+  // "Season games": one season at a time, as a ribbon of its Saturdays
   protected readonly seasonName = seasonLabel;
-  protected readonly season = signal(seasonOf(new Date()));
+  private readonly seasonStore = inject(SeasonStore);
+  protected readonly season = this.seasonStore.season;
   protected readonly picked = signal<number | null>(null);
   private readonly seasonGames = signal<readonly IGameDTO[]>([]);
   protected readonly cells = computed((): RibbonCell[] => {
@@ -471,9 +527,9 @@ export class AdminConfirmPageComponent {
         const filling =
           g?.status === 'new' ||
           (g?.status === 'draft' && !checklistOf(g).every(x => x.ok));
-        if (filling) return { ...c, state: 'new', mark: 'filling' };
+        if (filling) return { ...c, state: 'new', mark: 'to finish' };
         if (g && waitsFor(g, me))
-          return { ...c, state: 'confirm', mark: 'check' };
+          return { ...c, state: 'confirm', mark: 'your turn' };
         return c;
       },
     );
@@ -490,11 +546,11 @@ export class AdminConfirmPageComponent {
     effect(() => {
       if (this.view() === 'all') this.load(this.season());
     });
-  }
-
-  protected pickSeason(value: string) {
-    this.season.set(Number(value));
-    this.picked.set(null);
+    // Another season: the picked week belongs to the old one
+    effect(() => {
+      this.season();
+      untracked(() => this.picked.set(null));
+    });
   }
 
   /** The Saturday of a week of the chosen season, for the wizard: `2026-01-24`. */
@@ -515,18 +571,24 @@ export class AdminConfirmPageComponent {
   protected readonly rows = computed(() => {
     const me = this.auth.user()?.id;
     const all = this.view() === 'all';
+    const mode = this.mode();
     const source = all
       ? this.seasonGames().filter(g => g.number === this.picked())
       : this.games.gamesEntities();
     return source
       .filter(g => {
-        const mine = !!me && !!g.confirmations?.some(c => c.accountId === me);
         if (all) return isSaved(g);
-        if (this.view() === 'mine') return confirmedBy(g, me);
-        return g.status === 'draft' && !mine;
+        if (mode === 'mine') return isMyPending(g, me);
+        if (mode === 'todo') return isToConfirm(g, me);
+        return isOnReview(g);
       })
       .slice()
-      .sort((a, b) => b.number - a.number)
+      .sort(
+        (a, b) =>
+          new Date(b.playedAt).getTime() - new Date(a.playedAt).getTime() ||
+          b.season - a.season ||
+          b.number - a.number,
+      )
       .map(g => ({
         id: g.id,
         number: g.number,
@@ -550,6 +612,7 @@ export class AdminConfirmPageComponent {
         /** Ready and waiting for the signed-in person: the card calls for it. */
         canConfirm: waitsFor(g, me),
         pubNote: noteOf(g, me),
+        createdBy: g.status === 'draft' ? createdByLabel(g, me) : undefined,
       }));
   });
 
@@ -578,7 +641,7 @@ export class AdminConfirmPageComponent {
       result.match({
         ok: () => {
           this.notify.success(done);
-          this.games.initGamesStore({ season: new Date().getFullYear() });
+          this.games.initGamesStore({ season: this.season() });
           if (this.view() === 'all') this.load(this.season());
         },
         err: error => this.notify.error(error),
@@ -594,7 +657,7 @@ export class AdminConfirmPageComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_PROCESS'"
     >
       <sfl-page-head

@@ -16,7 +16,7 @@ export interface DummyPlayer {
   readonly form: string;
   readonly days: number;
   readonly goals: number;
-  readonly passes: number;
+  readonly assists: number;
   readonly og: number;
   readonly pm: string;
   readonly lr: string;
@@ -32,7 +32,7 @@ const P = (
   form: string,
   days: number,
   goals: number,
-  passes: number,
+  assists: number,
   og: number,
   pm: string,
   lr: string,
@@ -52,7 +52,7 @@ const P = (
   form,
   days,
   goals,
-  passes,
+  assists,
   og,
   pm,
   lr,
@@ -228,34 +228,34 @@ export const POSITIONS = [
   {
     code: 'GK',
     name: 'Goalkeeper',
-    icon: 'gk',
+    icon: 'pos-gk',
     idea: 'Gloves, a box',
     win: '+4',
     loss: '−4',
   },
   {
-    code: 'DF',
+    code: 'DEF',
     name: 'Defender',
-    icon: 'df',
+    icon: 'pos-def',
     idea: 'Shield',
     win: '+3',
+    loss: '−3',
+  },
+  {
+    code: 'MID',
+    name: 'Midfielder',
+    icon: 'pos-mid',
+    idea: 'Circle in the centre',
+    win: '+2',
     loss: '−2',
   },
   {
-    code: 'MF',
-    name: 'Midfielder',
-    icon: 'mf',
-    idea: 'Circle in the centre',
-    win: '+2',
-    loss: '−1',
-  },
-  {
-    code: 'FW',
+    code: 'FWD',
     name: 'Forward',
-    icon: 'fw',
+    icon: 'pos-fwd',
     idea: 'Star at the top',
     win: '+1',
-    loss: '0',
+    loss: '−1',
   },
 ] as const;
 
@@ -287,8 +287,8 @@ export const RULE_SECTIONS = [
       },
       {
         no: '2.2',
-        t: 'Transfer',
-        p: 'A transfer plays for both teams; his goals count for the team where they were made.',
+        t: 'Dual',
+        p: 'A dual player plays for both teams; his goals count for the team where they were made.',
       },
     ],
   },
@@ -384,10 +384,10 @@ export const NUMBERS_SEASON = [
     tip: 'A header counts double in points.',
   },
   {
-    label: 'Passes',
+    label: 'Assists',
     value: '6',
     sub: '0.5 per day',
-    tip: '+1 point for the passer.',
+    tip: '+1 point for the assister.',
   },
   { label: 'Own goals', value: '0', sub: '', tip: '−1 point for the author.' },
   { label: 'Headers', value: '5', sub: '28% of goals', tip: '' },
@@ -418,7 +418,7 @@ export const SEASON_ROWS = [
     season: 'S26',
     games: 12,
     goals: 18,
-    passes: 6,
+    assists: 6,
     points: 32,
     pm: '+21',
     mvp: 4,
@@ -428,7 +428,7 @@ export const SEASON_ROWS = [
     season: 'S25',
     games: 15,
     goals: 20,
-    passes: 9,
+    assists: 9,
     points: 38,
     pm: '+18',
     mvp: 3,
@@ -438,7 +438,7 @@ export const SEASON_ROWS = [
     season: 'S24',
     games: 16,
     goals: 14,
-    passes: 10,
+    assists: 10,
     points: 30,
     pm: '+9',
     mvp: 2,

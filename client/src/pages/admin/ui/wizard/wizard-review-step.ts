@@ -253,13 +253,19 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
               </span>
             </li>
           } @empty {
-            <li class="k-muted">No MVP yet</li>
+            <li class="k-muted">
+              {{ w.hasScoring() ? 'No MVP yet' : 'No MVP: nothing was scored' }}
+            </li>
           }
         </ul>
         <p class="k-hint">
-          The leaders by goals and by passes get it by themselves (a header
-          counts double, a tie gives it to all). The rest are yours, from the
-          statistics step.
+          @if (w.hasScoring()) {
+            The leaders by goals and by assists get it by themselves (a header
+            counts double, a tie gives it to all). The rest are yours, from the
+            statistics step.
+          } @else {
+            A 0:0 game has no leaders, so it can be saved without an MVP.
+          }
         </p>
       </section>
     </div>
@@ -315,7 +321,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
               <b class="k-num">{{ w.scoreText(i, true) }}</b>
               {{ w.nick(e.authorId) }} ({{ w.kindLabel[e.kind].toLowerCase() }})
               @if (e.assistIds.length) {
-                · pass {{ w.passers(e) }}
+                · assist {{ w.assisters(e) }}
               }
             </li>
           }
@@ -346,15 +352,16 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         type="button"
         [class.wz-ready]="w.canSave() && w.marks()[5] === 'ok'"
         [disabled]="!w.canSave()"
+        title="Saves the draft and stays on this page"
         (click)="w.save()"
       >
-        {{ w.store.saving() ? 'Saving…' : 'Save draft' }}
+        {{ w.store.saving() ? 'Saving…' : 'Save and keep editing' }}
       </button>
       @if (w.game().id) {
         <a
           sflBtn
           variant="ghost"
-          routerLink="/admin/confirm"
+          routerLink="/admin/review"
         >
           Go to confirmation
         </a>

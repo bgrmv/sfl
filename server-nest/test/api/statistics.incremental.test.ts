@@ -52,14 +52,14 @@ describe('API: incremental statistics equal the full recalculation', () => {
       head?: number;
     } = {},
   ) => {
-    const positions = ['GK', 'DEF', 'MID', 'FRWD'] as const;
+    const positions = ['GK', 'DEF', 'MID', 'FWD'] as const;
     const team = (list: number[], t: typeof TEAM_WHITE, goalsOf: number) =>
       list.map((index, i) =>
         stat(ids[index], t.id, {
           isCaptain: i === 0,
-          goalsByLeg: i === 0 ? goalsOf : 0,
+          goalsByFoot: i === 0 ? goalsOf : 0,
           goalsByHead: i === 1 ? head : 0,
-          passes: i === 1 ? 1 : 0,
+          assists: i === 1 ? 1 : 0,
           position: positions[(index + number) % 4],
         }),
       );

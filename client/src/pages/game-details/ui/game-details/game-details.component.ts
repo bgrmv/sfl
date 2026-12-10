@@ -63,13 +63,13 @@ export class GameDetailsComponent {
 
   public readonly displayedColumns = [
     'nickname',
-    'passes',
-    'goalsByLeg',
+    'assists',
+    'goalsByFoot',
     'goalsByHead',
     'goalsByPenalty',
     'isCaptain',
     'mvp',
-    // 'isTransfer',
+    // 'isDual',
   ];
 
   public readonly dataSourceFirstDraft = computed(() => {

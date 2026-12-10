@@ -169,20 +169,20 @@
       </td>
     </ng-container>
 
-    <!-- Passess Head Column -->
-    <ng-container matColumnDef="passes">
+    <!-- Assistss Head Column -->
+    <ng-container matColumnDef="assists">
       <th
         mat-header-cell
         *matHeaderCellDef
       >
-        Passess
+        Assistss
       </th>
 
       <td
         mat-cell
         *matCellDef="let element"
       >
-        {{ element.passes }}
+        {{ element.assists }}
       </td>
     </ng-container>
 
@@ -232,7 +232,7 @@
     </ng-container>
 
     <!-- Goal Column -->
-    <ng-container matColumnDef="goalsByLeg">
+    <ng-container matColumnDef="goalsByFoot">
       <th
         mat-header-cell
         *matHeaderCellDef
@@ -244,7 +244,7 @@
         mat-cell
         *matCellDef="let element"
       >
-        {{ element.goalsByLeg }}
+        {{ element.goalsByFoot }}
       </td>
     </ng-container>
 
@@ -301,20 +301,20 @@
       </td>
     </ng-container>
 
-    <!-- Transfered Column -->
-    <ng-container matColumnDef="isTransfer">
+    <!-- Dual Column -->
+    <ng-container matColumnDef="isDual">
       <th
         mat-header-cell
         *matHeaderCellDef
       >
-        Transfered
+        Dual
       </th>
 
       <td
         mat-cell
         *matCellDef="let element"
       >
-        @if (element.isTransfer) {
+        @if (element.isDual) {
           <mat-icon fontIcon="check" />
         }
       </td>

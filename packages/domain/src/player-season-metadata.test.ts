@@ -11,7 +11,7 @@ import {
   getPointsByPosition,
 } from './player-season-metadata.js';
 
-const { Goalkeeper, Defender, Midfielder, ForwardStriker } = EnumPlayerPosition;
+const { Goalkeeper, Defender, Midfielder, Forward } = EnumPlayerPosition;
 
 /** What one game gave to the player (as the game metadata flow computes it). */
 const played = (overrides: Record<string, unknown> = {}) =>
@@ -48,7 +48,7 @@ describe('getPointsByPosition: bonus of the New rating system', () => {
     [Goalkeeper, 4],
     [Defender, 3],
     [Midfielder, 2],
-    [ForwardStriker, 1],
+    [Forward, 1],
   ])('a %s gets +%i for a win and -%i for a loss', (hasPosition, weight) => {
     expect(getPointsByPosition(played({ hasPosition, ...won }))).toBe(weight);
     expect(getPointsByPosition(played({ hasPosition, ...lost }))).toBe(-weight);
@@ -99,20 +99,20 @@ describe('Season: results of a player', () => {
     });
   });
 
-  it('a transfer gets no result and the game counts as a transfer game', () => {
-    const season = add({ asTransfer: true, asSecondDraft: true });
+  it('a dual player gets no result and the game counts as a dual player game', () => {
+    const season = add({ asDual: true, asSecondDraft: true });
 
     expect(season).toMatchObject({
       totalGames: 1,
       totalWonGames: 0,
       totalLostGames: 0,
       totalDraws: 0,
-      totalPlayedAsTransfer: 1,
+      totalPlayedAsDual: 1,
     });
   });
 
-  it('a transfer has a Last result of 0', () => {
-    const season = add({ asTransfer: true, asSecondDraft: true });
+  it('a dual player has a Last result of 0', () => {
+    const season = add({ asDual: true, asSecondDraft: true });
 
     expect(season.ancientRatingSystem.lastResult).toBe(0);
     expect(season.gamesResults).toEqual([0]);
@@ -120,10 +120,10 @@ describe('Season: results of a player', () => {
 });
 
 describe('Season: Old rating system', () => {
-  it('points: a pass 1, a leg goal 1, a penalty 1, a head goal 2', () => {
+  it('points: an assist 1, a foot goal 1, a penalty 1, a head goal 2', () => {
     const season = add({
-      totalPasses: 1,
-      totalGoalsByLeg: 1,
+      totalAssists: 1,
+      totalGoalsByFoot: 1,
       totalGoalsByPenalty: 1,
       totalGoalsByHead: 1,
     });
@@ -146,8 +146,8 @@ describe('Season: Old rating system', () => {
   });
 
   it('the points of the games add up over the season', () => {
-    const first = add({ totalPasses: 2 }, gameOf(0, 0, 'g1'));
-    const second = add({ totalGoalsByLeg: 1 }, gameOf(0, 0, 'g2'), first);
+    const first = add({ totalAssists: 2 }, gameOf(0, 0, 'g1'));
+    const second = add({ totalGoalsByFoot: 1 }, gameOf(0, 0, 'g2'), first);
 
     expect(second.ancientRatingSystem.totalPoints).toBe(3);
   });
@@ -158,8 +158,8 @@ describe('Season: New rating system', () => {
     const season = add({
       ...won,
       hasPosition: Defender,
-      totalPasses: 1,
-      totalGoalsByLeg: 1,
+      totalAssists: 1,
+      totalGoalsByFoot: 1,
     });
 
     expect(season.positionalRatingSystem.totalPoints).toBe(2 + 3);
@@ -172,12 +172,12 @@ describe('Season: New rating system', () => {
   });
 
   it('is counted from its own totals, not from the Old system', () => {
-    // game 1: a goalkeeper wins with 5 passes: Old 5, New 5 + 4
+    // game 1: a goalkeeper wins with 5 assists: Old 5, New 5 + 4
     const first = add(
-      { ...won, hasPosition: Goalkeeper, totalPasses: 5 },
+      { ...won, hasPosition: Goalkeeper, totalAssists: 5 },
       gameOf(1, 0, 'g1'),
     );
-    const second = add({ totalPasses: 1 }, gameOf(0, 0, 'g2'), first);
+    const second = add({ totalAssists: 1 }, gameOf(0, 0, 'g2'), first);
 
     expect(second.ancientRatingSystem.totalPoints).toBe(6);
     expect(second.positionalRatingSystem.totalPoints).toBe(10);
@@ -205,9 +205,9 @@ describe('Season: New rating system', () => {
     expect(season.positionalRatingSystem.totalPoints).toBe(2);
   });
 
-  it('a transfer gets no bonus or penalty of the position', () => {
+  it('a dual player gets no bonus or penalty of the position', () => {
     const season = add({
-      asTransfer: true,
+      asDual: true,
       asSecondDraft: true,
       hasPosition: Goalkeeper,
     });
@@ -262,25 +262,25 @@ describe('Season: MVP and goals totals', () => {
     expect(season).toMatchObject({
       totalMvp: 1,
       totalMvpByGoals: 1,
-      totalMvpByPasses: 0,
+      totalMvpByAssists: 0,
     });
   });
 
-  it('goals and passes add up over the games', () => {
+  it('goals and assists add up over the games', () => {
     const season = add({
-      totalGoalsByLeg: 2,
+      totalGoalsByFoot: 2,
       totalGoalsByHead: 1,
       totalGoalsByPenalty: 1,
       totalGoals: 4,
-      totalPasses: 3,
+      totalAssists: 3,
     });
 
     expect(season).toMatchObject({
-      totalGoalsByLeg: 2,
+      totalGoalsByFoot: 2,
       totalGoalsByHead: 1,
       totalGoalsByPenalty: 1,
       totalGoals: 4,
-      totalPasses: 3,
+      totalAssists: 3,
     });
   });
 });

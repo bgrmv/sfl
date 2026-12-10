@@ -27,6 +27,8 @@ const PATHS: Record<string, string> = {
   // The admin menu: all games, the games that wait, access, comments
   list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  missing:
+    '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>',
   comment:
     '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
@@ -38,23 +40,19 @@ const PATHS: Record<string, string> = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
-  // positions (board "Positions")
-  gk: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 12h6"/>',
-  df: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-  mf: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
-  fw: '<path d="M12 3l3 7h7l-5.5 4 2 7L12 17l-6.5 4 2-7L2 10h7z"/>',
   // Sprite of docs/design/icons.svg (S10.26): one meaning per icon, see reference-analysis.md.
-  goal: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.8 2.8-1.4 4.4H9.6L8.2 10.3z"/>',
+  goal: '<circle cx="15" cy="12" r="6.5"/><path d="M15 8.8l2.8 2-1 3.3h-3.6l-1-3.3z"/><path d="M2 8.5h4M1 12h3.5M2 15.5h4"/>',
   'goal-head':
-    '<circle cx="12" cy="14" r="7"/><path d="M12 10.5l2.7 2-1 3.1h-3.4l-1-3.1z"/><path d="M8 4.5l4-2.5 4 2.5"/>',
+    '<circle cx="12" cy="5" r="3"/><circle cx="12" cy="15" r="3.8"/><path d="M5 22c0-2.8 3-4 7-4s7 1.2 7 4"/>',
   penalty:
-    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
-  'own-goal': '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
-  pass: '<path d="M4 12h13M12 6l6 6-6 6"/>',
+    '<path d="M3 3.5h18V14H3z"/><circle cx="12" cy="19.5" r="2" fill="currentColor"/>',
+  'own-goal':
+    '<path d="M3 3.5h18V16H3z"/><circle cx="12" cy="10" r="2.8"/><path d="M12 19.5v2.5"/>',
+  assist: '<path d="M4 12h13M12 6l6 6-6 6"/>',
   mvp: '<path fill="currentColor" stroke="none" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   captain:
     '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
-  transfer: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  dual: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   players:
     '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',
   chance: '<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>',
@@ -66,10 +64,31 @@ const PATHS: Record<string, string> = {
     '<path d="M8 11V6.5M11 11V4.5M14 11V5.5M17 11V8M6 11h11.5v5a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-5-5zM6 13l-2.5-2.5"/>',
   'pos-def': '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
   'pos-mid': '<path d="M12 3v18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>',
-  'pos-wing':
-    '<path d="M4 19c6 0 11-3 14-11M8 19c5 0 9-2 12-6M12 19c3.5 0 6-1 8-3"/>',
   'pos-fwd':
     '<path d="M6 17V9h4l1.5 3 5 1.5c1.7.5 2.5 1.5 2.5 3V17zM6 19.5h12M6 11.5L2.5 10M6 14L2 14.5"/>',
+  // Directions inside a role (S10.88): a pitch, attack up, the dot is the place; left and right are mirrored.
+  'pos-cb':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-lb':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-rb':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-dm':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="14" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-cm':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-lm':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-rm':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-am':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="8.5" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-rf':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="6" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-lf':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="6" r="2.3" fill="currentColor" stroke="none"/>',
+  'pos-cf':
+    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="4.8" r="2.3" fill="currentColor" stroke="none"/>',
 };
 
 export const ICON_NAMES = Object.keys(PATHS);
