@@ -8,7 +8,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { format } from 'date-fns';
-import { GamesStore } from '@entities/game';
+import { GamesStore, SeasonStore } from '@entities/game';
 import { nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
@@ -130,7 +130,7 @@ import { describeAction } from '../model/describe-action';
   `,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_DASHBOARD'"
     >
       <sfl-page-head title="Overview">
@@ -160,7 +160,7 @@ import { describeAction } from '../model/describe-action';
           <div class="n">waiting for review</div>
         </li>
         <li>
-          <div class="l">Season {{ season }}</div>
+          <div class="l">Season {{ season() }}</div>
           <div class="v">{{ published().length }}</div>
           <div class="n">games published</div>
         </li>
@@ -350,7 +350,7 @@ import { describeAction } from '../model/describe-action';
 })
 export class AdminDashboardPageComponent {
   private readonly games = inject(GamesStore);
-  protected readonly season = new Date().getFullYear();
+  protected readonly season = inject(SeasonStore).season;
   protected readonly steps = ['New', 'Draft', 'Published'];
   private readonly next = nextSaturday(new Date());
   protected readonly nextLabel = format(this.next, 'EEE d MMM');
@@ -403,7 +403,7 @@ export class AdminDashboardPageComponent {
           secondary: isNew ? 'Open' : 'Check',
           secondaryLink: ['/admin/wizard', g.season, g.number],
           primary: isNew ? 'Start draft' : 'Publish',
-          primaryLink: isNew ? '/admin/wizard' : '/admin/confirm',
+          primaryLink: isNew ? '/admin/wizard' : '/admin/review/confirm',
         };
       });
     const nextNumber =

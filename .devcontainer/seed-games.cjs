@@ -28,13 +28,13 @@ async function api(path, { token, body } = {}) {
 const stat = (player, team, i, isCaptain) => ({
   playerId: String(player._id),
   teamId: team.id,
-  goalsByLeg: i % 3 === 0 ? 1 : 0,
+  goalsByFoot: i % 3 === 0 ? 1 : 0,
   goalsByHead: 0,
-  goalsByAuto: 0,
+  goalsByOwn: 0,
   goalsByPenalty: 0,
-  passes: i % 2,
+  assists: i % 2,
   isMVP: i === 0,
-  isTransfer: false,
+  isDual: false,
   isCaptain,
   position: null,
 });

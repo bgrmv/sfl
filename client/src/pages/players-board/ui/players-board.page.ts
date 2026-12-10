@@ -161,11 +161,11 @@ import { KIT } from '@shared/ui/kit';
                     Goals
                   </th>
                   <th
-                    sflSortKey="passes"
+                    sflSortKey="assists"
                     [query]="tq"
                     class="r"
                   >
-                    Passes
+                    Assists
                   </th>
                   <th
                     sflSortKey="og"
@@ -221,7 +221,7 @@ import { KIT } from '@shared/ui/kit';
                     <td><sfl-form-dots [form]="r.form" /></td>
                     <td class="r">{{ r.days }}</td>
                     <td class="r">{{ r.goals }}</td>
-                    <td class="r">{{ r.passes }}</td>
+                    <td class="r">{{ r.assists }}</td>
                     <td class="r">{{ r.og }}</td>
                     <td class="r">{{ signed(r.pm) }}</td>
                     <td class="r">{{ signed(r.lr) }}</td>
@@ -249,7 +249,7 @@ import { KIT } from '@shared/ui/kit';
                 </div>
                 <sfl-form-dots [form]="r.form" />
                 <div class="k-small">
-                  Goals {{ r.goals }} · Pass {{ r.passes }} · +/−
+                  Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
                   {{ signed(r.pm) }} · LR {{ signed(r.lr) }}
                 </div>
               </sfl-rating-card>
@@ -309,7 +309,7 @@ export class PlayersBoardPageComponent {
     { key: 'form', label: 'Form', type: 'text' },
     { key: 'days', label: 'Days', type: 'number' },
     { key: 'goals', label: 'Goals', type: 'number' },
-    { key: 'passes', label: 'Passes', type: 'number' },
+    { key: 'assists', label: 'Assists', type: 'number' },
     { key: 'og', label: 'Own goals', type: 'number' },
     { key: 'pm', label: '+/−', type: 'number' },
     { key: 'lr', label: 'LR', type: 'number' },

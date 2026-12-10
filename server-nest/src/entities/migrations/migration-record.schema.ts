@@ -1,0 +1,80 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
+/**
+ * The ledger of the data migrations (S10.88): one document per migration, so the state of a
+ * database is read from the database. It travels with a copy of production (`db:pull-prod`),
+ * so a dev copy shows what was run on prod. Holds counts only, never a value of a document.
+ */
+@Schema({ collection: 'migrations', versionKey: false })
+export class MigrationRecord {
+  /** The name of the migration, the same as its route. */
+  @Prop({ type: String, required: true })
+  _id: string;
+
+  @Prop({ type: Date, required: true })
+  firstAppliedAt: Date;
+
+  @Prop({ type: Date, required: true })
+  lastAppliedAt: Date;
+
+  /** How many times it was applied (a repeatable migration is applied again and again). */
+  @Prop({ type: Number, required: true })
+  runs: number;
+
+  /** Numbers and flags of the last report, arrays are reduced to their length. */
+  @Prop({ type: Object })
+  lastReport?: Record<string, number | boolean>;
+}
+
+export const MigrationRecordSchema =
+  SchemaFactory.createForClass(MigrationRecord);
+
+export type MigrationKind = 'once' | 'repeatable';
+
+/** Every migration of the code: what the status shows even before the first run. */
+export const KNOWN_MIGRATIONS: readonly {
+  name: string;
+  kind: MigrationKind;
+  story: string;
+  description: string;
+}[] = [
+  {
+    name: 'convert-players-user-to-uuid',
+    kind: 'once',
+    story: 'S3',
+    description: 'players.user as a string becomes a UUID',
+  },
+  {
+    name: 'recalculate-games',
+    kind: 'repeatable',
+    story: 'S3.14',
+    description:
+      'metadata of the games and totals of the players by the current rules',
+  },
+  {
+    name: 'revoke-legacy-passwords',
+    kind: 'once',
+    story: 'S8.7',
+    description:
+      'SHA-512 password hashes are replaced with unknown argon2id ones',
+  },
+  {
+    name: 'migrate-positions',
+    kind: 'once',
+    story: 'S10.88',
+    description: 'forward role FRWD becomes FWD in players and games',
+  },
+  {
+    name: 'set-game-author',
+    kind: 'once',
+    story: 'S10.89',
+    description: 'games saved before createdBy get the first of their editors',
+  },
+  {
+    name: 'rename-football-terms',
+    kind: 'once',
+    story: 'S10.87',
+    description:
+      'passes, goalsByLeg, goalsByAuto, isTransfer in games.statistics[] become assists, goalsByFoot, goalsByOwn, isDual',
+  },
+];

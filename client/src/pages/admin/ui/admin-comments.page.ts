@@ -13,7 +13,7 @@ import { AdminCommentsQueue } from '../model/comments-queue';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_COMMENTS'"
     >
       <sfl-page-head

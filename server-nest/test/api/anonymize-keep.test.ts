@@ -88,6 +88,22 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     );
   });
 
+  it('is not a leak when another account shares a value with the kept one', () => {
+    const dir = fixture();
+    const users = JSON.parse(
+      readFileSync(join(dir, 'prod.users.json'), 'utf8'),
+    );
+    users[0].password = 'argon-hash-of-owner';
+    writeFileSync(join(dir, 'prod.users.json'), JSON.stringify(users));
+    const result = run(dir, { SFL_KEEP_EMAIL: 'owner.real@mail.example' });
+    expect(result.users.find((u: any) => u._id === OTHER).password).not.toBe(
+      'argon-hash-of-owner',
+    );
+    expect(result.users.find((u: any) => u._id === OWNER).password).toBe(
+      'argon-hash-of-owner',
+    );
+  });
+
   it('keeps nobody without the variable and never prints the address', () => {
     const { users, log } = run(fixture(), {});
     expect(JSON.stringify(users)).not.toMatch(

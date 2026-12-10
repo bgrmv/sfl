@@ -1,3 +1,4 @@
+import { seasonLabel } from '@sfl/domain';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -5,13 +6,19 @@ import {
   computed,
   effect,
   inject,
+  untracked,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { GameService, GamesStore } from '@entities/game';
+import {
+  GameService,
+  GamesStore,
+  MissingGamesStore,
+  SeasonStore,
+} from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, IconComponent } from '@shared/ui/kit';
-import { confirmedBy, isSaved, waitsFor } from '../model/confirm-queue';
+import { isOnReview, isSaved } from '../model/confirm-queue';
 
 /**
  * Admin shell of the design (boards Dashboard, AdminPlayers, ...): a sidebar with counters and
@@ -46,7 +53,7 @@ interface AdminLink {
     RouterLink,
     RouterLinkActive,
   ],
-  providers: [GameService, GamesStore],
+  providers: [GameService, GamesStore, MissingGamesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -157,6 +164,22 @@ interface AdminLink {
       font-size: 13px;
       color: var(--sfl-muted);
     }
+    .season {
+      display: grid;
+      gap: 4px;
+      padding: 0 12px 12px;
+      font-size: 12px;
+      color: var(--sfl-muted);
+    }
+    .season select {
+      min-height: 36px;
+      padding: 0 8px;
+      border-radius: var(--sfl-radius);
+      border: 1px solid var(--sfl-border);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-text);
+      font: 700 14px var(--sfl-font-head);
+    }
     .foot a {
       color: var(--sfl-link);
       font-weight: 700;
@@ -188,6 +211,18 @@ interface AdminLink {
           SFL
         </a>
         <span>Admin</span>
+      </div>
+      <div class="season">
+        <label for="admin-season">Season</label>
+        <select
+          id="admin-season"
+          [value]="seasons.season()"
+          (change)="seasons.select(+$any($event.target).value)"
+        >
+          @for (s of seasons.choices(); track s) {
+            <option [value]="s">{{ seasonName(s) }}</option>
+          }
+        </select>
       </div>
       <nav aria-label="Admin">
         @for (s of sections(); track s.key) {
@@ -259,28 +294,29 @@ interface AdminLink {
 })
 export class AdminLayoutComponent {
   private readonly games = inject(GamesStore);
+  protected readonly seasons = inject(SeasonStore);
+  private readonly missingGames = inject(MissingGamesStore);
+  protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
   protected readonly user = inject(AuthService).user;
 
   constructor() {
     this.comments.load();
-    effect(() =>
-      this.games.initGamesStore({ season: new Date().getFullYear() }),
-    );
+    effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
+    // A game saved or a season changed: the badge of the missing games is counted again
+    effect(() => {
+      this.games.gamesEntities();
+      if (this.isAdmin() && this.features.isOn('FF_ADMIN_MISSING'))
+        untracked(() => this.missingGames.load());
+    });
   }
 
   private readonly auth = inject(AuthService);
-  /** The drafts that wait for the signed-in person: the cards with a running border. */
-  private readonly toPublish = computed(() => {
-    const me = this.auth.user()?.id;
-    return this.games.gamesEntities().filter(g => waitsFor(g, me)).length;
-  });
-  /** The games of the season with my confirmation, as "Confirmed by me" lists them. */
-  private readonly confirmedByMe = computed(() => {
-    const me = this.auth.user()?.id;
-    return this.games.gamesEntities().filter(g => confirmedBy(g, me)).length;
-  });
-  /** The saved games of this season, as "All games" shows it first. */
+  /** "Games on review": all the drafts, as the filter All of that page counts them. */
+  private readonly onReview = computed(
+    () => this.games.gamesEntities().filter(isOnReview).length,
+  );
+  /** The saved games of this season, as "Season games" shows it first. */
   private readonly saved = computed(
     () => this.games.gamesEntities().filter(isSaved).length,
   );
@@ -299,8 +335,7 @@ export class AdminLayoutComponent {
           [
             '/admin',
             '/admin/games',
-            '/admin/confirm',
-            '/admin/confirm/mine',
+            '/admin/review',
             '/admin/comments',
           ].includes(l.href),
         );
@@ -334,34 +369,35 @@ export class AdminLayoutComponent {
       group: 'Games',
     },
     {
-      label: 'To confirm',
+      label: 'Games on review',
       icon: 'clock',
-      href: '/admin/confirm',
+      href: '/admin/review',
       flag: 'FF_ADMIN_CONFIRM',
-      count: this.toPublish(),
+      count: this.onReview(),
       showZero: true,
+      countOf: 'on review',
       exact: true,
       group: 'Games',
     },
     {
-      label: 'Confirmed by me',
-      icon: 'check',
-      href: '/admin/confirm/mine',
-      flag: 'FF_ADMIN_CONFIRM',
-      count: this.confirmedByMe(),
-      showZero: true,
-      countOf: 'games',
-      exact: true,
-      group: 'Games',
-    },
-    {
-      label: 'All games',
+      label: 'Season games',
       icon: 'list',
       href: '/admin/games',
       flag: 'FF_ADMIN_CONFIRM',
       count: this.saved(),
       showZero: true,
       countOf: 'games',
+      exact: true,
+      group: 'Games',
+    },
+    {
+      label: 'Missing games',
+      icon: 'missing',
+      href: '/admin/missing',
+      flag: 'FF_ADMIN_MISSING',
+      count: this.missingGames.total(),
+      showZero: true,
+      countOf: 'missing',
       exact: true,
       group: 'Games',
     },

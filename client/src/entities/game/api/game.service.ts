@@ -1,5 +1,10 @@
 import { inject, Service } from '@angular/core';
-import { gameSchema, gamesSchema } from '@sfl/schemas';
+import {
+  gameSchema,
+  gamesSchema,
+  missingGamesSchema,
+  type MissingGames,
+} from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
@@ -36,6 +41,13 @@ export class GameService {
     return this.httpService
       .get<unknown>('games', filter)
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
+  }
+
+  /** The past Saturdays that wait for their game, by season (admin). */
+  public missing(): Observable<MissingGames> {
+    return this.httpService
+      .get<unknown>('games/missing')
+      .pipe(checkedResponse(missingGamesSchema, 'GET games/missing'));
   }
 
   public create(game: IGameDTO) {

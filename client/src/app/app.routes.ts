@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard, staffGuard } from './admin.guard';
 import { featureGuard } from './feature.guard';
 
@@ -246,24 +247,35 @@ export const routes: Routes = [
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
+      // Games on review: one page, the filter is `?show=mine|confirm` (S10.89)
       {
-        path: 'confirm',
-        title: 'Games to confirm',
-        data: { view: 'todo' },
+        path: 'review',
+        title: 'Games on review',
+        data: { view: 'review' },
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminConfirmPageComponent),
       },
+      {
+        path: 'missing',
+        title: 'Missing games',
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminMissingPageComponent),
+      },
+      // The old addresses of the lists
+      ...[
+        ['confirm', 'confirm'],
+        ['confirm/mine', 'mine'],
+        ['review/mine', 'mine'],
+        ['review/confirm', 'confirm'],
+      ].map(([path, show]) => ({
+        path,
+        pathMatch: 'full' as const,
+        redirectTo: () => inject(Router).parseUrl(`/admin/review?show=${show}`),
+      })),
       {
         path: 'games',
-        title: 'All games',
+        title: 'Season games',
         data: { view: 'all' },
-        loadComponent: () =>
-          import('@pages/admin').then(c => c.AdminConfirmPageComponent),
-      },
-      {
-        path: 'confirm/mine',
-        title: 'Games confirmed by me',
-        data: { view: 'mine' },
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminConfirmPageComponent),
       },

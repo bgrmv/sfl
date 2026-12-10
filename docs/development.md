@@ -29,7 +29,7 @@ The port is required: `https://sfl.com` without it goes to port 443. In Rancher 
 
 Claude Code is installed in the container (the `claude` CLI and the VS Code extension). Sign in once with `claude` in the container terminal. The login lives in the `claude-config` volume and survives rebuilds.
 
-Git needs no login: the editor passes your `.gitconfig` and the Windows credential manager into the container while its window is attached.
+Git needs no login: the editor assists your `.gitconfig` and the Windows credential manager into the container while its window is attached.
 
 ### Editor commands
 

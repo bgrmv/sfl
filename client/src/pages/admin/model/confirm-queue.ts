@@ -49,3 +49,28 @@ export function confirmedBy(game: IGameDTO, accountId: string | undefined) {
     !!game.confirmations?.some(c => c.accountId === accountId)
   );
 }
+
+/** Who created the game; a game saved before `createdBy` has the first of its editors. */
+export function authorOf(game: IGameDTO): string | undefined {
+  return game.createdBy ?? game.editors?.[0];
+}
+
+/** Waits for a review: a draft, a game with statistics that is not published yet. */
+export function isOnReview(game: IGameDTO) {
+  return game.status === EnumGameStatus.Draft;
+}
+
+/** "My pending": I created it and it waits for the review. */
+export function isMyPending(game: IGameDTO, accountId: string | undefined) {
+  return !!accountId && isOnReview(game) && authorOf(game) === accountId;
+}
+
+/** "To confirm": somebody else created it and I have not confirmed it yet. */
+export function isToConfirm(game: IGameDTO, accountId: string | undefined) {
+  return (
+    !!accountId &&
+    isOnReview(game) &&
+    authorOf(game) !== accountId &&
+    !confirmedBy(game, accountId)
+  );
+}

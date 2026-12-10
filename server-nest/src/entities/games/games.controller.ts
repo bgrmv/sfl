@@ -55,9 +55,10 @@ function present(game: object | null, privileged: boolean) {
     'toJSON' in game && typeof game.toJSON === 'function' ? game.toJSON() : game
   ) as Record<string, unknown>;
   if (privileged) return json;
-  const { confirmations, editors, revoked, lock, ...rest } = json;
+  const { confirmations, editors, createdBy, revoked, lock, ...rest } = json;
   void confirmations;
   void editors;
+  void createdBy;
   void revoked;
   void lock;
   return rest;
@@ -122,6 +123,17 @@ export class GamesController {
       { limit, offset },
     );
     return games.map(game => present(game, privileged));
+  }
+
+  // Saturdays in the past without a game (admin only by default); before ':id'
+  @Get('missing')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The past Saturdays that wait for their game: the total and the numbers by season',
+  })
+  async missing() {
+    return this.gamesService.missing();
   }
 
   // The deleted games (S10.2): admin only by default; before ':id'

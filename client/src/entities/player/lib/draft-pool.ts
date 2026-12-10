@@ -12,7 +12,7 @@ export type DraftStatus = 'active' | 'rare' | 'any';
 
 export interface DraftStats {
   goals: number;
-  passes: number;
+  assists: number;
   /** Plus-minus and the last result in the chosen scoring system. */
   pm: number;
   lr: number;
@@ -24,6 +24,8 @@ export interface DraftRow {
   number: number | null;
   /** The position the player prefers (his profile), null when unknown. */
   position: string | null;
+  /** The direction inside the role (LB, CB...) the player prefers, null when unknown. */
+  positionDetail: string | null;
   active: boolean;
   /** Games and points of the season in the chosen system; 0 without games. */
   games: number;
@@ -37,7 +39,7 @@ export interface DraftPoolConfig {
   season: SeasonKey;
   status: DraftStatus;
   query: string;
-  /** A preferred position, `none` for the players without one; all when left out. */
+  /** A preferred role or direction (`DEF`, `LB`), `none` for the players without a role; all when left out. */
   position?: string;
   sort?: 'name' | 'points';
 }
@@ -59,11 +61,14 @@ export function draftPool(
       const m = seasonMetadata(p, season);
       const rating = m && m.totalGames > 0 ? ratingOf(m, system) : null;
       const pref = (p as { position?: string | null }).position ?? null;
+      const prefDetail =
+        (p as { positionDetail?: string | null }).positionDetail ?? null;
       return {
         id: p.id,
         nickname: p.nickname,
         number: p.number ?? null,
         position: pref,
+        positionDetail: prefDetail,
         active: !hasHistory || active.has(p.id),
         games: rating ? m!.totalGames : 0,
         points: rating?.totalPoints ?? 0,
@@ -71,7 +76,7 @@ export function draftPool(
           m && rating
             ? {
                 goals: m.totalGoals,
-                passes: m.totalPasses,
+                assists: m.totalAssists,
                 pm: rating.plusMinus,
                 lr: rating.lastResult,
               }
@@ -82,7 +87,9 @@ export function draftPool(
       r =>
         (status === 'any' || (status === 'active') === r.active) &&
         (!position ||
-          (position === 'none' ? !r.position : r.position === position)) &&
+          (position === 'none'
+            ? !r.position
+            : r.position === position || r.positionDetail === position)) &&
         (!q ||
           (byNumber
             ? String(r.number ?? '').startsWith(q)
@@ -95,9 +102,9 @@ export function draftPool(
     );
 }
 
-/** `goals/passes/±/LP`; a player without a game this season has a dash. */
+/** `goals/assists/±/LP`; a player without a game this season has a dash. */
 export function draftStatLine(stats: DraftStats | null): string {
   return stats
-    ? `${stats.goals}/${stats.passes}/${signed(stats.pm)}/${signed(stats.lr)}`
+    ? `${stats.goals}/${stats.assists}/${signed(stats.pm)}/${signed(stats.lr)}`
     : '—';
 }

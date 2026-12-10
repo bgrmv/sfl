@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -66,7 +67,7 @@ import { PageComponent } from '@shared/ui/core/page/page.component';
 export class GamesPageComponent implements OnInit {
   private readonly gamesStore = inject(GamesStore);
 
-  readonly season = signal(new Date().getFullYear());
+  readonly season = signal(seasonOf(new Date()));
   protected readonly loading = this.gamesStore.loading;
 
   private readonly seasonChangeObseravbale = toObservable(this.season).pipe(

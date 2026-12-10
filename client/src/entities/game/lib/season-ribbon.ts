@@ -19,16 +19,22 @@ export function seasonRibbon(
   const real = games.filter(g => g.status !== EnumGameStatus.Furture);
 
   return buildSeasonCards([...real], season).map(card => {
-    const base = { number: card.number, date: format(card.playedAt, 'd MMM') };
+    const base = {
+      number: card.number,
+      date: format(card.playedAt, 'd MMM'),
+      month: format(card.playedAt, 'MMM yyyy'),
+    };
 
     if (card.status === EnumGameStatus.Published) {
       const m = card.metadata ?? {};
-      const winner = card.teams.find(t => t.id === m.teamWon)?.name;
+      const at = card.teams.findIndex(t => t.id === m.teamWon);
+      const winner = at >= 0 ? card.teams[at].name : undefined;
       return {
         ...base,
         state: 'played' as const,
         score: `${m.scoreFirstDraft ?? 0}:${m.scoreSecondDraft ?? 0}`,
         mark: winner ?? '=',
+        side: at === 0 ? (0 as const) : at === 1 ? (1 as const) : null,
         link: `/games/details/${season}/${card.number}`,
       };
     }
@@ -46,7 +52,7 @@ export function seasonRibbon(
         ...base,
         state: 'draft' as const,
         score: null,
-        mark: 'draft',
+        mark: 'waiting',
         link: `/games/details/${season}/${card.number}`,
       };
     }

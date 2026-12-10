@@ -84,6 +84,9 @@ p {
 .k-page--wide {
   max-width: var(--sfl-page-wide);
 }
+.k-page--admin {
+  max-width: var(--sfl-page-admin);
+}
 .k-page--narrow {
   max-width: var(--sfl-page-narrow);
   padding: 16px;

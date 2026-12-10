@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiInternalServerErrorResponse,
@@ -46,7 +46,11 @@ export class MigrationsController {
   // Changes data, so it is a POST (ADMIN only by default)
   @Post('convert-players-user-to-uuid')
   async getPlayersSeasonsTotalPoints(): Promise<Player[]> {
-    return await this.migrationsService.convertPlayerUserToUUID();
+    const players = await this.migrationsService.convertPlayerUserToUUID();
+    await this.migrationsService.record('convert-players-user-to-uuid', {
+      players: players.length,
+    });
+    return players;
   }
 
   // S3.14. Writes only with `apply: true`; ADMIN only by default
@@ -67,7 +71,10 @@ export class MigrationsController {
     @Body(new ZodValidationPipe(RecalculateGamesBody))
     body: z.output<typeof RecalculateGamesDTO>,
   ) {
-    return await this.migrationsService.recalculateGames(body);
+    const report = await this.migrationsService.recalculateGames(body);
+    if (body.apply)
+      await this.migrationsService.record('recalculate-games', report);
+    return report;
   }
 
   // S8.7. Dry run by default, writes only with `apply: true`; ADMIN only by default
@@ -88,6 +95,91 @@ export class MigrationsController {
     @Body(new ZodValidationPipe(RecalculateGamesBody))
     body: z.output<typeof RecalculateGamesDTO>,
   ) {
-    return await this.migrationsService.revokeLegacyPasswords(body);
+    const report = await this.migrationsService.revokeLegacyPasswords(body);
+    if (body.apply)
+      await this.migrationsService.record('revoke-legacy-passwords', report);
+    return report;
+  }
+
+  // S10.88. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('migrate-positions')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many players, games and statistic rows hold the old forward code FRWD and how many were changed to FWD',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async migratePositions(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.migratePositions(body);
+    if (body.apply)
+      await this.migrationsService.record('migrate-positions', report);
+    return report;
+  }
+
+  // S10.89. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('set-game-author')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many games have no author yet and how many got the first of their editors',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async setGameAuthor(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.setGameAuthor(body);
+    if (body.apply)
+      await this.migrationsService.record('set-game-author', report);
+    return report;
+  }
+
+  // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('rename-football-terms')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many games and statistic rows hold the old field names (passes, goalsByLeg, goalsByAuto, isTransfer) and how many games were changed',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async renameFootballTerms(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.renameFootballTerms(body);
+    if (body.apply)
+      await this.migrationsService.record('rename-football-terms', report);
+    return report;
+  }
+
+  // S10.88. The ledger: which migrations were applied to this database and when
+  @Get('status')
+  @ApiOkResponse({
+    description:
+      'Every known migration with its kind, whether it was applied, how many times and when',
+  })
+  async status() {
+    return await this.migrationsService.status();
   }
 }

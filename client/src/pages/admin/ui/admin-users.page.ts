@@ -25,7 +25,7 @@ import { UsersAdminService } from '../api/users-admin.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_USERS'"
     >
       <sfl-page-head

@@ -228,7 +228,7 @@ export class ComparePeoplePageComponent {
       row('Points', r => r.pts),
       row('Days', r => r.days),
       row('Goals', r => r.goals),
-      row('Passes', r => r.passes),
+      row('Assists', r => r.assists),
       row('MVP', r => r.mvp),
       row('+/−', r => r.pm, signed),
       row('LR', r => r.lr, signed),

@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -113,7 +114,7 @@ export class MediaPageComponent {
   private readonly playersStore = inject(PlayersStore);
   private readonly notify = injectNotifier();
 
-  private readonly thisYear = new Date().getFullYear();
+  private readonly thisYear = seasonOf(new Date());
   protected readonly seasons = Array.from(
     { length: 5 },
     (_, i) => this.thisYear - i,

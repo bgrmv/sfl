@@ -66,6 +66,32 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
     expect(again.recalculate.gamesChanged).toBe(0);
   });
 
+  it('renames the old forward code FRWD to FWD and keeps the points (S10.88)', async () => {
+    const games = ctx.model('Game').collection;
+    const pointsBefore = JSON.stringify(
+      await ctx.model('Player').find().sort({ _id: 1 }).select('metadata').lean().exec(),
+    );
+    await games.updateMany(
+      { 'statistics.position': 'FWD' },
+      { $set: { 'statistics.$[row].position': 'FRWD' } },
+      { arrayFilters: [{ 'row.position': 'FWD' }] },
+    );
+    await ctx.model('Player').collection.updateMany({ position: 'FWD' }, { $set: { position: 'FRWD' } });
+
+    const report = await adaptToCurrentModel(ctx.app);
+
+    expect(report.positionsMigrated.games).toBeGreaterThan(0);
+    expect(report.positionsMigrated.players).toBeGreaterThan(0);
+    expect(report.invalid).toEqual({});
+    expect(await games.countDocuments({ 'statistics.position': 'FRWD' })).toBe(0);
+    expect(
+      JSON.stringify(
+        await ctx.model('Player').find().sort({ _id: 1 }).select('metadata').lean().exec(),
+      ),
+    ).toBe(pointsBefore);
+    expect((await adaptToCurrentModel(ctx.app)).positionsMigrated).toEqual({ players: 0, games: 0 });
+  });
+
   it('reports a document that breaks the current schema by collection and field, never by value', async () => {
     const users = ctx.model('User').collection;
     const someUser = await users.findOne({});

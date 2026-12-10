@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import { inject } from '@angular/core';
 import {
   patchState,
@@ -40,7 +41,7 @@ const GAMES_ENTITY_CONFIG = entityConfig({
 });
 
 export const GamesStore = signalStore(
-  withState<TGamesStore>({ season: new Date().getFullYear() }),
+  withState<TGamesStore>({ season: seasonOf(new Date()) }),
   withRequestStatus(),
   withEntities(GAMES_ENTITY_CONFIG),
   withComputed(({ isPending }) => ({ loading: isPending })),

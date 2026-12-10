@@ -41,7 +41,7 @@ import { KIT } from '@shared/ui/kit';
         <input
           id="rs"
           class="k-input"
-          placeholder="Search the rules: “own goal”, “transfer”, “captain”…"
+          placeholder="Search the rules: “own goal”, “dual”, “captain”…"
         />
       </div>
       <div class="k-grid-2">

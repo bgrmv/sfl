@@ -28,15 +28,15 @@ const row = (
     id: generatePlayerStatisticID({ playerId, teamId }),
     playerId,
     teamId,
-    goalsByLeg: 0,
+    goalsByFoot: 0,
     goalsByHead: 0,
     goalsByPenalty: 0,
-    goalsByAuto: 0,
-    passes: 0,
+    goalsByOwn: 0,
+    assists: 0,
     position: null,
     isMVP: false,
     isCaptain: false,
-    isTransfer: false,
+    isDual: false,
     playerData: { nickname: playerId },
     ...extra,
   }) as TPlayerStatisticFinal;
@@ -80,45 +80,43 @@ describe('withPlayerStatisticsFeature', () => {
     expect(store.statisticsEntities()[0].goalsByHead).toBe(3);
   });
 
-  it('a transfer adds the player to the opposite team', () => {
+  it('a dual player adds the player to the opposite team', () => {
     const store = setup([row('p1', 't1', { isCaptain: true })]);
 
-    store.toggleTransferable(
-      row('p1', 't1', { isTransfer: true, isCaptain: true }),
-    );
+    store.toggleDual(row('p1', 't1', { isDual: true, isCaptain: true }));
 
     const rows = store.statisticsEntities();
     expect(rows.map(stat => stat.id).sort()).toEqual(['t1~p1', 't2~p1']);
     const added = rows.find(stat => stat.teamId === 't2')!;
-    expect(added).toMatchObject({ isTransfer: true, isCaptain: false });
-    expect(rows.find(stat => stat.teamId === 't1')!.isTransfer).toBe(true);
+    expect(added).toMatchObject({ isDual: true, isCaptain: false });
+    expect(rows.find(stat => stat.teamId === 't1')!.isDual).toBe(true);
   });
 
-  it('taking a transfer back removes the added row and clears the flag', () => {
+  it('taking a dual player back removes the added row and clears the flag', () => {
     const store = setup([
-      row('p1', 't1', { isTransfer: true }),
-      row('p1', 't2', { isTransfer: true }),
+      row('p1', 't1', { isDual: true }),
+      row('p1', 't2', { isDual: true }),
     ]);
 
-    store.toggleTransferable(row('p1', 't2', { isTransfer: false }));
+    store.toggleDual(row('p1', 't2', { isDual: false }));
 
     expect(store.statisticsEntities().map(stat => stat.id)).toEqual(['t1~p1']);
-    expect(store.statisticsEntities()[0].isTransfer).toBe(false);
+    expect(store.statisticsEntities()[0].isDual).toBe(false);
   });
 
   it('with one row the flag is simply cleared', () => {
-    const store = setup([row('p1', 't1', { isTransfer: true })]);
+    const store = setup([row('p1', 't1', { isDual: true })]);
 
-    store.toggleTransferable(row('p1', 't1', { isTransfer: false }));
+    store.toggleDual(row('p1', 't1', { isDual: false }));
 
-    expect(store.statisticsEntities()[0].isTransfer).toBe(false);
+    expect(store.statisticsEntities()[0].isDual).toBe(false);
   });
 
   it('refuses a player in more than two rows', () => {
     const store = setup([row('p1', 't1'), row('p1', 't2'), row('p1', 't3')]);
 
     expect(() =>
-      store.toggleTransferable(row('p1', 't1', { isTransfer: false })),
+      store.toggleDual(row('p1', 't1', { isDual: false })),
     ).toThrow();
   });
 

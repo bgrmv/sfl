@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -164,7 +165,7 @@ export class GamesBoardPageComponent {
   readonly isAdmin = inject(AuthService).isAdmin;
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
-  private readonly thisYear = new Date().getFullYear();
+  private readonly thisYear = seasonOf(new Date());
   protected readonly seasons = [
     String(this.thisYear),
     String(this.thisYear - 1),

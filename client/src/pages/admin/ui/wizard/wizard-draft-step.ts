@@ -118,9 +118,26 @@ import { WizardState } from '../../model/wizard.state';
       gap: 4px;
       font-weight: 700;
     }
+    .wz-pos {
+      flex: none;
+      white-space: nowrap;
+    }
     .wz-pos.none {
       color: var(--sfl-neg);
       font-weight: 400;
+    }
+    /* In a squad row the name gives way, the position stays on one line */
+    .wz-picks .k-grow {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+    }
+    .wz-picks .wz-pos.none {
+      padding: 0 6px;
+      border: 1px dashed currentColor;
+      border-radius: var(--sfl-radius-pill);
+      font-size: var(--sfl-fs-label);
     }
     .wz-empty {
       padding: var(--sfl-gap) 0;
@@ -154,7 +171,7 @@ import { WizardState } from '../../model/wizard.state';
       border-top: 1px solid var(--sfl-border);
       animation: wz-in 0.25s ease-out;
     }
-    .wz-transfer {
+    .wz-dual {
       margin-left: 6px;
       padding: 0 6px;
       border: 1px solid var(--sfl-chip);
@@ -162,16 +179,24 @@ import { WizardState } from '../../model/wizard.state';
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);
     }
+    /* The captain is a row of the squad, not a header: a tint, the team bar and a mark */
     .wz-picks li.cap {
-      padding: 0 8px;
-      border: 0;
+      padding: 4px 8px 4px 10px;
+      border-top-color: transparent;
       border-radius: var(--sfl-radius);
-      background: var(--team);
-      color: var(--sfl-on-accent);
+      box-shadow: inset 3px 0 0 var(--team);
+      background: color-mix(in srgb, var(--team) 16%, transparent);
       font-weight: 700;
     }
-    .wz-picks li.cap .wz-pos {
-      color: inherit;
+    .wz-cap-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: var(--sfl-fs-xs);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--team);
     }
     @keyframes wz-in {
       from {
@@ -190,7 +215,8 @@ import { WizardState } from '../../model/wizard.state';
       font: 700 var(--sfl-fs-label) var(--sfl-font-head);
     }
     .wz-picks li.cap .wz-order {
-      background: transparent;
+      background: var(--team);
+      color: var(--sfl-on-accent);
     }
     @media (prefers-reduced-motion: reduce) {
       .wz-mark,
@@ -211,7 +237,7 @@ import { WizardState } from '../../model/wizard.state';
         role="status"
       >
         <sfl-icon
-          name="pass"
+          name="assist"
           [size]="18"
         />
         <span>
@@ -234,7 +260,7 @@ import { WizardState } from '../../model/wizard.state';
           (click)="w.swapTeams()"
         >
           <sfl-icon
-            name="transfer"
+            name="dual"
             [size]="14"
           />
           Swap the teams
@@ -323,17 +349,16 @@ import { WizardState } from '../../model/wizard.state';
                     class="wz-pos"
                     [class.none]="!p.position"
                   >
-                    @if (p.position) {
-                      <sfl-icon
-                        [name]="w.posIcon(p.position)"
-                        [size]="14"
-                      />
-                    }
-                    {{ p.position ?? 'no position' }}
+                    <sfl-position-badge
+                      [role]="p.position"
+                      [detail]="p.positionDetail"
+                      [size]="14"
+                      empty="no position"
+                    />
                   </span>
                   @if (p.games) {
                     <span>{{ p.games }} games · {{ p.points }} pts</span>
-                    <span [attr.title]="'Goals / passes / ± / last result'">
+                    <span [attr.title]="'Goals / assists / ± / last result'">
                       {{ w.statLine(p.stats) }}
                     </span>
                   } @else {
@@ -395,42 +420,48 @@ import { WizardState } from '../../model/wizard.state';
                   }
                 </span>
                 <span class="k-grow">
-                  {{ r.playerData.nickname }}
                   @if (r.isCaptain) {
-                    <span class="k-visually-hidden">(captain)</span>
+                    <span class="wz-cap-label">Captain</span>
                   }
-                  @if (r.isTransfer) {
-                    <span class="wz-transfer">transfer</span>
-                  }
+                  <span>
+                    {{ r.playerData.nickname }}
+                    @if (r.isDual) {
+                      <span class="wz-dual">dual</span>
+                    }
+                  </span>
                 </span>
                 <span
                   class="wz-pos"
                   [class.none]="!r.position"
+                  [attr.title]="r.position ? null : 'No position'"
                 >
-                  {{ r.position ?? 'no position' }}
+                  <sfl-position-badge
+                    [role]="r.position"
+                    [detail]="r.positionDetail"
+                    [size]="14"
+                    empty="no pos."
+                  />
                 </span>
-                @if (!r.isCaptain && !r.isTransfer) {
+                @if (!r.isCaptain && !r.isDual) {
                   <button
                     sflBtn
                     size="sm"
                     variant="ghost"
                     type="button"
                     [attr.aria-label]="
-                      'Transfer ' +
+                      'Add ' +
                       r.playerData.nickname +
                       ' to ' +
                       w.otherTeamName(team.id) +
                       ' too'
                     "
                     [title]="
-                      'Also plays for ' +
-                      w.otherTeamName(team.id) +
-                      ' (transfer)'
+                      'Also plays for ' + w.otherTeamName(team.id) + ' (dual)'
                     "
-                    (click)="w.setTransfer(r)"
+                    (click)="w.setDual(r)"
                   >
                     <sfl-icon
-                      name="transfer"
+                      name="dual"
                       [size]="14"
                     />
                   </button>

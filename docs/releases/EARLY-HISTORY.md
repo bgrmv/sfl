@@ -55,7 +55,7 @@ A new look of the site and a much bigger admin area.
 - **New** (Admin) A match is published by two confirmations of two people, a revoke with a reason, the moderator role. [S10.35](../backlog/README.md)
 - **New** (Admin) A log of administrator actions and a queue of comments on the overview. [S10.21](../backlog/README.md)
 - **New** (Admin) Soft delete of a match, a list of deleted matches and restore. [S10.2](../backlog/README.md)
-- **New** (Statistics) The order of goals and a timeline of a match, a pass before a header is worth 2. [S10.27](../backlog/README.md)
+- **New** (Statistics) The order of goals and a timeline of a match, an assist before a header is worth 2. [S10.27](../backlog/README.md)
 - **New** (Statistics) An estimate of the chance to win in the wizard. [S10.25](../backlog/README.md)
 - **New** (Statistics) A “skipped” status: a match without metadata and without effect on ratings. [S10.18](../backlog/README.md)
 - **New** (Community) Photos of matches and players, a page of photos with filters. [S10.19](../backlog/README.md)

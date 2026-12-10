@@ -12,7 +12,7 @@ export function getPointsByPosition({
   hasWon,
   hasLose,
 }: IPlayerMetadataByGame): -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 {
-  // No bonus without a position, in a draw, or without a result (a transfer)
+  // No bonus without a position, in a draw, or without a result (a dual player)
   if (hasDraw || !hasPosition || (!hasWon && !hasLose)) {
     return 0;
   }
@@ -26,7 +26,7 @@ export function getPointsByPosition({
       return (positiveOrNegative * 3) as -3 | 3;
     case hasPosition.startsWith('MID'):
       return (positiveOrNegative * 2) as -2 | 2;
-    case hasPosition.startsWith('FRWD'):
+    case hasPosition.startsWith('FWD'):
       return (positiveOrNegative * 1) as -1 | 1;
     default:
       return 0;
@@ -54,26 +54,26 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     ? gameMetadata.scoreFirstDraft - gameMetadata.scoreSecondDraft
     : gameMetadata.scoreSecondDraft - gameMetadata.scoreFirstDraft;
 
-  // A draw and a transfer (no result) give 0
+  // A draw and a dual player (no result) give 0
   const lastResult = input.hasWon ? 1 : input.hasLose ? -1 : 0;
 
-  // Old rating system: a pass 1, a leg goal 1, a penalty 1, a head goal 2,
+  // Old rating system: an assist 1, a foot goal 1, a penalty 1, a head goal 2,
   // an own goal -1
   const ancientTotalPoints =
-    input.totalPasses +
-    input.totalGoalsByLeg +
+    input.totalAssists +
+    input.totalGoalsByFoot +
     input.totalGoalsByPenalty +
     input.totalGoalsByHead * 2 +
-    // A pass before a goal by head is worth 2: one more point (S10.27)
-    (input.totalPassesForHead ?? 0) -
-    input.totalGoalsByAuto;
+    // An assist before a goal by head is worth 2: one more point (S10.27)
+    (input.totalAssistsForHead ?? 0) -
+    input.totalGoalsByOwn;
 
   return {
-    totalPasses: input.totalPasses,
-    totalGoalsByLeg: input.totalGoalsByLeg,
+    totalAssists: input.totalAssists,
+    totalGoalsByFoot: input.totalGoalsByFoot,
     totalGoalsByHead: input.totalGoalsByHead,
     totalGoalsByPenalty: input.totalGoalsByPenalty,
-    totalGoalsByAuto: input.totalGoalsByAuto,
+    totalGoalsByOwn: input.totalGoalsByOwn,
     totalGoals: input.totalGoals,
 
     totalGames: 1,
@@ -83,9 +83,9 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
 
     totalMvp: +input.isMvp,
     totalMvpByGoals: +input.isMvpByGoals,
-    totalMvpByPasses: +input.isMvpByPasses,
+    totalMvpByAssists: +input.isMvpByAssists,
 
-    totalPlayedAsTransfer: +input.asTransfer,
+    totalPlayedAsDual: +input.asDual,
     totalPlayedAsCaptain: +input.asCaptain,
     totalPlayedAsFirstDraft: +input.asFirstDraft,
     totalPlayedAsSecondDraft: +input.asSecondDraft,
@@ -114,14 +114,14 @@ function shiftGame(
   return {
     ...rest,
 
-    totalPasses: add(original.totalPasses, c.totalPasses),
-    totalGoalsByLeg: add(original.totalGoalsByLeg, c.totalGoalsByLeg),
+    totalAssists: add(original.totalAssists, c.totalAssists),
+    totalGoalsByFoot: add(original.totalGoalsByFoot, c.totalGoalsByFoot),
     totalGoalsByHead: add(original.totalGoalsByHead, c.totalGoalsByHead),
     totalGoalsByPenalty: add(
       original.totalGoalsByPenalty,
       c.totalGoalsByPenalty,
     ),
-    totalGoalsByAuto: add(original.totalGoalsByAuto, c.totalGoalsByAuto),
+    totalGoalsByOwn: add(original.totalGoalsByOwn, c.totalGoalsByOwn),
     totalGoals: add(original.totalGoals, c.totalGoals),
 
     totalGames: add(original.totalGames, c.totalGames),
@@ -131,11 +131,11 @@ function shiftGame(
 
     totalMvp: add(original.totalMvp, c.totalMvp),
     totalMvpByGoals: add(original.totalMvpByGoals, c.totalMvpByGoals),
-    totalMvpByPasses: add(original.totalMvpByPasses, c.totalMvpByPasses),
+    totalMvpByAssists: add(original.totalMvpByAssists, c.totalMvpByAssists),
 
-    totalPlayedAsTransfer: add(
-      original.totalPlayedAsTransfer,
-      c.totalPlayedAsTransfer,
+    totalPlayedAsDual: add(
+      original.totalPlayedAsDual,
+      c.totalPlayedAsDual,
     ),
     totalPlayedAsCaptain: add(
       original.totalPlayedAsCaptain,

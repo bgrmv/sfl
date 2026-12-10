@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { IGameDTO } from '@entities/game';
-import { confirmedBy, isSaved, waitsFor } from './confirm-queue';
+import {
+  authorOf,
+  confirmedBy,
+  isMyPending,
+  isOnReview,
+  isSaved,
+  isToConfirm,
+  waitsFor,
+} from './confirm-queue';
 
 const game = (over: Partial<IGameDTO> = {}) =>
   ({
@@ -69,5 +77,48 @@ describe('isSaved and confirmedBy: the counts of All games and Confirmed by me',
     );
     expect(confirmedBy(game(mine as never), 'ann')).toBe(false);
     expect(confirmedBy(game(mine as never), undefined)).toBe(false);
+  });
+});
+
+describe('Games on review: all, my pending, to confirm', () => {
+  const by = (createdBy: string | undefined, over: Partial<IGameDTO> = {}) =>
+    game({ createdBy, ...over } as never);
+
+  it('the author is createdBy, for an old game the first editor', () => {
+    expect(authorOf(by('ann'))).toBe('ann');
+    expect(authorOf(by(undefined, { editors: ['bob', 'ann'] } as never))).toBe(
+      'bob',
+    );
+    expect(authorOf(by(undefined))).toBeUndefined();
+  });
+
+  it('on review is a draft, not a new, published or skipped game', () => {
+    expect(isOnReview(game())).toBe(true);
+    for (const status of ['new', 'published', 'skipped'])
+      expect(isOnReview(game({ status } as never)), status).toBe(false);
+  });
+
+  it('my pending: a draft I created, whoever confirmed it', () => {
+    expect(isMyPending(by('me'), 'me')).toBe(true);
+    expect(isMyPending(by('ann'), 'me')).toBe(false);
+    expect(isMyPending(by('me', { status: 'published' } as never), 'me')).toBe(
+      false,
+    );
+    expect(isMyPending(by('me'), undefined)).toBe(false);
+  });
+
+  it('to confirm: a draft of somebody else that I have not confirmed', () => {
+    expect(isToConfirm(by('ann'), 'me')).toBe(true);
+    expect(isToConfirm(by('me'), 'me')).toBe(false);
+    const confirmed = by('ann', {
+      confirmations: [{ accountId: 'me', at: 'x' }],
+    } as never);
+    expect(isToConfirm(confirmed, 'me')).toBe(false);
+    expect(isToConfirm(by('ann'), undefined)).toBe(false);
+  });
+
+  it("a game of an unknown author is nobody's pending, it is to confirm", () => {
+    expect(isMyPending(by(undefined), 'me')).toBe(false);
+    expect(isToConfirm(by(undefined), 'me')).toBe(true);
   });
 });

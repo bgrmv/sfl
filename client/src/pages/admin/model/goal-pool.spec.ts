@@ -1,6 +1,6 @@
 import type { GameEvent } from '@sfl/schemas';
 import { describe, expect, it } from 'vitest';
-import { freePasses, goalsToPlace, orderComplete } from './goal-pool';
+import { freeAssists, goalsToPlace, orderComplete } from './goal-pool';
 
 const row = (
   playerId: string,
@@ -9,11 +9,11 @@ const row = (
 ) => ({
   playerId,
   teamId,
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
   goalsByPenalty: 0,
-  goalsByAuto: 0,
-  passes: 0,
+  goalsByOwn: 0,
+  assists: 0,
   ...over,
 });
 const ev = (
@@ -28,8 +28,8 @@ const TEAMS: [string, string] = ['t1', 't2'];
 describe('goal pool of the order (S10.27: the order places the totals)', () => {
   it('lists every goal of the totals by author and kind; an own goal counts for the rivals', () => {
     const rows = [
-      row('a', 't1', { goalsByLeg: 2, goalsByHead: 1 }),
-      row('b', 't2', { goalsByAuto: 1, goalsByPenalty: 1 }),
+      row('a', 't1', { goalsByFoot: 2, goalsByHead: 1 }),
+      row('b', 't2', { goalsByOwn: 1, goalsByPenalty: 1 }),
     ];
     expect(goalsToPlace(rows, [], TEAMS)).toEqual([
       { authorId: 'a', kind: 'goal', teamId: 't1', left: 2 },
@@ -40,7 +40,7 @@ describe('goal pool of the order (S10.27: the order places the totals)', () => {
   });
 
   it('a placed goal leaves the pool; a kind with nothing left is not listed', () => {
-    const rows = [row('a', 't1', { goalsByLeg: 2, goalsByHead: 1 })];
+    const rows = [row('a', 't1', { goalsByFoot: 2, goalsByHead: 1 })];
     const pool = goalsToPlace(
       rows,
       [ev(1, 'goal', 't1', 'a'), ev(2, 'head', 't1', 'a')],
@@ -51,10 +51,10 @@ describe('goal pool of the order (S10.27: the order places the totals)', () => {
     ]);
   });
 
-  it('a player of both teams (transfer) has the goals of each team apart', () => {
+  it('a player of both teams (dual) has the goals of each team apart', () => {
     const rows = [
-      row('x', 't1', { goalsByLeg: 1 }),
-      row('x', 't2', { goalsByLeg: 1 }),
+      row('x', 't1', { goalsByFoot: 1 }),
+      row('x', 't2', { goalsByFoot: 1 }),
     ];
     const pool = goalsToPlace(rows, [ev(1, 'goal', 't2', 'x')], TEAMS);
     expect(pool).toEqual([
@@ -62,14 +62,14 @@ describe('goal pool of the order (S10.27: the order places the totals)', () => {
     ]);
   });
 
-  it('free passes are the passes of the totals not yet given in the order; the people of an own goal do not pass', () => {
+  it('free assists are the assists of the totals not yet given in the order; the people of an own goal do not assist', () => {
     const rows = [
-      row('a', 't1', { goalsByLeg: 2 }),
-      row('b', 't1', { passes: 2 }),
-      row('c', 't1', { passes: 1 }),
-      row('d', 't2', { goalsByAuto: 1 }),
+      row('a', 't1', { goalsByFoot: 2 }),
+      row('b', 't1', { assists: 2 }),
+      row('c', 't1', { assists: 1 }),
+      row('d', 't2', { goalsByOwn: 1 }),
     ];
-    const free = freePasses(rows, [
+    const free = freeAssists(rows, [
       ev(1, 'goal', 't1', 'a', ['b']),
       ev(2, 'own', 't1', 'd', ['c']),
     ]);
@@ -78,10 +78,10 @@ describe('goal pool of the order (S10.27: the order places the totals)', () => {
     expect(free.get('t1|a')).toBe(0);
   });
 
-  it('the order is complete when every goal and pass is placed, or when there is no order', () => {
+  it('the order is complete when every goal and assist is placed, or when there is no order', () => {
     const rows = [
-      row('a', 't1', { goalsByLeg: 1 }),
-      row('b', 't1', { passes: 1 }),
+      row('a', 't1', { goalsByFoot: 1 }),
+      row('b', 't1', { assists: 1 }),
     ];
     expect(orderComplete(rows, [], TEAMS)).toBe(true);
     expect(orderComplete(rows, [ev(1, 'goal', 't1', 'a')], TEAMS)).toBe(false);

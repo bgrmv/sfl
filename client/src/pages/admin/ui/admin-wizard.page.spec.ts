@@ -16,6 +16,7 @@ import { gameWeek, seasonOf } from '@sfl/domain';
 import { defaultGameDay } from '../model/wizard-steps';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
@@ -85,13 +86,13 @@ const lineup = [
   teamId,
   isCaptain,
   isMVP: false,
-  isTransfer: false,
+  isDual: false,
   position: 'GK',
-  goalsByLeg: 0,
+  goalsByFoot: 0,
   goalsByHead: 0,
   goalsByPenalty: 0,
-  goalsByAuto: 0,
-  passes: 0,
+  goalsByOwn: 0,
+  assists: 0,
 }));
 const saved = { id: 'g1', number: 3, season: 2026, playedAt: '2026-11-21' };
 
@@ -147,6 +148,7 @@ function setup(
         },
         { provide: GameLease, useValue: lease },
         WizardState,
+        WizardOrderEditor,
       ],
     },
   });
@@ -323,12 +325,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   });
 
   describe('the goal order places the totals (board Order, S10.27)', () => {
-    /** a heads one goal with a pass of b, c scores one for HONDA, d puts one into his own net. */
+    /** a heads one goal with an assist of b, c scores one for HONDA, d puts one into his own net. */
     const totals = (w: ReturnType<typeof setup>) => {
       fill(w, false);
       w.click('4 · Statistics');
       w.click('Add one header for P-a');
-      w.click('Add one pass for P-b');
+      w.click('Add one assist for P-b');
       w.click('Add one goal for P-c');
       w.click('Add one own goal for P-d');
       w.click('5 · Goal order');
@@ -339,7 +341,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const check = (w: ReturnType<typeof setup>, key: string) =>
       w.el.querySelector(`[data-check="${key}"]`) as HTMLElement;
 
-    it('lists the goals to place from the totals; a placed goal opens for its passes', () => {
+    it('lists the goals to place from the totals; a placed goal opens for its assists', () => {
       const w = setup();
       totals(w);
       expect(pool(w)).toContain('Goals to place · 3');
@@ -350,14 +352,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ]);
       expect(pool(w)).toContain('Goals to place · 2');
       // The goal is open: the team and the scorer come from the totals
-      const radio = w.el.querySelector(
-        'input[name="wz-team"][value="t1"]',
-      ) as HTMLInputElement;
-      expect(radio.checked).toBe(true);
+      expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
+        'BMW',
+      );
       expect(
         (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
       ).toBe('a|head');
-      w.pick('wz-pass-0', 'b');
+      w.pick('wz-assist-0', 'b');
       w.click('Save goal 1');
 
       expect(order(w)[0].assistIds).toEqual(['b']);
@@ -370,7 +371,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).not.toBeNull();
     });
 
-    it('an own goal counts for the rivals of its author and has no pass', () => {
+    it('one player cannot assist twice in the same goal: the others slots lock him', () => {
+      const w = setup();
+      totals(w);
+      w.click('Place P-a · header');
+      w.pick('wz-assist-0', 'b');
+      const option = (slot: number) =>
+        w.el.querySelector<HTMLOptionElement>(
+          `#wz-assist-${slot} option[value="b"]`,
+        )!;
+      expect(option(1).disabled).toBe(true);
+      expect(option(0).disabled).toBe(false);
+    });
+
+    it('an own goal counts for the rivals of its author and has no assist', () => {
       const w = setup();
       totals(w);
       w.click('Place P-d · own goal');
@@ -379,14 +393,14 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         teamId: 't1',
         authorId: 'd',
       });
-      expect(w.el.textContent).toContain('Own goal · no pass');
-      expect(w.el.querySelector('#wz-pass-0')).not.toBeNull();
+      expect(w.el.textContent).toContain('Own goal · no assist');
+      expect(w.el.querySelector('#wz-assist-0')).not.toBeNull();
       expect(
-        w.el.querySelector('label[for="wz-pass-0"]')?.textContent,
+        w.el.querySelector('label[for="wz-assist-0"]')?.textContent,
       ).toContain('Involved 1');
     });
 
-    it('checks every goal and pass; the order is complete when all are placed', () => {
+    it('checks every goal and assist; the order is complete when all are placed', () => {
       const w = setup();
       totals(w);
       expect(check(w, 'goal').textContent).toContain('0 of 1 goal');
@@ -394,9 +408,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Place P-c · goal');
       w.click('Save goal 1');
       w.click('Place P-a · header');
-      w.pick('wz-pass-0', 'b');
+      w.pick('wz-assist-0', 'b');
       w.click('Save goal 2');
-      expect(check(w, 'pass').classList).toContain('ok');
+      expect(check(w, 'assist').classList).toContain('ok');
       expect(check(w, 'own').classList).toContain('todo');
       w.click('Place P-d · own goal');
       w.click('Save goal 3');
@@ -405,8 +419,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(check(w, 'goal').classList).toContain('ok');
       expect(check(w, 'people').classList).toContain('ok');
       expect(
-        w.el.querySelector('[aria-labelledby="wz-passes-h"]')?.textContent,
-      ).toContain('Passes · 1 of 1 used');
+        w.el.querySelector('[aria-labelledby="wz-assists-h"]')?.textContent,
+      ).toContain('Assists · 1 of 1 used');
     });
 
     it('moves, reopens and returns goals; the numbers follow', () => {
@@ -427,7 +441,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           .querySelector('[aria-label="Edit goal 2"]')
           ?.getAttribute('aria-expanded'),
       ).toBe('true');
-      w.pick('wz-pass-0', 'b');
+      w.pick('wz-assist-0', 'b');
       w.click('Cancel');
       expect(order(w)[1].assistIds).toEqual([]);
 
@@ -449,7 +463,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).toContain('The goal order is not complete');
       // Saving is not blocked: the game goes without the order
       const save = [...w.el.querySelectorAll('button')].find(
-        b => b.textContent?.trim() === 'Save draft',
+        b => b.textContent?.trim() === 'Save and keep editing',
       ) as HTMLButtonElement;
       expect(save.disabled).toBe(false);
     });
@@ -465,24 +479,69 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Add a goal');
       w.pick('wz-author', 'a|live');
       w.pick('wz-kind', 'head');
-      w.pick('wz-pass-0', 'b');
+      w.pick('wz-assist-0', 'b');
       w.click('Save goal 1');
       expect(order(w)).toEqual([
         { n: 1, kind: 'head', teamId: 't1', authorId: 'a', assistIds: ['b'] },
       ]);
       expect(stat('a').goalsByHead).toBe(1);
-      expect(stat('b').passes).toBe(1);
+      expect(stat('b').assists).toBe(1);
 
       // A change of the goal moves the totals with it
       w.click('Edit goal 1');
       w.pick('wz-kind', 'goal');
       w.click('Save goal 1');
-      expect(stat('a')).toMatchObject({ goalsByHead: 0, goalsByLeg: 1 });
+      expect(stat('a')).toMatchObject({ goalsByHead: 0, goalsByFoot: 1 });
 
       w.click('Return goal 1 to the list');
       expect(order(w)).toEqual([]);
-      expect(stat('a').goalsByLeg).toBe(0);
-      expect(stat('b').passes).toBe(0);
+      expect(stat('a').goalsByFoot).toBe(0);
+      expect(stat('b').assists).toBe(0);
+    });
+
+    it('the scorer comes first: his team is known from the draft, nobody picks it', () => {
+      const w = setup();
+      fill(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      expect(w.el.querySelector('input[name="wz-team"]')).toBeNull();
+
+      w.pick('wz-author', 'a|live');
+      expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
+        'BMW',
+      );
+      // An own goal of a player of the other team counts for HONDA
+      w.pick('wz-author', 'd|own');
+      expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
+        'BMW',
+      );
+      w.click('Save goal 1');
+      expect(order(w)[0]).toMatchObject({
+        kind: 'own',
+        teamId: 't1',
+        authorId: 'd',
+      });
+    });
+
+    it('the open goal stays while the game is made: the steps are left and visited again', () => {
+      const w = setup();
+      fill(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      w.pick('wz-author', 'a|live');
+      w.pick('wz-assist-0', 'b');
+
+      w.click('4 · Statistics');
+      w.click('5 · Goal order');
+      expect(
+        (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
+      ).toBe('a|live');
+      expect(
+        (w.el.querySelector('#wz-assist-0') as HTMLSelectElement).value,
+      ).toBe('b');
+      expect(w.el.textContent).toContain('Save goal 1');
     });
 
     it('"Skip, order unknown" clears the order and hides the list', () => {
@@ -514,7 +573,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(text()).toContain('✓ A game number and a season');
     const save = () =>
       [...w.el.querySelectorAll('button')].find(
-        b => b.textContent?.trim() === 'Save draft',
+        b => b.textContent?.trim() === 'Save and keep editing',
       ) as HTMLButtonElement;
 
     w.click('1 · Game');
@@ -532,7 +591,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   });
 
   describe('what the classic form had (S10.81)', () => {
-    it('a player can also play for the other team (transfer): a second row from zero, undone by its ×', () => {
+    it('a player can also play for the other team (dual): a second row from zero, undone by its ×', () => {
       const w = setup();
       draft(w);
       w.click('4 · Statistics');
@@ -544,22 +603,22 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           .filter(r => r.playerId === 'b')
           .map(r => ({
             team: r.teamId,
-            transfer: r.isTransfer,
-            goals: r.goalsByLeg,
+            dual: r.isDual,
+            goals: r.goalsByFoot,
           }));
 
-      w.click('Transfer P-b to HONDA too');
+      w.click('Add P-b to HONDA too');
       expect(rows()).toEqual([
-        { team: 't1', transfer: true, goals: 1 },
-        { team: 't2', transfer: true, goals: 0 },
+        { team: 't1', dual: true, goals: 1 },
+        { team: 't2', dual: true, goals: 0 },
       ]);
       expect(
         w.el.querySelector('[aria-labelledby="wz-squad-t2"] .wz-picks')
           ?.textContent,
-      ).toMatch(/P-b[\s\S]*transfer/);
+      ).toMatch(/P-b[\s\S]*dual/);
 
       w.click('Remove P-b from HONDA');
-      expect(rows()).toEqual([{ team: 't1', transfer: false, goals: 1 }]);
+      expect(rows()).toEqual([{ team: 't1', dual: false, goals: 1 }]);
     });
 
     it('the teams swap their squads, and the goals of the order follow', () => {
@@ -582,6 +641,32 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.store.game().events![0].teamId).toBe('t2');
     });
 
+    it('"Switch team order" changes who drafts first; the squads and the goals stay with their teams', () => {
+      const w = setup();
+      draft(w);
+      w.store.setEvents([
+        { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
+      ]);
+      w.click('2 · Captains');
+      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
+
+      w.click('Switch team order');
+
+      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t2', 't1']);
+      const squad = (team: string) =>
+        w.store
+          .statisticsEntities()
+          .filter(r => r.teamId === team)
+          .map(r => r.playerId)
+          .sort();
+      expect(squad('t1')).toEqual(['a', 'b']);
+      expect(squad('t2')).toEqual(['c', 'd']);
+      expect(w.store.game().events![0].teamId).toBe('t1');
+
+      w.click('Switch team order');
+      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
+    });
+
     it('a saved game is deleted after a confirmation, then the list of games opens', () => {
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
       w.click('6 · Review');
@@ -590,7 +675,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.textContent).toContain('can be restored');
       w.click('Yes, delete');
       expect(w.games.delete).toHaveBeenCalledWith('g1');
-      expect(w.navigate).toHaveBeenCalledWith(['/admin/confirm']);
+      expect(w.navigate).toHaveBeenCalledWith(['/admin/review/mine']);
     });
 
     it('a new game has nothing to delete', () => {
@@ -649,12 +734,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('sfl-wizard-order-step')).not.toBeNull();
     });
 
-    it('lists the MVPs: the leaders by goals and passes by themselves, the rest assigned', () => {
+    it('lists the MVPs: the leaders by goals and assists by themselves, the rest assigned', () => {
       const w = setup();
       fill(w, false);
       w.click('4 · Statistics');
       w.click('Add one goal for P-a');
-      w.click('Add one pass for P-b');
+      w.click('Add one assist for P-b');
       (
         w.el.querySelector('input[aria-label="MVP P-d"]') as HTMLInputElement
       ).click();
@@ -666,7 +751,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       )!.textContent!;
       expect(mvp).toContain('MVP · 3');
       expect(mvp).toMatch(/P-a\s*leader by goals\s*automatic/);
-      expect(mvp).toMatch(/P-b\s*leader by passes\s*automatic/);
+      expect(mvp).toMatch(/P-b\s*leader by assists\s*automatic/);
       expect(mvp).toMatch(/P-d\s*ticked on the statistics step\s*by hand/);
     });
 
@@ -676,7 +761,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const link = [...w.el.querySelectorAll('a')].find(x =>
         x.textContent?.includes('Go to confirmation'),
       )!;
-      expect(link.getAttribute('href')).toBe('/admin/confirm');
+      expect(link.getAttribute('href')).toBe('/admin/review');
     });
 
     it('says what publishing changes: the players, the plus-minus of the teams, the MVPs', () => {
@@ -695,15 +780,15 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
-  it('"Save draft and close" saves the draft and leaves for the list of games', () => {
+  it('"Save and close" saves the draft and leaves for the list of games', () => {
     const w = setup();
     draft(w);
     w.click('1 · Game');
     w.saturday('2026-01-03');
-    w.click('Save draft and close');
+    w.click('Save and close');
 
     expect(w.games.create).toHaveBeenCalledTimes(1);
-    expect(w.navigate).toHaveBeenCalledWith(['/admin/confirm']);
+    expect(w.navigate).toHaveBeenCalledWith(['/admin/review/mine']);
   });
 
   it('does not save while somebody else holds the lease, and tells who', () => {
@@ -712,7 +797,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     expect(w.el.querySelector('[role="alert"]')?.textContent).toContain('Anna');
     const save = [...w.el.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Save draft'),
+      b.textContent?.includes('Save and close'),
     ) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
   });
@@ -821,16 +906,16 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(minus().disabled).toBe(true);
     w.click('Add one own goal for P-b');
     w.click('Add one own goal for P-b');
-    expect(b().goalsByAuto).toBe(2);
+    expect(b().goalsByOwn).toBe(2);
     expect(
       w.el.querySelector('output[aria-label="Own goals of P-b"]')?.textContent,
     ).toContain('2');
     w.click('Remove one own goal for P-b');
-    expect(b().goalsByAuto).toBe(1);
+    expect(b().goalsByOwn).toBe(1);
 
     w.click('Add one header for P-b');
-    w.click('Add one pass for P-b');
-    expect(b()).toMatchObject({ goalsByHead: 1, passes: 1 });
+    w.click('Add one assist for P-b');
+    expect(b()).toMatchObject({ goalsByHead: 1, assists: 1 });
   });
 
   it('the statistics step shows the points of each action and the number of each player', () => {
@@ -843,7 +928,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       'header +2',
       'penalty +1',
       'own goal −1',
-      'pass +1',
+      'assist +1',
     ])
       expect(legend).toContain(item);
     // P-a wears number 1
@@ -1340,7 +1425,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
-  it('one MVP is ticked by hand; a leader by goals or passes is MVP by himself', () => {
+  it('one MVP is ticked by hand; a leader by goals or assists is MVP by himself', () => {
     const w = setup();
     draft(w);
     w.click('4 · Statistics');

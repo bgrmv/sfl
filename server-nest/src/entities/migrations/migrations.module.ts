@@ -5,6 +5,10 @@ import { FileLoggerService } from 'src/shared/services/logger.service';
 import { StatisticsModule } from '../statistics';
 import { Player, PlayerSchema } from '../players';
 import { User, UserSchema } from '../users';
+import {
+  MigrationRecord,
+  MigrationRecordSchema,
+} from './migration-record.schema';
 import { MigrationsController } from './migrations.controller';
 import { MigrationsService } from './migrations.service';
 
@@ -23,6 +27,10 @@ import { MigrationsService } from './migrations.service';
       {
         name: Game.name,
         schema: GameSchema,
+      },
+      {
+        name: MigrationRecord.name,
+        schema: MigrationRecordSchema,
       },
     ]),
   ],

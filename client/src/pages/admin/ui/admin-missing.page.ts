@@ -1,0 +1,161 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MissingGamesStore, SeasonStore } from '@entities/game';
+import { saturdaysOfSeason, seasonLabel } from '@sfl/domain';
+import { AuthService } from '@shared/auth/auth.service';
+import { KIT } from '@shared/ui/kit';
+
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/**
+ * Missing games: the Saturdays in the past that have no game yet, season by season, the newest
+ * on top. A date opens the wizard with that day (LIVE, FF_ADMIN_MISSING).
+ */
+@Component({
+  selector: 'sfl-admin-missing-page',
+  imports: [...KIT, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    details {
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      margin-bottom: 8px;
+      background: var(--sfl-surface);
+    }
+    summary {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font: 700 20px var(--sfl-font-head);
+    }
+    summary small {
+      font: 400 13px var(--sfl-font-body);
+      color: var(--sfl-muted);
+    }
+    ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0 16px 16px;
+    }
+    a.day {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 64px;
+      padding: 6px 10px;
+      border-radius: var(--sfl-radius);
+      border: 1px dashed var(--sfl-muted);
+      color: var(--sfl-text);
+      font-size: 13px;
+      text-decoration: none;
+    }
+    a.day:hover {
+      border-color: var(--sfl-accent);
+    }
+    a.day b {
+      font: 700 18px var(--sfl-font-head);
+    }
+  `,
+  template: `
+    <div
+      class="k-page k-page--admin"
+      *sflFeature="'FF_ADMIN_MISSING'"
+    >
+      <sfl-page-head
+        title="Missing games"
+        lead="Saturdays that have passed and have no game yet. Pick a day to fill it in."
+      />
+      @if (!missing.loaded()) {
+        <sfl-state kind="loading" />
+      } @else if (!groups().length) {
+        <sfl-state
+          title="Nothing is missing"
+          text="Every Saturday up to today has a game."
+        />
+      }
+      @for (g of groups(); track g.season) {
+        <details [open]="g.season === season()">
+          <summary>
+            {{ g.label }}
+            <small>
+              {{ g.days.length }}
+              {{ g.days.length === 1 ? 'game' : 'games' }}
+            </small>
+          </summary>
+          <ul [attr.aria-label]="'Missing games of ' + g.label">
+            @for (d of g.days; track d.number) {
+              <li>
+                @if (isAdmin()) {
+                  <a
+                    class="day"
+                    routerLink="/admin/wizard"
+                    [queryParams]="{ date: d.iso }"
+                    [attr.aria-label]="'Game ' + d.number + ', ' + d.text"
+                  >
+                    <span>{{ d.number }}</span>
+                    <b>{{ d.day }}</b>
+                    <span>{{ d.month }}</span>
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+  `,
+})
+export class AdminMissingPageComponent {
+  protected readonly missing = inject(MissingGamesStore);
+  protected readonly season = inject(SeasonStore).season;
+  protected readonly isAdmin = inject(AuthService).isAdmin;
+
+  /** The newest season first, each with the dates of its missing Saturdays. */
+  protected readonly groups = computed(() =>
+    [...this.missing.seasons()]
+      .sort((a, b) => b.season - a.season)
+      .map(s => {
+        const saturdays = saturdaysOfSeason(s.season);
+        return {
+          season: s.season,
+          label: seasonLabel(s.season),
+          days: [...s.numbers]
+            .sort((a, b) => b - a)
+            .map(number => {
+              const at = saturdays[number - 1];
+              const month = MONTHS[at.getUTCMonth()];
+              return {
+                number,
+                iso: at.toISOString().slice(0, 10),
+                day: at.getUTCDate(),
+                month,
+                text: `${at.getUTCDate()} ${month} ${at.getUTCFullYear()}`,
+              };
+            }),
+        };
+      }),
+  );
+}

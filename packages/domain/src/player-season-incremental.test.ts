@@ -23,7 +23,7 @@ function random(seed: number) {
   };
 }
 
-const POSITIONS = [null, 'GK', 'DEF', 'MID', 'FRWD'] as const;
+const POSITIONS = [null, 'GK', 'DEF', 'MID', 'FWD'] as const;
 
 function generateGames(seed: number, count: number) {
   const rnd = random(seed);
@@ -32,35 +32,35 @@ function generateGames(seed: number, count: number) {
 
   return Array.from({ length: count }, (_, index) => {
     const asFirstDraft = rnd() < 0.5;
-    const asTransfer = rnd() < 0.1;
+    const asDual = rnd() < 0.1;
     const outcome = pick(['won', 'draw', 'lose'] as const);
     const asCaptain = rnd() < 0.2;
     const goals = {
-      totalGoalsByLeg: int(3),
+      totalGoalsByFoot: int(3),
       totalGoalsByHead: int(2),
       totalGoalsByPenalty: int(1),
-      totalGoalsByAuto: int(1),
+      totalGoalsByOwn: int(1),
     };
     const input = {
       ...METADATA_BY_GAME_DEFAULT,
       ...METADATA_COMMON_TOTALS_GAME_DEFAULT,
       ...goals,
       totalGoals:
-        goals.totalGoalsByLeg +
+        goals.totalGoalsByFoot +
         goals.totalGoalsByHead +
         goals.totalGoalsByPenalty,
-      totalPasses: int(4),
+      totalAssists: int(4),
       asFirstDraft,
       asSecondDraft: !asFirstDraft,
       asCaptain,
-      asTransfer,
-      hasWon: !asTransfer && outcome === 'won',
-      hasDraw: !asTransfer && outcome === 'draw',
-      hasLose: !asTransfer && outcome === 'lose',
+      asDual,
+      hasWon: !asDual && outcome === 'won',
+      hasDraw: !asDual && outcome === 'draw',
+      hasLose: !asDual && outcome === 'lose',
       hasPosition: pick(POSITIONS),
       isMvp: rnd() < 0.1,
       isMvpByGoals: rnd() < 0.1,
-      isMvpByPasses: rnd() < 0.1,
+      isMvpByAssists: rnd() < 0.1,
     } as any;
     const game = {
       id: `game-${index + 1}`,
@@ -117,7 +117,7 @@ describe('applyGame and revertGame (additive fields)', () => {
     const result = applyGame(METADATA_DEFAULT, played.input, played.game);
 
     expect(result.totalGames).toBe(1);
-    expect(result.totalPasses).toBe(played.input.totalPasses);
+    expect(result.totalAssists).toBe(played.input.totalAssists);
   });
 
   it('does not touch the order-dependent fields', () => {

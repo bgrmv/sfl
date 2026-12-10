@@ -10,6 +10,8 @@ export interface AdaptReport {
   /** Players whose `user` was a string and is now a UUID (the old form). */
   playersUserConverted: number;
   recalculate: RecalculateGamesReport;
+  /** Rows that held the old forward code `FRWD` and now hold `FWD` (S10.88). */
+  positionsMigrated: { players: number; games: number };
   /** A second dry run changes nothing: the metadata is stable. */
   stableAfterRecalculation: boolean;
   /** Model name -> field path -> number of documents that break the current schema. */
@@ -37,6 +39,13 @@ export async function adaptToCurrentModel(
     .countDocuments({ user: { $type: 'string' } });
   if (oldUsers > 0) await migrations.convertPlayerUserToUUID();
 
+  // Before the recalculation: the rules of the games know only the new codes
+  const positions = await migrations.migratePositions({ apply: true });
+
+  await migrations.renameFootballTerms({ apply: true });
+
+  await migrations.setGameAuthor({ apply: true });
+
   const recalculate = await migrations.recalculateGames({ apply: true });
   const check = await migrations.recalculateGames({ apply: false });
 
@@ -48,6 +57,10 @@ export async function adaptToCurrentModel(
 
   return {
     playersUserConverted: oldUsers,
+    positionsMigrated: {
+      players: positions.playersChanged,
+      games: positions.gamesChanged,
+    },
     recalculate,
     stableAfterRecalculation: !check.gamesChanged && !check.playersChanged,
     invalid,

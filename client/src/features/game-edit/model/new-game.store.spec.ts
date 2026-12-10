@@ -7,7 +7,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EnumGameMode } from './game-mode';
-import { GameService } from '@entities/game';
+import { GameService, GamesStore } from '@entities/game';
 import { NewGameStore } from './new-game.store';
 
 const teams = [
@@ -101,6 +101,19 @@ describe('NewGameStore', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/admin/confirm']);
   });
 
+  it('a created game refreshes the games of the admin, so the lists show it without a reload', () => {
+    const games = { initGamesStore: vi.fn() };
+    TestBed.overrideProvider(GamesStore, { useValue: games });
+    TestBed.configureTestingModule({
+      providers: [{ provide: GamesStore, useValue: games }],
+    });
+    gameService.create.mockReturnValue(of({ season: 2027, number: 3 }));
+
+    TestBed.inject(NewGameStore).saveGame(['/admin/review']);
+
+    expect(games.initGamesStore).toHaveBeenCalledTimes(1);
+  });
+
   it('a failed save shows the error and unlocks the button (8)', () => {
     gameService.create.mockReturnValue(throwError(() => new Error('no')));
     const store = TestBed.inject(NewGameStore);
@@ -179,14 +192,14 @@ describe('NewGameStore', () => {
         id: 't1~a',
         playerId: 'a',
         teamId: 't1',
-        goalsByLeg: 0,
+        goalsByFoot: 0,
         goalsByHead: 2,
         goalsByPenalty: 0,
-        goalsByAuto: 0,
-        passes: 0,
+        goalsByOwn: 0,
+        assists: 0,
         isMVP: false,
         isCaptain: true,
-        isTransfer: false,
+        isDual: false,
         position: null,
       } as never,
     ]);

@@ -1,4 +1,4 @@
-import { EnumPlayerPosition } from '@sfl/schemas';
+import { EnumPlayerPosition, EnumPlayerPositionDetail } from '@sfl/schemas';
 
 export interface IRatingSystem {
   /**
@@ -41,7 +41,7 @@ export interface IAncientRatingSystem extends IRatingSystem {
    * This value is calculated individually for different rating systems,
    * reflecting the player's performance across various metrics.
    *
-   * +1 points for pass
+   * +1 points for assist
    * +1 points for regular goal or penalty
    * +2 points for goal by head
    * -1 point for own goal
@@ -74,7 +74,7 @@ export interface IPositionalRatingSystem extends IRatingSystem {
    * +1 if game is won
    * -1 if game is lost
    *
-   * +1 points for pass
+   * +1 points for assist
    * +1 points for regular goal or penalty, +2 for goal by head
    * -1 point for own goal
    */
@@ -84,10 +84,10 @@ export interface IPositionalRatingSystem extends IRatingSystem {
 export interface IPlayerMetadataByGame {
   isMvp: boolean;
   isMvpByGoals: boolean;
-  isMvpByPasses: boolean;
+  isMvpByAssists: boolean;
 
   asCaptain: boolean;
-  asTransfer: boolean;
+  asDual: boolean;
   asFirstDraft: boolean;
   asSecondDraft: boolean;
 
@@ -95,18 +95,19 @@ export interface IPlayerMetadataByGame {
   hasDraw: boolean;
   hasLose: boolean;
   hasPosition: null | EnumPlayerPosition;
+  hasPositionDetail: null | EnumPlayerPositionDetail;
 }
 
 export interface IPlayerCommonTotalsMetadata {
-  totalGoalsByLeg: number;
+  totalGoalsByFoot: number;
   totalGoalsByHead: number;
   totalGoalsByPenalty: number;
-  totalGoalsByAuto: number;
+  totalGoalsByOwn: number;
   totalGoals: number;
-  totalPasses: number;
+  totalAssists: number;
   totalPoints: number;
-  /** Passes before a goal by head: each is worth one point more (S10.27). Absent when 0. */
-  totalPassesForHead?: number;
+  /** Assists before a goal by head: each is worth one point more (S10.27). Absent when 0. */
+  totalAssistsForHead?: number;
 }
 
 export interface IPlayerMetadata extends Omit<
@@ -118,14 +119,14 @@ export interface IPlayerMetadata extends Omit<
   totalDraws: number;
   totalLostGames: number;
 
-  totalPlayedAsTransfer: number;
+  totalPlayedAsDual: number;
   totalPlayedAsCaptain: number;
   totalPlayedAsFirstDraft: number;
   totalPlayedAsSecondDraft: number;
 
   totalMvp: number;
   totalMvpByGoals: number;
-  totalMvpByPasses: number;
+  totalMvpByAssists: number;
 
   gamesIds: string[];
   gamesResults: (1 | 0 | -1)[];
@@ -168,7 +169,7 @@ export type TPlayerMetadata = {
   byCareer: IPlayerMetadata;
 };
 
-export { EnumPlayerPosition };
+export { EnumPlayerPosition, EnumPlayerPositionDetail };
 
 export const RATING_SYSTEM_DEFAULT:
   IAncientRatingSystem | IPositionalRatingSystem = Object.freeze({
@@ -180,10 +181,10 @@ export const RATING_SYSTEM_DEFAULT:
 export const METADATA_BY_GAME_DEFAULT: IPlayerMetadataByGame = Object.freeze({
   isMvp: false,
   isMvpByGoals: false,
-  isMvpByPasses: false,
+  isMvpByAssists: false,
 
   asCaptain: false,
-  asTransfer: false,
+  asDual: false,
   asFirstDraft: false,
   asSecondDraft: false,
 
@@ -191,17 +192,18 @@ export const METADATA_BY_GAME_DEFAULT: IPlayerMetadataByGame = Object.freeze({
   hasDraw: false,
   hasLose: false,
   hasPosition: null,
+  hasPositionDetail: null,
 
   totalPoints: 0,
 });
 
 export const METADATA_COMMON_TOTALS_GAME_DEFAULT: IPlayerCommonTotalsMetadata =
   Object.freeze({
-    totalPasses: 0,
-    totalGoalsByLeg: 0,
+    totalAssists: 0,
+    totalGoalsByFoot: 0,
     totalGoalsByHead: 0,
     totalGoalsByPenalty: 0,
-    totalGoalsByAuto: 0,
+    totalGoalsByOwn: 0,
     totalGoals: 0,
     totalPoints: 0,
   });
@@ -213,14 +215,14 @@ export const METADATA_DEFAULT: IPlayerMetadata = Object.freeze({
   totalWonGames: 0,
   totalDraws: 0,
   totalLostGames: 0,
-  totalPlayedAsTransfer: 0,
+  totalPlayedAsDual: 0,
   totalPlayedAsCaptain: 0,
   totalPlayedAsFirstDraft: 0,
   totalPlayedAsSecondDraft: 0,
 
   totalMvp: 0,
   totalMvpByGoals: 0,
-  totalMvpByPasses: 0,
+  totalMvpByAssists: 0,
 
   gamesIds: [],
   gamesResults: [],
@@ -261,11 +263,11 @@ export interface IGameMetadata {
   // Common
   totalPlayers: number;
   totalGoals: number;
-  totalGoalsByLeg: number;
+  totalGoalsByFoot: number;
   totalGoalsByHead: number;
   totalGoalsByPenalty: number;
-  totalGoalsByAuto: number;
-  totalPasses: number;
+  totalGoalsByOwn: number;
+  totalAssists: number;
   totalPoints: number;
 
   // Team
@@ -305,6 +307,6 @@ export interface IGameMetadata {
   // Mvp
   mvpByGoalsIds: string[];
   mvpByGoalsHeadIds: string[];
-  mvpByPassesIds: string[];
+  mvpByAssistsIds: string[];
   mvpListIds: string[];
 }

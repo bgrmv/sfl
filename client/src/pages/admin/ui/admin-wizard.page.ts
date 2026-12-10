@@ -5,6 +5,7 @@ import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { KIT } from '@shared/ui/kit';
+import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
 import { WizardCaptainsStepComponent } from './wizard/wizard-captains-step';
 import { WizardDraftStepComponent } from './wizard/wizard-draft-step';
@@ -173,17 +174,18 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     PlayersStatsStore,
     GameLease,
     WizardState,
+    WizardOrderEditor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="k-page">
+    <div class="k-page k-page--admin">
       <nav
         class="wz-crumbs"
         aria-label="Breadcrumb"
       >
         <ol>
           <li><a routerLink="/admin">Admin</a></li>
-          <li><a routerLink="/admin/confirm">Games</a></li>
+          <li><a routerLink="/admin/review">Games</a></li>
           <li aria-current="page">{{ w.crumb() }}</li>
         </ol>
         <button
@@ -191,13 +193,14 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           class="wz-save"
           type="button"
           [disabled]="!w.canSave() || w.store.saving()"
+          title="Saves the draft and goes to the list of games"
           (click)="w.saveAndClose($event)"
         >
           <sfl-icon
             name="check"
             [size]="18"
           />
-          {{ w.store.saving() ? 'Saving…' : 'Save draft and close' }}
+          {{ w.store.saving() ? 'Saving…' : 'Save and close' }}
         </button>
       </nav>
       <sfl-wizard-summary-bar
@@ -317,22 +320,24 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           >
             ← Back
           </button>
-          <button
-            sflBtn
-            type="button"
-            [variant]="w.marks()[w.step()] === 'error' ? 'danger' : 'primary'"
-            [class.wz-ready]="w.marks()[w.step()] === 'ok'"
-            [disabled]="w.step() === w.steps.length - 1 || !w.open()[w.next()]"
-            (click)="w.go(w.next())"
-          >
-            @if (w.marks()[w.step()] === 'error') {
-              <sfl-icon
-                name="warn"
-                [size]="16"
-              />
-            }
-            Next: {{ w.steps[w.next()] }} →
-          </button>
+          @if (w.step() < w.steps.length - 1) {
+            <button
+              sflBtn
+              type="button"
+              [variant]="w.marks()[w.step()] === 'error' ? 'danger' : 'primary'"
+              [class.wz-ready]="w.marks()[w.step()] === 'ok'"
+              [disabled]="!w.open()[w.next()]"
+              (click)="w.go(w.next())"
+            >
+              @if (w.marks()[w.step()] === 'error') {
+                <sfl-icon
+                  name="warn"
+                  [size]="16"
+                />
+              }
+              Next: {{ w.steps[w.next()] }} →
+            </button>
+          }
         </div>
         @if (w.waitsFor(); as why) {
           <p

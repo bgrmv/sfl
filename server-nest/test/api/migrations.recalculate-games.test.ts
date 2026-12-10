@@ -30,20 +30,20 @@ describe('API: POST /migrations/recalculate-games', () => {
     t = await createTestApp();
     ids = (await createPlayers(t, 4)).map(p => p.id);
 
-    // Game 1: white 1:2 red (a leg goal and a penalty of the red captain)
+    // Game 1: white 1:2 red (a foot goal and a penalty of the red captain)
     const res = await postGame(t, {
       ...gameBody([ids[0], ids[1]], { number: 1 }),
       statistics: [
         stat(ids[0], TEAM_WHITE.id, {
           isCaptain: true,
-          goalsByLeg: 1,
+          goalsByFoot: 1,
           position: 'GK',
         }),
         stat(ids[1], TEAM_RED.id, {
           isCaptain: true,
-          goalsByLeg: 1,
+          goalsByFoot: 1,
           goalsByPenalty: 1,
-          position: 'FRWD',
+          position: 'FWD',
         }),
       ],
     });
@@ -86,7 +86,7 @@ describe('API: POST /migrations/recalculate-games', () => {
       {
         ...gameBody([ids[2], ids[3]], { number: 3, status: 'new' }),
         statistics: [
-          stat(ids[2], TEAM_WHITE.id, { isCaptain: true, goalsByLeg: 1 }),
+          stat(ids[2], TEAM_WHITE.id, { isCaptain: true, goalsByFoot: 1 }),
           stat(ids[3], TEAM_RED.id, { isCaptain: true }),
         ],
         metadata: {},

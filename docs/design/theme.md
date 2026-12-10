@@ -30,6 +30,7 @@ Angular Material остаётся только как слой поведени�
 | h3                          | **Inter 700, 16px, без капса**           | `--sfl-fs-h3`                                        |
 | Текст, мелкий, подпись      | 16 / 14 / 13 / 12px                      | `--sfl-fs-body`, `-sm`, `-xs`, `-label`              |
 | Ширина страницы             | 1080px                                   | `k-page` (`--sfl-page`)                              |
+| Ширина страниц админки      | 1280px                                   | `k-page k-page--admin` (`--sfl-page-admin`)          |
 | Широкая: главная, календарь | 1180px                                   | `k-page--wide`                                       |
 | Узкая: список игр           | 880px                                    | `k-page--narrow`                                     |
 | Шаг между блоками           | 24px; 28px игрок и матч; 20px списки     | `k-page`, `k-page--loose`, `k-page--tight`           |

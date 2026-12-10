@@ -109,7 +109,7 @@ import { KIT } from '@shared/ui/kit';
             </tr>
             <tr>
               <td>Defender</td>
-              <td>1 pass</td>
+              <td>1 assist</td>
               <td class="r">1</td>
               <td>Win</td>
               <td class="r">{{ system() === 'Positional' ? 4 : 1 }}</td>
@@ -148,7 +148,7 @@ export class ScoringPageComponent {
     { t: 'Goal', v: '+1', s: 'and +1 on the score' },
     { t: 'Header', v: '×2', s: 'counts double' },
     { t: 'Penalty', v: '+1', s: '' },
-    { t: 'Pass', v: '+1', s: 'for the passer' },
+    { t: 'Assist', v: '+1', s: 'for the assister' },
     { t: 'Own goal', v: '−1', s: 'counts for the opponent' },
   ];
 }

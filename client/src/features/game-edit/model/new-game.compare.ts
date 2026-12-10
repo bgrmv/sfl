@@ -12,15 +12,16 @@ import { TTeamFinal } from '@entities/team';
 const STATISTIC_FIELDS = [
   'playerId',
   'teamId',
-  'goalsByLeg',
+  'goalsByFoot',
   'goalsByHead',
   'goalsByPenalty',
-  'goalsByAuto',
-  'passes',
+  'goalsByOwn',
+  'assists',
   'position',
+  'positionDetail',
   'isMVP',
   'isCaptain',
-  'isTransfer',
+  'isDual',
 ] as const satisfies readonly (keyof IPlayerStatisticDTO)[];
 
 const statisticView = (row: Partial<IPlayerStatisticDTO>) =>

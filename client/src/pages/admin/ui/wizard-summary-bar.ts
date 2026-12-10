@@ -4,7 +4,7 @@ import type { SummarySide } from '../model/wizard-summary';
 
 /**
  * The bar on top of the wizard (board SummaryBar): the two teams with their players, goals,
- * headers and passes, the score and the estimate of the win chance. It stays on top while the
+ * headers and assists, the score and the estimate of the win chance. It stays on top while the
  * steps scroll.
  */
 @Component({
@@ -159,11 +159,11 @@ import type { SummarySide } from '../model/wizard-summary';
               </li>
               <li>
                 <sfl-icon
-                  name="pass"
+                  name="assist"
                   [size]="16"
                 />
-                <strong>{{ s.passes }}</strong>
-                passes
+                <strong>{{ s.assists }}</strong>
+                assists
               </li>
             </ul>
           </div>

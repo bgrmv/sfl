@@ -5,15 +5,16 @@ import type { IGameMetadata, IPlayerGameResultMetadata } from '@sfl/domain';
 import {
   EnumGameStatus,
   EnumPlayerPosition,
+  EnumPlayerPositionDetail,
   type GameEvent,
   type PlayerStatisticDTO,
 } from '@sfl/schemas';
 import { ITeam, Team } from '../teams/team.schema';
 
 // The API shape (@sfl/schemas). Games stored before own goals were counted
-// have no `goalsByAuto`, so in the database it is optional.
-export type IPlayerStatistic = Omit<PlayerStatisticDTO, 'goalsByAuto'> & {
-  goalsByAuto?: number;
+// have no `goalsByOwn`, so in the database it is optional.
+export type IPlayerStatistic = Omit<PlayerStatisticDTO, 'goalsByOwn'> & {
+  goalsByOwn?: number;
 };
 
 export { EnumGameStatus };
@@ -37,6 +38,8 @@ export interface IGame {
   confirmations?: { accountId: string; name?: string; at: Date }[];
   /** Who saved the game (S10.35): they alone do not publish it. */
   editors?: string[];
+  /** Who created the game: set once, a later save does not change it. */
+  createdBy?: string;
   revoked?: { reason: string; accountId: string; at: Date };
   version?: number;
   deletedAt?: Date | null;
@@ -66,7 +69,7 @@ export class PlayerStatistic implements IPlayerStatistic {
 
   @ApiProperty()
   @Prop({ type: Number, required: true, default: 0 })
-  goalsByLeg: number;
+  goalsByFoot: number;
 
   @ApiProperty()
   @Prop({ type: Number, required: true, default: 0 })
@@ -78,11 +81,11 @@ export class PlayerStatistic implements IPlayerStatistic {
 
   @ApiProperty()
   @Prop({ type: Number, required: false, default: 0 })
-  goalsByAuto?: number;
+  goalsByOwn?: number;
 
   @ApiProperty()
   @Prop({ type: Number, required: true, default: 0 })
-  passes: number;
+  assists: number;
 
   @ApiProperty({ type: Boolean, required: true, default: false })
   @Prop({ type: Boolean })
@@ -90,7 +93,7 @@ export class PlayerStatistic implements IPlayerStatistic {
 
   @ApiProperty({ type: Boolean, required: true, default: false })
   @Prop({ type: Boolean })
-  isTransfer: boolean;
+  isDual: boolean;
 
   @ApiProperty({ type: Boolean, default: false })
   @Prop({ type: Boolean })
@@ -103,6 +106,14 @@ export class PlayerStatistic implements IPlayerStatistic {
   })
   @Prop({ type: String, default: null, isEnum: true })
   position: EnumPlayerPosition | null;
+
+  @ApiProperty({
+    type: String,
+    default: null,
+    enum: EnumPlayerPositionDetail,
+  })
+  @Prop({ type: String, default: null, isEnum: true })
+  positionDetail: EnumPlayerPositionDetail | null;
 }
 
 export const PlayerStatisticSchema =
@@ -207,6 +218,10 @@ export class Game implements IGame {
   @Prop({ type: [String], default: [] })
   editors: string[];
 
+  /** The account that created the game; a game saved before the field gets the first of its editors. */
+  @Prop({ type: String, required: false })
+  createdBy?: string;
+
   /** Grows with every change of the game: a save of an old version is refused (S10.54). */
   @Prop({ type: Number, default: 1 })
   version: number;
@@ -240,3 +255,5 @@ export const GameSchema = SchemaFactory.createForClass(Game);
 GameSchema.index({ number: 1, season: 1, deletedAt: 1 }, { unique: true });
 // `DELETE /players/:id` asks whether the player has games (S12.4)
 GameSchema.index({ 'statistics.playerId': 1 });
+GameSchema.index({ 'statistics.position': 1 });
+GameSchema.index({ 'statistics.positionDetail': 1 });

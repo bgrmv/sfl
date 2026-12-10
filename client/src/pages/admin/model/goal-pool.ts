@@ -6,11 +6,11 @@ import type { GameEvent, GameEventKind } from '@sfl/schemas';
 interface PoolRow {
   playerId: string;
   teamId: string;
-  goalsByLeg?: number | null;
+  goalsByFoot?: number | null;
   goalsByHead?: number | null;
   goalsByPenalty?: number | null;
-  goalsByAuto?: number | null;
-  passes?: number | null;
+  goalsByOwn?: number | null;
+  assists?: number | null;
 }
 
 /** A goal of the totals not yet in the order; `teamId` is the team the goal counts for. */
@@ -22,10 +22,10 @@ export interface GoalToPlace {
 }
 
 const FIELD = {
-  goal: 'goalsByLeg',
+  goal: 'goalsByFoot',
   head: 'goalsByHead',
   penalty: 'goalsByPenalty',
-  own: 'goalsByAuto',
+  own: 'goalsByOwn',
 } as const;
 const KINDS = ['goal', 'head', 'penalty', 'own'] as const;
 
@@ -59,8 +59,8 @@ export function goalsToPlace(
   );
 }
 
-/** Passes of the totals not yet given in the order, by `teamId|playerId`. */
-export function freePasses(
+/** Assists of the totals not yet given in the order, by `teamId|playerId`. */
+export function freeAssists(
   rows: readonly PoolRow[],
   events: readonly GameEvent[],
 ): Map<string, number> {
@@ -75,12 +75,12 @@ export function freePasses(
   return new Map(
     rows.map(r => {
       const key = `${r.teamId}|${r.playerId}`;
-      return [key, (r.passes ?? 0) - (given.get(key) ?? 0)];
+      return [key, (r.assists ?? 0) - (given.get(key) ?? 0)];
     }),
   );
 }
 
-/** Every goal and every pass is placed, or there is no order at all (S10.27: all or none). */
+/** Every goal and every assist is placed, or there is no order at all (S10.27: all or none). */
 export function orderComplete(
   rows: readonly PoolRow[],
   events: readonly GameEvent[],
@@ -89,6 +89,6 @@ export function orderComplete(
   if (!events.length) return true;
   return (
     goalsToPlace(rows, events, teamIds).length === 0 &&
-    [...freePasses(rows, events).values()].every(n => n === 0)
+    [...freeAssists(rows, events).values()].every(n => n === 0)
   );
 }

@@ -416,11 +416,11 @@ import { KIT } from '@shared/ui/kit';
                       Goals
                     </th>
                     <th
-                      sflSortKey="passes"
+                      sflSortKey="assists"
                       [query]="tq"
                       class="r"
                     >
-                      Passes
+                      Assists
                     </th>
                     <th
                       sflSortKey="points"
@@ -458,7 +458,7 @@ import { KIT } from '@shared/ui/kit';
                       <td>{{ s.season }}</td>
                       <td class="r">{{ s.games }}</td>
                       <td class="r">{{ s.goals }}</td>
-                      <td class="r">{{ s.passes }}</td>
+                      <td class="r">{{ s.assists }}</td>
                       <td class="r">{{ s.points }}</td>
                       <td class="r">{{ signed(s.pm) }}</td>
                       <td class="r">{{ s.mvp }}</td>
@@ -635,11 +635,11 @@ export class PlayerBoardPageComponent {
     const m = this.meta();
     return m
       ? [
-          { t: 'Goals by foot', v: m.totalGoalsByLeg },
+          { t: 'Goals by foot', v: m.totalGoalsByFoot },
           { t: 'Goals by head (×2 points)', v: m.totalGoalsByHead },
           { t: 'Penalties', v: m.totalGoalsByPenalty },
-          { t: 'Passes', v: m.totalPasses },
-          { t: 'Own goals (−1 each)', v: m.totalGoalsByAuto },
+          { t: 'Assists', v: m.totalAssists },
+          { t: 'Own goals (−1 each)', v: m.totalGoalsByOwn },
         ]
       : [];
   });
@@ -656,7 +656,7 @@ export class PlayerBoardPageComponent {
         season: seasonLabel(y),
         games: m.totalGames,
         goals: m.totalGoals,
-        passes: m.totalPasses,
+        assists: m.totalAssists,
         points: r.totalPoints,
         pm: r.plusMinus,
         mvp: m.totalMvp,
@@ -689,7 +689,7 @@ export class PlayerBoardPageComponent {
   // ---- DUMMY (player.radar, player.rivals): not derivable from the player metadata
   protected readonly radar = [
     { t: 'Goals', a: 0.9, b: 0.5 },
-    { t: 'Passes', a: 0.4, b: 0.5 },
+    { t: 'Assists', a: 0.4, b: 0.5 },
     { t: 'Headers', a: 0.8, b: 0.4 },
     { t: 'Wins', a: 0.7, b: 0.5 },
     { t: 'MVP', a: 0.85, b: 0.3 },

@@ -14,7 +14,7 @@ export interface ResponseParser<T> {
  * Checks a response of the API against its shared schema (@sfl/schemas), at the
  * boundary where untrusted data enters the app.
  *
- * Valid data comes out parsed (defaults applied, e.g. `goalsByAuto` of an old
+ * Valid data comes out parsed (defaults applied, e.g. `goalsByOwn` of an old
  * game). Data that breaks the contract is reported with `console.error`, path
  * and message of every issue, and passed on as it is: the screen keeps working
  * while the mismatch is visible. Switch `STRICT` on to turn a mismatch into an

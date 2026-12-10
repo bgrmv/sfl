@@ -33,7 +33,7 @@ import { KIT } from '@shared/ui/kit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_PLAYERS'"
     >
       <sfl-page-head title="Players">
@@ -219,7 +219,7 @@ export class AdminPlayersPageComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="k-page"
+      class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_NEW_PLAYER'"
       style="max-width:760px"
     >
@@ -290,7 +290,7 @@ export class AdminPlayersPageComponent {
         >
           <sfl-segmented
             label="Main position"
-            [options]="['GK', 'DF', 'MF', 'FW', 'Not sure yet']"
+            [options]="['GK', 'DEF', 'MID', 'FWD', 'Not sure yet']"
             value="Not sure yet"
           />
           <label class="k-check">

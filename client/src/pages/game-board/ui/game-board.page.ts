@@ -123,7 +123,7 @@ import { KIT } from '@shared/ui/kit';
             </ul>
             <p class="k-hint">
               Three kinds: assigned by the organiser, leader by goals (a header
-              counts double), leader by passes. A tie gives the award to every
+              counts double), leader by assists. A tie gives the award to every
               leader.
             </p>
           </sfl-section>
@@ -144,15 +144,15 @@ import { KIT } from '@shared/ui/kit';
                     <sfl-badge>{{ e.team }}</sfl-badge>
                     <span class="k-grow">
                       {{ e.text }}
-                      @if (e.passers) {
-                        <span class="k-muted">· {{ e.passers }}</span>
+                      @if (e.assisters) {
+                        <span class="k-muted">· {{ e.assisters }}</span>
                       }
                     </span>
                   </li>
                 }
               </ol>
               <p class="k-hint">
-                Header ×2 · Penalty +1 · Pass +1 for the passer, +2 before a
+                Header ×2 · Penalty +1 · Assist +1 for the assister, +2 before a
                 header · Own goal counts for the opponent, −1 for the author.
               </p>
             } @else {
@@ -169,8 +169,8 @@ import { KIT } from '@shared/ui/kit';
               </ul>
               <p class="k-hint">
                 The order of goals is not recorded for this game. Header ×2 ·
-                Penalty +1 · Pass +1 for the passer · Own goal counts for the
-                opponent, −1 for the author.
+                Penalty +1 · Assist +1 for the assister · Own goal counts for
+                the opponent, −1 for the author.
               </p>
             }
           </sfl-section>
@@ -217,12 +217,18 @@ import { KIT } from '@shared/ui/kit';
                           @if (p.captain) {
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
-                          @if (p.transfer) {
-                            <sfl-badge>Transfer</sfl-badge>
+                          @if (p.dual) {
+                            <sfl-badge>Dual</sfl-badge>
                           }
                         </td>
-                        <td>{{ p.pos }}</td>
-                        <td class="r">{{ p.goals }}+{{ p.passes }}</td>
+                        <td>
+                          <sfl-position-badge
+                            [role]="p.pos"
+                            [detail]="p.posDetail"
+                            empty="–"
+                          />
+                        </td>
+                        <td class="r">{{ p.goals }}+{{ p.assists }}</td>
                       </tr>
                     }
                   </tbody>
@@ -353,11 +359,12 @@ export class GameBoardPageComponent {
         .map(s => ({
           id: s.playerId,
           name: nameOf(s.playerId),
-          pos: s.position ?? '–',
-          goals: s.goalsByLeg + s.goalsByHead + s.goalsByPenalty,
-          passes: s.passes,
+          pos: s.position,
+          posDetail: s.positionDetail,
+          goals: s.goalsByFoot + s.goalsByHead + s.goalsByPenalty,
+          assists: s.assists,
           captain: s.isCaptain,
-          transfer: s.isTransfer,
+          dual: s.isDual,
         }));
     const aTeam = teamOfCaptain(meta.captainFirstDraft) ?? game.teams[0]?.id;
     const bTeam =
@@ -367,17 +374,17 @@ export class GameBoardPageComponent {
     const scorers = game.statistics
       .filter(
         s =>
-          s.goalsByLeg + s.goalsByHead + s.goalsByPenalty + s.goalsByAuto > 0,
+          s.goalsByFoot + s.goalsByHead + s.goalsByPenalty + s.goalsByOwn > 0,
       )
       .map(s => ({
         id: s.playerId,
         name: nameOf(s.playerId),
         team: teamName(s.teamId),
         text: [
-          s.goalsByLeg && `${s.goalsByLeg} goal`,
+          s.goalsByFoot && `${s.goalsByFoot} goal`,
           s.goalsByHead && `${s.goalsByHead} header`,
           s.goalsByPenalty && `${s.goalsByPenalty} penalty`,
-          s.goalsByAuto && `${s.goalsByAuto} own goal`,
+          s.goalsByOwn && `${s.goalsByOwn} own goal`,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -397,14 +404,14 @@ export class GameBoardPageComponent {
         penalty: 'penalty',
         own: 'own goal',
       }[event.kind];
-      const passers = event.assistIds.map(nameOf).join(', ');
+      const assisters = event.assistIds.map(nameOf).join(', ');
       return {
         n: event.n,
         score: `${scoreA} : ${scoreB}`,
         team: teamName(event.teamId),
         text: `${nameOf(event.authorId)} · ${kind}`,
-        passers: passers
-          ? `${event.kind === 'own' ? 'with' : 'pass'} ${passers}${event.kind === 'head' ? ' (+2)' : ''}`
+        assisters: assisters
+          ? `${event.kind === 'own' ? 'with' : 'assist'} ${assisters}${event.kind === 'head' ? ' (+2)' : ''}`
           : '',
       };
     });

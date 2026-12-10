@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, of, throwError } from 'rxjs';
@@ -43,10 +44,20 @@ describe('GamesStore', () => {
     vi.restoreAllMocks();
   });
 
+  it('a day after 1 December already belongs to the next season', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 10) });
+    try {
+      expect(seasonOf(new Date())).toBe(2027);
+      expect(TestBed.inject(GamesStore).season()).toBe(2027);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('starts idle in the current season', () => {
     const store = TestBed.inject(GamesStore);
 
-    expect(store.season()).toBe(new Date().getFullYear());
+    expect(store.season()).toBe(seasonOf(new Date()));
     expect(store.loading()).toBe(false);
     expect(store.isPending()).toBe(false);
     expect(store.error()).toBeNull();

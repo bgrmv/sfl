@@ -104,7 +104,7 @@ import { KIT } from '@shared/ui/kit';
       >
         <p>
           A defender gave
-          <b>1 pass</b>
+          <b>1 assist</b>
           , no goals. His team
           <b>won</b>
           .
@@ -121,8 +121,9 @@ import { KIT } from '@shared/ui/kit';
           />
         </div>
         <p class="k-hint">
-          A defender who only gave one pass earns 1 point in the ancient system,
-          and 4 in the positional one after a win. After a loss it would be −3.
+          A defender who only gave one assist earns 1 point in the ancient
+          system, and 4 in the positional one after a win. After a loss it would
+          be −3.
         </p>
       </sfl-card>
     </div>
@@ -134,7 +135,7 @@ export class CompareSystemsPageComponent {
   private readonly all = [
     { t: 'Goal', a: '+1', b: '+1', same: true },
     { t: 'Header', a: '×2', b: '×2', same: true },
-    { t: 'Pass', a: '+1', b: '+1', same: true },
+    { t: 'Assist', a: '+1', b: '+1', same: true },
     { t: 'Own goal', a: '−1', b: '−1', same: true },
     { t: 'Win (defender)', a: '0', b: '+3', same: false },
     { t: 'Loss (defender)', a: '0', b: '−3', same: false },

@@ -8,12 +8,11 @@ import { WizardState } from '../../model/wizard.state';
 /**
  * Step 5 (board Order): the totals of the statistics are placed in time. The list on the right
  * holds the goals still to place; a placed goal opens as three choices: the team, the scorer,
- * the passes. The order is saved only when every goal and pass is placed (S10.27).
+ * the assists. The order is saved only when every goal and assist is placed (S10.27).
  */
 @Component({
   selector: 'sfl-wizard-order-step',
   imports: [NgTemplateOutlet, ...KIT],
-  providers: [WizardOrderEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -174,7 +173,7 @@ import { WizardState } from '../../model/wizard.state';
     .wz-who .own {
       color: var(--sfl-neg);
     }
-    .wz-pass {
+    .wz-assist {
       display: inline-flex;
       gap: 4px;
       align-items: center;
@@ -229,11 +228,6 @@ import { WizardState } from '../../model/wizard.state';
       color: var(--sfl-on-accent);
       font-size: var(--sfl-fs-xs);
     }
-    .wz-teams {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
     .wz-team-pick {
       position: relative;
       display: inline-flex;
@@ -244,28 +238,16 @@ import { WizardState } from '../../model/wizard.state';
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
+      margin: 0;
       font-weight: 700;
-      cursor: pointer;
     }
-    .wz-team-pick input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
+    .wz-team-pick[data-goal-team] {
+      justify-self: start;
+      width: fit-content;
+      border-left: 4px solid var(--team);
     }
     .wz-team-pick sfl-icon {
       color: var(--team);
-    }
-    .wz-team-pick:has(input:checked) {
-      border: 2px solid var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
-    }
-    .wz-team-pick:has(input:checked) sfl-icon {
-      color: var(--sfl-on-accent);
-    }
-    .wz-team-pick:has(input:focus-visible) {
-      outline: 2px solid var(--sfl-accent);
-      outline-offset: 2px;
     }
     .wz-slot {
       display: flex;
@@ -354,6 +336,48 @@ import { WizardState } from '../../model/wizard.state';
     .wz-list .goal-no {
       margin-left: auto;
       color: var(--sfl-muted);
+    }
+    .wz-left {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--sfl-accent);
+      border-left-width: 4px;
+      border-radius: var(--sfl-radius);
+      background: color-mix(in srgb, var(--sfl-accent) 10%, transparent);
+    }
+    .wz-left-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--sfl-accent);
+      font-size: var(--sfl-fs-sm);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .wz-left ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-left li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-left-n {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
     .wz-rules {
       margin: 0;
@@ -511,12 +535,12 @@ import { WizardState } from '../../model/wizard.state';
                     </span>
                     @if (e.assistIds.length) {
                       <span class="k-muted">
-                        {{ e.kind === 'own' ? 'involved:' : 'passes:' }}
+                        {{ e.kind === 'own' ? 'involved:' : 'assists:' }}
                       </span>
                       @for (id of e.assistIds; track id) {
-                        <span class="wz-pass">
+                        <span class="wz-assist">
                           <sfl-icon
-                            name="pass"
+                            name="assist"
                             [size]="14"
                           />
                           {{ w.nick(id) }}
@@ -549,7 +573,7 @@ import { WizardState } from '../../model/wizard.state';
               <li class="wz-next">
                 <b>Next goal.</b>
                 Press a goal of the list: the team and the scorer come from the
-                totals, then choose the passes.
+                totals, then choose the assists.
               </li>
             }
           </ol>
@@ -579,7 +603,7 @@ import { WizardState } from '../../model/wizard.state';
                 Add a goal
               </button>
               <p class="k-hint">
-                Each goal adds to the totals of its scorer and passers; a goal
+                Each goal adds to the totals of its scorer and assisters; a goal
                 returned to the list takes them back.
               </p>
             </section>
@@ -625,13 +649,35 @@ import { WizardState } from '../../model/wizard.state';
               }
             </section>
           }
-          <section aria-labelledby="wz-passes-h">
-            <h3 id="wz-passes-h">
-              Passes · {{ ed.passesUsed().length }} of
-              {{ ed.passesTotal() }} used
+          <section aria-labelledby="wz-assists-h">
+            <h3 id="wz-assists-h">
+              Assists · {{ ed.assistsUsed().length }} of
+              {{ ed.assistsTotal() }} used
             </h3>
+            @if (ed.assistsLeft().length) {
+              <div
+                class="wz-left"
+                role="status"
+              >
+                <span class="wz-left-title">
+                  <sfl-icon
+                    name="assist"
+                    [size]="16"
+                  />
+                  Assists left to place
+                </span>
+                <ul>
+                  @for (p of ed.assistsLeft(); track p.id) {
+                    <li>
+                      <b>{{ p.name }}</b>
+                      <span class="wz-left-n">×{{ p.left }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
             <ul class="wz-list">
-              @for (u of ed.passesUsed(); track $index) {
+              @for (u of ed.assistsUsed(); track $index) {
                 <li>
                   <span
                     class="tick"
@@ -650,21 +696,21 @@ import { WizardState } from '../../model/wizard.state';
             <ul class="wz-rules">
               <li>Scorers come only from the goals left in the totals.</li>
               <li>
-                Up to 3 passes per goal, all from the scoring team, none of them
-                the scorer.
+                Up to 3 assists per goal, all from the scoring team, none of
+                them the scorer.
               </li>
               <li>
                 Own goal: its author plays for the other team; up to 4 involved
                 players of the team it counts for.
               </li>
-              <li>Each pass of the totals belongs to exactly one goal.</li>
+              <li>Each assist of the totals belongs to exactly one goal.</li>
               <li>
                 A header moves the score by 2, an own goal counts for the
                 opponent.
               </li>
               <li>
-                The order is saved when every goal and pass is placed, or not at
-                all.
+                The order is saved when every goal and assist is placed, or not
+                at all.
               </li>
             </ul>
           </section>
@@ -681,34 +727,31 @@ import { WizardState } from '../../model/wizard.state';
         [id]="'wz-editor-' + (i + 1)"
       >
         <div class="wz-choices">
-          <fieldset class="wz-choice">
-            <legend>
+          <div class="wz-choice">
+            <p class="wz-choice-title">
               <span class="wz-step-no">1</span>
-              Which team scored?
-            </legend>
-            <div class="wz-teams">
-              @for (t of w.teams(); track t.id; let ti = $index) {
-                <label
-                  class="wz-team-pick"
-                  [style.--team]="w.teamColor(ti)"
-                >
-                  <input
-                    type="radio"
-                    name="wz-team"
-                    [value]="t.id"
-                    [checked]="t.id === ed.goalTeam()"
-                    (change)="ed.setGoalTeam(t.id)"
-                  />
-                  <sfl-icon
-                    name="crest"
-                    [size]="18"
-                  />
-                  {{ t.name }}
-                </label>
-              }
-            </div>
-            <span class="k-hint">The team whose score goes up.</span>
-          </fieldset>
+              Team of the goal
+            </p>
+            <p
+              class="wz-team-pick"
+              data-goal-team
+              [style.--team]="w.teamColor(w.teamIds().indexOf(ed.goalTeam()))"
+            >
+              <sfl-icon
+                name="crest"
+                [size]="18"
+              />
+              {{
+                ed.goalTeam()
+                  ? w.teamName(ed.goalTeam())
+                  : 'Known from the scorer'
+              }}
+            </p>
+            <span class="k-hint">
+              The scorer plays in one team of the draft: the team whose score
+              goes up follows from him.
+            </span>
+          </div>
 
           <div class="wz-choice">
             <label
@@ -792,7 +835,9 @@ import { WizardState } from '../../model/wizard.state';
           <div class="wz-choice">
             <span class="wz-choice-title">
               <span class="wz-step-no">3</span>
-              {{ ed.goalKind() === 'own' ? 'Own goal or pass' : 'Who passed?' }}
+              {{
+                ed.goalKind() === 'own' ? 'Own goal or assist' : 'Who passed?'
+              }}
             </span>
             @if (ed.goalKind() === 'own') {
               <span class="wz-own-note">
@@ -800,18 +845,18 @@ import { WizardState } from '../../model/wizard.state';
                   name="own-goal"
                   [size]="16"
                 />
-                Own goal · no pass
+                Own goal · no assist
               </span>
             }
             @for (slot of ed.passSlots(); track slot) {
               <div class="wz-slot">
-                <label [for]="'wz-pass-' + slot">
-                  {{ ed.goalKind() === 'own' ? 'Involved' : 'Pass' }}
+                <label [for]="'wz-assist-' + slot">
+                  {{ ed.goalKind() === 'own' ? 'Involved' : 'Assist' }}
                   {{ slot + 1 }}
                 </label>
                 <select
                   class="k-select"
-                  [id]="'wz-pass-' + slot"
+                  [id]="'wz-assist-' + slot"
                   (change)="ed.setAssist(slot, $any($event.target).value)"
                 >
                   <option
@@ -823,7 +868,10 @@ import { WizardState } from '../../model/wizard.state';
                   @for (o of ed.passOptions(); track o.id) {
                     <option
                       [value]="o.id"
-                      [disabled]="!o.free && o.id !== ed.goalAssists()[slot]"
+                      [disabled]="
+                        (!o.free && o.id !== ed.goalAssists()[slot]) ||
+                        ed.takenElsewhere(slot, o.id)
+                      "
                       [selected]="o.id === ed.goalAssists()[slot]"
                     >
                       {{ o.label }}
@@ -836,7 +884,7 @@ import { WizardState } from '../../model/wizard.state';
               {{
                 ed.goalKind() === 'own'
                   ? 'Up to 4 involved players of the team the goal counts for, optional.'
-                  : 'Up to 3 teammates with a free pass, not the scorer.'
+                  : 'Up to 3 teammates with a free assist, not the scorer.'
               }}
             </span>
           </div>
@@ -880,4 +928,8 @@ export class WizardOrderStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly ed = inject(WizardOrderEditor);
   protected readonly kinds: GameEventKind[] = ['goal', 'head', 'penalty'];
+
+  constructor() {
+    this.ed.revalidate();
+  }
 }

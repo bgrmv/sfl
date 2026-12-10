@@ -21,7 +21,7 @@ import type {
 
 /** A team of a game as it travels over the API. */
 export type TeamDTO = z.infer<typeof teamShape>;
-/** What one player did in one game (a transfer has a row per team). */
+/** What one player did in one game (a dual player has a row per team). */
 export type PlayerStatisticDTO = z.infer<typeof playerStatisticSchema>;
 /** The person behind a player; `id`, `email`, `surname` for an ADMIN only (S8.10). */
 export type PlayerUserDTO = z.infer<typeof playerUserShape>;
