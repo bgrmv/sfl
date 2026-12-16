@@ -1,6 +1,12 @@
 import { inject, Service } from '@angular/core';
-import { adminUserSchema, adminUsersSchema } from '@sfl/schemas';
-import type { AdminUser, AssignableRole } from '@sfl/schemas';
+import { adminUserSchema, adminUsersSchema, profileSchema } from '@sfl/schemas';
+import type {
+  AdminUser,
+  AdminUserUpdateInput,
+  AssignableRole,
+  Profile,
+  UserInviteInput,
+} from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
@@ -15,6 +21,31 @@ export class UsersAdminService {
       checkedResponse(adminUsersSchema, 'GET users'),
       map(users => users as AdminUser[]),
     );
+  }
+
+  /** An account by the Google address, without a player (S10.93). */
+  invite(input: UserInviteInput): Observable<AdminUser> {
+    return this.http.post<UserInviteInput, unknown>('users', input).pipe(
+      checkedResponse(adminUserSchema, 'POST users'),
+      map(user => user as AdminUser),
+    );
+  }
+
+  /** The card of an account: the own fields, Google, the linked player (S10.93). */
+  card(id: string): Observable<Profile> {
+    return this.http.get<unknown>(`users/${id}`).pipe(
+      checkedResponse(profileSchema, 'GET users/:id'),
+      map(profile => profile as Profile),
+    );
+  }
+
+  update(id: string, input: AdminUserUpdateInput): Observable<Profile> {
+    return this.http
+      .patch<AdminUserUpdateInput, unknown>(`users/${id}`, input)
+      .pipe(
+        checkedResponse(profileSchema, 'PATCH users/:id'),
+        map(profile => profile as Profile),
+      );
   }
 
   /** The next sign-in with Google under the email of the person links a new account (S8.19). */

@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
 import {
   createTestApp,
@@ -59,6 +60,28 @@ const CLOSED: Case[] = [
     name: 'GET /users',
     method: 'get',
     path: () => '/users',
+  },
+  {
+    name: 'POST /users',
+    method: 'post',
+    path: () => '/users',
+    body: () => ({
+      name: 'Matrix',
+      surname: '',
+      email: `matrix-${new Types.ObjectId().toHexString()}@sfl.test`,
+      role: 'USER',
+    }),
+  },
+  {
+    name: 'GET /users/:id',
+    method: 'get',
+    path: t => `/users/${t.userId}`,
+  },
+  {
+    name: 'PATCH /users/:id',
+    method: 'patch',
+    path: t => `/users/${t.userId}`,
+    body: () => ({ name: 'Matrix', surname: '', nickname: null, email: null }),
   },
   {
     name: 'PATCH /users/:id/roles',

@@ -9,9 +9,11 @@ import type { RoleChangeRefusal } from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
   AdminUser,
+  AdminUserUpdateInput,
   AssignableRole,
   Profile,
   ProfileInput,
+  UserInviteInput,
 } from '@sfl/schemas';
 
 import mongoose, { Connection, Model } from 'mongoose';
@@ -106,20 +108,59 @@ export class UsersService {
     };
   }
 
-  /** The person changes the own fields only (S10.90); a taken nickname is 409. */
-  async updateProfile(id: string, input: ProfileInput): Promise<Profile> {
-    const { nickname, ...fields } = input;
+  /**
+   * The person changes the own fields only (S10.90); an admin also the address
+   * (S10.93). A taken nickname or address is 409.
+   */
+  async updateProfile(
+    id: string,
+    input: ProfileInput | AdminUserUpdateInput,
+  ): Promise<Profile> {
+    const { nickname, ...rest } = input;
+    const { email, ...fields } = rest as Partial<AdminUserUpdateInput>;
+    const set = {
+      ...fields,
+      ...(nickname ? { nickname } : {}),
+      ...(email ? { email } : {}),
+    };
+    const unset = {
+      ...(nickname ? {} : { nickname: '' }),
+      ...('email' in rest && !email ? { email: '' } : {}),
+    };
     const res = await this.userModel
       .updateOne(
         { _id: new mongoose.Types.UUID(id) },
-        {
-          $set: { ...fields, ...(nickname ? { nickname } : {}) },
-          ...(nickname ? {} : { $unset: { nickname: '' } }),
-        },
+        { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       )
       .exec();
     if (!res.matchedCount) throw new NotFoundException('User is not found');
     return this.profile(id);
+  }
+
+  /**
+   * An admin invites a person by the Google address (S10.93): an account
+   * without a player; the person signs in with Google under the address.
+   */
+  async invite(
+    input: UserInviteInput,
+    actor: { roles: string[] },
+  ): Promise<AdminUser> {
+    const refusal = roleChangeRefusal({
+      actor: actor.roles,
+      target: [],
+      next: [input.role],
+      self: false,
+    });
+    if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
+
+    const roles = await this.findRoles([input.role]);
+    const user = await this.createUser({
+      name: input.name,
+      surname: input.surname,
+      email: input.email,
+      roles: roles.map(role => String(role._id)),
+    });
+    return this.adminRow(String(user._id));
   }
 
   getsUsers() {

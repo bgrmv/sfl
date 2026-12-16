@@ -19,6 +19,10 @@ import {
 import { KIT } from '@shared/ui/kit';
 import type { Observable } from 'rxjs';
 import { UsersAdminService } from '../api/users-admin.service';
+import {
+  AdminUserDialogComponent,
+  type AdminUserDialogData,
+} from './admin-user.dialog';
 
 /**
  * Access levels (admin only): who may do what. A person with no role has the
@@ -66,6 +70,18 @@ import { UsersAdminService } from '../api/users-admin.service';
         flag="FF_ADMIN_USERS"
         [title]="'Accounts · ' + shown().length"
       >
+        <div class="k-row">
+          <button
+            sflBtn
+            type="button"
+            (click)="invite()"
+          >
+            Invite a person
+          </button>
+          <span class="k-small k-muted">
+            By the Google address: a player is not needed.
+          </span>
+        </div>
         <div class="k-field">
           <label for="q">Search by name or nickname</label>
           <input
@@ -114,7 +130,17 @@ import { UsersAdminService } from '../api/users-admin.service';
               @for (u of shown(); track u.id) {
                 <tr>
                   <td>
-                    {{ u.nickname || '—' }}
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [attr.aria-label]="'Open the account of ' + u.name"
+                      [disabled]="saving() === u.id"
+                      (click)="openCard(u)"
+                    >
+                      {{ u.nickname || u.name || '—' }}
+                    </button>
                     <span class="k-muted k-small">
                       {{ u.name }} {{ u.surname }}
                     </span>
@@ -239,6 +265,10 @@ export class AdminUsersPageComponent {
   });
 
   constructor() {
+    this.load();
+  }
+
+  private load() {
     this.users
       .list()
       .pipe(toResult())
@@ -246,6 +276,46 @@ export class AdminUsersPageComponent {
         this.loading.set(false);
         if (!result.ok) return this.error.set(apiErrorMessage(result.error));
         this.all.set(result.value);
+      });
+  }
+
+  /** An account by the Google address, without a player (S10.93). */
+  protected invite() {
+    this.dialog
+      .open(AdminUserDialogComponent, {
+        data: {
+          mode: 'invite',
+          send: input => this.users.invite(input),
+        } satisfies AdminUserDialogData,
+      })
+      .afterClosed()
+      .subscribe((user?: AdminUser) => {
+        if (user) this.all.update(list => [...list, user]);
+      });
+  }
+
+  /** The card of the account: the own fields and the address are edited there (S10.93). */
+  protected openCard(user: AdminUser) {
+    this.saving.set(user.id);
+    this.error.set('');
+    this.users
+      .card(user.id)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set('');
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.dialog
+          .open(AdminUserDialogComponent, {
+            data: {
+              mode: 'card',
+              profile: result.value,
+              send: input => this.users.update(user.id, input),
+            } satisfies AdminUserDialogData,
+          })
+          .afterClosed()
+          .subscribe(saved => {
+            if (saved) this.load();
+          });
       });
   }
 

@@ -11,8 +11,18 @@ import {
   NotFoundException,
   Param,
 } from '@nestjs/common';
-import { userBlockInputSchema, userRolesInputSchema } from '@sfl/schemas';
-import type { UserBlockInput, UserRolesInput } from '@sfl/schemas';
+import {
+  adminUserUpdateInputSchema,
+  userBlockInputSchema,
+  userInviteInputSchema,
+  userRolesInputSchema,
+} from '@sfl/schemas';
+import type {
+  AdminUserUpdateInput,
+  UserBlockInput,
+  UserInviteInput,
+  UserRolesInput,
+} from '@sfl/schemas';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -30,6 +40,39 @@ export class UsersController {
   @Get()
   list() {
     return this.usersService.listForAdmin();
+  }
+
+  /** ADMIN only (S10.93): an account by the Google address, without a player. */
+  @Post()
+  invite(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(userInviteInputSchema)) input: UserInviteInput,
+  ) {
+    return this.usersService.invite(input, {
+      roles: (req as any).user.roles ?? [],
+    });
+  }
+
+  /** ADMIN only (S10.93): the card of an account, as the person sees the own profile. */
+  @Get(':id')
+  card(@Param('id') id: string) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return this.usersService.profile(id);
+  }
+
+  /** ADMIN only (S10.93): the own fields of the person and the Google address. */
+  @Patch(':id')
+  update(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(adminUserUpdateInputSchema))
+    input: AdminUserUpdateInput,
+  ) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return this.usersService.updateProfile(id, input);
   }
 
   // ADMIN only: giving roles is not for a moderator

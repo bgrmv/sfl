@@ -6,7 +6,12 @@
 // would add about 90 kB (gzip) to the client bundle, mini about 7 kB.
 import * as z from 'zod/mini';
 
-import { EnumGameStatus, EnumPlayerPosition, EnumPlayerPositionDetail, EnumTeamColor } from './enums.js';
+import {
+  EnumGameStatus,
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  EnumTeamColor,
+} from './enums.js';
 import { isValidPosition } from './positions.js';
 
 const text = z.string().check(z.trim());
@@ -25,32 +30,34 @@ const count = z.int().check(z.gte(0));
  * empty only in a game that is not published yet. Games saved before own goals
  * were counted have no `goalsByOwn`: it is 0.
  */
-export const playerStatisticSchema = z.object({
-  playerId: text,
-  teamId: text,
-  goalsByFoot: count,
-  goalsByHead: count,
-  goalsByOwn: z._default(count, 0),
-  goalsByPenalty: count,
-  assists: count,
-  isMVP: z.boolean(),
-  isDual: z.boolean(),
-  isCaptain: z.boolean(),
-  position: z.pipe(
-    z.nullish(z.enum(EnumPlayerPosition)),
-    z.transform(value => value ?? null),
-  ),
-  /** Direction inside the role (LB, CB, RF...); optional, a goalkeeper has none. */
-  positionDetail: z.pipe(
-    z.nullish(z.enum(EnumPlayerPositionDetail)),
-    z.transform(value => value ?? null),
-  ),
-}).check(
-  z.refine(
-    stat => isValidPosition(stat.position, stat.positionDetail),
-    { message: 'The direction does not belong to the role', path: ['positionDetail'] },
-  ),
-);
+export const playerStatisticSchema = z
+  .object({
+    playerId: text,
+    teamId: text,
+    goalsByFoot: count,
+    goalsByHead: count,
+    goalsByOwn: z._default(count, 0),
+    goalsByPenalty: count,
+    assists: count,
+    isMVP: z.boolean(),
+    isDual: z.boolean(),
+    isCaptain: z.boolean(),
+    position: z.pipe(
+      z.nullish(z.enum(EnumPlayerPosition)),
+      z.transform(value => value ?? null),
+    ),
+    /** Direction inside the role (LB, CB, RF...); optional, a goalkeeper has none. */
+    positionDetail: z.pipe(
+      z.nullish(z.enum(EnumPlayerPositionDetail)),
+      z.transform(value => value ?? null),
+    ),
+  })
+  .check(
+    z.refine(stat => isValidPosition(stat.position, stat.positionDetail), {
+      message: 'The direction does not belong to the role',
+      path: ['positionDetail'],
+    }),
+  );
 
 // ---- Team --------------------------------------------------------------------
 
@@ -121,10 +128,16 @@ export const playerEditFormSchema = z.object({
   nickname: z.string().check(z.trim(), z.minLength(1, 'Nickname is required')),
   number: z
     .int('Number is from 1 to 999')
-    .check(z.gte(1, 'Number is from 1 to 999'), z.lte(999, 'Number is from 1 to 999')),
+    .check(
+      z.gte(1, 'Number is from 1 to 999'),
+      z.lte(999, 'Number is from 1 to 999'),
+    ),
   user: z.object({
     // Empty: no account yet. The person signs in with Google under this address (S8.19)
-    email: z.union([z.literal(''), z.email('Enter a valid email').check(z.trim(), z.toLowerCase())]),
+    email: z.union([
+      z.literal(''),
+      z.email('Enter a valid email').check(z.trim(), z.toLowerCase()),
+    ]),
     name: text,
     surname: text,
   }),
@@ -134,7 +147,11 @@ export type PlayerEditForm = z.infer<typeof playerEditFormSchema>;
 // ---- Media (photos, S10.19) --------------------------------------------------
 
 /** Types of photo the API accepts; the server checks the bytes, not the name. */
-export const MEDIA_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
 /** The largest photo, in bytes. */
 export const MEDIA_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -158,7 +175,11 @@ export const mediasSchema = z.array(mediaSchema);
  * strings, an empty string means "none") and to change it (`PATCH /media/:id`).
  */
 export const mediaInputSchema = z.object({
-  caption: z.optional(z.string().check(z.trim(), z.maxLength(200, 'The caption is up to 200 characters'))),
+  caption: z.optional(
+    z
+      .string()
+      .check(z.trim(), z.maxLength(200, 'The caption is up to 200 characters')),
+  ),
   gameId: z.optional(z.nullable(objectIdText)),
   playerId: z.optional(z.nullable(objectIdText)),
 });
@@ -191,10 +212,18 @@ export const commentInputSchema = z.object({
   gameId: objectIdText,
   name: z
     .string()
-    .check(z.trim(), z.minLength(1, 'Enter your name'), z.maxLength(40, 'The name is up to 40 characters')),
+    .check(
+      z.trim(),
+      z.minLength(1, 'Enter your name'),
+      z.maxLength(40, 'The name is up to 40 characters'),
+    ),
   text: z
     .string()
-    .check(z.trim(), z.minLength(2, 'Write a comment'), z.maxLength(COMMENT_TEXT_MAX, 'The comment is up to 1000 characters')),
+    .check(
+      z.trim(),
+      z.minLength(2, 'Write a comment'),
+      z.maxLength(COMMENT_TEXT_MAX, 'The comment is up to 1000 characters'),
+    ),
 });
 
 /** What the admin sends to the queue: the verdict. */
@@ -426,7 +455,10 @@ export function gameEventViolations(
       add(`events.${i}.n`, 'The goals are numbered 1, 2, 3 in the order given');
     }
     if (!teamIds.includes(event.teamId)) {
-      add(`events.${i}.teamId`, 'The goal is credited to a team that is not in the game');
+      add(
+        `events.${i}.teamId`,
+        'The goal is credited to a team that is not in the game',
+      );
     }
 
     const authorTeams = teamsOf.get(event.authorId);
@@ -453,12 +485,18 @@ export function gameEventViolations(
       .filter(stat => stat.playerId === event.authorId)
       .reduce((sum, stat) => sum + (stat[KIND_FIELD[event.kind]] ?? 0), 0);
     if (count > expected) {
-      add(`events.${i}.authorId`, 'The player has no more goals of this kind in the totals');
+      add(
+        `events.${i}.authorId`,
+        'The player has no more goals of this kind in the totals',
+      );
     }
 
     const max = event.kind === 'own' ? 4 : 3;
     if (event.assistIds.length > max) {
-      add(`events.${i}.assistIds`, `A goal has up to ${max} ${event.kind === 'own' ? 'participants' : 'assisters'}`);
+      add(
+        `events.${i}.assistIds`,
+        `A goal has up to ${max} ${event.kind === 'own' ? 'participants' : 'assisters'}`,
+      );
     }
     const inGoal = new Set<string>();
     event.assistIds.forEach((id, j) => {
@@ -467,7 +505,10 @@ export function gameEventViolations(
       } else if (inGoal.has(id)) {
         add(`events.${i}.assistIds.${j}`, 'A player is named once in a goal');
       } else if (!teamsOf.get(id)?.has(event.teamId)) {
-        add(`events.${i}.assistIds.${j}`, 'The assister plays for the team of the goal');
+        add(
+          `events.${i}.assistIds.${j}`,
+          'The assister plays for the team of the goal',
+        );
       }
       inGoal.add(id);
       if (event.kind !== 'own') assists.set(id, (assists.get(id) ?? 0) + 1);
@@ -485,7 +526,10 @@ export function gameEventViolations(
     0,
   );
   if (totalGoals !== game.events.length) {
-    add('events', `The totals have ${totalGoals} goals, the order has ${game.events.length}`);
+    add(
+      'events',
+      `The totals have ${totalGoals} goals, the order has ${game.events.length}`,
+    );
   }
   for (const [playerId] of teamsOf) {
     for (const kind of GAME_EVENT_KINDS) {
@@ -494,35 +538,45 @@ export function gameEventViolations(
         .filter(stat => stat.playerId === playerId)
         .reduce((sum, stat) => sum + (stat[field] ?? 0), 0);
       if ((seen.get(`${playerId}|${kind}`) ?? 0) < expected) {
-        add(`statistics.${playerId}.${field}`, 'The order of the goals has fewer goals than the totals');
+        add(
+          `statistics.${playerId}.${field}`,
+          'The order of the goals has fewer goals than the totals',
+        );
       }
     }
     const expectedAssists = game.statistics
       .filter(stat => stat.playerId === playerId)
       .reduce((sum, stat) => sum + (stat.assists ?? 0), 0);
     if ((assists.get(playerId) ?? 0) !== expectedAssists) {
-      add(`statistics.${playerId}.assists`, 'The assists of the order of the goals differ from the totals');
+      add(
+        `statistics.${playerId}.assists`,
+        'The assists of the order of the goals differ from the totals',
+      );
     }
   }
   return out;
 }
 
-const gameRules = z.superRefine<GameToCheck & GameEventsToCheck>((game, ctx) => {
-  // One issue per broken rule, whatever the number of places
-  for (const rule of new Set(gameRuleViolations(game).map(v => v.rule))) {
-    ctx.addIssue({ code: 'custom', message: GAME_RULE_MESSAGES[rule] });
-  }
-  // The order of the goals: every place has its own issue with a path (S10.27)
-  if (game.status !== EnumGameStatus.Skipped) {
-    for (const { path, message } of gameEventViolations(game)) {
-      ctx.addIssue({
-        code: 'custom',
-        message,
-        path: path.split('.').map(part => (/^\d+$/.test(part) ? Number(part) : part)),
-      });
+const gameRules = z.superRefine<GameToCheck & GameEventsToCheck>(
+  (game, ctx) => {
+    // One issue per broken rule, whatever the number of places
+    for (const rule of new Set(gameRuleViolations(game).map(v => v.rule))) {
+      ctx.addIssue({ code: 'custom', message: GAME_RULE_MESSAGES[rule] });
     }
-  }
-});
+    // The order of the goals: every place has its own issue with a path (S10.27)
+    if (game.status !== EnumGameStatus.Skipped) {
+      for (const { path, message } of gameEventViolations(game)) {
+        ctx.addIssue({
+          code: 'custom',
+          message,
+          path: path
+            .split('.')
+            .map(part => (/^\d+$/.test(part) ? Number(part) : part)),
+        });
+      }
+    }
+  },
+);
 
 /** A game to create or replace (`POST /games`, `PUT /games/:id`). */
 export const gameInputSchema = z.object(gameInputFields).check(gameRules);
@@ -550,7 +604,13 @@ export const gameRevokeSchema = z.object({
  */
 export const devSignInSchema = z.object({
   userId: z.optional(
-    z.string().check(z.regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)),
+    z
+      .string()
+      .check(
+        z.regex(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+        ),
+      ),
   ),
 });
 
@@ -629,7 +689,9 @@ export type UserRolesInput = z.infer<typeof userRolesInputSchema>;
 
 /** Why an admin blocks an account (S8.21): kept with the account, shown to admins. */
 export const userBlockInputSchema = z.object({
-  reason: z.string().check(z.trim(), z.minLength(3, 'Give a reason'), z.maxLength(500)),
+  reason: z
+    .string()
+    .check(z.trim(), z.minLength(3, 'Give a reason'), z.maxLength(500)),
 });
 export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
 
@@ -637,10 +699,20 @@ export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
 
 /** What a person changes about himself: the own fields. Accounts of services are not here. */
 export const profileInputSchema = z.object({
-  name: z.string().check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  name: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
   surname: z.string().check(z.trim(), z.maxLength(60)),
   /** Unique among users, case ignored; `null` removes it. */
-  nickname: z.nullable(z.string().check(z.trim(), z.minLength(2, 'At least 2 characters'), z.maxLength(30))),
+  nickname: z.nullable(
+    z
+      .string()
+      .check(
+        z.trim(),
+        z.minLength(2, 'At least 2 characters'),
+        z.maxLength(30),
+      ),
+  ),
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
@@ -662,7 +734,13 @@ export const profileSchema = z.object({
       lastSignInAt: z.nullable(z.string()),
     }),
   ),
-  player: z.nullable(z.object({ id: z.string(), nickname: z.string(), number: z.nullable(z.number()) })),
+  player: z.nullable(
+    z.object({
+      id: z.string(),
+      nickname: z.string(),
+      number: z.nullable(z.number()),
+    }),
+  ),
 });
 export type Profile = z.infer<typeof profileSchema>;
 
@@ -679,3 +757,26 @@ export const adminUserSchema = z.object({
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.array(adminUserSchema);
+
+/** The Google address an admin sets: the person signs in with Google under it (S8.19). */
+const googleEmail = z.pipe(
+  z.string().check(z.trim(), z.toLowerCase()),
+  z.email('Enter a valid email'),
+);
+
+/** An admin invites a person by the Google address, a player is not needed (S10.93). */
+export const userInviteInputSchema = z.object({
+  name: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  surname: z.string().check(z.trim(), z.maxLength(60)),
+  email: googleEmail,
+  role: z.enum(ASSIGNABLE_ROLES),
+});
+export type UserInviteInput = z.infer<typeof userInviteInputSchema>;
+
+/** An admin changes the own fields of a person and the address; `null` takes the address away (S10.93). */
+export const adminUserUpdateInputSchema = z.extend(profileInputSchema, {
+  email: z.nullable(googleEmail),
+});
+export type AdminUserUpdateInput = z.infer<typeof adminUserUpdateInputSchema>;

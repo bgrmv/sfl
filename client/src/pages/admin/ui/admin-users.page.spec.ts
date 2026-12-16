@@ -20,7 +20,13 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
 function setup(
   list: AdminUser[],
   setRoles = vi.fn(),
-  more: { block?: unknown; unblock?: unknown; answer?: unknown } = {},
+  more: {
+    block?: unknown;
+    unblock?: unknown;
+    answer?: unknown;
+    card?: unknown;
+    open?: ReturnType<typeof vi.fn>;
+  } = {},
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -28,7 +34,9 @@ function setup(
       {
         provide: MatDialog,
         useValue: {
-          open: vi.fn(() => ({ afterClosed: () => of(more.answer ?? false) })),
+          open:
+            more.open ??
+            vi.fn(() => ({ afterClosed: () => of(more.answer ?? false) })),
         },
       },
     ],
@@ -43,6 +51,7 @@ function setup(
             setRoles,
             block: more.block,
             unblock: more.unblock,
+            card: more.card,
           },
         },
       ],
@@ -191,5 +200,35 @@ describe('AdminUsersPageComponent', () => {
 
     expect(unblock).toHaveBeenCalledWith('u1');
     expect(button('Block')).toBeDefined();
+  });
+
+  it('invites a person: the new account joins the list (S10.93)', () => {
+    const open = vi.fn(() => ({
+      afterClosed: () =>
+        of(row({ id: 'u2', name: 'Mod', nickname: undefined })),
+    }));
+    const { el, press } = setup([row()], vi.fn(), { open });
+
+    press('Invite a person');
+
+    expect(open.mock.calls[0]).toBeDefined();
+    expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
+      data: { mode: 'invite' },
+    });
+    expect(el.textContent).toContain('Mod');
+  });
+
+  it('opens the card of an account with what the server said (S10.93)', () => {
+    const profile = { id: 'u1', name: 'Ivan' };
+    const card = vi.fn(() => of(profile));
+    const open = vi.fn(() => ({ afterClosed: () => of(undefined) }));
+    const { press } = setup([row()], vi.fn(), { card, open });
+
+    press('Lynx');
+
+    expect(card).toHaveBeenCalledWith('u1');
+    expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
+      data: { mode: 'card', profile },
+    });
   });
 });
