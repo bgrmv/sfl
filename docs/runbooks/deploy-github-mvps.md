@@ -134,6 +134,7 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 - **Каждый push в `main`:** CI → сборка образа `ghcr.io/bgrmv/sfl:sha-<коммит>` → ожидание подтверждения в окружении `production` → ssh на сервер → `cd /opt/sfl/prod && docker compose pull && docker compose up -d --wait`. Незавершённое прячется флагами `FF_*`.
 - **Откат или ручной выкат:** в Actions запускаете workflow «Deploy» с нужным `sha-<коммит>`, подтверждаете в `production`.
+- **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый `node:22-bookworm-slim` (`--build-arg NODE_IMAGE=...`). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub (значение `ARG NODE_IMAGE` по умолчанию).
 - Версия поднимается в каждом коммите вместе с `docs/releases/X.Y.Z.md` и тегом `vX.Y.Z` ([ADR 0028](../adr/0028-release-per-commit.md)); теги пушатся с `git push --follow-tags`.
 
 ## CI на PR

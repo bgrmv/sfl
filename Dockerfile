@@ -1,6 +1,9 @@
 # One image: the Angular browser bundle is served by Nest from server-nest/public
 # (ADR 0001, SSR is postponed). Build: docker build --build-arg APP_VERSION=1.0.0 .
-FROM node:22-bookworm-slim AS build
+# The base image; CI takes it from mirror.gcr.io, Docker Hub refuses its runners at times
+ARG NODE_IMAGE=node:22-bookworm-slim
+
+FROM ${NODE_IMAGE} AS build
 ENV HUSKY=0 CI=true
 RUN corepack enable
 WORKDIR /repo
@@ -20,7 +23,7 @@ RUN APP_ENV=production SITE_URL=$SITE_URL pnpm --dir client build:prod \
  && pnpm --dir server-nest build
 
 # Runtime dependencies only, same workspace layout so workspace:* links resolve
-FROM node:22-bookworm-slim AS deps
+FROM ${NODE_IMAGE} AS deps
 ENV HUSKY=0 CI=true
 RUN corepack enable
 WORKDIR /app
@@ -32,7 +35,7 @@ COPY --from=build /repo/packages/schemas/dist packages/schemas/dist
 COPY --from=build /repo/packages/domain/dist packages/domain/dist
 RUN pnpm install --frozen-lockfile --prod --filter "./server-nest..." --filter "./packages/*"
 
-FROM node:22-bookworm-slim
+FROM ${NODE_IMAGE}
 ARG APP_VERSION=unknown
 ENV NODE_ENV=production \
     PORT=3001 \
