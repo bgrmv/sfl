@@ -22,6 +22,23 @@ export class UsersAdminService {
     return this.http.delete<unknown>(`users/${id}/google`);
   }
 
+  /** The person is signed out and cannot sign in until unblocked (S8.21). */
+  block(id: string, reason: string): Observable<AdminUser> {
+    return this.http
+      .post<{ reason: string }, unknown>(`users/${id}/block`, { reason })
+      .pipe(
+        checkedResponse(adminUserSchema, 'POST users/:id/block'),
+        map(user => user as AdminUser),
+      );
+  }
+
+  unblock(id: string): Observable<AdminUser> {
+    return this.http.post<object, unknown>(`users/${id}/unblock`, {}).pipe(
+      checkedResponse(adminUserSchema, 'POST users/:id/unblock'),
+      map(user => user as AdminUser),
+    );
+  }
+
   setRoles(id: string, roles: AssignableRole[]): Observable<AdminUser> {
     return this.http
       .patch<{ roles: AssignableRole[] }, unknown>(`users/${id}/roles`, {

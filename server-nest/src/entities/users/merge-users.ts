@@ -26,6 +26,7 @@ export interface UserReference {
 }
 
 export const USER_REFERENCES: readonly UserReference[] = [
+  { model: 'User', path: 'blockedBy', id: 'string', shape: 'value' },
   { model: 'Player', path: 'user', id: 'uuid', shape: 'value' },
   {
     model: 'Session',

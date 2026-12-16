@@ -16,6 +16,7 @@ import {
   type ConfirmDialogData,
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { KIT } from '@shared/ui/kit';
+import type { Observable } from 'rxjs';
 import { UsersAdminService } from '../api/users-admin.service';
 
 /**
@@ -35,7 +36,7 @@ import { UsersAdminService } from '../api/users-admin.service';
     >
       <sfl-page-head
         title="Users and access"
-        lead="Only an admin gives roles. Nobody can take the admin role from himself."
+        lead="Only an admin gives roles and blocks accounts. Nobody can take the admin role from himself or block himself."
       />
       <sfl-card
         flag="FF_ADMIN_USERS"
@@ -73,6 +74,15 @@ import { UsersAdminService } from '../api/users-admin.service';
             (input)="query.set($any($event.target).value)"
           />
         </div>
+        <label class="k-small">
+          <input
+            id="blocked-only"
+            type="checkbox"
+            [checked]="blockedOnly()"
+            (change)="blockedOnly.set($any($event.target).checked)"
+          />
+          Blocked only
+        </label>
         @if (error()) {
           <p
             class="k-callout"
@@ -95,6 +105,7 @@ import { UsersAdminService } from '../api/users-admin.service';
                   <th>{{ label(r) }}</th>
                 }
                 <th>Google</th>
+                <th>Access</th>
                 <th></th>
               </tr>
             </thead>
@@ -139,6 +150,37 @@ import { UsersAdminService } from '../api/users-admin.service';
                     }
                   </td>
                   <td>
+                    @if (u.blocked) {
+                      <b>Blocked</b>
+                      <span class="k-muted k-small">
+                        {{ u.blocked.reason }}
+                      </span>
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="'Unblock ' + u.name"
+                        [disabled]="saving() === u.id"
+                        (click)="unblock(u)"
+                      >
+                        Unblock
+                      </button>
+                    } @else if (u.id !== me()?.id) {
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="'Block ' + u.name"
+                        [disabled]="saving() === u.id"
+                        (click)="block(u)"
+                      >
+                        Block
+                      </button>
+                    }
+                  </td>
+                  <td>
                     @if (dirty(u)) {
                       <button
                         sflBtn
@@ -170,6 +212,7 @@ export class AdminUsersPageComponent {
   protected readonly error = signal('');
   protected readonly query = signal('');
   protected readonly saving = signal('');
+  protected readonly blockedOnly = signal(false);
 
   private readonly all = signal<AdminUser[]>([]);
   /** Roles chosen but not saved yet, by user id. */
@@ -178,6 +221,7 @@ export class AdminUsersPageComponent {
   protected readonly shown = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.all()
+      .filter(u => !this.blockedOnly() || u.blocked)
       .filter(u =>
         !q
           ? true
@@ -263,6 +307,41 @@ export class AdminUsersPageComponent {
             );
           });
       });
+  }
+
+  /** The person is signed out at once and cannot sign in (S8.21); the reason is kept for admins. */
+  protected block(user: AdminUser) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Block ${user.nickname || user.name}?`,
+          text: 'The person is signed out at once and cannot sign in or change anything until unblocked.',
+          confirmLabel: 'Block',
+          reason: { label: 'Reason (seen by admins)' },
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((reason: string | false | undefined) => {
+        if (typeof reason !== 'string' || !reason) return;
+        this.apply(user, this.users.block(user.id, reason));
+      });
+  }
+
+  protected unblock(user: AdminUser) {
+    this.apply(user, this.users.unblock(user.id));
+  }
+
+  /** Sends a change of one account and shows the row the server answered with. */
+  private apply(user: AdminUser, request: Observable<AdminUser>) {
+    this.saving.set(user.id);
+    this.error.set('');
+    request.pipe(toResult()).subscribe(result => {
+      this.saving.set('');
+      if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+      this.all.update(list =>
+        list.map(u => (u.id === user.id ? result.value : u)),
+      );
+    });
   }
 
   protected save(user: AdminUser) {

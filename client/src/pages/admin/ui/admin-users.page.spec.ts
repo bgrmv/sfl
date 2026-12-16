@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import type { AdminUser } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,18 +13,37 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
   nickname: 'Lynx',
   roles: ['USER'],
   hasGoogle: false,
+  blocked: null,
   ...over,
 });
 
-function setup(list: AdminUser[], setRoles = vi.fn()) {
+function setup(
+  list: AdminUser[],
+  setRoles = vi.fn(),
+  more: { block?: unknown; unblock?: unknown; answer?: unknown } = {},
+) {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({});
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: MatDialog,
+        useValue: {
+          open: vi.fn(() => ({ afterClosed: () => of(more.answer ?? false) })),
+        },
+      },
+    ],
+  });
   TestBed.overrideComponent(AdminUsersPageComponent, {
     set: {
       providers: [
         {
           provide: UsersAdminService,
-          useValue: { list: vi.fn(() => of(list)), setRoles },
+          useValue: {
+            list: vi.fn(() => of(list)),
+            setRoles,
+            block: more.block,
+            unblock: more.unblock,
+          },
         },
       ],
     },
@@ -38,33 +58,38 @@ function setup(list: AdminUser[], setRoles = vi.fn()) {
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
-  const save = () => {
-    el.querySelector<HTMLButtonElement>('tbody button')!.click();
+  const button = (text: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+      b => b.textContent?.trim() === text,
+    );
+  const press = (text: string) => {
+    button(text)!.click();
     fixture.detectChanges();
   };
-  return { el, box, click, save };
+  const save = () => press('Save');
+  return { el, box, click, save, button, press, fixture };
 }
 
 describe('AdminUsersPageComponent', () => {
   it('shows the roles of a person and no Save button until something changes', () => {
-    const { el, box } = setup([row({ roles: ['MODERATOR', 'USER'] })]);
+    const { el, box, button } = setup([row({ roles: ['MODERATOR', 'USER'] })]);
 
     expect(el.textContent).toContain('Lynx');
     // columns: Admin, Moderator, User
     expect([0, 1, 2].map(i => box(i).checked)).toEqual([false, true, true]);
-    expect(el.querySelector('tbody button')).toBeNull();
+    expect(button('Save')).toBeUndefined();
   });
 
   it('saves the chosen roles and shows what the server answered', () => {
     const setRoles = vi.fn(() => of(row({ roles: ['ADMIN', 'USER'] })));
-    const { box, click, save, el } = setup([row()], setRoles);
+    const { box, click, save, button } = setup([row()], setRoles);
 
     click(box(0), true);
     save();
 
     expect(setRoles).toHaveBeenCalledWith('u1', ['USER', 'ADMIN']);
     expect(box(0).checked).toBe(true);
-    expect(el.querySelector('tbody button')).toBeNull();
+    expect(button('Save')).toBeUndefined();
   });
 
   it('says why the server refused', () => {
@@ -96,5 +121,75 @@ describe('AdminUsersPageComponent', () => {
     save();
 
     expect(setRoles).toHaveBeenCalledWith('u1', []);
+  });
+
+  it('marks a blocked person with the reason and offers Unblock', () => {
+    const { el, button } = setup([
+      row({ blocked: { at: '2026-12-16T10:00:00.000Z', reason: 'spam' } }),
+    ]);
+
+    expect(el.querySelector('tbody')?.textContent).toContain('Blocked');
+    expect(el.querySelector('tbody')?.textContent).toContain('spam');
+    expect(button('Unblock')).toBeDefined();
+    expect(button('Block')).toBeUndefined();
+  });
+
+  it('filters the blocked accounts', () => {
+    const { el, fixture } = setup([
+      row(),
+      row({
+        id: 'u2',
+        nickname: 'Fox',
+        blocked: { at: '2026-12-16T10:00:00.000Z', reason: 'spam' },
+      }),
+    ]);
+    const only = el.querySelector<HTMLInputElement>('#blocked-only')!;
+
+    only.checked = true;
+    only.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const rows = el.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('Fox');
+  });
+
+  it('blocks with the reason given in the dialog', () => {
+    const blocked = row({
+      blocked: { at: '2026-12-16T10:00:00.000Z', reason: 'spam' },
+    });
+    const block = vi.fn(() => of(blocked));
+    const { press, button } = setup([row()], vi.fn(), {
+      block,
+      answer: 'spam',
+    });
+
+    press('Block');
+
+    expect(block).toHaveBeenCalledWith('u1', 'spam');
+    expect(button('Unblock')).toBeDefined();
+  });
+
+  it('does not block when the dialog is cancelled', () => {
+    const block = vi.fn();
+    const { press } = setup([row()], vi.fn(), { block, answer: false });
+
+    press('Block');
+
+    expect(block).not.toHaveBeenCalled();
+  });
+
+  it('unblocks', () => {
+    const unblock = vi.fn(() => of(row()));
+    const { press, button } = setup(
+      [row({ blocked: { at: '2026-12-16T10:00:00.000Z', reason: 'spam' } })],
+      vi.fn(),
+      { unblock, answer: true },
+    );
+
+    press('Unblock');
+
+    expect(unblock).toHaveBeenCalledWith('u1');
+    expect(button('Block')).toBeDefined();
   });
 });

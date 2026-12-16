@@ -87,7 +87,6 @@ describe('mergeUsers knows every reference to a user (S8.22)', () => {
   it('a field that looks like the id of a user is in USER_REFERENCES', async () => {
     const missing: string[] = [];
     for (const [model, schema] of await loadSchemas()) {
-      if (model === 'User' || model === 'Identity') continue; // the user itself
       for (const p of walk(schema)) {
         if (p.reason && !known(model, p.path)) {
           missing.push(`${model}.${p.path} (${p.reason})`);

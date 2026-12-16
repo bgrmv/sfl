@@ -82,7 +82,77 @@ export class UsersService {
       hasGoogle: (u.identities ?? []).some(
         (i: { provider: string }) => i.provider === 'google',
       ),
+      blocked: u.blockedAt
+        ? {
+            at: new Date(u.blockedAt).toISOString(),
+            reason: u.blockReason ?? '',
+          }
+        : null,
     }));
+  }
+
+  private async adminRow(id: string): Promise<AdminUser> {
+    return (await this.listForAdmin()).find(row => row.id === String(id))!;
+  }
+
+  /**
+   * Keeps the account out (S8.21): no sign-in, every session ends now, no
+   * change in the person's name even with a live access token. Nobody blocks
+   * himself, and one admin who is not blocked stays.
+   */
+  async block(id: string, reason: string, actorId: string): Promise<AdminUser> {
+    if (String(actorId) === String(id)) {
+      throw new BadRequestException('You cannot block yourself');
+    }
+    const userId = new mongoose.Types.UUID(id);
+    const user = await this.userModel.findById(userId).lean().exec();
+    if (!user) throw new NotFoundException('User is not found');
+
+    const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
+    const isAdmin = (user.roles ?? []).some(
+      role => String(role) === String(adminRole?._id),
+    );
+    if (isAdmin) {
+      const others = await this.userModel.countDocuments({
+        roles: adminRole._id as any,
+        _id: { $ne: userId },
+        blockedAt: { $exists: false },
+      });
+      if (!others) {
+        throw new BadRequestException('The league needs at least one admin');
+      }
+    }
+
+    await this.userModel
+      .updateOne(
+        { _id: userId },
+        {
+          $set: {
+            blockedAt: new Date(),
+            blockedBy: String(actorId),
+            blockReason: reason,
+          },
+          $inc: { tokenVersion: 1 },
+        },
+      )
+      .exec();
+    await this.connection
+      .model('Session')
+      .deleteMany({ userId: String(id) })
+      .exec();
+    return this.adminRow(id);
+  }
+
+  /** Lets the account in again (S8.21): the person signs in anew. */
+  async unblock(id: string): Promise<AdminUser> {
+    const res = await this.userModel
+      .updateOne(
+        { _id: new mongoose.Types.UUID(id) },
+        { $unset: { blockedAt: '', blockedBy: '', blockReason: '' } },
+      )
+      .exec();
+    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    return this.adminRow(id);
   }
 
   /**
@@ -140,7 +210,7 @@ export class UsersService {
       )
       .exec();
 
-    return (await this.listForAdmin()).find(row => row.id === String(id))!;
+    return this.adminRow(id);
   }
 
   getUserById(id: string | mongoose.Types.UUID) {

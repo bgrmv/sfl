@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
@@ -82,6 +87,10 @@ export class AuthService {
 
   /** A new session on this device: the tokens that every way of signing in ends with (S8.12). */
   public async startSession(userId: string) {
+    // Every way in ends here: Google, a link, the development sign-in (S8.21)
+    if (await this.isBlocked(userId)) {
+      throw new ForbiddenException('The account is blocked');
+    }
     const claims = await this.claimsOf(userId);
     const sid = randomUUID();
     const jti = randomUUID();
@@ -162,10 +171,14 @@ export class AuthService {
     }
 
     const current = await this.userModel
-      .findById(uuid(claims._id), 'tokenVersion')
+      .findById(uuid(claims._id), 'tokenVersion blockedAt')
       .lean()
       .exec();
-    if (!current || (current.tokenVersion ?? 0) !== claims.tv) {
+    if (
+      !current ||
+      current.blockedAt ||
+      (current.tokenVersion ?? 0) !== claims.tv
+    ) {
       return null;
     }
 
@@ -264,6 +277,15 @@ export class AuthService {
         lastSignInAt: i.lastSignInAt?.toISOString() ?? null,
       })),
     };
+  }
+
+  /** Whether an admin keeps the account out (S8.21). */
+  public async isBlocked(userId: string): Promise<boolean> {
+    return Boolean(
+      await this.userModel
+        .exists({ _id: uuid(userId), blockedAt: { $exists: true } })
+        .exec(),
+    );
   }
 
   private async claimsOf(id: string): Promise<TokenClaims> {

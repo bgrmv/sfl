@@ -21,6 +21,8 @@ export function describeAction(method: string, route: string): string {
   if (route.endsWith('/anonymize')) return `anonymized ${noun}`;
   if (route.includes('/recalculations')) return 'recalculated statistics';
   if (route.endsWith('/google')) return 'reset a Google account';
+  if (route.endsWith('/unblock')) return `unblocked ${noun}`;
+  if (route.endsWith('/block')) return `blocked ${noun}`;
   if (route.startsWith('/rest/comments') && method === 'PATCH') {
     return 'moderated a comment';
   }

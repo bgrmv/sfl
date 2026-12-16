@@ -627,6 +627,12 @@ export const userRolesInputSchema = z.object({
 });
 export type UserRolesInput = z.infer<typeof userRolesInputSchema>;
 
+/** Why an admin blocks an account (S8.21): kept with the account, shown to admins. */
+export const userBlockInputSchema = z.object({
+  reason: z.string().check(z.trim(), z.minLength(3, 'Give a reason'), z.maxLength(500)),
+});
+export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
+
 /** A row of the list of accounts for the admin: no email, no Google data. */
 export const adminUserSchema = z.object({
   id: z.string(),
@@ -635,6 +641,8 @@ export const adminUserSchema = z.object({
   nickname: z.optional(z.string()),
   roles: z.array(z.string()),
   hasGoogle: z.boolean(),
+  /** Set while the account is blocked (S8.21): when and why. */
+  blocked: z.nullable(z.object({ at: z.string(), reason: z.string() })),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.array(adminUserSchema);

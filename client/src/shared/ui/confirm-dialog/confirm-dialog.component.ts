@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -13,9 +19,14 @@ export interface ConfirmDialogData {
   text: string;
   /** The button that does the thing: "Anonymize", not "OK". */
   confirmLabel: string;
+  /** Asks why as well (S8.21): the action waits for 3 characters, the dialog closes with the text. */
+  reason?: { label: string };
 }
 
-/** Asks before something that cannot be undone; closes with `true` on confirm, `false` otherwise. */
+/**
+ * Asks before something that cannot be undone; closes with `true` on confirm
+ * (with the reason, when one is asked), `false` otherwise.
+ */
 @Component({
   selector: 'sfl-confirm-dialog',
   imports: [
@@ -28,7 +39,22 @@ export interface ConfirmDialogData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>{{ data.text }}</mat-dialog-content>
+    <mat-dialog-content>
+      <p>{{ data.text }}</p>
+      @if (data.reason) {
+        <div class="k-field">
+          <label for="confirm-reason">{{ data.reason.label }}</label>
+          <textarea
+            id="confirm-reason"
+            class="k-input"
+            rows="3"
+            maxlength="500"
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+          ></textarea>
+        </div>
+      }
+    </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button
         mat-button
@@ -41,7 +67,8 @@ export interface ConfirmDialogData {
       <button
         mat-flat-button
         type="button"
-        [mat-dialog-close]="true"
+        [disabled]="!ready()"
+        [mat-dialog-close]="data.reason ? reason().trim() : true"
       >
         {{ data.confirmLabel }}
       </button>
@@ -50,4 +77,8 @@ export interface ConfirmDialogData {
 })
 export class ConfirmDialogComponent {
   protected readonly data: ConfirmDialogData = inject(MAT_DIALOG_DATA);
+  protected readonly reason = signal('');
+  protected readonly ready = computed(
+    () => !this.data.reason || this.reason().trim().length >= 3,
+  );
 }

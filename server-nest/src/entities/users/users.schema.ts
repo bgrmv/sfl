@@ -35,6 +35,10 @@ const transform = (_doc, ret: Record<string, any>) => {
   // Stored for the profile (S10.33, S10.44), shown to nobody until the visibility settings exist (S8.4)
   delete ret.birthDate;
   delete ret.country;
+  // For admins only, through the list of accounts (S8.21)
+  delete ret.blockedAt;
+  delete ret.blockedBy;
+  delete ret.blockReason;
   return ret;
 };
 
@@ -104,6 +108,19 @@ export class User implements IUser {
    */
   @Prop({ type: [IdentitySchema], default: undefined })
   identities?: Identity[];
+
+  /**
+   * Set while an admin keeps the account out (S8.21, ADR 0027): no sign-in,
+   * no session, no change in the person's name. `blockedBy` is the admin's id.
+   */
+  @Prop({ type: Date })
+  blockedAt?: Date;
+
+  @Prop({ type: String })
+  blockedBy?: string;
+
+  @Prop({ type: String })
+  blockReason?: string;
 
   /** Raised on a change of roles and when the Google account is detached: every refresh token issued before is void (S8.12). */
   @Prop({ type: Number, default: 0 })

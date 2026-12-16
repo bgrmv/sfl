@@ -4,13 +4,15 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Patch,
+  Post,
   Req,
   NotFoundException,
   Param,
 } from '@nestjs/common';
-import { userRolesInputSchema } from '@sfl/schemas';
-import type { UserRolesInput } from '@sfl/schemas';
+import { userBlockInputSchema, userRolesInputSchema } from '@sfl/schemas';
+import type { UserBlockInput, UserRolesInput } from '@sfl/schemas';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -55,5 +57,30 @@ export class UsersController {
     if (!(await this.usersService.detachGoogle(id))) {
       throw new NotFoundException('User is not found');
     }
+  }
+
+  /** ADMIN only (S8.21): the person is signed out and cannot sign in again. */
+  @Post(':id/block')
+  @HttpCode(200)
+  async block(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(userBlockInputSchema))
+    { reason }: UserBlockInput,
+  ) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return this.usersService.block(id, reason, (req as any).user._id);
+  }
+
+  /** ADMIN only (S8.21). */
+  @Post(':id/unblock')
+  @HttpCode(200)
+  async unblock(@Param('id') id: string) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return this.usersService.unblock(id);
   }
 }

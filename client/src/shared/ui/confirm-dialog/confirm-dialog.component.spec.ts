@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 
 describe('ConfirmDialogComponent', () => {
-  function setup() {
+  function setup(extra: object = {}) {
     const close = vi.fn();
     TestBed.configureTestingModule({
       providers: [
@@ -16,6 +16,7 @@ describe('ConfirmDialogComponent', () => {
             title: 'Anonymize Falcon?',
             text: 'The name is erased, the games stay.',
             confirmLabel: 'Anonymize',
+            ...extra,
           },
         },
         { provide: MatDialogRef, useValue: { close } },
@@ -23,7 +24,7 @@ describe('ConfirmDialogComponent', () => {
     });
     const fixture = TestBed.createComponent(ConfirmDialogComponent);
     fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement, close };
+    return { el: fixture.nativeElement as HTMLElement, close, fixture };
   }
 
   it('shows the question and names the action on the button', () => {
@@ -47,5 +48,24 @@ describe('ConfirmDialogComponent', () => {
     confirm.click();
 
     expect(close.mock.calls.map(call => call[0])).toEqual([false, true]);
+  });
+
+  it('with a reason: the action waits for it and closes with the text', () => {
+    const { el, close, fixture } = setup({ reason: { label: 'Reason' } });
+    const field = el.querySelector('textarea') as HTMLTextAreaElement;
+    const confirm = [...el.querySelectorAll('button')].at(
+      -1,
+    ) as HTMLButtonElement;
+
+    expect(el.querySelector('label')?.textContent).toContain('Reason');
+    expect(confirm.disabled).toBe(true);
+
+    field.value = '  spam in comments ';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(false);
+
+    confirm.click();
+    expect(close).toHaveBeenCalledWith('spam in comments');
   });
 });

@@ -248,6 +248,17 @@ const CLOSED: Case[] = [
     method: 'delete',
     path: t => `/users/${t.userId}/google`,
   },
+  {
+    name: 'POST /users/:id/block',
+    method: 'post',
+    path: t => `/users/${t.userId}/block`,
+    body: () => ({ reason: 'access matrix' }),
+  },
+  {
+    name: 'POST /users/:id/unblock',
+    method: 'post',
+    path: t => `/users/${t.userId}/unblock`,
+  },
   { name: 'POST /media', method: 'post', path: () => '/media', upload: true },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
   { name: 'GET /comments/queue', method: 'get', path: () => '/comments/queue' },
