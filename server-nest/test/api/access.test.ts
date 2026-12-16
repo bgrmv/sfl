@@ -284,6 +284,14 @@ const CLOSED: Case[] = [
     method: 'delete',
     path: t => `/media/${t.mediaId}`,
   },
+  { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
+  {
+    name: 'PATCH /me',
+    method: 'patch',
+    path: () => '/me',
+    body: () => ({ name: 'Matrix', surname: '', nickname: null }),
+    anyRole: true,
+  },
   {
     name: 'GET /auth/whoami',
     method: 'get',

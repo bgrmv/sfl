@@ -76,6 +76,13 @@ export class User implements IUser {
   @Prop({ type: String })
   avatar: string;
 
+  /**
+   * The name the person goes by when no player is linked (S10.90, S8.20):
+   * unique among users, case ignored (the index below).
+   */
+  @Prop({ type: String, trim: true })
+  nickname?: string;
+
   /** The day only, in UTC. Many dates are lost for good, so it is optional (S3.33). */
   @Prop({ type: Date })
   birthDate?: Date | null;
@@ -156,6 +163,16 @@ export class User implements IUser {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+UserSchema.index(
+  { nickname: 1 },
+  {
+    name: 'nickname_unique',
+    unique: true,
+    partialFilterExpression: { nickname: { $type: 'string' } },
+    collation: { locale: 'en', strength: 2 },
+  },
+);
 
 // One account of a service, one user: unique across the documents, not inside one
 UserSchema.index(

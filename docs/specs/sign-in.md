@@ -15,6 +15,7 @@
 - **Админ:** вписывает и убирает адрес в форме игрока (`POST /players`, `PATCH /players/:id`, поле `user.email`, `null` убирает), видит `user.hasGoogle`, сбрасывает привязку (`DELETE /users/:id/google`, страница «Users and access»), создаёт ссылки (`POST /auth/invitations`).
 - **Слияние** (S8.22, [merge-users.ts](../../server-nest/src/entities/users/merge-users.ts), `UsersService.merge`): `mergeUsers(from, into)` в одной транзакции переводит все ссылки на `from` (список `USER_REFERENCES`: игрок, журнал, авторство, редакторы и подтверждения игр, блокировка и отзыв публикации, ссылки-приглашения) на `into`, удаляет сессии `from`, объединяет `identities` и роли, заполняет пустые поля `into` из `from` и удаляет `from`. Отказ без изменений: у обоих учётная запись одного сервиса или у обоих игрок. Повтор после ухода `from` доводит оставшиеся ссылки и больше ничего не меняет. Тест [merge-users.coverage.test.ts](../../server-nest/src/entities/users/merge-users.coverage.test.ts) обходит все схемы и падает на поле со ссылкой на пользователя, которого нет в списке. Маршрута пока нет: его вызовет подтверждение заявки (S10.91).
 - **Блокировка** (S8.21): `POST /users/:id/block` (`{ reason }`, 3–500 символов) и `POST /users/:id/unblock`, только `ADMIN`; в пользователе `blockedAt`, `blockedBy`, `blockReason` (наружу только в списке для админа как `blocked: { at, reason }`). Блокировка поднимает `tokenVersion` и удаляет сессии. Вход закрыт в одной точке: `AuthService.startSession` (Google, ссылка, dev-вход) отвечает 403, `refreshSession` — 401. Access-токен живёт до 15 минут без базы, поэтому `AuthGuard` на каждой записи (POST, PUT, PATCH, DELETE) с токеном проверяет блокировку и отвечает 403; чтение не проверяется, выход (`/auth/sign-out`) остаётся. Нельзя заблокировать себя и последнего незаблокированного администратора (400).
+- **Профиль** (S10.90, [me.controller.ts](../../server-nest/src/entities/users/me.controller.ts)): `GET /me` — свои поля, `identities` без `sub` (`linkedAt`, `lastSignInAt`), связанный игрок (`id`, `nickname`, `number`) или `null`; `PATCH /me` (`profileInputSchema`) меняет только имя, фамилию и ник, остальные ключи тела отбрасываются. Ник `users.nickname` уникален без учёта регистра (индекс `nickname_unique`, коллация `strength: 2`), занятый — 409. Клиент: [profile.page.ts](../../client/src/pages/profile/ui/profile.page.ts), флаги `FF_PROFILE_ACCOUNT`, `FF_PROFILE_PLAYER`, `FF_PROFILE_SIGN_IN`.
 - **Dev:** `POST /rest/auth/dev-sign-in` (`{}` или `{ userId }`), [dev-only.ts](../../server-nest/src/entities/auth/dev-only.ts); `DevAdminSeeder`.
 - **Клиент:** [sign-in.component.ts](../../client/src/features/auth-sign-in/ui/sign-in/sign-in.component.ts) (ссылка на `google/start`, кнопка dev-входа при `environment.devSignIn`).
 
@@ -41,7 +42,7 @@
 
 ## Как проверить
 
-- `cd server-nest && pnpm vitest run test/api/google-signin.test.ts test/api/dev-admin.test.ts test/api/migrations.drop-passwords-and-emails.test.ts test/api/access.test.ts test/api/users.merge.test.ts test/api/users.block.test.ts src/entities/users/merge-users.coverage.test.ts`
+- `cd server-nest && pnpm vitest run test/api/google-signin.test.ts test/api/dev-admin.test.ts test/api/migrations.drop-passwords-and-emails.test.ts test/api/access.test.ts test/api/users.merge.test.ts test/api/users.block.test.ts test/api/me.test.ts src/entities/users/merge-users.coverage.test.ts`
 - Локально: `pnpm seed:dev`, `pnpm dev`, «Dev sign-in». Живой вход через Google — только с ключами `GOOGLE_*` в `server-nest/.env`: впишите свой адрес игроку, нажмите «Continue with Google».
 
 ## История
@@ -50,3 +51,4 @@
 - 14.12.2026: принята открытая регистрация, заявки «Это я», слияние учётных записей и блокировка ([ADR 0027](../adr/0027-open-registration-and-player-claims.md)); истории S8.20–S8.22, S10.90–S10.92, пока не сделаны.
 - 16.12.2026: функция слияния учётных записей и тест полноты ссылок (S8.22).
 - 16.12.2026: блокировка пользователя (S8.21).
+- 16.12.2026: профиль пользователя `GET/PATCH /me` (S10.90).

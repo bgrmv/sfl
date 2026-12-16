@@ -66,6 +66,7 @@ const FILLED_FIELDS = [
   'name',
   'surname',
   'avatar',
+  'nickname',
   'birthDate',
   'country',
   'email',

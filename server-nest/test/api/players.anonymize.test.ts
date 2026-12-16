@@ -70,7 +70,10 @@ describe('API: anonymize a player (S8.4)', () => {
       .model('User')
       .updateOne(
         { _id: new Types.UUID(player.user.id) },
-        { identities: [{ provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() }] },
+        {
+          identities: [{ provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() }],
+          nickname: 'OwnNickOfA2',
+        },
       );
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
 
@@ -80,6 +83,8 @@ describe('API: anonymize a player (S8.4)', () => {
       .lean();
     expect(stored).not.toHaveProperty('identities');
     expect(stored).not.toHaveProperty('email');
+    // The own nickname of the account (S10.90) is personal too
+    expect(stored).not.toHaveProperty('nickname');
   });
 
   it('the games and the statistics of the player stay', async () => {

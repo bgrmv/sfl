@@ -633,6 +633,39 @@ export const userBlockInputSchema = z.object({
 });
 export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
 
+// ---- Own profile (S10.90, ADR 0027) ------------------------------------------
+
+/** What a person changes about himself: the own fields. Accounts of services are not here. */
+export const profileInputSchema = z.object({
+  name: z.string().check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  surname: z.string().check(z.trim(), z.maxLength(60)),
+  /** Unique among users, case ignored; `null` removes it. */
+  nickname: z.nullable(z.string().check(z.trim(), z.minLength(2, 'At least 2 characters'), z.maxLength(30))),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+/** The own account: own fields to edit, what the services said (read-only), the linked player. */
+export const profileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  surname: z.string(),
+  nickname: z.nullable(z.string()),
+  email: z.nullable(z.string()),
+  roles: z.array(z.string()),
+  identities: z.array(
+    z.object({
+      provider: z.string(),
+      email: z.nullable(z.string()),
+      name: z.nullable(z.string()),
+      picture: z.nullable(z.string()),
+      linkedAt: z.nullable(z.string()),
+      lastSignInAt: z.nullable(z.string()),
+    }),
+  ),
+  player: z.nullable(z.object({ id: z.string(), nickname: z.string(), number: z.nullable(z.number()) })),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
 /** A row of the list of accounts for the admin: no email, no Google data. */
 export const adminUserSchema = z.object({
   id: z.string(),

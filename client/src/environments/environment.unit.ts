@@ -75,6 +75,8 @@ export const environment = {
     FF_MEDIA_PAGE: true,
     FF_HISTORY_PAGE: true,
     FF_PROFILE_ACCOUNT: true,
+    FF_PROFILE_PLAYER: true,
+    FF_PROFILE_SIGN_IN: true,
     FF_PROFILE_PAGE: true,
     FF_RELEASES_PAGE: true,
     FF_RELEASES_NEXT: true,

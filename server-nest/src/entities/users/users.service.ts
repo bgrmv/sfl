@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ASSIGNABLE_ROLES } from '@sfl/schemas';
-import type { AdminUser, AssignableRole } from '@sfl/schemas';
+import type {
+  AdminUser,
+  AssignableRole,
+  Profile,
+  ProfileInput,
+} from '@sfl/schemas';
 
 import mongoose, { Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
@@ -48,6 +53,64 @@ export class UsersService {
   /** One user of two: see `mergeUsers` (S8.22). */
   merge(from: string, into: string) {
     return mergeUsers(this.connection, from, into);
+  }
+
+  /** The own account (S10.90): own fields, what the services said, the linked player. */
+  async profile(id: string): Promise<Profile> {
+    const userId = new mongoose.Types.UUID(id);
+    const user: any = await this.userModel
+      .findById(userId)
+      .populate<{ roles: Role[] }>('roles')
+      .lean()
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    const player: any = await this.connection
+      .model('Player')
+      .findOne({ user: userId }, 'nickname number')
+      .lean()
+      .exec();
+
+    const iso = (date?: Date) => (date ? new Date(date).toISOString() : null);
+    return {
+      id: String(user._id),
+      name: user.name ?? '',
+      surname: user.surname ?? '',
+      nickname: user.nickname ?? null,
+      email: user.email ?? null,
+      roles: (user.roles as Role[]).map(role => role.name),
+      // Never the `sub`: it is the key of the account at the service
+      identities: (user.identities ?? []).map((i: any) => ({
+        provider: i.provider,
+        email: i.email ?? null,
+        name: i.name ?? null,
+        picture: i.picture ?? null,
+        linkedAt: iso(i.linkedAt),
+        lastSignInAt: iso(i.lastSignInAt),
+      })),
+      player: player
+        ? {
+            id: String(player._id),
+            nickname: player.nickname,
+            number: player.number ?? null,
+          }
+        : null,
+    };
+  }
+
+  /** The person changes the own fields only (S10.90); a taken nickname is 409. */
+  async updateProfile(id: string, input: ProfileInput): Promise<Profile> {
+    const { nickname, ...fields } = input;
+    const res = await this.userModel
+      .updateOne(
+        { _id: new mongoose.Types.UUID(id) },
+        {
+          $set: { ...fields, ...(nickname ? { nickname } : {}) },
+          ...(nickname ? {} : { $unset: { nickname: '' } }),
+        },
+      )
+      .exec();
+    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    return this.profile(id);
   }
 
   getsUsers() {
@@ -288,6 +351,7 @@ export class UsersService {
           country: '',
           email: '',
           identities: '',
+          nickname: '',
           googleSub: '',
           password: '',
           passwordAlgorithm: '',

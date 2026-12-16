@@ -104,7 +104,7 @@ const users = collections.users.docs.map(user => {
     const { password, passwordAlgorithm, ...kept } = user;
     return { result: kept, dropped: [] };
   }
-  for (const key of ['email', 'name', 'surname', 'avatar', 'password', 'googleSub'])
+  for (const key of ['email', 'name', 'surname', 'nickname', 'avatar', 'password', 'googleSub'])
     remember(user[key]);
   // What Google said about the person (S8.19): every value is personal
   for (const identity of user.identities ?? [])
