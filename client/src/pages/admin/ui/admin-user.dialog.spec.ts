@@ -71,8 +71,12 @@ describe('AdminUserDialogComponent (S10.93)', () => {
 
   it('invites a moderator by default, with the address cleaned', () => {
     const send = vi.fn(() => of({ id: 'new' }));
-    const { type, submit, close } = setup({ mode: 'invite', send });
+    const { el, type, submit, close } = setup({ mode: 'invite', send });
 
+    // What the select shows is what will be sent
+    expect(el.querySelector<HTMLSelectElement>('#user-role')!.value).toBe(
+      'MODERATOR',
+    );
     type('user-name', 'Mod');
     type('user-email', '  New.Mod@Gmail.test ');
     submit();

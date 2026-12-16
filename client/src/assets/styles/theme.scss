@@ -51,6 +51,8 @@ html {
   --mat-dialog-subhead-color: var(--sfl-text);
   --mat-dialog-subhead-font: var(--sfl-font-head);
   --mat-dialog-supporting-text-color: var(--sfl-text);
+  // Material leaves no bottom padding above the actions: the focus ring of the last field was cut
+  --mat-dialog-with-actions-content-padding: 20px 24px 8px;
 }
 
 @include mat.elevation-classes();
