@@ -61,5 +61,10 @@
   "packageManager": "pnpm@9.12.3",
   "engines": {
     "node": "^22.22.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite@8.3.5": "8.3.8"
+    }
   }
 }

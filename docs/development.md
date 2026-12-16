@@ -210,7 +210,7 @@ pnpm check --include-known      # включить шаги, которые па
 
 ## pnpm overrides
 
-У каждого пакета свой lockfile ([ADR 0009](adr/0009-pnpm-workspace-separate-lockfiles.md)), поэтому `pnpm.overrides` задаются в `package.json` пакета (`client/`, `server-nest/`) и копируются в блок `overrides:` его lockfile. Если они разошлись, `pnpm install --frozen-lockfile` отказывается (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`). Сейчас overrides нет ни в одном пакете ([S1.14](backlog/E01-dependency-upgrades/S1.14.md)).
+У каждого пакета свой lockfile ([ADR 0009](adr/0009-pnpm-workspace-separate-lockfiles.md)), поэтому `pnpm.overrides` задаются в `package.json` пакета (`client/`, `server-nest/`) и копируются в блок `overrides:` его lockfile. Если они разошлись, `pnpm install --frozen-lockfile` отказывается (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`). Сейчас один override: `"vite@8.3.5": "8.3.8"` в `client/` ([S8.27](backlog/E08-security-privacy/S8.27.md), убрать, когда `@angular/build` закрепит `vite` ≥ 8.3.7).
 
 - **Меняйте зависимости только командами** `pnpm add | remove | update` из папки пакета или из корня с `--filter`; lockfile руками не правьте. Конфликт в `pnpm-lock.yaml` при merge: возьмите любую сторону, выполните `pnpm install` из корня и закоммитьте результат.
 - **Override — временная мера** против уязвимой транзитивной версии, которую родитель ещё не обновил. Пишите его с диапазоном (`"pkg@<1.2.3": "^1.2.3"`), а не на все версии, и в той же истории запишите причину (advisory, родитель) и когда его можно убрать: в JSON комментариев нет.

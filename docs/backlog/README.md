@@ -302,6 +302,7 @@ flowchart LR
 |   ✅   | [S8.24](E08-security-privacy/S8.24.md) | Иерархия ролей и роль MODERATOR на проде                               |    P1     |   S    | [S8.9](E08-security-privacy/S8.9.md), [S8.17](E08-security-privacy/S8.17.md)                                             |
 |   ❌   | [S8.25](E08-security-privacy/S8.25.md) | Роль MANAGER: разделение «контент» и «данные лиги»                     |    P2     |   M    | [S8.24](E08-security-privacy/S8.24.md)                                                                                   |
 |   ✅   | [S8.26](E08-security-privacy/S8.26.md) | Заявка на доступ под кнопкой «Continue with Google»                    |    P1     |   M    | [S10.93](E10-product-features/S10.93.md), [S8.24](E08-security-privacy/S8.24.md)                                         |
+|   ✅   | [S8.27](E08-security-privacy/S8.27.md) | Критическая уязвимость vite в dev-сервере клиента                      |    P1     |   S    | [S8.23](E08-security-privacy/S8.23.md)                                                                                   |
 
 ## Эпик 9 — Наблюдаемость
 
