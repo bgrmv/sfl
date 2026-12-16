@@ -10,6 +10,7 @@ import type { AdminUser, AssignableRole } from '@sfl/schemas';
 import mongoose, { Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
+import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 
 @Injectable()
@@ -42,6 +43,11 @@ export class UsersService {
       ...rest,
       ...(email ? { email } : {}),
     } as unknown as IUser);
+  }
+
+  /** One user of two: see `mergeUsers` (S8.22). */
+  merge(from: string, into: string) {
+    return mergeUsers(this.connection, from, into);
   }
 
   getsUsers() {

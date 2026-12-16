@@ -296,7 +296,7 @@ flowchart LR
 |   ❌   | [S8.19](E08-security-privacy/S8.19.md) | Вход только через Google: без паролей, доступ по email от админа       |    P1     |   L    | [S8.13](E08-security-privacy/S8.13.md), [S8.12](E08-security-privacy/S8.12.md), [S8.18](E08-security-privacy/S8.18.md)   |
 |   ❌   | [S8.20](E08-security-privacy/S8.20.md) | Регистрация через Google: учётная запись без игрока                    |    P2     |   L    | [S8.19](E08-security-privacy/S8.19.md), [S8.21](E08-security-privacy/S8.21.md), [S10.92](E10-product-features/S10.92.md) |
 |   ❌   | [S8.21](E08-security-privacy/S8.21.md) | Блокировка пользователя                                                |    P2     |   S    | [S8.19](E08-security-privacy/S8.19.md)                                                                                   |
-|   ❌   | [S8.22](E08-security-privacy/S8.22.md) | Слияние учётных записей и тест полноты ссылок на пользователя          |    P2     |   M    | [S8.19](E08-security-privacy/S8.19.md)                                                                                   |
+|   ✅   | [S8.22](E08-security-privacy/S8.22.md) | Слияние учётных записей и тест полноты ссылок на пользователя          |    P2     |   M    | [S8.19](E08-security-privacy/S8.19.md)                                                                                   |
 
 ## Эпик 9 — Наблюдаемость
 

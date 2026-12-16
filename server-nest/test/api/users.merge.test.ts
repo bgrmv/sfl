@@ -1,0 +1,243 @@
+import { ConflictException } from '@nestjs/common';
+import { Types } from 'mongoose';
+
+import { AuthService } from '../../src/entities/auth/auth.service';
+import { UsersService } from '../../src/entities/users/users.service';
+import { createTestApp, TestApp } from '../helpers/test-app';
+
+// S8.22, ADR 0027: two accounts of one person become one, nothing that points
+// to the account that goes is lost
+
+describe('mergeUsers (S8.22)', () => {
+  let t: TestApp;
+  let userRole: Types.ObjectId;
+  let moderatorRole: Types.ObjectId;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    userRole = (await t.model('Role').findOne({ name: 'USER' }).lean())._id;
+    moderatorRole = (
+      await t.model('Role').findOne({ name: 'MODERATOR' }).lean()
+    )._id;
+  });
+  afterAll(() => t.close());
+
+  const users = () => t.model('User').collection;
+  const merge = (from: string, into: string) =>
+    t.app.get(UsersService).merge(from, into);
+  const google = (sub: string) => ({
+    provider: 'google',
+    sub,
+    email: `${sub}@gmail.test`,
+    linkedAt: new Date(),
+  });
+
+  const makeUser = async (fields: Record<string, unknown>) => {
+    const _id = new Types.UUID();
+    await users().insertOne({
+      _id,
+      roles: [userRole],
+      tokenVersion: 0,
+      ...fields,
+    });
+    return String(_id);
+  };
+  const makePlayer = async (user: string, nickname: string) =>
+    t.model('Player').collection.insertOne({
+      nickname,
+      user: new Types.UUID(user),
+      metadata: {},
+    });
+  const user = (id: string) => users().findOne({ _id: new Types.UUID(id) });
+
+  it('moves the history to the kept user and deletes the other one', async () => {
+    // The player's account an admin made, and the account the person registered with
+    const into = await makeUser({ name: 'Иван', surname: '' });
+    const from = await makeUser({
+      name: 'Ваня',
+      surname: 'Петров',
+      email: 'ivan@gmail.test',
+      identities: [google('sub-ivan')],
+      roles: [userRole, moderatorRole],
+    });
+    await makePlayer(into, 'ivan');
+    await t.model('Audit').collection.insertMany([
+      {
+        userId: from,
+        method: 'POST',
+        route: '/rest/games',
+        status: 201,
+        at: new Date(),
+      },
+      {
+        userId: into,
+        method: 'PUT',
+        route: '/rest/games/:id',
+        status: 200,
+        at: new Date(),
+      },
+    ]);
+    const game = await t.model('Game').collection.insertOne({
+      number: 901,
+      season: 2026,
+      createdBy: from,
+      editors: [into, from, 'someone-else'],
+      confirmations: [
+        { accountId: from, name: 'Ваня', at: new Date() },
+        { accountId: into, name: 'Иван', at: new Date() },
+      ],
+      lock: {
+        accountId: from,
+        name: 'Ваня',
+        acquiredAt: new Date(),
+        expiresAt: new Date(),
+      },
+      revoked: { reason: 'typo', accountId: from, at: new Date() },
+    });
+    await t.model('Invitation').collection.insertOne({
+      playerId: new Types.ObjectId(),
+      tokenHash: 'merge-test-hash',
+      expiresAt: new Date(),
+      status: 'used',
+      createdBy: from,
+    });
+    await t.app.get(AuthService).startSession(from);
+
+    const result = await merge(from, into);
+
+    expect(result.merged).toBe(true);
+    expect(await user(from)).toBeNull();
+    const kept = await user(into);
+    // Its own name stays, the empty surname is taken from the other account
+    expect(kept.name).toBe('Иван');
+    expect(kept.surname).toBe('Петров');
+    expect(kept.email).toBe('ivan@gmail.test');
+    expect(kept.identities.map((i: { sub: string }) => i.sub)).toEqual([
+      'sub-ivan',
+    ]);
+    expect(kept.roles.map(String).sort()).toEqual(
+      [String(userRole), String(moderatorRole)].sort(),
+    );
+
+    expect(
+      await t.model('Audit').collection.countDocuments({ userId: from }),
+    ).toBe(0);
+    expect(
+      await t.model('Audit').collection.countDocuments({ userId: into }),
+    ).toBe(2);
+    const g = await t
+      .model('Game')
+      .collection.findOne({ _id: game.insertedId });
+    expect(g.createdBy).toBe(into);
+    expect(g.editors).toEqual([into, 'someone-else']);
+    expect(
+      g.confirmations.map((c: { accountId: string }) => c.accountId),
+    ).toEqual([into]);
+    expect(g.lock.accountId).toBe(into);
+    expect(g.revoked.accountId).toBe(into);
+    expect(
+      (
+        await t
+          .model('Invitation')
+          .collection.findOne({ tokenHash: 'merge-test-hash' })
+      ).createdBy,
+    ).toBe(into);
+    expect(
+      await t.model('Session').collection.countDocuments({ userId: from }),
+    ).toBe(0);
+    const player = await t
+      .model('Player')
+      .collection.findOne({ nickname: 'ivan' });
+    expect(String(player.user)).toBe(into);
+  });
+
+  it('gives the player of the other account to the kept one', async () => {
+    const into = await makeUser({
+      name: 'Новый',
+      identities: [google('sub-new')],
+    });
+    const from = await makeUser({ name: 'Старый' });
+    await makePlayer(from, 'old-player');
+
+    await merge(from, into);
+
+    const player = await t
+      .model('Player')
+      .collection.findOne({ nickname: 'old-player' });
+    expect(String(player.user)).toBe(into);
+  });
+
+  it('refuses two Google accounts and changes nothing', async () => {
+    const into = await makeUser({ name: 'A', identities: [google('sub-a')] });
+    const from = await makeUser({ name: 'B', identities: [google('sub-b')] });
+    await t.model('Audit').collection.insertOne({
+      userId: from,
+      method: 'POST',
+      route: '/rest/x',
+      status: 200,
+      at: new Date(),
+    });
+
+    await expect(merge(from, into)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(await user(from)).not.toBeNull();
+    expect(
+      await t.model('Audit').collection.countDocuments({ userId: from }),
+    ).toBe(1);
+  });
+
+  it('refuses when both users have a player', async () => {
+    const into = await makeUser({ name: 'C' });
+    const from = await makeUser({ name: 'D' });
+    await makePlayer(into, 'player-c');
+    await makePlayer(from, 'player-d');
+
+    await expect(merge(from, into)).rejects.toBeInstanceOf(ConflictException);
+    expect(await user(from)).not.toBeNull();
+  });
+
+  it('refuses a user merged into itself and an unknown user to keep', async () => {
+    const id = await makeUser({ name: 'E' });
+    await expect(merge(id, id)).rejects.toThrow('itself');
+    await expect(merge(id, String(new Types.UUID()))).rejects.toThrow(
+      'not found',
+    );
+    expect(await user(id)).not.toBeNull();
+  });
+
+  it('a repeat finishes a merge left half done and then changes nothing', async () => {
+    const into = await makeUser({ name: 'F' });
+    const from = await makeUser({ name: 'G', identities: [google('sub-g')] });
+    // As if an earlier run, outside a transaction, had moved only one record
+    await t.model('Audit').collection.insertMany([
+      {
+        userId: into,
+        method: 'POST',
+        route: '/rest/a',
+        status: 200,
+        at: new Date(),
+      },
+      {
+        userId: from,
+        method: 'POST',
+        route: '/rest/b',
+        status: 200,
+        at: new Date(),
+      },
+    ]);
+
+    await merge(from, into);
+    const after = await user(into);
+    const again = await merge(from, into);
+
+    expect(again.merged).toBe(false);
+    expect(Object.values(again.changed).every(n => n === 0)).toBe(true);
+    expect(await user(into)).toEqual(after);
+    expect(
+      await t.model('Audit').collection.countDocuments({ userId: into }),
+    ).toBe(2);
+    expect(after.identities.map((i: { sub: string }) => i.sub)).toEqual([
+      'sub-g',
+    ]);
+  });
+});
