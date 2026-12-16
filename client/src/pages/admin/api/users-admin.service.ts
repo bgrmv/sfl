@@ -17,6 +17,11 @@ export class UsersAdminService {
     );
   }
 
+  /** The next sign-in with Google under the email of the person links a new account (S8.19). */
+  detachGoogle(id: string): Observable<unknown> {
+    return this.http.delete<unknown>(`users/${id}/google`);
+  }
+
   setRoles(id: string, roles: AssignableRole[]): Observable<AdminUser> {
     return this.http
       .patch<{ roles: AssignableRole[] }, unknown>(`users/${id}/roles`, {

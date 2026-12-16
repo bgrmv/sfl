@@ -16,10 +16,10 @@ import {
 } from 'vitest';
 
 import { bearer, createPlayers } from '../helpers/fixtures';
-import { sha512Legacy } from '../../src/shared/utils/string';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
 // S8.13, ADR 0021: Google sign-in by redirect, bound to a player by a one-time link.
+// S8.19, ADR 0026: or by the email an admin set on the player, at the first sign-in.
 // Google is replaced by a stub of `fetch`; the signatures are real (RS256), so
 // the check of the ID token itself is tested, not skipped.
 
@@ -199,6 +199,10 @@ describe('Google sign-in and linking (S8.13)', () => {
     res.status === 302 &&
     res.headers.location === `${CLIENT_URL}/connect/failed`;
 
+  /** The Google account of a user: `identities` since S8.19. */
+  const subOf = (user: { identities?: { provider: string; sub: string }[] } | null) =>
+    user?.identities?.find(i => i.provider === 'google')?.sub;
+
   const userOf = async (playerId: string) => {
     const player = await t.model('Player').findById(playerId).lean();
     return t.model('User').findById(player.user).lean();
@@ -316,7 +320,7 @@ describe('Google sign-in and linking (S8.13)', () => {
       const after = await userOf(player.id);
       expect(String(after._id)).toBe(String(before._id)); // the same user, the stats stay with the player
       expect(after.email).toBe(who.email);
-      expect(after.googleSub).toBe(who.sub);
+      expect(subOf(after)).toBe(who.sub);
       expect((await t.model('Invitation').findById(id).lean()).status).toBe(
         'used',
       );
@@ -335,21 +339,22 @@ describe('Google sign-in and linking (S8.13)', () => {
       expect(refreshed.body.data.user.email).toBe(who.email);
     });
 
-    it('kills the password of a linked account', async () => {
-      const { player, token } = await newLink();
-      const user = await userOf(player.id);
-      await t
-        .model('User')
-        .updateOne({ _id: user._id }, { password: sha512Legacy('old-secret') });
+    it('refuses when the email of the account is set for another user (S8.19)', async () => {
+      const { token, id } = await newLink();
+      const other = await newPlayer();
       const who = profile();
-      await signInWith(who, { invitation: token });
-
-      const res = await t
+      await t
         .api()
-        .post('/rest/auth/sign-in')
-        .send({ email: who.email, password: 'old-secret' });
+        .patch(`/rest/players/${other.id}`)
+        .set('Authorization', bearer(t))
+        .send({ user: { email: who.email } });
 
-      expect(res.status).toBe(401);
+      const res = await signInWith(who, { invitation: token });
+
+      expect(failed(res)).toBe(true);
+      expect((await t.model('Invitation').findById(id).lean()).status).toBe(
+        'active',
+      );
     });
 
     it('does not show the Google email or sub on public routes', async () => {
@@ -398,7 +403,7 @@ describe('Google sign-in and linking (S8.13)', () => {
             .query({ invitation: token })
         ).status,
       ).toBe(404);
-      expect((await userOf(player.id)).googleSub).toBeUndefined();
+      expect(subOf(await userOf(player.id))).toBeUndefined();
     });
 
     it('does not bind with a revoked link', async () => {
@@ -467,7 +472,7 @@ describe('Google sign-in and linking (S8.13)', () => {
         .set('Cookie', String(started.headers['set-cookie']).split(';')[0]);
 
       expect(failed(res)).toBe(true);
-      expect((await userOf(second.player.id)).googleSub).toBeUndefined();
+      expect(subOf(await userOf(second.player.id))).toBeUndefined();
     });
 
     it('does not bind one Google account to two players', async () => {
@@ -479,7 +484,7 @@ describe('Google sign-in and linking (S8.13)', () => {
       const res = await signInWith(who, { invitation: second.token });
 
       expect(failed(res)).toBe(true);
-      expect((await userOf(second.player.id)).googleSub).toBeUndefined();
+      expect(subOf(await userOf(second.player.id))).toBeUndefined();
       // The link is not burnt by the refusal
       expect(
         (await t.model('Invitation').findById(second.id).lean()).status,
@@ -495,7 +500,7 @@ describe('Google sign-in and linking (S8.13)', () => {
       const res = await signInWith(profile(), { invitation: again.token });
 
       expect(failed(res)).toBe(true);
-      expect((await userOf(first.player.id)).googleSub).toBe(owner.sub);
+      expect(subOf(await userOf(first.player.id))).toBe(owner.sub);
     });
 
     it('lets the owner of the account in by a new link (a plain sign-in)', async () => {
@@ -534,6 +539,138 @@ describe('Google sign-in and linking (S8.13)', () => {
       );
       expect(await t.model('User').countDocuments()).toBe(users);
       expect(await t.model('Player').countDocuments()).toBe(players);
+    });
+  });
+
+  describe('sign-in by the email an admin set (S8.19)', () => {
+    const setEmail = (playerId: string, email: string | null) =>
+      t
+        .api()
+        .patch(`/rest/players/${playerId}`)
+        .set('Authorization', bearer(t))
+        .send({ user: { email } });
+
+    it('links the account at the first sign-in, the case of the address does not matter', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      expect((await setEmail(player.id, who.email.toUpperCase())).status).toBe(
+        200,
+      );
+
+      const res = await signInWith(who);
+
+      expect(succeeded(res)).toBe(true);
+      const user = await userOf(player.id);
+      expect(subOf(user)).toBe(who.sub);
+      expect(user.email).toBe(who.email);
+      // The admin sees that the person is in, not with which account
+      const seen = await t
+        .api()
+        .get(`/rest/players/${player.id}`)
+        .set('Authorization', bearer(t));
+      expect(seen.body.data.user).toMatchObject({ hasGoogle: true });
+      expect(JSON.stringify(seen.body)).not.toContain(who.sub);
+    });
+
+    it('then knows the account, not the address: a new address in Google still signs in', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+      await signInWith(who);
+
+      const res = await signInWith({ ...who, email: 'renamed@gmail.test' });
+
+      expect(succeeded(res)).toBe(true);
+    });
+
+    it('refuses another account with the same address once one is linked', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+      await signInWith(who);
+
+      const res = await signInWith({ sub: 'another-sub', email: who.email });
+
+      expect(failed(res)).toBe(true);
+      expect(subOf(await userOf(player.id))).toBe(who.sub);
+    });
+
+    it('refuses an address that Google did not verify', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+
+      const res = await signInWith(who, { claims: { email_verified: false } });
+
+      expect(failed(res)).toBe(true);
+      expect(subOf(await userOf(player.id))).toBeUndefined();
+    });
+
+    it('a detached account lets the next account under the address in', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+      await signInWith(who);
+      const user = await userOf(player.id);
+
+      await t
+        .api()
+        .delete(`/rest/users/${String(user._id)}/google`)
+        .set('Authorization', bearer(t));
+      const res = await signInWith({ sub: 'new-sub', email: who.email });
+
+      expect(succeeded(res)).toBe(true);
+      expect(subOf(await userOf(player.id))).toBe('new-sub');
+    });
+
+    it('keeps what Google says apart from the own fields, and renews it at each sign-in (ADR 0026)', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+      const ownName = (await userOf(player.id)).name;
+
+      await signInWith(who, {
+        claims: { name: 'Google Name', given_name: 'Google', picture: 'https://pic/1' },
+      });
+      const res = await signInWith(who, {
+        claims: { name: 'Renamed In Google', picture: 'https://pic/2' },
+      });
+
+      const user = await userOf(player.id);
+      expect(user.name).toBe(ownName);
+      expect(user.identities).toHaveLength(1);
+      expect(user.identities[0]).toMatchObject({
+        provider: 'google',
+        name: 'Renamed In Google',
+        picture: 'https://pic/2',
+      });
+      // The owner reads it; the sub is not shown even to him
+      const cookie = (res.headers['set-cookie'] as unknown as string[])
+        .find(c => c.startsWith('refreshToken='))!
+        .split(';')[0];
+      const me = await t.api().post('/rest/auth/refresh').set('Cookie', cookie);
+      expect(me.body.data.user.identities).toEqual([
+        expect.objectContaining({ provider: 'google', name: 'Renamed In Google' }),
+      ]);
+      expect(JSON.stringify(me.body)).not.toContain(who.sub);
+    });
+
+    it('two users cannot have one address: 409', async () => {
+      const [a, b] = [await newPlayer(), await newPlayer()];
+      const email = profile().email;
+      await setEmail(a.id, email);
+
+      expect((await setEmail(b.id, email)).status).toBe(409);
+    });
+
+    it('an address taken away (null) no longer signs in', async () => {
+      const player = await newPlayer();
+      const who = profile();
+      await setEmail(player.id, who.email);
+      await setEmail(player.id, null);
+
+      expect(failed(await signInWith(who))).toBe(true);
+      expect(await userOf(player.id)).not.toHaveProperty('email');
     });
   });
 
@@ -604,7 +741,7 @@ describe('Google sign-in and linking (S8.13)', () => {
         expect(String(res.headers['set-cookie'] ?? '')).not.toContain(
           'refreshToken=',
         );
-        expect((await userOf(player.id)).googleSub).toBeUndefined();
+        expect(subOf(await userOf(player.id))).toBeUndefined();
       },
     );
 

@@ -1,7 +1,6 @@
 import { computed, DestroyRef, inject, signal, Service } from '@angular/core';
 import {
   catchError,
-  delay,
   EMPTY,
   finalize,
   map,
@@ -14,11 +13,23 @@ import {
 } from 'rxjs';
 import { AccessTokenStore } from './access-token.store';
 import { HttpService } from '@shared/api/http.service';
+import { environment } from '@environment/environment';
 
 interface User {
   id: string;
-  email: string;
+  /** The Google address of the own account; null for a user without one. */
+  email: string | null;
+  name?: string;
+  surname?: string;
   roles: string[];
+  /** What the sign-in services said at the last sign-in; read-only (ADR 0026). */
+  identities?: {
+    provider: string;
+    email: string | null;
+    name: string | null;
+    picture: string | null;
+    lastSignInAt: string | null;
+  }[];
 }
 
 interface Session {
@@ -109,21 +120,32 @@ export class AuthService {
     return this.httpService.get<User>('auth/whoami').pipe(
       tap(user => {
         if (user) {
-          this.setUser({ id: user.id, email: user.email, roles: user.roles });
+          this.setUser(user);
         }
       }),
       catchError(() => of(null)),
     );
   }
 
-  signIn(payload: { email: string; password: string }) {
+  /**
+   * The page of Google: the browser leaves the app. The server comes back to
+   * `/connected` with the session in the refresh cookie (S8.13, S8.19).
+   */
+  googleSignInUrl(): string {
+    return `${environment.apiUrl}/auth/google/start`;
+  }
+
+  /**
+   * Local development only (S8.19): a session without Google, as the first
+   * administrator or as the given user. The route does not exist in production.
+   */
+  devSignIn(userId?: string) {
     return this.httpService
-      .post<{ email: string; password: string }, { accessToken: string }>(
-        'auth/sign-in',
-        payload,
+      .post<{ userId?: string }, { accessToken: string }>(
+        'auth/dev-sign-in',
+        userId ? { userId } : {},
       )
       .pipe(
-        delay(1500),
         tap(response => {
           if (response?.accessToken) this.accessToken.set(response.accessToken);
         }),

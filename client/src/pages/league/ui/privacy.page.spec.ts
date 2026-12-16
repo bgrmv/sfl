@@ -12,6 +12,6 @@ describe('PrivacyPageComponent', () => {
     expect(text).toContain('Leaving or correcting');
     expect(text).toContain('Former player');
     expect(text).toContain('The games you played');
-    expect(text).toContain('no requests to');
+    expect(text).toContain('Google sees');
   });
 });

@@ -70,7 +70,12 @@ export class PlayerEditDialogComponent {
     // Touches every field so the errors show, then closes only a valid form;
     // the request goes through PlayersStore.updateOne
     return submit(this.f, async () => {
-      this.dialogRef.close(playerEditFormSchema.parse(this.model()));
+      const value = playerEditFormSchema.parse(this.model());
+      // An empty email takes the address away: the person no longer signs in under it (S8.19)
+      this.dialogRef.close({
+        ...value,
+        user: { ...value.user, email: value.user.email || null },
+      });
     });
   }
 }

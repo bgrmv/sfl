@@ -84,12 +84,14 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 // ---- Player ------------------------------------------------------------------
 
 /**
- * The person behind a player. `id`, `email` and `surname` are sent to an ADMIN
- * only; everybody else gets `name` and `avatar` (S8.10).
+ * The person behind a player. `id`, `email`, `surname` and `hasGoogle` are sent
+ * to an ADMIN only; everybody else gets `name` and `avatar` (S8.10). The email is
+ * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
   id: z.optional(z.string()),
   email: z.optional(z.string()),
+  hasGoogle: z.optional(z.boolean()),
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
   avatar: z.optional(z.string()),
@@ -121,7 +123,8 @@ export const playerEditFormSchema = z.object({
     .int('Number is from 1 to 999')
     .check(z.gte(1, 'Number is from 1 to 999'), z.lte(999, 'Number is from 1 to 999')),
   user: z.object({
-    email: z.email('Enter a valid email').check(z.trim()),
+    // Empty: no account yet. The person signs in with Google under this address (S8.19)
+    email: z.union([z.literal(''), z.email('Enter a valid email').check(z.trim(), z.toLowerCase())]),
     name: text,
     surname: text,
   }),
@@ -541,9 +544,14 @@ export const gameRevokeSchema = z.object({
 
 // ---- Sign in -----------------------------------------------------------------
 
-export const signInSchema = z.object({
-  email: z.string(),
-  password: z.string(),
+/**
+ * Development only (S8.19): sign in as a user without Google. Without `userId`,
+ * as the first administrator. The route does not exist in production.
+ */
+export const devSignInSchema = z.object({
+  userId: z.optional(
+    z.string().check(z.regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)),
+  ),
 });
 
 // ---- Connect an account to a player (S8.13, ADR 0021) ------------------------

@@ -3,7 +3,6 @@ import {
   createTestApp,
   TestApp,
   ADMIN_EMAIL,
-  ADMIN_PASSWORD,
   TEST_ACCESS_SECRET,
 } from '../helpers/test-app';
 import {
@@ -239,16 +238,15 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
-    name: 'POST /migrations/revoke-legacy-passwords',
+    name: 'POST /migrations/drop-passwords-and-emails',
     method: 'post',
-    path: () => '/migrations/revoke-legacy-passwords',
+    path: () => '/migrations/drop-passwords-and-emails',
     body: () => ({ apply: false }),
   },
   {
-    name: 'PUT /users/:id/password',
-    method: 'put',
-    path: t => `/users/${t.userId}/password`,
-    body: () => ({ password: 'new-password-1' }),
+    name: 'DELETE /users/:id/google',
+    method: 'delete',
+    path: t => `/users/${t.userId}/google`,
   },
   { name: 'POST /media', method: 'post', path: () => '/media', upload: true },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
@@ -290,7 +288,8 @@ const PNG = Buffer.from(
 );
 
 const PUBLIC = [
-  'POST /auth/sign-in',
+  // Development only: 404 in every other stage (S8.19)
+  'POST /auth/dev-sign-in',
   'POST /auth/refresh',
   'POST /auth/sign-out',
   'GET /auth/invitations/:token',
@@ -535,11 +534,12 @@ describe('API: access matrix', () => {
     });
 
     it('a refresh cookie alone opens no route but /auth/refresh', async () => {
-      const signIn = await t
+      const { cookie: session } = await t.signIn(ADMIN_EMAIL);
+      const refreshed = await t
         .api()
-        .post('/rest/auth/sign-in')
-        .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
-      const cookie = signIn.headers['set-cookie'];
+        .post('/rest/auth/refresh')
+        .set('Cookie', session);
+      const cookie = refreshed.headers['set-cookie'];
       expect(String(cookie)).toContain('refreshToken=');
       expect(String(cookie)).toContain('HttpOnly');
       expect(String(cookie)).toContain('Path=/rest/auth');
@@ -554,31 +554,20 @@ describe('API: access matrix', () => {
   });
 
   describe('sign-in and sign-out', () => {
-    it('answers 401 for a wrong password', async () => {
+    it('there is no sign-in with a password (S8.19)', async () => {
       const res = await t
         .api()
         .post('/rest/auth/sign-in')
-        .send({ email: ADMIN_EMAIL, password: 'wrong' });
+        .send({ email: ADMIN_EMAIL, password: 'admin-password' });
 
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(404);
     });
 
-    it('answers 401 for an unknown email', async () => {
-      const res = await t
-        .api()
-        .post('/rest/auth/sign-in')
-        .send({ email: 'nobody@sfl.test', password: 'x' });
+    it('dev sign-in does not exist outside development', async () => {
+      const res = await t.api().post('/rest/auth/dev-sign-in').send({});
 
-      expect(res.status).toBe(401);
-    });
-
-    it('answers 400 for a body without a password', async () => {
-      const res = await t
-        .api()
-        .post('/rest/auth/sign-in')
-        .send({ email: ADMIN_EMAIL });
-
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(404);
+      expect(res.headers['set-cookie']).toBeUndefined();
     });
 
     it('sign-out clears the refresh cookie', async () => {

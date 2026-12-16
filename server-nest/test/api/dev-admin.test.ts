@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createTestApp, TestApp } from '../helpers/test-app';
+import { createTestApp, TestApp, USER_EMAIL } from '../helpers/test-app';
 
-// The development admin exists in local development, and nowhere else
+// S8.19: no passwords. Local development signs in without Google, nowhere else
 
-const signIn = (t: TestApp) =>
-  t
-    .api()
-    .post('/rest/auth/sign-in')
-    .send({ email: 'admin@sfl.local', password: 'admin' });
+const devSignIn = (t: TestApp, body: object = {}) =>
+  t.api().post('/rest/auth/dev-sign-in').send(body);
+
+const whoami = (t: TestApp, token: string) =>
+  t.api().get('/rest/auth/whoami').set('Authorization', `Bearer ${token}`);
 
 // Every test starts a whole app on its own database: slower than the default 5 s under load
-describe('development admin', { timeout: 30_000 }, () => {
+describe('development sign-in', { timeout: 30_000 }, () => {
   let t: TestApp;
   const before = process.env.NODE_ENV;
   afterEach(async () => {
@@ -19,37 +19,61 @@ describe('development admin', { timeout: 30_000 }, () => {
     await t.close();
   });
 
-  it('is created when STAGE is development, and can sign in as ADMIN', async () => {
+  it('signs in as the first administrator, with the refresh cookie', async () => {
     t = await createTestApp({ STAGE: 'development' });
 
-    const res = await signIn(t);
+    const res = await devSignIn(t);
 
     expect(res.status).toBe(201);
-    const user = await t.model('User').findOne({ email: 'admin@sfl.local' });
-    const role = await t.model('Role').findOne({ _id: user!.roles[0] });
-    expect(role!.name).toBe('ADMIN');
+    expect(String(res.headers['set-cookie'])).toContain('refreshToken=');
+    const me = await whoami(t, res.body.data.accessToken);
+    expect(me.body.data.roles).toEqual(['ADMIN']);
+    // The development admin of the seeder: created before the users of the test
+    expect(me.body.data).toMatchObject({ name: 'Admin', email: null });
   });
 
-  it('is not created when STAGE is not development', async () => {
-    t = await createTestApp({ STAGE: 'production' });
+  it('signs in as the given user', async () => {
+    t = await createTestApp({ STAGE: 'development' });
+    const user = await t.model('User').findOne({ email: USER_EMAIL }).lean();
 
-    expect((await signIn(t)).status).toBe(401);
+    const res = await devSignIn(t, { userId: String(user._id) });
+
+    expect(res.status).toBe(201);
+    expect(
+      (await whoami(t, res.body.data.accessToken)).body.data.roles,
+    ).toEqual(['USER']);
   });
 
-  it('is never created in production, even with STAGE=development', async () => {
-    process.env.NODE_ENV = 'production';
+  it('answers 404 for an unknown user and 400 for a bad id', async () => {
     t = await createTestApp({ STAGE: 'development' });
 
     expect(
-      await t.model('User').exists({ email: 'admin@sfl.local' }),
-    ).toBeNull();
+      (await devSignIn(t, { userId: '11111111-1111-4111-8111-111111111111' }))
+        .status,
+    ).toBe(404);
+    expect((await devSignIn(t, { userId: 'admin' })).status).toBe(400);
   });
 
-  it('does not touch an existing user: a changed password stays', async () => {
+  it('does not exist when STAGE is not development', async () => {
+    t = await createTestApp({ STAGE: 'production' });
+
+    const res = await devSignIn(t);
+
+    expect(res.status).toBe(404);
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('does not exist in production, even with STAGE=development, and no admin is made', async () => {
+    process.env.NODE_ENV = 'production';
     t = await createTestApp({ STAGE: 'development' });
-    await t
-      .model('User')
-      .updateOne({ email: 'admin@sfl.local' }, { password: 'changed' });
+
+    expect((await devSignIn(t)).status).toBe(404);
+    expect(await t.model('User').exists({ name: 'Admin', surname: 'Dev' })).toBeNull();
+  });
+
+  it('the seeder adds no admin when one exists, and touches nobody', async () => {
+    t = await createTestApp({ STAGE: 'development' });
+    const count = await t.model('User').countDocuments();
 
     await t.app
       .get(
@@ -58,7 +82,6 @@ describe('development admin', { timeout: 30_000 }, () => {
       )
       .onApplicationBootstrap();
 
-    const user = await t.model('User').findOne({ email: 'admin@sfl.local' });
-    expect(user!.password).toBe('changed');
+    expect(await t.model('User').countDocuments()).toBe(count);
   });
 });

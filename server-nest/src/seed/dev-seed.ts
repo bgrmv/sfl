@@ -13,10 +13,7 @@ import {
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Model, Types } from 'mongoose';
-import { DEV_ADMIN } from '../entities/auth/dev-admin.seeder';
 import { MigrationsService } from '../entities/migrations/migrations.service';
-import { hashPassword } from '../shared/utils/password';
-import { sha512Legacy } from '../shared/utils/string';
 import {
   COMMENT_AUTHORS,
   COMMENT_TEXTS,
@@ -59,8 +56,6 @@ const ROLE_IDS = {
 };
 const ADMIN_UUID = uuid(1);
 const MODERATOR_UUID = uuid(2);
-const PLAYER_PASSWORD = 'player';
-const MODERATOR = { email: 'moderator@sfl.local', password: 'moderator' };
 
 /** Models of the collections the seed owns: they are emptied and filled again. */
 const OWNED_MODELS = [
@@ -445,29 +440,22 @@ export async function seedDev(
   await model('User').insertMany([
     {
       _id: ADMIN_UUID,
-      email: DEV_ADMIN.email,
       name: 'Admin',
       surname: 'Dev',
-      password: await hashPassword(DEV_ADMIN.password),
-      passwordAlgorithm: 'argon2id',
       roles: [ROLE_IDS.ADMIN],
       ...stamps,
     },
     {
       _id: MODERATOR_UUID,
-      email: MODERATOR.email,
       name: 'Moderator',
       surname: 'Dev',
-      password: sha512Legacy(MODERATOR.password),
       roles: [ROLE_IDS.MODERATOR],
       ...stamps,
     },
     ...people.map((p, i) => ({
       _id: uuid(100 + i),
-      email: `player${String(i + 1).padStart(2, '0')}@sfl.local`,
       name: p.name,
       surname: p.surname,
-      password: sha512Legacy(PLAYER_PASSWORD),
       country: ['LV', 'RU', 'GB', 'EE'][i % 4],
       birthDate: new Date(
         Date.UTC(1980 + (i % 22), (i * 5) % 12, 1 + (i % 27)),
@@ -744,6 +732,7 @@ export async function seedDev(
     comments: comments.length,
     media: media.length,
     mediaDir,
-    note: `Admin ${DEV_ADMIN.email} / ${DEV_ADMIN.password}, moderator ${MODERATOR.email} / ${MODERATOR.password}, players player01@sfl.local... / ${PLAYER_PASSWORD}`,
+    // No passwords and no emails (S8.19): "Dev sign-in" on the sign-in page
+    note: `Dev sign-in: admin ${ADMIN_UUID}, moderator ${MODERATOR_UUID}, any user by id`,
   };
 }

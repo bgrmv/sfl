@@ -166,11 +166,11 @@ describe('the way back after the sign-in (S3.10)', () => {
 
     // what SignInComponent does: navigate when the sign-in completes
     const landed = new Promise<boolean>(resolve =>
-      auth.signIn({ email: 'a@b.c', password: 'ok' }).subscribe(() => {
+      auth.devSignIn().subscribe(() => {
         void router.navigateByUrl(returnUrl).then(resolve);
       }),
     );
-    http.expectOne(`${API}/auth/sign-in`).flush({
+    http.expectOne(`${API}/auth/dev-sign-in`).flush({
       ok: true,
       data: { accessToken: 't' },
     });

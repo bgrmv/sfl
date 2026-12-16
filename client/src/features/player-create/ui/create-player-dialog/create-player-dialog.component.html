@@ -47,40 +47,23 @@
     </mat-form-field>
 
     <mat-form-field>
-      <mat-label>Email</mat-label>
+      <mat-label>Google email</mat-label>
       <input
         matInput
-        type="text"
+        type="email"
+        autocomplete="off"
         [formControl]="formGroup.controls.user.controls.email"
       />
-      <button
-        matSuffix
-        mat-button
-        [disabled]="true"
-      >
-        &#64;sfl.com
-      </button>
+      <mat-hint>Optional: the player signs in with Google under it</mat-hint>
+      @if (formGroup.controls.user.controls.email?.hasError('email')) {
+        <mat-error>Enter a valid email</mat-error>
+      }
     </mat-form-field>
 
     <mat-fieldset
       formGroupName="user"
       class="user-fieldset"
     >
-      <!-- <mat-form-field>
-        <mat-label>Email</mat-label>
-        <input
-          matInput
-          type="text"
-          formControlName="email"
-        />
-        <button
-          matSuffix
-          mat-button
-          [disabled]="true"
-          [textContent]="'@sfl.com'"
-        ></button>
-      </mat-form-field> -->
-
       <mat-form-field>
         <mat-label>Name</mat-label>
         <input

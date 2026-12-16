@@ -3,7 +3,7 @@ import { API_URL } from './api-url.generated';
 
 export const environment = {
   name: 'prod' as const,
-  localCredentials: null as { email: string; password: string } | null,
+  devSignIn: false,
   apiUrl: API_URL,
   /**
    * Feature flags: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`. false - the block, the menu item,

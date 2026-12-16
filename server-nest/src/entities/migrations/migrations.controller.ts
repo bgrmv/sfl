@@ -77,8 +77,8 @@ export class MigrationsController {
     return report;
   }
 
-  // S8.7. Dry run by default, writes only with `apply: true`; ADMIN only by default
-  @Post('revoke-legacy-passwords')
+  // S8.19. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('drop-passwords-and-emails')
   @ApiBody({
     required: false,
     schema: {
@@ -88,16 +88,18 @@ export class MigrationsController {
   })
   @ApiOkResponse({
     description:
-      'How many accounts there are, how many still have a SHA-512 hash, how many were revoked',
+      'How many accounts there are, how many hold a password, how many emails go, how many admins can sign in',
   })
-  @ApiBadRequestResponse({ description: 'Invalid body' })
-  async revokeLegacyPasswords(
+  @ApiBadRequestResponse({
+    description: 'Invalid body, or no administrator could sign in after it',
+  })
+  async dropPasswordsAndEmails(
     @Body(new ZodValidationPipe(RecalculateGamesBody))
     body: z.output<typeof RecalculateGamesDTO>,
   ) {
-    const report = await this.migrationsService.revokeLegacyPasswords(body);
+    const report = await this.migrationsService.dropPasswordsAndEmails(body);
     if (body.apply)
-      await this.migrationsService.record('revoke-legacy-passwords', report);
+      await this.migrationsService.record('drop-passwords-and-emails', report);
     return report;
   }
 

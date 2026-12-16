@@ -1,11 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiProperty } from '@nestjs/swagger';
-import { randomUUID } from 'crypto';
 import { Types } from 'mongoose';
 import { ObjectId } from 'src/constants';
-import { sha512Legacy } from 'src/shared/utils/string';
-import { PasswordAlgorithm } from 'src/shared/utils/password';
 import { Role } from '../roles/roles.schema';
+import { Identity, IdentitySchema } from './identity.schema';
 
 export interface IUser {
   id?: string;
@@ -14,20 +12,24 @@ export interface IUser {
   avatar: string;
   birthDate?: Date | null;
   country?: string | null;
-  email: string;
-  password: string;
-  passwordAlgorithm?: PasswordAlgorithm;
+  email?: string | null;
   roles: (typeof ObjectId)[];
 }
 
 const transform = (_doc, ret: Record<string, any>) => {
   ret.id = ret._id;
   delete ret._id;
+  // Documents from before S8.19 may still hold a password hash until the migration runs
   delete ret.password;
+  delete ret.passwordAlgorithm;
   delete ret.roles;
   delete ret.tokenVersion;
-  delete ret.passwordAlgorithm;
-  delete ret.googleSub;
+  // The admin sees whether the person has signed in, never with which account
+  ret.hasGoogle = (ret.identities ?? []).some(
+    (i: { provider: string }) => i.provider === 'google',
+  );
+  delete ret.identities;
+  delete ret.googleSub; // the field before S8.19, until the migration runs
   delete ret.createdAt;
   delete ret.updatedAt;
   // Stored for the profile (S10.33, S10.44), shown to nobody until the visibility settings exist (S8.4)
@@ -78,26 +80,32 @@ export class User implements IUser {
   @Prop({ type: String, match: /^[A-Z]{2}$/ })
   country?: string | null;
 
-  @ApiProperty()
-  @Prop({ required: true, unique: true, match: /^\S+@\S+\.\S+$/ })
-  email: string;
-
-  @ApiProperty()
-  @Prop({ required: true, default: () => sha512Legacy(randomUUID()) })
-  password: string;
-
-  /** Documents from before S8.7 have no value: that is `sha512`. */
-  @Prop({ type: String, enum: ['sha512', 'argon2id'], default: 'sha512' })
-  passwordAlgorithm: PasswordAlgorithm;
+  /**
+   * The Google address the person signs in with (S8.19, ADR 0026): set by an
+   * admin, or taken from Google when a link connects the account. No password
+   * exists: Google is the only way in. Shown to an admin only.
+   */
+  @ApiProperty({ required: false })
+  @Prop({
+    type: String,
+    unique: true,
+    sparse: true,
+    lowercase: true,
+    trim: true,
+    match: /^\S+@\S+\.\S+$/,
+  })
+  email?: string | null;
 
   /**
-   * The Google account linked by an invitation (S8.13). Never shown, not even to
-   * an admin; a second user cannot take the same one.
+   * The accounts of outside services the person signs in with (S8.19, ADR
+   * 0026): Google now, others later. One account belongs to one user only
+   * (the unique index below). Never shown as such; the owner reads the names
+   * and pictures they hold, an admin sees `hasGoogle`.
    */
-  @Prop({ type: String, unique: true, sparse: true })
-  googleSub?: string;
+  @Prop({ type: [IdentitySchema], default: undefined })
+  identities?: Identity[];
 
-  /** Raised on sign-out and on a password change: every refresh token issued before is void (S8.12). */
+  /** Raised on a change of roles and when the Google account is detached: every refresh token issued before is void (S8.12). */
   @Prop({ type: Number, default: 0 })
   tokenVersion: number;
 
@@ -131,3 +139,13 @@ export class User implements IUser {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+// One account of a service, one user: unique across the documents, not inside one
+UserSchema.index(
+  { 'identities.provider': 1, 'identities.sub': 1 },
+  {
+    name: 'identities_provider_sub',
+    unique: true,
+    partialFilterExpression: { 'identities.sub': { $exists: true } },
+  },
+);

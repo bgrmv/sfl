@@ -3,7 +3,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ASSIGNABLE_ROLES } from '@sfl/schemas';
 import type { AdminUser, AssignableRole } from '@sfl/schemas';
@@ -11,7 +10,6 @@ import type { AdminUser, AssignableRole } from '@sfl/schemas';
 import mongoose, { Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
-import { hashPassword } from 'src/shared/utils/password';
 import { IUser, User } from './users.schema';
 
 @Injectable()
@@ -27,7 +25,7 @@ export class UsersService {
   ) {}
 
   async createUser(user: {
-    email: string;
+    email?: string;
     name?: string;
     surname?: string;
     roles: string[];
@@ -38,14 +36,12 @@ export class UsersService {
 
     // A duplicate email is a MongoDB error 11000, the exception filter makes it 409
     // `roles` are role ids as strings: Mongoose casts them to ObjectId
-    // Nobody knows the password of a new user until a link or an admin sets it: random, argon2id
-    await this.userModel.create({
-      ...user,
-      password: await hashPassword(randomUUID()),
-      passwordAlgorithm: 'argon2id',
+    // No password: the person signs in with Google under the email, if one is set (S8.19)
+    const { email, ...rest } = user;
+    return await this.userModel.create({
+      ...rest,
+      ...(email ? { email } : {}),
     } as unknown as IUser);
-
-    return await this.userModel.findOne({ email: user.email }).exec();
   }
 
   getsUsers() {
@@ -77,7 +73,9 @@ export class UsersService {
       surname: u.surname ?? '',
       nickname: nickname.get(String(u._id)),
       roles: (u.roles as Role[]).map(role => role.name),
-      hasGoogle: !!u.googleSub,
+      hasGoogle: (u.identities ?? []).some(
+        (i: { provider: string }) => i.provider === 'google',
+      ),
     }));
   }
 
@@ -181,18 +179,15 @@ export class UsersService {
     return user;
   }
 
-  /** Returns false if there is no such user. The password is stored as argon2id (S8.7). */
-  async setPassword(
-    id: string | mongoose.Types.UUID,
-    password: string,
-  ): Promise<boolean> {
+  /**
+   * Forgets the Google account of the user (S8.19): the next sign-in with Google
+   * under the email links a new one. For a wrong email or a lost account; every
+   * session ends. Returns false if there is no such user.
+   */
+  async detachGoogle(id: string | mongoose.Types.UUID): Promise<boolean> {
     const user = await this.userModel
       .findByIdAndUpdate(new mongoose.Types.UUID(id), {
-        $set: {
-          password: await hashPassword(password),
-          passwordAlgorithm: 'argon2id',
-        },
-        // A new password ends every session opened with the old one
+        $pull: { identities: { provider: 'google' } },
         $inc: { tokenVersion: 1 },
       })
       .exec();
@@ -201,24 +196,26 @@ export class UsersService {
   }
 
   /**
-   * The person leaves, the record stays (S8.4): no name, surname, avatar, birth date, country;
-   * the email becomes a placeholder nobody can receive mail at, the password a
-   * random one, and every session ends. Safe to repeat.
+   * The person leaves, the record stays (S8.4): no name, surname, avatar, birth date, country,
+   * email or Google account, so nobody signs in as this user again, and every
+   * session ends. Safe to repeat.
    */
   async anonymize(id: string | mongoose.Types.UUID): Promise<boolean> {
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel
       .findByIdAndUpdate(userId, {
-        $set: {
-          name: '',
-          surname: '',
-          avatar: '',
-          email: `removed-${userId.toString()}@sfl.invalid`,
-          password: await hashPassword(randomUUID()),
-          passwordAlgorithm: 'argon2id',
+        $set: { name: '', surname: '', avatar: '' },
+        // `age` and the password are fields of old schemas: documents that still have them lose them too
+        $unset: {
+          age: '',
+          birthDate: '',
+          country: '',
+          email: '',
+          identities: '',
+          googleSub: '',
+          password: '',
+          passwordAlgorithm: '',
         },
-        // `age` is the field of the old schema: documents that still have it lose it too
-        $unset: { age: '', birthDate: '', country: '' },
         $inc: { tokenVersion: 1 },
       })
       .exec();

@@ -24,7 +24,10 @@ export type PlayerWithUserClient = PlayerClient & {
     id: string;
     name: string;
     surname: string;
-    email: string;
+    /** The Google address the person signs in with (S8.19); admins only. */
+    email?: string;
+    /** The person has signed in with Google at least once; admins only. */
+    hasGoogle?: boolean;
   };
 };
 

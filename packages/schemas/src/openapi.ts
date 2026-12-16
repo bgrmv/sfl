@@ -15,7 +15,7 @@ import {
   mediaInputSchema,
   mediaSchema,
   playerSchema,
-  signInSchema,
+  devSignInSchema,
   teamInputSchema,
   teamSchema,
 } from './schemas.js';
@@ -40,7 +40,7 @@ const COMPONENTS = {
   GameRevoke: { schema: gameRevokeSchema, io: 'input' },
   GameUpdateInput: { schema: gameUpdateInputSchema, io: 'input' },
   TeamInput: { schema: teamInputSchema, io: 'input' },
-  SignInInput: { schema: signInSchema, io: 'input' },
+  DevSignInInput: { schema: devSignInSchema, io: 'input' },
   ApiError: { schema: apiErrorSchema, io: 'output' },
   ErrorResponse: { schema: errorResponseSchema, io: 'output' },
 } as const;

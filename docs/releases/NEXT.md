@@ -4,6 +4,7 @@ title:
 
 <!-- Kind: New | Improved | Fixed. Area: Statistics | Admin | Players | Community | Design | Access. -->
 
+- **Improved** (Access) Sign-in is with Google only: the league keeps no passwords. The admin writes the Google address of a player in the player form, and the player signs in with it; a one-day link stays for those whose address is unknown. The admin can reset the Google account of a person. [S8.19](../backlog/E08-security-privacy/S8.19.md)
 - **Improved** (Admin) One season for the whole admin, chosen in the menu ("All games" is now "Season games"): the counters, the lists, the ribbon and the dashboard follow it. A saved game shows up in the lists at once, and the games are sorted by the date of the game.
 - **Improved** (Admin) Missing games: a page and a badge in the menu count the past Saturdays without a game, from the first season of the league (2011); a date opens the wizard on that day.
 - **Improved** (Admin) The ribbon of the season is cut by months and shows a state by an icon: your turn, waits for others, to finish.

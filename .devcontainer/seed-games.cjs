@@ -4,7 +4,7 @@
 //
 //   node .devcontainer/seed-games.cjs [--api https://localhost:3001/rest]
 //
-// Signs in as the seed admin (admin@sfl.local), so it does not work on a copy of prod.
+// Signs in with "Dev sign-in" (local development only), as the first administrator.
 const { connect, run } = require('./db.cjs');
 
 const argIdx = process.argv.indexOf('--api');
@@ -41,14 +41,16 @@ const stat = (player, team, i, isCaptain) => ({
 
 run(async () => {
   const { db } = await connect();
-  const admin = await db.collection('users').findOne({ email: 'admin@sfl.local' });
-  if (!admin) throw new Error('Run seed.cjs first: admin@sfl.local not found');
+  const role = await db.collection('roles').findOne({ name: 'ADMIN' });
+  const admin = role && (await db.collection('users').findOne({ roles: role._id }));
+  if (!admin) throw new Error('Run seed.cjs first: no administrator found');
   if ((await db.collection('games').countDocuments()) > 0) {
     console.log('Games already exist, skipped');
     return;
   }
 
-  const { accessToken } = await api('/auth/sign-in', { body: { email: 'admin@sfl.local', password: 'admin' } });
+  // Local development only: the first administrator, without Google (S8.19)
+  const { accessToken } = await api('/auth/dev-sign-in', { body: {} });
   const teams = (await db.collection('teams').find().toArray()).map((t) => ({
     id: String(t._id), name: t.name, color: t.color, description: t.description ?? '', logo: t.logo ?? '',
   }));

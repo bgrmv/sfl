@@ -4,12 +4,6 @@ import {
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import type { ApiError } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
@@ -20,14 +14,14 @@ import { finalize } from 'rxjs';
 import { environment } from '@environment/environment';
 import { ButtonDirective, FeatureDirective } from '@shared/ui/kit';
 
+/**
+ * Google is the only way in (S8.19, ADR 0026): the person signs in with the
+ * Google address the administrator set on the player, or by a link. There is
+ * no password. Local development adds "Dev sign-in".
+ */
 @Component({
   selector: 'sfl-sign-in',
-  imports: [
-    RouterModule,
-    ReactiveFormsModule,
-    ButtonDirective,
-    FeatureDirective,
-  ],
+  imports: [RouterModule, ButtonDirective, FeatureDirective],
   templateUrl: './sign-in.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./sign-in.component.css'],
@@ -39,39 +33,22 @@ export class SignInComponent {
 
   private readonly authService = inject(AuthService);
 
+  /** The page of Google; the browser leaves the app and comes back signed in. */
+  readonly googleUrl = this.authService.googleSignInUrl();
+
+  readonly devSignIn = environment.devSignIn;
+
   loading = signal(false);
 
-  /** The reason why the sign-in failed, under the form; null when there is none. */
+  /** The reason why the sign-in failed; null when there is none. */
   errorMessage = signal<string | null>(null);
 
-  signInFG = new FormGroup({
-    email: new FormControl<string>(environment.localCredentials?.email ?? '', {
-      nonNullable: true,
-      validators: [Validators.email, Validators.required],
-    }),
-    password: new FormControl<string>(
-      environment.localCredentials?.password ?? '',
-      {
-        nonNullable: true,
-        validators: [Validators.minLength(5), Validators.required],
-      },
-    ),
-  });
-
-  get emailFG() {
-    return this.signInFG.controls.email;
-  }
-
-  get passwordFG() {
-    return this.signInFG.controls.password;
-  }
-
-  onSubmit() {
+  onDevSignIn() {
     this.loading.set(true);
     this.errorMessage.set(null);
 
     this.authService
-      .signIn(this.signInFG.getRawValue())
+      .devSignIn()
       .pipe(
         toResult(),
         // The bar stops on a success and on an error alike
@@ -95,11 +72,11 @@ export class SignInComponent {
   }
 }
 
-/** What the person at the form needs to read; the details stay in the console. */
+/** What the person on the page needs to read; the details stay in the console. */
 function signInErrorMessage(error: ApiError): string {
   switch (error.code) {
-    case 'UNAUTHORIZED':
-      return 'Wrong email or password.';
+    case 'NOT_FOUND':
+      return 'Dev sign-in works only on a local server.';
     case 'TOO_MANY_REQUESTS':
       return 'Too many attempts. Try again in a minute.';
     default:

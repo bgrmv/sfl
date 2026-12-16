@@ -73,28 +73,22 @@ import { FileLoggerService } from './shared/services/logger.service';
         algorithm: 'HS512',
       },
     }),
-    // Rate limits (S8.11): a soft one for the whole API and two strict ones for
-    // sign-in, counted per IP and per e-mail (a distributed guess of one account)
+    // Rate limits (S8.11): a soft one for the whole API and a strict one for the
+    // start of a sign-in, per IP (each start writes an OAuth state, S8.19)
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const isSignIn = (context: ExecutionContext) => {
           const { method, path } = context.switchToHttp().getRequest();
-          return method === 'POST' && path.endsWith('/auth/sign-in');
+          return (
+            (method === 'GET' && path.endsWith('/auth/google/start')) ||
+            (method === 'POST' && path.endsWith('/auth/dev-sign-in'))
+          );
         };
         const isComment = (context: ExecutionContext) => {
           const { method, path } = context.switchToHttp().getRequest();
           return method === 'POST' && path.endsWith('/comments');
-        };
-        const email = (req: Record<string, any>) =>
-          String(req.body?.email ?? req.ip)
-            .trim()
-            .toLowerCase();
-        const signIn = {
-          limit: config.getOrThrow<number>('SIGN_IN_LIMIT'),
-          ttl: seconds(config.getOrThrow<number>('SIGN_IN_WINDOW_SEC')),
-          skipIf: (context: ExecutionContext) => !isSignIn(context),
         };
 
         return {
@@ -110,8 +104,12 @@ import { FileLoggerService } from './shared/services/logger.service';
               ttl: seconds(config.getOrThrow<number>('COMMENT_WINDOW_SEC')),
               skipIf: (context: ExecutionContext) => !isComment(context),
             },
-            { ...signIn, name: 'sign-in-ip' },
-            { ...signIn, name: 'sign-in-email', getTracker: email },
+            {
+              name: 'sign-in-ip',
+              limit: config.getOrThrow<number>('SIGN_IN_LIMIT'),
+              ttl: seconds(config.getOrThrow<number>('SIGN_IN_WINDOW_SEC')),
+              skipIf: (context: ExecutionContext) => !isSignIn(context),
+            },
           ],
         };
       },

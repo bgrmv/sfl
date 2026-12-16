@@ -3,15 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   ADMIN_EMAIL,
-  ADMIN_PASSWORD,
   createTestApp,
   TEST_ACCESS_SECRET,
   TEST_REFRESH_SECRET,
   TestApp,
   USER_EMAIL,
-  USER_PASSWORD,
 } from '../helpers/test-app';
-import { sha512Legacy } from '../../src/shared/utils/string';
 
 // S8.12: sessions and tokens
 
@@ -25,8 +22,8 @@ describe('sessions', () => {
   });
   afterAll(() => t.close());
 
-  const signIn = (email = ADMIN_EMAIL, password = ADMIN_PASSWORD) =>
-    t.api().post('/rest/auth/sign-in').send({ email, password });
+  // A session as the Google callback opens it (S8.19: there is no password)
+  const signIn = async (email = ADMIN_EMAIL) => (await t.signIn(email)).cookie;
   const refreshCookie = (res: { headers: Record<string, any> }) =>
     String(res.headers['set-cookie']).split(';')[0];
   // The refresh cookie opens one route: it gives a new access token and the user
@@ -35,7 +32,7 @@ describe('sessions', () => {
 
   describe('sign-out', () => {
     it('voids the refresh token: the old cookie answers 401 afterwards', async () => {
-      const cookie = refreshCookie(await signIn());
+      const cookie = await signIn();
       expect((await refresh(cookie)).status).toBe(201);
 
       await t.api().post('/rest/auth/sign-out').set('Cookie', cookie);
@@ -44,8 +41,8 @@ describe('sessions', () => {
     });
 
     it('ends the session of this device only', async () => {
-      const phone = refreshCookie(await signIn(USER_EMAIL, USER_PASSWORD));
-      const laptop = refreshCookie(await signIn(USER_EMAIL, USER_PASSWORD));
+      const phone = await signIn(USER_EMAIL);
+      const laptop = await signIn(USER_EMAIL);
 
       await t.api().post('/rest/auth/sign-out').set('Cookie', laptop);
 
@@ -54,8 +51,8 @@ describe('sessions', () => {
     });
 
     it('does not end the sessions of other users', async () => {
-      const admin = refreshCookie(await signIn());
-      const user = refreshCookie(await signIn(USER_EMAIL, USER_PASSWORD));
+      const admin = await signIn();
+      const user = await signIn(USER_EMAIL);
 
       await t.api().post('/rest/auth/sign-out').set('Cookie', user);
 
@@ -77,32 +74,33 @@ describe('sessions', () => {
     });
   });
 
-  it('a new password voids the old sessions', async () => {
-    // A user of its own: the others keep their passwords for the other tests
+  it('detaching the Google account voids the old sessions (S8.19)', async () => {
     const role = await t.model('Role').findOne({ name: 'USER' });
     const user = await t.model('User').create({
       email: 'changer@sfl.test',
+      identities: [
+        { provider: 'google', sub: 'sub-of-changer', linkedAt: new Date() },
+      ],
       name: 'Changer',
-      password: sha512Legacy('old-password'),
       roles: [role!._id],
     });
-    const cookie = refreshCookie(
-      await signIn('changer@sfl.test', 'old-password'),
-    );
+    const cookie = await signIn('changer@sfl.test');
     expect((await refresh(cookie)).status).toBe(201);
 
     const res = await t
       .api()
-      .put(`/rest/users/${user._id}/password`)
-      .set('Authorization', `Bearer ${t.token}`)
-      .send({ password: 'a-brand-new-password' });
-    expect(res.status).toBeLessThan(300);
+      .delete(`/rest/users/${user._id}/google`)
+      .set('Authorization', `Bearer ${t.token}`);
+    expect(res.status).toBe(200);
 
     expect((await refresh(cookie)).status).toBe(401);
+    const after = await t.model('User').findById(user._id).lean();
+    expect(after.identities).toEqual([]);
+    expect(after.email).toBe('changer@sfl.test');
   });
 
   it('takes the roles from the database on a refresh: a role change works at once', async () => {
-    const cookie = refreshCookie(await signIn(USER_EMAIL, USER_PASSWORD));
+    const cookie = await signIn(USER_EMAIL);
     expect((await refresh(cookie)).body.data.user.roles).toEqual(['USER']);
 
     const admin = await t.model('Role').findOne({ name: 'ADMIN' });
@@ -122,7 +120,7 @@ describe('sessions', () => {
 
   describe('tokens', () => {
     it('hold only the id, the roles and the version', async () => {
-      const { accessToken } = (await signIn()).body.data;
+      const { accessToken } = await t.signIn(ADMIN_EMAIL);
       const payload: Record<string, unknown> = jwt.decode(accessToken);
 
       expect(Object.keys(payload).sort()).toEqual(
@@ -132,7 +130,7 @@ describe('sessions', () => {
     });
 
     it('whoami gives the rest of the user', async () => {
-      const { accessToken } = (await signIn()).body.data;
+      const { accessToken } = await t.signIn(ADMIN_EMAIL);
       const res = await t
         .api()
         .get('/rest/auth/whoami')
@@ -145,9 +143,7 @@ describe('sessions', () => {
     });
 
     it('a refresh token is not an access token and the other way round', async () => {
-      const signed = await signIn();
-      const refreshToken = refreshCookie(signed).replace('refreshToken=', '');
-      const { accessToken } = signed.body.data;
+      const { accessToken, refreshToken } = await t.signIn(ADMIN_EMAIL);
 
       const asBearer = await t
         .api()
@@ -205,8 +201,8 @@ describe('sessions', () => {
       expect(res.status).toBe(401);
     });
 
-    it('rejects a refresh token of another version (a password change)', async () => {
-      const cookie = refreshCookie(await signIn(USER_EMAIL, USER_PASSWORD));
+    it('rejects a refresh token of another version (a change of roles)', async () => {
+      const cookie = await signIn(USER_EMAIL);
       await t
         .model('User')
         .updateOne({ email: USER_EMAIL }, { $inc: { tokenVersion: 1 } });
@@ -220,7 +216,7 @@ describe('sessions', () => {
       (jwt.decode(cookie.replace('refreshToken=', '')) as { jti: string }).jti;
 
     it('gives a new refresh token at every refresh, and the session stays', async () => {
-      const first = refreshCookie(await signIn());
+      const first = await signIn();
       const res = await refresh(first);
       const second = refreshCookie(res);
 
@@ -231,7 +227,7 @@ describe('sessions', () => {
     });
 
     it('a replaced token used again after the grace time kills the whole session', async () => {
-      const stolen = refreshCookie(await signIn());
+      const stolen = await signIn();
       const newest = refreshCookie(await refresh(stolen));
 
       // The grace time of the previous token is over
@@ -245,7 +241,7 @@ describe('sessions', () => {
     });
 
     it('lets the previous token through for a few seconds, without a new cookie (two tabs)', async () => {
-      const first = refreshCookie(await signIn());
+      const first = await signIn();
       const newest = refreshCookie(await refresh(first));
 
       const twin = await refresh(first);
@@ -258,8 +254,8 @@ describe('sessions', () => {
     });
 
     it('does not touch the sessions of other devices when one is stolen', async () => {
-      const phone = refreshCookie(await signIn());
-      const stolen = refreshCookie(await signIn());
+      const phone = await signIn();
+      const stolen = await signIn();
       await refresh(stolen);
       await t
         .model('Session')
@@ -270,7 +266,7 @@ describe('sessions', () => {
     });
 
     it('rejects a refresh token of a session that does not exist', async () => {
-      const cookie = refreshCookie(await signIn());
+      const cookie = await signIn();
       await t.model('Session').deleteMany({});
 
       expect((await refresh(cookie)).status).toBe(401);
@@ -279,7 +275,9 @@ describe('sessions', () => {
 
   describe('cookie', () => {
     it('is HttpOnly and SameSite, and not Secure in the local stage', async () => {
-      const cookie = String((await signIn()).headers['set-cookie']);
+      const cookie = String(
+        (await refresh(await signIn())).headers['set-cookie'],
+      );
 
       expect(cookie).toContain('HttpOnly');
       expect(cookie).toContain('Path=/rest/auth');
@@ -297,14 +295,14 @@ describe('cookie outside the local development', () => {
   });
   afterAll(() => t.close());
 
-  it('is Secure, on sign-in and on sign-out alike', async () => {
-    const signIn = await t
+  it('is Secure, on a refresh and on sign-out alike', async () => {
+    const refreshed = await t
       .api()
-      .post('/rest/auth/sign-in')
-      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+      .post('/rest/auth/refresh')
+      .set('Cookie', (await t.signIn(ADMIN_EMAIL)).cookie);
     const signOut = await t.api().post('/rest/auth/sign-out');
 
-    expect(String(signIn.headers['set-cookie'])).toContain('Secure');
+    expect(String(refreshed.headers['set-cookie'])).toContain('Secure');
     expect(String(signOut.headers['set-cookie'])).toContain('Secure');
   });
 });

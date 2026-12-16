@@ -10,6 +10,11 @@ import { Model } from 'mongoose';
 import { Player } from '../players/players.schema';
 import { TransactionService } from '../statistics/transaction.service';
 import { User } from '../users';
+import {
+  byIdentity,
+  identityOf,
+  type IdentityProvider,
+} from '../users/identity.schema';
 import { OAUTH_STATE_TTL_MS } from './auth.constants';
 import { AuthService } from './auth.service';
 import { GoogleOidcService, GoogleProfile } from './google-oidc.service';
@@ -25,8 +30,9 @@ class Refusal extends Error {}
 
 /**
  * Sign-in with Google by redirect and the link of an account to a player
- * (S8.13, ADR 0021). Nobody is created here: an account is let in only when it
- * is already linked, or when a live invitation links it to its player now.
+ * (S8.13, ADR 0021, ADR 0026). Nobody is created here: an account is let in
+ * when it is already linked, when an admin set its email on a user (S8.19), or
+ * when a live invitation links it to its player now.
  */
 @Injectable()
 export class GoogleAuthService {
@@ -104,6 +110,7 @@ export class GoogleAuthService {
         saved.nonce,
       );
       const user = await this.userToSignIn(profile, saved.invitationId);
+      await this.refreshIdentity(profile);
 
       return await this.auth.startSession(String(user._id));
     } catch (error) {
@@ -113,17 +120,19 @@ export class GoogleAuthService {
     }
   }
 
-  private async userToSignIn(profile: GoogleProfile, invitationId?: string) {
-    const owner = await this.users.findOne({ googleSub: profile.sub }).exec();
+  private async userToSignIn(
+    profile: GoogleProfile,
+    invitationId?: string,
+  ): Promise<Pick<User, '_id'>> {
+    const owner = await this.users
+      .findOne(byIdentity(profile.provider, profile.sub))
+      .exec();
     const invitation = invitationId
       ? await this.invitations.findActiveById(invitationId)
       : null;
     if (invitationId && !invitation) throw new Refusal('the link is not live');
 
-    if (!invitation) {
-      if (!owner) throw new Refusal('an account that is not linked, no link');
-      return owner;
-    }
+    if (!invitation) return owner ?? (await this.linkByEmail(profile));
 
     const player = await this.players.findById(invitation.playerId).exec();
     if (!player) throw new Refusal('the player of the link is gone');
@@ -138,8 +147,16 @@ export class GoogleAuthService {
       await this.invitations.markUsed(invitation._id);
       return owner;
     }
-    if (playerUser.googleSub) {
+    if (hasProvider(playerUser, profile.provider)) {
       throw new Refusal('the player has another account linked');
+    }
+    // The address belongs to another person: an admin wrote it there (S8.19)
+    if (
+      await this.users
+        .exists({ email: emailOf(profile), _id: { $ne: playerUser._id } })
+        .exec()
+    ) {
+      throw new Refusal('the email is set for another user');
     }
 
     // The link is spent and the account is attached together, or neither happens
@@ -149,8 +166,11 @@ export class GoogleAuthService {
       }
       const linked = await this.users
         .updateOne(
-          { _id: playerUser._id, googleSub: { $exists: false } },
-          { $set: { googleSub: profile.sub, email: profile.email } },
+          { _id: playerUser._id, ...withoutProvider(profile.provider) },
+          {
+            $set: { email: emailOf(profile) },
+            $push: { identities: identityOf(profile) },
+          },
           { session },
         )
         .exec();
@@ -163,4 +183,55 @@ export class GoogleAuthService {
 
     return playerUser;
   }
+
+  /**
+   * What the service says now (name, picture, address) replaces what it said
+   * before: read-only data of the identity, the user's own fields stay (ADR 0026).
+   */
+  private async refreshIdentity(profile: GoogleProfile) {
+    await this.users
+      .updateOne(byIdentity(profile.provider, profile.sub), {
+        $set: Object.fromEntries(
+          Object.entries(identityOf(profile))
+            .filter(([key, value]) => key !== 'linkedAt' && value !== undefined)
+            .map(([key, value]) => [`identities.$.${key}`, value]),
+        ),
+      })
+      .exec();
+  }
+
+  /**
+   * The first sign-in of an address an admin set (S8.19, ADR 0026): the user
+   * with this email and no Google account yet takes this one. From then on
+   * only the account (`sub`) counts: a later change of the address in Google
+   * neither locks the person out nor lets the new owner of the address in.
+   */
+  private async linkByEmail(profile: GoogleProfile) {
+    const linked = await this.users
+      .findOneAndUpdate(
+        { email: emailOf(profile), ...withoutProvider(profile.provider) },
+        { $push: { identities: identityOf(profile) } },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    if (!linked) throw new Refusal('an account that is not linked, no link');
+
+    this.logger.log(
+      `User ${String(linked._id)} connected a Google account by the email set by an admin`,
+    );
+    return linked;
+  }
 }
+
+/** A user with no account of this service yet: one account per service and user. */
+const withoutProvider = (provider: IdentityProvider) => ({
+  'identities.provider': { $ne: provider },
+});
+
+const hasProvider = (
+  user: { identities?: { provider: string }[] },
+  provider: string,
+) => (user.identities ?? []).some(i => i.provider === provider);
+
+/** Addresses are stored in lower case: Google keeps the case the person typed. */
+const emailOf = (profile: GoogleProfile) => profile.email.trim().toLowerCase();

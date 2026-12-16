@@ -8,10 +8,13 @@ import {
   GOOGLE_TOKEN_URL,
 } from './auth.constants';
 
-export interface GoogleProfile {
-  sub: string;
-  email: string;
-}
+import type { ProviderProfile } from '../users/identity.schema';
+
+/** What Google says about the person: the `profile` scope gives the names and the picture. */
+export type GoogleProfile = ProviderProfile & { provider: 'google' };
+
+const text = (value: unknown) =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
 type Jwk = JsonWebKey & { kid?: string };
 
@@ -126,7 +129,15 @@ export class GoogleOidcService {
       throw new Error('No subject or email in the ID token');
     }
 
-    return { sub: String(claims.sub), email: claims.email };
+    return {
+      provider: 'google',
+      sub: String(claims.sub),
+      email: claims.email,
+      name: text(claims.name),
+      givenName: text(claims.given_name),
+      familyName: text(claims.family_name),
+      picture: text(claims.picture),
+    } satisfies GoogleProfile;
   }
 
   /** Keys are cached for an hour; an unknown `kid` reloads them once (Google rotates the keys). */

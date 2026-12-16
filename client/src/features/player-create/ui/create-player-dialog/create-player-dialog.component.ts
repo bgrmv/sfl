@@ -9,12 +9,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  AbstractControl,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,33 +23,6 @@ import { IPlayerDTO } from '@entities/player';
 import { PlayersService } from '@entities/player';
 import { cyrillicToLatin } from '@shared/utils/string';
 import { catchError, delay, map, of, switchMap, tap } from 'rxjs';
-
-const emailDomen = '@sfl.lv';
-
-const isEmailValid = (email: string): boolean => {
-  return /^[a-zA-Z0-9._%+-]+@sfl\.lv$/.test(email);
-};
-
-export function emailEndsWithSflComValidator(): ValidatorFn {
-  return (control: AbstractControl): null | ValidationErrors => {
-    // If the control value is empty, return null (valid)
-    if (!control.value) {
-      return null;
-    }
-
-    if (control.value.endsWith(emailDomen)) {
-      return null;
-    }
-
-    // Check if the value ends with @sfl.com
-    const isValid = control.value.endsWith(emailDomen)
-      ? isEmailValid(control.value)
-      : isEmailValid(control.value + emailDomen);
-
-    // Return an error object if invalid, otherwise null
-    return isValid ? null : { emailEndsWithSflCom: { value: control.value } };
-  };
-}
 
 @Component({
   selector: 'sfl-create-player-dialog',
@@ -98,9 +68,10 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
     }),
     // TODO: problem with type
     user: new FormGroup<any>({
+      // The Google address the person signs in with (S8.19); empty: no account yet
       email: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, emailEndsWithSflComValidator()],
+        validators: [Validators.email],
       }),
       name: new FormControl('', {
         nonNullable: true,
@@ -115,9 +86,6 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
     this.formGroup.controls.nickname.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(nickname => {
-        this.formGroup.controls.user.controls.email.patchValue(
-          cyrillicToLatin(nickname),
-        );
         this.formGroup.controls.user.controls.name!.patchValue(
           cyrillicToLatin(nickname),
         );
@@ -135,9 +103,9 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
   onSubmit() {
     // TODO - exclude type casting
     const player = this.formGroup.getRawValue() as IPlayerDTO;
-    // The form requires the email, the shared type leaves it optional for non-admins
-    const email = player.user.email ?? '';
-    player.user.email = email.endsWith(emailDomen) ? email : email + emailDomen;
+    const email = player.user.email?.trim().toLowerCase();
+    if (email) player.user.email = email;
+    else delete player.user.email;
 
     of(player)
       .pipe(

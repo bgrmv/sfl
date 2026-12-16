@@ -91,7 +91,7 @@ export class InvitationsService {
     });
 
     const linkedUsers = await this.users
-      .find({ googleSub: { $exists: true } }, '_id')
+      .find({ 'identities.provider': 'google' }, '_id')
       .lean()
       .exec();
     const linked = await this.players

@@ -19,8 +19,8 @@
   border-radius: 0 var(--sfl-radius) var(--sfl-radius) 0;
   font-size: 14px;
 }
-.sign-in__hint {
-  color: var(--sfl-neg);
+.sign-in__google {
+  justify-content: center;
 }
 
 .sign-in h1 {

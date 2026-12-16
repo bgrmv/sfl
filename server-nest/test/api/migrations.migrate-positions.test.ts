@@ -117,7 +117,7 @@ describe('API: POST /migrations/migrate-positions', () => {
       runs: 2,
       lastReport: { applied: true, playersChanged: 0 },
     });
-    expect((await status()).find(m => m.name === 'revoke-legacy-passwords')).toMatchObject({
+    expect((await status()).find(m => m.name === 'drop-passwords-and-emails')).toMatchObject({
       applied: false,
       runs: 0,
       lastAppliedAt: null,

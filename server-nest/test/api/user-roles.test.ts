@@ -45,7 +45,14 @@ describe('API: roles of users', () => {
       const { player, userId } = await newAccount();
       await t
         .model('User')
-        .updateOne({ _id: uuid(userId) }, { googleSub: 'sub-secret' });
+        .updateOne(
+          { _id: uuid(userId) },
+          {
+            identities: [
+              { provider: 'google', sub: 'sub-secret', linkedAt: new Date() },
+            ],
+          },
+        );
 
       const res = await list();
 

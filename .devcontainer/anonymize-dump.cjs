@@ -5,16 +5,17 @@
 // outDir defaults to <inDir>-anonymized. The output keeps ids, links between
 // documents, scores and statistics, so the golden-master tests (S2.2) give the
 // same numbers as on the real data; it replaces everything that identifies a
-// person: names, emails, avatars, ages, nicknames, password hashes and the
-// free text of games. The script prints counts, never values.
+// person: names, emails, Google links, avatars, ages, nicknames and the free text
+// of games; old password hashes are dropped (S8.19). The script prints counts, never values.
 //
-// SFL_KEEP_EMAIL=<email> keeps that one account whole (email, name, password hash, Google link,
-// roles) and the player linked to it, so the owner can sign in to a copy of production with
-// their own login (ADR 0023). Everybody else is de-identified. The address is never printed.
+// SFL_KEEP_EMAIL=<email> keeps that one account whole (email, name, Google link, roles) and
+// the player linked to it, so the owner signs in to a copy of production as himself:
+// with Google, or with "Dev sign-in" by his id (ADR 0023, ADR 0026). Everybody else is
+// de-identified and has no email: nobody signs in as them but by "Dev sign-in". The
+// address is never printed.
 //
 // The result is for local use (seed, tests). It is not committed until the
 // owner has looked at it: the whole of _dumps/ is in .gitignore.
-const { createHash } = require('node:crypto');
 const {
   mkdirSync,
   readdirSync,
@@ -23,10 +24,6 @@ const {
 } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { EJSON } = require('./db.cjs');
-
-const DEV_PASSWORD = 'dev';
-const ADMIN = { email: 'admin@sfl.local', password: 'admin' };
-const sha512 = value => createHash('sha-512').update(value).digest('hex');
 
 const [inArg, outArg] = process.argv.slice(2);
 if (!inArg) {
@@ -81,28 +78,45 @@ const adminRoleIds = new Set(
     .map(r => String(r._id)),
 );
 
-let adminDone = false;
+// Personal and dead on purpose: not reported as unknown fields
+const DROPPED_KNOWN = [
+  'email',
+  'identities',
+  'googleSub',
+  'password',
+  'passwordAlgorithm',
+  'tokenVersion',
+  'avatar',
+  'age',
+  'birthDate',
+  'country',
+  '__v',
+  'createdAt',
+  'updatedAt',
+];
+
 let userNo = 0;
 const users = collections.users.docs.map(user => {
   userNo += 1;
-  // The kept account stays whole: nothing of it is a secret to search for in the output
+  // The kept account stays whole, but for a dead password hash: nothing of it
+  // is a secret to search for in the output
   if (keptUser && String(user._id) === keptId) {
-    return { result: user, dropped: [] };
+    const { password, passwordAlgorithm, ...kept } = user;
+    return { result: kept, dropped: [] };
   }
-  for (const key of ['email', 'name', 'surname', 'avatar', 'password'])
+  for (const key of ['email', 'name', 'surname', 'avatar', 'password', 'googleSub'])
     remember(user[key]);
+  // What Google said about the person (S8.19): every value is personal
+  for (const identity of user.identities ?? [])
+    for (const key of ['sub', 'email', 'name', 'givenName', 'familyName', 'picture'])
+      remember(identity[key]);
   if (typeof user.email === 'string') remember(user.email.split('@')[0]);
 
-  const isAdmin =
-    !adminDone && (user.roles ?? []).some(id => adminRoleIds.has(String(id)));
-  if (isAdmin) adminDone = true;
-
+  const isAdmin = (user.roles ?? []).some(id => adminRoleIds.has(String(id)));
   const result = {
     _id: user._id,
-    email: isAdmin ? ADMIN.email : `user${userNo}@example.test`,
-    name: `Name${userNo}`,
+    name: isAdmin ? `Admin${userNo}` : `Name${userNo}`,
     surname: `Surname${userNo}`,
-    password: sha512(isAdmin ? ADMIN.password : DEV_PASSWORD),
     roles: user.roles ?? [],
   };
   // Fields this script does not know are dropped, not copied: a new field
@@ -110,9 +124,7 @@ const users = collections.users.docs.map(user => {
   return {
     result,
     dropped: Object.keys(user).filter(
-      k =>
-        !(k in result) &&
-        !['avatar', 'age', '__v', 'createdAt', 'updatedAt'].includes(k),
+      k => !(k in result) && !DROPPED_KNOWN.includes(k),
     ),
   };
 });
@@ -171,7 +183,7 @@ for (const [name, docs] of Object.entries(output)) {
 }
 
 // The kept account and its player stay whole on purpose, and another account
-// may share a value with them (the same password hash): that is not a leak
+// may share a value with them (the same name): that is not a leak
 for (const doc of [
   keptUser,
   ...collections.players.docs.filter(p => keptId && String(p.user) === keptId),

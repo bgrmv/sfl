@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AccessTokenStore } from './access-token.store';
 import { AuthService } from './auth.service';
 
-const AUTH_ROUTES = /\/auth\/(sign-in|sign-out|refresh)(\?|$)/;
+const AUTH_ROUTES = /\/auth\/(dev-sign-in|sign-out|refresh)(\?|$)/;
 
 /**
  * An expired access token (401) is replaced once through `/auth/refresh`, and

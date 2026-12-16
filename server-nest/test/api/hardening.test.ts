@@ -1,16 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ADMIN_EMAIL, createTestApp, TestApp } from '../helpers/test-app';
+import { createTestApp, TestApp } from '../helpers/test-app';
 
 // S8.11: rate limits, security headers, no Swagger in production.
-// createTestApp signs in twice itself (admin and user, from the local address).
+// S8.19: the start of a sign-in with Google is limited per address. The start
+// answers 302 with the keys of Google and 503 without them: the limit comes first.
 
-const signIn = (t: TestApp, ip: string, email: string, password = 'wrong') =>
-  t
-    .api()
-    .post('/rest/auth/sign-in')
-    .set('X-Forwarded-For', ip)
-    .send({ email, password });
+const start = (t: TestApp, ip: string) =>
+  t.api().get('/rest/auth/google/start').set('X-Forwarded-For', ip);
 
 describe('sign-in rate limit', () => {
   let t: TestApp;
@@ -22,17 +19,18 @@ describe('sign-in rate limit', () => {
   });
   afterAll(() => t.close());
 
-  it('answers 429 on the 6th attempt from one address', async () => {
+  it('answers 429 on the 6th start from one address', async () => {
     const statuses: number[] = [];
     for (let i = 1; i <= 6; i++) {
-      statuses.push((await signIn(t, '10.0.0.1', `guess${i}@sfl.test`)).status);
+      statuses.push((await start(t, '10.0.0.1')).status);
     }
 
-    expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+    expect(statuses.slice(0, 5)).not.toContain(429);
+    expect(statuses[5]).toBe(429);
   });
 
   it('the 429 has the shape of the API and says when to retry', async () => {
-    const res = await signIn(t, '10.0.0.1', 'guess7@sfl.test');
+    const res = await start(t, '10.0.0.1');
 
     expect(res.status).toBe(429);
     expect(res.body).toMatchObject({
@@ -42,24 +40,18 @@ describe('sign-in rate limit', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
-  it('answers 429 on the 6th attempt at one account from different addresses', async () => {
-    const statuses: number[] = [];
-    for (let i = 1; i <= 6; i++) {
-      statuses.push((await signIn(t, `10.0.1.${i}`, 'Victim@sfl.test')).status);
-    }
-
-    expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+  it('does not block another address', async () => {
+    expect((await start(t, '10.0.2.1')).status).not.toBe(429);
   });
 
-  it('counts the e-mail without regard to the case', async () => {
-    expect((await signIn(t, '10.0.1.99', 'victim@SFL.test')).status).toBe(429);
-  });
+  it('does not count the other routes of the API', async () => {
+    const res = await t
+      .api()
+      .get('/rest/auth/whoami')
+      .set('X-Forwarded-For', '10.0.0.1')
+      .set('Authorization', `Bearer ${t.token}`);
 
-  it('does not block another address and another account', async () => {
-    const res = await signIn(t, '10.0.2.1', ADMIN_EMAIL, 'admin-password');
-
-    expect(res.status).toBe(201);
-    expect(res.body.ok).toBe(true);
+    expect(res.status).toBe(200);
   });
 });
 

@@ -51,7 +51,7 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
     const { input } = setup();
     expect(input('Nickname').value).toBe('Bomber');
     expect(input('Number').value).toBe('9');
-    expect(input('Email').value).toBe('gerd@sfl.test');
+    expect(input('Google email').value).toBe('gerd@sfl.test');
   });
 
   it('closes with the changed values on a valid form', async () => {
@@ -67,6 +67,18 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
     });
   });
 
+  it('an emptied email closes as null: the address is taken away (S8.19)', async () => {
+    const { type, ok, close } = setup();
+    await type('Google email', '');
+    await ok();
+
+    expect(close).toHaveBeenCalledWith({
+      nickname: 'Bomber',
+      number: 9,
+      user: { email: null, name: 'Gerd', surname: 'M' },
+    });
+  });
+
   it('an empty nickname shows the message and does not close', async () => {
     const { type, ok, close, el } = setup();
     await type('Nickname', '');
@@ -78,7 +90,7 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
 
   it('a bad email and a number out of range show their messages', async () => {
     const { type, ok, close, el } = setup();
-    await type('Email', 'nope');
+    await type('Google email', 'nope');
     await type('Number', '1000');
     await ok();
 

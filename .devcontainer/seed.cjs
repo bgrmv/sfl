@@ -3,26 +3,21 @@
 //   node .devcontainer/seed.cjs          seed if the database is empty
 //   node .devcontainer/seed.cjs --reset  drop the database and seed again
 //
-// The administrator is admin@sfl.local / admin unless SEED_ADMIN_EMAIL and
-// SEED_ADMIN_PASSWORD are set. On a shared (remote) database always set them; it also needs
+// There are no passwords (S8.19, ADR 0026). Locally the administrator signs in
+// with "Dev sign-in". SEED_ADMIN_EMAIL is the Google address he signs in with
+// elsewhere: on a shared (remote) database always set it; it also needs
 // SFL_ALLOW_REMOTE_DB=1, and --reset never runs there.
 //
 // Games are not seeded: their metadata is calculated by the server,
 // so create them through the client or POST /rest/games as admin.
-const { createHash, randomUUID } = require('node:crypto');
 const { mongoose, connect, run } = require('./db.cjs');
 
 const { ObjectId, UUID } = mongoose.Types;
 
-const ADMIN = {
-  email: process.env.SEED_ADMIN_EMAIL || 'admin@sfl.local',
-  password: process.env.SEED_ADMIN_PASSWORD || 'admin',
-};
+const ADMIN_EMAIL = (process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
 // players.controller.ts assigns this id as the USER role of new players
 const USER_ROLE_ID = '658ddee2f71a72e6d8ea95f8';
 const PLAYERS_COUNT = 12;
-
-const hash = str => createHash('sha-512').update(str).digest('hex');
 
 function buildData() {
   const adminRoleId = new ObjectId();
@@ -34,10 +29,9 @@ function buildData() {
   const users = [
     {
       _id: new UUID(),
-      email: ADMIN.email,
+      ...(ADMIN_EMAIL ? { email: ADMIN_EMAIL } : {}),
       name: 'Admin',
       surname: 'Dev',
-      password: hash(ADMIN.password),
       roles: [adminRoleId],
     },
   ];
@@ -48,10 +42,8 @@ function buildData() {
     const userId = new UUID();
     users.push({
       _id: userId,
-      email: `player${n}@sfl.local`,
       name: `Player`,
       surname: n,
-      password: hash(randomUUID()),
       roles: [new ObjectId(USER_ROLE_ID)],
     });
     players.push({
@@ -113,11 +105,11 @@ if (require.main === module) {
     });
     console.log(`Database "${dbName}"`);
     const done = await seed(db, { reset });
-    // The password of a chosen administrator is not printed
     if (done) {
-      const custom = Boolean(process.env.SEED_ADMIN_PASSWORD);
       console.log(
-        `Admin: ${ADMIN.email}${custom ? '' : ` / ${ADMIN.password}`}`,
+        ADMIN_EMAIL
+          ? 'Admin: signs in with Google under SEED_ADMIN_EMAIL'
+          : 'Admin: "Dev sign-in" on the sign-in page (local only)',
       );
     }
   });

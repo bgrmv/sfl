@@ -26,8 +26,16 @@ import { PlayerHeaderComponent } from '@entities/player';
           title="Account"
         >
           <div class="k-row">
-            <sfl-avatar [text]="u.email.slice(0, 2).toUpperCase()" />
-            <b class="k-grow">{{ u.email }}</b>
+            <sfl-avatar [text]="initials(u)" />
+            <span class="k-grow">
+              <b>{{ u.name }} {{ u.surname }}</b>
+              @for (i of u.identities ?? []; track i.provider) {
+                <div class="k-muted k-small">
+                  From {{ i.provider === 'google' ? 'Google' : i.provider }}:
+                  {{ i.name || '—' }} · {{ i.email }}
+                </div>
+              }
+            </span>
             @for (r of u.roles; track r) {
               <sfl-badge>{{ r }}</sfl-badge>
             }
@@ -98,23 +106,6 @@ import { PlayerHeaderComponent } from '@entities/player';
               type="button"
             >
               Disconnect
-            </button>
-          </li>
-          <li>
-            <sfl-avatar text="LY" />
-            <span class="k-grow">
-              Login and password
-              <div class="k-muted k-small">
-                Login: lynx7 · password set 3 Nov
-              </div>
-            </span>
-            <button
-              sflBtn
-              variant="ghost"
-              size="sm"
-              type="button"
-            >
-              Change password
             </button>
           </li>
         </ul>
@@ -205,4 +196,19 @@ import { PlayerHeaderComponent } from '@entities/player';
 })
 export class ProfilePageComponent {
   protected readonly user = inject(AuthService).user;
+
+  protected initials(u: {
+    name?: string;
+    surname?: string;
+    email: string | null;
+  }) {
+    const text =
+      [u.name, u.surname].filter(Boolean).join(' ') || u.email || '?';
+    return text
+      .split(/\s+/)
+      .map(word => word.charAt(0))
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+  }
 }

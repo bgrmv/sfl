@@ -2,23 +2,24 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Post,
   Req,
   Res,
   UnauthorizedException,
-  UsePipes,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { addDays } from 'date-fns';
 import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { refreshCookieOptions } from './auth.cookies';
-import { AuthRequiredSchema } from './auth.dto';
-import { Auth } from './auth.schema';
+import { devSignInSchema } from '@sfl/schemas';
+import type { DevSignInInput } from '@sfl/schemas';
 import { AuthService } from './auth.service';
+import { isDevelopment } from './dev-only';
 
 @ApiBearerAuth()
 @Controller('auth')
@@ -41,17 +42,22 @@ export class AuthController {
     return user;
   }
 
+  /**
+   * Development only (S8.19, ADR 0026): a session without Google, as the given
+   * user or as the first administrator. In any other environment the route
+   * answers 404, as if it did not exist.
+   */
   @Public()
-  @Post('sign-in')
-  @ApiBody({
-    type: Auth,
-    description: 'auth model',
-    required: true,
-  })
-  @UsePipes(new ZodValidationPipe(AuthRequiredSchema))
-  async signIn(@Res({ passthrough: true }) res: Response, @Body() auth: Auth) {
-    const { accessToken, refreshToken } = await this.authService.signIn(auth);
+  @Post('dev-sign-in')
+  async devSignIn(
+    @Res({ passthrough: true }) res: Response,
+    @Body(new ZodValidationPipe(devSignInSchema)) { userId }: DevSignInInput,
+  ) {
+    if (!isDevelopment(this.configService)) throw new NotFoundException();
 
+    const { accessToken, refreshToken } = await this.authService.startSession(
+      await this.authService.devSignInUser(userId),
+    );
     res.cookie('refreshToken', refreshToken, {
       ...refreshCookieOptions(this.configService),
       expires: addDays(new Date(), 1),

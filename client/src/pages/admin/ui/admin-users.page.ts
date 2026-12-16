@@ -10,6 +10,11 @@ import type { AdminUser, AssignableRole } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
+import { MatDialog } from '@angular/material/dialog';
+import {
+  ConfirmDialogComponent,
+  type ConfirmDialogData,
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { KIT } from '@shared/ui/kit';
 import { UsersAdminService } from '../api/users-admin.service';
 
@@ -113,7 +118,26 @@ import { UsersAdminService } from '../api/users-admin.service';
                       />
                     </td>
                   }
-                  <td>{{ u.hasGoogle ? 'linked' : '—' }}</td>
+                  <td>
+                    @if (u.hasGoogle) {
+                      linked
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="
+                          'Reset the Google account of ' + u.name
+                        "
+                        [disabled]="saving() === u.id"
+                        (click)="detachGoogle(u)"
+                      >
+                        Reset
+                      </button>
+                    } @else {
+                      —
+                    }
+                  </td>
                   <td>
                     @if (dirty(u)) {
                       <button
@@ -138,6 +162,7 @@ import { UsersAdminService } from '../api/users-admin.service';
 })
 export class AdminUsersPageComponent {
   private readonly users = inject(UsersAdminService);
+  private readonly dialog = inject(MatDialog);
   protected readonly me = inject(AuthService).user;
 
   protected readonly roles = ASSIGNABLE_ROLES;
@@ -204,6 +229,40 @@ export class AdminUsersPageComponent {
     const next = this.current(user).filter(r => r !== role);
     if (on) next.push(role);
     this.drafts.update(d => ({ ...d, [user.id]: next }));
+  }
+
+  /**
+   * A wrong email or a lost Google account (S8.19): the account is forgotten,
+   * the sessions end, the next sign-in under the email links a new one.
+   */
+  protected detachGoogle(user: AdminUser) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Reset the Google account of ${user.nickname || user.name}?`,
+          text: 'The person is signed out. The next sign-in with Google under the email set on the player links the account again.',
+          confirmLabel: 'Reset',
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((confirmed: boolean) => {
+        if (!confirmed) return;
+        this.saving.set(user.id);
+        this.error.set('');
+        this.users
+          .detachGoogle(user.id)
+          .pipe(toResult())
+          .subscribe(result => {
+            this.saving.set('');
+            if (!result.ok)
+              return this.error.set(apiErrorMessage(result.error));
+            this.all.update(list =>
+              list.map(u =>
+                u.id === user.id ? { ...u, hasGoogle: false } : u,
+              ),
+            );
+          });
+      });
   }
 
   protected save(user: AdminUser) {

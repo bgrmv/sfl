@@ -1,20 +1,10 @@
-import {
-  HttpStatus,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'node:crypto';
 import { Model, Types } from 'mongoose';
-import {
-  algorithmOf,
-  hashPassword,
-  verifyPassword,
-} from 'src/shared/utils/password';
+import { Role } from '../roles';
 import { User } from '../users';
 import {
   ACCESS_AUDIENCE,
@@ -25,7 +15,6 @@ import {
   REFRESH_TTL_SECONDS,
 } from './auth.constants';
 import { Session } from './session.schema';
-import { AuthRequiredOutput } from './auth.dto';
 
 /** The ids of users are UUIDs: a string has to be cast before a query. */
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
@@ -47,9 +36,6 @@ export interface RefreshClaims extends TokenClaims {
 /** The user as the API shows it (`whoami`, `req.user` after a refresh). */
 export type SessionUser = Awaited<ReturnType<AuthService['getUser']>>;
 
-/** Spent on an unknown email so that the answer takes as long as for a wrong password. */
-const DUMMY_HASH = hashPassword('timing-equaliser-not-a-real-password');
-
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -66,40 +52,32 @@ export class AuthService {
     private userModel: Model<User>,
     @InjectModel(Session.name)
     private sessionModel: Model<Session>,
+    @InjectModel(Role.name)
+    private roleModel: Model<Role>,
     private configService: ConfigService,
     private jwtService: JwtService,
   ) {}
 
-  async signIn({ email, password }: AuthRequiredOutput) {
-    try {
-      const user = await this.userModel.findOne({ email }).exec();
-
-      // An unknown email costs the same time as a wrong password: no hint which emails exist
-      if (!user) {
-        await verifyPassword(await DUMMY_HASH, password);
-        throw new UnauthorizedException();
-      }
-      // A linked account signs in through Google only; the old password is dead (S8.13)
-      if (user.googleSub || !(await verifyPassword(user.password, password))) {
-        throw new UnauthorizedException();
-      }
-
-      await this.upgradeLegacyHash(user, password);
-
-      // If authenticated, generate and send an access token and a refresh token
-      return await this.startSession(user._id);
-    } catch (error: any) {
-      // A wrong password is an everyday answer, not an error of the server
-      if (error.status !== HttpStatus.UNAUTHORIZED) {
-        this.logger.error(error);
-      }
-      switch (error.status) {
-        case HttpStatus.UNAUTHORIZED:
-          throw new UnauthorizedException();
-        default:
-          throw new InternalServerErrorException();
-      }
+  /**
+   * Development only (S8.19): the user to sign in as without Google. The route
+   * that calls it exists only in development; here it is the choice of the user:
+   * the given one, or the first administrator.
+   */
+  public async devSignInUser(userId?: string): Promise<string> {
+    if (userId) {
+      const user = await this.userModel.findById(uuid(userId), '_id').exec();
+      if (!user) throw new NotFoundException('User is not found');
+      return String(user._id);
     }
+    const admin = await this.roleModel.findOne({ name: 'ADMIN' }).lean().exec();
+    const user = admin
+      ? await this.userModel
+          .findOne({ roles: admin._id as never }, '_id')
+          .sort({ createdAt: 1, _id: 1 })
+          .exec()
+      : null;
+    if (!user) throw new NotFoundException('No administrator to sign in as');
+    return String(user._id);
   }
 
   /** A new session on this device: the tokens that every way of signing in ends with (S8.12). */
@@ -120,30 +98,6 @@ export class AuthService {
       accessToken: await this.generateAccessToken(claims),
       refreshToken: await this.generateRefreshToken({ ...claims, sid, jti }),
     };
-  }
-
-  /**
-   * A correct password in the old SHA-512 form becomes argon2id now (S8.7, ADR 0020).
-   * Not a password change: the sessions stay. The write is conditional on the old
-   * hash, so a password changed in between is not overwritten; a failure only logs.
-   */
-  private async upgradeLegacyHash(user: User, password: string) {
-    if (algorithmOf(user.password) !== 'sha512') return;
-    try {
-      await this.userModel
-        .updateOne(
-          { _id: user._id, password: user.password },
-          {
-            $set: {
-              password: await hashPassword(password),
-              passwordAlgorithm: 'argon2id',
-            },
-          },
-        )
-        .exec();
-    } catch (error) {
-      this.logger.error(error);
-    }
   }
 
   /**
@@ -168,7 +122,7 @@ export class AuthService {
 
   /**
    * Refresh token: lives one day, sits in an HttpOnly cookie, changes at every
-   * refresh, is void after sign-out and after a change of the password.
+   * refresh, is void after sign-out and after a change of the roles.
    */
   public async generateRefreshToken(claims: RefreshClaims) {
     return this.jwtService.signAsync(claims, {
@@ -283,12 +237,10 @@ export class AuthService {
     return new Date(Date.now() + REFRESH_TTL_SECONDS * 1000);
   }
 
-  public async getUser({ email, _id }: { email?: string; _id?: string }) {
+  /** The own account: the email is the person's own data, shown to nobody else. */
+  public async getUser({ _id }: { _id: string }) {
     const user = await this.userModel
-      .findOne({
-        ...(email ? { email } : null),
-        ...(_id ? { _id: uuid(_id) } : null),
-      })
+      .findOne({ _id: uuid(_id) })
       .populate(['roles'])
       .exec();
 
@@ -298,11 +250,19 @@ export class AuthService {
 
     return {
       id: String(user._id),
-      email: user.email,
+      email: user.email ?? null,
       name: user.name,
       surname: user.surname,
       avatar: user.avatar,
       roles: user.roles.map(role => role.name),
+      // What the services said at the last sign-in, next to the own fields: read-only, never the `sub`
+      identities: (user.identities ?? []).map(i => ({
+        provider: i.provider,
+        email: i.email ?? null,
+        name: i.name ?? null,
+        picture: i.picture ?? null,
+        lastSignInAt: i.lastSignInAt?.toISOString() ?? null,
+      })),
     };
   }
 

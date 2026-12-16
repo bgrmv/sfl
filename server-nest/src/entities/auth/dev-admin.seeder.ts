@@ -2,20 +2,17 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { hashPassword } from 'src/shared/utils/password';
 import { Role } from '../roles';
 import { User } from '../users';
-
-export const DEV_ADMIN = { email: 'admin@sfl.local', password: 'admin' };
+import { isDevelopment } from './dev-only';
 
 /**
- * Local development only: makes sure that `admin@sfl.local` exists and is an
- * ADMIN, even when the database is a copy of production (a restored dump
- * replaces the seed users, and nobody remembers a production password).
+ * Local development only: makes sure that an ADMIN exists, so that
+ * `POST /auth/dev-sign-in` has someone to sign in as, even on a copy of
+ * production whose administrators sign in with Google (S8.19).
  *
- * It never runs in production: it needs `STAGE=development` and a `NODE_ENV`
- * other than `production`. An existing user is not touched, so a changed
- * password stays.
+ * It never runs in production (see `isDevelopment`). Existing users are not
+ * touched.
  */
 @Injectable()
 export class DevAdminSeeder implements OnApplicationBootstrap {
@@ -28,12 +25,7 @@ export class DevAdminSeeder implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    if (
-      this.configService.get('STAGE') !== 'development' ||
-      process.env.NODE_ENV === 'production'
-    ) {
-      return;
-    }
+    if (!isDevelopment(this.configService)) return;
 
     const role =
       (await this.roleModel.findOne({ name: 'ADMIN' }).exec()) ??
@@ -42,22 +34,15 @@ export class DevAdminSeeder implements OnApplicationBootstrap {
         description: 'League administrator',
       }));
 
-    const exists = await this.userModel
-      .exists({ email: DEV_ADMIN.email })
-      .exec();
-    if (exists) {
+    if (await this.userModel.exists({ roles: role._id as never }).exec()) {
       return;
     }
 
     await this.userModel.create({
-      email: DEV_ADMIN.email,
       name: 'Admin',
-      password: await hashPassword(DEV_ADMIN.password),
-      passwordAlgorithm: 'argon2id',
+      surname: 'Dev',
       roles: [role._id as never],
     });
-    this.logger.log(
-      `Development admin created: ${DEV_ADMIN.email} / ${DEV_ADMIN.password}`,
-    );
+    this.logger.log('Development admin created: sign in with "Dev sign-in"');
   }
 }

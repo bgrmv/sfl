@@ -34,12 +34,20 @@
 
     <fieldset class="user-fieldset">
       <mat-form-field>
-        <mat-label>Email</mat-label>
+        <mat-label>Google email</mat-label>
         <input
           matInput
-          type="text"
+          type="email"
+          autocomplete="off"
           [formField]="f.user.email"
         />
+        <mat-hint>
+          @if (data.user.hasGoogle) {
+            Signed in with Google. A new address does not change the account.
+          } @else {
+            The player signs in with Google under it. Empty: no access.
+          }
+        </mat-hint>
         @for (e of f.user.email().errors(); track e) {
           <mat-error>{{ e.message }}</mat-error>
         }

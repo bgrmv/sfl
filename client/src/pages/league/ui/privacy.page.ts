@@ -26,16 +26,19 @@ import { KIT } from '@shared/ui/kit';
             <li>
               <b>Account.</b>
               First name and picture are shown next to the nickname. Surname and
-              email are seen only by the league administrator and are not sent
-              to other visitors. A birth date and a country can be stored for a
-              future profile; nobody sees them yet, and you will choose who may.
-              The password is stored as a hash.
+              the Google address you sign in with are seen only by the league
+              administrator and are not sent to other visitors. A birth date and
+              a country can be stored for a future profile; nobody sees them
+              yet, and you will choose who may. The league keeps no passwords:
+              you sign in with Google, and of your Google account only its
+              address and its id are stored.
             </li>
             <li>
               <b>Sign-in.</b>
               One cookie that keeps you signed in, only for people who sign in.
-              No analytics, no advertising, no requests to other sites: the
-              fonts are served by this site.
+              Signing in takes you to the page of Google and back; Google sees
+              that you sign in to this site. No analytics, no advertising, no
+              other requests to other sites: the fonts are served by this site.
             </li>
             <li>
               <b>Photos.</b>
@@ -50,10 +53,11 @@ import { KIT } from '@shared/ui/kit';
           <p>
             Ask the league administrator to show, correct or remove your data.
             On a request to leave, your nickname becomes “Former player”, your
-            name, surname, picture, birth date, country and email are erased,
-            you cannot sign in any more, and photos stop pointing at you. The
-            games you played and their numbers stay, because other players'
-            results depend on them. A photo can be deleted at once.
+            name, surname, picture, birth date, country, email and the link to
+            your Google account are erased, you cannot sign in any more, and
+            photos stop pointing at you. The games you played and their numbers
+            stay, because other players' results depend on them. A photo can be
+            deleted at once.
           </p>
           <p class="k-muted">
             Where to write: the contact address will appear here.

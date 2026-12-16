@@ -185,13 +185,13 @@ describe('session in memory (S8.12)', () => {
       expect(error).toHaveBeenCalled();
     });
 
-    it('does not refresh after a failed sign-in', () => {
+    it('does not refresh after a failed dev sign-in', () => {
       const error = vi.fn();
       token.set('whatever');
-      auth.signIn({ email: 'a@b.c', password: 'bad' }).subscribe({ error });
+      auth.devSignIn().subscribe({ error });
 
       http
-        .expectOne(`${API}/auth/sign-in`)
+        .expectOne(`${API}/auth/dev-sign-in`)
         .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
 
       expect(error).toHaveBeenCalled();
@@ -259,17 +259,25 @@ describe('session in memory (S8.12)', () => {
       http.expectNone(`${API}/auth/refresh`);
     });
   });
-  describe('signIn waits for the user', () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
+  it('the Google sign-in is a page of the API, not a request', () => {
+    expect(auth.googleSignInUrl()).toBe(`${API}/auth/google/start`);
+    http.expectNone(`${API}/auth/google/start`);
+  });
 
-    const submit = () => {
+  describe('devSignIn waits for the user', () => {
+    const submit = (userId?: string) => {
       const done = vi.fn();
-      auth.signIn({ email: 'a@b.c', password: 'ok' }).subscribe({ next: done });
-      http.expectOne(`${API}/auth/sign-in`).flush(ok({ accessToken: 't' }));
-      vi.advanceTimersByTime(1500);
+      auth.devSignIn(userId).subscribe({ next: done });
+      const req = http.expectOne(`${API}/auth/dev-sign-in`);
+      expect(req.request.body).toEqual(userId ? { userId } : {});
+      req.flush(ok({ accessToken: 't' }));
       return done;
     };
+
+    it('sends the user id when one is given', () => {
+      submit('11111111-1111-4111-8111-111111111111');
+      http.expectOne(`${API}/auth/whoami`).flush(ok(user));
+    });
 
     it('does not finish before whoami answers, so the guard sees the role', () => {
       const done = submit();
