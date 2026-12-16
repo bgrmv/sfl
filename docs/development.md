@@ -188,6 +188,7 @@ Client variables (`APP_ENV`, `API_URL`) are listed in [client/.env.example](../c
 - `client/**/*.ts`: `eslint --fix`, затем `prettier --write` (конфиг клиента);
 - `server-nest/**/*.ts`: `eslint --fix` (форматирует eslint-plugin-prettier, конфиг сервера);
 - остальные `*.{html,scss,json,md}`: `prettier --write`;
+- `package.json` и `pnpm-lock.yaml` в любом пакете: `pnpm install --frozen-lockfile --lockfile-only` (lockfile должен ставиться так же, как в CI, см. [pnpm overrides](#pnpm-overrides));
 - ошибка ESLint, которую нельзя исправить автоматически, или найденный секрет отклоняют коммит.
 
 Хуки быстрые и не заменяют `pnpm check`: он проверяет весь код. Не обходите хук через `--no-verify` без причины в описании PR. На bind-mount Windows хук занимает ~12 с из-за медленного git.
@@ -203,4 +204,15 @@ pnpm check --skip=client:build  # пропустить шаг
 pnpm check --include-known      # включить шаги, которые падают по известным причинам
 ```
 
-Команда ничего не правит и не ходит в сеть и в базу. Пропускаемых шагов сейчас нет (список `KNOWN` в [scripts/check.mjs](../scripts/check.mjs) пуст).
+Команда не правит исходники и не ходит в базу; в сеть ходят только шаги `audit:*`. Шаги, которые падают по известным причинам, перечислены в `KNOWN` в [scripts/check.mjs](../scripts/check.mjs) и пропускаются с выводом причины. Первым идёт `deps:lockfile`: lockfile каждого пакета совпадает с его `package.json`, иначе `pnpm install --frozen-lockfile` в CI и в `Dockerfile` упадёт.
+
+Тот же `pnpm check` запускает CI на каждый PR в `main` ([ci.yml](../.github/workflows/ci.yml), [S2.1](backlog/E02-tests-ci/S2.1.md)); там же собирается Docker-образ.
+
+## pnpm overrides
+
+У каждого пакета свой lockfile ([ADR 0009](adr/0009-pnpm-workspace-separate-lockfiles.md)), поэтому `pnpm.overrides` задаются в `package.json` пакета (`client/`, `server-nest/`) и копируются в блок `overrides:` его lockfile. Если они разошлись, `pnpm install --frozen-lockfile` отказывается (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`). Сейчас overrides нет ни в одном пакете ([S1.14](backlog/E01-dependency-upgrades/S1.14.md)).
+
+- **Меняйте зависимости только командами** `pnpm add | remove | update` из папки пакета или из корня с `--filter`; lockfile руками не правьте. Конфликт в `pnpm-lock.yaml` при merge: возьмите любую сторону, выполните `pnpm install` из корня и закоммитьте результат.
+- **Override — временная мера** против уязвимой транзитивной версии, которую родитель ещё не обновил. Пишите его с диапазоном (`"pkg@<1.2.3": "^1.2.3"`), а не на все версии, и в той же истории запишите причину (advisory, родитель) и когда его можно убрать: в JSON комментариев нет.
+- **После обновления зависимостей** запустите `pnpm overrides:report` (нужна сеть): он заново разрешает дерево каждого пакета без overrides во временной папке и печатает по каждому правилу «нужен» или «лишний». Лишнее уберите, выполните `pnpm install` и `pnpm check --include-known`: число находок `pnpm audit` не должно вырасти.
+- Рассинхрон ловят `deps:lockfile` в `pnpm check` и pre-commit хук, а не только CI.

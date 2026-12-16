@@ -136,6 +136,17 @@ Seed на непустой базе ничего не делает, а `--reset`
 - **Откат или ручной выкат:** в Actions запускаете workflow «Deploy» с нужным `sha-<коммит>`, подтверждаете в `production`.
 - Релиз версии — `pnpm release <patch|minor|major>` ([ADR 0022](../adr/0022-semver-release-version-and-markdown-release-notes.md)).
 
+## CI на PR
+
+Каждый PR в `main` запускает [.github/workflows/ci.yml](../../.github/workflows/ci.yml) ([S2.1](../backlog/E02-tests-ci/S2.1.md)): задание `check` (`pnpm install --frozen-lockfile`, затем `pnpm check` без шагов gitleaks) и задание `image` (сборка образа из `Dockerfile` без публикации). Деплой из `main` вызывает тот же `ci.yml` перед сборкой и публикацией образа.
+
+Чтобы слить PR можно было только с зелёным CI, владелец один раз настраивает GitHub (у агента нет доступа к настройкам):
+
+1. Откройте любой PR в `main` и дождитесь первого прогона CI: без него проверки не появятся в списке.
+2. Settings → Rules → Rulesets → New branch ruleset (или Settings → Branches → Add rule), цель — ветка `main`.
+3. Включите «Require a pull request before merging» и «Require status checks to pass», добавьте проверки `check` и `image` из workflow CI. По желанию «Block force pushes» (force-push в `main` и так запрещён, см. AGENT.md).
+4. Сохраните. Если правило «Require a pull request» включено, push прямо в `main` больше не пройдёт: изменения идут только через PR.
+
 ### Откат
 
 ```bash

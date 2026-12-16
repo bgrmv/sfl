@@ -23,6 +23,8 @@ export default {
     ...scoped('client', 'prettier', '--write')(files),
   ],
   'server-nest/**/*.ts': scoped('server-nest', 'eslint', '--fix'),
+  // A changed manifest or lockfile must still install with --frozen-lockfile, as in CI (S1.14)
+  '{package.json,pnpm-lock.yaml}': () => 'pnpm install --frozen-lockfile --lockfile-only',
   '*.{html,scss,json,md}': staged => {
     const files = staged.filter(f => !IGNORED.test(rel(f)));
     return files.length ? [inPackage('client', `./node_modules/.bin/prettier --write ${quote(files)}`)] : [];

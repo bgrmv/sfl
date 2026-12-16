@@ -109,7 +109,7 @@ flowchart LR
 | Эпик                                            | Папка                                                |     Историй      |
 | ----------------------------------------------- | ---------------------------------------------------- | :--------------: |
 | Эпик 0 — Hotfix безопасности текущего прода     | [E00-security-hotfix/](E00-security-hotfix/)         |  7 (1 отменена)  |
-| Эпик 1 — Обновление зависимостей и инструментов | [E01-dependency-upgrades/](E01-dependency-upgrades/) | 13 (2 отменены)  |
+| Эпик 1 — Обновление зависимостей и инструментов | [E01-dependency-upgrades/](E01-dependency-upgrades/) | 14 (2 отменены)  |
 | Эпик 2 — Тесты и CI                             | [E02-tests-ci/](E02-tests-ci/)                       |        8         |
 | Эпик 3 — Улучшение архитектуры                  | [E03-architecture/](E03-architecture/)               |        33        |
 | Эпик 4 — Spike и проектирование переезда        | [E04-migration-design/](E04-migration-design/)       |  4 (1 отменена)  |
@@ -155,6 +155,7 @@ flowchart LR
 |   ✅   | [S1.10](E01-dependency-upgrades/S1.10.md) | Удалить legacy-сервер `server/`                    |    P1     |   S    | ответ на открытый вопрос 3                                                                          |
 |   ❌   | [S1.11](E01-dependency-upgrades/S1.11.md) | Автоматические обновления зависимостей             |    P4     |   S    | [S2.1](E02-tests-ci/S2.1.md)                                                                        |
 |   ✅   | [S1.12](E01-dependency-upgrades/S1.12.md) | Заменить valibot на zod, общие схемы клиент/сервер |    P1     |   M    | [S0.3](E00-security-hotfix/S0.3.md), [S2.8](E02-tests-ci/S2.8.md), [S3.2](E03-architecture/S3.2.md) |
+|   ✅   | [S1.14](E01-dependency-upgrades/S1.14.md) | Контроль pnpm overrides и lockfile                 |    P1     |   S    | [S1.9](E01-dependency-upgrades/S1.9.md), [S2.8](E02-tests-ci/S2.8.md)                               |
 
 ## Эпик 2 — Тесты и CI
 

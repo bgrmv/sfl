@@ -61,14 +61,5 @@
   "packageManager": "pnpm@9.12.3",
   "engines": {
     "node": "^22.22.3"
-  },
-  "pnpm": {
-    "overrides": {
-      "fast-uri": "^3.1.7",
-      "flatted": "^3.4.2",
-      "postcss": "^8.5.18",
-      "source-map-js": "^1.2.2",
-      "brace-expansion@<2": "^1.1.20"
-    }
   }
 }

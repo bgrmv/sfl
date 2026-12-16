@@ -9,7 +9,8 @@
 //   pnpm check --skip=client:test    пропустить шаги (через запятую)
 //   pnpm check --include-known       включить шаги из KNOWN (они падают по известным причинам)
 //   pnpm check --only=server         только пакет (client | server) или шаг (server:test);
-//                                    общие пакеты (packages:build) собираются всегда
+//                                    общие пакеты (packages:build) собираются всегда,
+//                                    lockfile-ы сверяются всегда (deps:lockfile)
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,10 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const STEPS = [
+  // Lockfiles match package.json, overrides included: the frozen install of CI and Docker (S1.14).
+  // --lockfile-only: nothing is written to node_modules, no network
+  { id: 'deps:lockfile', cwd: '.', cmd: 'pnpm install --frozen-lockfile --lockfile-only', always: true },
+  { id: 'deps:overrides', cwd: '.', cmd: 'node --test scripts/overrides-report.test.mjs' },
   // The client and the server read the shared packages from their dist/
   { id: 'packages:build', cwd: '.', cmd: 'pnpm build:packages' },
   { id: 'packages:test', cwd: '.', cmd: 'pnpm --filter "./packages/*" run test' },
@@ -69,7 +74,7 @@ if (unknown.length) {
 const results = [];
 let failed = false;
 for (const step of STEPS) {
-  const selected = step.id.startsWith('packages:') || !only.length || only.some((o) => step.id === o || step.id.startsWith(`${o}:`));
+  const selected = step.always || step.id.startsWith('packages:') || !only.length || only.some((o) => step.id === o || step.id.startsWith(`${o}:`));
   if (!selected) continue;
   const label = step.id.padEnd(16);
   if (skip.has(step.id)) {
