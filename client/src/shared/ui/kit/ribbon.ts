@@ -98,7 +98,10 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
       gap: 6px;
     }
     .cell {
+      box-sizing: border-box;
       min-height: 68px;
+      /* Room around the three lines of the next Saturday (number, SAT, icon) */
+      padding: 6px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -144,6 +147,10 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
       font: 700 22px var(--sfl-font-head);
       color: var(--sfl-text);
       font-variant-numeric: tabular-nums;
+    }
+    /* Only the next Saturday has the word: an empty line would push the number up */
+    .s:empty {
+      display: none;
     }
     .played {
       background: var(--sfl-surface-2);
