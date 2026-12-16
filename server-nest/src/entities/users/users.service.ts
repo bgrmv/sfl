@@ -3,15 +3,19 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ASSIGNABLE_ROLES } from '@sfl/schemas';
-import type { AdminUser, AssignableRole } from '@sfl/schemas';
+import type {
+  AdminUser,
+  AssignableRole,
+  Profile,
+  ProfileInput,
+} from '@sfl/schemas';
 
 import mongoose, { Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
-import { hashPassword } from 'src/shared/utils/password';
+import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 
 @Injectable()
@@ -27,7 +31,7 @@ export class UsersService {
   ) {}
 
   async createUser(user: {
-    email: string;
+    email?: string;
     name?: string;
     surname?: string;
     roles: string[];
@@ -38,14 +42,75 @@ export class UsersService {
 
     // A duplicate email is a MongoDB error 11000, the exception filter makes it 409
     // `roles` are role ids as strings: Mongoose casts them to ObjectId
-    // Nobody knows the password of a new user until a link or an admin sets it: random, argon2id
-    await this.userModel.create({
-      ...user,
-      password: await hashPassword(randomUUID()),
-      passwordAlgorithm: 'argon2id',
+    // No password: the person signs in with Google under the email, if one is set (S8.19)
+    const { email, ...rest } = user;
+    return await this.userModel.create({
+      ...rest,
+      ...(email ? { email } : {}),
     } as unknown as IUser);
+  }
 
-    return await this.userModel.findOne({ email: user.email }).exec();
+  /** One user of two: see `mergeUsers` (S8.22). */
+  merge(from: string, into: string) {
+    return mergeUsers(this.connection, from, into);
+  }
+
+  /** The own account (S10.90): own fields, what the services said, the linked player. */
+  async profile(id: string): Promise<Profile> {
+    const userId = new mongoose.Types.UUID(id);
+    const user: any = await this.userModel
+      .findById(userId)
+      .populate<{ roles: Role[] }>('roles')
+      .lean()
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    const player: any = await this.connection
+      .model('Player')
+      .findOne({ user: userId }, 'nickname number')
+      .lean()
+      .exec();
+
+    const iso = (date?: Date) => (date ? new Date(date).toISOString() : null);
+    return {
+      id: String(user._id),
+      name: user.name ?? '',
+      surname: user.surname ?? '',
+      nickname: user.nickname ?? null,
+      email: user.email ?? null,
+      roles: (user.roles as Role[]).map(role => role.name),
+      // Never the `sub`: it is the key of the account at the service
+      identities: (user.identities ?? []).map((i: any) => ({
+        provider: i.provider,
+        email: i.email ?? null,
+        name: i.name ?? null,
+        picture: i.picture ?? null,
+        linkedAt: iso(i.linkedAt),
+        lastSignInAt: iso(i.lastSignInAt),
+      })),
+      player: player
+        ? {
+            id: String(player._id),
+            nickname: player.nickname,
+            number: player.number ?? null,
+          }
+        : null,
+    };
+  }
+
+  /** The person changes the own fields only (S10.90); a taken nickname is 409. */
+  async updateProfile(id: string, input: ProfileInput): Promise<Profile> {
+    const { nickname, ...fields } = input;
+    const res = await this.userModel
+      .updateOne(
+        { _id: new mongoose.Types.UUID(id) },
+        {
+          $set: { ...fields, ...(nickname ? { nickname } : {}) },
+          ...(nickname ? {} : { $unset: { nickname: '' } }),
+        },
+      )
+      .exec();
+    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    return this.profile(id);
   }
 
   getsUsers() {
@@ -77,8 +142,80 @@ export class UsersService {
       surname: u.surname ?? '',
       nickname: nickname.get(String(u._id)),
       roles: (u.roles as Role[]).map(role => role.name),
-      hasGoogle: !!u.googleSub,
+      hasGoogle: (u.identities ?? []).some(
+        (i: { provider: string }) => i.provider === 'google',
+      ),
+      blocked: u.blockedAt
+        ? {
+            at: new Date(u.blockedAt).toISOString(),
+            reason: u.blockReason ?? '',
+          }
+        : null,
     }));
+  }
+
+  private async adminRow(id: string): Promise<AdminUser> {
+    return (await this.listForAdmin()).find(row => row.id === String(id))!;
+  }
+
+  /**
+   * Keeps the account out (S8.21): no sign-in, every session ends now, no
+   * change in the person's name even with a live access token. Nobody blocks
+   * himself, and one admin who is not blocked stays.
+   */
+  async block(id: string, reason: string, actorId: string): Promise<AdminUser> {
+    if (String(actorId) === String(id)) {
+      throw new BadRequestException('You cannot block yourself');
+    }
+    const userId = new mongoose.Types.UUID(id);
+    const user = await this.userModel.findById(userId).lean().exec();
+    if (!user) throw new NotFoundException('User is not found');
+
+    const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
+    const isAdmin = (user.roles ?? []).some(
+      role => String(role) === String(adminRole?._id),
+    );
+    if (isAdmin) {
+      const others = await this.userModel.countDocuments({
+        roles: adminRole._id as any,
+        _id: { $ne: userId },
+        blockedAt: { $exists: false },
+      });
+      if (!others) {
+        throw new BadRequestException('The league needs at least one admin');
+      }
+    }
+
+    await this.userModel
+      .updateOne(
+        { _id: userId },
+        {
+          $set: {
+            blockedAt: new Date(),
+            blockedBy: String(actorId),
+            blockReason: reason,
+          },
+          $inc: { tokenVersion: 1 },
+        },
+      )
+      .exec();
+    await this.connection
+      .model('Session')
+      .deleteMany({ userId: String(id) })
+      .exec();
+    return this.adminRow(id);
+  }
+
+  /** Lets the account in again (S8.21): the person signs in anew. */
+  async unblock(id: string): Promise<AdminUser> {
+    const res = await this.userModel
+      .updateOne(
+        { _id: new mongoose.Types.UUID(id) },
+        { $unset: { blockedAt: '', blockedBy: '', blockReason: '' } },
+      )
+      .exec();
+    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    return this.adminRow(id);
   }
 
   /**
@@ -136,7 +273,7 @@ export class UsersService {
       )
       .exec();
 
-    return (await this.listForAdmin()).find(row => row.id === String(id))!;
+    return this.adminRow(id);
   }
 
   getUserById(id: string | mongoose.Types.UUID) {
@@ -181,18 +318,15 @@ export class UsersService {
     return user;
   }
 
-  /** Returns false if there is no such user. The password is stored as argon2id (S8.7). */
-  async setPassword(
-    id: string | mongoose.Types.UUID,
-    password: string,
-  ): Promise<boolean> {
+  /**
+   * Forgets the Google account of the user (S8.19): the next sign-in with Google
+   * under the email links a new one. For a wrong email or a lost account; every
+   * session ends. Returns false if there is no such user.
+   */
+  async detachGoogle(id: string | mongoose.Types.UUID): Promise<boolean> {
     const user = await this.userModel
       .findByIdAndUpdate(new mongoose.Types.UUID(id), {
-        $set: {
-          password: await hashPassword(password),
-          passwordAlgorithm: 'argon2id',
-        },
-        // A new password ends every session opened with the old one
+        $pull: { identities: { provider: 'google' } },
         $inc: { tokenVersion: 1 },
       })
       .exec();
@@ -201,24 +335,27 @@ export class UsersService {
   }
 
   /**
-   * The person leaves, the record stays (S8.4): no name, surname, avatar, birth date, country;
-   * the email becomes a placeholder nobody can receive mail at, the password a
-   * random one, and every session ends. Safe to repeat.
+   * The person leaves, the record stays (S8.4): no name, surname, avatar, birth date, country,
+   * email or Google account, so nobody signs in as this user again, and every
+   * session ends. Safe to repeat.
    */
   async anonymize(id: string | mongoose.Types.UUID): Promise<boolean> {
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel
       .findByIdAndUpdate(userId, {
-        $set: {
-          name: '',
-          surname: '',
-          avatar: '',
-          email: `removed-${userId.toString()}@sfl.invalid`,
-          password: await hashPassword(randomUUID()),
-          passwordAlgorithm: 'argon2id',
+        $set: { name: '', surname: '', avatar: '' },
+        // `age` and the password are fields of old schemas: documents that still have them lose them too
+        $unset: {
+          age: '',
+          birthDate: '',
+          country: '',
+          email: '',
+          identities: '',
+          nickname: '',
+          googleSub: '',
+          password: '',
+          passwordAlgorithm: '',
         },
-        // `age` is the field of the old schema: documents that still have it lose it too
-        $unset: { age: '', birthDate: '', country: '' },
         $inc: { tokenVersion: 1 },
       })
       .exec();

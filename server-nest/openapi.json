@@ -28,21 +28,10 @@
         "tags": ["auth"]
       }
     },
-    "/rest/auth/sign-in": {
+    "/rest/auth/dev-sign-in": {
       "post": {
-        "operationId": "AuthController_signIn",
+        "operationId": "AuthController_devSignIn",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "description": "auth model",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Auth"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": ""
@@ -417,9 +406,9 @@
         "tags": ["users"]
       }
     },
-    "/rest/users/{id}/password": {
-      "put": {
-        "operationId": "UsersController_setPassword",
+    "/rest/users/{id}/google": {
+      "delete": {
+        "operationId": "UsersController_detachGoogle",
         "parameters": [
           {
             "name": "id",
@@ -446,6 +435,110 @@
           }
         },
         "tags": ["users"]
+      }
+    },
+    "/rest/users/{id}/block": {
+      "post": {
+        "operationId": "UsersController_block",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
+    "/rest/users/{id}/unblock": {
+      "post": {
+        "operationId": "UsersController_unblock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
+    "/rest/me": {
+      "get": {
+        "operationId": "MeController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      },
+      "patch": {
+        "operationId": "MeController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
       }
     },
     "/rest/players": {
@@ -1900,9 +1993,9 @@
         "tags": ["migrations"]
       }
     },
-    "/rest/migrations/revoke-legacy-passwords": {
+    "/rest/migrations/drop-passwords-and-emails": {
       "post": {
-        "operationId": "MigrationsController_revokeLegacyPasswords",
+        "operationId": "MigrationsController_dropPasswordsAndEmails",
         "parameters": [],
         "requestBody": {
           "required": false,
@@ -1922,10 +2015,10 @@
         },
         "responses": {
           "200": {
-            "description": "How many accounts there are, how many still have a SHA-512 hash, how many were revoked"
+            "description": "How many accounts there are, how many hold a password, how many emails go, how many admins can sign in"
           },
           "400": {
-            "description": "Invalid body"
+            "description": "Invalid body, or no administrator could sign in after it"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2104,18 +2197,6 @@
       }
     },
     "schemas": {
-      "Auth": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          }
-        },
-        "required": ["email", "password"]
-      },
       "Role": {
         "type": "object",
         "properties": {
@@ -2162,6 +2243,9 @@
               },
               "email": {
                 "type": "string"
+              },
+              "hasGoogle": {
+                "type": "boolean"
               },
               "name": {
                 "type": "string"
@@ -3078,17 +3162,14 @@
         },
         "required": ["name", "color"]
       },
-      "SignInInput": {
+      "DevSignInInput": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
+          "userId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
           }
-        },
-        "required": ["email", "password"]
+        }
       },
       "ApiError": {
         "type": "object",

@@ -1,13 +1,11 @@
-import {
-  ADMIN_EMAIL,
-  ADMIN_PASSWORD,
-  createTestApp,
-  TestApp,
-  USER_EMAIL,
-} from '../helpers/test-app';
-import { bearer } from '../helpers/fixtures';
+import { Types } from 'mongoose';
 
-describe('API: users, password change (S8.9)', () => {
+import { createTestApp, TestApp, USER_EMAIL } from '../helpers/test-app';
+
+// S8.19: no passwords. An admin may detach the Google account of a user: the
+// next sign-in with Google under the email links a new one
+
+describe('API: users, detach the Google account (S8.19)', () => {
   let t: TestApp;
   let userId: string;
 
@@ -20,62 +18,45 @@ describe('API: users, password change (S8.9)', () => {
 
   afterAll(() => t.close());
 
-  const setPassword = (id: string, body: object, token = t.token) =>
+  const detach = (id: string, token = t.token) =>
     t
       .api()
-      .put(`/rest/users/${id}/password`)
-      .set('Authorization', `Bearer ${token}`)
-      .send(body);
+      .delete(`/rest/users/${id}/google`)
+      .set('Authorization', `Bearer ${token}`);
 
-  const signIn = (email: string, password: string) =>
-    t.api().post('/rest/auth/sign-in').send({ email, password });
+  it('forgets the account, keeps the email, ends the sessions', async () => {
+    await t
+      .model('User')
+      .updateOne({ _id: new Types.UUID(userId) }, { identities: [{ provider: 'google', sub: 'sub-of-user', linkedAt: new Date() }] });
+    const before = await t.model('User').findById(new Types.UUID(userId)).lean();
 
-  it('lets an admin set a password: stored hashed, the new one works', async () => {
-    const res = await setPassword(userId, { password: 'brand-new-pass' });
+    const res = await detach(userId);
 
-    expect(res.status).toBeLessThan(300);
-
-    const stored = await t.model('User').findOne({ email: USER_EMAIL }).lean();
-    expect(stored.password).not.toBe('brand-new-pass');
-    expect((await signIn(USER_EMAIL, 'brand-new-pass')).status).toBeLessThan(
-      300,
-    );
-    expect((await signIn(USER_EMAIL, 'user-password')).status).toBe(401);
+    expect(res.status).toBe(200);
+    const after = await t.model('User').findById(new Types.UUID(userId)).lean();
+    expect(after.identities).toEqual([]);
+    expect(after.email).toBe(USER_EMAIL);
+    expect(after.tokenVersion).toBe((before.tokenVersion ?? 0) + 1);
   });
 
   it('answers 403 to a plain user, even for their own id', async () => {
-    const res = await setPassword(
-      userId,
-      { password: 'another-pass-1' },
-      t.userToken,
-    );
-
-    expect(res.status).toBe(403);
-  });
-
-  it.each([
-    ['too short', { password: 'short' }],
-    ['missing', {}],
-    ['not a string', { password: 12345678 }],
-  ])('answers 400: %s', async (_name, body) => {
-    expect((await setPassword(userId, body)).status).toBe(400);
+    expect((await detach(userId, t.userToken)).status).toBe(403);
   });
 
   it('answers 404 for an unknown user and 400 for a broken id', async () => {
-    const unknown = '11111111-1111-4111-8111-111111111111';
-
-    expect(
-      (await setPassword(unknown, { password: 'long-enough-1' })).status,
-    ).toBe(404);
-    expect(
-      (await setPassword('nope', { password: 'long-enough-1' })).status,
-    ).toBe(400);
+    expect((await detach('11111111-1111-4111-8111-111111111111')).status).toBe(
+      404,
+    );
+    expect((await detach('nope')).status).toBe(400);
   });
 
-  it('keeps the admin password untouched', async () => {
-    expect((await signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).status).toBeLessThan(
-      300,
-    );
-    expect(bearer(t)).toContain('Bearer');
+  it('there is no route to set a password any more', async () => {
+    const res = await t
+      .api()
+      .put(`/rest/users/${userId}/password`)
+      .set('Authorization', `Bearer ${t.token}`)
+      .send({ password: 'long-enough-1' });
+
+    expect(res.status).toBe(404);
   });
 });

@@ -31,10 +31,6 @@ describe('seed:dev', { timeout: 180_000 }, () => {
         ),
       );
     }
-    // argon2 salts the password of the admin: the hash differs, the account does not
-    for (const user of out.User as { email: string; password: string }[]) {
-      if (user.password.startsWith('$argon2id$')) user.password = '<argon2id>';
-    }
     return out;
   };
   let afterFirst: Record<string, unknown[]>;
@@ -81,13 +77,18 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     for (const g of drafts) expect(g.editors).toEqual([g.createdBy]);
   });
 
-  it('keeps the dev admin able to sign in', async () => {
-    const res = await ctx
-      .api()
-      .post('/rest/auth/sign-in')
-      .send({ email: 'admin@sfl.local', password: 'admin' });
-    expect(res.status).toBeLessThan(300);
-    expect(res.body.data.accessToken).toBeTruthy();
+  it('has an admin, no passwords and no emails (S8.19)', async () => {
+    const admin = await ctx.model('Role').findOne({ name: 'ADMIN' }).lean();
+    // The seed replaces every user, the ones of the test app too
+    const users = (await ctx.model('User').find().lean().exec()) as any[];
+
+    expect(
+      users.some(u => u.roles.some((r: unknown) => String(r) === String(admin!._id))),
+    ).toBe(true);
+    for (const user of users) {
+      expect(user).not.toHaveProperty('password');
+      expect(user).not.toHaveProperty('email');
+    }
   });
 
   it('has squads, rules and a score that agree with the goals in every game', async () => {

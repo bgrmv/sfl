@@ -3,77 +3,52 @@
   aria-labelledby="sign-in-title"
 >
   <h1 id="sign-in-title">Sign in</h1>
-  <p class="k-muted">For league administrators and players with an account.</p>
+  <p class="k-muted">
+    With the Google account whose address the league administrator set on your
+    player. The league keeps no passwords.
+  </p>
 
-  <form
-    class="k-col"
-    style="gap: 16px"
-    [formGroup]="signInFG"
-    (ngSubmit)="onSubmit()"
-    novalidate
+  @if (errorMessage(); as message) {
+    <p
+      class="sign-in__error"
+      role="alert"
+    >
+      {{ message }}
+    </p>
+  }
+
+  <a
+    sflBtn
+    class="sign-in__google"
+    [href]="googleUrl"
   >
-    @if (errorMessage(); as message) {
-      <p
-        class="sign-in__error"
-        role="alert"
-      >
-        {{ message }}
-        @if (message === 'Wrong email or password.') {
-          Check both and try again.
-        }
-      </p>
-    }
+    Continue with Google
+  </a>
 
-    <div class="k-field">
-      <label for="sign-in-email">Email</label>
-      <input
-        id="sign-in-email"
-        class="k-input"
-        type="email"
-        autocomplete="username"
-        placeholder="email@…"
-        formControlName="email"
-        [attr.aria-invalid]="emailFG.touched && emailFG.invalid"
-      />
-      @if (emailFG.touched && emailFG.invalid) {
-        <span class="k-hint sign-in__hint">Enter a valid email.</span>
-      }
-    </div>
-
-    <div class="k-field">
-      <label for="sign-in-password">Password</label>
-      <input
-        id="sign-in-password"
-        class="k-input"
-        type="password"
-        autocomplete="current-password"
-        formControlName="password"
-        [attr.aria-invalid]="passwordFG.touched && passwordFG.invalid"
-      />
-      @if (passwordFG.touched && passwordFG.invalid) {
-        <span class="k-hint sign-in__hint">Enter your password.</span>
-      }
-    </div>
-
+  @if (devSignIn) {
     <button
       sflBtn
-      type="submit"
-      [disabled]="!signInFG.valid || loading()"
+      variant="ghost"
+      type="button"
+      [disabled]="loading()"
+      (click)="onDevSignIn()"
     >
-      {{ loading() ? 'Signing in…' : 'Sign in' }}
+      {{ loading() ? 'Signing in…' : 'Dev sign-in (first admin)' }}
     </button>
+    <p class="k-hint">Local development only: no Google, no password.</p>
+  }
 
-    <p
-      *sflFeature="'FF_PAGE_CONNECT'"
-      class="k-muted k-small"
+  <p
+    *sflFeature="'FF_PAGE_CONNECT'"
+    class="k-muted k-small"
+  >
+    No access?
+    <a
+      class="k-link"
+      routerLink="/connect"
     >
-      No account?
-      <a
-        class="k-link"
-        routerLink="/connect"
-      >
-        Ask the league administrator
-      </a>
-    </p>
-  </form>
+      Ask the league administrator
+    </a>
+    to set your Google address or to send you a link.
+  </p>
 </section>

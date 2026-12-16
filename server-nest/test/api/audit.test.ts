@@ -1,7 +1,6 @@
 // The log of the actions of an admin (S10.21): who, what, when.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ADMIN_EMAIL } from '../helpers/test-app';
 import { bearer, createPlayers, gameBody } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -42,7 +41,8 @@ describe('API: the audit log', () => {
       e => e.method === 'POST' && e.route === '/rest/games',
     );
     expect(entry).toMatchObject({
-      actor: ADMIN_EMAIL,
+      // The name of the person, else the email (S8.19)
+      actor: 'Admin',
       method: 'POST',
       route: '/rest/games',
       status: 201,

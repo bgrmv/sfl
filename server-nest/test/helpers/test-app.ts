@@ -6,21 +6,19 @@ import { Model } from 'mongoose';
 import request from 'supertest';
 
 import { configureApp } from '../../src/app.setup';
-import { sha512Legacy } from '../../src/shared/utils/string';
+import { AuthService } from '../../src/entities/auth/auth.service';
 
+// The Google addresses of the test accounts: there are no passwords (S8.19)
 export const ADMIN_EMAIL = 'admin@sfl.test';
-export const ADMIN_PASSWORD = 'admin-password';
 export const MODERATOR_EMAIL = 'moderator@sfl.test';
-export const MODERATOR_PASSWORD = 'moderator-password';
 export const USER_EMAIL = 'user@sfl.test';
-export const USER_PASSWORD = 'user-password';
 export const TEST_ACCESS_SECRET = 'test-access-secret-at-least-32-characters';
 export const TEST_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters';
 
 export interface TestApp {
   app: INestApplication;
   mongo: MongoMemoryReplSet;
-  /** Access token of a user who signed in through POST /rest/auth/sign-in. */
+  /** Access token of the ADMIN, from a real session (as after Google). */
   token: string;
   /** Access token of a MODERATOR: confirms games, changes nothing else. */
   moderatorToken: string;
@@ -29,6 +27,15 @@ export interface TestApp {
   /** Raw Mongoose models, to seed and inspect the database directly. */
   model: <T = any>(name: string) => Model<T>;
   api: () => ReturnType<typeof request>;
+  /**
+   * A new session of the user with this email, as the Google callback opens it:
+   * the access token, the refresh token and the cookie that carries it.
+   */
+  signIn: (email: string) => Promise<{
+    accessToken: string;
+    refreshToken: string;
+    cookie: string;
+  }>;
   close: () => Promise<void>;
 }
 
@@ -76,7 +83,7 @@ export async function createTestApp(
   const model = <T = any>(name: string) =>
     app.get<Model<T>>(getModelToken(name), { strict: false });
 
-  // An admin and a plain user, so that sign-in goes through the real code path
+  // An admin, a moderator and a plain user with real sessions
   // The development admin seeder may have created ADMIN already: upsert
   const roles = [];
   for (const name of ['ADMIN', 'USER', 'MODERATOR']) {
@@ -92,38 +99,37 @@ export async function createTestApp(
     {
       email: ADMIN_EMAIL,
       name: 'Admin',
-      password: sha512Legacy(ADMIN_PASSWORD),
       roles: [roles[0]._id],
     },
     {
       email: USER_EMAIL,
       name: 'User',
-      password: sha512Legacy(USER_PASSWORD),
       roles: [roles[1]._id],
     },
     {
       email: MODERATOR_EMAIL,
       name: 'Moderator',
-      password: sha512Legacy(MODERATOR_PASSWORD),
       roles: [roles[2]._id],
     },
   ]);
 
-  const signIn = async (email: string, password: string) =>
-    (
-      await request(app.getHttpServer())
-        .post('/rest/auth/sign-in')
-        .send({ email, password })
-    ).body.data.accessToken as string;
+  const auth = app.get(AuthService);
+  const signIn = async (email: string) => {
+    const user = await model('User').findOne({ email }).lean().exec();
+    if (!user) throw new Error(`No test user ${email}`);
+    const tokens = await auth.startSession(String(user._id));
+    return { ...tokens, cookie: `refreshToken=${tokens.refreshToken}` };
+  };
 
   return {
     app,
     mongo,
-    token: await signIn(ADMIN_EMAIL, ADMIN_PASSWORD),
-    moderatorToken: await signIn(MODERATOR_EMAIL, MODERATOR_PASSWORD),
-    userToken: await signIn(USER_EMAIL, USER_PASSWORD),
+    token: (await signIn(ADMIN_EMAIL)).accessToken,
+    moderatorToken: (await signIn(MODERATOR_EMAIL)).accessToken,
+    userToken: (await signIn(USER_EMAIL)).accessToken,
     model,
     api: () => request(app.getHttpServer()),
+    signIn,
     close: async () => {
       await app.close();
       await mongo.stop();

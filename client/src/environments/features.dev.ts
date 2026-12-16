@@ -71,6 +71,8 @@ export const DEV_FEATURES = {
   FF_MEDIA_PAGE: false,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: false,
+  FF_PROFILE_PLAYER: false,
+  FF_PROFILE_SIGN_IN: false,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: false,
   FF_RELEASES_NEXT: false,

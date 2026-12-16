@@ -1,0 +1,261 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { ClientSession, Connection, mongo, Types } from 'mongoose';
+import type { Identity } from './identity.schema';
+
+/**
+ * A field of a collection that holds the id of a user (S8.22, ADR 0027).
+ * `mergeUsers` moves every one of them; `merge-users.coverage.test.ts` walks
+ * the schemas of the app and fails on a field missing here.
+ *
+ * - `value`: one id; `list`: ids in order, without repeats;
+ * - `objects`: an array of objects, `path` is `<array>.<key>`, one object per id;
+ * - `remove`: the documents of `from` are deleted, not moved;
+ * - `mixed`: inside a field of type Object, which the coverage test cannot see.
+ */
+export interface UserReference {
+  model: string;
+  path: string;
+  id: 'uuid' | 'string';
+  shape: 'value' | 'list' | 'objects';
+  remove?: boolean;
+  mixed?: boolean;
+}
+
+export const USER_REFERENCES: readonly UserReference[] = [
+  { model: 'User', path: 'blockedBy', id: 'string', shape: 'value' },
+  { model: 'Player', path: 'user', id: 'uuid', shape: 'value' },
+  {
+    model: 'Session',
+    path: 'userId',
+    id: 'string',
+    shape: 'value',
+    remove: true,
+  },
+  { model: 'Audit', path: 'userId', id: 'string', shape: 'value' },
+  { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
+  { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
+  { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
+  {
+    model: 'Game',
+    path: 'confirmations.accountId',
+    id: 'string',
+    shape: 'objects',
+  },
+  {
+    model: 'Game',
+    path: 'lock.accountId',
+    id: 'string',
+    shape: 'value',
+    mixed: true,
+  },
+  {
+    model: 'Game',
+    path: 'revoked.accountId',
+    id: 'string',
+    shape: 'value',
+    mixed: true,
+  },
+];
+
+/** The fields of a user that `into` takes from `from` when its own are empty. */
+const FILLED_FIELDS = [
+  'name',
+  'surname',
+  'avatar',
+  'nickname',
+  'birthDate',
+  'country',
+  'email',
+] as const;
+
+/** A user as stored: what the merge reads and writes, the rest as it is. */
+interface StoredUser {
+  _id: Types.UUID;
+  identities?: Identity[];
+  roles?: Types.ObjectId[];
+  [field: string]: unknown;
+}
+
+export interface MergeResult {
+  into: string;
+  /** False when `from` was already gone: only leftover references were moved. */
+  merged: boolean;
+  /** Documents changed per `<model>.<path>`. */
+  changed: Record<string, number>;
+}
+
+const isEmpty = (value: unknown) =>
+  value === undefined || value === null || value === '';
+
+/** Replaces `from` by `into` in an array, keeping the first of repeats. */
+const replaceInList = (
+  field: string,
+  from: string,
+  into: string,
+  key?: string,
+) => {
+  const item = key ? `$$e.${key}` : '$$e';
+  const replaced = key ? { $mergeObjects: ['$$e', { [key]: into }] } : into;
+  const seen = key ? `$$value.${key}` : '$$value';
+  const current = key ? `$$this.${key}` : '$$this';
+  return [
+    {
+      $set: {
+        [field]: {
+          $reduce: {
+            input: {
+              $map: {
+                input: `$${field}`,
+                as: 'e',
+                in: { $cond: [{ $eq: [item, from] }, replaced, '$$e'] },
+              },
+            },
+            initialValue: [],
+            in: {
+              $cond: [
+                { $in: [current, seen] },
+                '$$value',
+                { $concatArrays: ['$$value', ['$$this']] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ];
+};
+
+async function moveReference(
+  connection: Connection,
+  session: ClientSession,
+  ref: UserReference,
+  from: string,
+  into: string,
+): Promise<number> {
+  const collection = connection.model(ref.model).collection;
+  const fromId = ref.id === 'uuid' ? new Types.UUID(from) : from;
+  const intoId = ref.id === 'uuid' ? new Types.UUID(into) : into;
+  const filter = { [ref.path]: fromId };
+
+  if (ref.remove) {
+    return (await collection.deleteMany(filter, { session })).deletedCount;
+  }
+  if (ref.shape === 'value') {
+    const res = await collection.updateMany(
+      filter,
+      { $set: { [ref.path]: intoId } },
+      { session },
+    );
+    return res.modifiedCount;
+  }
+  const [field, key] =
+    ref.shape === 'objects' ? ref.path.split('.') : [ref.path, undefined];
+  const res = await collection.updateMany(
+    filter,
+    replaceInList(field, from, into, key),
+    { session },
+  );
+  return res.modifiedCount;
+}
+
+/**
+ * Makes one user of two (S8.22, ADR 0027): every reference to `from` goes to
+ * `into`, `into` keeps its own fields and takes only the empty ones from
+ * `from`, accounts of services and roles are joined, the sessions of `from`
+ * end and `from` is deleted. One transaction: all of it or nothing.
+ *
+ * Refused without a change: two accounts of one service, two players.
+ * A repeat after `from` is gone moves the references left, if any.
+ */
+export async function mergeUsers(
+  connection: Connection,
+  from: string,
+  into: string,
+): Promise<MergeResult> {
+  if (from === into) {
+    throw new BadRequestException('A user cannot be merged into itself');
+  }
+  const users = connection.model('User')
+    .collection as unknown as mongo.Collection<StoredUser>;
+  const session = await connection.startSession();
+  try {
+    let result: MergeResult;
+    await session.withTransaction(async () => {
+      // One by one: the operations of a transaction may not run in parallel
+      const source = await users.findOne(
+        { _id: new Types.UUID(from) },
+        { session },
+      );
+      const target = await users.findOne(
+        { _id: new Types.UUID(into) },
+        { session },
+      );
+      if (!target) throw new NotFoundException('The user to keep is not found');
+
+      if (source) {
+        const providers = new Set(
+          (target.identities ?? []).map(
+            (i: { provider: string }) => i.provider,
+          ),
+        );
+        const clash = (source.identities ?? []).find(
+          (i: { provider: string }) => providers.has(i.provider),
+        );
+        if (clash) {
+          throw new ConflictException(
+            `Both users have a ${clash.provider} account`,
+          );
+        }
+        const players = connection.model('Player').collection;
+        const linked = await players.countDocuments(
+          { user: { $in: [new Types.UUID(from), new Types.UUID(into)] } },
+          { session },
+        );
+        if (linked > 1) {
+          throw new ConflictException('Both users have a player');
+        }
+      }
+
+      const changed: Record<string, number> = {};
+      for (const ref of USER_REFERENCES) {
+        changed[`${ref.model}.${ref.path}`] = await moveReference(
+          connection,
+          session,
+          ref,
+          from,
+          into,
+        );
+      }
+
+      if (source) {
+        // First the source goes: its email is unique, `into` may take it
+        await users.deleteOne({ _id: source._id }, { session });
+        const filled = Object.fromEntries(
+          FILLED_FIELDS.filter(
+            f => isEmpty(target[f]) && !isEmpty(source[f]),
+          ).map(f => [f, source[f]]),
+        );
+        await connection
+          .model('User')
+          .updateOne(
+            { _id: target._id },
+            {
+              ...(Object.keys(filled).length ? { $set: filled } : {}),
+              $push: { identities: { $each: source.identities ?? [] } },
+              $addToSet: { roles: { $each: source.roles ?? [] } },
+            },
+            { session },
+          )
+          .exec();
+      }
+      result = { into, merged: Boolean(source), changed };
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}

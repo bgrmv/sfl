@@ -17,7 +17,7 @@ import {
   playerEditFormSchema,
   playerSchema,
   playerStatisticSchema,
-  signInSchema,
+  devSignInSchema,
   teamInputSchema,
 } from './schemas.js';
 
@@ -300,12 +300,15 @@ describe('playerSchema (what the server sends)', () => {
   });
 });
 
-describe('signInSchema', () => {
-  it('accepts email and password, rejects a missing password', () => {
+describe('devSignInSchema (S8.19)', () => {
+  it('takes an optional user id, rejects anything else as the id', () => {
+    expect(devSignInSchema.safeParse({}).success).toBe(true);
     expect(
-      signInSchema.safeParse({ email: 'a@b.c', password: 'x' }).success,
+      devSignInSchema.safeParse({
+        userId: '11111111-1111-4111-8111-111111111111',
+      }).success,
     ).toBe(true);
-    expect(signInSchema.safeParse({ email: 'a@b.c' }).success).toBe(false);
+    expect(devSignInSchema.safeParse({ userId: 'admin' }).success).toBe(false);
   });
 });
 
@@ -496,6 +499,14 @@ describe('playerEditFormSchema (the form of the player dialog, S3.16)', () => {
     user: { email: 'gerd@sfl.test', name: 'Gerd', surname: '' },
   };
 
+  it('accepts a player without an email: no account yet (S8.19)', () => {
+    const parsed = playerEditFormSchema.safeParse({
+      ...ok,
+      user: { ...ok.user, email: '' },
+    });
+    expect(parsed.success).toBe(true);
+  });
+
   it('accepts a player and trims the texts', () => {
     const parsed = playerEditFormSchema.safeParse(ok);
     expect(parsed.success).toBe(true);
@@ -528,6 +539,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'Comment',
       'CommentInput',
       'CommentModeration',
+      'DevSignInInput',
       'ErrorResponse',
       'Game',
       'GameInput',
@@ -536,7 +548,6 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'Media',
       'MediaInput',
       'Player',
-      'SignInInput',
       'Team',
       'TeamInput',
     ]);

@@ -13,7 +13,7 @@ import type {
   playerShape,
   playerStatisticSchema,
   playerUserShape,
-  signInSchema,
+  devSignInSchema,
   teamInGameInputSchema,
   teamInputSchema,
   teamShape,
@@ -23,7 +23,7 @@ import type {
 export type TeamDTO = z.infer<typeof teamShape>;
 /** What one player did in one game (a dual player has a row per team). */
 export type PlayerStatisticDTO = z.infer<typeof playerStatisticSchema>;
-/** The person behind a player; `id`, `email`, `surname` for an ADMIN only (S8.10). */
+/** The person behind a player; `id`, `surname` for an ADMIN only (S8.10). */
 export type PlayerUserDTO = z.infer<typeof playerUserShape>;
 /** A player as it travels over the API. */
 export type PlayerDTO = z.infer<typeof playerShape>;
@@ -38,7 +38,7 @@ export type GameInput = z.input<typeof gameInputSchema>;
 /** The same after validation: `playedAt` is a Date. */
 export type GameInputParsed = z.output<typeof gameInputSchema>;
 export type GameUpdateInput = z.input<typeof gameUpdateInputSchema>;
-export type SignInInput = z.infer<typeof signInSchema>;
+export type DevSignInInput = z.infer<typeof devSignInSchema>;
 
 export type MediaDTO = z.infer<typeof mediaShape>;
 export type MediaInput = z.input<typeof mediaInputSchema>;

@@ -23,7 +23,7 @@ type Route = { method: string; path: string };
 
 // Routes that must be reachable without a token. Everything else must answer 401.
 const PUBLIC_ROUTES = [
-  'POST /rest/auth/sign-in',
+  'POST /rest/auth/dev-sign-in',
   'POST /rest/auth/refresh',
   'POST /rest/auth/sign-out',
   'GET /rest/games',

@@ -126,16 +126,16 @@ server-nest/src/
 
 ### 3.3. Эндпоинты API
 
-| Модуль     | Метод и путь                                                                                                                                       | Защищён JwtMiddleware         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| auth       | `GET /rest/auth/whoami`, `POST /rest/auth/sign-in`, `POST /rest/auth/sign-out`                                                                     | Да (кроме sign-in и sign-out) |
-| users      | `PUT /rest/users/:id/password`                                                                                                                     | Да                            |
-| migrations | `GET /rest/migrations/convert-players-user-to-uuid`                                                                                                | Да                            |
-| players    | `GET /players` (`?isCaptain=true`), `GET /players/:id`, `POST` (`{ players: [...] }`), `PATCH /:id`, `DELETE /:id`, `POST /players/recalculations` | **Нет**                       |
-| games      | `GET /games`, `GET /games/:id`, `POST`, `PATCH /:id`, `PUT /:id`, `DELETE /:id`                                                                    | **Нет**                       |
-| teams      | `GET`, `POST`, `PUT /:id`                                                                                                                          | **Нет**                       |
-| roles      | `POST`                                                                                                                                             | **Нет**                       |
-| charts     | `GET /charts/top-players?system=total-points\|ancient`                                                                                             | **Нет**                       |
+| Модуль     | Метод и путь                                                                                                                                                 | Защищён JwtMiddleware                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| auth       | `GET /rest/auth/whoami`, `GET /rest/auth/google/start`, `GET /rest/auth/google/callback`, `POST /rest/auth/refresh`, `POST /rest/auth/sign-out`, приглашения | Да (кроме входа, refresh и sign-out) |
+| users      | `GET /rest/users`, `PATCH /rest/users/:id/roles`, `DELETE /rest/users/:id/google`                                                                            | Да                                   |
+| migrations | `GET /rest/migrations/convert-players-user-to-uuid`                                                                                                          | Да                                   |
+| players    | `GET /players` (`?isCaptain=true`), `GET /players/:id`, `POST` (`{ players: [...] }`), `PATCH /:id`, `DELETE /:id`, `POST /players/recalculations`           | **Нет**                              |
+| games      | `GET /games`, `GET /games/:id`, `POST`, `PATCH /:id`, `PUT /:id`, `DELETE /:id`                                                                              | **Нет**                              |
+| teams      | `GET`, `POST`, `PUT /:id`                                                                                                                                    | **Нет**                              |
+| roles      | `POST`                                                                                                                                                       | **Нет**                              |
+| charts     | `GET /charts/top-players?system=total-points\|ancient`                                                                                                       | **Нет**                              |
 
 Точная картина защиты описана в разделе 12.
 
@@ -176,13 +176,13 @@ flowchart TB
 
 Коллекции MongoDB (по схемам Mongoose):
 
-| Коллекция | Файл схемы                                                                | Заметки                                                                            |
-| --------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `users`   | [users.schema.ts](../server-nest/src/entities/users/users.schema.ts)      | Поле `password` — хеш SHA-512 без соли. Скрывается в `toJSON`                      |
-| `roles`   | [roles.schema.ts](../server-nest/src/entities/roles/roles.schema.ts)      | Модель есть, RBAC не применяется (см. TODO в [README.md](../README.md))            |
-| `players` | [players.schema.ts](../server-nest/src/entities/player/players.schema.ts) | Ссылка на `user`, сезонная и карьерная статистика, рейтинговые поля                |
-| `games`   | [game.schema.ts](../server-nest/src/entities/game/game.schema.ts)         | Участники (`IPlayerStatistic`), метаданные матча (`IGameMetadata`), ошибки расчёта |
-| `teams`   | [team.schema.ts](../server-nest/src/entities/team/team.schema.ts)         | Команды матча                                                                      |
+| Коллекция | Файл схемы                                                                | Заметки                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`   | [users.schema.ts](../server-nest/src/entities/users/users.schema.ts)      | Паролей нет (S8.19): `email` (адрес Google, необязательный) и `identities` (учётные записи сервисов входа); `identities` скрываются в `toJSON` |
+| `roles`   | [roles.schema.ts](../server-nest/src/entities/roles/roles.schema.ts)      | Модель есть, RBAC не применяется (см. TODO в [README.md](../README.md))                                                                        |
+| `players` | [players.schema.ts](../server-nest/src/entities/player/players.schema.ts) | Ссылка на `user`, сезонная и карьерная статистика, рейтинговые поля                                                                            |
+| `games`   | [game.schema.ts](../server-nest/src/entities/game/game.schema.ts)         | Участники (`IPlayerStatistic`), метаданные матча (`IGameMetadata`), ошибки расчёта                                                             |
+| `teams`   | [team.schema.ts](../server-nest/src/entities/team/team.schema.ts)         | Команды матча                                                                                                                                  |
 
 **Ключевые связи:**
 
@@ -205,7 +205,7 @@ flowchart TB
 ### 6.1. Аутентификация и авторизация
 
 - **Токены**: access и refresh, подписываются HS512 ([main](../server-nest/src/app.module.ts) регистрирует `JwtModule` глобально). Секреты берутся из `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`.
-- **Вход**: `POST /rest/auth/sign-in` возвращает пару токенов ([auth.service.ts](../server-nest/src/entities/auth/auth.service.ts)).
+- **Вход**: только Google, перенаправлением ([google-auth.service.ts](../server-nest/src/entities/auth/google-auth.service.ts), [ADR 0026](adr/0026-google-only-sign-in-by-email-set-by-admin.md)); обратный вызов ставит refresh-cookie, клиент берёт access-токен через `POST /rest/auth/refresh`.
 - **Обновление**: `JwtMiddleware` ([jwt.middleware.ts](../server-nest/src/shared/middlewares/user/jwt.middleware.ts)) при протухшем access-токене проверяет refresh-токен из cookie и выдаёт новый access-токен.
 - **Выход**: `POST /rest/auth/sign-out`.
 - **Роли (RBAC)**: не реализованы. Роли хранятся в модели, но ни один контроллер ими не пользуется. В TODO проекта это отмечено как задача.
@@ -248,16 +248,19 @@ flowchart TB
 sequenceDiagram
   participant U as Пользователь
   participant C as Angular (sign-in)
-  participant A as API /rest/auth/sign-in
+  participant A as API /rest/auth/google
+  participant G as Google
   participant DB as MongoDB
 
-  U->>C: email, password
-  C->>A: POST sign-in
-  A->>DB: findOne({email})
-  DB-->>A: user (hash)
-  A->>A: sha512(password) == user.password ?
-  A-->>C: accessToken (в теле) + refreshToken (cookie)
-  C->>C: сохранить accessToken в localStorage
+  U->>C: Continue with Google
+  C->>A: GET start (переход браузера)
+  A-->>U: 302 на Google (state, nonce, PKCE)
+  U->>G: вход в Google
+  G-->>A: GET callback (code)
+  A->>G: обмен кода, ID-токен
+  A->>DB: user по identities (provider + sub), иначе по email без Google
+  A-->>C: 302 /connected + refreshToken (cookie)
+  C->>A: POST /rest/auth/refresh → accessToken в памяти
 ```
 
 ### 7.2. Загрузка списка матчей

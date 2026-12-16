@@ -284,7 +284,7 @@ interface AdminLink {
         </ng-template>
       </nav>
       <div class="foot">
-        Signed in as {{ user()?.email }}
+        Signed in as {{ user()?.name || user()?.email || 'admin' }}
         <br />
         <a routerLink="/home">Open public site</a>
       </div>

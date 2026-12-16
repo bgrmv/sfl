@@ -30,6 +30,14 @@ function fixture() {
       name: 'Otherfirst',
       surname: 'Otherlast',
       password: 'hash-of-other',
+      identities: [
+        {
+          provider: 'google',
+          sub: 'google-sub-of-other',
+          email: 'other.google@mail.example',
+          name: 'Othergoogle Person',
+        },
+      ],
       roles: [],
     },
     {
@@ -73,15 +81,20 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     expect(owner).toMatchObject({
       email: 'owner.real@mail.example',
       name: 'Ownerfirst',
-      password: 'argon-hash-of-owner',
-      passwordAlgorithm: 'argon2id',
       googleSub: 'google-sub-of-owner',
       roles: [ADMIN_ROLE],
     });
+    // The hash of a password is dead since S8.19: it does not stay even for the owner
+    expect(owner).not.toHaveProperty('password');
+    expect(owner).not.toHaveProperty('passwordAlgorithm');
     const other = users.find((u: any) => u._id === OTHER);
     expect(JSON.stringify(other)).not.toMatch(
       /other\.person|Otherfirst|hash-of-other/,
     );
+    expect(other).not.toHaveProperty('email');
+    expect(other).not.toHaveProperty('password');
+    expect(other).not.toHaveProperty('identities');
+    expect(JSON.stringify(users)).not.toMatch(/google-sub-of-other|Othergoogle/);
     expect(players.find((p: any) => p._id === 'p1').nickname).toBe('OwnerNick');
     expect(players.find((p: any) => p._id === 'p2').nickname).not.toBe(
       'OtherNick',
@@ -93,14 +106,14 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     const users = JSON.parse(
       readFileSync(join(dir, 'prod.users.json'), 'utf8'),
     );
-    users[0].password = 'argon-hash-of-owner';
+    users[0].surname = 'Ownerlast';
     writeFileSync(join(dir, 'prod.users.json'), JSON.stringify(users));
     const result = run(dir, { SFL_KEEP_EMAIL: 'owner.real@mail.example' });
-    expect(result.users.find((u: any) => u._id === OTHER).password).not.toBe(
-      'argon-hash-of-owner',
+    expect(result.users.find((u: any) => u._id === OTHER).surname).not.toBe(
+      'Ownerlast',
     );
-    expect(result.users.find((u: any) => u._id === OWNER).password).toBe(
-      'argon-hash-of-owner',
+    expect(result.users.find((u: any) => u._id === OWNER).surname).toBe(
+      'Ownerlast',
     );
   });
 

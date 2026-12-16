@@ -10,7 +10,13 @@ import type { AdminUser, AssignableRole } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
+import { MatDialog } from '@angular/material/dialog';
+import {
+  ConfirmDialogComponent,
+  type ConfirmDialogData,
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { KIT } from '@shared/ui/kit';
+import type { Observable } from 'rxjs';
 import { UsersAdminService } from '../api/users-admin.service';
 
 /**
@@ -30,7 +36,7 @@ import { UsersAdminService } from '../api/users-admin.service';
     >
       <sfl-page-head
         title="Users and access"
-        lead="Only an admin gives roles. Nobody can take the admin role from himself."
+        lead="Only an admin gives roles and blocks accounts. Nobody can take the admin role from himself or block himself."
       />
       <sfl-card
         flag="FF_ADMIN_USERS"
@@ -68,6 +74,15 @@ import { UsersAdminService } from '../api/users-admin.service';
             (input)="query.set($any($event.target).value)"
           />
         </div>
+        <label class="k-small">
+          <input
+            id="blocked-only"
+            type="checkbox"
+            [checked]="blockedOnly()"
+            (change)="blockedOnly.set($any($event.target).checked)"
+          />
+          Blocked only
+        </label>
         @if (error()) {
           <p
             class="k-callout"
@@ -90,6 +105,7 @@ import { UsersAdminService } from '../api/users-admin.service';
                   <th>{{ label(r) }}</th>
                 }
                 <th>Google</th>
+                <th>Access</th>
                 <th></th>
               </tr>
             </thead>
@@ -113,7 +129,57 @@ import { UsersAdminService } from '../api/users-admin.service';
                       />
                     </td>
                   }
-                  <td>{{ u.hasGoogle ? 'linked' : '—' }}</td>
+                  <td>
+                    @if (u.hasGoogle) {
+                      linked
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="
+                          'Reset the Google account of ' + u.name
+                        "
+                        [disabled]="saving() === u.id"
+                        (click)="detachGoogle(u)"
+                      >
+                        Reset
+                      </button>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @if (u.blocked) {
+                      <b>Blocked</b>
+                      <span class="k-muted k-small">
+                        {{ u.blocked.reason }}
+                      </span>
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="'Unblock ' + u.name"
+                        [disabled]="saving() === u.id"
+                        (click)="unblock(u)"
+                      >
+                        Unblock
+                      </button>
+                    } @else if (u.id !== me()?.id) {
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="'Block ' + u.name"
+                        [disabled]="saving() === u.id"
+                        (click)="block(u)"
+                      >
+                        Block
+                      </button>
+                    }
+                  </td>
                   <td>
                     @if (dirty(u)) {
                       <button
@@ -138,6 +204,7 @@ import { UsersAdminService } from '../api/users-admin.service';
 })
 export class AdminUsersPageComponent {
   private readonly users = inject(UsersAdminService);
+  private readonly dialog = inject(MatDialog);
   protected readonly me = inject(AuthService).user;
 
   protected readonly roles = ASSIGNABLE_ROLES;
@@ -145,6 +212,7 @@ export class AdminUsersPageComponent {
   protected readonly error = signal('');
   protected readonly query = signal('');
   protected readonly saving = signal('');
+  protected readonly blockedOnly = signal(false);
 
   private readonly all = signal<AdminUser[]>([]);
   /** Roles chosen but not saved yet, by user id. */
@@ -153,6 +221,7 @@ export class AdminUsersPageComponent {
   protected readonly shown = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.all()
+      .filter(u => !this.blockedOnly() || u.blocked)
       .filter(u =>
         !q
           ? true
@@ -204,6 +273,75 @@ export class AdminUsersPageComponent {
     const next = this.current(user).filter(r => r !== role);
     if (on) next.push(role);
     this.drafts.update(d => ({ ...d, [user.id]: next }));
+  }
+
+  /**
+   * A wrong email or a lost Google account (S8.19): the account is forgotten,
+   * the sessions end, the next sign-in under the email links a new one.
+   */
+  protected detachGoogle(user: AdminUser) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Reset the Google account of ${user.nickname || user.name}?`,
+          text: 'The person is signed out. The next sign-in with Google under the email set on the player links the account again.',
+          confirmLabel: 'Reset',
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((confirmed: boolean) => {
+        if (!confirmed) return;
+        this.saving.set(user.id);
+        this.error.set('');
+        this.users
+          .detachGoogle(user.id)
+          .pipe(toResult())
+          .subscribe(result => {
+            this.saving.set('');
+            if (!result.ok)
+              return this.error.set(apiErrorMessage(result.error));
+            this.all.update(list =>
+              list.map(u =>
+                u.id === user.id ? { ...u, hasGoogle: false } : u,
+              ),
+            );
+          });
+      });
+  }
+
+  /** The person is signed out at once and cannot sign in (S8.21); the reason is kept for admins. */
+  protected block(user: AdminUser) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Block ${user.nickname || user.name}?`,
+          text: 'The person is signed out at once and cannot sign in or change anything until unblocked.',
+          confirmLabel: 'Block',
+          reason: { label: 'Reason (seen by admins)' },
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((reason: string | false | undefined) => {
+        if (typeof reason !== 'string' || !reason) return;
+        this.apply(user, this.users.block(user.id, reason));
+      });
+  }
+
+  protected unblock(user: AdminUser) {
+    this.apply(user, this.users.unblock(user.id));
+  }
+
+  /** Sends a change of one account and shows the row the server answered with. */
+  private apply(user: AdminUser, request: Observable<AdminUser>) {
+    this.saving.set(user.id);
+    this.error.set('');
+    request.pipe(toResult()).subscribe(result => {
+      this.saving.set('');
+      if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+      this.all.update(list =>
+        list.map(u => (u.id === user.id ? result.value : u)),
+      );
+    });
   }
 
   protected save(user: AdminUser) {

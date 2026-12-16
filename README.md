@@ -23,7 +23,7 @@
 3. Сервер: `cd server-nest && pnpm dev`. Предупреждение `⚠ backup: no encrypted prod backup` в начале вывода — не ошибка: оно про бэкап прод-базы, который ведёт владелец, для локальной работы он не нужен.
 4. Клиент: `cd client && pnpm dev` (хост `0.0.0.0` задан в `angular.json`, иначе Docker не пробросит порт)
 5. Откройте `https://sfl.com:4200` и один раз примите самоподписанный сертификат. То же для `https://sfl.com:3001/rest` (Swagger). Порт обязателен.
-6. Войдите как `admin@sfl.local` / `admin`. Этот администратор создаётся при каждом запуске сервера в локальной разработке, даже если в базе копия прода. Данные seed синтетические.
+6. На странице входа нажмите «Dev sign-in (first admin)»: паролей нет, в проде вход только через Google ([ADR 0026](docs/adr/0026-google-only-sign-in-by-email-set-by-admin.md)), а локально есть вход без Google. Если в базе нет администратора, сервер создаёт его при запуске, даже на копии прода. Данные seed синтетические.
 
 Не получилось: [Troubleshooting](docs/development.md#troubleshooting). Без контейнера: [docs/development.md](docs/development.md#without-the-dev-container).
 

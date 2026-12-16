@@ -1,6 +1,9 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   calculateGameMetadata,
@@ -18,7 +21,6 @@ import {
 import { Player } from '../players';
 import { KNOWN_MIGRATIONS, MigrationRecord } from './migration-record.schema';
 import { User } from '../users';
-import { hashPassword } from 'src/shared/utils/password';
 import {
   GameOverrides,
   PlayerMetadataService,
@@ -479,38 +481,118 @@ export class MigrationsService {
   }
 
   /**
-   * S8.7, ADR 0020: 12 months after the release the hashes still in SHA-512 belong to
-   * accounts that never signed in, so each gets a random argon2id password nobody knows
-   * and its sessions end. The account and the player stay; a new link from an admin
-   * (S10.48) gives access back. Dry run unless `apply`.
+   * S8.19, ADR 0026: Google is the only way in. Every password hash goes. The
+   * emails go too, but for the ones that sign in: an account linked to Google
+   * keeps the address it came with, an ADMIN keeps the one set for him, so that
+   * the first sign-in with Google lets him in. The other addresses were made up
+   * (`@sfl.lv`) and an admin writes the real ones anew. The unique index of the
+   * email becomes sparse first: users without an email must not collide. A
+   * Google link of S8.13 (`googleSub`) becomes an entry of `identities`.
+   *
+   * Refuses to apply while no ADMIN has a way in (an email or Google). Dry run
+   * unless `apply`; safe to repeat.
    */
-  async revokeLegacyPasswords({ apply }: { apply: boolean }) {
-    const legacy = { password: { $not: /^\$argon2id\$/ } };
-    const [total, legacyCount] = await Promise.all([
-      this.userModel.countDocuments().exec(),
-      this.userModel.countDocuments(legacy).exec(),
-    ]);
+  async dropPasswordsAndEmails({ apply }: { apply: boolean }) {
+    const adminRole = await this.userModel.db
+      .collection('roles')
+      .findOne({ name: 'ADMIN' }, { projection: { _id: 1 } });
+    const admin = adminRole ? { roles: adminRole._id } : { _id: null };
+    const google = [
+      { googleSub: { $exists: true } },
+      { 'identities.provider': 'google' },
+    ];
+    const noGoogle = { $nor: google };
+    const toDrop = {
+      email: { $exists: true },
+      ...noGoogle,
+      ...(adminRole ? { roles: { $ne: adminRole._id } } : {}),
+    };
+    const withPassword = {
+      $or: [
+        { password: { $exists: true } },
+        { passwordAlgorithm: { $exists: true } },
+      ],
+    };
+    const users = this.userModel.collection;
 
-    let revoked = 0;
-    if (apply) {
-      for await (const user of this.userModel.find(legacy).select('_id')) {
-        const res = await this.userModel
-          .updateOne(
-            { _id: user._id, ...legacy },
-            {
-              $set: {
-                password: await hashPassword(randomUUID()),
-                passwordAlgorithm: 'argon2id',
-              },
-              $inc: { tokenVersion: 1 },
-            },
-          )
-          .exec();
-        revoked += res.modifiedCount;
-      }
-      this.logger.info('Legacy password hashes revoked', { revoked });
+    const [total, passwords, emails, adminsWithAccess, googleLinks] =
+      await Promise.all([
+        users.countDocuments(),
+        users.countDocuments(withPassword),
+        users.countDocuments(toDrop as never),
+        users.countDocuments({
+          ...admin,
+          $or: [{ email: { $exists: true } }, ...google],
+        } as never),
+        users.countDocuments({ googleSub: { $exists: true } }),
+      ]);
+    const emailIndex = (await users.indexes()).find(i => i.name === 'email_1');
+    const report = {
+      applied: apply,
+      total,
+      passwords,
+      emails,
+      adminsWithAccess,
+      googleLinks,
+      sparseIndex: !!emailIndex?.sparse,
+    };
+    if (!apply) return report;
+    if (!adminsWithAccess) {
+      throw new BadRequestException(
+        'No administrator has an email or a Google account: set one first, or nobody signs in',
+      );
     }
 
-    return { applied: apply, total, legacy: legacyCount, revoked };
+    if (emailIndex && !emailIndex.sparse) await users.dropIndex('email_1');
+    if (!emailIndex?.sparse) {
+      await users.createIndex(
+        { email: 1 },
+        { name: 'email_1', unique: true, sparse: true },
+      );
+    }
+    // The Google link of S8.13 becomes an identity; the address it came with goes with it
+    const now = new Date();
+    await users.updateMany({ googleSub: { $type: 'string' } }, [
+      {
+        $set: {
+          identities: {
+            $concatArrays: [
+              { $ifNull: ['$identities', []] },
+              [
+                {
+                  provider: 'google',
+                  sub: '$googleSub',
+                  email: { $toLower: '$email' },
+                  linkedAt: now,
+                },
+              ],
+            ],
+          },
+        },
+      },
+      { $unset: 'googleSub' },
+    ]);
+    if ((await users.indexes()).some(i => i.name === 'googleSub_1')) {
+      await users.dropIndex('googleSub_1');
+    }
+    // Sessions opened with a password end: the person signs in with Google now
+    await users.updateMany({ ...withPassword, ...noGoogle } as never, {
+      $inc: { tokenVersion: 1 },
+    });
+    await users.updateMany(withPassword as never, {
+      $unset: { password: '', passwordAlgorithm: '' },
+    });
+    await users.updateMany(toDrop as never, { $unset: { email: '' } });
+    // Google sends the address in the case the person typed: stored in lower case
+    await users.updateMany({ email: { $type: 'string' } }, [
+      { $set: { email: { $toLower: '$email' } } },
+    ]);
+    this.logger.info('Passwords and emails dropped', {
+      passwords,
+      emails,
+      googleLinks,
+    });
+
+    return { ...report, sparseIndex: true };
   }
 }

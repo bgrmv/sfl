@@ -23,7 +23,7 @@ Local development without installing Node.js or MongoDB on your machine. Config:
 2. Server: `cd server-nest && pnpm dev`
 3. Client: `cd client && pnpm dev` (`angular.json` sets `host: 0.0.0.0`: Docker publishes the port, so `ng serve` must listen on all interfaces, not only on localhost)
 4. Open `https://sfl.com:3001/rest` (Swagger) and accept the self-signed certificate. Then open `https://sfl.com:4200` and accept it again.
-5. Sign in as `admin@sfl.local` / `admin`.
+5. Open **Sign in** and press **Dev sign-in (first admin)**. There are no passwords ([ADR 0026](adr/0026-google-only-sign-in-by-email-set-by-admin.md)): elsewhere people sign in with Google, locally the server also has `POST /rest/auth/dev-sign-in` (body `{}` for the first admin, or `{ "userId": "<uuid>" }` to sign in as anyone). The route exists only with `STAGE=development` and a `NODE_ENV` other than `production`.
 
 The port is required: `https://sfl.com` without it goes to port 443. In Rancher Desktop that port is taken by its Traefik, which answers `404 page not found`.
 
@@ -104,12 +104,12 @@ docker compose -f .devcontainer/docker-compose.yml stop    # stop; start brings 
 
 ### Data
 
-- Seed: roles, an admin, 12 players (`player01@sfl.local`…) and teams BMW and HONDA. All data is synthetic.
-- Games are not seeded by `seed.cjs`: the server calculates their metadata. Start server-nest, then run `node .devcontainer/seed-games.cjs`: it creates 3 synthetic games through the API as `admin@sfl.local` (skipped if games exist; do not use on a prod copy). More games: create them in the client as admin.
+- Seed: roles, an admin, 12 players and teams BMW and HONDA. All data is synthetic; nobody has an email or a password.
+- Games are not seeded by `seed.cjs`: the server calculates their metadata. Start server-nest, then run `node .devcontainer/seed-games.cjs`: it creates 3 synthetic games through the API as the first admin, by "Dev sign-in" (skipped if games exist; do not use on a prod copy). More games: create them in the client as admin.
 - Reset the database and seed again: `node .devcontainer/seed.cjs --reset`
 - Dump all collections to `_dumps/<db>-<date>-<time>/` (ignored by git): `node .devcontainer/db-dump.cjs`. Pass a directory to dump somewhere else.
 - Restore a dump: `node .devcontainer/db-restore.cjs _dumps/<dir>`. It only fills empty collections; add `--drop` to replace existing ones. Compass exports (`<db>.<collection>.json`) restore the same way.
-- In local development the server makes sure that `admin@sfl.local` / `admin` exists and is an ADMIN: it is created at every start if it is missing, also on a copy of prod data (`STAGE=development`, never in production; an existing user and its password are not touched, see `DevAdminSeeder`). So after a prod dump you can sign in as `admin@sfl.local` too, or with your own prod account.
+- In local development the server makes sure that an ADMIN exists: if there is none, `Admin Dev` is created at start, also on a copy of prod data (`STAGE=development`, never in production; existing users are not touched, see `DevAdminSeeder`). "Dev sign-in" signs in as the first admin; your own prod account is reachable with Google (if the dev server has the keys of Google) or by "Dev sign-in" with its id.
 - MongoDB data lives in the `mongodb-data` volume and survives container rebuilds. To delete everything, run on the host: `docker compose -p sfl-dev down -v`
 
 ### Тестовые данные (seed:dev)
@@ -118,10 +118,10 @@ docker compose -f .devcontainer/docker-compose.yml stop    # stop; start brings 
 
 - **Что внутри.** 3 сезона (S24, S25, S26) по всем субботам до «сегодня» (2026-11-20): 156 матчей, из них 152 опубликованных, 2 черновика (в одном есть одно подтверждение, другой отозван с причиной), 1 пропущенная неделя (S25, неделя 17) и 1 новый матч на ближайшую субботу (S26, неделя 51). 48 игроков с латинскими и кириллическими именами (6 капитанов, вратари, трансферы, разные статусы: активные, травмированный, неактивные, завершившие), команды BMW (WHITE) и HONDA (RED), составы по 10–16 человек, голы с порядком, передачи, автоголы, MVP (в том числе вручную), 24 комментария (одобренные, на проверке, отклонённый), 6 фото (маленькие PNG в `MEDIA_DIR`, файлы `seed-NN.png`).
 - **Метаданные не пишутся руками.** Матч и его события сначала собираются из порядка голов, затем `MigrationsService.recalculateGames` считает метаданные матчей и сезоны игроков теми же функциями `@sfl/domain`, что и API. В конце сид сам проверяет, что повторный пересчёт ничего не меняет.
-- **Входы.** `admin@sfl.local` / `admin` (ADMIN), `moderator@sfl.local` / `moderator`, игроки `player01@sfl.local` … `player48@sfl.local` / `player`.
+- **Входы.** Паролей и email нет: «Dev sign-in» на странице входа входит как ADMIN (`00000000-0000-4000-8000-000000000001`); как модератор или игрок — `POST /rest/auth/dev-sign-in` с `userId` (id печатает сид).
 - **Что стирается.** Только коллекции сида: роли, пользователи, игроки, команды, матчи, комментарии, фото, сессии, приглашения, журнал. Всё остальное не трогается. Это перезаписывает локальную базу: свои правки и копию прод-данных сид заменит, вернуть их можно через `db-restore.cjs`.
 - **Защита.** До подключения к базе сид проверяет: `NODE_ENV` не `production`, `STAGE=development`, `DATABASE_URL` начинается с `mongodb://` и все хосты из `localhost`, `127.0.0.1`, `[::1]`, `mongodb`, база называется `sfl`. Иначе отказ с причиной (`src/seed/guard.ts`, тест `src/seed/guard.test.ts`).
-- **Детерминизм.** Нет `Date.now()` и `Math.random()`: генератор `mulberry32` с фиксированным зерном на каждый матч, «сегодня» зашито в `SEED_ANCHOR`, id и даты создания считаются по номерам. Два запуска дают побайтно одинаковую базу (кроме соли argon2 у пароля `admin`). Тест `test/api/seed-dev.test.ts` запускает сид дважды на `mongodb-memory-server` и сравнивает состояние, а ещё проверяет число матчей и игроков, правила матча и порядок голов, счёт против голов и сезонные суммы игроков.
+- **Детерминизм.** Нет `Date.now()` и `Math.random()`: генератор `mulberry32` с фиксированным зерном на каждый матч, «сегодня» зашито в `SEED_ANCHOR`, id и даты создания считаются по номерам. Два запуска дают побайтно одинаковую базу. Тест `test/api/seed-dev.test.ts` запускает сид дважды на `mongodb-memory-server` и сравнивает состояние, а ещё проверяет число матчей и игроков, правила матча и порядок голов, счёт против голов и сезонные суммы игроков.
 - **Как устроено.** Код в `server-nest/src/seed/` (`cli.ts`, `dev-seed.ts`, данные игроков в `dev-seed.data.ts`). Скрипт собирает его `nest build --path tsconfig.seed.json` в `server-nest/dist-seed/` (отдельная папка, чтобы не мешать `pnpm dev` с `dist/`; игнорируется git) и запускает `node`. Новых зависимостей нет: TS-раннера в проекте нет, а импорты `src/...` и декораторы Nest разрешает только сборка Nest.
 - **Восстановление.** Состояние испортилось или подтянули прод-копию: снова `pnpm seed:dev` (около 15 секунд). Это не входит в `post-create.sh`, контейнер создаётся с лёгким `seed.cjs`; после первого запуска сервера можно выполнить `pnpm seed:dev` вручную.
 
@@ -136,22 +136,22 @@ docker compose -f .devcontainer/docker-compose.yml stop    # stop; start brings 
    SFL_KEEP_EMAIL=<ваш email> pnpm db:pull-prod    # SFL_PROD_DB=<имя базы> если она не `prod`
    unset SFL_PROD_URI
    ```
-3. Команда по шагам: дамп прода (только чтение) → обезличивание ([anonymize-dump.cjs](../.devcontainer/anonymize-dump.cjs): имена, email, хеши паролей и свободный текст матчей заменяются, `_id`, связи, счёт и статистика остаются) → сырой дамп **удаляется** → восстановление в локальную `sfl` с заменой → `pnpm --filter ./server-nest run db:adapt`.
-4. `SFL_KEEP_EMAIL` оставляет ваш аккаунт и привязанного игрока как есть (email, пароль или Google, роли), чтобы входить под своим логином. Остальные аккаунты обезличены (пароль `dev`). Если не задать, `admin@sfl.local` / `admin` по-прежнему создаёт `DevAdminSeeder`.
-5. `db:adapt` приводит данные к модели текущего кода, не переименовывая коллекции и поля: старый `players.user` строкой становится UUID, метаданные матчей и итоги игроков пересчитываются теми же функциями `@sfl/domain`, затем каждый документ проверяется схемами Mongoose. Отчёт содержит числа и имена полей, значений нет. Расхождения со схемой не чинятся молча: они перечислены в `invalid`, а пропущенные матчи с причиной в `skipped`. Код выхода 2, если пересчёт не стабилен.
+3. Команда по шагам: дамп прода (только чтение) → обезличивание ([anonymize-dump.cjs](../.devcontainer/anonymize-dump.cjs): имена и свободный текст матчей заменяются, email, привязки Google и хеши паролей удаляются, `_id`, связи, счёт и статистика остаются) → сырой дамп **удаляется** → восстановление в локальную `sfl` с заменой → `pnpm --filter ./server-nest run db:adapt`.
+4. `SFL_KEEP_EMAIL` оставляет ваш аккаунт и привязанного игрока как есть (email, привязка Google, роли; старый хеш пароля удаляется). Остальные аккаунты обезличены и без email. Войти: «Dev sign-in» (первый админ) или `POST /rest/auth/dev-sign-in` с id своего аккаунта; `DevAdminSeeder` создаёт админа, если в копии его нет.
+5. `db:adapt` приводит данные к модели текущего кода, не переименовывая коллекции и поля: старый `players.user` строкой становится UUID, применяются миграции выката в порядке [runbook](runbooks/migrations.md#порядок-выката) (`migrate-positions`, `rename-football-terms`, `set-game-author`, `drop-passwords-and-emails` — последняя, только если у админа есть адрес или Google, иначе `signInMigrated: false`), метаданные матчей и итоги игроков пересчитываются теми же функциями `@sfl/domain`, затем каждый документ проверяется схемами Mongoose. Отчёт содержит числа и имена полей, значений нет. Расхождения со схемой не чинятся молча: они перечислены в `invalid`, а пропущенные матчи с причиной в `skipped`. Код выхода 2, если пересчёт не стабилен.
 
 Сырой дамп существует только во время шага 3. Обезличенная копия остаётся в `_dumps/` (в .gitignore); ваш аккаунт в ней настоящий, не публикуйте её. Вернуться к синтетическим данным: `pnpm seed:dev`.
 
 ### Anonymized copy of prod data
 
-[S11.2](backlog/E11-dx-docs/S11.2.md). From a dump made by `.devcontainer/db-dump.cjs` (`pnpm db:pull-prod` does it all in one command), a copy without personal data: names, emails, avatars, ages, nicknames, password hashes and the free text of games are replaced, ids, links, scores and statistics stay.
+[S11.2](backlog/E11-dx-docs/S11.2.md). From a dump made by `.devcontainer/db-dump.cjs` (`pnpm db:pull-prod` does it all in one command), a copy without personal data: names, avatars, ages, nicknames and the free text of games are replaced, emails, Google links and password hashes are dropped, ids, links, scores and statistics stay.
 
 ```bash
 node .devcontainer/anonymize-dump.cjs _dumps/prod-<date>     # -> _dumps/prod-<date>-anonymized/
 node .devcontainer/db-restore.cjs _dumps/prod-<date>-anonymized --drop
 ```
 
-Sign in as `admin@sfl.local` / `admin` (the first ADMIN of the dump); everybody else has the password `dev`. The script prints counts, never values, and checks that no personal value of the input is left in the output (exit code 2 if one is). The result stays in `_dumps/` (ignored by git): look at it yourself before you decide to share it.
+Sign in with "Dev sign-in" (the first ADMIN of the copy) or by the id of any account; nobody has an email or a password. The script prints counts, never values, and checks that no personal value of the input is left in the output (exit code 2 if one is). The result stays in `_dumps/` (ignored by git): look at it yourself before you decide to share it.
 
 The same set feeds the golden-master test of the statistics ([S2.2](backlog/E02-tests-ci/S2.2.md)): `cd server-nest && pnpm exec vitest run test/golden`. It calculates the metadata of every game and player again with the real code, writes the differences from the stored values to `golden-report.json` and compares the result with `golden-baseline.json` (both next to the dump; the baseline is created on the first run, delete it to accept a deliberate change of the rules). Without the dump the test is skipped. The path is `SFL_GOLDEN_DIR`.
 

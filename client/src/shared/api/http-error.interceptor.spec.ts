@@ -121,9 +121,9 @@ describe('httpErrorInterceptor', () => {
   });
 
   it('leaves the failed sign-in and refresh to their own forms', () => {
-    fail('/rest/auth/sign-in', 401);
+    fail('/rest/auth/dev-sign-in', 401);
     fail('/rest/auth/refresh', 401);
-    fail('/rest/auth/sign-in', 500);
+    fail('/rest/auth/dev-sign-in', 500);
     fail('/rest/auth/refresh', 500);
 
     expect(navigate).not.toHaveBeenCalled();

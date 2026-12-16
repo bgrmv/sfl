@@ -23,7 +23,7 @@ export class DTO {
 
   @ApiProperty({ required: true })
   user: {
-    email: string;
+    email?: string;
     name?: string;
     surname?: string;
   };

@@ -3,7 +3,7 @@ import { API_URL } from './api-url.generated';
 
 export const environment = {
   name: 'unit' as const,
-  localCredentials: null as { email: string; password: string } | null,
+  devSignIn: true,
   apiUrl: API_URL,
   /**
    * Unit tests: every block is on. Feature flags: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`. true - the block, the menu item,
@@ -75,6 +75,8 @@ export const environment = {
     FF_MEDIA_PAGE: true,
     FF_HISTORY_PAGE: true,
     FF_PROFILE_ACCOUNT: true,
+    FF_PROFILE_PLAYER: true,
+    FF_PROFILE_SIGN_IN: true,
     FF_PROFILE_PAGE: true,
     FF_RELEASES_PAGE: true,
     FF_RELEASES_NEXT: true,

@@ -123,7 +123,7 @@ describe('API: players', () => {
     const storedUser = (email: string) =>
       t.model('User').findOne({ email }).lean();
 
-    it('does not change password, roles and unknown fields of the user', async () => {
+    it('does not change roles, the Google account and unknown fields of the user', async () => {
       const [player] = await createPlayers(t, 1);
       const current = (
         await t.api().get(`/rest/players/${player.id}`).set(auth())
@@ -136,6 +136,7 @@ describe('API: players', () => {
           id: current.user.id,
           name: 'Changed',
           password: 'plain-text',
+          identities: [{ provider: 'google', sub: 'taken-over' }],
           roles: [],
           isAdmin: true,
         },
@@ -145,7 +146,8 @@ describe('API: players', () => {
       expect(isSuccess(res.status)).toBe(true);
       const after = await storedUser(current.user.email);
       expect(after.name).toBe('Changed');
-      expect(after.password).toBe(before.password);
+      expect(after).not.toHaveProperty('password');
+      expect(after).not.toHaveProperty('identities');
       expect(after.roles).toEqual(before.roles);
       expect(after).not.toHaveProperty('isAdmin');
 
@@ -301,7 +303,7 @@ describe('API: players', () => {
       expectNoPersonalData(res.body.data);
     });
 
-    it('an ADMIN gets the full user, without the password and roles', async () => {
+    it('an ADMIN gets the full user with the email, without the Google account and roles', async () => {
       const res = await t.api().get(`/rest/players/${playerId}`).set(auth());
 
       expect(res.body.data.user).toMatchObject({
@@ -309,6 +311,8 @@ describe('API: players', () => {
         surname: 'Secret',
         id: expect.any(String),
       });
+      expect(res.body.data.user.hasGoogle).toBe(false);
+      expect(res.body.data.user).not.toHaveProperty('identities');
       expect(res.body.data.user).not.toHaveProperty('password');
       expect(res.body.data.user).not.toHaveProperty('roles');
 
@@ -320,14 +324,10 @@ describe('API: players', () => {
     });
 
     it('an ADMIN with the token from the refresh cookie gets the full user too', async () => {
-      const signIn = await t
-        .api()
-        .post('/rest/auth/sign-in')
-        .send({ email: 'admin@sfl.test', password: 'admin-password' });
       const refreshed = await t
         .api()
         .post('/rest/auth/refresh')
-        .set('Cookie', signIn.headers['set-cookie']);
+        .set('Cookie', (await t.signIn('admin@sfl.test')).cookie);
 
       const res = await t
         .api()

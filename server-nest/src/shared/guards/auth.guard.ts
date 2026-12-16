@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -9,6 +10,8 @@ import type { Request } from 'express';
 
 import { AuthService } from '../../entities/auth/auth.service';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+
+const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -27,15 +30,31 @@ export class AuthGuard implements CanActivate {
     if (isPublic) {
       // Public routes stay open, but a valid token still identifies the caller,
       // so that an ADMIN gets full data (S8.10). A bad token is not an error here.
-      await this.authenticate(req).catch(() => false);
+      if (await this.authenticate(req).catch(() => false)) {
+        await this.refuseBlocked(req);
+      }
       return true;
     }
 
     if (await this.authenticate(req)) {
+      await this.refuseBlocked(req);
       return true;
     }
 
     throw new UnauthorizedException();
+  }
+
+  /**
+   * An access token lives 15 minutes and is checked without the database; a
+   * change in the name of a blocked person is refused at once all the same
+   * (S8.21). Reads are not checked: they cost a query each and change nothing.
+   */
+  private async refuseBlocked(req: Request): Promise<void> {
+    // Signing out stays possible: it only ends the session
+    if (!WRITES.has(req.method) || req.path.endsWith('/auth/sign-out')) return;
+    if (await this.authService.isBlocked((req as any).user._id)) {
+      throw new ForbiddenException('The account is blocked');
+    }
   }
 
   /**

@@ -84,12 +84,14 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 // ---- Player ------------------------------------------------------------------
 
 /**
- * The person behind a player. `id`, `email` and `surname` are sent to an ADMIN
- * only; everybody else gets `name` and `avatar` (S8.10).
+ * The person behind a player. `id`, `email`, `surname` and `hasGoogle` are sent
+ * to an ADMIN only; everybody else gets `name` and `avatar` (S8.10). The email is
+ * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
   id: z.optional(z.string()),
   email: z.optional(z.string()),
+  hasGoogle: z.optional(z.boolean()),
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
   avatar: z.optional(z.string()),
@@ -121,7 +123,8 @@ export const playerEditFormSchema = z.object({
     .int('Number is from 1 to 999')
     .check(z.gte(1, 'Number is from 1 to 999'), z.lte(999, 'Number is from 1 to 999')),
   user: z.object({
-    email: z.email('Enter a valid email').check(z.trim()),
+    // Empty: no account yet. The person signs in with Google under this address (S8.19)
+    email: z.union([z.literal(''), z.email('Enter a valid email').check(z.trim(), z.toLowerCase())]),
     name: text,
     surname: text,
   }),
@@ -541,9 +544,14 @@ export const gameRevokeSchema = z.object({
 
 // ---- Sign in -----------------------------------------------------------------
 
-export const signInSchema = z.object({
-  email: z.string(),
-  password: z.string(),
+/**
+ * Development only (S8.19): sign in as a user without Google. Without `userId`,
+ * as the first administrator. The route does not exist in production.
+ */
+export const devSignInSchema = z.object({
+  userId: z.optional(
+    z.string().check(z.regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)),
+  ),
 });
 
 // ---- Connect an account to a player (S8.13, ADR 0021) ------------------------
@@ -619,6 +627,45 @@ export const userRolesInputSchema = z.object({
 });
 export type UserRolesInput = z.infer<typeof userRolesInputSchema>;
 
+/** Why an admin blocks an account (S8.21): kept with the account, shown to admins. */
+export const userBlockInputSchema = z.object({
+  reason: z.string().check(z.trim(), z.minLength(3, 'Give a reason'), z.maxLength(500)),
+});
+export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
+
+// ---- Own profile (S10.90, ADR 0027) ------------------------------------------
+
+/** What a person changes about himself: the own fields. Accounts of services are not here. */
+export const profileInputSchema = z.object({
+  name: z.string().check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  surname: z.string().check(z.trim(), z.maxLength(60)),
+  /** Unique among users, case ignored; `null` removes it. */
+  nickname: z.nullable(z.string().check(z.trim(), z.minLength(2, 'At least 2 characters'), z.maxLength(30))),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+/** The own account: own fields to edit, what the services said (read-only), the linked player. */
+export const profileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  surname: z.string(),
+  nickname: z.nullable(z.string()),
+  email: z.nullable(z.string()),
+  roles: z.array(z.string()),
+  identities: z.array(
+    z.object({
+      provider: z.string(),
+      email: z.nullable(z.string()),
+      name: z.nullable(z.string()),
+      picture: z.nullable(z.string()),
+      linkedAt: z.nullable(z.string()),
+      lastSignInAt: z.nullable(z.string()),
+    }),
+  ),
+  player: z.nullable(z.object({ id: z.string(), nickname: z.string(), number: z.nullable(z.number()) })),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
 /** A row of the list of accounts for the admin: no email, no Google data. */
 export const adminUserSchema = z.object({
   id: z.string(),
@@ -627,6 +674,8 @@ export const adminUserSchema = z.object({
   nickname: z.optional(z.string()),
   roles: z.array(z.string()),
   hasGoogle: z.boolean(),
+  /** Set while the account is blocked (S8.21): when and why. */
+  blocked: z.nullable(z.object({ at: z.string(), reason: z.string() })),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.array(adminUserSchema);

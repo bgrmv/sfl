@@ -40,13 +40,24 @@ describe('SignInComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('a failed sign-in', () => {
+  it('sends the browser to the Google sign-in of the API, there is no password field (S8.19)', () => {
+    const google = fixture.nativeElement.querySelector(
+      'a[href$="/auth/google/start"]',
+    ) as HTMLAnchorElement | null;
+
+    expect(google?.textContent).toContain('Continue with Google');
+    expect(
+      fixture.nativeElement.querySelector('input[type="password"]'),
+    ).toBeNull();
+  });
+
+  describe('a failed dev sign-in', () => {
     const API = 'https://sfl.com:3001/rest';
     const submit = (status: number, body: object) => {
       const http = TestBed.inject(HttpTestingController);
-      component.onSubmit();
+      component.onDevSignIn();
       http
-        .expectOne(`${API}/auth/sign-in`)
+        .expectOne(`${API}/auth/dev-sign-in`)
         .flush(body, { status, statusText: 'x' });
       fixture.detectChanges();
     };
@@ -55,17 +66,14 @@ describe('SignInComponent', () => {
         '[role="alert"]',
       ) as HTMLElement | null;
 
-    it('tells that the email or the password is wrong, and stops the bar', () => {
-      submit(401, {
+    it('tells that the route exists only on a local server, and stops the bar', () => {
+      submit(404, {
         ok: false,
-        error: { status: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' },
+        error: { status: 404, code: 'NOT_FOUND', message: 'Not Found' },
       });
 
-      expect(alert()?.textContent).toContain('Wrong email or password.');
+      expect(alert()?.textContent).toContain('only on a local server');
       expect(component.loading()).toBe(false);
-      expect(
-        fixture.nativeElement.querySelector('mat-progress-bar'),
-      ).toBeNull();
     });
 
     it('tells about too many attempts', () => {
@@ -87,26 +95,18 @@ describe('SignInComponent', () => {
       expect(component.loading()).toBe(false);
     });
 
-    it('shows something when the server does not answer', () => {
-      const http = TestBed.inject(HttpTestingController);
-      component.onSubmit();
-      http.expectOne(`${API}/auth/sign-in`).error(new ProgressEvent('error'));
-      fixture.detectChanges();
-
-      expect(alert()?.textContent).toContain('No connection');
-      expect(component.loading()).toBe(false);
-    });
-
     it('clears the error at the next attempt', () => {
-      submit(401, {
+      submit(500, {
         ok: false,
-        error: { status: 401, code: 'UNAUTHORIZED', message: 'x' },
+        error: { status: 500, code: 'INTERNAL_ERROR', message: 'x' },
       });
-      component.onSubmit();
+      component.onDevSignIn();
       fixture.detectChanges();
 
       expect(alert()).toBeNull();
-      TestBed.inject(HttpTestingController).expectOne(`${API}/auth/sign-in`);
+      TestBed.inject(HttpTestingController).expectOne(
+        `${API}/auth/dev-sign-in`,
+      );
     });
   });
 });
@@ -131,11 +131,11 @@ describe('SignInComponent return to the page', () => {
       ],
     });
     const auth = TestBed.inject(AuthService);
-    vi.spyOn(auth, 'signIn').mockReturnValue(of({ accessToken: 't' }));
+    vi.spyOn(auth, 'devSignIn').mockReturnValue(of({ accessToken: 't' }));
     const navigate = vi
       .spyOn(TestBed.inject(Router), 'navigateByUrl')
       .mockResolvedValue(true);
-    TestBed.createComponent(SignInComponent).componentInstance.onSubmit();
+    TestBed.createComponent(SignInComponent).componentInstance.onDevSignIn();
     return navigate;
   };
 

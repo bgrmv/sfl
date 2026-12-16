@@ -52,11 +52,11 @@ export const KNOWN_MIGRATIONS: readonly {
       'metadata of the games and totals of the players by the current rules',
   },
   {
-    name: 'revoke-legacy-passwords',
+    name: 'drop-passwords-and-emails',
     kind: 'once',
-    story: 'S8.7',
+    story: 'S8.19',
     description:
-      'SHA-512 password hashes are replaced with unknown argon2id ones',
+      'password hashes are removed, emails too except of Google accounts and admins; the email index becomes sparse; googleSub becomes identities',
   },
   {
     name: 'migrate-positions',

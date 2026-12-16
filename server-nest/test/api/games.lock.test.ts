@@ -9,7 +9,7 @@ import {
   lockGame,
   moderator,
 } from '../helpers/fixtures';
-import { ADMIN_PASSWORD, createTestApp, TestApp } from '../helpers/test-app';
+import { createTestApp, TestApp } from '../helpers/test-app';
 
 describe('API: the lease of a game', () => {
   let t: TestApp;
@@ -27,19 +27,9 @@ describe('API: the lease of a game', () => {
     await t.model('User').create({
       email: 'second@sfl.test',
       name: 'Second',
-      password: (await import('../../src/shared/utils/string')).sha512Legacy(
-        ADMIN_PASSWORD,
-      ),
       roles: [role._id],
     });
-    secondAdmin = `Bearer ${
-      (
-        await t
-          .api()
-          .post('/rest/auth/sign-in')
-          .send({ email: 'second@sfl.test', password: ADMIN_PASSWORD })
-      ).body.data.accessToken
-    }`;
+    secondAdmin = `Bearer ${(await t.signIn('second@sfl.test')).accessToken}`;
   });
   afterAll(() => t.close());
 

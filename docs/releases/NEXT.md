@@ -4,6 +4,7 @@ title:
 
 <!-- Kind: New | Improved | Fixed. Area: Statistics | Admin | Players | Community | Design | Access. -->
 
+- **Improved** (Access) Sign-in is with Google only: the league keeps no passwords. The admin writes the Google address of a player in the player form, and the player signs in with it; a one-day link stays for those whose address is unknown. The admin can reset the Google account of a person. [S8.19](../backlog/E08-security-privacy/S8.19.md)
 - **Improved** (Admin) One season for the whole admin, chosen in the menu ("All games" is now "Season games"): the counters, the lists, the ribbon and the dashboard follow it. A saved game shows up in the lists at once, and the games are sorted by the date of the game.
 - **Improved** (Admin) Missing games: a page and a badge in the menu count the past Saturdays without a game, from the first season of the league (2011); a date opens the wizard on that day.
 - **Improved** (Admin) The ribbon of the season is cut by months and shows a state by an icon: your turn, waits for others, to finish.
@@ -31,3 +32,4 @@ title:
 - **Improved** (Admin) On the publish page a game you confirmed is marked in yellow with a check, and a game ready for your confirmation draws attention with a running border (a still dashed one when reduced motion is on).
 - **Improved** (Admin) Games is a group in the menu: New game, All games (the season picked from a list as a ribbon of its Saturdays: played, being filled, waiting for your confirmation, skipped and planned; a Saturday opens its game, an empty one offers to fill it), Games on review is one page with a filter: All, My pending (drafts you created) and To confirm (drafts of other people that you have not confirmed), each with a counter; the menu counter shows what waits for you. A game remembers who created it. [S10.89](../backlog/E10-product-features/S10.89.md)
 - **Improved** (Admin) A game says who confirmed it by name, and the menu pages have icons.
+- **Added** (Admin) Users and access: an admin blocks an account with a reason and unblocks it; a blocked person is signed out at once, cannot sign in or change anything, and the list marks and filters blocked accounts. [S8.21](../backlog/E08-security-privacy/S8.21.md)

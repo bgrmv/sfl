@@ -49,7 +49,8 @@ export const UpdatePlayerDTO = z
     positionDetail: z.enum(EnumPlayerPositionDetail).nullable().optional(),
     user: z
       .object({
-        email: z.email().trim().optional(),
+        // The Google address of the person (S8.19); `null` takes it away
+        email: z.email().trim().toLowerCase().nullable().optional(),
         name: z.string().trim().optional(),
         surname: z.string().trim().optional(),
         avatar: z.string().trim().optional(),
@@ -78,7 +79,8 @@ export const CreatePlayersDTO = z.object({
         nickname: z.string().trim().min(1),
         number: z.number().int().min(1).max(999).optional(),
         user: z.object({
-          email: z.email().trim(),
+          // The Google address of the person (S8.19); without it, no account yet
+          email: z.email().trim().toLowerCase().optional(),
           name: z.string().trim().optional(),
           surname: z.string().trim().optional(),
         }),

@@ -1,39 +1,37 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AuthService } from '@shared/auth/auth.service';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import type { Profile } from '@sfl/schemas';
+import { apiErrorMessage } from '@shared/api/api-error-message';
+import { toResult } from '@shared/api/to-result';
+import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
+import { ProfileService } from '../api/profile.service';
 
 /**
- * Profile. LIVE (FF_PROFILE_ACCOUNT): the signed-in user from AuthService. DUMMY (FF_PROFILE_PAGE): the
- * account-player link, providers, preferences and data export are S8.13/S10.17; buttons do nothing yet.
+ * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
+ * said (read-only, next to them), the linked player and the accounts of
+ * services, from `GET /me`. DUMMY (FF_PROFILE_PAGE): preferences and the data
+ * export are S10.33; their buttons do nothing yet.
  */
-import { PlayerHeaderComponent } from '@entities/player';
 @Component({
   selector: 'sfl-profile-page',
-  imports: [PlayerHeaderComponent, RouterLink, ...KIT],
+  imports: [DatePipe, RouterLink, ...KIT],
+  providers: [ProfileService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="k-page"
-      *sflFeature="'FF_PROFILE_PAGE'"
       style="max-width:760px"
     >
       <sfl-page-head title="My profile" />
-      @if (user(); as u) {
-        <sfl-card
-          *sflFeature="'FF_PROFILE_ACCOUNT'"
-          flag="FF_PROFILE_ACCOUNT"
-          title="Account"
-        >
-          <div class="k-row">
-            <sfl-avatar [text]="u.email.slice(0, 2).toUpperCase()" />
-            <b class="k-grow">{{ u.email }}</b>
-            @for (r of u.roles; track r) {
-              <sfl-badge>{{ r }}</sfl-badge>
-            }
-          </div>
-        </sfl-card>
-      } @else {
+      @if (!user()) {
         <sfl-state
           title="You are not signed in"
           text="Sign in to see your profile."
@@ -45,84 +43,155 @@ import { PlayerHeaderComponent } from '@entities/player';
             Sign in
           </a>
         </sfl-state>
-      }
-      <sfl-card
-        flag="FF_PROFILE_PAGE"
-        title="My player"
-      >
-        <sfl-player-header
-          name="Falcon"
-          [accent]="true"
+      } @else if (loading()) {
+        <sfl-state kind="loading" />
+      } @else if (profile(); as p) {
+        @if (error()) {
+          <p
+            class="k-callout"
+            role="alert"
+          >
+            {{ error() }}
+          </p>
+        }
+        <sfl-card
+          *sflFeature="'FF_PROFILE_ACCOUNT'"
+          flag="FF_PROFILE_ACCOUNT"
+          title="About me"
         >
-          № 9 · Forward · Captain · 83 days
-          <sfl-badge
-            header-aside
-            tone="accent"
-          >
-            Linked
-          </sfl-badge>
-        </sfl-player-header>
-        <div class="k-row">
-          <a
-            sflBtn
-            routerLink="/players/falcon"
-          >
-            Open my page
-          </a>
-          <button
-            sflBtn
-            variant="ghost"
-            type="button"
-          >
-            Unlink
-          </button>
-        </div>
-      </sfl-card>
-      <sfl-card
-        flag="FF_PROFILE_PAGE"
-        title="Sign-in"
-      >
-        <ul class="k-list">
-          <li>
-            <sfl-avatar text="G" />
-            <span class="k-grow">
-              Google
-              <div class="k-muted k-small">
-                f***&#64;gmail.com · connected 3 Nov
-              </div>
-            </span>
-            <button
+          <form (submit)="$event.preventDefault(); save()">
+            <div class="k-field">
+              <label for="profile-name">Name</label>
+              <input
+                id="profile-name"
+                class="k-input"
+                autocomplete="given-name"
+                required
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+              />
+            </div>
+            <div class="k-field">
+              <label for="profile-surname">Surname</label>
+              <input
+                id="profile-surname"
+                class="k-input"
+                autocomplete="family-name"
+                [value]="surname()"
+                (input)="surname.set($any($event.target).value)"
+              />
+            </div>
+            <div class="k-field">
+              <label for="profile-nickname">Nickname</label>
+              <input
+                id="profile-nickname"
+                class="k-input"
+                autocomplete="nickname"
+                [value]="nickname()"
+                (input)="nickname.set($any($event.target).value)"
+              />
+              <span class="k-hint">
+                Unique in the league. A linked player is shown by the player's
+                nickname.
+              </span>
+            </div>
+            <div class="k-row">
+              <button
+                sflBtn
+                type="submit"
+                [disabled]="saving() || !name().trim()"
+              >
+                Save
+              </button>
+              @if (saved()) {
+                <span
+                  class="k-muted k-small"
+                  role="status"
+                >
+                  Saved
+                </span>
+              }
+            </div>
+          </form>
+          @for (i of p.identities; track i.provider) {
+            <div class="k-row">
+              @if (i.picture) {
+                <img
+                  style="border-radius: var(--sfl-radius)"
+                  [src]="i.picture"
+                  alt=""
+                  width="32"
+                  height="32"
+                  referrerpolicy="no-referrer"
+                />
+              }
+              <span class="k-grow k-small">
+                <b>From {{ provider(i.provider) }}</b>
+                (read-only): {{ i.name || '—' }} · {{ i.email || '—' }}
+              </span>
+            </div>
+          }
+          <div class="k-row">
+            @for (r of p.roles; track r) {
+              <sfl-badge>{{ r }}</sfl-badge>
+            }
+          </div>
+        </sfl-card>
+        <sfl-card
+          *sflFeature="'FF_PROFILE_PLAYER'"
+          flag="FF_PROFILE_PLAYER"
+          title="My player"
+        >
+          @if (p.player; as pl) {
+            <p>
+              Linked to the player
+              <b>{{ pl.nickname }}</b>
+              @if (pl.number !== null) {
+                , № {{ pl.number }}
+              }
+              <sfl-badge tone="accent">Linked</sfl-badge>
+            </p>
+            <a
               sflBtn
-              variant="ghost"
-              size="sm"
-              type="button"
+              [routerLink]="['/players', pl.id]"
             >
-              Disconnect
-            </button>
-          </li>
-          <li>
-            <sfl-avatar text="LY" />
-            <span class="k-grow">
-              Login and password
-              <div class="k-muted k-small">
-                Login: lynx7 · password set 3 Nov
-              </div>
-            </span>
-            <button
-              sflBtn
-              variant="ghost"
-              size="sm"
-              type="button"
-            >
-              Change password
-            </button>
-          </li>
-        </ul>
-        <p class="k-hint">
-          Only your own name and account id are kept. The address is hidden from
-          other people.
-        </p>
-      </sfl-card>
+              Open my page
+            </a>
+          } @else {
+            <p class="k-muted">
+              Not linked to a player. An admin links your account to your
+              player.
+            </p>
+          }
+        </sfl-card>
+        <sfl-card
+          *sflFeature="'FF_PROFILE_SIGN_IN'"
+          flag="FF_PROFILE_SIGN_IN"
+          title="Sign-in"
+        >
+          <ul class="k-list">
+            @for (i of p.identities; track i.provider) {
+              <li>
+                <span class="k-grow">
+                  {{ provider(i.provider) }}
+                  <div class="k-muted k-small">
+                    linked {{ i.linkedAt | date: 'd MMM y' }}
+                    @if (i.lastSignInAt) {
+                      · last sign-in {{ i.lastSignInAt | date: 'd MMM y' }}
+                    }
+                  </div>
+                </span>
+              </li>
+            } @empty {
+              <li class="k-muted">No account of a service is linked yet.</li>
+            }
+          </ul>
+          <p class="k-hint">
+            The only way in cannot be disconnected. The address is hidden from
+            other people.
+          </p>
+        </sfl-card>
+      }
       <sfl-card
         flag="FF_PROFILE_PAGE"
         title="Preferences"
@@ -204,5 +273,62 @@ import { PlayerHeaderComponent } from '@entities/player';
   `,
 })
 export class ProfilePageComponent {
+  private readonly api = inject(ProfileService);
   protected readonly user = inject(AuthService).user;
+
+  protected readonly profile = signal<Profile | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly saved = signal(false);
+  protected readonly error = signal('');
+  protected readonly name = signal('');
+  protected readonly surname = signal('');
+  protected readonly nickname = signal('');
+
+  constructor() {
+    effect(() => {
+      if (this.user()) this.load();
+    });
+  }
+
+  private load() {
+    this.api
+      .get()
+      .pipe(toResult())
+      .subscribe(result => {
+        this.loading.set(false);
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.show(result.value);
+      });
+  }
+
+  private show(profile: Profile) {
+    this.profile.set(profile);
+    this.name.set(profile.name);
+    this.surname.set(profile.surname);
+    this.nickname.set(profile.nickname ?? '');
+  }
+
+  protected provider(id: string): string {
+    return id === 'google' ? 'Google' : id;
+  }
+
+  protected save() {
+    this.saving.set(true);
+    this.saved.set(false);
+    this.error.set('');
+    this.api
+      .update({
+        name: this.name().trim(),
+        surname: this.surname().trim(),
+        nickname: this.nickname().trim() || null,
+      })
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set(false);
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.show(result.value);
+        this.saved.set(true);
+      });
+  }
 }

@@ -110,11 +110,11 @@ export class PlayersService {
     inputs: {
       nickname: string;
       number?: number;
-      user: { email: string; name?: string; surname?: string };
+      user: { email?: string; name?: string; surname?: string };
     }[],
     roleIds: string[],
   ): Promise<any[]> {
-    const emails = inputs.map(({ user }) => user.email);
+    const emails = inputs.flatMap(({ user }) => user.email ?? []);
     if (new Set(emails).size !== emails.length) {
       throw new ConflictException('Emails in the request must be unique');
     }

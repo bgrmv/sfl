@@ -8,7 +8,7 @@ import { catchError, throwError } from 'rxjs';
 import { globalErrorMessage, isGlobalStatus } from './global-error';
 
 /** The forms of `/auth/*` show their own errors; a 401 there is not an expired session. */
-const AUTH_ROUTES = /\/auth\/(sign-in|sign-out|refresh)(\?|$)/;
+const AUTH_ROUTES = /\/auth\/(dev-sign-in|sign-out|refresh)(\?|$)/;
 
 /** N parallel requests fail together: show and redirect once per window. */
 const QUIET_MS = 3000;

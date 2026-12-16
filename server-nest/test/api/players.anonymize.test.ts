@@ -49,29 +49,42 @@ describe('API: anonymize a player (S8.4)', () => {
       nickname: expect.stringMatching(/^Former player/),
     });
     expect(res.body.data.user).toMatchObject({ name: '', surname: '' });
-    expect(res.body.data.user.email).toMatch(/@sfl\.invalid$/);
+    expect(res.body.data.user).not.toHaveProperty('email');
     expect(JSON.stringify(res.body)).not.toMatch(/Hawk|Gerd|Secret|a1@sfl/);
 
     const stored = await t
       .model('User')
       .findById(new Types.UUID(player.user.id))
       .lean();
-    expect(stored.email).toMatch(/@sfl\.invalid$/);
+    expect(stored).not.toHaveProperty('email');
+    expect(stored).not.toHaveProperty('identities');
     expect(stored.age).toBeUndefined();
     expect(stored.birthDate).toBeUndefined();
     expect(stored.country).toBeUndefined();
     expect(stored.avatar ?? '').toBe('');
   });
 
-  it('the old email and password do not sign in any more', async () => {
+  it('the Google account and the email are gone: nobody signs in as the user (S8.19)', async () => {
     const player = await createPlayer('a2');
+    await t
+      .model('User')
+      .updateOne(
+        { _id: new Types.UUID(player.user.id) },
+        {
+          identities: [{ provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() }],
+          nickname: 'OwnNickOfA2',
+        },
+      );
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
 
-    const res = await t
-      .api()
-      .post('/rest/auth/sign-in')
-      .send({ email: 'a2@sfl.test', password: 'whatever-password' });
-    expect(res.status).toBe(401);
+    const stored = await t
+      .model('User')
+      .findById(new Types.UUID(player.user.id))
+      .lean();
+    expect(stored).not.toHaveProperty('identities');
+    expect(stored).not.toHaveProperty('email');
+    // The own nickname of the account (S10.90) is personal too
+    expect(stored).not.toHaveProperty('nickname');
   });
 
   it('the games and the statistics of the player stay', async () => {

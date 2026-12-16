@@ -18,7 +18,7 @@ export class AuditService {
     await this.model.create(entry);
   }
 
-  /** The newest first, with the e-mail of the actor (the log is read by an admin only). */
+  /** The newest first, with the name of the actor, else the email (the log is read by an admin only). */
   async latest() {
     const rows = await this.model
       .find()
@@ -30,14 +30,19 @@ export class AuditService {
     const ids = [...new Set(rows.map(row => row.userId))];
     const users = await this.users
       .find({ _id: { $in: ids.map(id => new mongoose.Types.UUID(id)) } })
-      .select('email')
+      .select('name surname email')
       .lean()
       .exec();
-    const emails = new Map(users.map(user => [String(user._id), user.email]));
+    const actors = new Map(
+      users.map(user => [
+        String(user._id),
+        [user.name, user.surname].filter(Boolean).join(' ') || user.email,
+      ]),
+    );
 
     return rows.map(row => ({
       id: String(row._id),
-      actor: emails.get(row.userId) ?? 'unknown',
+      actor: actors.get(row.userId) || 'unknown',
       method: row.method,
       route: row.route,
       status: row.status,
