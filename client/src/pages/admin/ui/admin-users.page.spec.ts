@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import type { AccessRequest, AdminUser } from '@sfl/schemas';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { UsersAdminService } from '../api/users-admin.service';
 import { AdminUsersPageComponent } from './admin-users.page';
@@ -81,12 +81,11 @@ function setup(
     button(text)!.click();
     fixture.detectChanges();
   };
-  const save = () => press('Save');
-  return { el, box, click, save, button, press, fixture };
+  return { el, box, click, button, press, fixture };
 }
 
 describe('AdminUsersPageComponent', () => {
-  it('shows the roles of a person and no Save button until something changes', () => {
+  it('shows the roles of a person; there is no Save button', () => {
     const { el, box, button } = setup([row({ roles: ['MODERATOR', 'USER'] })]);
 
     expect(el.textContent).toContain('Lynx');
@@ -95,19 +94,33 @@ describe('AdminUsersPageComponent', () => {
     expect(button('Save')).toBeUndefined();
   });
 
-  it('saves the chosen roles and shows what the server answered', () => {
+  it('a click on a role is saved at once; the answer of the server is shown', () => {
     const setRoles = vi.fn(() => of(row({ roles: ['ADMIN', 'USER'] })));
-    const { box, click, save, button } = setup([row()], setRoles);
+    const { box, click } = setup([row()], setRoles);
 
     click(box(0), true);
-    save();
 
     expect(setRoles).toHaveBeenCalledWith('u1', ['USER', 'ADMIN']);
     expect(box(0).checked).toBe(true);
-    expect(button('Save')).toBeUndefined();
   });
 
-  it('says why the server refused', () => {
+  it('the row waits for the server', () => {
+    const answer = new Subject<AdminUser>();
+    const { box, click, fixture } = setup(
+      [row()],
+      vi.fn(() => answer),
+    );
+
+    click(box(0), true);
+    expect(box(1).disabled).toBe(true);
+
+    answer.next(row({ roles: ['ADMIN', 'USER'] }));
+    answer.complete();
+    fixture.detectChanges();
+    expect(box(1).disabled).toBe(false);
+  });
+
+  it('on a refusal the box goes back and the reason is said', () => {
     const setRoles = vi.fn(() =>
       throwError(() => ({
         status: 400,
@@ -115,14 +128,11 @@ describe('AdminUsersPageComponent', () => {
         message: 'The league needs at least one admin',
       })),
     );
-    const { box, click, save, el } = setup(
-      [row({ roles: ['ADMIN'] })],
-      setRoles,
-    );
+    const { box, click, el } = setup([row({ roles: ['ADMIN'] })], setRoles);
 
     click(box(0), false);
-    save();
 
+    expect(box(0).checked).toBe(true);
     expect(el.querySelector('[role=alert]')?.textContent).toContain(
       'at least one admin',
     );
@@ -130,21 +140,46 @@ describe('AdminUsersPageComponent', () => {
 
   it('can leave a person with no role: the level of a guest', () => {
     const setRoles = vi.fn(() => of(row({ roles: [] })));
-    const { box, click, save } = setup([row()], setRoles);
+    const { box, click } = setup([row()], setRoles);
 
     click(box(2), false);
-    save();
 
     expect(setRoles).toHaveBeenCalledWith('u1', []);
   });
 
-  it('marks a blocked person with the reason and offers Unblock', () => {
+  it('sorts by a click on a column header', () => {
+    const { el, fixture } = setup([
+      row({ id: 'a', nickname: 'Zed', roles: ['ADMIN'] }),
+      row({ id: 'b', nickname: 'Amy', roles: ['USER'] }),
+    ]);
+    const names = () =>
+      [...el.querySelectorAll('tbody .users-name')].map(b =>
+        b.textContent?.trim(),
+      );
+    const header = (text: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('thead th button')].find(b =>
+        b.textContent?.includes(text),
+      )!;
+
+    // Without a sort: admins first
+    expect(names()).toEqual(['Zed', 'Amy']);
+    header('Person').click();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Amy', 'Zed']);
+    header('Person').click();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Zed', 'Amy']);
+  });
+
+  it('marks a blocked person, the reason is the tooltip, and offers Unblock', () => {
     const { el, button } = setup([
       row({ blocked: { at: '2026-12-16T10:00:00.000Z', reason: 'spam' } }),
     ]);
 
     expect(el.querySelector('tbody')?.textContent).toContain('Blocked');
-    expect(el.querySelector('tbody')?.textContent).toContain('spam');
+    expect(
+      el.querySelector('tbody sfl-badge[title]')?.getAttribute('title'),
+    ).toBe('Reason: spam');
     expect(button('Unblock')).toBeDefined();
     expect(button('Block')).toBeUndefined();
   });
@@ -233,6 +268,8 @@ describe('AdminUsersPageComponent', () => {
     press('Lynx');
 
     expect(card).toHaveBeenCalledWith('u1');
+    press('Edit');
+    expect(card).toHaveBeenCalledTimes(2);
     expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
       data: { mode: 'card', profile },
     });
@@ -268,7 +305,8 @@ describe('AdminUsersPageComponent', () => {
 
       expect(approveRequest).toHaveBeenCalledWith('r1', 'MODERATOR');
       expect(el.textContent).not.toContain('oleg@gmail.test');
-      expect(el.textContent).toContain('Requests for access · 0');
+      // The empty queue is not shown
+      expect(el.textContent).not.toContain('Requests for access');
     });
 
     it('turns a request down after the confirmation', () => {

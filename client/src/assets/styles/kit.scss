@@ -433,3 +433,8 @@ sfl-card .k-scroll {
   --mdc-snackbar-supporting-text-color: var(--sfl-text);
   border-left: 4px solid var(--sfl-accent);
 }
+
+// Buttons of the kit in a dialog: Material spaces only its own buttons
+.mat-mdc-dialog-actions {
+  gap: 8px;
+}

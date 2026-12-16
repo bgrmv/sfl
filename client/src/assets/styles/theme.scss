@@ -45,6 +45,12 @@ html {
   --mat-sys-corner-medium: var(--sfl-radius);
   --mat-sys-corner-large: var(--sfl-radius);
   --mat-sys-corner-extra-large: var(--sfl-radius);
+
+  // Dialogs: light title and text on the dark surface, the kit's heading font
+  --mat-dialog-container-color: var(--sfl-surface);
+  --mat-dialog-subhead-color: var(--sfl-text);
+  --mat-dialog-subhead-font: var(--sfl-font-head);
+  --mat-dialog-supporting-text-color: var(--sfl-text);
 }
 
 @include mat.elevation-classes();

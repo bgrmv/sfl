@@ -19,6 +19,7 @@ import {
   userInviteInputSchema,
 } from '@sfl/schemas';
 import type {
+  AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
   Profile,
@@ -42,6 +43,8 @@ export type AdminUserDialogData =
   | {
       mode: 'card';
       profile: Profile;
+      /** When and why the account is blocked (S8.21), from the row of the list. */
+      blocked?: AdminUser['blocked'];
       send: (input: AdminUserUpdateInput) => Observable<unknown>;
     };
 
@@ -55,6 +58,28 @@ export type AdminUserDialogData =
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .user-dialog__facts {
+      margin: 16px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--sfl-border);
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 10px 16px;
+      align-items: baseline;
+      font-size: var(--sfl-fs-sm);
+    }
+    .user-dialog__facts dt {
+      color: var(--sfl-muted);
+    }
+    .user-dialog__facts dd {
+      margin: 0;
+    }
+    .user-dialog__neg {
+      color: var(--sfl-neg);
+      font-weight: 600;
+    }
+  `,
   template: `
     <h2 mat-dialog-title>
       {{
@@ -66,6 +91,7 @@ export type AdminUserDialogData =
     <mat-dialog-content>
       <form
         id="admin-user-form"
+        class="k-col"
         (submit)="$event.preventDefault(); save()"
       >
         @if (!profile) {
@@ -143,40 +169,52 @@ export type AdminUserDialogData =
         }
       </form>
       @if (profile) {
-        @for (i of profile.identities; track i.provider) {
-          <p class="k-small">
-            <b>From {{ i.provider === 'google' ? 'Google' : i.provider }}</b>
-            (read-only): {{ i.name || '—' }} · {{ i.email || '—' }}
-            @if (i.linkedAt) {
-              <span class="k-muted">
-                · linked {{ i.linkedAt | date: 'd MMM y' }}
+        <dl class="user-dialog__facts">
+          <dt>Google</dt>
+          <dd>
+            @for (i of profile.identities; track i.provider) {
+              <div>{{ i.name || '—' }} · {{ i.email || '—' }}</div>
+              <div class="k-muted k-small">
+                @if (i.linkedAt) {
+                  linked {{ i.linkedAt | date: 'd MMM y' }}
+                }
+                @if (i.lastSignInAt) {
+                  · last sign-in {{ i.lastSignInAt | date: 'd MMM y' }}
+                }
+              </div>
+            } @empty {
+              <span class="k-muted">Has not signed in yet</span>
+            }
+          </dd>
+          <dt>Player</dt>
+          <dd>
+            @if (profile.player; as pl) {
+              <b>{{ pl.nickname }}</b>
+              @if (pl.number !== null) {
+                <span class="k-muted">· № {{ pl.number }}</span>
+              }
+            } @else {
+              <span class="k-muted">Not linked</span>
+            }
+          </dd>
+          @if (blocked; as b) {
+            <dt>Blocked</dt>
+            <dd>
+              <span class="user-dialog__neg">{{ b.reason }}</span>
+              <span class="k-muted k-small">
+                · {{ b.at | date: 'd MMM y, HH:mm' }}
               </span>
-            }
-            @if (i.lastSignInAt) {
-              <span class="k-muted">
-                · last sign-in {{ i.lastSignInAt | date: 'd MMM y' }}
-              </span>
-            }
-          </p>
-        } @empty {
-          <p class="k-small k-muted">Has not signed in with Google yet.</p>
-        }
-        <p class="k-small">
-          @if (profile.player; as pl) {
-            Player:
-            <b>{{ pl.nickname }}</b>
-            @if (pl.number !== null) {
-              , № {{ pl.number }}
-            }
-          } @else {
-            <span class="k-muted">Not linked to a player.</span>
+            </dd>
           }
-        </p>
-        <div class="k-row">
-          @for (r of profile.roles; track r) {
-            <sfl-badge>{{ r }}</sfl-badge>
-          }
-        </div>
+          <dt>Roles</dt>
+          <dd class="k-row">
+            @for (r of profile.roles; track r) {
+              <sfl-badge>{{ r }}</sfl-badge>
+            } @empty {
+              <span class="k-muted">No role</span>
+            }
+          </dd>
+        </dl>
       }
       @if (error()) {
         <p
@@ -213,6 +251,8 @@ export class AdminUserDialogComponent {
 
   protected readonly profile =
     this.data.mode === 'card' ? this.data.profile : null;
+  protected readonly blocked =
+    this.data.mode === 'card' ? (this.data.blocked ?? null) : null;
   protected readonly roles = ASSIGNABLE_ROLES;
 
   protected readonly name = signal(this.profile?.name ?? '');

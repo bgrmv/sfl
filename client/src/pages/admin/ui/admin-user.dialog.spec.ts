@@ -58,6 +58,17 @@ function setup(data: AdminUserDialogData) {
 }
 
 describe('AdminUserDialogComponent (S10.93)', () => {
+  it('the card of a blocked account says why', () => {
+    const { el } = setup({
+      mode: 'card',
+      profile,
+      blocked: { at: '2026-12-16T13:11:33.526Z', reason: 'Spam in comments' },
+      send: vi.fn(),
+    });
+
+    expect(el.textContent).toContain('Spam in comments');
+  });
+
   it('invites a moderator by default, with the address cleaned', () => {
     const send = vi.fn(() => of({ id: 'new' }));
     const { type, submit, close } = setup({ mode: 'invite', send });

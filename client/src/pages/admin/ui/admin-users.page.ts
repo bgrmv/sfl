@@ -18,6 +18,7 @@ import {
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { DatePipe } from '@angular/common';
+import { TableQuery } from '@shared/lib/table-query';
 import type { Observable } from 'rxjs';
 import { UsersAdminService } from '../api/users-admin.service';
 import {
@@ -35,6 +36,46 @@ import {
   imports: [DatePipe, ...KIT],
   providers: [UsersAdminService],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .users-toolbar {
+      margin-bottom: 4px;
+    }
+    .users-search {
+      width: min(320px, 100%);
+    }
+    .users-table td {
+      vertical-align: middle;
+    }
+    .users-role {
+      width: 1%;
+      text-align: center;
+    }
+    .users-name {
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      text-align: left;
+    }
+    .users-name:hover {
+      text-decoration: underline;
+    }
+    .users-access {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .users-actions {
+      width: 1%;
+      white-space: nowrap;
+      text-align: right;
+    }
+    .users-name:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+  `,
   template: `
     <div
       class="k-page k-page--admin"
@@ -42,7 +83,7 @@ import {
     >
       <sfl-page-head
         title="Users and access"
-        lead="Only an admin gives roles and blocks accounts. Nobody can take the admin role from himself or block himself."
+        lead="Only an admin gives roles and blocks accounts. Nobody takes the admin role from themselves or blocks themselves."
       />
       <sfl-card
         flag="FF_ADMIN_USERS"
@@ -50,34 +91,29 @@ import {
       >
         <ul class="k-small">
           <li>
-            <b>Admin</b>
-            : everything, including roles, players, teams and statistics.
+            <b>Admin:</b>
+            everything, including roles, players, teams and statistics.
           </li>
           <li>
-            <b>Moderator</b>
-            : confirms games and reviews comments.
+            <b>Moderator:</b>
+            confirms games and reviews comments.
           </li>
           <li>
-            <b>User</b>
-            : a signed-in person: reads the public part and the own profile.
+            <b>User:</b>
+            a signed-in person: reads the public part and the own profile.
           </li>
           <li>
-            <b>No role</b>
-            : the level of a guest, reads only what is public.
+            <b>No role:</b>
+            the level of a guest, reads only what is public.
           </li>
         </ul>
       </sfl-card>
-      <sfl-card
-        *sflFeature="'FF_SIGN_IN_REQUEST'"
-        flag="FF_SIGN_IN_REQUEST"
-        [title]="'Requests for access · ' + requests().length"
-      >
-        @if (!requests().length) {
-          <p class="k-small k-muted">
-            No requests. A person without access asks for it under "Continue
-            with Google".
-          </p>
-        } @else {
+      @if (requests().length) {
+        <sfl-card
+          *sflFeature="'FF_SIGN_IN_REQUEST'"
+          flag="FF_SIGN_IN_REQUEST"
+          [title]="'Requests for access · ' + requests().length"
+        >
           <table class="k-table">
             <caption class="k-visually-hidden">Requests for access</caption>
             <thead>
@@ -142,42 +178,47 @@ import {
               }
             </tbody>
           </table>
-        }
-      </sfl-card>
+        </sfl-card>
+      }
       <sfl-card
         flag="FF_ADMIN_USERS"
         [title]="'Accounts · ' + shown().length"
       >
-        <div class="k-row">
+        <div class="k-row k-between users-toolbar">
+          <div class="k-row">
+            <label
+              class="k-visually-hidden"
+              for="q"
+            >
+              Search by name or nickname
+            </label>
+            <input
+              id="q"
+              class="k-input users-search"
+              type="search"
+              placeholder="Search by name or nickname"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+            <label class="k-check">
+              <input
+                id="blocked-only"
+                type="checkbox"
+                [checked]="blockedOnly()"
+                (change)="blockedOnly.set($any($event.target).checked)"
+              />
+              Blocked only
+            </label>
+          </div>
           <button
             sflBtn
             type="button"
+            title="By the Google address: a player is not needed"
             (click)="invite()"
           >
             Invite a person
           </button>
-          <span class="k-small k-muted">
-            By the Google address: a player is not needed.
-          </span>
         </div>
-        <div class="k-field">
-          <label for="q">Search by name or nickname</label>
-          <input
-            id="q"
-            class="k-input"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-          />
-        </div>
-        <label class="k-small">
-          <input
-            id="blocked-only"
-            type="checkbox"
-            [checked]="blockedOnly()"
-            (change)="blockedOnly.set($any($event.target).checked)"
-          />
-          Blocked only
-        </label>
         @if (error()) {
           <p
             class="k-callout"
@@ -189,18 +230,39 @@ import {
         @if (loading()) {
           <sfl-state kind="loading" />
         } @else {
-          <table class="k-table">
+          <table class="k-table users-table">
             <caption class="k-visually-hidden">
               Accounts and their roles
             </caption>
             <thead>
               <tr>
-                <th>Person</th>
+                <th
+                  sflSortKey="person"
+                  [query]="tq"
+                >
+                  Person
+                </th>
                 @for (r of roles; track r) {
-                  <th>{{ label(r) }}</th>
+                  <th
+                    class="users-role"
+                    [sflSortKey]="r"
+                    [query]="tq"
+                  >
+                    {{ label(r) }}
+                  </th>
                 }
-                <th>Google</th>
-                <th>Access</th>
+                <th
+                  sflSortKey="google"
+                  [query]="tq"
+                >
+                  Google
+                </th>
+                <th
+                  sflSortKey="access"
+                  [query]="tq"
+                >
+                  Access
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -209,9 +271,7 @@ import {
                 <tr>
                   <td>
                     <button
-                      sflBtn
-                      size="sm"
-                      variant="ghost"
+                      class="k-link users-name"
                       type="button"
                       [attr.aria-label]="'Open the account of ' + u.name"
                       [disabled]="saving() === u.id"
@@ -219,24 +279,25 @@ import {
                     >
                       {{ u.nickname || u.name || '—' }}
                     </button>
-                    <span class="k-muted k-small">
+                    <div class="k-muted k-small">
                       {{ u.name }} {{ u.surname }}
-                    </span>
+                    </div>
                   </td>
                   @for (r of roles; track r) {
-                    <td>
+                    <td class="users-role">
                       <input
+                        class="k-box"
                         type="checkbox"
                         [checked]="has(u, r)"
                         [attr.aria-label]="label(r) + ' for ' + u.name"
                         [disabled]="saving() === u.id"
-                        (change)="toggle(u, r, $any($event.target).checked)"
+                        (change)="toggle(u, r, $any($event.target))"
                       />
                     </td>
                   }
                   <td>
                     @if (u.hasGoogle) {
-                      linked
+                      <sfl-badge tone="accent">Linked</sfl-badge>
                       <button
                         sflBtn
                         size="sm"
@@ -251,26 +312,31 @@ import {
                         Reset
                       </button>
                     } @else {
-                      —
+                      <span class="k-muted">—</span>
                     }
                   </td>
                   <td>
                     @if (u.blocked) {
-                      <b>Blocked</b>
-                      <span class="k-muted k-small">
-                        {{ u.blocked.reason }}
-                      </span>
-                      <button
-                        sflBtn
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        [attr.aria-label]="'Unblock ' + u.name"
-                        [disabled]="saving() === u.id"
-                        (click)="unblock(u)"
-                      >
-                        Unblock
-                      </button>
+                      <div class="users-access">
+                        <sfl-badge
+                          tone="neg"
+                          [title]="'Reason: ' + u.blocked.reason"
+                          [attr.aria-label]="'Blocked: ' + u.blocked.reason"
+                        >
+                          Blocked
+                        </sfl-badge>
+                        <button
+                          sflBtn
+                          size="sm"
+                          variant="ghost"
+                          type="button"
+                          [attr.aria-label]="'Unblock ' + u.name"
+                          [disabled]="saving() === u.id"
+                          (click)="unblock(u)"
+                        >
+                          Unblock
+                        </button>
+                      </div>
                     } @else if (u.id !== me()?.id) {
                       <button
                         sflBtn
@@ -285,18 +351,18 @@ import {
                       </button>
                     }
                   </td>
-                  <td>
-                    @if (dirty(u)) {
-                      <button
-                        sflBtn
-                        size="sm"
-                        type="button"
-                        [disabled]="saving() === u.id"
-                        (click)="save(u)"
-                      >
-                        Save
-                      </button>
-                    }
+                  <td class="users-actions">
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [attr.aria-label]="'Edit the account of ' + u.name"
+                      [disabled]="saving() === u.id"
+                      (click)="openCard(u)"
+                    >
+                      Edit
+                    </button>
                   </td>
                 </tr>
               }
@@ -324,10 +390,19 @@ export class AdminUsersPageComponent {
   protected readonly requests = signal<AccessRequest[]>([]);
   /** The role chosen for a request; USER until the admin picks another. */
   protected readonly requestRoles = signal<Record<string, AssignableRole>>({});
-  /** Roles chosen but not saved yet, by user id. */
-  private readonly drafts = signal<Record<string, AssignableRole[]>>({});
+  /** Sorting by a click on a header; without one: admins first, then by name. */
+  protected readonly tq = new TableQuery([
+    { key: 'person', label: 'Person', type: 'text' },
+    { key: 'ADMIN', label: 'Admin', type: 'number' },
+    { key: 'MODERATOR', label: 'Moderator', type: 'number' },
+    { key: 'USER', label: 'User', type: 'number' },
+    { key: 'google', label: 'Google (linked/none)', type: 'text' },
+    { key: 'access', label: 'Access (active/blocked)', type: 'text' },
+  ]);
 
-  protected readonly shown = computed(() => {
+  protected readonly shown = computed(() => this.tq.apply(this.natural()));
+
+  private readonly natural = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.all()
       .filter(u => !this.blockedOnly() || u.blocked)
@@ -343,7 +418,16 @@ export class AdminUsersPageComponent {
         (a, b) =>
           rank(b) - rank(a) ||
           (a.nickname ?? a.name).localeCompare(b.nickname ?? b.name),
-      );
+      )
+      .map(u => ({
+        ...u,
+        person: u.nickname || u.name,
+        ADMIN: Number(u.roles.includes('ADMIN')),
+        MODERATOR: Number(u.roles.includes('MODERATOR')),
+        USER: Number(u.roles.includes('USER')),
+        google: u.hasGoogle ? 'linked' : 'none',
+        access: u.blocked ? 'blocked' : 'active',
+      }));
   });
 
   constructor() {
@@ -423,6 +507,8 @@ export class AdminUsersPageComponent {
   protected invite() {
     this.dialog
       .open(AdminUserDialogComponent, {
+        width: '480px',
+        maxWidth: '95vw',
         data: {
           mode: 'invite',
           send: input => this.users.invite(input),
@@ -446,9 +532,12 @@ export class AdminUsersPageComponent {
         if (!result.ok) return this.error.set(apiErrorMessage(result.error));
         this.dialog
           .open(AdminUserDialogComponent, {
+            width: '480px',
+            maxWidth: '95vw',
             data: {
               mode: 'card',
               profile: result.value,
+              blocked: user.blocked,
               send: input => this.users.update(user.id, input),
             } satisfies AdminUserDialogData,
           })
@@ -463,27 +552,42 @@ export class AdminUsersPageComponent {
     return role.charAt(0) + role.slice(1).toLowerCase();
   }
 
-  private current(user: AdminUser): AssignableRole[] {
-    return (
-      this.drafts()[user.id] ??
-      (user.roles.filter(r =>
-        (ASSIGNABLE_ROLES as readonly string[]).includes(r),
-      ) as AssignableRole[])
-    );
-  }
-
   protected has(user: AdminUser, role: AssignableRole): boolean {
-    return this.current(user).includes(role);
+    return user.roles.includes(role);
   }
 
-  protected dirty(user: AdminUser): boolean {
-    return user.id in this.drafts();
-  }
-
-  protected toggle(user: AdminUser, role: AssignableRole, on: boolean) {
-    const next = this.current(user).filter(r => r !== role);
+  /**
+   * A click on a role is saved at once (no Save button): the row waits for
+   * the server; on a refusal the box goes back and the reason is shown.
+   */
+  protected toggle(
+    user: AdminUser,
+    role: AssignableRole,
+    box: HTMLInputElement,
+  ) {
+    const on = box.checked;
+    const next = (
+      user.roles.filter(r =>
+        (ASSIGNABLE_ROLES as readonly string[]).includes(r),
+      ) as AssignableRole[]
+    ).filter(r => r !== role);
     if (on) next.push(role);
-    this.drafts.update(d => ({ ...d, [user.id]: next }));
+
+    this.saving.set(user.id);
+    this.error.set('');
+    this.users
+      .setRoles(user.id, next)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set('');
+        if (!result.ok) {
+          box.checked = !on;
+          return this.error.set(apiErrorMessage(result.error));
+        }
+        this.all.update(list =>
+          list.map(u => (u.id === user.id ? result.value : u)),
+        );
+      });
   }
 
   /**
@@ -553,26 +657,6 @@ export class AdminUsersPageComponent {
         list.map(u => (u.id === user.id ? result.value : u)),
       );
     });
-  }
-
-  protected save(user: AdminUser) {
-    this.saving.set(user.id);
-    this.error.set('');
-    this.users
-      .setRoles(user.id, this.current(user))
-      .pipe(toResult())
-      .subscribe(result => {
-        this.saving.set('');
-        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
-        this.all.update(list =>
-          list.map(u => (u.id === user.id ? result.value : u)),
-        );
-        this.drafts.update(d => {
-          const rest = { ...d };
-          delete rest[user.id];
-          return rest;
-        });
-      });
   }
 }
 
