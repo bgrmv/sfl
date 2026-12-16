@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 
+import { AccessRequestsController } from '../../entities/users/access-requests.controller';
 import { AuthController } from '../../entities/auth/auth.controller';
 import { AuthService } from '../../entities/auth/auth.service';
 import { AuditController } from '../../entities/audit/audit.controller';
@@ -37,6 +38,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/media/:id/file',
   'GET /rest/comments',
   'POST /rest/comments',
+  'POST /rest/access-requests',
 ];
 
 const ADMIN = { email: 'admin@sfl.lv', roles: ['ADMIN'] };
@@ -54,6 +56,7 @@ describe('AuthGuard: access matrix', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [
+        AccessRequestsController,
         AuthController,
         AuditController,
         ChartsController,

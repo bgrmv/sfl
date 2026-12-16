@@ -28,6 +28,8 @@ interface Target {
   userId: string;
   /** A live invitation link of the player `playerId`. */
   invitationId: string;
+  /** A request for access in the queue (S8.26). */
+  accessRequestId: string;
   playerIds: [string, string];
 }
 
@@ -82,6 +84,22 @@ const CLOSED: Case[] = [
     method: 'patch',
     path: t => `/users/${t.userId}`,
     body: () => ({ name: 'Matrix', surname: '', nickname: null, email: null }),
+  },
+  {
+    name: 'GET /access-requests',
+    method: 'get',
+    path: () => '/access-requests',
+  },
+  {
+    name: 'POST /access-requests/:id/approve',
+    method: 'post',
+    path: t => `/access-requests/${t.accessRequestId}/approve`,
+    body: () => ({ role: 'USER' }),
+  },
+  {
+    name: 'POST /access-requests/:id/reject',
+    method: 'post',
+    path: t => `/access-requests/${t.accessRequestId}/reject`,
   },
   {
     name: 'PATCH /users/:id/roles',
@@ -354,6 +372,7 @@ const PUBLIC = [
   'GET /media/:id/file',
   'GET /comments',
   'POST /comments',
+  'POST /access-requests',
 ];
 
 let gameCounter = 0;
@@ -418,7 +437,15 @@ describe('API: access matrix', () => {
       .set('Authorization', bearer(t))
       .send({ playerId: a.id });
 
+    // Straight into the database: the public route is limited per address
+    const request = await t.model('AccessRequest').create({
+      name: 'Matrix',
+      surname: 'Request',
+      email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
+    });
+
     return {
+      accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       gameId: game.body.data.id,
       mediaId: media.body.data.id,

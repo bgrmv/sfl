@@ -780,3 +780,36 @@ export const adminUserUpdateInputSchema = z.extend(profileInputSchema, {
   email: z.nullable(googleEmail),
 });
 export type AdminUserUpdateInput = z.infer<typeof adminUserUpdateInputSchema>;
+
+/** A person without access asks for it from the sign-in page (S8.26): the admin decides. */
+export const accessRequestInputSchema = z.object({
+  name: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  surname: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Surname is required'), z.maxLength(60)),
+  nickname: z.optional(z.nullable(z.string().check(z.trim(), z.maxLength(30)))),
+  email: googleEmail,
+});
+export type AccessRequestInput = z.infer<typeof accessRequestInputSchema>;
+
+/** A request in the queue of the admin. */
+export const accessRequestSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  surname: z.string(),
+  nickname: z.nullable(z.string()),
+  email: z.string(),
+  createdAt: z.string(),
+});
+export type AccessRequest = z.infer<typeof accessRequestSchema>;
+export const accessRequestsSchema = z.array(accessRequestSchema);
+
+/** The admin lets the person in with a role: the account is made as by an invite. */
+export const accessRequestApproveInputSchema = z.object({
+  role: z.enum(ASSIGNABLE_ROLES),
+});
+export type AccessRequestApproveInput = z.infer<
+  typeof accessRequestApproveInputSchema
+>;

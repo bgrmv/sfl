@@ -83,7 +83,9 @@ import { FileLoggerService } from './shared/services/logger.service';
           const { method, path } = context.switchToHttp().getRequest();
           return (
             (method === 'GET' && path.endsWith('/auth/google/start')) ||
-            (method === 'POST' && path.endsWith('/auth/dev-sign-in'))
+            (method === 'POST' && path.endsWith('/auth/dev-sign-in')) ||
+            // A request for access writes an address of a stranger (S8.26)
+            (method === 'POST' && path.endsWith('/access-requests'))
           );
         };
         const isComment = (context: ExecutionContext) => {

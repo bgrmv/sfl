@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { ASSIGNABLE_ROLES } from '@sfl/schemas';
-import type { AdminUser, AssignableRole } from '@sfl/schemas';
+import type { AccessRequest, AdminUser, AssignableRole } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -16,7 +16,8 @@ import {
   ConfirmDialogComponent,
   type ConfirmDialogData,
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { DatePipe } from '@angular/common';
 import type { Observable } from 'rxjs';
 import { UsersAdminService } from '../api/users-admin.service';
 import {
@@ -31,7 +32,7 @@ import {
  */
 @Component({
   selector: 'sfl-admin-users-page',
-  imports: [...KIT],
+  imports: [DatePipe, ...KIT],
   providers: [UsersAdminService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -65,6 +66,83 @@ import {
             : the level of a guest, reads only what is public.
           </li>
         </ul>
+      </sfl-card>
+      <sfl-card
+        *sflFeature="'FF_SIGN_IN_REQUEST'"
+        flag="FF_SIGN_IN_REQUEST"
+        [title]="'Requests for access · ' + requests().length"
+      >
+        @if (!requests().length) {
+          <p class="k-small k-muted">
+            No requests. A person without access asks for it under "Continue
+            with Google".
+          </p>
+        } @else {
+          <table class="k-table">
+            <caption class="k-visually-hidden">Requests for access</caption>
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Google address</th>
+                <th>Asked</th>
+                <th>Role</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of requests(); track r.id) {
+                <tr>
+                  <td>
+                    {{ r.name }} {{ r.surname }}
+                    @if (r.nickname) {
+                      <span class="k-muted k-small">{{ r.nickname }}</span>
+                    }
+                  </td>
+                  <td>{{ r.email }}</td>
+                  <td class="k-small">{{ r.createdAt | date: 'd MMM y' }}</td>
+                  <td>
+                    <select
+                      class="k-select"
+                      [attr.aria-label]="'Role for ' + r.name"
+                      (change)="chooseRole(r, $any($event.target).value)"
+                    >
+                      @for (role of roles; track role) {
+                        <option
+                          [value]="role"
+                          [selected]="role === roleFor(r)"
+                        >
+                          {{ label(role) }}
+                        </option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      [disabled]="saving() === r.id"
+                      (click)="approve(r)"
+                    >
+                      Let in
+                    </button>
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [attr.aria-label]="'Turn down the request of ' + r.name"
+                      [disabled]="saving() === r.id"
+                      (click)="reject(r)"
+                    >
+                      Turn down
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       </sfl-card>
       <sfl-card
         flag="FF_ADMIN_USERS"
@@ -232,6 +310,7 @@ import {
 export class AdminUsersPageComponent {
   private readonly users = inject(UsersAdminService);
   private readonly dialog = inject(MatDialog);
+  private readonly features = inject(FeatureService);
   protected readonly me = inject(AuthService).user;
 
   protected readonly roles = ASSIGNABLE_ROLES;
@@ -242,6 +321,9 @@ export class AdminUsersPageComponent {
   protected readonly blockedOnly = signal(false);
 
   private readonly all = signal<AdminUser[]>([]);
+  protected readonly requests = signal<AccessRequest[]>([]);
+  /** The role chosen for a request; USER until the admin picks another. */
+  protected readonly requestRoles = signal<Record<string, AssignableRole>>({});
   /** Roles chosen but not saved yet, by user id. */
   private readonly drafts = signal<Record<string, AssignableRole[]>>({});
 
@@ -266,6 +348,64 @@ export class AdminUsersPageComponent {
 
   constructor() {
     this.load();
+    if (this.features.isOn('FF_SIGN_IN_REQUEST')) {
+      this.users
+        .requests()
+        .pipe(toResult())
+        .subscribe(result => {
+          if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+          this.requests.set(result.value);
+        });
+    }
+  }
+
+  protected chooseRole(request: AccessRequest, role: AssignableRole) {
+    this.requestRoles.update(roles => ({ ...roles, [request.id]: role }));
+  }
+
+  protected roleFor(request: AccessRequest): AssignableRole {
+    return this.requestRoles()[request.id] ?? 'USER';
+  }
+
+  /** The account is made with the chosen role; the request leaves the queue (S8.26). */
+  protected approve(request: AccessRequest) {
+    this.saving.set(request.id);
+    this.error.set('');
+    this.users
+      .approveRequest(request.id, this.roleFor(request))
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set('');
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.requests.update(list => list.filter(r => r.id !== request.id));
+        this.all.update(list => [...list, result.value]);
+      });
+  }
+
+  protected reject(request: AccessRequest) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Turn down the request of ${request.name} ${request.surname}?`,
+          text: 'The request and the address are removed. The person can ask again.',
+          confirmLabel: 'Turn down',
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((confirmed: boolean) => {
+        if (!confirmed) return;
+        this.saving.set(request.id);
+        this.error.set('');
+        this.users
+          .rejectRequest(request.id)
+          .pipe(toResult())
+          .subscribe(result => {
+            this.saving.set('');
+            if (!result.ok)
+              return this.error.set(apiErrorMessage(result.error));
+            this.requests.update(list => list.filter(r => r.id !== request.id));
+          });
+      });
   }
 
   private load() {

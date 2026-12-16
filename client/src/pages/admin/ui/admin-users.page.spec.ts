@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import type { AdminUser } from '@sfl/schemas';
+import type { AccessRequest, AdminUser } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { UsersAdminService } from '../api/users-admin.service';
@@ -25,6 +25,9 @@ function setup(
     unblock?: unknown;
     answer?: unknown;
     card?: unknown;
+    requests?: AccessRequest[];
+    approveRequest?: unknown;
+    rejectRequest?: unknown;
     open?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
@@ -52,6 +55,9 @@ function setup(
             block: more.block,
             unblock: more.unblock,
             card: more.card,
+            requests: vi.fn(() => of(more.requests ?? [])),
+            approveRequest: more.approveRequest,
+            rejectRequest: more.rejectRequest,
           },
         },
       ],
@@ -229,6 +235,54 @@ describe('AdminUsersPageComponent', () => {
     expect(card).toHaveBeenCalledWith('u1');
     expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
       data: { mode: 'card', profile },
+    });
+  });
+
+  describe('requests for access (S8.26)', () => {
+    const request: AccessRequest = {
+      id: 'r1',
+      name: 'Oleg',
+      surname: 'Sidorov',
+      nickname: 'Owl',
+      email: 'oleg@gmail.test',
+      createdAt: '2026-12-16T10:00:00.000Z',
+    };
+
+    it('lets a person in with the chosen role: the account joins the list', () => {
+      const approveRequest = vi.fn(() =>
+        of(row({ id: 'u9', name: 'Oleg', nickname: undefined })),
+      );
+      const { el, press, fixture } = setup([row()], vi.fn(), {
+        requests: [request],
+        approveRequest,
+      });
+      expect(el.textContent).toContain('oleg@gmail.test');
+
+      const select = el.querySelector<HTMLSelectElement>(
+        'select[aria-label="Role for Oleg"]',
+      )!;
+      select.value = 'MODERATOR';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      press('Let in');
+
+      expect(approveRequest).toHaveBeenCalledWith('r1', 'MODERATOR');
+      expect(el.textContent).not.toContain('oleg@gmail.test');
+      expect(el.textContent).toContain('Requests for access · 0');
+    });
+
+    it('turns a request down after the confirmation', () => {
+      const rejectRequest = vi.fn(() => of(null));
+      const { el, press } = setup([row()], vi.fn(), {
+        requests: [request],
+        rejectRequest,
+        answer: true,
+      });
+
+      press('Turn down');
+
+      expect(rejectRequest).toHaveBeenCalledWith('r1');
+      expect(el.textContent).not.toContain('oleg@gmail.test');
     });
   });
 });

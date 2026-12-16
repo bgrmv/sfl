@@ -34,6 +34,13 @@ import { KIT } from '@shared/ui/kit';
               address and its id are stored.
             </li>
             <li>
+              <b>Request for access.</b>
+              If you ask for access on the sign-in page, your name, nickname and
+              Google address are seen only by the league administrator. The
+              request is deleted when the administrator decides, and in any case
+              after 30 days.
+            </li>
+            <li>
               <b>Sign-in.</b>
               One cookie that keeps you signed in, only for people who sign in.
               Signing in takes you to the page of Google and back; Google sees

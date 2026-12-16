@@ -1,6 +1,12 @@
 import { inject, Service } from '@angular/core';
-import { adminUserSchema, adminUsersSchema, profileSchema } from '@sfl/schemas';
+import {
+  accessRequestsSchema,
+  adminUserSchema,
+  adminUsersSchema,
+  profileSchema,
+} from '@sfl/schemas';
 import type {
+  AccessRequest,
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
@@ -21,6 +27,31 @@ export class UsersAdminService {
       checkedResponse(adminUsersSchema, 'GET users'),
       map(users => users as AdminUser[]),
     );
+  }
+
+  /** Requests for access from the sign-in page (S8.26). */
+  requests(): Observable<AccessRequest[]> {
+    return this.http.get<unknown>('access-requests').pipe(
+      checkedResponse(accessRequestsSchema, 'GET access-requests'),
+      map(rows => rows as AccessRequest[]),
+    );
+  }
+
+  /** The account is made with the role, as by an invite. */
+  approveRequest(id: string, role: AssignableRole): Observable<AdminUser> {
+    return this.http
+      .post<{ role: AssignableRole }, unknown>(
+        `access-requests/${id}/approve`,
+        { role },
+      )
+      .pipe(
+        checkedResponse(adminUserSchema, 'POST access-requests/:id/approve'),
+        map(user => user as AdminUser),
+      );
+  }
+
+  rejectRequest(id: string): Observable<unknown> {
+    return this.http.post<object, unknown>(`access-requests/${id}/reject`, {});
   }
 
   /** An account by the Google address, without a player (S10.93). */
