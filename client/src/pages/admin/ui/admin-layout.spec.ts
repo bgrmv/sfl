@@ -118,7 +118,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Games is a group: a new game, Games on review, all games, missing games', () => {
+  it('Games is a group: a new game, the lists of games, the schedule', () => {
     const el = setup();
     const group = el.querySelector('[role="group"][aria-labelledby]')!;
     const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
@@ -133,7 +133,27 @@ describe('AdminLayoutComponent', () => {
       ['Games on review', '/admin/review'],
       ['Season games', '/admin/games'],
       ['Missing games', '/admin/missing'],
+      ['Process games', '/admin/process'],
+      ['Schedule', '/admin/schedule'],
     ]);
+  });
+
+  it('every link is under a heading: Games, People, Content (Overview alone)', () => {
+    const el = setup();
+    const groups = [...el.querySelectorAll('[role="group"]')].map(g =>
+      el
+        .querySelector(`#${g.getAttribute('aria-labelledby')}`)
+        ?.textContent?.trim(),
+    );
+    expect(groups).toEqual(['Games', 'People', 'Content']);
+    const people = el.querySelectorAll('[role="group"]')[1];
+    expect(
+      [...people.querySelectorAll('a .label')].map(l => l.textContent?.trim()),
+    ).toContain('Users and access');
+    const outside = [...el.querySelectorAll('nav > a')].map(a =>
+      a.getAttribute('href'),
+    );
+    expect(outside.every(href => href === '/admin')).toBe(true);
   });
 
   it('a moderator has the lists of games, not the wizard', () => {
