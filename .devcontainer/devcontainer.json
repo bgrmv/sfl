@@ -44,6 +44,7 @@
         "mikestead.dotenv",
         "hediet.vscode-drawio",
         "anthropic.claude-code",
+        "github.vscode-github-actions",
         "ms-vscode.vscode-speech"
       ]
     }
