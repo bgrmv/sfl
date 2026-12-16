@@ -175,6 +175,29 @@ export class MigrationsController {
     return report;
   }
 
+  // S8.24. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('ensure-roles')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'Which roles of the hierarchy (ADMIN, MODERATOR, USER) are missing in the database and which were created',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async ensureRoles(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.ensureRoles(body);
+    if (body.apply) await this.migrationsService.record('ensure-roles', report);
+    return report;
+  }
+
   // S10.88. The ledger: which migrations were applied to this database and when
   @Get('status')
   @ApiOkResponse({

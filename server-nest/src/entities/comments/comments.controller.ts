@@ -51,14 +51,14 @@ export class CommentsController {
 
   // Admins and moderators: the queue of comments to review (declared before ':id', S10.35)
   @Get('queue')
-  @Roles(EnumRole.Admin, EnumRole.Moderator)
+  @Roles(EnumRole.Moderator)
   @ApiOkResponse({ schema: { type: 'array', items: openApiRef('Comment') } })
   async queue() {
     return await this.comments.queue();
   }
 
   @Patch(':id')
-  @Roles(EnumRole.Admin, EnumRole.Moderator)
+  @Roles(EnumRole.Moderator)
   async moderate(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(commentModerationSchema))
@@ -68,7 +68,7 @@ export class CommentsController {
   }
 
   @Delete(':id')
-  @Roles(EnumRole.Admin, EnumRole.Moderator)
+  @Roles(EnumRole.Moderator)
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.comments.delete(id);
   }

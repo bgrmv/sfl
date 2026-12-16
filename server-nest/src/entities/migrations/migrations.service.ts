@@ -1,3 +1,5 @@
+import { ROLE_RANK } from '@sfl/domain';
+import type { RankedRole } from '@sfl/domain';
 import {
   BadRequestException,
   Injectable,
@@ -28,6 +30,12 @@ import {
 } from '../statistics';
 
 /** Old name of a field of `games.statistics[]` → the football term (S10.87). */
+const ROLE_DESCRIPTIONS: Record<RankedRole, string> = {
+  ADMIN: 'Admin',
+  MODERATOR: 'Moderator',
+  USER: 'User',
+};
+
 const FOOTBALL_TERMS: Record<string, string> = {
   passes: 'assists',
   goalsByLeg: 'goalsByFoot',
@@ -219,6 +227,37 @@ export class MigrationsService {
       this.logger.info('Game authors set', { gamesChanged });
     }
     return { applied: apply, games: found, gamesChanged };
+  }
+
+  /**
+   * S8.24: every role of `ROLE_RANK` has its document in `roles`; a missing one
+   * made a given role disappear (prod had no MODERATOR). The present documents
+   * and their ids stay. Idempotent; dry run unless `apply`.
+   */
+  async ensureRoles({ apply }: { apply: boolean }) {
+    const roles = this.userModel.db.collection('roles');
+    const present = new Set(
+      (await roles.find({}, { projection: { name: 1 } }).toArray()).map(
+        r => r.name as string,
+      ),
+    );
+    const missing = (Object.keys(ROLE_RANK) as RankedRole[])
+      .sort((a, b) => ROLE_RANK[b] - ROLE_RANK[a])
+      .filter(name => !present.has(name));
+
+    const created: string[] = [];
+    if (apply) {
+      for (const name of missing) {
+        const res = await roles.updateOne(
+          { name },
+          { $setOnInsert: { name, description: ROLE_DESCRIPTIONS[name] } },
+          { upsert: true },
+        );
+        if (res.upsertedCount) created.push(name);
+      }
+      if (created.length) this.logger.info('Roles created', { created });
+    }
+    return { applied: apply, missing, created };
   }
 
   /**

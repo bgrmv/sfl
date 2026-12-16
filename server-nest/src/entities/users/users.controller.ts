@@ -44,7 +44,8 @@ export class UsersController {
       throw new BadRequestException('Invalid user id');
     }
 
-    return this.usersService.setRoles(id, roles, (req as any).user._id);
+    const { _id, roles: own } = (req as any).user;
+    return this.usersService.setRoles(id, roles, { id: _id, roles: own ?? [] });
   }
 
   /** ADMIN only: the next sign-in with Google under the email links a new account (S8.19). */

@@ -43,16 +43,14 @@ describe('API: roles of users', () => {
   describe('the list', () => {
     it('shows name, nickname and roles, never an email or Google data', async () => {
       const { player, userId } = await newAccount();
-      await t
-        .model('User')
-        .updateOne(
-          { _id: uuid(userId) },
-          {
-            identities: [
-              { provider: 'google', sub: 'sub-secret', linkedAt: new Date() },
-            ],
-          },
-        );
+      await t.model('User').updateOne(
+        { _id: uuid(userId) },
+        {
+          identities: [
+            { provider: 'google', sub: 'sub-secret', linkedAt: new Date() },
+          ],
+        },
+      );
 
       const res = await list();
 
@@ -149,6 +147,22 @@ describe('API: roles of users', () => {
 
       expect(res.status).toBe(400);
       expect(await rolesOf(adminId)).toContain('ADMIN');
+    });
+
+    it('refuses, not drops, a role missing in the database (S8.24)', async () => {
+      const { userId } = await newAccount();
+      const roles = t.model('Role').collection;
+      const moderator = await roles.findOne({ name: 'MODERATOR' });
+      await roles.deleteOne({ name: 'MODERATOR' });
+      try {
+        const res = await setRoles(userId, ['MODERATOR', 'USER']);
+
+        expect(res.status).toBe(500);
+        expect(JSON.stringify(res.body)).toContain('ensure-roles');
+        expect(await rolesOf(userId)).not.toContain('USER');
+      } finally {
+        await roles.insertOne(moderator!);
+      }
     });
 
     it('ends the sessions of the person: the new level works at once on the next refresh', async () => {

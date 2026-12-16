@@ -1,3 +1,4 @@
+import { rankOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -367,9 +368,5 @@ export class AdminUsersPageComponent {
 
 /** Admins first, then moderators, then the rest. */
 function rank(user: AdminUser): number {
-  return user.roles.includes('ADMIN')
-    ? 2
-    : user.roles.includes('MODERATOR')
-      ? 1
-      : 0;
+  return rankOf(user.roles);
 }

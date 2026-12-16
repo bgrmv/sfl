@@ -1,3 +1,4 @@
+import { hasAtLeast } from '@sfl/domain';
 import { computed, DestroyRef, inject, signal, Service } from '@angular/core';
 import {
   catchError,
@@ -48,6 +49,11 @@ export class AuthService {
   public readonly isAdmin = computed(() => {
     return this.user()?.roles.some(role => role === 'ADMIN') ?? false;
   });
+
+  /** A moderator or a higher role: a higher role has the rights of a lower one (S8.24). */
+  public readonly isModerator = computed(() =>
+    hasAtLeast(this.user()?.roles ?? [], 'MODERATOR'),
+  );
 
   /**
    * Tabs of one browser share the refresh cookie but not the memory. Signing

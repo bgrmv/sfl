@@ -2157,6 +2157,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/ensure-roles": {
+      "post": {
+        "operationId": "MigrationsController_ensureRoles",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Which roles of the hierarchy (ADMIN, MODERATOR, USER) are missing in the database and which were created"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/status": {
       "get": {
         "operationId": "MigrationsController_status",

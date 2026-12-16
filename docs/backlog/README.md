@@ -299,6 +299,8 @@ flowchart LR
 |   ✅   | [S8.21](E08-security-privacy/S8.21.md) | Блокировка пользователя                                                |    P2     |   S    | [S8.19](E08-security-privacy/S8.19.md)                                                                                   |
 |   ✅   | [S8.22](E08-security-privacy/S8.22.md) | Слияние учётных записей и тест полноты ссылок на пользователя          |    P2     |   M    | [S8.19](E08-security-privacy/S8.19.md)                                                                                   |
 |   ✅   | [S8.23](E08-security-privacy/S8.23.md) | Закрыть находки audit high и critical, скрытые за S8.14                |    P1     |   S    | [S8.14](E08-security-privacy/S8.14.md), [S1.14](E01-dependency-upgrades/S1.14.md)                                        |
+|   ✅   | [S8.24](E08-security-privacy/S8.24.md) | Иерархия ролей и роль MODERATOR на проде                               |    P1     |   S    | [S8.9](E08-security-privacy/S8.9.md), [S8.17](E08-security-privacy/S8.17.md)                                             |
+|   ❌   | [S8.25](E08-security-privacy/S8.25.md) | Роль MANAGER: разделение «контент» и «данные лиги»                     |    P2     |   M    | [S8.24](E08-security-privacy/S8.24.md)                                                                                   |
 
 ## Эпик 9 — Наблюдаемость
 

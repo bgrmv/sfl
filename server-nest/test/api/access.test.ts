@@ -238,6 +238,12 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/ensure-roles',
+    method: 'post',
+    path: () => '/migrations/ensure-roles',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/drop-passwords-and-emails',
     method: 'post',
     path: () => '/migrations/drop-passwords-and-emails',

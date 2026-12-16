@@ -1,3 +1,4 @@
+import { hasAtLeast } from '@sfl/domain';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -21,6 +22,7 @@ import { routes } from './app.routes';
 describe('authGuard', () => {
   const user = signal<{ roles: string[] } | null>(null);
   const isAdmin = () => user()?.roles.includes('ADMIN') ?? false;
+  const isModerator = () => hasAtLeast(user()?.roles ?? [], 'MODERATOR');
   let router: Router;
 
   beforeEach(() => {
@@ -28,7 +30,7 @@ describe('authGuard', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { user, isAdmin } },
+        { provide: AuthService, useValue: { user, isAdmin, isModerator } },
       ],
     });
     router = TestBed.inject(Router);

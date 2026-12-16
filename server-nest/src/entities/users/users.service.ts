@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { roleChangeRefusal } from '@sfl/domain';
+import type { RoleChangeRefusal } from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { ASSIGNABLE_ROLES } from '@sfl/schemas';
 import type {
   AdminUser,
   AssignableRole,
@@ -17,6 +19,13 @@ import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
+
+const ROLE_REFUSALS: Record<RoleChangeRefusal, string> = {
+  unknown: 'Unknown role',
+  'own-admin': 'You cannot take the admin role from yourself',
+  'target-not-below': 'You can change only people below your level',
+  'above-own': 'You can give only roles below your level',
+};
 
 @Injectable()
 export class UsersService {
@@ -219,15 +228,15 @@ export class UsersService {
   }
 
   /**
-   * Replaces the roles of a user (ADMIN only, the route says so). Nobody takes
-   * the admin role from himself, and the last admin stays: the league must
-   * not lock itself out. The sessions of the person end, so that a lowered
-   * level works at once, not when the access token expires.
+   * Replaces the roles of a user. Who may give which role is the hierarchy of
+   * `@sfl/domain` (S8.24): nobody takes the admin role from himself, and the
+   * last admin stays, so the league never locks itself out. The sessions of
+   * the person end, so that a lowered level works at once.
    */
   async setRoles(
     id: string,
     names: AssignableRole[],
-    actorId: string,
+    actor: { id: string; roles: string[] },
   ): Promise<AdminUser> {
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel
@@ -237,18 +246,17 @@ export class UsersService {
       .exec();
     if (!user) throw new NotFoundException('User is not found');
 
-    const unique = [...new Set(names)].filter(name =>
-      (ASSIGNABLE_ROLES as readonly string[]).includes(name),
-    );
-    const wasAdmin = (user.roles as unknown as Role[]).some(
-      role => role.name === 'ADMIN',
-    );
-    if (wasAdmin && !unique.includes('ADMIN')) {
-      if (String(actorId) === String(id)) {
-        throw new BadRequestException(
-          'You cannot take the admin role from yourself',
-        );
-      }
+    const next = [...new Set(names)];
+    const current = (user.roles as unknown as Role[]).map(role => role.name);
+    const refusal = roleChangeRefusal({
+      actor: actor.roles,
+      target: current,
+      next,
+      self: String(actor.id) === String(id),
+    });
+    if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
+
+    if (current.includes('ADMIN') && !next.includes('ADMIN')) {
       const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
       const admins = await this.userModel.countDocuments({
         roles: adminRole?._id as any,
@@ -259,10 +267,7 @@ export class UsersService {
       }
     }
 
-    const roles = await this.roleModel
-      .find({ name: { $in: unique } })
-      .lean()
-      .exec();
+    const roles = await this.findRoles(next);
     await this.userModel
       .updateOne(
         { _id: userId },
@@ -274,6 +279,21 @@ export class UsersService {
       .exec();
 
     return this.adminRow(id);
+  }
+
+  /** The documents of the roles; a missing one is an error, never a lost role (S8.24). */
+  private async findRoles(names: string[]) {
+    const roles = await this.roleModel
+      .find({ name: { $in: names } })
+      .lean()
+      .exec();
+    const missing = names.filter(name => !roles.some(r => r.name === name));
+    if (missing.length) {
+      throw new InternalServerErrorException(
+        `Role ${missing.join(', ')} is missing in the database: run the migration ensure-roles`,
+      );
+    }
+    return roles;
   }
 
   getUserById(id: string | mongoose.Types.UUID) {

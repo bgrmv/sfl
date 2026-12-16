@@ -1,0 +1,39 @@
+# Спецификация: роли и их иерархия
+
+**Состояние:** частично · **Проверено:** 16.12.2026
+**История:** [S8.24](../backlog/E08-security-privacy/S8.24.md), [S8.17](../backlog/E08-security-privacy/S8.17.md), [S8.9](../backlog/E08-security-privacy/S8.9.md) · **ADR:** [0029](../adr/0029-role-hierarchy-in-code.md), [0006](../adr/0006-server-roles-closed-by-default.md)
+
+## Зачем
+
+Владельцу нужно приглашать модераторов. Без иерархии `ADMIN` не проходил на маршруты модератора без явного перечисления, а роль, которой не было в базе, молча пропадала при сохранении (на проде не было `MODERATOR`).
+
+## Как устроено
+
+- Порядок: `ROLE_RANK` в [packages/domain/src/roles.ts](../../packages/domain/src/roles.ts): `ADMIN 3 > MODERATOR 2 > USER 1`; `rankOf`, `hasAtLeast`, `roleChangeRefusal`.
+- Сервер: [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts) пускает роль не ниже требуемой; без `@Roles` — только `ADMIN`, `@Roles()` — любой вошедший. Выдача — `UsersService.setRoles` ([users.service.ts](../../server-nest/src/entities/users/users.service.ts)): `roleChangeRefusal` → 400, последний `ADMIN` → 400, роль без документа в `roles` → 500 с подсказкой.
+- Маршрут выдачи ролей `PATCH /users/:id/roles` открыт только `ADMIN`.
+- Клиент: `AuthService.isModerator`, `staffGuard` ([admin.guard.ts](../../client/src/app/admin.guard.ts)).
+
+## Данные и миграции
+
+`users.roles` — ссылки на документы `roles` (`name`, `description`). Повторяемая миграция `ensure-roles` создаёт недостающие `ADMIN`, `MODERATOR`, `USER`. Выполнена: dev — нет (seed создаёт все роли), prod — нет (ждёт выката S8.24), см. [runbook](../runbooks/migrations.md).
+
+## Пробелы и проблемы
+
+| №   | Что не так                                           | Чем грозит                                         | Серьёзность | Что делать                                        | Кто решает |
+| --- | ---------------------------------------------------- | -------------------------------------------------- | ----------- | ------------------------------------------------- | ---------- |
+| 1   | Нет роли для данных лиги между `ADMIN` и `MODERATOR` | доверенному человеку дают `ADMIN` со всеми правами | средняя     | [S8.25](../backlog/E08-security-privacy/S8.25.md) | владелец   |
+| 2   | `QA` и `TEST` остаются в `EnumRole` и в базе         | путаница при выдаче, лишние строки в `roles`       | низкая      | [S6.9](../backlog/E06-data-migration/S6.9.md)     | агент      |
+
+## Открытые вопросы
+
+- Когда вводить `MANAGER` и уходит ли к нему подтверждение матчей ([S8.25](../backlog/E08-security-privacy/S8.25.md)).
+
+## Как проверить
+
+- `pnpm --filter @sfl/domain test`, в `server-nest/`: `pnpm vitest run test/api/user-roles.test.ts test/api/access.test.ts test/api/migrations.ensure-roles.test.ts src/shared/guards`.
+- Вручную: удалить `MODERATOR` из локальной `roles`, выдать роль в «Users and access» — ошибка; `POST /rest/migrations/ensure-roles` с `{"apply": true}` — выдача работает.
+
+## История
+
+- 16.12.2026: иерархия в коде, ошибка вместо потери роли, миграция `ensure-roles` (S8.24).

@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { hasAtLeast, isRankedRole } from '@sfl/domain';
 import type { Request } from 'express';
 
 import { EnumRole } from '../../entities/roles/constants';
@@ -35,7 +36,12 @@ export class RolesGuard implements CanActivate {
     const roles: string[] =
       (context.switchToHttp().getRequest<Request>() as any).user?.roles ?? [];
 
-    if (required.some(role => roles.includes(role))) {
+    // A higher role has the rights of a lower one (S8.24, ADR 0029)
+    if (
+      required.some(role =>
+        isRankedRole(role) ? hasAtLeast(roles, role) : roles.includes(role),
+      )
+    ) {
       return true;
     }
 

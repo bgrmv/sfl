@@ -34,5 +34,6 @@
 | [games-on-review.md](games-on-review.md)     | Автор игры и раздел Games on review        | частично  | 3                 |
 | [football-terms.md](football-terms.md)       | Футбольная терминология полей и интерфейса | частично  | 2                 |
 | [sign-in.md](sign-in.md)                     | Вход только через Google, учётные записи   | частично  | 5                 |
+| [roles.md](roles.md)                         | Роли и их иерархия                         | частично  | 2                 |
 
 При добавлении или закрытии пробела обнови число в таблице.

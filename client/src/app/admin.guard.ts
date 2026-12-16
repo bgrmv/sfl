@@ -29,8 +29,7 @@ export const staffGuard: CanActivateFn = (_route, state) => {
   const router = inject(Router);
   const authService = inject(AuthService);
 
-  const roles = authService.user()?.roles ?? [];
-  if (roles.includes('ADMIN') || roles.includes('MODERATOR')) return true;
+  if (authService.isModerator()) return true;
 
   if (!authService.user()) {
     return router.createUrlTree(['/sign-in'], {

@@ -77,4 +77,11 @@ export const KNOWN_MIGRATIONS: readonly {
     description:
       'passes, goalsByLeg, goalsByAuto, isTransfer in games.statistics[] become assists, goalsByFoot, goalsByOwn, isDual',
   },
+  {
+    name: 'ensure-roles',
+    kind: 'repeatable',
+    story: 'S8.24',
+    description:
+      'the roles of the hierarchy (ADMIN, MODERATOR, USER) exist in the roles collection; the present ones are kept',
+  },
 ];

@@ -24,6 +24,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { hasAtLeast } from '@sfl/domain';
 import { gameRevokeSchema, openApiRef } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
@@ -41,8 +42,9 @@ import {
 
 /** Admins and moderators work with drafts; everybody else sees only published games (S10.35). */
 const canSeeDrafts = (req: Request): boolean =>
-  ((req as { user?: { roles?: string[] } }).user?.roles ?? []).some(role =>
-    [EnumRole.Admin, EnumRole.Moderator].includes(role as EnumRole),
+  hasAtLeast(
+    (req as { user?: { roles?: string[] } }).user?.roles ?? [],
+    'MODERATOR',
   );
 
 const accountOf = (req: Request): string =>
@@ -236,7 +238,7 @@ export class GamesController {
 
   // The confirmation of a draft: two different people publish it (S10.35, GLOSSARY)
   @Post(':id/confirm')
-  @Roles(EnumRole.Admin, EnumRole.Moderator)
+  @Roles(EnumRole.Moderator)
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: 'The game with the confirmation; the second one publishes it',
@@ -246,7 +248,7 @@ export class GamesController {
   }
 
   @Delete(':id/confirm')
-  @Roles(EnumRole.Admin, EnumRole.Moderator)
+  @Roles(EnumRole.Moderator)
   async unconfirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return present(await this.gamesService.unconfirm(id, accountOf(req)), true);
   }
