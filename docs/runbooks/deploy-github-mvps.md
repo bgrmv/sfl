@@ -134,7 +134,7 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 - **Каждый push в `main`:** CI → сборка образа `ghcr.io/bgrmv/sfl:sha-<коммит>` → ожидание подтверждения в окружении `production` → ssh на сервер → `cd /opt/sfl/prod && docker compose pull && docker compose up -d --wait`. Незавершённое прячется флагами `FF_*`.
 - **Откат или ручной выкат:** в Actions запускаете workflow «Deploy» с нужным `sha-<коммит>`, подтверждаете в `production`.
-- Релиз версии — `pnpm release <patch|minor|major>` ([ADR 0022](../adr/0022-semver-release-version-and-markdown-release-notes.md)).
+- Версия поднимается в каждом коммите вместе с `docs/releases/X.Y.Z.md` и тегом `vX.Y.Z` ([ADR 0028](../adr/0028-release-per-commit.md)); теги пушатся с `git push --follow-tags`.
 
 ## CI на PR
 

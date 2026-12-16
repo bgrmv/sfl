@@ -1,9 +1,12 @@
-// `pnpm release <major|minor|patch> [--no-git] [--dry-run]` (ADR 0022).
-// Raises the `version` of the root package.json, turns docs/releases/NEXT.md (the draft
-// of the next release) into docs/releases/X.Y.Z.md, commits and tags vX.Y.Z.
+// `pnpm release <major|minor|patch|auto> [--message="<commit subject>"] [--no-git] [--dry-run]`
+// (ADR 0022, ADR 0028). Raises the `version` of the root package.json, turns
+// docs/releases/NEXT.md (the draft of the next release) into docs/releases/X.Y.Z.md,
+// commits and tags vX.Y.Z. `auto` picks the kind from the draft and the commit subject
+// (kindForRelease); every commit carries its own release (ADR 0028).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseChange } from '../client/scripts/releases.mjs';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 const KINDS = ['major', 'minor', 'patch'];
@@ -28,6 +31,20 @@ export function bumpVersion(version, kind) {
   if (kind === 'major') return `${major + 1}.0.0`;
   if (kind === 'minor') return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;
+}
+
+// major: a breaking change marked in the commit ("feat!:", "BREAKING CHANGE:");
+// minor: the draft has New or Improved lines; patch: only Fixed or Under the hood
+export function kindForRelease({ draft, message = '' }) {
+  const [subject = '', ...body] = message.split('\n');
+  if (/^[a-z]+(\([^)]*\))?!:/.test(subject) || /^BREAKING[ -]CHANGE:/m.test(body.join('\n'))) return 'major';
+  const kinds = [...draft.matchAll(/^- \*\*([^*]+)\*\*/gm)].map(m => m[1]);
+  if (!kinds.length) {
+    throw new Error(
+      'the draft has no changes: add lines "- **New** (Area) ..." to docs/releases/NEXT.md',
+    );
+  }
+  return kinds.some(k => k === 'New' || k === 'Improved') ? 'minor' : 'patch';
 }
 
 export function setPackageVersion(text, version) {
@@ -58,6 +75,9 @@ export function planRelease({ current, kind, now, next, exists }) {
     );
   }
 
+  // the same kinds and areas the Release notes page accepts, or the client build fails
+  if (next !== undefined) for (const line of parts[2].split('\n')) parseChange(line);
+
   const date = now.toISOString().slice(0, 10);
   const content = `---\nversion: ${version}\ndate: ${date}\ntitle: ${title ?? ''}\n---\n${parts[2]}`;
   return {
@@ -70,7 +90,8 @@ export function planRelease({ current, kind, now, next, exists }) {
 }
 
 function main(argv) {
-  const [kind, ...flags] = argv;
+  const [asked, ...flags] = argv;
+  const message = (flags.find(f => f.startsWith('--message=')) ?? '').slice('--message='.length);
   const dryRun = flags.includes('--dry-run');
   const noGit = flags.includes('--no-git');
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -85,6 +106,10 @@ function main(argv) {
     ? readFileSync(at(nextPath), 'utf8')
     : undefined;
 
+  if (asked === 'auto' && next === undefined) {
+    throw new Error('auto needs the draft: write docs/releases/NEXT.md first');
+  }
+  const kind = asked === 'auto' ? kindForRelease({ draft: next, message }) : asked;
   const plan = planRelease({
     current,
     kind,
@@ -92,7 +117,7 @@ function main(argv) {
     next,
     exists: p => existsSync(at(p)),
   });
-  console.log(`${current} -> ${plan.version} (${plan.file})`);
+  console.log(`${current} -> ${plan.version} (${kind}, ${plan.file})`);
   if (dryRun) {
     console.log('dry run: nothing written');
     return;
@@ -112,7 +137,9 @@ function main(argv) {
   if (next !== undefined) rmSync(at(nextPath));
 
   if (noGit) {
-    console.log('written without git: review, commit and tag yourself');
+    console.log(
+      `written without git: commit, then git tag -a ${plan.tag} -m "Release ${plan.version}"`,
+    );
     return;
   }
   git(

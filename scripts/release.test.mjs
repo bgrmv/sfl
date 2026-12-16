@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   bumpVersion,
+  kindForRelease,
   planRelease,
   setPackageVersion,
   NEXT_TEMPLATE,
@@ -119,5 +120,35 @@ describe('planRelease', () => {
         }),
       /already exists/,
     );
+  });
+});
+
+describe('kindForRelease (ADR 0028)', () => {
+  const draft = lines => `---\ntitle: T\n---\n\n${lines.map(l => `- **${l}** text`).join('\n')}\n`;
+  it('minor when people get something new or better', () => {
+    assert.equal(kindForRelease({ draft: draft(['Fixed', 'Improved']) }), 'minor');
+    assert.equal(kindForRelease({ draft: draft(['New']), message: 'fix(admin): x' }), 'minor');
+  });
+  it('patch for fixes and work under the hood, whatever the commit type', () => {
+    assert.equal(kindForRelease({ draft: draft(['Fixed']) }), 'patch');
+    assert.equal(kindForRelease({ draft: draft(['Under the hood']), message: 'feat(ci): x' }), 'patch');
+  });
+  it('major only when the commit marks a breaking change', () => {
+    assert.equal(kindForRelease({ draft: draft(['Fixed']), message: 'feat(auth)!: x' }), 'major');
+    assert.equal(kindForRelease({ draft: draft(['New']), message: 'feat: x\n\nBREAKING CHANGE: sign-in' }), 'major');
+    assert.equal(kindForRelease({ draft: draft(['New']), message: 'feat: x != y' }), 'minor');
+  });
+  it('refuses a draft without changes', () => {
+    assert.throws(() => kindForRelease({ draft: '---\ntitle: T\n---\n' }), /no changes/);
+  });
+});
+
+describe('planRelease checks the lines like the Release notes page', () => {
+  it('refuses a kind or an area the page does not know', () => {
+    const plan = next => () =>
+      planRelease({ current: '1.0.0', kind: 'minor', now: NOW, next, exists: () => false });
+    assert.throws(plan('---\ntitle: T\n---\n- **Added** (Admin) x\n'), /kind "Added"/);
+    assert.throws(plan('---\ntitle: T\n---\n- **New** (Teams) x\n'), /area "Teams"/);
+    assert.doesNotThrow(plan('---\ntitle: T\n---\n- **Under the hood** x\n'));
   });
 });
