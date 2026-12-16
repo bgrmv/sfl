@@ -69,27 +69,49 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
   it('renames the old forward code FRWD to FWD and keeps the points (S10.88)', async () => {
     const games = ctx.model('Game').collection;
     const pointsBefore = JSON.stringify(
-      await ctx.model('Player').find().sort({ _id: 1 }).select('metadata').lean().exec(),
+      await ctx
+        .model('Player')
+        .find()
+        .sort({ _id: 1 })
+        .select('metadata')
+        .lean()
+        .exec(),
     );
     await games.updateMany(
       { 'statistics.position': 'FWD' },
       { $set: { 'statistics.$[row].position': 'FRWD' } },
       { arrayFilters: [{ 'row.position': 'FWD' }] },
     );
-    await ctx.model('Player').collection.updateMany({ position: 'FWD' }, { $set: { position: 'FRWD' } });
+    await ctx
+      .model('Player')
+      .collection.updateMany(
+        { position: 'FWD' },
+        { $set: { position: 'FRWD' } },
+      );
 
     const report = await adaptToCurrentModel(ctx.app);
 
     expect(report.positionsMigrated.games).toBeGreaterThan(0);
     expect(report.positionsMigrated.players).toBeGreaterThan(0);
     expect(report.invalid).toEqual({});
-    expect(await games.countDocuments({ 'statistics.position': 'FRWD' })).toBe(0);
+    expect(await games.countDocuments({ 'statistics.position': 'FRWD' })).toBe(
+      0,
+    );
     expect(
       JSON.stringify(
-        await ctx.model('Player').find().sort({ _id: 1 }).select('metadata').lean().exec(),
+        await ctx
+          .model('Player')
+          .find()
+          .sort({ _id: 1 })
+          .select('metadata')
+          .lean()
+          .exec(),
       ),
     ).toBe(pointsBefore);
-    expect((await adaptToCurrentModel(ctx.app)).positionsMigrated).toEqual({ players: 0, games: 0 });
+    expect((await adaptToCurrentModel(ctx.app)).positionsMigrated).toEqual({
+      players: 0,
+      games: 0,
+    });
   });
 
   it('reports a document that breaks the current schema by collection and field, never by value', async () => {
@@ -104,5 +126,25 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
 
     expect(report.invalid).toMatchObject({ User: { email: 1 } });
     expect(JSON.stringify(report)).not.toContain('SECRET-VALUE');
+  });
+
+  it('moves the old Google link to identities and drops passwords, as the rollout does (S8.19)', async () => {
+    const adminRole = await ctx.model('Role').findOne({ name: 'ADMIN' }).lean();
+    const users = ctx.model('User').collection;
+    const admin = await users.findOne({ roles: adminRole._id });
+    await users.updateOne(
+      { _id: admin!._id },
+      { $set: { googleSub: 'sub-of-owner', password: 'old-hash' } },
+    );
+
+    const report = await adaptToCurrentModel(ctx.app);
+
+    expect(report.signInMigrated).toBe(true);
+    const after = await users.findOne({ _id: admin!._id });
+    expect(after).not.toHaveProperty('googleSub');
+    expect(after).not.toHaveProperty('password');
+    expect(after!.identities.map((i: { sub: string }) => i.sub)).toContain(
+      'sub-of-owner',
+    );
   });
 });

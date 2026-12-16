@@ -31,11 +31,11 @@
 
 Колонка «prod» заполняет владелец после запуска (дата, кто). «?» значит, что до журнала это не записывали: проверь по данным или отметь вручную.
 
-| Миграция                       | Вид         | История                                                                                      | dev (локально)              | prod |
-| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------- | --------------------------- | ---- |
-| `convert-players-user-to-uuid` | однократная | S3                                                                                           | в `db:adapt`                | ?    |
-| `recalculate-games`            | повторяемая | [S3.14](../backlog/E03-architecture/S3.14.md)                                                | в `db:adapt`                | ?    |
-| `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7) | не нужна (seed без паролей) | нет  |
-| `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                          | в `db:adapt`                | нет  |
-| `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                          | в `db:adapt`                | нет  |
-| `rename-football-terms`        | однократная | S10.87 (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)            | в `db:adapt`                | нет  |
+| Миграция                       | Вид         | История                                                                                      | dev (локально) | prod |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------- | -------------- | ---- |
+| `convert-players-user-to-uuid` | однократная | S3                                                                                           | в `db:adapt`   | ?    |
+| `recalculate-games`            | повторяемая | [S3.14](../backlog/E03-architecture/S3.14.md)                                                | в `db:adapt`   | ?    |
+| `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7) | в `db:adapt`   | нет  |
+| `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                          | в `db:adapt`   | нет  |
+| `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                          | в `db:adapt`   | нет  |
+| `rename-football-terms`        | однократная | S10.87 (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)            | в `db:adapt`   | нет  |

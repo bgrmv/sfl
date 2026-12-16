@@ -12,6 +12,12 @@ export interface AdaptReport {
   recalculate: RecalculateGamesReport;
   /** Rows that held the old forward code `FRWD` and now hold `FWD` (S10.88). */
   positionsMigrated: { players: number; games: number };
+  /**
+   * S8.19: password hashes and made-up emails gone, `googleSub` moved to
+   * `identities`, as on prod after the rollout. Skipped (false) when no admin
+   * has an email or Google: a copy without SFL_KEEP_EMAIL; DevAdminSeeder helps there.
+   */
+  signInMigrated: boolean;
   /** A second dry run changes nothing: the metadata is stable. */
   stableAfterRecalculation: boolean;
   /** Model name -> field path -> number of documents that break the current schema. */
@@ -46,6 +52,12 @@ export async function adaptToCurrentModel(
 
   await migrations.setGameAuthor({ apply: true });
 
+  // The same order as the rollout on prod (runbook migrations.md)
+  const signIn = await migrations.dropPasswordsAndEmails({ apply: false });
+  if (signIn.adminsWithAccess) {
+    await migrations.dropPasswordsAndEmails({ apply: true });
+  }
+
   const recalculate = await migrations.recalculateGames({ apply: true });
   const check = await migrations.recalculateGames({ apply: false });
 
@@ -62,6 +74,7 @@ export async function adaptToCurrentModel(
       games: positions.gamesChanged,
     },
     recalculate,
+    signInMigrated: Boolean(signIn.adminsWithAccess),
     stableAfterRecalculation: !check.gamesChanged && !check.playersChanged,
     invalid,
   };
