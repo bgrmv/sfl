@@ -210,14 +210,6 @@ import {
               Blocked only
             </label>
           </div>
-          <button
-            sflBtn
-            type="button"
-            title="By the Google address: a player is not needed"
-            (click)="invite()"
-          >
-            Invite a person
-          </button>
         </div>
         @if (error()) {
           <p
@@ -503,23 +495,6 @@ export class AdminUsersPageComponent {
       });
   }
 
-  /** An account by the Google address, without a player (S10.93). */
-  protected invite() {
-    this.dialog
-      .open(AdminUserDialogComponent, {
-        width: '480px',
-        maxWidth: '95vw',
-        data: {
-          mode: 'invite',
-          send: input => this.users.invite(input),
-        } satisfies AdminUserDialogData,
-      })
-      .afterClosed()
-      .subscribe((user?: AdminUser) => {
-        if (user) this.all.update(list => [...list, user]);
-      });
-  }
-
   /** The card of the account: the own fields and the address are edited there (S10.93). */
   protected openCard(user: AdminUser) {
     this.saving.set(user.id);
@@ -535,7 +510,6 @@ export class AdminUsersPageComponent {
             width: '480px',
             maxWidth: '95vw',
             data: {
-              mode: 'card',
               profile: result.value,
               blocked: user.blocked,
               send: input => this.users.update(user.id, input),

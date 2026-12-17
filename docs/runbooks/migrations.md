@@ -54,4 +54,4 @@
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                            | в `db:adapt`   | 16.12.2026, владелец           |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                            | в `db:adapt`   | 16.12.2026, владелец           |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины) | в `db:adapt`   | 16.12.2026, владелец           |
-| `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`)                | нет            | нет                            |
+| `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`)                | нет            | 17.12.2026, владелец           |

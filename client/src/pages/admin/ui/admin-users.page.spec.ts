@@ -243,20 +243,10 @@ describe('AdminUsersPageComponent', () => {
     expect(button('Block')).toBeDefined();
   });
 
-  it('invites a person: the new account joins the list (S10.93)', () => {
-    const open = vi.fn(() => ({
-      afterClosed: () =>
-        of(row({ id: 'u2', name: 'Mod', nickname: undefined })),
-    }));
-    const { el, press } = setup([row()], vi.fn(), { open });
+  it('has no invite: roles are given by the checkboxes, the address in the card (S10.94)', () => {
+    const { el } = setup([row()], vi.fn());
 
-    press('Invite a person');
-
-    expect(open.mock.calls[0]).toBeDefined();
-    expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
-      data: { mode: 'invite' },
-    });
-    expect(el.textContent).toContain('Mod');
+    expect(el.textContent).not.toContain('Invite');
   });
 
   it('opens the card of an account with what the server said (S10.93)', () => {
@@ -271,7 +261,7 @@ describe('AdminUsersPageComponent', () => {
     press('Edit');
     expect(card).toHaveBeenCalledTimes(2);
     expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
-      data: { mode: 'card', profile },
+      data: { profile },
     });
   });
 

@@ -11,7 +11,7 @@
 
 - Порядок: `ROLE_RANK` в [packages/domain/src/roles.ts](../../packages/domain/src/roles.ts): `ADMIN 3 > MODERATOR 2 > USER 1`; `rankOf`, `hasAtLeast`, `roleChangeRefusal`.
 - Сервер: [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts) пускает роль не ниже требуемой; без `@Roles` — только `ADMIN`, `@Roles()` — любой вошедший. Выдача — `UsersService.setRoles` ([users.service.ts](../../server-nest/src/entities/users/users.service.ts)): `roleChangeRefusal` → 400, последний `ADMIN` → 400, роль без документа в `roles` → 500 с подсказкой.
-- Маршрут выдачи ролей `PATCH /users/:id/roles` открыт только `ADMIN`. Приглашение `POST /users` (имя, фамилия, адрес Google, роль; учётная запись без игрока) проверяет роль тем же `roleChangeRefusal` ([S10.93](../backlog/E10-product-features/S10.93.md)); карточка — `GET`/`PATCH /users/:id`.
+- Маршрут выдачи ролей `PATCH /users/:id/roles` открыт только `ADMIN`. Приглашение `POST /users` (имя, фамилия, адрес Google, роль; учётная запись без игрока) проверяет роль тем же `roleChangeRefusal` ([S10.93](../backlog/E10-product-features/S10.93.md)); карточка — `GET`/`PATCH /users/:id`. Кнопки приглашения в админке нет ([S10.94](../backlog/E10-product-features/S10.94.md)): маршрут вызывает одобрение заявки на доступ.
 - Клиент: `AuthService.isModerator`, `staffGuard` ([admin.guard.ts](../../client/src/app/admin.guard.ts)).
 
 ## Данные и миграции
@@ -38,3 +38,4 @@
 
 - 16.12.2026: иерархия в коде, ошибка вместо потери роли, миграция `ensure-roles` (S8.24).
 - 16.12.2026: приглашение по адресу Google и карточка учётной записи (S10.93).
+- 17.12.2026: кнопка приглашения убрана, доступ — галочками и адресом в карточке (S10.94).

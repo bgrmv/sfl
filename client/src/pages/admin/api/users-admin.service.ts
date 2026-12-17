@@ -11,7 +11,6 @@ import type {
   AdminUserUpdateInput,
   AssignableRole,
   Profile,
-  UserInviteInput,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
@@ -52,14 +51,6 @@ export class UsersAdminService {
 
   rejectRequest(id: string): Observable<unknown> {
     return this.http.post<object, unknown>(`access-requests/${id}/reject`, {});
-  }
-
-  /** An account by the Google address, without a player (S10.93). */
-  invite(input: UserInviteInput): Observable<AdminUser> {
-    return this.http.post<UserInviteInput, unknown>('users', input).pipe(
-      checkedResponse(adminUserSchema, 'POST users'),
-      map(user => user as AdminUser),
-    );
   }
 
   /** The card of an account: the own fields, Google, the linked player (S10.93). */
