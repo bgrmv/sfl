@@ -27,7 +27,7 @@ const uuid = (id: string) => new Types.UUID(id) as unknown as string;
 
 /** The nickname, else the first name: the surname is never shown to visitors (privacy page). */
 const nameOf = (person: Person) =>
-  person.nickname?.trim() || person.name?.trim() || 'Member';
+  person.nickname?.trim() || person.name?.trim() || FORMER_USER;
 
 @Injectable()
 export class CommentsService {

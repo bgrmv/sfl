@@ -29,18 +29,32 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   ...over,
 });
 
-function setup(value: Profile, update = vi.fn()) {
+function setup(
+  value: Profile,
+  update = vi.fn(),
+  extra: { roles?: string[]; leave?: ReturnType<typeof vi.fn> } = {},
+) {
+  const signOut = vi.fn(() => of(null));
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal({ id: 'u1', roles: extra.roles ?? ['USER'] }),
+          signOut,
+        },
+      },
     ],
   });
   TestBed.overrideComponent(ProfilePageComponent, {
     set: {
       providers: [
-        { provide: ProfileService, useValue: { get: () => of(value), update } },
+        {
+          provide: ProfileService,
+          useValue: { get: () => of(value), update, leave: extra.leave },
+        },
       ],
     },
   });
@@ -59,7 +73,7 @@ function setup(value: Profile, update = vi.fn()) {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
   };
-  return { el, field, type, submit };
+  return { el, field, type, submit, fixture };
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
@@ -127,5 +141,33 @@ describe('ProfilePageComponent (S10.90)', () => {
     submit();
 
     expect(el.querySelector('[role=alert]')?.textContent).toContain('taken');
+  });
+
+  it('deletes the own account after a confirmation and signs out (S8.20)', () => {
+    const leave = vi.fn(() => of({ deleted: true }));
+    const { el, fixture } = setup(profile(), vi.fn(), { leave });
+    const button = (label: string) =>
+      [...el.querySelectorAll('button')].find(b =>
+        b.textContent?.includes(label),
+      ) as HTMLButtonElement;
+
+    button('Delete my account').click();
+    fixture.detectChanges();
+    expect(leave).not.toHaveBeenCalled();
+    button('Yes, delete my account').click();
+    fixture.detectChanges();
+
+    expect(leave).toHaveBeenCalledOnce();
+    expect(TestBed.inject(AuthService).signOut).toHaveBeenCalled();
+  });
+
+  it('an administrator is told to pass the role on, there is no delete button', () => {
+    const { el } = setup(profile(), vi.fn(), { roles: ['ADMIN'] });
+    expect(el.textContent).toContain('passes the role on');
+    expect(
+      [...el.querySelectorAll('button')].some(b =>
+        b.textContent?.includes('Delete my account'),
+      ),
+    ).toBe(false);
   });
 });

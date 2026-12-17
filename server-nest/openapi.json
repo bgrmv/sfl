@@ -321,6 +321,58 @@
         "tags": ["auth"]
       }
     },
+    "/rest/auth/registration": {
+      "get": {
+        "operationId": "GoogleAuthController_registration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["auth"]
+      },
+      "post": {
+        "operationId": "GoogleAuthController_register",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": ["auth"]
+      }
+    },
     "/rest/roles": {
       "post": {
         "operationId": "RolesController_createRole",
@@ -624,6 +676,26 @@
       },
       "patch": {
         "operationId": "MeController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      },
+      "delete": {
+        "operationId": "MeController_leave",
         "parameters": [],
         "responses": {
           "200": {

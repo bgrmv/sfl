@@ -1,12 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { Profile } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -191,6 +192,50 @@ import { ProfileService } from '../api/profile.service';
             other people.
           </p>
         </sfl-card>
+        <sfl-card title="Delete my account">
+          @if (isAdmin()) {
+            <p class="k-muted">
+              An administrator passes the role on before leaving, so the league
+              is never left without one.
+            </p>
+          } @else {
+            <p class="k-small k-muted">
+              Your name, address and Google account are removed and you are
+              signed out. Games and statistics stay in the league history, your
+              comments stay under "Former user".
+            </p>
+            @if (!confirming()) {
+              <button
+                sflBtn
+                variant="danger"
+                type="button"
+                (click)="confirming.set(true)"
+              >
+                Delete my account
+              </button>
+            } @else {
+              <div class="k-row">
+                <button
+                  sflBtn
+                  variant="danger"
+                  type="button"
+                  [disabled]="leaving()"
+                  (click)="leave()"
+                >
+                  {{ leaving() ? 'Deleting…' : 'Yes, delete my account' }}
+                </button>
+                <button
+                  sflBtn
+                  variant="ghost"
+                  type="button"
+                  (click)="confirming.set(false)"
+                >
+                  Cancel
+                </button>
+              </div>
+            }
+          }
+        </sfl-card>
       }
       <sfl-card
         flag="FF_PROFILE_PAGE"
@@ -260,13 +305,6 @@ import { ProfileService } from '../api/profile.service';
           >
             Download my data (JSON)
           </button>
-          <button
-            sflBtn
-            variant="danger"
-            type="button"
-          >
-            Delete my account
-          </button>
         </div>
       </sfl-card>
     </div>
@@ -274,7 +312,14 @@ import { ProfileService } from '../api/profile.service';
 })
 export class ProfilePageComponent {
   private readonly api = inject(ProfileService);
-  protected readonly user = inject(AuthService).user;
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly user = this.auth.user;
+  protected readonly isAdmin = computed(
+    () => this.user()?.roles?.includes('ADMIN') ?? false,
+  );
+  protected readonly confirming = signal(false);
+  protected readonly leaving = signal(false);
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly loading = signal(true);
@@ -307,6 +352,25 @@ export class ProfilePageComponent {
     this.name.set(profile.name);
     this.surname.set(profile.surname);
     this.nickname.set(profile.nickname ?? '');
+  }
+
+  protected leave() {
+    this.leaving.set(true);
+    this.error.set('');
+    this.api
+      .leave()
+      .pipe(toResult())
+      .subscribe(result => {
+        if (!result.ok) {
+          this.leaving.set(false);
+          return this.error.set(apiErrorMessage(result.error));
+        }
+        // The account is gone: the sign-out only clears this browser
+        this.auth.signOut().subscribe({
+          complete: () => void this.router.navigateByUrl('/'),
+          error: () => void this.router.navigateByUrl('/'),
+        });
+      });
   }
 
   protected provider(id: string): string {

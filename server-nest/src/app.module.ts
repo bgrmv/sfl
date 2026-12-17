@@ -86,7 +86,9 @@ import { FileLoggerService } from './shared/services/logger.service';
             (method === 'GET' && path.endsWith('/auth/google/start')) ||
             (method === 'POST' && path.endsWith('/auth/dev-sign-in')) ||
             // A request for access writes an address of a stranger (S8.26)
-            (method === 'POST' && path.endsWith('/access-requests'))
+            (method === 'POST' && path.endsWith('/access-requests')) ||
+            // A registration makes a user (S8.20)
+            (method === 'POST' && path.endsWith('/auth/registration'))
           );
         };
         const isComment = (context: ExecutionContext) => {

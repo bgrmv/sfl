@@ -744,6 +744,41 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+// ---- Open registration (S8.20, ADR 0027) ------------------------------------------
+
+/**
+ * The form of a new person after Google: name and surname, both required, and
+ * the consent to the privacy policy. No nickname: the person sets it later in
+ * the profile (S10.95).
+ */
+export const registrationInputSchema = z.object({
+  name: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Name is required'), z.maxLength(60)),
+  surname: z
+    .string()
+    .check(z.trim(), z.minLength(1, 'Surname is required'), z.maxLength(60)),
+  consent: z.literal(true, 'Agree to the privacy policy to continue'),
+});
+export type RegistrationInput = z.infer<typeof registrationInputSchema>;
+
+/** Is registration open, and the registration of this browser, if one waits. */
+export const registrationStatusSchema = z.object({
+  open: z.boolean(),
+  pending: z.nullable(
+    z.object({
+      email: z.string(),
+      picture: z.optional(z.string()),
+      /** What Google says: offered with a button, never filled in silently. */
+      suggested: z.object({
+        name: z.optional(z.string()),
+        surname: z.optional(z.string()),
+      }),
+    }),
+  ),
+});
+export type RegistrationStatus = z.infer<typeof registrationStatusSchema>;
+
 /** The own account: own fields to edit, what the services said (read-only), the linked player. */
 export const profileSchema = z.object({
   id: z.string(),

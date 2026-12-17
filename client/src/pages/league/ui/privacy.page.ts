@@ -41,6 +41,14 @@ import { KIT } from '@shared/ui/kit';
               after 30 days.
             </li>
             <li>
+              <b>Registration.</b>
+              If you create an account yourself with Google, the site keeps the
+              name and surname you type, your Google address and account id,
+              that you registered yourself and when you agreed to this policy.
+              Until you fill the form, what Google said waits for at most 15
+              minutes and is then deleted.
+            </li>
+            <li>
               <b>Comments.</b>
               A comment on a game is written from your account. Visitors see it
               with your nickname or first name after a moderator approves it. If
@@ -65,13 +73,15 @@ import { KIT } from '@shared/ui/kit';
       <sfl-card title="Leaving or correcting">
         <div class="k-prose">
           <p>
-            Ask the league administrator to show, correct or remove your data.
-            On a request to leave, your nickname becomes “Former player”, your
-            name, surname, picture, birth date, country, email and the link to
-            your Google account are erased, you cannot sign in any more, and
-            photos stop pointing at you. The games you played and their numbers
-            stay, because other players' results depend on them. A photo can be
-            deleted at once.
+            You can correct your name in your profile and delete your account
+            there yourself: the name, the address and the Google account are
+            erased at once. Or ask the league administrator to show, correct or
+            remove your data. On a request to leave, your nickname becomes
+            “Former player”, your name, surname, picture, birth date, country,
+            email and the link to your Google account are erased, you cannot
+            sign in any more, and photos stop pointing at you. The games you
+            played and their numbers stay, because other players' results depend
+            on them. A photo can be deleted at once.
           </p>
           <p class="k-muted">
             Where to write: the contact address will appear here.

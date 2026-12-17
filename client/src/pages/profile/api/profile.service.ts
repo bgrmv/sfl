@@ -17,6 +17,11 @@ export class ProfileService {
     );
   }
 
+  /** The person leaves (S8.20): the account is anonymized, every session ends. */
+  leave(): Observable<unknown> {
+    return this.http.delete<unknown>('me');
+  }
+
   update(input: ProfileInput): Observable<Profile> {
     return this.http.patch<ProfileInput, unknown>('me', input).pipe(
       checkedResponse(profileSchema, 'PATCH me'),

@@ -46,8 +46,11 @@ interface Case {
   min?: 'MODERATOR' | 'EDITOR';
   /** The target game is published (a revoke needs one); otherwise it is a draft confirmed by the moderator. */
   published?: boolean;
-  /** The success is checked as the moderator (he made the confirmation the case takes back). */
-  as?: 'moderator';
+  /**
+   * The success is checked as this role: the moderator made the confirmation the
+   * case takes back; the editor leaves the own account (an ADMIN may not).
+   */
+  as?: 'moderator' | 'editor';
   /** The target game is deleted (a restore needs one). */
   deleted?: boolean;
 }
@@ -406,6 +409,14 @@ const CLOSED: Case[] = [
     path: t => `/media/${t.mediaId}`,
   },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
+  // Leaving anonymizes the caller: it runs last for the plain user and the editor (S8.20)
+  {
+    name: 'DELETE /me',
+    method: 'delete',
+    path: () => '/me',
+    anyRole: true,
+    as: 'editor',
+  },
   {
     name: 'PATCH /me',
     method: 'patch',
@@ -459,6 +470,8 @@ const PUBLIC = [
   'GET /media/:id/file',
   'GET /comments',
   'POST /access-requests',
+  'GET /auth/registration',
+  'POST /auth/registration',
 ];
 
 let gameCounter = 0;
@@ -568,7 +581,12 @@ describe('API: access matrix', () => {
     '%s: success with a token',
     async (_name, c) => {
       const res = await send(c, await target(c.published, c.deleted), {
-        Authorization: c.as === 'moderator' ? moderator(t) : bearer(t),
+        Authorization:
+          c.as === 'moderator'
+            ? moderator(t)
+            : c.as === 'editor'
+              ? `Bearer ${t.editorToken}`
+              : bearer(t),
       });
 
       expect(isSuccess(res.status), `${c.name} answered ${res.status}`).toBe(

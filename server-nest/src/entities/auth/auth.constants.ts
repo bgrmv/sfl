@@ -25,3 +25,7 @@ export const GOOGLE_ISSUERS = [
   'https://accounts.google.com',
   'accounts.google.com',
 ];
+
+/** How long a new person has to fill the registration form after Google (S8.20). */
+export const REGISTRATION_TTL_MS = 15 * 60 * 1000;
+export const REGISTRATION_COOKIE = 'registration';

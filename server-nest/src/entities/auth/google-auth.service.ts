@@ -20,6 +20,7 @@ import { AuthService } from './auth.service';
 import { GoogleOidcService, GoogleProfile } from './google-oidc.service';
 import { InvitationsService } from './invitations.service';
 import { OAuthState } from './oauth-state.schema';
+import { RegistrationService } from './registration.service';
 
 const random = () => randomBytes(32).toString('base64url');
 const sha256 = (value: string, encoding: 'hex' | 'base64url' = 'hex') =>
@@ -28,11 +29,20 @@ const sha256 = (value: string, encoding: 'hex' | 'base64url' = 'hex') =>
 /** Why a callback ended without a session. Logged with ids, never with the email or `sub` of Google (S8.4). */
 class Refusal extends Error {}
 
+/** An account nobody knows while registration is open (S8.20): the form comes next. */
+class NeedsRegistration extends Error {}
+
+/** How a callback ends: a session, the registration form, or a refusal (null). */
+export type GoogleOutcome =
+  | { kind: 'session'; accessToken: string; refreshToken: string }
+  | { kind: 'register'; token: string };
+
 /**
  * Sign-in with Google by redirect and the link of an account to a player
  * (S8.13, ADR 0021, ADR 0026). Nobody is created here: an account is let in
  * when it is already linked, when an admin set its email on a user (S8.19), or
- * when a live invitation links it to its player now.
+ * when a live invitation links it to its player now. Any other account goes to
+ * the registration form when registration is open (S8.20), else it is refused.
  */
 @Injectable()
 export class GoogleAuthService {
@@ -46,6 +56,7 @@ export class GoogleAuthService {
     private invitations: InvitationsService,
     private auth: AuthService,
     private transactions: TransactionService,
+    private registrations: RegistrationService,
   ) {}
 
   /** The Google page to send the browser to, and the `state` for its cookie. */
@@ -89,7 +100,8 @@ export class GoogleAuthService {
     state?: string;
     error?: string;
     cookieState?: string;
-  }) {
+  }): Promise<GoogleOutcome | null> {
+    let profile: GoogleProfile | undefined;
     try {
       if (!q.state || !q.cookieState || q.state !== q.cookieState) {
         throw new Refusal('state does not match the browser');
@@ -105,15 +117,24 @@ export class GoogleAuthService {
       if (!saved) throw new Refusal('unknown or spent state');
       if (q.error || !q.code) throw new Refusal('Google returned an error');
 
-      const profile = await this.oidc.verifyIdToken(
+      profile = await this.oidc.verifyIdToken(
         await this.oidc.exchangeCode(q.code, saved.codeVerifier),
         saved.nonce,
       );
       const user = await this.userToSignIn(profile, saved.invitationId);
       await this.refreshIdentity(profile);
 
-      return await this.auth.startSession(String(user._id));
+      return {
+        kind: 'session',
+        ...(await this.auth.startSession(String(user._id))),
+      };
     } catch (error) {
+      if (error instanceof NeedsRegistration && profile) {
+        return {
+          kind: 'register',
+          token: await this.registrations.begin(profile),
+        };
+      }
       const reason = error instanceof Refusal ? error.message : String(error);
       this.logger.warn(`Google sign-in refused: ${reason}`);
       return null;
@@ -132,7 +153,19 @@ export class GoogleAuthService {
       : null;
     if (invitationId && !invitation) throw new Refusal('the link is not live');
 
-    if (!invitation) return owner ?? (await this.linkByEmail(profile));
+    if (!invitation) {
+      if (owner) return owner;
+      const linked = await this.linkByEmail(profile);
+      if (linked) return linked;
+      // An address an admin set for someone else is never taken by a registration
+      if (
+        this.registrations.isOpen() &&
+        !(await this.users.exists({ email: emailOf(profile) }).exec())
+      ) {
+        throw new NeedsRegistration();
+      }
+      throw new Refusal('an account that is not linked, no link');
+    }
 
     const player = await this.players.findById(invitation.playerId).exec();
     if (!player) throw new Refusal('the player of the link is gone');
@@ -214,7 +247,7 @@ export class GoogleAuthService {
         { returnDocument: 'after' },
       )
       .exec();
-    if (!linked) throw new Refusal('an account that is not linked, no link');
+    if (!linked) return null;
 
     this.logger.log(
       `User ${String(linked._id)} connected a Google account by the email set by an admin`,

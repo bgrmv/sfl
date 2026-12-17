@@ -182,6 +182,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_SCORING: live('How points work'),
   FF_PAGE_PROFILE: live('My profile'),
   FF_PAGE_CONNECT: live('Connect an account'),
+  FF_PAGE_REGISTER: live(
+    'Registration after Google (S8.20); the server switch REGISTRATION_OPEN decides',
+  ),
   FF_SIGN_IN_REQUEST: live(
     'Request for access under Continue with Google, queue in Users (S8.26)',
   ),

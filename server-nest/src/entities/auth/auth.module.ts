@@ -15,6 +15,8 @@ import { GoogleOidcService } from './google-oidc.service';
 import { Invitation, InvitationSchema } from './invitation.schema';
 import { InvitationsService } from './invitations.service';
 import { OAuthState, OAuthStateSchema } from './oauth-state.schema';
+import { RegistrationService } from './registration.service';
+import { Registration, RegistrationSchema } from './registration.schema';
 import { Session, SessionSchema } from './session.schema';
 
 @Module({
@@ -30,6 +32,7 @@ import { Session, SessionSchema } from './session.schema';
       },
       { name: Invitation.name, schema: InvitationSchema },
       { name: OAuthState.name, schema: OAuthStateSchema },
+      { name: Registration.name, schema: RegistrationSchema },
       { name: Player.name, schema: PlayerSchema },
       {
         name: Role.name,
@@ -46,6 +49,7 @@ import { Session, SessionSchema } from './session.schema';
     GoogleOidcService,
     InvitationsService,
     GoogleAuthService,
+    RegistrationService,
     DevAdminSeeder,
   ],
   exports: [AuthService],

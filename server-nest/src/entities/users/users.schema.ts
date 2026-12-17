@@ -120,6 +120,14 @@ export class User implements IUser {
    * Set while an admin keeps the account out (S8.21, ADR 0027): no sign-in,
    * no session, no change in the person's name. `blockedBy` is the admin's id.
    */
+  /** The person made the account by registering (S8.20), not an admin. */
+  @Prop({ type: Date })
+  selfRegisteredAt?: Date;
+
+  /** When the person agreed to the privacy policy at the registration (S8.20). */
+  @Prop({ type: Date })
+  privacyConsentAt?: Date;
+
   @Prop({ type: Date })
   blockedAt?: Date;
 

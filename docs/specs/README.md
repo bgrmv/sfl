@@ -33,7 +33,7 @@
 | [migrations-ledger.md](migrations-ledger.md) | Журнал миграций данных                     | внедрено  | 3                 |
 | [games-on-review.md](games-on-review.md)     | Автор игры и раздел Games on review        | частично  | 3                 |
 | [football-terms.md](football-terms.md)       | Футбольная терминология полей и интерфейса | частично  | 2                 |
-| [sign-in.md](sign-in.md)                     | Вход только через Google, учётные записи   | частично  | 5                 |
+| [sign-in.md](sign-in.md)                     | Вход только через Google, учётные записи   | частично  | 6                 |
 | [roles.md](roles.md)                         | Роли и их иерархия                         | частично  | 2                 |
 | [permissions.md](permissions.md)             | Лестница ролей, права и флаги по ролям     | в работе  | 3                 |
 | [comments.md](comments.md)                   | Комментарии к матчам: автор и проверка     | частично  | 4                 |

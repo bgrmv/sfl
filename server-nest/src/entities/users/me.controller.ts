@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Patch, Req } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Patch,
+  Req,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { profileInputSchema } from '@sfl/schemas';
 import type { ProfileInput } from '@sfl/schemas';
@@ -39,5 +47,23 @@ export class MeController {
     @Body(new ZodValidationPipe(profileInputSchema)) input: ProfileInput,
   ) {
     return this.users.updateProfile((req as any).user._id, input);
+  }
+
+  /**
+   * The person leaves (S8.20): the account is anonymized as in S8.4, every
+   * session ends, the comments stay under "Former user". An administrator
+   * passes the role on first, so the league is never left without one.
+   */
+  @Roles()
+  @Delete()
+  async leave(@Req() req: Request) {
+    const user = (req as any).user;
+    if ((user.roles ?? []).includes('ADMIN')) {
+      throw new BadRequestException(
+        'An administrator cannot delete the own account: pass the role on first',
+      );
+    }
+    await this.users.anonymize(user._id);
+    return { deleted: true };
   }
 }

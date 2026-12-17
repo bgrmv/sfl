@@ -193,6 +193,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@pages/profile').then(c => c.ProfilePageComponent),
   },
+  // Google sends a new person here when registration is open (S8.20)
+  {
+    path: 'register',
+    title: 'Create your account',
+    canActivate: [featureGuard('FF_PAGE_REGISTER')],
+    loadComponent: () =>
+      import('@pages/register').then(c => c.RegisterPageComponent),
+  },
   {
     path: 'connect',
     title: 'Connect account',

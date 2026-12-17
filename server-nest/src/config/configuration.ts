@@ -1,4 +1,4 @@
-import { cleanEnv, num, str } from 'envalid';
+import { bool, cleanEnv, num, str } from 'envalid';
 import { MIN_SECRET_LENGTH } from '../entities/auth/auth.constants';
 import { assertLocalDatabase } from '../shared/utils/local-database';
 
@@ -27,6 +27,8 @@ export default () => {
     GOOGLE_CLIENT_ID: str({ default: '' }),
     GOOGLE_CLIENT_SECRET: str({ default: '' }),
     GOOGLE_REDIRECT_URI: str({ default: '' }),
+    // Open registration (S8.20, ADR 0027): an unknown Google account may create a USER
+    REGISTRATION_OPEN: bool({ default: false }),
 
     // Rate limits (S8.11). Sign-in is strict, the rest of the API is soft.
     SIGN_IN_LIMIT: num({ default: 5 }), // starts of a sign-in per window, per IP

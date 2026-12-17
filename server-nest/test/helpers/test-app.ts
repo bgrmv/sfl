@@ -69,6 +69,8 @@ export async function createTestApp(
     SIGN_IN_LIMIT: '1000',
     API_LIMIT: '100000',
     COMMENT_LIMIT: '100000',
+    // Off as in prod; a test of registration turns it on (S8.20)
+    REGISTRATION_OPEN: 'false',
     ...env,
   });
 
