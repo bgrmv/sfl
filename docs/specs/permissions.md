@@ -65,6 +65,7 @@
 
 ## История
 
+- 17.12.2026: S10.91 — действие `claims.answer` (с Редактора): очередь «Это я» и связь с игроком без заявки. S8.20 — `DELETE /me` и регистрация без нового действия (`@Roles()` и `@Public()`).
 - 17.12.2026: S8.28 — каталог `PERMISSIONS`, коллекция `permissions` и `ensure-permissions`, `@Can` с кешем, `GET /me/permissions` и `can(key)` в клиенте, страница «Roles and permissions».
 - 17.12.2026: S10.96 — «Users and access» как список и профиль `/admin/users/:id`, одна роль в `PATCH /users/:id/roles`, миграция `keep-highest-role`, `GET /audit?userId=`.
 - 17.12.2026: S8.25 — роль `EDITOR`, пороги по умолчанию на сервере и в клиенте, миграция `promote-moderators-to-editor`, матрица доступа по четырём ролям.
