@@ -351,6 +351,13 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminSchedulePageComponent),
       },
       {
+        path: 'claims',
+        title: 'Player claims',
+        canActivate: [permissionGuard('claims.answer')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminClaimsPageComponent),
+      },
+      {
         path: 'comments',
         title: 'Comments',
         canActivate: [permissionGuard('comments.moderate')],

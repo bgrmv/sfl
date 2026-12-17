@@ -5,6 +5,9 @@ import type { Profile } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { PlayersService } from '@entities/player';
+import { PlayerClaimsService } from '@entities/player-claim';
+import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
 import { ProfilePageComponent } from './profile.page';
 
@@ -58,6 +61,14 @@ function setup(
       ],
     },
   });
+  TestBed.overrideComponent(ClaimPlayerComponent, {
+    set: {
+      providers: [
+        { provide: PlayerClaimsService, useValue: { mine: () => of(null) } },
+        { provide: PlayersService, useValue: { find: () => of([]) } },
+      ],
+    },
+  });
   const fixture = TestBed.createComponent(ProfilePageComponent);
   fixture.detectChanges();
   TestBed.tick();
@@ -99,10 +110,11 @@ describe('ProfilePageComponent (S10.90)', () => {
     );
   });
 
-  it('says when no player is linked', () => {
+  it('without a player offers "This is me" (S10.91)', () => {
     const { el } = setup(profile({ player: null }));
 
     expect(el.textContent).toContain('Not linked to a player');
+    expect(el.querySelector('sfl-claim-player')).toBeTruthy();
   });
 
   it('lists the services with the date of the link', () => {

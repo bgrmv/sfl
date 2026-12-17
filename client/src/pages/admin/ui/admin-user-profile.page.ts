@@ -10,7 +10,13 @@ import {
   untracked,
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { PlayersService } from '@entities/player';
+import {
+  matchPlayers,
+  PlayerClaimsService,
+  type ClaimablePlayer,
+} from '@entities/player-claim';
 import { ROLE_RANK, type RankedRole } from '@sfl/domain';
 import { adminUserUpdateInputSchema } from '@sfl/schemas';
 import type {
@@ -46,7 +52,12 @@ import {
 @Component({
   selector: 'sfl-admin-user-profile-page',
   imports: [DatePipe, RouterLink, ...KIT],
-  providers: [UsersAdminService, AuditService],
+  providers: [
+    UsersAdminService,
+    AuditService,
+    PlayerClaimsService,
+    PlayersService,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .profile-head {
@@ -340,6 +351,37 @@ import {
               }
             } @else {
               <span class="k-muted">Not linked to a player</span>
+              @if (canLink) {
+                <div class="k-field">
+                  <label for="link-search">
+                    Link to a player: nickname or number
+                  </label>
+                  <input
+                    id="link-search"
+                    class="k-input"
+                    autocomplete="off"
+                    [value]="linkQuery()"
+                    (input)="linkQuery.set($any($event.target).value)"
+                  />
+                </div>
+                @for (pl of linkFound(); track pl.id) {
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="linkTo(pl)"
+                  >
+                    Link to {{ pl.nickname
+                    }}{{ pl.number ? ' #' + pl.number : '' }}
+                  </button>
+                }
+                <p class="k-hint">
+                  The same as an approved "This is me": this account joins the
+                  account of the player, which stays.
+                </p>
+              }
             }
           </sfl-card>
 
@@ -452,7 +494,47 @@ export class AdminUserProfilePageComponent {
         .toUpperCase() || '?',
   );
 
+  private readonly claims = inject(PlayerClaimsService);
+  private readonly playersApi = inject(PlayersService);
+  private readonly router = inject(Router);
+
+  /** Link without a claim (S10.91): the same right as answering claims. */
+  protected readonly canLink = this.auth.can('claims.answer');
+  protected readonly linkQuery = signal('');
+  private readonly allPlayers = signal<ClaimablePlayer[]>([]);
+  protected readonly linkFound = computed(() =>
+    matchPlayers(this.allPlayers(), this.linkQuery(), 5),
+  );
+
+  protected linkTo(player: ClaimablePlayer) {
+    this.busy.set(true);
+    this.claims
+      .link(this.id(), player.id)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.busy.set(false);
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        // This account is merged away: the account of the player stays
+        void this.router.navigate(['/admin/users', result.value.userId]);
+      });
+  }
+
   constructor() {
+    if (this.canLink) {
+      this.playersApi
+        .find()
+        .pipe(toResult())
+        .subscribe(result => {
+          if (result.ok)
+            this.allPlayers.set(
+              result.value.map(p => ({
+                id: p.id,
+                nickname: p.nickname,
+                number: p.number ?? null,
+              })),
+            );
+        });
+    }
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));

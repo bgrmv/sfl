@@ -1,0 +1,75 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { playerClaimInputSchema, playerClaimRejectSchema } from '@sfl/schemas';
+import type { PlayerClaimInput, PlayerClaimReject } from '@sfl/schemas';
+import type { Request } from 'express';
+import { Can } from 'src/shared/decorators/can.decorator';
+import { Roles } from 'src/shared/decorators/roles.decorator';
+import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
+import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
+import { PlayerClaimsService } from './player-claims.service';
+
+const me = (req: Request) => String((req as any).user._id);
+
+/** "This is me" (S10.91, ADR 0027). */
+@ApiTags('claims')
+@Controller('claims')
+export class PlayerClaimsController {
+  constructor(private readonly claims: PlayerClaimsService) {}
+
+  @Roles() // any signed-in person, for the own claim
+  @Post()
+  create(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(playerClaimInputSchema))
+    input: PlayerClaimInput,
+  ) {
+    return this.claims.create(me(req), input);
+  }
+
+  @Roles()
+  @Get('mine')
+  mine(@Req() req: Request) {
+    return this.claims.mine(me(req));
+  }
+
+  @Roles()
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(@Req() req: Request, @Param('id', ObjectIdPipe) id: string) {
+    return this.claims.cancel(me(req), id);
+  }
+
+  @Can('claims.answer')
+  @Get()
+  queue() {
+    return this.claims.queue();
+  }
+
+  @Can('claims.answer')
+  @Post(':id/approve')
+  @HttpCode(200)
+  approve(@Req() req: Request, @Param('id', ObjectIdPipe) id: string) {
+    return this.claims.approve(id, me(req));
+  }
+
+  @Can('claims.answer')
+  @Post(':id/reject')
+  @HttpCode(200)
+  reject(
+    @Req() req: Request,
+    @Param('id', ObjectIdPipe) id: string,
+    @Body(new ZodValidationPipe(playerClaimRejectSchema))
+    { reason }: PlayerClaimReject,
+  ) {
+    return this.claims.reject(id, me(req), reason);
+  }
+}

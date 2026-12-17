@@ -6,6 +6,8 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { PlayersService } from '@entities/player';
+import { PlayerClaimsService } from '@entities/player-claim';
 import { AuditService } from '../api/audit.service';
 import { UsersAdminService } from '../api/users-admin.service';
 import { AdminUserProfilePageComponent } from './admin-user-profile.page';
@@ -92,11 +94,19 @@ function setup(
       },
     ],
   });
+  const claims = { link: vi.fn(() => of({ userId: 'u-player' })) };
   TestBed.overrideComponent(AdminUserProfilePageComponent, {
     set: {
       providers: [
         { provide: UsersAdminService, useValue: service },
         { provide: AuditService, useValue: audit },
+        { provide: PlayerClaimsService, useValue: claims },
+        {
+          provide: PlayersService,
+          useValue: {
+            find: () => of([{ id: 'p9', nickname: 'Falcon', number: 7 }]),
+          },
+        },
       ],
     },
   });

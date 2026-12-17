@@ -877,6 +877,86 @@ export const accessRequestSchema = z.object({
 export type AccessRequest = z.infer<typeof accessRequestSchema>;
 export const accessRequestsSchema = z.array(accessRequestSchema);
 
+// ---- "This is me": a person claims a player (S10.91, ADR 0027) ------------------
+
+export const PLAYER_CLAIM_STATUSES = [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+] as const;
+
+export const playerClaimInputSchema = z.object({
+  playerId: objectIdText,
+  message: z.optional(
+    z
+      .string()
+      .check(z.trim(), z.maxLength(500, 'The message is up to 500 characters')),
+  ),
+});
+export type PlayerClaimInput = z.infer<typeof playerClaimInputSchema>;
+
+export const playerClaimRejectSchema = z.object({
+  reason: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, 'Say why'),
+      z.maxLength(500, 'The reason is up to 500 characters'),
+    ),
+});
+export type PlayerClaimReject = z.infer<typeof playerClaimRejectSchema>;
+
+/** The staff links a person to a player without a claim: the same merge. */
+export const linkPlayerInputSchema = z.object({ playerId: objectIdText });
+export type LinkPlayerInput = z.infer<typeof linkPlayerInputSchema>;
+
+/**
+ * A claim as the server sends it. `claimant` only goes to the staff: the
+ * person, the Google data; the person sees the own claim without it.
+ */
+export const playerClaimSchema = z.object({
+  id: z.string(),
+  status: z.enum(PLAYER_CLAIM_STATUSES),
+  message: z.nullable(z.string()),
+  reason: z.nullable(z.string()),
+  createdAt: z.string(),
+  decidedAt: z.nullable(z.string()),
+  player: z.object({
+    id: z.string(),
+    nickname: z.string(),
+    number: z.nullable(z.number()),
+    name: z.nullable(z.string()),
+    surname: z.nullable(z.string()),
+  }),
+  claimant: z.optional(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      surname: z.string(),
+      nickname: z.nullable(z.string()),
+      email: z.nullable(z.string()),
+      google: z.nullable(
+        z.object({
+          name: z.nullable(z.string()),
+          email: z.nullable(z.string()),
+          picture: z.nullable(z.string()),
+        }),
+      ),
+    }),
+  ),
+});
+export type PlayerClaim = z.infer<typeof playerClaimSchema>;
+export const playerClaimsSchema = z.array(playerClaimSchema);
+/** The latest own claim, or null when the person has none. */
+export const myPlayerClaimSchema = z.nullable(playerClaimSchema);
+
+/** The answer of an approve: the user who stays, the player's own. */
+export const playerClaimDecisionSchema = z.looseObject({
+  ...playerClaimSchema.shape,
+  userId: z.optional(z.string()),
+});
+
 /** The admin lets the person in with a role: the account is made as by an invite. */
 export const accessRequestApproveInputSchema = z.object({
   role: z.enum(ASSIGNABLE_ROLES),
@@ -941,6 +1021,10 @@ export const PERMISSIONS = {
     min: 'EDITOR',
   },
   'teams.edit': { label: 'Teams', min: 'EDITOR' },
+  'claims.answer': {
+    label: '"This is me" claims: link a person to a player',
+    min: 'EDITOR',
+  },
   'players.delete': {
     label: 'Delete and anonymize players, recalculate statistics',
     min: 'ADMIN',

@@ -1,0 +1,258 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import type { PlayerClaim as PlayerClaimDTO } from '@sfl/schemas';
+import mongoose, { Connection, Model, Types } from 'mongoose';
+
+import { PlayerClaim } from './player-claim.schema';
+import { User } from './users.schema';
+import { UsersService } from './users.service';
+
+/** Why the other pending claims on a player end when one is approved. */
+const TAKEN = 'The player was linked to another account';
+
+type StoredClaim = PlayerClaim & { _id: Types.ObjectId };
+type PlayerRow = {
+  _id: Types.ObjectId;
+  nickname?: string;
+  number?: number;
+  user?: unknown;
+};
+type UserRow = {
+  _id: unknown;
+  name?: string;
+  surname?: string;
+  nickname?: string;
+  email?: string;
+  identities?: {
+    provider: string;
+    name?: string;
+    email?: string;
+    picture?: string;
+  }[];
+};
+
+/** A user id as the database keeps it; typed as the schema's string. */
+const uuid = (id: string) => new mongoose.Types.UUID(id) as unknown as string;
+
+/**
+ * "This is me" (S10.91, ADR 0027): a person claims a player, the staff
+ * approves (the person is merged into the user of the player, S8.22) or
+ * rejects with a reason.
+ */
+@Injectable()
+export class PlayerClaimsService {
+  constructor(
+    @InjectModel(PlayerClaim.name) private readonly claims: Model<PlayerClaim>,
+    @InjectModel(User.name) private readonly users: Model<User>,
+    @InjectConnection() private readonly connection: Connection,
+    private readonly usersService: UsersService,
+  ) {}
+
+  private get players() {
+    return this.connection.model('Player');
+  }
+
+  async create(
+    userId: string,
+    input: { playerId: string; message?: string },
+  ): Promise<PlayerClaimDTO> {
+    if (await this.players.exists({ user: uuid(userId) })) {
+      throw new BadRequestException('You are already linked to a player');
+    }
+    await this.claimable(input.playerId);
+    if (await this.claims.exists({ userId, status: 'pending' })) {
+      throw new ConflictException('You already have a claim waiting');
+    }
+    const created = await this.claims.create({
+      userId,
+      playerId: new Types.ObjectId(input.playerId),
+      ...(input.message ? { message: input.message } : {}),
+    });
+    return (await this.present([created.toObject() as StoredClaim]))[0];
+  }
+
+  /** The latest claim of the person, any status, or null. */
+  async mine(userId: string): Promise<PlayerClaimDTO | null> {
+    const last = await this.claims
+      .findOne({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .lean<StoredClaim>();
+    return last ? (await this.present([last]))[0] : null;
+  }
+
+  async cancel(userId: string, id: string): Promise<PlayerClaimDTO> {
+    const claim = await this.claims
+      .findOneAndUpdate(
+        { _id: id, userId, status: 'pending' },
+        { $set: { status: 'cancelled', decidedAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+      .lean<StoredClaim>();
+    if (!claim) throw new NotFoundException('The claim is not found');
+    return (await this.present([claim]))[0];
+  }
+
+  async queue(): Promise<PlayerClaimDTO[]> {
+    const pending = await this.claims
+      .find({ status: 'pending' })
+      .sort({ createdAt: 1 })
+      .lean<StoredClaim[]>();
+    return this.present(pending, true);
+  }
+
+  async approve(id: string, by: string) {
+    const claim = await this.pending(id);
+    const into = await this.link(claim.userId, String(claim.playerId));
+    const decided = await this.decide(id, by, 'approved');
+    await this.claims.updateMany(
+      { playerId: claim.playerId, status: 'pending' },
+      {
+        $set: {
+          status: 'rejected',
+          reason: TAKEN,
+          decidedBy: by,
+          decidedAt: new Date(),
+        },
+      },
+    );
+    return { ...decided, userId: into };
+  }
+
+  async reject(id: string, by: string, reason: string) {
+    await this.pending(id);
+    return this.decide(id, by, 'rejected', reason);
+  }
+
+  /**
+   * The person becomes the user of the player: everything of the person moves
+   * to it and the person's own record goes (S8.22). The user of the player
+   * stays, so the league data of the player keep their account.
+   */
+  async link(userId: string, playerId: string): Promise<string> {
+    if (!(await this.users.exists({ _id: uuid(userId) }))) {
+      throw new NotFoundException('The user is not found');
+    }
+    if (await this.players.exists({ user: uuid(userId) })) {
+      throw new BadRequestException('The person is already linked to a player');
+    }
+    const player = await this.claimable(playerId);
+    const into = String(player.user);
+    await this.usersService.merge(userId, into);
+    return into;
+  }
+
+  /** A player whose account has no sign-in yet: only such a player can be claimed. */
+  private async claimable(playerId: string): Promise<PlayerRow> {
+    const player = await this.players.findById(playerId).lean<PlayerRow>();
+    if (!player?.user) throw new NotFoundException('The player is not found');
+    const owner = await this.users
+      .findById(player.user, 'identities')
+      .lean<UserRow>();
+    if (owner?.identities?.length) {
+      throw new ConflictException('The player already has an account');
+    }
+    return player;
+  }
+
+  private async pending(id: string): Promise<StoredClaim> {
+    const claim = await this.claims.findById(id).lean<StoredClaim>();
+    if (!claim) throw new NotFoundException('The claim is not found');
+    if (claim.status !== 'pending') {
+      throw new ConflictException('The claim is already decided');
+    }
+    return claim;
+  }
+
+  private async decide(
+    id: string,
+    by: string,
+    status: 'approved' | 'rejected',
+    reason?: string,
+  ): Promise<PlayerClaimDTO> {
+    const claim = await this.claims
+      .findOneAndUpdate(
+        { _id: id, status: 'pending' },
+        {
+          $set: {
+            status,
+            decidedBy: by,
+            decidedAt: new Date(),
+            ...(reason ? { reason } : {}),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean<StoredClaim>();
+    if (!claim) throw new ConflictException('The claim is already decided');
+    return (await this.present([claim], true))[0];
+  }
+
+  private async present(
+    claims: StoredClaim[],
+    staff = false,
+  ): Promise<PlayerClaimDTO[]> {
+    const players = await this.players
+      .find({ _id: { $in: claims.map(c => c.playerId) } })
+      .lean<PlayerRow[]>();
+    const playerUsers = await this.users
+      .find(
+        { _id: { $in: players.map(p => p.user).filter(Boolean) as string[] } },
+        'name surname',
+      )
+      .lean<UserRow[]>();
+    const claimants = staff
+      ? await this.users
+          .find({ _id: { $in: claims.map(c => uuid(c.userId)) } })
+          .lean<UserRow[]>()
+      : [];
+    const byPlayer = new Map(players.map(p => [String(p._id), p]));
+    const byUser = new Map(
+      [...playerUsers, ...claimants].map(u => [String(u._id), u]),
+    );
+
+    return claims.map(c => {
+      const p = byPlayer.get(String(c.playerId));
+      const pu = p ? byUser.get(String(p.user)) : undefined;
+      const person = staff ? byUser.get(c.userId) : undefined;
+      const google = person?.identities?.find(i => i.provider === 'google');
+      return {
+        id: String(c._id),
+        status: c.status as PlayerClaimDTO['status'],
+        message: c.message ?? null,
+        reason: c.reason ?? null,
+        createdAt: new Date(c.createdAt ?? Date.now()).toISOString(),
+        decidedAt: c.decidedAt ? new Date(c.decidedAt).toISOString() : null,
+        player: {
+          id: String(c.playerId),
+          nickname: p?.nickname ?? '',
+          number: p?.number ?? null,
+          name: pu?.name || null,
+          surname: staff ? pu?.surname || null : null,
+        },
+        ...(staff
+          ? {
+              claimant: {
+                id: c.userId,
+                name: person?.name ?? '',
+                surname: person?.surname ?? '',
+                nickname: person?.nickname ?? null,
+                email: person?.email ?? null,
+                google: google
+                  ? {
+                      name: google.name ?? null,
+                      email: google.email ?? null,
+                      picture: google.picture ?? null,
+                    }
+                  : null,
+              },
+            }
+          : {}),
+      };
+    });
+  }
+}

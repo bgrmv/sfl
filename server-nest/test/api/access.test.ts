@@ -4,6 +4,7 @@ import {
   createTestApp,
   TestApp,
   ADMIN_EMAIL,
+  EDITOR_EMAIL,
   TEST_ACCESS_SECRET,
 } from '../helpers/test-app';
 import {
@@ -30,6 +31,11 @@ interface Target {
   invitationId: string;
   /** A request for access in the queue (S8.26). */
   accessRequestId: string;
+  /** A registered person without a player, and the claim on `freePlayerId` (S10.91). */
+  claimantId: string;
+  claimId: string;
+  /** A pending claim of the editor: only its owner cancels it. */
+  editorClaimId: string;
   playerIds: [string, string];
 }
 
@@ -53,6 +59,8 @@ interface Case {
   as?: 'moderator' | 'editor';
   /** The target game is deleted (a restore needs one). */
   deleted?: boolean;
+  /** What a plain USER gets where any role is let in but the record is not his. */
+  userStatus?: number;
 }
 
 // Every route that changes data, plus the protected reads. A new route must be
@@ -409,6 +417,49 @@ const CLOSED: Case[] = [
     path: t => `/media/${t.mediaId}`,
   },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
+  // "This is me" (S10.91)
+  {
+    name: 'POST /claims',
+    method: 'post',
+    path: () => '/claims',
+    body: t => ({ playerId: t.freePlayerId }),
+    anyRole: true,
+  },
+  {
+    name: 'GET /claims/mine',
+    method: 'get',
+    path: () => '/claims/mine',
+    anyRole: true,
+  },
+  {
+    name: 'POST /claims/:id/cancel',
+    method: 'post',
+    path: t => `/claims/${t.editorClaimId}/cancel`,
+    anyRole: true,
+    as: 'editor',
+    userStatus: 404,
+  },
+  { name: 'GET /claims', min: 'EDITOR', method: 'get', path: () => '/claims' },
+  {
+    name: 'POST /claims/:id/approve',
+    min: 'EDITOR',
+    method: 'post',
+    path: t => `/claims/${t.claimId}/approve`,
+  },
+  {
+    name: 'POST /claims/:id/reject',
+    min: 'EDITOR',
+    method: 'post',
+    path: t => `/claims/${t.claimId}/reject`,
+    body: () => ({ reason: 'Matrix' }),
+  },
+  {
+    name: 'POST /users/:id/player',
+    min: 'EDITOR',
+    method: 'post',
+    path: t => `/users/${t.claimantId}/player`,
+    body: t => ({ playerId: t.freePlayerId }),
+  },
   // Leaving anonymizes the caller: it runs last for the plain user and the editor (S8.20)
   {
     name: 'DELETE /me',
@@ -488,6 +539,7 @@ describe('API: access matrix', () => {
   afterAll(() => t.close());
 
   /** Fresh records for every case, so that DELETE does not break the next one. */
+  let editorId: string | undefined;
   async function target(published = false, deleted = false): Promise<Target> {
     const [a, b, free] = await createPlayers(t, 3);
     const game = await postGame(
@@ -546,7 +598,39 @@ describe('API: access matrix', () => {
       email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
     });
 
+    // A person who registered, and a claim of the person on the free player (S10.91)
+    const userRole = (
+      await t.model('Role').findOne({ name: 'USER' }).lean<any>()
+    )._id;
+    const claimant = new Types.UUID();
+    await t.model('User').collection.insertOne({
+      _id: claimant,
+      name: 'Matrix',
+      surname: 'Claimant',
+      roles: [userRole],
+      tokenVersion: 0,
+    });
+    const claim = await t
+      .model('PlayerClaim')
+      .create({ userId: String(claimant), playerId: free.id });
+    // Read once: DELETE /me later takes the address of the editor away
+    editorId ??= String(
+      (await t.model('User').findOne({ email: EDITOR_EMAIL }).lean<any>())._id,
+    );
+    await t
+      .model('PlayerClaim')
+      .updateMany(
+        { userId: editorId, status: 'pending' },
+        { status: 'cancelled' },
+      );
+    const editorClaim = await t
+      .model('PlayerClaim')
+      .create({ userId: editorId, playerId: b.id });
+
     return {
+      claimantId: String(claimant),
+      claimId: String(claim._id),
+      editorClaimId: String(editorClaim._id),
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       gameId: game.body.data.id,
@@ -602,7 +686,14 @@ describe('API: access matrix', () => {
         Authorization: `Bearer ${t.userToken}`,
       });
 
-      expect(c.anyRole ? isSuccess(res.status) : res.status === 403).toBe(true);
+      expect(
+        c.userStatus
+          ? res.status === c.userStatus
+          : c.anyRole
+            ? isSuccess(res.status)
+            : res.status === 403,
+        `${c.name} answered ${res.status}`,
+      ).toBe(true);
     },
   );
 

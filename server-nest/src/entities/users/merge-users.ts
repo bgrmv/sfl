@@ -38,6 +38,8 @@ export const USER_REFERENCES: readonly UserReference[] = [
   },
   { model: 'Audit', path: 'userId', id: 'string', shape: 'value' },
   { model: 'Comment', path: 'authorId', id: 'string', shape: 'value' },
+  { model: 'PlayerClaim', path: 'userId', id: 'string', shape: 'value' },
+  { model: 'PlayerClaim', path: 'decidedBy', id: 'string', shape: 'value' },
   { model: 'Comment', path: 'review.by', id: 'string', shape: 'history' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },

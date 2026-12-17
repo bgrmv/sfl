@@ -12,7 +12,8 @@ import type { Profile } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
 
 /**
@@ -23,7 +24,7 @@ import { ProfileService } from '../api/profile.service';
  */
 @Component({
   selector: 'sfl-profile-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DatePipe, RouterLink, ClaimPlayerComponent, ...KIT],
   providers: [ProfileService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -159,10 +160,13 @@ import { ProfileService } from '../api/profile.service';
               Open my page
             </a>
           } @else {
-            <p class="k-muted">
-              Not linked to a player. An admin links your account to your
-              player.
-            </p>
+            <sfl-claim-player *sflFeature="'FF_PROFILE_CLAIM'" />
+            @if (!features.isOn('FF_PROFILE_CLAIM')) {
+              <p class="k-muted">
+                Not linked to a player. An admin links your account to your
+                player.
+              </p>
+            }
           }
         </sfl-card>
         <sfl-card
@@ -313,6 +317,7 @@ import { ProfileService } from '../api/profile.service';
 export class ProfilePageComponent {
   private readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);
+  protected readonly features = inject(FeatureService);
   private readonly router = inject(Router);
   protected readonly user = this.auth.user;
   protected readonly isAdmin = computed(

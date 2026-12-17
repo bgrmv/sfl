@@ -26,6 +26,7 @@ import { isOnReview, isSaved } from '../model/confirm-queue';
  * the content. The public header and footer are hidden on `/admin` (see AppComponent).
  * LIVE: the count of games to publish and of comments to review. DUMMY (`FF_ADMIN_SIDEBAR_COUNTS`): the other counters.
  */
+import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
 
 /**
@@ -39,6 +40,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/comments': 'comments.moderate',
   '/admin/media': 'media.manage',
   '/admin/users': 'users.roles',
+  '/admin/claims': 'claims.answer',
   '/admin/permissions': 'permissions.manage',
   '/admin/wizard': 'games.edit',
   '/admin/missing': 'games.missing',
@@ -354,10 +356,12 @@ export class AdminLayoutComponent {
   private readonly missingGames = inject(MissingGamesStore);
   protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
+  private readonly claims = inject(AdminClaimsQueue);
   protected readonly user = inject(AuthService).user;
 
   constructor() {
     this.comments.load();
+    if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
     // A game saved or a season changed: the badge of the missing games is counted again
     effect(() => {
@@ -505,6 +509,15 @@ export class AdminLayoutComponent {
       flag: 'FF_ADMIN_USERS',
       count: 0,
       exact: false,
+      group: 'People',
+    },
+    {
+      label: 'Player claims',
+      icon: 'user',
+      href: '/admin/claims',
+      flag: 'FF_ADMIN_CLAIMS',
+      count: this.claims.queue().length,
+      exact: true,
       group: 'People',
     },
     {

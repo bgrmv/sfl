@@ -13,12 +13,14 @@ import {
 } from '@nestjs/common';
 import {
   adminUserUpdateInputSchema,
+  linkPlayerInputSchema,
   userBlockInputSchema,
   userInviteInputSchema,
   userRolesInputSchema,
 } from '@sfl/schemas';
 import type {
   AdminUserUpdateInput,
+  LinkPlayerInput,
   UserBlockInput,
   UserInviteInput,
   UserRolesInput,
@@ -26,6 +28,7 @@ import type {
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
+import { PlayerClaimsService } from './player-claims.service';
 import { AccountActor, UsersService } from './users.service';
 import { Can } from '../../shared/decorators/can.decorator';
 
@@ -41,7 +44,28 @@ const actorOf = (req: Request): AccountActor => {
 @ApiTags('users')
 @Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(
+    private usersService: UsersService,
+    private claims: PlayerClaimsService,
+  ) {}
+
+  /**
+   * The staff links a person to a player without a claim (S10.91): the same
+   * merge as an approved claim. The answer is the user who stays.
+   */
+  @Can('claims.answer')
+  @Post(':id/player')
+  @HttpCode(200)
+  async linkPlayer(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(linkPlayerInputSchema))
+    { playerId }: LinkPlayerInput,
+  ) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return { userId: await this.claims.link(id, playerId) };
+  }
 
   // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only
   @Can('users.roles')

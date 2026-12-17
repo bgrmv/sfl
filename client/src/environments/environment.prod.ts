@@ -121,6 +121,8 @@ export const environment = {
     FF_PAGE_SUGGEST: false,
     FF_PAGE_SCORING: false,
     FF_PAGE_PROFILE: false,
+    FF_ADMIN_CLAIMS: false,
+    FF_PROFILE_CLAIM: false,
     FF_PAGE_REGISTER: true,
     FF_SIGN_IN_REQUEST: true,
     FF_PAGE_CONNECT: false,
