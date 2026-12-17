@@ -39,8 +39,9 @@ export class PlayerClaim {
 }
 
 export const PlayerClaimSchema = SchemaFactory.createForClass(PlayerClaim);
-// One pending claim per person, kept by the database too
+// One pending claim per person, kept by the database too. The key differs from
+// the plain `userId` index, or Mongoose drops this one as a duplicate (S4.4)
 PlayerClaimSchema.index(
-  { userId: 1 },
+  { userId: 1, status: 1 },
   { unique: true, partialFilterExpression: { status: 'pending' } },
 );

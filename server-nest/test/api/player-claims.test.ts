@@ -254,4 +254,19 @@ describe('API: player claims (S10.91)', () => {
       ).status,
     ).toBe(403);
   });
+
+  it('the database itself keeps one pending claim per person (S4.4: the index was dropped as a duplicate)', async () => {
+    const Claim = t.model('PlayerClaim');
+    await Claim.syncIndexes();
+    const userId = String(new Types.UUID());
+    const [a, b] = await createPlayers(t, 2);
+    await Claim.create({ userId, playerId: a.id });
+    await expect(Claim.create({ userId, playerId: b.id })).rejects.toThrow(
+      /E11000/,
+    );
+    await Claim.updateOne({ userId }, { status: 'rejected' });
+    await expect(
+      Claim.create({ userId, playerId: b.id }),
+    ).resolves.toBeTruthy();
+  });
 });

@@ -215,7 +215,7 @@ flowchart LR
 |   ✅   | [S4.1](E04-migration-design/S4.1.md) | Spike: монолит Nest на VPS, проверка SSR   |    P1     |   M    | —                                                                      |
 |   ⛔   | [S4.2](E04-migration-design/S4.2.md) | Схема Postgres                             |     —     |   —    | —                                                                      |
 |   ✅   | [S4.3](E04-migration-design/S4.3.md) | Стратегия миграции пользователей и паролей |    P1     |   S    | [S4.1](E04-migration-design/S4.1.md), ответы на открытые вопросы 1 и 2 |
-|   ❌   | [S4.4](E04-migration-design/S4.4.md) | Аудит качества прод-данных                 |    P1     |   M    | [S6.1](E06-data-migration/S6.1.md)                                     |
+|   ✅   | [S4.4](E04-migration-design/S4.4.md) | Аудит качества прод-данных                 |    P1     |   M    | [S6.1](E06-data-migration/S6.1.md)                                     |
 
 ## Эпик 5 — Бэкенд на Supabase ⛔
 

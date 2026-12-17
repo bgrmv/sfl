@@ -26,7 +26,9 @@
     "preseed:dev": "pnpm --dir .. build:packages",
     "seed:dev": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/cli.js",
     "predb:adapt": "pnpm --dir .. build:packages",
-    "db:adapt": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/adapt-cli.js"
+    "db:adapt": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/adapt-cli.js",
+    "predb:audit": "pnpm --dir .. build:packages",
+    "db:audit": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/audit-cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.5.0",

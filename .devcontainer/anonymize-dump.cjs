@@ -104,11 +104,26 @@ const users = collections.users.docs.map(user => {
     const { password, passwordAlgorithm, ...kept } = user;
     return { result: kept, dropped: [] };
   }
-  for (const key of ['email', 'name', 'surname', 'nickname', 'avatar', 'password', 'googleSub'])
+  for (const key of [
+    'email',
+    'name',
+    'surname',
+    'nickname',
+    'avatar',
+    'password',
+    'googleSub',
+  ])
     remember(user[key]);
   // What Google said about the person (S8.19): every value is personal
   for (const identity of user.identities ?? [])
-    for (const key of ['sub', 'email', 'name', 'givenName', 'familyName', 'picture'])
+    for (const key of [
+      'sub',
+      'email',
+      'name',
+      'givenName',
+      'familyName',
+      'picture',
+    ])
       remember(identity[key]);
   if (typeof user.email === 'string') remember(user.email.split('@')[0]);
 
@@ -140,8 +155,9 @@ const players = collections.players.docs.map(player => {
 });
 
 // Free text of a game (link, description, the old `note`, ...) may name people:
-// every top-level string except the ones listed here is blanked
-const GAME_STRINGS_KEPT = new Set(['status', 'id']);
+// every top-level string except the ones listed here is blanked. `createdBy` is
+// the id of a user (S10.89, set-game-author), kept as ids are everywhere else
+const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy']);
 const blankedGameFields = new Set();
 const games = collections.games.docs.map(game => {
   const copy = { ...game };

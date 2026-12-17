@@ -56,7 +56,16 @@ function fixture() {
     { _id: 'p1', user: OWNER, nickname: 'OwnerNick' },
     { _id: 'p2', user: OTHER, nickname: 'OtherNick' },
   ]);
-  write('games', [{ _id: 'g1', status: 'published', link: '' }]);
+  write('games', [
+    {
+      _id: 'g1',
+      status: 'published',
+      link: 'https://example.test/ownerfirst-video',
+      // The author is a user id, as in audits and sessions: an id, not free text
+      createdBy: OWNER,
+    },
+  ]);
+  write('audits', [{ _id: 'a1', userId: OWNER, route: '/games' }]);
   return dir;
 }
 
@@ -69,7 +78,12 @@ function run(dir: string, env: Record<string, string>) {
   });
   const read = (name: string) =>
     JSON.parse(readFileSync(join(out, `prod.${name}.json`), 'utf8'));
-  return { users: read('users'), players: read('players'), log };
+  return {
+    users: read('users'),
+    players: read('players'),
+    games: read('games'),
+    log,
+  };
 }
 
 describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
@@ -94,7 +108,9 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     expect(other).not.toHaveProperty('email');
     expect(other).not.toHaveProperty('password');
     expect(other).not.toHaveProperty('identities');
-    expect(JSON.stringify(users)).not.toMatch(/google-sub-of-other|Othergoogle/);
+    expect(JSON.stringify(users)).not.toMatch(
+      /google-sub-of-other|Othergoogle/,
+    );
     expect(players.find((p: any) => p._id === 'p1').nickname).toBe('OwnerNick');
     expect(players.find((p: any) => p._id === 'p2').nickname).not.toBe(
       'OtherNick',
@@ -134,5 +150,14 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     }
     expect(message).toMatch(/SFL_KEEP_EMAIL/);
     expect(message).not.toMatch(/nobody@mail/);
+  });
+
+  it('keeps the author of a game (a user id) and blanks the free text; no false leak', () => {
+    const { games, log } = run(fixture(), {
+      SFL_KEEP_EMAIL: 'owner.real@mail.example',
+    });
+    expect(games[0].createdBy).toBe(OWNER);
+    expect(games[0].link).toBe('');
+    expect(log).toContain('leaks: 0');
   });
 });
