@@ -91,4 +91,11 @@ export const KNOWN_MIGRATIONS: readonly {
     description:
       'every person whose highest role is MODERATOR becomes EDITOR; their sessions end',
   },
+  {
+    name: 'keep-highest-role',
+    kind: 'once',
+    story: 'S10.96',
+    description:
+      'a person with several roles keeps the highest one; their sessions end',
+  },
 ];

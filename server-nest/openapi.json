@@ -1992,7 +1992,17 @@
     "/rest/audit": {
       "get": {
         "operationId": "AuditController_latest",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Only the actions of this account (the History of a profile)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -2405,6 +2415,47 @@
         "responses": {
           "200": {
             "description": "The people whose highest role is MODERATOR and how many became EDITOR; their sessions end"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
+    "/rest/migrations/keep-highest-role": {
+      "post": {
+        "operationId": "MigrationsController_keepHighestRole",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The people with several roles, the role each keeps, how many were changed; their sessions end"
           },
           "400": {
             "description": "Invalid body"

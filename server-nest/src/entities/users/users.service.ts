@@ -237,7 +237,7 @@ export class UsersService {
     return this.connection.model<Role>(Role.name);
   }
 
-  /** Accounts for the admin: who they are and what they may do. No email, no Google id. */
+  /** Accounts for the staff: who they are, the address, the photo, the last sign-in. Never the Google id. */
   async listForAdmin(): Promise<AdminUser[]> {
     const users = await this.userModel
       .find()
@@ -257,6 +257,9 @@ export class UsersService {
       name: u.name ?? '',
       surname: u.surname ?? '',
       nickname: nickname.get(String(u._id)),
+      email: u.email ?? null,
+      picture: google(u)?.picture ?? null,
+      lastSignInAt: lastSignIn(u),
       roles: (u.roles as Role[]).map(role => role.name),
       hasGoogle: (u.identities ?? []).some(
         (i: { provider: string }) => i.provider === 'google',
@@ -498,4 +501,17 @@ export class UsersService {
   deleteUserById(id: string | mongoose.Types.UUID) {
     return this.userModel.findByIdAndDelete(new mongoose.Types.UUID(id)).exec();
   }
+}
+
+type Identity = { provider: string; picture?: string; lastSignInAt?: Date };
+
+const google = (user: { identities?: Identity[] }) =>
+  (user.identities ?? []).find(i => i.provider === 'google');
+
+/** The latest sign-in through any service; `null` if the person has not signed in. */
+function lastSignIn(user: { identities?: Identity[] }): string | null {
+  const times = (user.identities ?? [])
+    .map(i => (i.lastSignInAt ? new Date(i.lastSignInAt).getTime() : 0))
+    .filter(Boolean);
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
 }

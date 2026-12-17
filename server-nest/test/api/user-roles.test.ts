@@ -19,12 +19,13 @@ describe('API: roles of users', () => {
 
   const list = (token = bearer(t)) =>
     t.api().get('/rest/users').set('Authorization', token);
-  const setRoles = (id: string, roles: unknown, token = bearer(t)) =>
+  /** One role per person (ADR 0030, S10.96); `null` leaves the level of a guest. */
+  const setRole = (id: string, role: unknown, token = bearer(t)) =>
     t
       .api()
       .patch(`/rest/users/${id}/roles`)
       .set('Authorization', token)
-      .send({ roles });
+      .send({ role });
   const userIdOf = async (email: string) =>
     String((await t.model('User').findOne({ email }))!._id);
   const rolesOf = async (id: string) => {
@@ -41,13 +42,20 @@ describe('API: roles of users', () => {
   }
 
   describe('the list', () => {
-    it('shows name, nickname and roles, never an email or Google data', async () => {
+    it('shows the person, the address, the photo and the last sign-in, never the Google id', async () => {
       const { player, userId } = await newAccount();
       await t.model('User').updateOne(
         { _id: uuid(userId) },
         {
+          email: 'secret.person@gmail.test',
           identities: [
-            { provider: 'google', sub: 'sub-secret', linkedAt: new Date() },
+            {
+              provider: 'google',
+              sub: 'sub-secret',
+              picture: 'https://lh3.googleusercontent.com/a/p',
+              linkedAt: new Date(),
+              lastSignInAt: new Date('2026-12-01T10:00:00Z'),
+            },
           ],
         },
       );
@@ -61,11 +69,12 @@ describe('API: roles of users', () => {
         surname: 'Secret',
         nickname: player.nickname,
         hasGoogle: true,
+        email: 'secret.person@gmail.test',
+        picture: 'https://lh3.googleusercontent.com/a/p',
+        lastSignInAt: '2026-12-01T10:00:00.000Z',
       });
       expect(Array.isArray(row.roles)).toBe(true);
-      const text = JSON.stringify(res.body);
-      expect(text).not.toContain('@sfl.test');
-      expect(text).not.toContain('sub-secret');
+      expect(JSON.stringify(res.body)).not.toContain('sub-secret');
     });
 
     it('is open to a moderator, who gives roles below his own, closed to a user', async () => {
@@ -80,74 +89,65 @@ describe('API: roles of users', () => {
       const moderatorId = await userIdOf('moderator@sfl.test');
 
       expect(
-        (await setRoles(userId, ['USER'], `Bearer ${t.moderatorToken}`)).status,
+        (await setRole(userId, 'USER', `Bearer ${t.moderatorToken}`)).status,
       ).toBe(200);
       expect(
-        (await setRoles(userId, ['MODERATOR'], `Bearer ${t.moderatorToken}`))
+        (await setRole(userId, 'MODERATOR', `Bearer ${t.moderatorToken}`))
           .status,
       ).toBe(400);
       expect(
-        (await setRoles(moderatorId, ['ADMIN'], `Bearer ${t.moderatorToken}`))
+        (await setRole(moderatorId, 'ADMIN', `Bearer ${t.moderatorToken}`))
           .status,
       ).toBe(400);
       expect(
-        (await setRoles(userId, ['USER'], `Bearer ${t.userToken}`)).status,
+        (await setRole(userId, 'USER', `Bearer ${t.userToken}`)).status,
       ).toBe(403);
       expect(await rolesOf(moderatorId)).toEqual(['MODERATOR']);
     });
 
-    it('gives and takes roles', async () => {
+    it('gives one role: it replaces the one the person had', async () => {
       const { userId } = await newAccount();
 
-      const res = await setRoles(userId, ['MODERATOR', 'USER']);
+      const res = await setRole(userId, 'EDITOR');
 
       expect(res.status).toBe(200);
-      expect(res.body.data.roles.sort()).toEqual(['MODERATOR', 'USER']);
-      expect(await rolesOf(userId)).toEqual(['MODERATOR', 'USER']);
+      expect(res.body.data.roles).toEqual(['EDITOR']);
+      expect(await rolesOf(userId)).toEqual(['EDITOR']);
     });
 
     it('lets a person have no role: the level of a guest', async () => {
       const { userId } = await newAccount();
 
-      const res = await setRoles(userId, []);
+      const res = await setRole(userId, null);
 
       expect(res.status).toBe(200);
       expect(await rolesOf(userId)).toEqual([]);
     });
 
-    it('repeats a role once', async () => {
-      const { userId } = await newAccount();
-
-      await setRoles(userId, ['USER', 'USER']);
-
-      expect(await rolesOf(userId)).toEqual(['USER']);
-    });
-
     it.each([
-      ['a role that does not exist', ['SUPERUSER']],
-      ['a service role', ['QA']],
-      ['GUEST (it is not stored)', ['GUEST']],
-      ['not a list', 'ADMIN'],
-    ])('rejects %s', async (_name, roles) => {
+      ['a role that does not exist', 'SUPERUSER'],
+      ['a service role', 'QA'],
+      ['GUEST (it is not stored)', 'GUEST'],
+      ['several roles', ['ADMIN', 'USER']],
+    ])('rejects %s', async (_name, role) => {
       const { userId } = await newAccount();
 
-      const res = await setRoles(userId, roles);
+      const res = await setRole(userId, role);
 
       expect(res.status).toBe(400);
     });
 
     it('answers 404 for an unknown user and 400 for a bad id', async () => {
       expect(
-        (await setRoles('b21439b9-87ff-4646-b9e1-780797c887e8', ['USER']))
-          .status,
+        (await setRole('b21439b9-87ff-4646-b9e1-780797c887e8', 'USER')).status,
       ).toBe(404);
-      expect((await setRoles('not-an-id', ['USER'])).status).toBe(400);
+      expect((await setRole('not-an-id', 'USER')).status).toBe(400);
     });
 
     it('does not let an admin take the admin role from himself', async () => {
       const adminId = await userIdOf(ADMIN_EMAIL);
 
-      const res = await setRoles(adminId, ['USER']);
+      const res = await setRole(adminId, 'USER');
 
       expect(res.status).toBe(400);
       expect(await rolesOf(adminId)).toContain('ADMIN');
@@ -159,7 +159,7 @@ describe('API: roles of users', () => {
       const moderator = await roles.findOne({ name: 'MODERATOR' });
       await roles.deleteOne({ name: 'MODERATOR' });
       try {
-        const res = await setRoles(userId, ['MODERATOR', 'USER']);
+        const res = await setRole(userId, 'MODERATOR');
 
         expect(res.status).toBe(500);
         expect(JSON.stringify(res.body)).toContain('ensure-roles');
@@ -174,7 +174,7 @@ describe('API: roles of users', () => {
       const before =
         (await t.model('User').findById(uuid(userId)))!.tokenVersion ?? 0;
 
-      await setRoles(userId, ['MODERATOR']);
+      await setRole(userId, 'MODERATOR');
 
       const after = (await t.model('User').findById(uuid(userId))).tokenVersion;
       expect(after).toBe(before + 1);

@@ -16,7 +16,7 @@ import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
 
-/** Accounts and their access levels (admin only). */
+/** Accounts and their access levels (the staff, ADR 0030). */
 @Service()
 export class UsersAdminService {
   private readonly http = inject(HttpService);
@@ -92,10 +92,11 @@ export class UsersAdminService {
     );
   }
 
-  setRoles(id: string, roles: AssignableRole[]): Observable<AdminUser> {
+  /** One role per person (ADR 0030); `null` leaves the level of a guest. Saved at once. */
+  setRole(id: string, role: AssignableRole | null): Observable<AdminUser> {
     return this.http
-      .patch<{ roles: AssignableRole[] }, unknown>(`users/${id}/roles`, {
-        roles,
+      .patch<{ role: AssignableRole | null }, unknown>(`users/${id}/roles`, {
+        role,
       })
       .pipe(
         checkedResponse(adminUserSchema, 'PATCH users/:id/roles'),

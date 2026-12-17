@@ -30,7 +30,7 @@ import { AccountActor, UsersService } from './users.service';
 import { Roles } from '../../shared/decorators/roles.decorator';
 import { EnumRole } from '../roles/constants';
 
-const UUID_PATTERN =
+export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The person behind the token, as the account rules of `UsersService` need it. */
@@ -88,21 +88,24 @@ export class UsersController {
     return this.usersService.updateAccount(id, input, actorOf(req));
   }
 
-  // ADMIN only: giving roles is not for a moderator
+  // A moderator and higher give a role below their own (ADR 0030)
   @Roles(EnumRole.Moderator)
   @Patch(':id/roles')
   async setRoles(
     @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(userRolesInputSchema))
-    { roles }: UserRolesInput,
+    { role }: UserRolesInput,
   ) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
 
     const { _id, roles: own } = (req as any).user;
-    return this.usersService.setRoles(id, roles, { id: _id, roles: own ?? [] });
+    return this.usersService.setRoles(id, role ? [role] : [], {
+      id: _id,
+      roles: own ?? [],
+    });
   }
 
   /** ADMIN only: the next sign-in with Google under the email links a new account (S8.19). */

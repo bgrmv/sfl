@@ -116,7 +116,7 @@ const CLOSED: Case[] = [
     min: 'MODERATOR',
     method: 'patch',
     path: t => `/users/${t.userId}/roles`,
-    body: () => ({ roles: ['USER'] }),
+    body: () => ({ role: 'USER' }),
   },
   {
     name: 'POST /auth/invitations',
@@ -310,6 +310,12 @@ const CLOSED: Case[] = [
     name: 'POST /migrations/ensure-roles',
     method: 'post',
     path: () => '/migrations/ensure-roles',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'POST /migrations/keep-highest-role',
+    method: 'post',
+    path: () => '/migrations/keep-highest-role',
     body: () => ({ apply: false }),
   },
   {

@@ -679,11 +679,17 @@ export type InvitationList = z.infer<typeof invitationListSchema>;
  * The roles an admin can give. A person with none of them has the level of a
  * guest: reads what is public (GUEST is not stored, it is the absence of a role).
  */
-export const ASSIGNABLE_ROLES = ['ADMIN', 'EDITOR', 'MODERATOR', 'USER'] as const;
+export const ASSIGNABLE_ROLES = [
+  'ADMIN',
+  'EDITOR',
+  'MODERATOR',
+  'USER',
+] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
+/** One role per person (ADR 0030, S10.96); `null` leaves the level of a guest. */
 export const userRolesInputSchema = z.object({
-  roles: z.array(z.enum(ASSIGNABLE_ROLES)),
+  role: z.nullable(z.enum(ASSIGNABLE_ROLES)),
 });
 export type UserRolesInput = z.infer<typeof userRolesInputSchema>;
 
@@ -744,12 +750,18 @@ export const profileSchema = z.object({
 });
 export type Profile = z.infer<typeof profileSchema>;
 
-/** A row of the list of accounts for the admin: no email, no Google data. */
+/** A row of the list of accounts for the staff (S10.96): never the Google id. */
 export const adminUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   surname: z.string(),
   nickname: z.optional(z.string()),
+  /** The Google address the person signs in under. */
+  email: z.nullable(z.string()),
+  /** The photo Google gave at the last sign-in. */
+  picture: z.nullable(z.string()),
+  /** `null`: has not signed in yet. */
+  lastSignInAt: z.nullable(z.string()),
   roles: z.array(z.string()),
   hasGoogle: z.boolean(),
   /** Set while the account is blocked (S8.21): when and why. */

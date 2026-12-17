@@ -225,6 +225,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.96. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('keep-highest-role')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'The people with several roles, the role each keeps, how many were changed; their sessions end',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async keepHighestRole(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.keepHighestRole(body);
+    if (body.apply)
+      await this.migrationsService.record('keep-highest-role', report);
+    return report;
+  }
+
   // S10.88. The ledger: which migrations were applied to this database and when
   @Get('status')
   @ApiOkResponse({

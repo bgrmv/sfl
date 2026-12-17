@@ -18,10 +18,10 @@ export class AuditService {
     await this.model.create(entry);
   }
 
-  /** The newest first, with the name of the actor, else the email (the log is read by an admin only). */
-  async latest() {
+  /** The newest first, with the name of the actor, else the email (the log is read by an admin only); `userId` keeps one person. */
+  async latest(userId?: string) {
     const rows = await this.model
-      .find()
+      .find(userId ? { userId } : {})
       .sort({ at: -1 })
       .limit(LIST_LIMIT)
       .lean()

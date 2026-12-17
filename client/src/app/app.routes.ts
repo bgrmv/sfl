@@ -317,9 +317,14 @@ export const routes: Routes = [
       {
         path: 'users',
         title: 'Users and access',
-        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminUsersPageComponent),
+      },
+      {
+        path: 'users/:id',
+        title: 'Account',
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminUserProfilePageComponent),
       },
       {
         path: 'schedule',

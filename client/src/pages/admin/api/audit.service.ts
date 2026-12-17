@@ -19,4 +19,9 @@ export class AuditService {
   latest(): Observable<AuditEntry[]> {
     return this.http.get<AuditEntry[]>('audit');
   }
+
+  /** What one person did: the History of a profile (S10.96). */
+  ofUser(id: string): Observable<AuditEntry[]> {
+    return this.http.get<AuditEntry[]>('audit', { userId: id });
+  }
 }

@@ -91,7 +91,15 @@ describe('authGuard', () => {
         admin.children!.find(c => c.path === path)!.canActivate ?? [];
 
       expect(admin.canActivate).toEqual([staffGuard]);
-      for (const path of ['review', 'games', 'comments', 'media', '']) {
+      for (const path of [
+        'review',
+        'games',
+        'comments',
+        'media',
+        'users',
+        'users/:id',
+        '',
+      ]) {
         expect(guardOf(path), path).not.toContain(authGuard);
         expect(guardOf(path), path).not.toContain(editorGuard);
       }
@@ -101,7 +109,6 @@ describe('authGuard', () => {
         'players',
         'players/new',
         'connect',
-        'users',
         'schedule',
         'process',
       ]) {

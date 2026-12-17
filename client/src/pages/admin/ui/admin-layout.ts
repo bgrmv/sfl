@@ -34,13 +34,13 @@ const MIN_ROLE: Readonly<Record<string, RankedRole>> = {
   '/admin/games': 'MODERATOR',
   '/admin/comments': 'MODERATOR',
   '/admin/media': 'MODERATOR',
+  '/admin/users': 'MODERATOR',
   '/admin/wizard': 'EDITOR',
   '/admin/missing': 'EDITOR',
   '/admin/process': 'EDITOR',
   '/admin/schedule': 'EDITOR',
   '/admin/players': 'EDITOR',
   '/admin/connect': 'EDITOR',
-  '/admin/users': 'EDITOR',
 };
 
 interface AdminLink {

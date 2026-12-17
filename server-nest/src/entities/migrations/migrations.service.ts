@@ -323,6 +323,70 @@ export class MigrationsService {
   }
 
   /**
+   * S10.96, ADR 0030: one role per person. Who has several ranked roles keeps the
+   * highest; roles out of the ladder (QA, TEST) go too. The sessions of the changed
+   * people end: the roles live in the tokens. Idempotent; dry run unless `apply`.
+   */
+  async keepHighestRole({ apply }: { apply: boolean }) {
+    const roles = this.userModel.db.collection('roles');
+    const nameOf = new Map(
+      (await roles.find({}, { projection: { name: 1 } }).toArray()).map(r => [
+        String(r._id),
+        r.name as string,
+      ]),
+    );
+    const users = await this.userModel.collection
+      .find(
+        { 'roles.1': { $exists: true } },
+        { projection: { name: 1, surname: 1, roles: 1 } },
+      )
+      .toArray();
+
+    const people = users.map(u => {
+      const ids: unknown[] = u.roles ?? [];
+      const ranked = ids
+        .map(id => ({ id, name: nameOf.get(String(id)) ?? '' }))
+        .filter(
+          (r): r is { id: unknown; name: RankedRole } => r.name in ROLE_RANK,
+        )
+        .sort((a, b) => ROLE_RANK[b.name] - ROLE_RANK[a.name]);
+      return {
+        _id: u._id,
+        keep: ranked[0]?.id,
+        id: String(u._id),
+        name: [u.name, u.surname].filter(Boolean).join(' '),
+        from: ids.map(id => nameOf.get(String(id)) ?? String(id)),
+        to: ranked[0]?.name ?? '',
+      };
+    });
+
+    let changed = 0;
+    if (apply) {
+      for (const p of people) {
+        const res = await this.userModel.collection.updateOne(
+          { _id: p._id },
+          {
+            $set: { roles: p.keep ? [p.keep] : [] },
+            $inc: { tokenVersion: 1 },
+          },
+        );
+        changed += res.modifiedCount;
+      }
+      if (people.length) {
+        await this.userModel.db
+          .collection('sessions')
+          .deleteMany({ userId: { $in: people.map(p => p.id) } });
+        this.logger.info('Highest roles kept', { changed });
+      }
+    }
+    return {
+      applied: apply,
+      people: people.map(({ id, name, from, to }) => ({ id, name, from, to })),
+      changed,
+    };
+  }
+
+  /**
    * S10.87, football terms: in every row of `games.statistics` `passes` becomes `assists`,
    * `goalsByLeg` `goalsByFoot`, `goalsByAuto` `goalsByOwn`, `isTransfer` `isDual`
    * (GLOSSARY). Raw collection writes, because the model no longer knows the old names.

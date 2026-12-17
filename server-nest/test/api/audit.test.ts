@@ -1,7 +1,12 @@
 // The log of the actions of an admin (S10.21): who, what, when.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { bearer, createPlayers, gameBody } from '../helpers/fixtures';
+import {
+  bearer,
+  createPlayers,
+  gameBody,
+  moderator,
+} from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
 describe('API: the audit log', () => {
@@ -96,5 +101,41 @@ describe('API: the audit log', () => {
     expect(Object.keys(entry).sort()).toEqual(
       ['actor', 'at', 'id', 'method', 'route', 'status'].sort(),
     );
+  });
+
+  it('?userId= gives the actions of one person: the History of a profile (S10.96)', async () => {
+    const players = await createPlayers(t, 2);
+    const draft = await t
+      .api()
+      .post('/rest/games')
+      .set(auth())
+      .send(
+        gameBody(
+          players.map(p => p.id),
+          { number: 12, status: 'draft' },
+        ),
+      );
+    expect(draft.status).toBe(201);
+    await t
+      .api()
+      .post(`/rest/games/${draft.body.data.id}/confirm`)
+      .set({ Authorization: moderator(t) });
+    const moderatorId = String(
+      (await t.model('User').findOne({ email: 'moderator@sfl.test' }))!._id,
+    );
+
+    const res = await t
+      .api()
+      .get(`/rest/audit?userId=${moderatorId}`)
+      .set(auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.length).toBeGreaterThan(0);
+    expect(
+      res.body.data.every((e: { actor: string }) => e.actor === 'Moderator'),
+    ).toBe(true);
+    expect(
+      (await t.api().get('/rest/audit?userId=not-an-id').set(auth())).status,
+    ).toBe(400);
   });
 });
