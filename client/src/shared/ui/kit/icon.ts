@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
+const STROKE = { bold: 2.4, regular: 1.8, light: 1.3 } as const;
+
 const PATHS: Record<string, string> = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   theme:
@@ -29,6 +31,20 @@ const PATHS: Record<string, string> = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   missing:
     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4"/>',
+  // The public main menu: home, two bars side by side, a page of rules
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5M10 20v-5h4v5"/>',
+  compare: '<path d="M4 20V10M10 20V4M14 20V8M20 20V13M2 20h20"/>',
+  rules: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',
+  // The groups of the admin menu: a pitch, two people, stacked sheets
+  games:
+    '<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
+  people:
+    '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.8c2 .7 3.4 2.4 4 5.2"/>',
+  content:
+    '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  // The way into the admin from the public header: a shield with a check
+  admin:
+    '<path d="M12 3l8 3v6c0 4.6-3.2 7.7-8 9-4.8-1.3-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>',
   comment:
     '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
@@ -104,7 +120,7 @@ export const ICON_NAMES = Object.keys(PATHS);
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      [attr.stroke-width]="strokeWidth()"
       stroke-linecap="round"
       stroke-linejoin="round"
       [innerHTML]="svg()"
@@ -115,6 +131,9 @@ export const ICON_NAMES = Object.keys(PATHS);
 export class IconComponent {
   readonly name = input.required<keyof typeof PATHS | string>();
   readonly size = input(18);
+  /** Bold for a main item of a menu, light for its sub items. */
+  readonly weight = input<'bold' | 'regular' | 'light'>('regular');
+  protected readonly strokeWidth = computed(() => STROKE[this.weight()]);
   // Static, trusted constants from this file only.
   private readonly sanitizer = inject(DomSanitizer);
   readonly svg = computed(() =>

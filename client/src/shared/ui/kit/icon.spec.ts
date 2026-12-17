@@ -65,6 +65,28 @@ describe('sfl-icon sprite (S10.26)', () => {
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
   });
 
+  it('a weight: a main item is drawn bolder, a sub item thinner', () => {
+    const width = (weight?: string) => {
+      const fixture = TestBed.createComponent(IconComponent);
+      fixture.componentRef.setInput('name', 'list');
+      if (weight) fixture.componentRef.setInput('weight', weight);
+      fixture.detectChanges();
+      return Number(
+        (fixture.nativeElement as HTMLElement)
+          .querySelector('svg')!
+          .getAttribute('stroke-width'),
+      );
+    };
+    expect(width()).toBe(1.8);
+    expect(width('bold')).toBeGreaterThan(width());
+    expect(width('light')).toBeLessThan(width());
+  });
+
+  it('has the symbols of the admin groups: games, people, content', () => {
+    for (const name of ['games', 'people', 'content'])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
   it('draws nothing for an unknown name', () => {
     expect(render('nope').querySelector('svg')!.innerHTML).toBe('');
   });

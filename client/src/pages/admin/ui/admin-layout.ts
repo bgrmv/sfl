@@ -44,6 +44,13 @@ interface AdminLink {
   readonly group?: string;
 }
 
+/** The symbol of a group heading: bold and in the accent, above the thin icons of its pages. */
+const GROUP_ICONS: Record<string, string> = {
+  Games: 'games',
+  People: 'people',
+  Content: 'content',
+};
+
 @Component({
   selector: 'sfl-admin-layout',
   imports: [
@@ -124,14 +131,35 @@ interface AdminLink {
       gap: 2px;
     }
     .group-label {
-      padding: 12px 12px 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 12px 4px;
       font-size: var(--sfl-fs-label);
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--sfl-muted);
+      color: var(--sfl-text);
+    }
+    .group-label sfl-icon,
+    nav > a sfl-icon {
+      color: var(--sfl-accent);
     }
     .group a {
       padding-left: 24px;
+      min-height: 40px;
+      font-weight: 500;
+      color: var(--sfl-muted);
+    }
+    .group a:hover {
+      color: var(--sfl-text);
+    }
+    .group a sfl-icon {
+      opacity: 0.8;
+    }
+    nav a.active sfl-icon {
+      color: inherit;
+      opacity: 1;
     }
     nav a.active {
       background: var(--sfl-accent);
@@ -236,11 +264,16 @@ interface AdminLink {
                 class="group-label"
                 [id]="'nav-' + s.key"
               >
+                <sfl-icon
+                  [name]="groupIcon(s.group)"
+                  [size]="18"
+                  weight="bold"
+                />
                 {{ s.group }}
               </span>
               @for (l of s.links; track l.href) {
                 <ng-container
-                  *ngTemplateOutlet="item; context: { $implicit: l }"
+                  *ngTemplateOutlet="item; context: { $implicit: l, sub: true }"
                 />
               }
             </div>
@@ -255,6 +288,7 @@ interface AdminLink {
         <ng-template
           #item
           let-l
+          let-sub="sub"
         >
           <a
             [routerLink]="l.href"
@@ -264,7 +298,8 @@ interface AdminLink {
           >
             <sfl-icon
               [name]="l.icon"
-              [size]="18"
+              [size]="sub ? 16 : 18"
+              [weight]="sub ? 'light' : 'bold'"
             />
             <span class="label">{{ l.label }}</span>
             @if (l.count || l.showZero) {
@@ -340,6 +375,10 @@ export class AdminLayoutComponent {
           ].includes(l.href),
         );
   });
+  protected groupIcon(group: string): string {
+    return GROUP_ICONS[group] ?? 'list';
+  }
+
   /** The links in order; the links of one group come together under its heading. */
   protected readonly sections = computed(() => {
     const out: { key: string; group?: string; links: AdminLink[] }[] = [];

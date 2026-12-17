@@ -15,6 +15,26 @@
       SFL
     </a>
 
+    @if (isStaff()) {
+      <a
+        routerLink="/admin"
+        class="admin-link"
+        aria-label="Admin"
+        title="Admin"
+      >
+        <sfl-icon
+          name="admin"
+          [size]="18"
+        />
+        <span
+          class="admin-link__text"
+          aria-hidden="true"
+        >
+          Admin
+        </span>
+      </a>
+    }
+
     <button
       type="button"
       class="burger"
@@ -39,6 +59,11 @@
           ariaCurrentWhenActive="page"
           (click)="menuOpen.set(false)"
         >
+          <sfl-icon
+            [name]="l.icon"
+            [size]="16"
+            weight="bold"
+          />
           {{ l.name }}
           @if (l.badge && releaseSeen.unseen()) {
             <span
@@ -47,14 +72,6 @@
               aria-label="new release"
             ></span>
           }
-        </a>
-      }
-      @if (isAdmin()) {
-        <a
-          routerLink="/admin"
-          routerLinkActive="active"
-        >
-          Admin
         </a>
       }
     </nav>

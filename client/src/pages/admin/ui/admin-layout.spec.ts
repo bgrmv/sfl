@@ -156,6 +156,23 @@ describe('AdminLayoutComponent', () => {
     expect(outside.every(href => href === '/admin')).toBe(true);
   });
 
+  it('a heading and a top link have a bold icon, the pages of a group a thin one', () => {
+    const el = setup();
+    const weight = (svg: Element | null | undefined) =>
+      Number(svg?.getAttribute('stroke-width'));
+    const regular = 1.8;
+
+    for (const label of el.querySelectorAll('.group-label'))
+      expect(
+        weight(label.querySelector('svg')),
+        label.textContent!,
+      ).toBeGreaterThan(regular);
+    expect(weight(el.querySelector('nav > a svg'))).toBeGreaterThan(regular);
+    const inGroup = [...el.querySelectorAll('.group a svg')];
+    expect(inGroup.length).toBeGreaterThan(0);
+    for (const svg of inGroup) expect(weight(svg)).toBeLessThan(regular);
+  });
+
   it('a moderator has the lists of games, not the wizard', () => {
     const group = setup(true, [], false).querySelector('[role="group"]')!;
     expect(

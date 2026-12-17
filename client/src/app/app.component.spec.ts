@@ -1,0 +1,68 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '@shared/auth/auth.service';
+import { describe, expect, it, vi } from 'vitest';
+import { AppComponent } from './app.component';
+
+function setup(roles: string[] | null) {
+  TestBed.resetTestingModule();
+  TestBed.overrideComponent(AppComponent, { set: { providers: [] } });
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal(
+            roles ? { id: 'me', email: 'me@gmail.test', roles } : null,
+          ),
+          isAdmin: signal(roles?.includes('ADMIN') ?? false),
+          isModerator: signal(
+            roles?.some(r => r === 'ADMIN' || r === 'MODERATOR') ?? false,
+          ),
+          signOut: vi.fn(),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(AppComponent);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+}
+
+const adminLink = (roles: string[] | null) =>
+  setup(roles).querySelector<HTMLAnchorElement>('header a.admin-link');
+
+describe('AppComponent: the main menu', () => {
+  it('every page of the main menu has a bold icon', () => {
+    const links = [...setup(null).querySelectorAll('.main-nav a')];
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) {
+      const svg = a.querySelector('sfl-icon svg');
+      expect(svg?.innerHTML, a.textContent!).not.toBe('');
+      expect(Number(svg?.getAttribute('stroke-width'))).toBeGreaterThan(1.8);
+    }
+  });
+});
+
+describe('AppComponent: the way into the admin', () => {
+  it('a moderator sees it: the admin is open to staff, not only to admins', () => {
+    const link = adminLink(['MODERATOR']);
+
+    expect(link?.getAttribute('href')).toBe('/admin');
+    expect(link?.getAttribute('aria-label')).toBe('Admin');
+  });
+
+  it('an admin sees it, with an icon that stays on a phone', () => {
+    const link = adminLink(['ADMIN']);
+
+    expect(link).not.toBeNull();
+    expect(link?.querySelector('sfl-icon')).not.toBeNull();
+  });
+
+  it('a user and a guest do not', () => {
+    expect(adminLink(['USER'])).toBeNull();
+    expect(adminLink(null)).toBeNull();
+  });
+});

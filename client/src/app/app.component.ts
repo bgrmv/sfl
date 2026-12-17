@@ -33,6 +33,8 @@ import { FeatureService, KIT } from '@shared/ui/kit';
 interface NavLink {
   readonly name: string;
   readonly href: string;
+  /** A symbol of the UI kit: bold and in the accent, a main page. */
+  readonly icon: string;
   readonly badge?: boolean;
   /** `FF_PAGE_*` of the page: the item is in the menu only while the flag is on */
   readonly flag?: FeatureKey;
@@ -52,7 +54,8 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   readonly userSignal = this.authService.user;
-  readonly isAdmin = this.authService.isAdmin;
+  /** The admin is open to a moderator and higher (`staffGuard`), so is its link. */
+  readonly isStaff = this.authService.isModerator;
   readonly menuOpen = signal(false);
   protected readonly rating = inject(RatingSystemStore);
   protected readonly ratingSystems = RATING_SYSTEMS;
@@ -78,22 +81,53 @@ export class AppComponent {
   protected readonly isOn = (key: FeatureKey) => this.features.isOn(key);
 
   private readonly allLinks: readonly NavLink[] = [
-    { name: 'Home', href: '/home' },
-    { name: 'Games', href: '/games', flag: 'FF_PAGE_GAMES' },
-    { name: 'Players', href: '/players', flag: 'FF_PAGE_PLAYERS' },
-    { name: 'Captains', href: '/captains', flag: 'FF_PAGE_CAPTAINS' },
-    { name: 'Compare', href: '/compare', flag: 'FF_PAGE_COMPARE' },
+    { name: 'Home', href: '/home', icon: 'home' },
+    { name: 'Games', href: '/games', icon: 'ball', flag: 'FF_PAGE_GAMES' },
+    {
+      name: 'Players',
+      href: '/players',
+      icon: 'players',
+      flag: 'FF_PAGE_PLAYERS',
+    },
+    {
+      name: 'Captains',
+      href: '/captains',
+      icon: 'captain',
+      flag: 'FF_PAGE_CAPTAINS',
+    },
+    {
+      name: 'Compare',
+      href: '/compare',
+      icon: 'compare',
+      flag: 'FF_PAGE_COMPARE',
+    },
     {
       name: 'Release notes',
       href: '/releases',
+      icon: 'book',
       flag: 'FF_PAGE_RELEASES',
       badge: true,
     },
-    { name: 'Seasons', href: '/seasons', flag: 'FF_PAGE_SEASONS' },
-    { name: 'Calendar', href: '/calendar', flag: 'FF_PAGE_CALENDAR' },
-    { name: 'Rules', href: '/rules', flag: 'FF_PAGE_RULES' },
-    { name: 'Vote', href: '/vote', flag: 'FF_PAGE_VOTE' },
-    { name: 'Photo and video', href: '/media', flag: 'FF_PAGE_MEDIA' },
+    {
+      name: 'Seasons',
+      href: '/seasons',
+      icon: 'trophy',
+      flag: 'FF_PAGE_SEASONS',
+    },
+    {
+      name: 'Calendar',
+      href: '/calendar',
+      icon: 'calendar',
+      flag: 'FF_PAGE_CALENDAR',
+    },
+    { name: 'Rules', href: '/rules', icon: 'rules', flag: 'FF_PAGE_RULES' },
+    { name: 'Vote', href: '/vote', icon: 'vote', flag: 'FF_PAGE_VOTE' },
+    {
+      name: 'Photo and video',
+      href: '/media',
+      icon: 'camera',
+      flag: 'FF_PAGE_MEDIA',
+    },
   ];
   protected readonly links = this.allLinks.filter(
     l => !l.flag || this.features.isOn(l.flag),
