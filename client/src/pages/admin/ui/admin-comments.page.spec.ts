@@ -1,21 +1,24 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommentsService } from '@entities/comment';
-import type { CommentDTO } from '@sfl/schemas';
+import type { CommentInQueueDTO } from '@sfl/schemas';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsPageComponent } from './admin-comments.page';
 
-const comment = (id: string, text = 'Hello'): CommentDTO => ({
+const comment = (id: string, text = 'Hello'): CommentInQueueDTO => ({
   id,
   gameId: 'g1',
   name: 'Pike',
   text,
   status: 'pending',
+  stage: 'moderator',
+  flags: [],
+  review: [],
   createdAt: '2026-11-15T10:12:00.000Z',
 });
 
-function setup(queue: CommentDTO[]) {
+function setup(queue: CommentInQueueDTO[]) {
   const service = {
     queue: vi.fn(() => of(queue)),
     moderate: vi.fn((id: string) => of({ ...comment(id), status: 'approved' })),
@@ -45,6 +48,18 @@ describe('AdminCommentsPageComponent', () => {
     expect(el.querySelector('li a')).toBeNull();
 
     expect(setup([]).el.textContent).toContain('The queue is empty');
+  });
+
+  it('shows what the automatic check marked, in words (S10.92)', () => {
+    const { el } = setup([
+      { ...comment('a'), flags: ['link', 'rate'] },
+      comment('b'),
+    ]);
+    const rows = el.querySelectorAll('li');
+
+    expect(rows[0].textContent).toContain('Has a link');
+    expect(rows[0].textContent).toContain('Many in a short time');
+    expect(rows[1].textContent).toContain('Passed the automatic check');
   });
 
   it('approve and reject send the verdict and take the comment out of the queue', () => {

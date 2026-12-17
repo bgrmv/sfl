@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { CommentDTO } from '@sfl/schemas';
+import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { CommentsService } from '../api/comments.service';
@@ -15,9 +18,18 @@ const comment = (over: Partial<CommentDTO> = {}): CommentDTO => ({
   ...over,
 });
 
-function setup(list: CommentDTO[], create = vi.fn()) {
+function setup(
+  list: CommentDTO[],
+  create = vi.fn(),
+  roles: string[] | null = ['USER'],
+) {
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({});
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: AuthService, useValue: authStub(roles) },
+    ],
+  });
   TestBed.overrideComponent(GameCommentsComponent, {
     set: {
       providers: [
@@ -62,24 +74,33 @@ describe('GameCommentsComponent', () => {
     expect(el.textContent).toContain('<b>bold</b> https://spam.example');
   });
 
-  it('sends the name and the text, clears the text and tells that it waits for the review', () => {
+  it('a guest reads the comments and is offered to sign in, there is no form (S10.92)', () => {
+    const { el } = setup([comment()], vi.fn(), null);
+
+    expect(el.textContent).toContain('Great game');
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('a[href^="/sign-in"]')?.textContent).toContain(
+      'Sign in',
+    );
+  });
+
+  it('sends only the text: the name comes from the profile; clears it and tells that it waits for the review', () => {
     const create = vi.fn(() => of(comment({ status: 'pending' })));
     const { el, type, submit } = setup([], create);
 
-    type('input.k-input', 'Pike');
+    expect(el.querySelector('input')).toBeNull();
     type('textarea', 'Rematch on Saturday?');
     submit();
 
     expect(create).toHaveBeenCalledWith({
       gameId: 'g1',
-      name: 'Pike',
       text: 'Rematch on Saturday?',
     });
     expect((el.querySelector('textarea') as HTMLTextAreaElement).value).toBe(
       '',
     );
     expect(el.querySelector('[role="status"]')?.textContent).toContain(
-      'after the administrator checks it',
+      'after the moderator checks it',
     );
   });
 

@@ -59,7 +59,10 @@ function render(g: ReturnType<typeof game>) {
     providers: [
       provideRouter([]),
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
-      { provide: AuthService, useValue: { can: () => false } },
+      {
+        provide: AuthService,
+        useValue: { can: () => false, user: () => null },
+      },
     ],
   });
   TestBed.overrideComponent(GameBoardPageComponent, {

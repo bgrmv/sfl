@@ -414,6 +414,13 @@ const CLOSED: Case[] = [
     anyRole: true,
   },
   {
+    name: 'POST /comments',
+    method: 'post',
+    path: () => '/comments',
+    body: t => ({ gameId: t.gameId, text: `A word ${Math.random()}` }),
+    anyRole: true,
+  },
+  {
     name: 'GET /me/permissions',
     method: 'get',
     path: () => '/me/permissions',
@@ -451,7 +458,6 @@ const PUBLIC = [
   'GET /media',
   'GET /media/:id/file',
   'GET /comments',
-  'POST /comments',
   'POST /access-requests',
 ];
 
@@ -505,11 +511,14 @@ describe('API: access matrix', () => {
       .set('Authorization', bearer(t))
       .attach('file', PNG, 'a.png');
 
-    const comment = await t.api().post('/rest/comments').send({
-      gameId: game.body.data.id,
-      name: 'Matrix',
-      text: 'A comment for the matrix',
-    });
+    const comment = await t
+      .api()
+      .post('/rest/comments')
+      .set('Authorization', bearer(t))
+      .send({
+        gameId: game.body.data.id,
+        text: `A comment for the matrix ${gameCounter}`,
+      });
 
     const invitation = await t
       .api()
@@ -569,13 +578,13 @@ describe('API: access matrix', () => {
   );
 
   it.each(CLOSED.map(c => [c.name, c] as const))(
-    '%s: a plain USER gets 403 (200 where any role is allowed)',
+    '%s: a plain USER gets 403 (2xx where any role is allowed)',
     async (_name, c) => {
       const res = await send(c, await target(c.published, c.deleted), {
         Authorization: `Bearer ${t.userToken}`,
       });
 
-      expect(res.status).toBe(c.anyRole ? 200 : 403);
+      expect(c.anyRole ? isSuccess(res.status) : res.status === 403).toBe(true);
     },
   );
 

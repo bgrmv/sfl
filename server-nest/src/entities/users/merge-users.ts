@@ -13,6 +13,7 @@ import type { Identity } from './identity.schema';
  *
  * - `value`: one id; `list`: ids in order, without repeats;
  * - `objects`: an array of objects, `path` is `<array>.<key>`, one object per id;
+ * - `history`: an array of objects, `path` is `<array>.<key>`, every object kept;
  * - `remove`: the documents of `from` are deleted, not moved;
  * - `mixed`: inside a field of type Object, which the coverage test cannot see.
  */
@@ -20,7 +21,7 @@ export interface UserReference {
   model: string;
   path: string;
   id: 'uuid' | 'string';
-  shape: 'value' | 'list' | 'objects';
+  shape: 'value' | 'list' | 'objects' | 'history';
   remove?: boolean;
   mixed?: boolean;
 }
@@ -36,6 +37,8 @@ export const USER_REFERENCES: readonly UserReference[] = [
     remove: true,
   },
   { model: 'Audit', path: 'userId', id: 'string', shape: 'value' },
+  { model: 'Comment', path: 'authorId', id: 'string', shape: 'value' },
+  { model: 'Comment', path: 'review.by', id: 'string', shape: 'history' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
@@ -149,6 +152,15 @@ async function moveReference(
       filter,
       { $set: { [ref.path]: intoId } },
       { session },
+    );
+    return res.modifiedCount;
+  }
+  if (ref.shape === 'history') {
+    const [list, key] = ref.path.split('.');
+    const res = await collection.updateMany(
+      filter,
+      { $set: { [`${list}.$[step].${key}`]: into } },
+      { session, arrayFilters: [{ [`step.${key}`]: from }] },
     );
     return res.modifiedCount;
   }

@@ -1,30 +1,69 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { CommentInput, CommentModeration } from '@sfl/schemas';
+import { autoReviewComment } from '@sfl/domain';
+import type {
+  CommentInQueueDTO,
+  CommentInput,
+  CommentModeration,
+} from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 
 import { Game, IGame } from '../games/game.schema';
+import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
 
 /** A list of comments is capped: the newest first. */
 const LIST_LIMIT = 200;
+
+/** How far back the automatic stage looks for repeats and the rate. */
+const RECENT_LIMIT = 20;
+
+/** The name of an author whose account is gone (S10.92). */
+export const FORMER_USER = 'Former user';
+
+type Person = Pick<User, 'name' | 'nickname'>;
+
+const uuid = (id: string) => new Types.UUID(id) as unknown as string;
+
+/** The nickname, else the first name: the surname is never shown to visitors (privacy page). */
+const nameOf = (person: Person) =>
+  person.nickname?.trim() || person.name?.trim() || 'Member';
 
 @Injectable()
 export class CommentsService {
   constructor(
     @InjectModel(Comment.name) private readonly model: Model<Comment>,
     @InjectModel(Game.name) private readonly games: Model<IGame>,
+    @InjectModel(User.name) private readonly users: Model<User>,
   ) {}
 
-  async create({ gameId, name, text }: CommentInput) {
+  async create({ gameId, text }: CommentInput, authorId: string) {
     if (!(await this.games.exists({ _id: gameId }))) {
       throw new NotFoundException('The game is not found');
     }
-    // The status is always "pending": a visitor cannot publish by himself
+    const author = await this.users
+      .findById(uuid(authorId), { name: 1, nickname: 1 })
+      .lean<Person>();
+    const recent = await this.model
+      .find({ authorId }, { text: 1, createdAt: 1 })
+      .sort({ createdAt: -1 })
+      .limit(RECENT_LIMIT)
+      .lean<{ text: string; createdAt: Date }[]>();
+    const now = new Date();
+    const flags = autoReviewComment({
+      text,
+      recent: recent.map(r => ({ text: r.text, at: r.createdAt })),
+      now,
+    });
+    // The status is always "pending": nobody publishes by himself
     const created = await this.model.create({
       gameId: new Types.ObjectId(gameId),
-      authorName: name,
+      authorId,
+      authorName: author ? nameOf(author) : FORMER_USER,
       text,
+      stage: 'moderator',
+      flags,
+      review: [{ stage: 'auto', status: 'pending', at: now, flags }],
     });
     return created.toJSON();
   }
@@ -36,29 +75,80 @@ export class CommentsService {
       .sort({ createdAt: 1 })
       .limit(LIST_LIMIT)
       .exec();
-    return comments.map(comment => comment.toJSON());
+    return this.withNames(comments);
   }
 
-  async queue() {
+  async queue(): Promise<CommentInQueueDTO[]> {
     const comments = await this.model
       .find({ status: 'pending' })
       .sort({ createdAt: 1 })
       .limit(LIST_LIMIT)
       .exec();
-    return comments.map(comment => comment.toJSON());
+    const named = await this.withNames(comments);
+    return comments.map((comment, i) => ({
+      ...named[i],
+      stage: comment.stage,
+      flags: comment.flags,
+      review: comment.review.map(step => ({
+        stage: step.stage,
+        status: step.status,
+        at: step.at.toISOString(),
+        ...(step.by ? { by: step.by } : {}),
+        ...(step.reason ? { reason: step.reason } : {}),
+        ...(step.flags?.length ? { flags: step.flags } : {}),
+      })),
+    })) as CommentInQueueDTO[];
   }
 
-  async moderate(id: string, { status }: CommentModeration) {
+  async moderate(
+    id: string,
+    { status, reason }: CommentModeration,
+    by: string,
+  ) {
+    const step = {
+      stage: 'moderator',
+      status,
+      at: new Date(),
+      by,
+      ...(reason ? { reason } : {}),
+    };
     const comment = await this.model
-      .findByIdAndUpdate(id, { $set: { status } }, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        id,
+        { $set: { status }, $push: { review: step } },
+        { returnDocument: 'after' },
+      )
       .exec();
     if (!comment) throw new NotFoundException('The comment is not found');
-    return comment.toJSON();
+    return (await this.withNames([comment]))[0];
   }
 
   async delete(id: string) {
     const comment = await this.model.findByIdAndDelete(id).exec();
     if (!comment) throw new NotFoundException('The comment is not found');
     return null;
+  }
+
+  /**
+   * The name is read from the profile, so a renamed person is shown by the new
+   * name; an author whose account is gone is a former user (S10.92).
+   */
+  private async withNames(comments: InstanceType<typeof this.model>[]) {
+    const ids = [
+      ...new Set(comments.map(c => c.authorId).filter(Boolean) as string[]),
+    ];
+    const people = ids.length
+      ? await this.users
+          .find({ _id: { $in: ids.map(uuid) } }, { name: 1, nickname: 1 })
+          .lean<(Person & { _id: unknown })[]>()
+      : [];
+    const names = new Map(people.map(p => [String(p._id), nameOf(p)]));
+    return comments.map(comment => {
+      const json = comment.toJSON() as Record<string, any>;
+      if (comment.authorId) {
+        json.name = names.get(comment.authorId) ?? FORMER_USER;
+      }
+      return json;
+    });
   }
 }

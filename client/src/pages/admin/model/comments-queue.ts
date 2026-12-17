@@ -1,6 +1,6 @@
 import { inject, Service, signal } from '@angular/core';
 import { CommentsService } from '@entities/comment';
-import type { CommentDTO } from '@sfl/schemas';
+import type { CommentInQueueDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 
@@ -14,7 +14,7 @@ export class AdminCommentsQueue {
   private readonly service = inject(CommentsService);
   private readonly notify = injectNotifier();
 
-  readonly queue = signal<CommentDTO[]>([]);
+  readonly queue = signal<CommentInQueueDTO[]>([]);
   readonly loading = signal(true);
   private loaded = false;
 
@@ -37,7 +37,7 @@ export class AdminCommentsQueue {
       });
   }
 
-  verdict(comment: CommentDTO, status: 'approved' | 'rejected') {
+  verdict(comment: CommentInQueueDTO, status: 'approved' | 'rejected') {
     this.service
       .moderate(comment.id, { status })
       .pipe(toResult())
@@ -54,7 +54,7 @@ export class AdminCommentsQueue {
       );
   }
 
-  remove(comment: CommentDTO) {
+  remove(comment: CommentInQueueDTO) {
     this.service
       .delete(comment.id)
       .pipe(toResult())

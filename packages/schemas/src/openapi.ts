@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { apiErrorSchema } from './api-response.js';
 import {
+  commentInQueueSchema,
   commentInputSchema,
   commentModerationSchema,
   commentSchema,
@@ -31,6 +32,7 @@ const COMPONENTS = {
   Player: { schema: playerSchema, io: 'output' },
   Game: { schema: gameSchema, io: 'output' },
   Comment: { schema: commentSchema, io: 'output' },
+  CommentInQueue: { schema: commentInQueueSchema, io: 'output' },
   CommentInput: { schema: commentInputSchema, io: 'input' },
   CommentModeration: { schema: commentModerationSchema, io: 'input' },
   Media: { schema: mediaSchema, io: 'output' },

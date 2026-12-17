@@ -201,22 +201,16 @@ export const commentShape = z.object({
 export const commentSchema = z.looseObject(commentShape.shape);
 export const commentsSchema = z.array(commentSchema);
 
-/**
- * What a visitor sends. There is no "site" field: on the reference site it only
- * attracted spam. The text is plain text, the page never turns it into links.
- */
 /** The longest comment, in characters. */
 export const COMMENT_TEXT_MAX = 1000;
 
+/**
+ * What a signed-in person sends (S10.92): the name comes from the profile. There
+ * is no "site" field: on the reference site it only attracted spam. The text is
+ * plain text, the page never turns it into links.
+ */
 export const commentInputSchema = z.object({
   gameId: objectIdText,
-  name: z
-    .string()
-    .check(
-      z.trim(),
-      z.minLength(1, 'Enter your name'),
-      z.maxLength(40, 'The name is up to 40 characters'),
-    ),
   text: z
     .string()
     .check(
@@ -226,10 +220,38 @@ export const commentInputSchema = z.object({
     ),
 });
 
-/** What the admin sends to the queue: the verdict. */
+/** What the moderator sends: the verdict and, if wanted, why. */
 export const commentModerationSchema = z.object({
   status: z.enum(['approved', 'rejected']),
+  reason: z.optional(
+    z
+      .string()
+      .check(z.trim(), z.maxLength(200, 'The reason is up to 200 characters')),
+  ),
 });
+
+/** Why the automatic stage marked a comment (S10.92). */
+export const COMMENT_FLAGS = ['link', 'long', 'repeat', 'rate'] as const;
+export const COMMENT_STAGES = ['auto', 'moderator'] as const;
+
+/** One step of the check: the stage, its verdict, who and why. */
+export const commentReviewStepSchema = z.object({
+  stage: z.enum(COMMENT_STAGES),
+  status: z.enum(COMMENT_STATUSES),
+  at: z.string(),
+  by: z.optional(z.string()),
+  reason: z.optional(z.string()),
+  flags: z.optional(z.array(z.enum(COMMENT_FLAGS))),
+});
+
+/** A comment in the queue of the moderator: where it waits and why it was marked. */
+export const commentInQueueSchema = z.looseObject({
+  ...commentShape.shape,
+  stage: z.enum(COMMENT_STAGES),
+  flags: z.array(z.enum(COMMENT_FLAGS)),
+  review: z.array(commentReviewStepSchema),
+});
+export const commentsQueueSchema = z.array(commentInQueueSchema);
 
 // ---- Game --------------------------------------------------------------------
 
@@ -829,7 +851,12 @@ export type AccessRequestApproveInput = z.infer<
 // ---- Permissions of the roles (S8.28, ADR 0030) -------------------------------
 
 /** The roles an action can be opened to: the ladder, highest first. */
-export const PERMISSION_ROLES = ['ADMIN', 'EDITOR', 'MODERATOR', 'USER'] as const;
+export const PERMISSION_ROLES = [
+  'ADMIN',
+  'EDITOR',
+  'MODERATOR',
+  'USER',
+] as const;
 export type PermissionRole = (typeof PERMISSION_ROLES)[number];
 
 /**
@@ -839,7 +866,8 @@ export type PermissionRole = (typeof PERMISSION_ROLES)[number];
  */
 export const PERMISSIONS = {
   'games.confirm': {
-    label: 'Confirm games, take the own confirmation back, revoke a publication',
+    label:
+      'Confirm games, take the own confirmation back, revoke a publication',
     min: 'MODERATOR',
   },
   'comments.moderate': {

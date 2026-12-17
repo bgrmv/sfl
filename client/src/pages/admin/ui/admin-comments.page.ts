@@ -1,11 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import type { CommentDTO } from '@sfl/schemas';
+import type { CommentFlag, CommentInQueueDTO } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { AdminCommentsQueue } from '../model/comments-queue';
 
+/** What the automatic stage marks, as the moderator reads it (S10.92). */
+export const FLAG_LABELS: Record<CommentFlag, string> = {
+  link: 'Has a link',
+  long: 'Long',
+  repeat: 'Repeats an earlier one',
+  rate: 'Many in a short time',
+};
+
 /**
- * Moderation of comments (S10.22). LIVE (FF_ADMIN_COMMENTS): the queue of comments
- * that wait, approve, reject, delete. The text is shown as plain text.
+ * Moderation of comments (S10.22, S10.92). LIVE (FF_ADMIN_COMMENTS): the queue of
+ * comments that wait, with what the automatic stage marked; approve, reject,
+ * delete. The text is shown as plain text.
  */
 @Component({
   selector: 'sfl-admin-comments-page',
@@ -18,7 +27,7 @@ import { AdminCommentsQueue } from '../model/comments-queue';
     >
       <sfl-page-head
         title="Comments"
-        lead="Comments wait here until you approve them. Visitors see only the approved ones."
+        lead="Comments of signed-in people wait here until you approve them. Visitors see only the approved ones."
       />
       <sfl-card
         flag="FF_ADMIN_COMMENTS"
@@ -29,7 +38,7 @@ import { AdminCommentsQueue } from '../model/comments-queue';
         } @else if (!queue().length) {
           <sfl-state
             title="The queue is empty"
-            text="New comments from visitors appear here."
+            text="New comments appear here."
           />
         } @else {
           <ul class="k-list">
@@ -39,6 +48,20 @@ import { AdminCommentsQueue } from '../model/comments-queue';
                   <b>{{ c.name }}</b>
                   <span class="k-muted k-small">{{ when(c) }}</span>
                   <div class="text">{{ c.text }}</div>
+                  @if (c.flags.length) {
+                    <div
+                      class="flags"
+                      aria-label="Marked by the automatic check"
+                    >
+                      @for (f of c.flags; track f) {
+                        <sfl-badge tone="neg">{{ label(f) }}</sfl-badge>
+                      }
+                    </div>
+                  } @else {
+                    <span class="k-muted k-small">
+                      Passed the automatic check
+                    </span>
+                  }
                 </div>
                 <button
                   sflBtn
@@ -82,6 +105,11 @@ import { AdminCommentsQueue } from '../model/comments-queue';
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
+    .flags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap);
+    }
   `,
 })
 export class AdminCommentsPageComponent {
@@ -94,17 +122,24 @@ export class AdminCommentsPageComponent {
     this.comments.load();
   }
 
-  protected when(comment: CommentDTO): string {
+  protected when(comment: CommentInQueueDTO): string {
     return comment.createdAt
       ? ` · ${new Date(comment.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
       : '';
   }
 
-  protected verdict(comment: CommentDTO, status: 'approved' | 'rejected') {
+  protected verdict(
+    comment: CommentInQueueDTO,
+    status: 'approved' | 'rejected',
+  ) {
     this.comments.verdict(comment, status);
   }
 
-  protected remove(comment: CommentDTO) {
+  protected label(flag: CommentFlag): string {
+    return FLAG_LABELS[flag];
+  }
+
+  protected remove(comment: CommentInQueueDTO) {
     this.comments.remove(comment);
   }
 }

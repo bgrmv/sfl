@@ -167,6 +167,39 @@ describe('mergeUsers (S8.22)', () => {
     expect(String(player.user)).toBe(into);
   });
 
+  it('moves the comments and the decisions of the moderator, every step of the history kept (S10.92)', async () => {
+    const into = await makeUser({ name: 'Kept' });
+    const from = await makeUser({ name: 'Gone' });
+    const other = await makeUser({ name: 'Other' });
+    const at = new Date();
+    const { insertedId } = await t.model('Comment').collection.insertOne({
+      gameId: new Types.ObjectId(),
+      authorId: from,
+      authorName: 'Gone',
+      text: 'Hello',
+      status: 'approved',
+      review: [
+        { stage: 'auto', status: 'pending', at },
+        { stage: 'moderator', status: 'rejected', at, by: from },
+        { stage: 'moderator', status: 'approved', at, by: other },
+        { stage: 'moderator', status: 'approved', at, by: from },
+      ],
+    });
+
+    await merge(from, into);
+
+    const comment = await t
+      .model('Comment')
+      .collection.findOne({ _id: insertedId });
+    expect(comment!.authorId).toBe(into);
+    expect(comment!.review.map((s: { by?: string }) => s.by)).toEqual([
+      undefined,
+      into,
+      other,
+      into,
+    ]);
+  });
+
   it('refuses two Google accounts and changes nothing', async () => {
     const into = await makeUser({ name: 'A', identities: [google('sub-a')] });
     const from = await makeUser({ name: 'B', identities: [google('sub-b')] });

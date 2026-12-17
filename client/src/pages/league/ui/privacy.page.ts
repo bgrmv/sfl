@@ -41,6 +41,13 @@ import { KIT } from '@shared/ui/kit';
               after 30 days.
             </li>
             <li>
+              <b>Comments.</b>
+              A comment on a game is written from your account. Visitors see it
+              with your nickname or first name after a moderator approves it. If
+              the account is deleted, the comment stays with the name "Former
+              user".
+            </li>
+            <li>
               <b>Sign-in.</b>
               One cookie that keeps you signed in, only for people who sign in.
               Signing in takes you to the page of Google and back; Google sees

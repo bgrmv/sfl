@@ -12,3 +12,4 @@ export * from './player-activity.js';
 export * from './place-shift.js';
 export * from './missing-games.js';
 export * from './roles.js';
+export * from './comment-review.js';

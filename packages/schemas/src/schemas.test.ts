@@ -104,7 +104,9 @@ describe('playerStatisticSchema', () => {
     ['a direction without a role', { position: null, positionDetail: 'CB' }],
     ['an unknown direction', { position: 'DEF', positionDetail: 'XX' }],
   ])('rejects %s', (_name, overrides) => {
-    expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(false);
+    expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(
+      false,
+    );
   });
 
   it.each([
@@ -204,7 +206,9 @@ describe('gameInputSchema', () => {
       gameInputSchema.safeParse(game({ status: 'skipped', statistics: [] }))
         .success,
     ).toBe(true);
-    expect(gameSchema.safeParse({ ...game(), id: 'g1', status: 'skipped' }).success).toBe(true);
+    expect(
+      gameSchema.safeParse({ ...game(), id: 'g1', status: 'skipped' }).success,
+    ).toBe(true);
   });
 
   it('rules: a published game needs a position for every player, a draft does not', () => {
@@ -537,6 +541,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
     expect(Object.keys(schemas).sort()).toEqual([
       'ApiError',
       'Comment',
+      'CommentInQueue',
       'CommentInput',
       'CommentModeration',
       'DevSignInInput',
@@ -574,7 +579,9 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
     expect(schemas.ErrorResponse.properties.error.required).toEqual(
       expect.arrayContaining(['status', 'code', 'message']),
     );
-    expect(schemas.ApiError.properties.code.enum).toContain('VALIDATION_FAILED');
+    expect(schemas.ApiError.properties.code.enum).toContain(
+      'VALIDATION_FAILED',
+    );
   });
 
   it('is plain JSON and a ref points into the components', () => {
@@ -589,8 +596,11 @@ describe('mediaInputSchema and mediaSchema (S10.19)', () => {
   it('accepts a caption and the ids of a game and a player, or none', () => {
     expect(mediaInputSchema.safeParse({}).success).toBe(true);
     expect(
-      mediaInputSchema.safeParse({ caption: ' Final ', gameId: id, playerId: null })
-        .data,
+      mediaInputSchema.safeParse({
+        caption: ' Final ',
+        gameId: id,
+        playerId: null,
+      }).data,
     ).toEqual({ caption: 'Final', gameId: id, playerId: null });
   });
 
@@ -615,45 +625,69 @@ describe('mediaInputSchema and mediaSchema (S10.19)', () => {
 describe('comments (S10.22)', () => {
   const gameId = '64b7f0f0f0f0f0f0f0f0aa01';
 
-  it('accepts a name and a text and trims them', () => {
+  it('accepts a text and trims it; the name comes from the profile, not the body (S10.92)', () => {
     expect(
-      commentInputSchema.safeParse({ gameId, name: ' Pike ', text: ' Rematch? ' })
+      commentInputSchema.safeParse({ gameId, name: 'Sly', text: ' Rematch? ' })
         .data,
-    ).toEqual({ gameId, name: 'Pike', text: 'Rematch?' });
+    ).toEqual({ gameId, text: 'Rematch?' });
   });
 
   it.each([
-    ['no name', { gameId, name: ' ', text: 'Hi there' }],
-    ['a name over 40 characters', { gameId, name: 'x'.repeat(41), text: 'Hi there' }],
-    ['an empty text', { gameId, name: 'Pike', text: ' ' }],
-    ['a text over 1000 characters', { gameId, name: 'Pike', text: 'x'.repeat(1001) }],
-    ['a game that is not an id', { gameId: 'nope', name: 'Pike', text: 'Hi there' }],
+    ['an empty text', { gameId, text: ' ' }],
+    ['a text over 1000 characters', { gameId, text: 'x'.repeat(1001) }],
+    ['a game that is not an id', { gameId: 'nope', text: 'Hi there' }],
   ])('rejects %s', (_name, body) => {
     expect(commentInputSchema.safeParse(body).success).toBe(false);
   });
 
   it('the visitor cannot choose the status: only a verdict of the admin is approved or rejected', () => {
-    expect(commentModerationSchema.safeParse({ status: 'approved' }).success).toBe(true);
-    expect(commentModerationSchema.safeParse({ status: 'pending' }).success).toBe(false);
+    expect(
+      commentModerationSchema.safeParse({ status: 'approved' }).success,
+    ).toBe(true);
+    expect(
+      commentModerationSchema.safeParse({ status: 'pending' }).success,
+    ).toBe(false);
+    expect(
+      commentModerationSchema.safeParse({
+        status: 'rejected',
+        reason: 'x'.repeat(201),
+      }).success,
+    ).toBe(false);
   });
 
   it('a comment of the server has the status of the list', () => {
-    const ok = commentSchema.safeParse({ id: 'c', gameId, name: 'Pike', text: 'x', status: 'approved' });
+    const ok = commentSchema.safeParse({
+      id: 'c',
+      gameId,
+      name: 'Pike',
+      text: 'x',
+      status: 'approved',
+    });
     expect(ok.success).toBe(true);
     expect(
-      commentSchema.safeParse({ id: 'c', gameId, name: 'Pike', text: 'x', status: 'spam' }).success,
+      commentSchema.safeParse({
+        id: 'c',
+        gameId,
+        name: 'Pike',
+        text: 'x',
+        status: 'spam',
+      }).success,
     ).toBe(false);
   });
 });
 
 describe('gameRevokeSchema (S10.35)', () => {
   it('needs a reason of a few words and trims it', () => {
-    expect(gameRevokeSchema.safeParse({ reason: ' Wrong score ' }).data).toEqual({
+    expect(
+      gameRevokeSchema.safeParse({ reason: ' Wrong score ' }).data,
+    ).toEqual({
       reason: 'Wrong score',
     });
     expect(gameRevokeSchema.safeParse({ reason: ' ' }).success).toBe(false);
     expect(gameRevokeSchema.safeParse({ reason: 'ab' }).success).toBe(false);
-    expect(gameRevokeSchema.safeParse({ reason: 'x'.repeat(501) }).success).toBe(false);
+    expect(
+      gameRevokeSchema.safeParse({ reason: 'x'.repeat(501) }).success,
+    ).toBe(false);
     expect(gameRevokeSchema.safeParse({}).success).toBe(false);
   });
 });

@@ -1,6 +1,15 @@
 import { inject, Service } from '@angular/core';
-import { commentSchema, commentsSchema } from '@sfl/schemas';
-import type { CommentDTO, CommentInput, CommentModeration } from '@sfl/schemas';
+import {
+  commentSchema,
+  commentsQueueSchema,
+  commentsSchema,
+} from '@sfl/schemas';
+import type {
+  CommentDTO,
+  CommentInQueueDTO,
+  CommentInput,
+  CommentModeration,
+} from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
@@ -25,11 +34,11 @@ export class CommentsService {
     );
   }
 
-  /** Admin: the comments waiting for a verdict. */
-  queue(): Observable<CommentDTO[]> {
+  /** Moderator: the comments waiting for a verdict, with what the auto filter marked. */
+  queue(): Observable<CommentInQueueDTO[]> {
     return this.http.get<unknown>('comments/queue').pipe(
-      checkedResponse(commentsSchema, 'GET comments/queue'),
-      map(list => list as CommentDTO[]),
+      checkedResponse(commentsQueueSchema, 'GET comments/queue'),
+      map(list => list as CommentInQueueDTO[]),
     );
   }
 

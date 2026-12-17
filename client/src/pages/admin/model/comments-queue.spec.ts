@@ -1,17 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommentsService } from '@entities/comment';
-import type { CommentDTO } from '@sfl/schemas';
+import type { CommentInQueueDTO } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminCommentsQueue } from './comments-queue';
 
-const comment = (id: string): CommentDTO => ({
+const comment = (id: string): CommentInQueueDTO => ({
   id,
   gameId: 'g1',
   name: 'Pike',
   text: 'Hello',
   status: 'pending',
+  stage: 'moderator',
+  flags: [],
+  review: [],
 });
 
 describe('AdminCommentsQueue', () => {
