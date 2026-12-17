@@ -2,6 +2,8 @@ import { TestApp } from './test-app';
 
 export const moderator = (t: TestApp) => `Bearer ${t.moderatorToken}`;
 
+export const editor = (t: TestApp) => `Bearer ${t.editorToken}`;
+
 export const bearer = (t: TestApp) => `Bearer ${t.token}`;
 
 export const isSuccess = (status: number) => status >= 200 && status < 300;

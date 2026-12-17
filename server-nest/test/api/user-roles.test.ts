@@ -68,24 +68,28 @@ describe('API: roles of users', () => {
       expect(text).not.toContain('sub-secret');
     });
 
-    it('is closed to a moderator and a user', async () => {
-      expect((await list(`Bearer ${t.moderatorToken}`)).status).toBe(403);
+    it('is open to a moderator, who gives roles below his own, closed to a user', async () => {
+      expect((await list(`Bearer ${t.moderatorToken}`)).status).toBe(200);
       expect((await list(`Bearer ${t.userToken}`)).status).toBe(403);
     });
   });
 
   describe('changing roles', () => {
-    it('is for ADMIN only: a moderator cannot even make himself an admin', async () => {
+    it('a moderator gives only roles below his own and cannot make himself an admin', async () => {
       const { userId } = await newAccount();
       const moderatorId = await userIdOf('moderator@sfl.test');
 
       expect(
         (await setRoles(userId, ['USER'], `Bearer ${t.moderatorToken}`)).status,
-      ).toBe(403);
+      ).toBe(200);
+      expect(
+        (await setRoles(userId, ['MODERATOR'], `Bearer ${t.moderatorToken}`))
+          .status,
+      ).toBe(400);
       expect(
         (await setRoles(moderatorId, ['ADMIN'], `Bearer ${t.moderatorToken}`))
           .status,
-      ).toBe(403);
+      ).toBe(400);
       expect(
         (await setRoles(userId, ['USER'], `Bearer ${t.userToken}`)).status,
       ).toBe(403);

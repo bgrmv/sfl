@@ -11,6 +11,7 @@ import { AuthService } from '../../src/entities/auth/auth.service';
 // The Google addresses of the test accounts: there are no passwords (S8.19)
 export const ADMIN_EMAIL = 'admin@sfl.test';
 export const MODERATOR_EMAIL = 'moderator@sfl.test';
+export const EDITOR_EMAIL = 'editor@sfl.test';
 export const USER_EMAIL = 'user@sfl.test';
 export const TEST_ACCESS_SECRET = 'test-access-secret-at-least-32-characters';
 export const TEST_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters';
@@ -22,6 +23,8 @@ export interface TestApp {
   token: string;
   /** Access token of a MODERATOR: confirms games, changes nothing else. */
   moderatorToken: string;
+  /** Access token of an EDITOR: enters the data of the league (ADR 0030). */
+  editorToken: string;
   /** Access token of a plain USER (no admin rights). */
   userToken: string;
   /** Raw Mongoose models, to seed and inspect the database directly. */
@@ -86,7 +89,7 @@ export async function createTestApp(
   // An admin, a moderator and a plain user with real sessions
   // The development admin seeder may have created ADMIN already: upsert
   const roles = [];
-  for (const name of ['ADMIN', 'USER', 'MODERATOR']) {
+  for (const name of ['ADMIN', 'USER', 'MODERATOR', 'EDITOR']) {
     roles.push(
       await model('Role').findOneAndUpdate(
         { name },
@@ -111,6 +114,11 @@ export async function createTestApp(
       name: 'Moderator',
       roles: [roles[2]._id],
     },
+    {
+      email: EDITOR_EMAIL,
+      name: 'Editor',
+      roles: [roles[3]._id],
+    },
   ]);
 
   const auth = app.get(AuthService);
@@ -126,6 +134,7 @@ export async function createTestApp(
     mongo,
     token: (await signIn(ADMIN_EMAIL)).accessToken,
     moderatorToken: (await signIn(MODERATOR_EMAIL)).accessToken,
+    editorToken: (await signIn(EDITOR_EMAIL)).accessToken,
     userToken: (await signIn(USER_EMAIL)).accessToken,
     model,
     api: () => request(app.getHttpServer()),

@@ -53,6 +53,7 @@ const ROLE_IDS = {
   ADMIN: new Types.ObjectId('658ddee2f71a72e6d8ea95f7'),
   USER: new Types.ObjectId('658ddee2f71a72e6d8ea95f8'),
   MODERATOR: new Types.ObjectId('658ddee2f71a72e6d8ea95f9'),
+  EDITOR: new Types.ObjectId('658ddee2f71a72e6d8ea95fa'),
 };
 const ADMIN_UUID = uuid(1);
 const MODERATOR_UUID = uuid(2);
@@ -428,6 +429,7 @@ export async function seedDev(
 
   await model('Role').insertMany([
     { _id: ROLE_IDS.ADMIN, name: 'ADMIN', description: 'League administrator' },
+    { _id: ROLE_IDS.EDITOR, name: 'EDITOR', description: 'Editor' },
     { _id: ROLE_IDS.MODERATOR, name: 'MODERATOR', description: 'Moderator' },
     { _id: ROLE_IDS.USER, name: 'USER', description: 'Player' },
   ]);

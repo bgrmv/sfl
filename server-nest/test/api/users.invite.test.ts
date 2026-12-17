@@ -192,11 +192,20 @@ describe('API: inviting a person and the card of an account (S10.93)', () => {
       ).toBe(404);
     });
 
-    it('is closed to a moderator and a user', async () => {
+    it('a moderator reads it but does not change it, a user does neither', async () => {
       const { userId } = await playerAccount();
       expect((await card(userId, `Bearer ${t.moderatorToken}`)).status).toBe(
-        403,
+        200,
       );
+      expect(
+        (
+          await update(
+            userId,
+            { name: 'Mod', surname: '', nickname: null, email: null },
+            `Bearer ${t.moderatorToken}`,
+          )
+        ).status,
+      ).toBe(403);
       expect((await card(userId, `Bearer ${t.userToken}`)).status).toBe(403);
     });
   });

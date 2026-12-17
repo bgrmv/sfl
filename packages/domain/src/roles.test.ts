@@ -7,11 +7,12 @@ import {
   roleChangeRefusal,
 } from './roles.js';
 
-describe('role hierarchy: ADMIN > MODERATOR > USER (docs/roles.md)', () => {
+describe('role hierarchy: ADMIN > EDITOR > MODERATOR > USER (docs/roles.md, ADR 0030)', () => {
   it('the rank of a person is the highest of the roles, a guest has none', () => {
     expect(rankOf([])).toBe(0);
     expect(rankOf(['USER'])).toBeLessThan(rankOf(['MODERATOR']));
-    expect(rankOf(['MODERATOR'])).toBeLessThan(rankOf(['ADMIN']));
+    expect(rankOf(['MODERATOR'])).toBeLessThan(rankOf(['EDITOR']));
+    expect(rankOf(['EDITOR'])).toBeLessThan(rankOf(['ADMIN']));
     expect(rankOf(['USER', 'ADMIN'])).toBe(rankOf(['ADMIN']));
   });
 
@@ -25,6 +26,10 @@ describe('role hierarchy: ADMIN > MODERATOR > USER (docs/roles.md)', () => {
     expect(hasAtLeast(['MODERATOR'], 'MODERATOR')).toBe(true);
     expect(hasAtLeast(['MODERATOR'], 'ADMIN')).toBe(false);
     expect(hasAtLeast(['USER'], 'MODERATOR')).toBe(false);
+    // The Editor enters the data of the league and checks too; the Moderator only checks
+    expect(hasAtLeast(['EDITOR'], 'MODERATOR')).toBe(true);
+    expect(hasAtLeast(['MODERATOR'], 'EDITOR')).toBe(false);
+    expect(hasAtLeast(['EDITOR'], 'ADMIN')).toBe(false);
     expect(hasAtLeast([], 'USER')).toBe(false);
   });
 });
@@ -62,6 +67,14 @@ describe('roleChangeRefusal: who gives which role', () => {
     expect(change(['MODERATOR'], ['MODERATOR'], [], true)).toBe(
       'target-not-below',
     );
+  });
+
+  it('the Editor gives Moderator and User, not the own role and not Admin', () => {
+    expect(change(['EDITOR'], ['USER'], ['MODERATOR'])).toBeNull();
+    expect(change(['EDITOR'], ['MODERATOR'], ['USER'])).toBeNull();
+    expect(change(['EDITOR'], ['USER'], ['EDITOR'])).toBe('above-own');
+    expect(change(['EDITOR'], ['USER'], ['ADMIN'])).toBe('above-own');
+    expect(change(['EDITOR'], ['EDITOR'], ['USER'])).toBe('target-not-below');
   });
 
   it('a user or a guest gives nothing', () => {
@@ -105,6 +118,12 @@ describe('accountActionRefusal: who may touch an account (OWASP A01)', () => {
     expect(act(['MODERATOR'], ['ADMIN'], 'unlink-google')).toBe(
       'target-not-below',
     );
+  });
+
+  it('the Editor does not touch the account of an Admin or of another Editor', () => {
+    expect(act(['EDITOR'], ['ADMIN'], 'email')).toBe('target-not-below');
+    expect(act(['EDITOR'], ['EDITOR'], 'edit')).toBe('target-not-below');
+    expect(act(['EDITOR'], ['MODERATOR'], 'email')).toBeNull();
   });
 
   it('below the top, the account of a person below is open', () => {

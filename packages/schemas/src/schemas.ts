@@ -679,7 +679,7 @@ export type InvitationList = z.infer<typeof invitationListSchema>;
  * The roles an admin can give. A person with none of them has the level of a
  * guest: reads what is public (GUEST is not stored, it is the absence of a role).
  */
-export const ASSIGNABLE_ROLES = ['ADMIN', 'MODERATOR', 'USER'] as const;
+export const ASSIGNABLE_ROLES = ['ADMIN', 'EDITOR', 'MODERATOR', 'USER'] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const userRolesInputSchema = z.object({

@@ -2363,7 +2363,48 @@
         },
         "responses": {
           "200": {
-            "description": "Which roles of the hierarchy (ADMIN, MODERATOR, USER) are missing in the database and which were created"
+            "description": "Which roles of the hierarchy (ADMIN, EDITOR, MODERATOR, USER) are missing in the database and which were created"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
+    "/rest/migrations/promote-moderators-to-editor": {
+      "post": {
+        "operationId": "MigrationsController_promoteModeratorsToEditor",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The people whose highest role is MODERATOR and how many became EDITOR; their sessions end"
           },
           "400": {
             "description": "Invalid body"
@@ -2427,9 +2468,25 @@
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["ADMIN", "MODERATOR", "USER", "GUEST", "QA", "TEST"],
+            "enum": [
+              "ADMIN",
+              "EDITOR",
+              "MODERATOR",
+              "USER",
+              "GUEST",
+              "QA",
+              "TEST"
+            ],
             "uniqueItems": true,
-            "examples": ["ADMIN", "MODERATOR", "USER", "GUEST", "QA", "TEST"]
+            "examples": [
+              "ADMIN",
+              "EDITOR",
+              "MODERATOR",
+              "USER",
+              "GUEST",
+              "QA",
+              "TEST"
+            ]
           },
           "description": {
             "type": "string"

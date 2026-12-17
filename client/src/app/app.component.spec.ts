@@ -1,7 +1,7 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
 
@@ -13,16 +13,7 @@ function setup(roles: string[] | null) {
       provideRouter([]),
       {
         provide: AuthService,
-        useValue: {
-          user: signal(
-            roles ? { id: 'me', email: 'me@gmail.test', roles } : null,
-          ),
-          isAdmin: signal(roles?.includes('ADMIN') ?? false),
-          isModerator: signal(
-            roles?.some(r => r === 'ADMIN' || r === 'MODERATOR') ?? false,
-          ),
-          signOut: vi.fn(),
-        },
+        useValue: { ...authStub(roles ?? null), signOut: vi.fn() },
       },
     ],
   });

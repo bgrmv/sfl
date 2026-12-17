@@ -108,7 +108,7 @@ const MONTHS = [
           <ul [attr.aria-label]="'Missing games of ' + g.label">
             @for (d of g.days; track d.number) {
               <li>
-                @if (isAdmin()) {
+                @if (canEdit()) {
                   <a
                     class="day"
                     routerLink="/admin/wizard"
@@ -131,7 +131,7 @@ const MONTHS = [
 export class AdminMissingPageComponent {
   protected readonly missing = inject(MissingGamesStore);
   protected readonly season = inject(SeasonStore).season;
-  protected readonly isAdmin = inject(AuthService).isAdmin;
+  protected readonly canEdit = inject(AuthService).isEditor;
 
   /** The newest season first, each with the dates of its missing Saturdays. */
   protected readonly groups = computed(() =>

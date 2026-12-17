@@ -1,26 +1,36 @@
+import { type RankedRole } from '@sfl/domain';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
 import { FEATURE_FLAGS } from '@shared/config/feature-flags';
 
 /**
- * Editing routes are for the admin. A guest goes to the sign-in page and comes
- * back to the asked page after it; a signed-in person without the role goes
- * to the games. (The server checks the role again, this only saves the trip.)
+ * The page is for the role or a higher one (thresholds: docs/access-matrix.md, ADR 0030).
+ * A guest goes to the sign-in page and comes back to the asked page after it; a
+ * signed-in person below the role goes to the games. (The server checks the role
+ * again, this only saves the trip.)
  */
-export const authGuard: CanActivateFn = (_route, state) => {
-  const router = inject(Router);
-  const authService = inject(AuthService);
+export const roleGuard =
+  (role: RankedRole): CanActivateFn =>
+  (_route, state) => {
+    const router = inject(Router);
+    const authService = inject(AuthService);
 
-  if (authService.isAdmin()) return true;
+    if (authService.atLeast(role)) return true;
 
-  if (!authService.user()) {
-    return router.createUrlTree(['/sign-in'], {
-      queryParams: { returnUrl: state.url },
-    });
-  }
-  return router.createUrlTree(['/games']);
-};
+    if (!authService.user()) {
+      return router.createUrlTree(['/sign-in'], {
+        queryParams: { returnUrl: state.url },
+      });
+    }
+    return router.createUrlTree(['/games']);
+  };
+
+/** Pages of the admin only. */
+export const authGuard: CanActivateFn = roleGuard('ADMIN');
+
+/** Pages of an editor or the admin: games, players, accounts (S8.25). */
+export const editorGuard: CanActivateFn = roleGuard('EDITOR');
 
 /**
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
@@ -31,19 +41,7 @@ export const adminHomeGuard: CanActivateFn = () =>
   inject(Router).parseUrl('/admin/review');
 
 /**
- * The admin area is for the staff: an admin or a moderator (S10.35). A page that only
- * an admin may use keeps `authGuard` on its own route.
+ * The admin area is for the staff: a moderator or higher (S10.35). A page for a
+ * higher role keeps `editorGuard` or `authGuard` on its own route.
  */
-export const staffGuard: CanActivateFn = (_route, state) => {
-  const router = inject(Router);
-  const authService = inject(AuthService);
-
-  if (authService.isModerator()) return true;
-
-  if (!authService.user()) {
-    return router.createUrlTree(['/sign-in'], {
-      queryParams: { returnUrl: state.url },
-    });
-  }
-  return router.createUrlTree(['/games']);
-};
+export const staffGuard: CanActivateFn = roleGuard('MODERATOR');

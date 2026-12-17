@@ -4,6 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { GameService, GamesStore, SeasonStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminConfirmPageComponent } from './admin-games.page';
@@ -59,10 +60,7 @@ function setup(
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       {
         provide: AuthService,
-        useValue: {
-          user: signal({ id: 'me', email: 'a@b.c', roles }),
-          isAdmin: signal(roles.includes('ADMIN')),
-        },
+        useValue: authStub(roles, { email: 'a@b.c' }),
       },
     ],
   });
@@ -462,7 +460,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(service.revoke).toHaveBeenCalledWith('g1', 'The score was wrong');
   });
 
-  it('a moderator confirms but has no revoke button; the revoked reason is shown on the draft', () => {
+  it('a moderator confirms and revokes but has no Edit; the revoked reason is shown on the draft', () => {
     const { el } = setup(
       [
         game({
@@ -487,7 +485,8 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     ).picked.set(7);
     published.fixture.detectChanges();
     expect(published.el.textContent).toContain('Published');
-    expect(published.button('Revoke publication')).toBeUndefined();
+    expect(published.button('Revoke publication')).toBeDefined();
+    expect(published.el.querySelector('a[href^="/admin/wizard"]')).toBeNull();
   });
 
   it('the checklist shows what is missing and holds the confirm button back', () => {

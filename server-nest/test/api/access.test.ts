@@ -42,6 +42,8 @@ interface Case {
   upload?: boolean;
   /** Any signed-in user may call it; otherwise only ADMIN. */
   anyRole?: boolean;
+  /** The lowest role let in (docs/access-matrix.md, ADR 0030); ADMIN when not given. */
+  min?: 'MODERATOR' | 'EDITOR';
   /** The target game is published (a revoke needs one); otherwise it is a draft confirmed by the moderator. */
   published?: boolean;
   /** The success is checked as the moderator (he made the confirmation the case takes back). */
@@ -55,16 +57,19 @@ interface Case {
 const CLOSED: Case[] = [
   {
     name: 'GET /auth/invitations',
+    min: 'EDITOR',
     method: 'get',
     path: () => '/auth/invitations',
   },
   {
     name: 'GET /users',
+    min: 'MODERATOR',
     method: 'get',
     path: () => '/users',
   },
   {
     name: 'POST /users',
+    min: 'EDITOR',
     method: 'post',
     path: () => '/users',
     body: () => ({
@@ -76,56 +81,66 @@ const CLOSED: Case[] = [
   },
   {
     name: 'GET /users/:id',
+    min: 'MODERATOR',
     method: 'get',
     path: t => `/users/${t.userId}`,
   },
   {
     name: 'PATCH /users/:id',
+    min: 'EDITOR',
     method: 'patch',
     path: t => `/users/${t.userId}`,
     body: () => ({ name: 'Matrix', surname: '', nickname: null, email: null }),
   },
   {
     name: 'GET /access-requests',
+    min: 'EDITOR',
     method: 'get',
     path: () => '/access-requests',
   },
   {
     name: 'POST /access-requests/:id/approve',
+    min: 'EDITOR',
     method: 'post',
     path: t => `/access-requests/${t.accessRequestId}/approve`,
     body: () => ({ role: 'USER' }),
   },
   {
     name: 'POST /access-requests/:id/reject',
+    min: 'EDITOR',
     method: 'post',
     path: t => `/access-requests/${t.accessRequestId}/reject`,
   },
   {
     name: 'PATCH /users/:id/roles',
+    min: 'MODERATOR',
     method: 'patch',
     path: t => `/users/${t.userId}/roles`,
     body: () => ({ roles: ['USER'] }),
   },
   {
     name: 'POST /auth/invitations',
+    min: 'EDITOR',
     method: 'post',
     path: () => '/auth/invitations',
     body: t => ({ playerId: t.playerId }),
   },
   {
     name: 'DELETE /auth/invitations/:id',
+    min: 'EDITOR',
     method: 'delete',
     path: t => `/auth/invitations/${t.invitationId}`,
   },
   {
     name: 'POST /games',
+    min: 'EDITOR',
     method: 'post',
     path: () => '/games',
     body: t => gameBody(t.playerIds, { number: 40, status: 'draft' }),
   },
   {
     name: 'PATCH /games/:id',
+    min: 'EDITOR',
     method: 'patch',
     path: t => `/games/${t.gameId}`,
     body: t => ({
@@ -135,34 +150,40 @@ const CLOSED: Case[] = [
   },
   {
     name: 'PUT /games/:id',
+    min: 'EDITOR',
     method: 'put',
     path: t => `/games/${t.gameId}`,
     body: t => gameBody(t.playerIds, { number: 42, status: 'draft' }),
   },
   {
     name: 'POST /games/:id/lock',
+    min: 'EDITOR',
     method: 'post',
     path: t => `/games/${t.gameId}/lock`,
   },
   {
     name: 'DELETE /games/:id/lock',
+    min: 'EDITOR',
     method: 'delete',
     path: t => `/games/${t.gameId}/lock`,
   },
   {
     name: 'POST /games/:id/confirm',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/games/${t.gameId}/confirm`,
     as: undefined,
   },
   {
     name: 'DELETE /games/:id/confirm',
+    min: 'MODERATOR',
     method: 'delete',
     path: t => `/games/${t.gameId}/confirm`,
     as: 'moderator',
   },
   {
     name: 'POST /games/:id/revoke',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/games/${t.gameId}/revoke`,
     body: () => ({ reason: 'The matrix checks the revoke' }),
@@ -170,27 +191,32 @@ const CLOSED: Case[] = [
   },
   {
     name: 'GET /games/missing',
+    min: 'EDITOR',
     method: 'get',
     path: () => '/games/missing',
   },
   {
     name: 'GET /games/deleted',
+    min: 'EDITOR',
     method: 'get',
     path: () => '/games/deleted',
   },
   {
     name: 'POST /games/:id/restore',
+    min: 'EDITOR',
     method: 'post',
     path: t => `/games/${t.gameId}/restore`,
     deleted: true,
   },
   {
     name: 'DELETE /games/:id',
+    min: 'EDITOR',
     method: 'delete',
     path: t => `/games/${t.gameId}`,
   },
   {
     name: 'POST /players',
+    min: 'EDITOR',
     method: 'post',
     path: () => '/players',
     body: () => ({
@@ -201,6 +227,7 @@ const CLOSED: Case[] = [
   },
   {
     name: 'PATCH /players/:id',
+    min: 'EDITOR',
     method: 'patch',
     path: t => `/players/${t.playerId}`,
     body: t => ({ nickname: 'Matrix', user: { id: t.userId } }),
@@ -229,6 +256,7 @@ const CLOSED: Case[] = [
   },
   {
     name: 'POST /teams',
+    min: 'EDITOR',
     method: 'post',
     path: () => '/teams',
     body: () => ({
@@ -285,6 +313,12 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/promote-moderators-to-editor',
+    method: 'post',
+    path: () => '/migrations/promote-moderators-to-editor',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/drop-passwords-and-emails',
     method: 'post',
     path: () => '/migrations/drop-passwords-and-emails',
@@ -297,37 +331,54 @@ const CLOSED: Case[] = [
   },
   {
     name: 'POST /users/:id/block',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/users/${t.userId}/block`,
     body: () => ({ reason: 'access matrix' }),
   },
   {
     name: 'POST /users/:id/unblock',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/users/${t.userId}/unblock`,
   },
-  { name: 'POST /media', method: 'post', path: () => '/media', upload: true },
+  {
+    name: 'POST /media',
+    min: 'MODERATOR',
+    method: 'post',
+    path: () => '/media',
+    upload: true,
+  },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
-  { name: 'GET /comments/queue', method: 'get', path: () => '/comments/queue' },
+  {
+    name: 'GET /comments/queue',
+    min: 'MODERATOR',
+    method: 'get',
+    path: () => '/comments/queue',
+  },
   {
     name: 'PATCH /comments/:id',
+    min: 'MODERATOR',
     method: 'patch',
     path: t => `/comments/${t.commentId}`,
     body: () => ({ status: 'approved' }),
   },
   {
     name: 'DELETE /comments/:id',
+    min: 'MODERATOR',
     method: 'delete',
     path: t => `/comments/${t.commentId}`,
   },
   {
     name: 'PATCH /media/:id',
+    min: 'MODERATOR',
     method: 'patch',
     path: t => `/media/${t.mediaId}`,
     body: () => ({ caption: 'Changed' }),
   },
   {
     name: 'DELETE /media/:id',
+    min: 'MODERATOR',
     method: 'delete',
     path: t => `/media/${t.mediaId}`,
   },
@@ -496,6 +547,42 @@ describe('API: access matrix', () => {
       });
 
       expect(res.status).toBe(c.anyRole ? 200 : 403);
+    },
+  );
+
+  const tokenOf = (role: 'USER' | 'MODERATOR' | 'EDITOR' | 'ADMIN') =>
+    ({
+      USER: t.userToken,
+      MODERATOR: t.moderatorToken,
+      EDITOR: t.editorToken,
+      ADMIN: t.token,
+    })[role];
+  const BELOW = {
+    MODERATOR: 'USER',
+    EDITOR: 'MODERATOR',
+    ADMIN: 'EDITOR',
+  } as const;
+
+  it.each(CLOSED.filter(c => !c.anyRole).map(c => [c.name, c] as const))(
+    '%s: the role just below the threshold gets 403',
+    async (_name, c) => {
+      const res = await send(c, await target(c.published, c.deleted), {
+        Authorization: `Bearer ${tokenOf(BELOW[c.min ?? 'ADMIN'])}`,
+      });
+
+      expect(res.status).toBe(403);
+    },
+  );
+
+  it.each(CLOSED.filter(c => c.min).map(c => [c.name, c] as const))(
+    '%s: the threshold role is let in',
+    async (_name, c) => {
+      const res = await send(c, await target(c.published, c.deleted), {
+        Authorization: `Bearer ${tokenOf(c.min!)}`,
+      });
+
+      // Past the role check: the rules of the game (the lease, two confirmations) may still say 409
+      expect([401, 403]).not.toContain(res.status);
     },
   );
 

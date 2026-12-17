@@ -1,4 +1,4 @@
-import { seasonLabel } from '@sfl/domain';
+import { seasonLabel, type RankedRole } from '@sfl/domain';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -26,6 +26,22 @@ import { isOnReview, isSaved } from '../model/confirm-queue';
  * LIVE: the count of games to publish and of comments to review. DUMMY (`FF_ADMIN_SIDEBAR_COUNTS`): the other counters.
  */
 import { AdminCommentsQueue } from '../model/comments-queue';
+
+/** The lowest role a page of the admin opens for (docs/access-matrix.md, ADR 0030); ADMIN when not listed. */
+const MIN_ROLE: Readonly<Record<string, RankedRole>> = {
+  '/admin': 'MODERATOR',
+  '/admin/review': 'MODERATOR',
+  '/admin/games': 'MODERATOR',
+  '/admin/comments': 'MODERATOR',
+  '/admin/media': 'MODERATOR',
+  '/admin/wizard': 'EDITOR',
+  '/admin/missing': 'EDITOR',
+  '/admin/process': 'EDITOR',
+  '/admin/schedule': 'EDITOR',
+  '/admin/players': 'EDITOR',
+  '/admin/connect': 'EDITOR',
+  '/admin/users': 'EDITOR',
+};
 
 interface AdminLink {
   readonly label: string;
@@ -341,7 +357,7 @@ export class AdminLayoutComponent {
     // A game saved or a season changed: the badge of the missing games is counted again
     effect(() => {
       this.games.gamesEntities();
-      if (this.isAdmin() && this.features.isOn('FF_ADMIN_MISSING'))
+      if (this.auth.isEditor() && this.features.isOn('FF_ADMIN_MISSING'))
         untracked(() => this.missingGames.load());
     });
   }
@@ -356,25 +372,16 @@ export class AdminLayoutComponent {
     () => this.games.gamesEntities().filter(isSaved).length,
   );
 
-  private readonly isAdmin = this.auth.isAdmin;
   private readonly features = inject(FeatureService);
 
-  /** A moderator sees the pages he may use: the overview, publication and comments. */
-  protected readonly links = computed(() => {
-    const all = this.allLinks().filter(
-      l => !l.flag || this.features.isOn(l.flag),
-    );
-    return this.isAdmin()
-      ? all
-      : all.filter(l =>
-          [
-            '/admin',
-            '/admin/games',
-            '/admin/review',
-            '/admin/comments',
-          ].includes(l.href),
-        );
-  });
+  /** Everyone sees the pages of the own role and the roles below it. */
+  protected readonly links = computed(() =>
+    this.allLinks().filter(
+      l =>
+        (!l.flag || this.features.isOn(l.flag)) &&
+        this.auth.atLeast(MIN_ROLE[l.href] ?? 'ADMIN'),
+    ),
+  );
   protected groupIcon(group: string): string {
     return GROUP_ICONS[group] ?? 'list';
   }

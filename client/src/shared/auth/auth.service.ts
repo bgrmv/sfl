@@ -1,4 +1,4 @@
-import { hasAtLeast } from '@sfl/domain';
+import { hasAtLeast, type RankedRole } from '@sfl/domain';
 import { computed, DestroyRef, inject, signal, Service } from '@angular/core';
 import {
   catchError,
@@ -53,9 +53,15 @@ export class AuthService {
   });
 
   /** A moderator or a higher role: a higher role has the rights of a lower one (S8.24). */
-  public readonly isModerator = computed(() =>
-    hasAtLeast(this.user()?.roles ?? [], 'MODERATOR'),
-  );
+  public readonly isModerator = computed(() => this.atLeast('MODERATOR'));
+
+  /** An editor or the admin: enters the data of the league (ADR 0030). */
+  public readonly isEditor = computed(() => this.atLeast('EDITOR'));
+
+  /** The role or a higher one; reads the user signal, so it works inside `computed`. */
+  public atLeast(role: RankedRole): boolean {
+    return hasAtLeast(this.user()?.roles ?? [], role);
+  }
 
   /**
    * Tabs of one browser share the refresh cookie but not the memory. Signing

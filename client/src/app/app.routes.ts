@@ -1,6 +1,11 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { adminHomeGuard, authGuard, staffGuard } from './admin.guard';
+import {
+  adminHomeGuard,
+  authGuard,
+  editorGuard,
+  staffGuard,
+} from './admin.guard';
 import { featureGuard } from './feature.guard';
 
 /**
@@ -237,14 +242,14 @@ export const routes: Routes = [
       {
         path: 'wizard',
         title: 'New game',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
       {
         path: 'wizard/:season/:number',
         title: 'Edit game',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
@@ -259,7 +264,7 @@ export const routes: Routes = [
       {
         path: 'missing',
         title: 'Missing games',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminMissingPageComponent),
       },
@@ -284,42 +289,42 @@ export const routes: Routes = [
       {
         path: 'process',
         title: 'Process games',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminProcessPageComponent),
       },
       {
         path: 'players',
         title: 'Players',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminPlayersPageComponent),
       },
       {
         path: 'players/new',
         title: 'New player',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminNewPlayerPageComponent),
       },
       {
         path: 'connect',
         title: 'Connect accounts',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminConnectPageComponent),
       },
       {
         path: 'users',
         title: 'Users and access',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminUsersPageComponent),
       },
       {
         path: 'schedule',
         title: 'Schedule',
-        canActivate: [authGuard],
+        canActivate: [editorGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminSchedulePageComponent),
       },
@@ -332,7 +337,6 @@ export const routes: Routes = [
       {
         path: 'media',
         title: 'Media',
-        canActivate: [authGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminMediaPageComponent),
       },

@@ -29,12 +29,15 @@ import {
   TransactionService,
 } from '../statistics';
 
-/** Old name of a field of `games.statistics[]` → the football term (S10.87). */
+/** The documents `ensure-roles` creates (ADR 0030). */
 const ROLE_DESCRIPTIONS: Record<RankedRole, string> = {
   ADMIN: 'Admin',
-  MODERATOR: 'Moderator',
+  EDITOR: 'Editor: enters the data of the league',
+  MODERATOR: 'Moderator: checks games and comments',
   USER: 'User',
 };
+
+/** Old name of a field of `games.statistics[]` → the football term (S10.87). */
 
 const FOOTBALL_TERMS: Record<string, string> = {
   passes: 'assists',
@@ -258,6 +261,65 @@ export class MigrationsService {
       if (created.length) this.logger.info('Roles created', { created });
     }
     return { applied: apply, missing, created };
+  }
+
+  /**
+   * S8.25, ADR 0030: the Editor takes over what moderators did, so every person whose
+   * highest role is MODERATOR becomes EDITOR (one role per person). Their sessions end:
+   * the roles live in the tokens. Creates the EDITOR document if `ensure-roles` has not.
+   * Idempotent; dry run unless `apply`.
+   */
+  async promoteModeratorsToEditor({ apply }: { apply: boolean }) {
+    const roles = this.userModel.db.collection('roles');
+    const byName = new Map(
+      (await roles.find({}, { projection: { name: 1 } }).toArray()).map(r => [
+        r.name as string,
+        r._id,
+      ]),
+    );
+    const moderatorId = byName.get('MODERATOR');
+    if (!moderatorId) return { applied: apply, people: [], promoted: 0 };
+
+    const above = ['ADMIN', 'EDITOR']
+      .map(name => byName.get(name))
+      .filter(Boolean);
+    const filter = { roles: { $eq: moderatorId, $nin: above } };
+    const found = await this.userModel.collection
+      .find(filter, { projection: { name: 1, surname: 1 } })
+      .toArray();
+    const people = found.map(u => ({
+      id: String(u._id),
+      name: [u.name, u.surname].filter(Boolean).join(' '),
+    }));
+
+    let promoted = 0;
+    if (apply && found.length) {
+      const editorId =
+        byName.get('EDITOR') ??
+        (
+          await roles.findOneAndUpdate(
+            { name: 'EDITOR' },
+            {
+              $setOnInsert: {
+                name: 'EDITOR',
+                description: ROLE_DESCRIPTIONS.EDITOR,
+              },
+            },
+            { upsert: true, returnDocument: 'after' },
+          )
+        )?._id;
+      const ids = found.map(u => u._id);
+      const res = await this.userModel.collection.updateMany(
+        { _id: { $in: ids } },
+        { $set: { roles: [editorId] }, $inc: { tokenVersion: 1 } },
+      );
+      promoted = res.modifiedCount;
+      await this.userModel.db
+        .collection('sessions')
+        .deleteMany({ userId: { $in: people.map(p => p.id) } });
+      this.logger.info('Moderators promoted to editor', { promoted });
+    }
+    return { applied: apply, people, promoted };
   }
 
   /**

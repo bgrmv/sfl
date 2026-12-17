@@ -9,12 +9,14 @@ import { BadgeComponent } from './primitives';
 
 const LABEL: Record<RankedRole, string> = {
   ADMIN: 'Admin',
+  EDITOR: 'Editor',
   MODERATOR: 'Moderator',
   USER: 'User',
 };
 
-const TONE: Record<RankedRole, 'accent' | 'outline' | 'muted'> = {
+const TONE: Record<RankedRole, 'accent' | 'default' | 'outline' | 'muted'> = {
   ADMIN: 'accent',
+  EDITOR: 'default',
   MODERATOR: 'outline',
   USER: 'muted',
 };

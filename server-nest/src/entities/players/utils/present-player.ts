@@ -1,3 +1,4 @@
+import { hasAtLeast } from '@sfl/domain';
 import { EnumRole } from '../../roles/constants';
 
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
@@ -8,11 +9,12 @@ const publicUser = (user: any) =>
     ? { name: user.name, avatar: user.avatar }
     : user;
 
-// `req.user` is the token payload put there by AuthGuard
+// `req.user` is the token payload put there by AuthGuard; the Editor keeps players (ADR 0030)
 export const isAdmin = (req: object): boolean =>
-  (req as { user?: { roles?: string[] } }).user?.roles?.includes(
-    EnumRole.Admin,
-  ) ?? false;
+  hasAtLeast(
+    (req as { user?: { roles?: string[] } }).user?.roles ?? [],
+    EnumRole.Editor,
+  );
 
 /**
  * Public requests get no email, surname or user id (the birth date and country are stored but removed for everybody, S3.33); an ADMIN gets the full

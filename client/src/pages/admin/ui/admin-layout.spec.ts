@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GamesStore, MissingGamesStore } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsQueue } from '../model/comments-queue';
@@ -14,7 +15,7 @@ const missingLoad = vi.fn();
 function setup(
   flagsOn: boolean | ((key: string) => boolean) = true,
   games: unknown[] = [],
-  admin = true,
+  roles: string[] = ['ADMIN'],
   missing = 0,
 ) {
   missingLoad.mockClear();
@@ -52,10 +53,7 @@ function setup(
       },
       {
         provide: AuthService,
-        useValue: {
-          user: signal({ id: 'me', email: 'admin@example.com' }),
-          isAdmin: signal(admin),
-        },
+        useValue: authStub(roles, { email: 'admin@example.com' }),
       },
     ],
   });
@@ -184,23 +182,42 @@ describe('AdminLayoutComponent', () => {
   it('a moderator on prod has Games on review and Season games, nothing for admins only', () => {
     const prod = (key: string) =>
       (prodEnvironment.features as Record<string, boolean>)[key] === true;
-    const el = setup(prod, [], false);
+    const el = setup(prod, [], ['MODERATOR']);
 
     expect(
       [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
     ).toEqual(['/admin/review', '/admin/games']);
   });
 
-  it('a moderator with every flag on also has the Overview and Comments', () => {
-    const el = setup(true, [], false);
+  it('a moderator with every flag on also has the Overview, Comments and Media', () => {
+    const el = setup(true, [], ['MODERATOR']);
 
     expect(
       [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
-    ).toEqual(['/admin', '/admin/review', '/admin/games', '/admin/comments']);
+    ).toEqual([
+      '/admin',
+      '/admin/review',
+      '/admin/games',
+      '/admin/comments',
+      '/admin/media',
+    ]);
+  });
+
+  it('an editor has everything but the pages of the admin (ADR 0030)', () => {
+    const hrefs = [
+      ...setup(true, [], ['EDITOR']).querySelectorAll('nav a'),
+    ].map(a => a.getAttribute('href'));
+
+    expect(hrefs).toContain('/admin/wizard');
+    expect(hrefs).toContain('/admin/missing');
+    expect(hrefs).toContain('/admin/users');
+    expect(hrefs).not.toContain('/admin/releases');
   });
 
   it('a moderator has the lists of games, not the wizard', () => {
-    const group = setup(true, [], false).querySelector('[role="group"]')!;
+    const group = setup(true, [], ['MODERATOR']).querySelector(
+      '[role="group"]',
+    )!;
     expect(
       [...group.querySelectorAll('a')].map(a => a.getAttribute('href')),
     ).toEqual(['/admin/review', '/admin/games']);
@@ -268,7 +285,7 @@ describe('AdminLayoutComponent', () => {
   });
 
   it('Missing games counts the past Saturdays without a game and is counted again when the games change', () => {
-    const el = setup(true, [], true, 12);
+    const el = setup(true, [], ['ADMIN'], 12);
     const link = [...el.querySelectorAll('a')].find(
       a => a.getAttribute('href') === '/admin/missing',
     )!;
@@ -280,7 +297,7 @@ describe('AdminLayoutComponent', () => {
   });
 
   it('a moderator has no Missing games: he does not fill the games', () => {
-    const el = setup(true, [], false, 12);
+    const el = setup(true, [], ['MODERATOR'], 12);
     expect(el.querySelector('a[href="/admin/missing"]')).toBeNull();
     expect(missingLoad).not.toHaveBeenCalled();
   });

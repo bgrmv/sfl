@@ -21,6 +21,8 @@ import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { AccessRequestsService } from './access-requests.service';
+import { Roles } from '../../shared/decorators/roles.decorator';
+import { EnumRole } from '../roles/constants';
 
 /** Requests for access from the sign-in page (S8.26). */
 @ApiTags('access-requests')
@@ -38,13 +40,15 @@ export class AccessRequestsController {
     return this.requests.create(input);
   }
 
-  // ADMIN only (default for routes without @Roles)
+  // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only
+  @Roles(EnumRole.Editor)
   @Get()
   list() {
     return this.requests.list();
   }
 
   /** ADMIN only: the account is made with the role, the request leaves. */
+  @Roles(EnumRole.Editor)
   @Post(':id/approve')
   approve(
     @Req() req: Request,
@@ -58,6 +62,7 @@ export class AccessRequestsController {
   }
 
   /** ADMIN only: the request and the address leave. */
+  @Roles(EnumRole.Editor)
   @Post(':id/reject')
   @HttpCode(200)
   async reject(@Param('id', ObjectIdPipe) id: string) {

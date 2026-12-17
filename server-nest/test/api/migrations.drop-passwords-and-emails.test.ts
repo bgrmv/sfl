@@ -51,17 +51,17 @@ describe('API: POST /migrations/drop-passwords-and-emails', () => {
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({
       applied: false,
-      total: 5,
+      total: 6,
       passwords: 2,
-      // the made-up one, the plain user and the moderator; not the admin, not the linked one
-      emails: 3,
+      // the made-up one, the plain user, the moderator and the editor; not the admin, not the linked one
+      emails: 4,
       adminsWithAccess: 1,
       googleLinks: 1,
       sparseIndex: false,
     });
-    expect(
-      await users().countDocuments({ password: { $exists: true } }),
-    ).toBe(2);
+    expect(await users().countDocuments({ password: { $exists: true } })).toBe(
+      2,
+    );
   });
 
   it('refuses to apply while no admin could sign in', async () => {
@@ -88,7 +88,7 @@ describe('API: POST /migrations/drop-passwords-and-emails', () => {
     expect(res.body.data).toMatchObject({
       applied: true,
       passwords: 2,
-      emails: 3,
+      emails: 4,
       sparseIndex: true,
     });
     expect(
@@ -99,7 +99,11 @@ describe('API: POST /migrations/drop-passwords-and-emails', () => {
         ],
       }),
     ).toBe(0);
-    const emails = (await users().find({ email: { $exists: true } }).toArray())
+    const emails = (
+      await users()
+        .find({ email: { $exists: true } })
+        .toArray()
+    )
       .map(u => u.email)
       .sort();
     expect(emails).toEqual([ADMIN_EMAIL, 'real.person@gmail.test']);

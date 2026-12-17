@@ -31,7 +31,7 @@ import { KIT } from '@shared/ui/kit';
         title="Games"
         lead="All Saturdays, newest first. Only published games count in the ratings."
       >
-        @if (isAdmin()) {
+        @if (canEdit()) {
           <a
             sflBtn
             routerLink="/admin/wizard"
@@ -111,7 +111,7 @@ import { KIT } from '@shared/ui/kit';
                   >
                     Status
                   </th>
-                  @if (isAdmin()) {
+                  @if (canEdit()) {
                     <th></th>
                   }
                 </tr>
@@ -139,7 +139,7 @@ import { KIT } from '@shared/ui/kit';
                         {{ g.status }}
                       </sfl-badge>
                     </td>
-                    @if (isAdmin()) {
+                    @if (canEdit()) {
                       <td>
                         <a
                           sflBtn
@@ -162,7 +162,8 @@ import { KIT } from '@shared/ui/kit';
   `,
 })
 export class GamesBoardPageComponent {
-  readonly isAdmin = inject(AuthService).isAdmin;
+  /** The wizard is for an editor or the admin (ADR 0030). */
+  readonly canEdit = inject(AuthService).isEditor;
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   private readonly thisYear = seasonOf(new Date());

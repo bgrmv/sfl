@@ -46,6 +46,8 @@ import { isAdmin, presentPlayer } from './utils/present-player';
 import { Player } from './players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
+import { Roles } from '../../shared/decorators/roles.decorator';
+import { EnumRole } from '../roles/constants';
 
 export class PlayerCreationDTO {
   @ApiProperty({ required: true, type: String })
@@ -142,6 +144,7 @@ export class PlayersController {
     return presentPlayer(await this.playersService.findById(id), isAdmin(req));
   }
 
+  @Roles(EnumRole.Editor)
   @Patch(':id')
   @ApiBadRequestResponse({ description: 'Invalid body or id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
@@ -166,6 +169,7 @@ export class PlayersController {
     return updatedPlayer;
   }
 
+  @Roles(EnumRole.Editor)
   @Post()
   @ApiExtraModels(PlayerCreationDTO)
   @ApiBody({

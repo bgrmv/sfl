@@ -1,4 +1,4 @@
-import { hasAtLeast } from '@sfl/domain';
+import { hasAtLeast, type RankedRole } from '@sfl/domain';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -16,13 +16,14 @@ import { AuthService } from '@shared/auth/auth.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeReturnUrl } from '@shared/auth/return-url';
 
-import { authGuard, staffGuard } from './admin.guard';
+import { authGuard, editorGuard, staffGuard } from './admin.guard';
 import { routes } from './app.routes';
 
 describe('authGuard', () => {
   const user = signal<{ roles: string[] } | null>(null);
   const isAdmin = () => user()?.roles.includes('ADMIN') ?? false;
   const isModerator = () => hasAtLeast(user()?.roles ?? [], 'MODERATOR');
+  const atLeast = (role: RankedRole) => hasAtLeast(user()?.roles ?? [], role);
   let router: Router;
 
   beforeEach(() => {
@@ -30,7 +31,10 @@ describe('authGuard', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { user, isAdmin, isModerator } },
+        {
+          provide: AuthService,
+          useValue: { user, isAdmin, isModerator, atLeast },
+        },
       ],
     });
     router = TestBed.inject(Router);
@@ -81,24 +85,43 @@ describe('authGuard', () => {
       );
     });
 
-    it('only the pages of the staff are open to a moderator: the others keep the admin guard', () => {
+    it('each page of the admin keeps the threshold of docs/access-matrix.md (ADR 0030)', () => {
       const admin = routes.find(route => route.path === 'admin')!;
       const guardOf = (path: string) =>
         admin.children!.find(c => c.path === path)!.canActivate ?? [];
 
       expect(admin.canActivate).toEqual([staffGuard]);
-      for (const path of ['confirm', 'comments', '']) {
+      for (const path of ['review', 'games', 'comments', 'media', '']) {
         expect(guardOf(path), path).not.toContain(authGuard);
+        expect(guardOf(path), path).not.toContain(editorGuard);
       }
       for (const path of [
         'wizard',
+        'missing',
         'players',
-        'media',
+        'players/new',
+        'connect',
+        'users',
         'schedule',
         'process',
       ]) {
-        expect(guardOf(path), path).toContain(authGuard);
+        expect(guardOf(path), path).toContain(editorGuard);
       }
+      expect(guardOf('releases')).toContain(authGuard);
+    });
+
+    it('an editor is let into the pages of an editor, a moderator is sent to the games', () => {
+      const run = () =>
+        TestBed.runInInjectionContext(() =>
+          editorGuard(
+            null as never,
+            { url: '/admin/wizard' } as RouterStateSnapshot,
+          ),
+        );
+      user.set({ roles: ['EDITOR'] });
+      expect(run()).toBe(true);
+      user.set({ roles: ['MODERATOR'] });
+      expect(router.serializeUrl(run() as UrlTree)).toBe('/games');
     });
   });
 
@@ -107,7 +130,7 @@ describe('authGuard', () => {
       const [head, ...rest] = path.split('/');
       const parent = routes.find(route => route.path === head);
       const child = parent?.children?.find(c => c.path === rest.join('/'));
-      return child?.canActivate?.includes(authGuard) ?? false;
+      return child?.canActivate?.includes(editorGuard) ?? false;
     };
 
     it.each(['admin/wizard', 'admin/wizard/:season/:number'])(

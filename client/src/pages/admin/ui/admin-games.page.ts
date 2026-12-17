@@ -224,7 +224,7 @@ const FILTERS = [
         @if (picked() !== null && !rows().length) {
           <p class="k-hint">
             No game is saved for week {{ picked() }}.
-            @if (isAdmin()) {
+            @if (canEdit()) {
               <a
                 routerLink="/admin/wizard"
                 [queryParams]="{ date: dayOf(picked()!) }"
@@ -248,7 +248,7 @@ const FILTERS = [
           >
             Season games
           </a>
-          @if (isAdmin()) {
+          @if (canEdit()) {
             <a
               sflBtn
               routerLink="/admin/wizard"
@@ -375,7 +375,7 @@ const FILTERS = [
                 Take my confirmation back
               </button>
             }
-            @if (!g.published && isAdmin()) {
+            @if (!g.published && canEdit()) {
               <a
                 sflBtn
                 variant="ghost"
@@ -393,7 +393,7 @@ const FILTERS = [
                 Review
               </a>
             }
-            @if (g.published && isAdmin()) {
+            @if (g.published && isModerator()) {
               <button
                 sflBtn
                 variant="danger"
@@ -535,7 +535,9 @@ export class AdminConfirmPageComponent {
     );
   });
 
-  protected readonly isAdmin = this.auth.isAdmin;
+  /** The wizard is for an editor or the admin; a moderator revokes (ADR 0030). */
+  protected readonly canEdit = this.auth.isEditor;
+  protected readonly isModerator = this.auth.isModerator;
   protected readonly loading = this.games.loading;
   protected readonly busy = signal(false);
   protected readonly revoking = signal<string | null>(null);

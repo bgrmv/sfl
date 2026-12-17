@@ -18,7 +18,7 @@ function setup(
         provide: MissingGamesStore,
         useValue: { seasons: signal(seasons), loaded: signal(loaded) },
       },
-      { provide: AuthService, useValue: { isAdmin: signal(true) } },
+      { provide: AuthService, useValue: { isEditor: signal(true) } },
     ],
   });
   TestBed.inject(SeasonStore).select(2027);

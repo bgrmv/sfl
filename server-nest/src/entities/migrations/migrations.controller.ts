@@ -186,7 +186,7 @@ export class MigrationsController {
   })
   @ApiOkResponse({
     description:
-      'Which roles of the hierarchy (ADMIN, MODERATOR, USER) are missing in the database and which were created',
+      'Which roles of the hierarchy (ADMIN, EDITOR, MODERATOR, USER) are missing in the database and which were created',
   })
   @ApiBadRequestResponse({ description: 'Invalid body' })
   async ensureRoles(
@@ -195,6 +195,33 @@ export class MigrationsController {
   ) {
     const report = await this.migrationsService.ensureRoles(body);
     if (body.apply) await this.migrationsService.record('ensure-roles', report);
+    return report;
+  }
+
+  // S8.25. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('promote-moderators-to-editor')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'The people whose highest role is MODERATOR and how many became EDITOR; their sessions end',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async promoteModeratorsToEditor(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.promoteModeratorsToEditor(body);
+    if (body.apply)
+      await this.migrationsService.record(
+        'promote-moderators-to-editor',
+        report,
+      );
     return report;
   }
 

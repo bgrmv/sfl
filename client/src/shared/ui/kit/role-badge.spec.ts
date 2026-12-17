@@ -13,14 +13,16 @@ function badge(roles: string[]) {
 describe('sfl-role-badge', () => {
   it('names the highest role: one person has one level (ADR 0030)', () => {
     expect(badge(['USER', 'ADMIN']).textContent?.trim()).toBe('Admin');
+    expect(badge(['MODERATOR', 'EDITOR']).textContent?.trim()).toBe('Editor');
     expect(badge(['MODERATOR']).textContent?.trim()).toBe('Moderator');
     expect(badge(['USER']).textContent?.trim()).toBe('User');
   });
 
-  it('the admin is filled in the accent, the staff outlined, a user quiet', () => {
+  it('the admin is in the accent, an editor filled, a moderator outlined, a user quiet', () => {
     const tone = (roles: string[]) =>
       badge(roles).querySelector('sfl-badge')?.className ?? '';
     expect(tone(['ADMIN'])).toContain('accent');
+    expect(tone(['EDITOR'])).toContain('default');
     expect(tone(['MODERATOR'])).toContain('outline');
     expect(tone(['USER'])).toContain('muted');
   });

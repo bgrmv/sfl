@@ -24,6 +24,8 @@ import {
 } from '@nestjs/swagger';
 import { MEDIA_MAX_BYTES, mediaInputSchema, openApiRef } from '@sfl/schemas';
 import type { MediaInput } from '@sfl/schemas';
+import { Roles } from '../../shared/decorators/roles.decorator';
+import { EnumRole } from '../roles/constants';
 
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
@@ -57,6 +59,7 @@ export class MediaController {
 
   // Admin only by default (S10.19). The fields come with the file, as strings:
   // an empty string means "none".
+  @Roles(EnumRole.Moderator)
   @Post()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -129,6 +132,7 @@ export class MediaController {
     return new StreamableFile(stream, { type: mime, length: size });
   }
 
+  @Roles(EnumRole.Moderator)
   @Patch(':id')
   async update(
     @Param('id', ObjectIdPipe) id: string,
@@ -137,6 +141,7 @@ export class MediaController {
     return await this.media.update(id, input);
   }
 
+  @Roles(EnumRole.Moderator)
   @Delete(':id')
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.media.delete(id);

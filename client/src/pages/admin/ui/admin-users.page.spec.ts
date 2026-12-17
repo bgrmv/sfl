@@ -101,8 +101,13 @@ describe('AdminUsersPageComponent', () => {
     const { el, box, button } = setup([row({ roles: ['MODERATOR', 'USER'] })]);
 
     expect(el.textContent).toContain('Lynx');
-    // columns: Admin, Moderator, User
-    expect([0, 1, 2].map(i => box(i).checked)).toEqual([false, true, true]);
+    // columns: Admin, Editor, Moderator, User (ADR 0030)
+    expect([0, 1, 2, 3].map(i => box(i).checked)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
     expect(button('Save')).toBeUndefined();
   });
 
@@ -154,7 +159,7 @@ describe('AdminUsersPageComponent', () => {
     const setRoles = vi.fn(() => of(row({ roles: [] })));
     const { box, click } = setup([row()], setRoles);
 
-    click(box(2), false);
+    click(box(3), false);
 
     expect(setRoles).toHaveBeenCalledWith('u1', []);
   });

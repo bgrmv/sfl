@@ -82,6 +82,13 @@ export const KNOWN_MIGRATIONS: readonly {
     kind: 'repeatable',
     story: 'S8.24',
     description:
-      'the roles of the hierarchy (ADMIN, MODERATOR, USER) exist in the roles collection; the present ones are kept',
+      'the roles of the hierarchy (ADMIN, EDITOR, MODERATOR, USER) exist in the roles collection; the present ones are kept',
+  },
+  {
+    name: 'promote-moderators-to-editor',
+    kind: 'once',
+    story: 'S8.25',
+    description:
+      'every person whose highest role is MODERATOR becomes EDITOR; their sessions end',
   },
 ];

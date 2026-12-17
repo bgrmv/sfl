@@ -83,7 +83,9 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     const users = (await ctx.model('User').find().lean().exec()) as any[];
 
     expect(
-      users.some(u => u.roles.some((r: unknown) => String(r) === String(admin!._id))),
+      users.some(u =>
+        u.roles.some((r: unknown) => String(r) === String(admin!._id)),
+      ),
     ).toBe(true);
     for (const user of users) {
       expect(user).not.toHaveProperty('password');

@@ -79,7 +79,7 @@ import { KIT } from '@shared/ui/kit';
           <sfl-badge [tone]="v.published ? 'accent' : 'outline'">
             {{ v.published ? 'Published' : 'Draft' }}
           </sfl-badge>
-          @if (isAdmin()) {
+          @if (canEdit()) {
             <a
               sflBtn
               variant="ghost"
@@ -299,7 +299,8 @@ import { KIT } from '@shared/ui/kit';
 export class GameBoardPageComponent {
   private readonly games = inject(GamesStore);
   private readonly players = inject(PlayersStore);
-  readonly isAdmin = inject(AuthService).isAdmin;
+  /** The wizard is for an editor or the admin (ADR 0030). */
+  readonly canEdit = inject(AuthService).isEditor;
   readonly season = input('');
   readonly number = input('');
   protected readonly Number = Number;

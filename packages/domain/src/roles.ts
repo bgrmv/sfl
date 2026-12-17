@@ -1,9 +1,9 @@
 /**
- * The hierarchy of roles (docs/roles.md, ADR 0029): a higher role has the
+ * The hierarchy of roles (docs/roles.md, ADR 0029, ADR 0030): a higher role has the
  * rights of every lower one. The database keeps only the names of roles;
  * the order lives here, so dev and prod cannot disagree about it.
  */
-export const ROLE_RANK = { USER: 1, MODERATOR: 2, ADMIN: 3 } as const;
+export const ROLE_RANK = { USER: 1, MODERATOR: 2, EDITOR: 3, ADMIN: 4 } as const;
 
 export type RankedRole = keyof typeof ROLE_RANK;
 

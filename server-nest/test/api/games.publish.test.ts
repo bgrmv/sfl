@@ -350,7 +350,7 @@ describe('API: publishing a game by two confirmations', () => {
     expect((await gameOf(id)).confirmations[0]).toHaveProperty('accountId');
   });
 
-  it('who may do what: a moderator confirms and does not revoke, a user does neither', async () => {
+  it('who may do what: a moderator confirms and revokes, a user does neither', async () => {
     const id = await draft();
 
     expect((await confirm(id, user())).status).toBe(403);
@@ -361,10 +361,19 @@ describe('API: publishing a game by two confirmations', () => {
         await t
           .api()
           .post(`/rest/games/${id}/revoke`)
-          .set(mod())
+          .set(user())
           .send({ reason: 'x y z' })
       ).status,
     ).toBe(403);
+    expect(
+      (
+        await t
+          .api()
+          .post(`/rest/games/${id}/revoke`)
+          .set(mod())
+          .send({ reason: 'x y z' })
+      ).status,
+    ).toBe(201);
     expect(
       (
         await t

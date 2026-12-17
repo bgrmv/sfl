@@ -128,6 +128,7 @@ export class GamesController {
   }
 
   // Saturdays in the past without a game (admin only by default); before ':id'
+  @Roles(EnumRole.Editor)
   @Get('missing')
   @ApiResponse({
     status: HttpStatus.OK,
@@ -139,6 +140,7 @@ export class GamesController {
   }
 
   // The deleted games (S10.2): admin only by default; before ':id'
+  @Roles(EnumRole.Editor)
   @Get('deleted')
   async deleted() {
     return (await this.gamesService.findDeleted()).map(game =>
@@ -167,6 +169,7 @@ export class GamesController {
     return present(game, privileged);
   }
 
+  @Roles(EnumRole.Editor)
   @Post()
   @ApiBody({ schema: openApiRef('GameInput') })
   @ApiResponse({
@@ -178,6 +181,7 @@ export class GamesController {
     return present(await this.gamesService.create(game, accountOf(req)), true);
   }
 
+  @Roles(EnumRole.Editor)
   @Patch(':id')
   @ApiBody({ schema: openApiRef('GameUpdateInput') })
   @ApiResponse({
@@ -199,6 +203,7 @@ export class GamesController {
     );
   }
 
+  @Roles(EnumRole.Editor)
   @Put(':id')
   @ApiBody({ schema: openApiRef('GameInput') })
   @ApiResponse({
@@ -221,6 +226,7 @@ export class GamesController {
   }
 
   // The lease of a game (S10.54, ADR 0015): take or renew, release. Admin only by default.
+  @Roles(EnumRole.Editor)
   @Post(':id/lock')
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -231,6 +237,7 @@ export class GamesController {
     return present(await this.gamesService.lock(id, accountOf(req)), true);
   }
 
+  @Roles(EnumRole.Editor)
   @Delete(':id/lock')
   async unlock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return await this.gamesService.unlock(id, accountOf(req));
@@ -254,6 +261,7 @@ export class GamesController {
   }
 
   // Admin only by default: the publication goes back to a draft, the reason is kept
+  @Roles(EnumRole.Moderator)
   @Post(':id/revoke')
   @ApiBody({ schema: openApiRef('GameRevoke') })
   async revoke(
@@ -268,6 +276,7 @@ export class GamesController {
     );
   }
 
+  @Roles(EnumRole.Editor)
   @Post(':id/restore')
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -277,6 +286,7 @@ export class GamesController {
     return present(await this.gamesService.restore(id), true);
   }
 
+  @Roles(EnumRole.Editor)
   @Delete(':id')
   @ApiResponse({
     status: HttpStatus.OK,
