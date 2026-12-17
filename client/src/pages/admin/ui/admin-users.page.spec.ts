@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { AuthService } from '@shared/auth/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import type { AccessRequest, AdminUser } from '@sfl/schemas';
@@ -29,11 +31,21 @@ function setup(
     approveRequest?: unknown;
     rejectRequest?: unknown;
     open?: ReturnType<typeof vi.fn>;
+    /** The id of the signed-in admin. */
+    me?: string;
   } = {},
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
+      ...(more.me
+        ? [
+            {
+              provide: AuthService,
+              useValue: { user: signal({ id: more.me, roles: ['ADMIN'] }) },
+            },
+          ]
+        : []),
       {
         provide: MatDialog,
         useValue: {
@@ -182,6 +194,25 @@ describe('AdminUsersPageComponent', () => {
     ).toBe('Reason: spam');
     expect(button('Unblock')).toBeDefined();
     expect(button('Block')).toBeUndefined();
+  });
+
+  it('the own row offers no Block and no Reset of Google: the server refuses them (ADR 0030)', () => {
+    const { button } = setup([row({ hasGoogle: true })], vi.fn(), { me: 'u1' });
+
+    expect(button('Block')).toBeUndefined();
+    expect(button('Reset')).toBeUndefined();
+  });
+
+  it('opens the own card as own: the address cannot be changed there', () => {
+    const card = vi.fn(() => of({ id: 'u1', name: 'Ivan' }));
+    const open = vi.fn(() => ({ afterClosed: () => of(undefined) }));
+    const { press } = setup([row()], vi.fn(), { card, open, me: 'u1' });
+
+    press('Edit');
+
+    expect((open.mock.calls[0] as unknown[])[1]).toMatchObject({
+      data: { self: true },
+    });
   });
 
   it('filters the blocked accounts', () => {

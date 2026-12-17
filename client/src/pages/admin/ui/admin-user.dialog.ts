@@ -30,6 +30,8 @@ export interface AdminUserDialogData {
   profile: Profile;
   /** When and why the account is blocked (S8.21), from the row of the list. */
   blocked?: AdminUser['blocked'];
+  /** The account of the signed-in admin: the own address is not changed here (ADR 0030). */
+  self?: boolean;
   send: (input: AdminUserUpdateInput) => Observable<unknown>;
 }
 
@@ -108,11 +110,17 @@ export interface AdminUserDialogData {
             class="k-input"
             type="email"
             autocomplete="off"
+            [disabled]="self"
             [value]="email()"
             (input)="email.set($any($event.target).value)"
           />
           <span class="k-hint">
-            Empty takes the address away. A linked Google account stays linked.
+            @if (self) {
+              Your own address is changed by another admin.
+            } @else {
+              Empty takes the address away. A linked Google account stays
+              linked.
+            }
           </span>
         </div>
       </form>
@@ -153,11 +161,10 @@ export interface AdminUserDialogData {
             </span>
           </dd>
         }
-        <dt>Roles</dt>
+        <dt>Role</dt>
         <dd class="k-row">
-          @for (r of profile.roles; track r) {
-            <sfl-badge>{{ r }}</sfl-badge>
-          } @empty {
+          <sfl-role-badge [roles]="profile.roles" />
+          @if (!profile.roles.length) {
             <span class="k-muted">No role</span>
           }
         </dd>
@@ -197,6 +204,7 @@ export class AdminUserDialogComponent {
 
   protected readonly profile = this.data.profile;
   protected readonly blocked = this.data.blocked ?? null;
+  protected readonly self = this.data.self ?? false;
 
   protected readonly name = signal(this.profile.name ?? '');
   protected readonly surname = signal(this.profile.surname ?? '');

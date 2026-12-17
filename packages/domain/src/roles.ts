@@ -21,15 +21,15 @@ export function rankOf(roles: readonly string[]): number {
 }
 
 /** The roles reach `role` or a higher one. */
-export function hasAtLeast(roles: readonly string[], role: RankedRole): boolean {
+export function hasAtLeast(
+  roles: readonly string[],
+  role: RankedRole,
+): boolean {
   return rankOf(roles) >= ROLE_RANK[role];
 }
 
 export type RoleChangeRefusal =
-  | 'unknown'
-  | 'own-admin'
-  | 'target-not-below'
-  | 'above-own';
+  'unknown' | 'own-admin' | 'target-not-below' | 'above-own';
 
 /**
  * May `actor` change the roles of a person from `target` to `next`? Below the
@@ -59,5 +59,35 @@ export function roleChangeRefusal(change: {
   if (!touched.length) return null;
   if (self || rankOf(target) >= own) return 'target-not-below';
   if (touched.some(role => rankOfOne(role) >= own)) return 'above-own';
+  return null;
+}
+
+/** What is done to an account in Users and access (S8.28, ADR 0030). */
+export type AccountAction =
+  'edit' | 'email' | 'block' | 'unblock' | 'unlink-google';
+
+export type AccountActionRefusal = 'self' | 'target-not-below';
+
+/**
+ * May `actor` do `action` to the account of `target`? Below the top, one
+ * touches only the accounts of people of a lower rank: otherwise a person who
+ * may edit accounts would put the own Google address on the account of an
+ * admin and sign in as him (vertical escalation, OWASP A01). The top role acts
+ * on any account. Nobody changes the own address, blocks or unblocks himself or
+ * unlinks the own Google: that is how one locks himself out. The own name is
+ * edited freely.
+ */
+export function accountActionRefusal(change: {
+  actor: readonly string[];
+  target: readonly string[];
+  action: AccountAction;
+  self: boolean;
+}): AccountActionRefusal | null {
+  const { actor, target, action, self } = change;
+  if (self) return action === 'edit' ? null : 'self';
+
+  const own = rankOf(actor);
+  if (own === TOP) return null;
+  if (own === 0 || rankOf(target) >= own) return 'target-not-below';
   return null;
 }

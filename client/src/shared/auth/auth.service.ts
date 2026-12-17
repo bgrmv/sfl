@@ -22,6 +22,8 @@ interface User {
   email: string | null;
   name?: string;
   surname?: string;
+  /** The own photo in the league, if any; else the picture from Google is shown. */
+  avatar?: string | null;
   roles: string[];
   /** What the sign-in services said at the last sign-in; read-only (ADR 0026). */
   identities?: {

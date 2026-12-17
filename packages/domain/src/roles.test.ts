@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasAtLeast, rankOf, roleChangeRefusal } from './roles.js';
+import {
+  accountActionRefusal,
+  hasAtLeast,
+  rankOf,
+  roleChangeRefusal,
+} from './roles.js';
 
 describe('role hierarchy: ADMIN > MODERATOR > USER (docs/roles.md)', () => {
   it('the rank of a person is the highest of the roles, a guest has none', () => {
@@ -70,5 +75,60 @@ describe('roleChangeRefusal: who gives which role', () => {
 
   it('keeping the roles as they are is no change', () => {
     expect(change(['MODERATOR'], ['USER'], ['USER'])).toBeNull();
+  });
+});
+
+describe('accountActionRefusal: who may touch an account (OWASP A01)', () => {
+  const act = (
+    actor: string[],
+    target: string[],
+    action: Parameters<typeof accountActionRefusal>[0]['action'],
+    self = false,
+  ) => accountActionRefusal({ actor, target, action, self });
+
+  it('an admin acts on any account, another admin too', () => {
+    for (const action of [
+      'edit',
+      'email',
+      'block',
+      'unblock',
+      'unlink-google',
+    ] as const)
+      expect(act(['ADMIN'], ['ADMIN'], action), action).toBeNull();
+  });
+
+  it('below the top, nobody touches the account of a person of the same or a higher rank', () => {
+    // The escalation: put the own Google address on the account of an admin and sign in as him
+    expect(act(['MODERATOR'], ['ADMIN'], 'email')).toBe('target-not-below');
+    expect(act(['MODERATOR'], ['MODERATOR'], 'edit')).toBe('target-not-below');
+    expect(act(['MODERATOR'], ['ADMIN'], 'block')).toBe('target-not-below');
+    expect(act(['MODERATOR'], ['ADMIN'], 'unlink-google')).toBe(
+      'target-not-below',
+    );
+  });
+
+  it('below the top, the account of a person below is open', () => {
+    expect(act(['MODERATOR'], ['USER'], 'email')).toBeNull();
+    expect(act(['MODERATOR'], [], 'block')).toBeNull();
+  });
+
+  it('a guest touches no account; a user never touches the account of another user', () => {
+    // Whether a role may edit accounts at all is the permission of the route
+    expect(act([], [], 'edit')).toBe('target-not-below');
+    expect(act(['USER'], ['USER'], 'edit')).toBe('target-not-below');
+  });
+
+  it('nobody changes the own address, blocks or unblocks himself, unlinks the own Google', () => {
+    for (const action of [
+      'email',
+      'block',
+      'unblock',
+      'unlink-google',
+    ] as const)
+      expect(act(['ADMIN'], ['ADMIN'], action, true), action).toBe('self');
+  });
+
+  it('the own name in the card is not a risk', () => {
+    expect(act(['ADMIN'], ['ADMIN'], 'edit', true)).toBeNull();
   });
 });

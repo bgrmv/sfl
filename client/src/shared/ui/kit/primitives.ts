@@ -6,6 +6,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
@@ -297,7 +298,7 @@ export class BadgeComponent {
   );
 }
 
-/** Initials in a square; the photo comes later (S10.19). */
+/** A photo in a square, or the initials when there is none or it does not load. */
 @Component({
   selector: 'sfl-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -307,6 +308,7 @@ export class BadgeComponent {
       align-items: center;
       justify-content: center;
       flex: none;
+      overflow: hidden;
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface-2);
       color: var(--sfl-muted);
@@ -318,6 +320,11 @@ export class BadgeComponent {
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
     }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   `,
   host: {
     '[style.width.px]': 'size()',
@@ -327,13 +334,26 @@ export class BadgeComponent {
     'aria-hidden': 'true',
   },
   template: `
-    {{ text() }}
+    @if (src() && !failed()) {
+      <!-- No referrer: Google does not learn which page shows the photo -->
+      <img
+        [src]="src()"
+        alt=""
+        referrerpolicy="no-referrer"
+        (error)="failed.set(true)"
+      />
+    } @else {
+      {{ text() }}
+    }
   `,
 })
 export class AvatarComponent {
   readonly text = input.required<string>();
   readonly size = input(40);
   readonly accent = input(false);
+  /** A photo: the own one or what Google said; the initials stay as a fallback. */
+  readonly src = input<string | null>(null);
+  protected readonly failed = signal(false);
 }
 
 /** W/D/L form: letters, never colour alone. */

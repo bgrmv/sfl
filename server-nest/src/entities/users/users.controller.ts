@@ -26,10 +26,16 @@ import type {
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
-import { UsersService } from './users.service';
+import { AccountActor, UsersService } from './users.service';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The person behind the token, as the account rules of `UsersService` need it. */
+const actorOf = (req: Request): AccountActor => {
+  const user = (req as any).user;
+  return { id: String(user._id), roles: user.roles ?? [] };
+};
 
 @ApiTags('users')
 @Controller('users')
@@ -65,6 +71,7 @@ export class UsersController {
   /** ADMIN only (S10.93): the own fields of the person and the Google address. */
   @Patch(':id')
   update(
+    @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(adminUserUpdateInputSchema))
     input: AdminUserUpdateInput,
@@ -72,7 +79,7 @@ export class UsersController {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
-    return this.usersService.updateProfile(id, input);
+    return this.usersService.updateAccount(id, input, actorOf(req));
   }
 
   // ADMIN only: giving roles is not for a moderator
@@ -93,12 +100,12 @@ export class UsersController {
 
   /** ADMIN only: the next sign-in with Google under the email links a new account (S8.19). */
   @Delete(':id/google')
-  async detachGoogle(@Param('id') id: string) {
+  async detachGoogle(@Req() req: Request, @Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
 
-    if (!(await this.usersService.detachGoogle(id))) {
+    if (!(await this.usersService.detachGoogle(id, actorOf(req)))) {
       throw new NotFoundException('User is not found');
     }
   }
@@ -115,16 +122,16 @@ export class UsersController {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
-    return this.usersService.block(id, reason, (req as any).user._id);
+    return this.usersService.block(id, reason, actorOf(req));
   }
 
   /** ADMIN only (S8.21). */
   @Post(':id/unblock')
   @HttpCode(200)
-  async unblock(@Param('id') id: string) {
+  async unblock(@Req() req: Request, @Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
-    return this.usersService.unblock(id);
+    return this.usersService.unblock(id, actorOf(req));
   }
 }

@@ -92,12 +92,15 @@
 }
 .admin-link:hover {
   border-color: var(--sfl-accent);
+  text-decoration: none;
 }
 .admin-link:focus-visible {
   outline: 2px solid var(--sfl-accent);
   outline-offset: 2px;
 }
+/* The account menu is the last thing on the right, after the way into the admin */
 .side {
+  order: 4;
   display: flex;
   align-items: center;
   gap: 12px;

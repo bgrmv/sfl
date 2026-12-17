@@ -29,6 +29,7 @@ import {
 } from '@shared/store/rating-system.store';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { UserMenuComponent } from './user-menu';
 
 interface NavLink {
   readonly name: string;
@@ -46,7 +47,13 @@ type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
   selector: 'sfl-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ...KIT],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    UserMenuComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HttpService, CookieService, JwtService],
 })
@@ -155,12 +162,4 @@ export class AppComponent {
   protected readonly footerRules = this.allFooterRules.filter(l =>
     this.features.isOn(l[2]),
   );
-
-  onSignOut() {
-    this.authService.signOut().subscribe(response => {
-      if (response) {
-        this.router.navigate(['/']);
-      }
-    });
-  }
 }

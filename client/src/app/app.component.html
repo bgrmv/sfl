@@ -20,7 +20,6 @@
         routerLink="/admin"
         class="admin-link"
         aria-label="Admin dashboard"
-        title="Admin dashboard"
       >
         <sfl-icon
           name="admin"
@@ -114,25 +113,8 @@
         </label>
       }
 
-      @if (userSignal(); as user) {
-        @if (isOn('FF_PAGE_PROFILE')) {
-          <a
-            routerLink="/profile"
-            class="k-small"
-          >
-            {{ user.email }}
-          </a>
-        } @else {
-          <span class="k-small">{{ user.email }}</span>
-        }
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-          (click)="onSignOut()"
-        >
-          Logout
-        </button>
+      @if (userSignal()) {
+        <sfl-user-menu />
       } @else {
         <a
           sflBtn

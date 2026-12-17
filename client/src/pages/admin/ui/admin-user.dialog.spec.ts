@@ -81,6 +81,21 @@ describe('AdminUserDialogComponent (S10.93)', () => {
     expect(el.querySelector('[role=alert]')).not.toBeNull();
   });
 
+  it('the own card keeps the own address: the field is off and the address is sent as it is', () => {
+    const send = vi.fn(() => of(profile));
+    const { el, submit } = setup({ profile, send, self: true });
+
+    const email = el.querySelector<HTMLInputElement>('#user-email')!;
+    expect(email.disabled).toBe(true);
+    expect(el.textContent).toContain(
+      'Your own address is changed by another admin',
+    );
+    submit();
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'ivan@gmail.test' }),
+    );
+  });
+
   it('the card shows Google and the player and saves the own fields; an empty address is null', () => {
     const send = vi.fn(() => of(profile));
     const { el, type, submit, close } = setup({ profile, send });

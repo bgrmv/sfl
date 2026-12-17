@@ -1,11 +1,12 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { roleChangeRefusal } from '@sfl/domain';
-import type { RoleChangeRefusal } from '@sfl/domain';
+import { accountActionRefusal, roleChangeRefusal } from '@sfl/domain';
+import type { AccountAction, RoleChangeRefusal } from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
   AdminUser,
@@ -28,6 +29,21 @@ const ROLE_REFUSALS: Record<RoleChangeRefusal, string> = {
   'target-not-below': 'You can change only people below your level',
   'above-own': 'You can give only roles below your level',
 };
+
+/** Nobody does these to the own account: that is how one locks himself out. */
+const SELF_REFUSALS: Record<AccountAction, string> = {
+  edit: '',
+  email: 'You cannot change your own Google address',
+  block: 'You cannot block yourself',
+  unblock: 'You cannot unblock yourself',
+  'unlink-google': 'You cannot unlink your own Google account',
+};
+
+/** Who acts on an account: the id and the role names of the token. */
+export interface AccountActor {
+  id: string;
+  roles: string[];
+}
 
 @Injectable()
 export class UsersService {
@@ -106,6 +122,56 @@ export class UsersService {
           }
         : null,
     };
+  }
+
+  /**
+   * The card of an account in Users and access (S10.93): the own fields and the
+   * address, only of a person below the actor; nobody changes the own address
+   * (ADR 0030, `accountActionRefusal`).
+   */
+  async updateAccount(
+    id: string,
+    input: AdminUserUpdateInput,
+    actor: AccountActor,
+  ): Promise<Profile> {
+    const target = await this.guardAccount(id, actor, 'edit');
+    if ((input.email ?? null) !== (target.email ?? null)) {
+      await this.guardAccount(id, actor, 'email');
+    }
+    return this.updateProfile(id, input);
+  }
+
+  /**
+   * What `actor` does to the account `id`: below the top, only to people of a
+   * lower rank, so that nobody takes over the account of a higher person
+   * (OWASP A01); nothing that locks the actor himself out. 404, 400 or 403.
+   */
+  private async guardAccount(
+    id: string,
+    actor: AccountActor,
+    action: AccountAction,
+  ) {
+    const target = await this.userModel
+      .findById(new mongoose.Types.UUID(id))
+      .populate<{ roles: Role[] }>('roles')
+      .lean()
+      .exec();
+    if (!target) throw new NotFoundException('User is not found');
+
+    const refusal = accountActionRefusal({
+      actor: actor.roles,
+      target: (target.roles ?? []).map(role => role.name),
+      action,
+      self: String(actor.id) === String(id),
+    });
+    if (refusal === 'self')
+      throw new BadRequestException(SELF_REFUSALS[action]);
+    if (refusal) {
+      throw new ForbiddenException(
+        'You can act only on the accounts of people below your level',
+      );
+    }
+    return target;
   }
 
   /**
@@ -213,10 +279,13 @@ export class UsersService {
    * change in the person's name even with a live access token. Nobody blocks
    * himself, and one admin who is not blocked stays.
    */
-  async block(id: string, reason: string, actorId: string): Promise<AdminUser> {
-    if (String(actorId) === String(id)) {
-      throw new BadRequestException('You cannot block yourself');
-    }
+  async block(
+    id: string,
+    reason: string,
+    actor: AccountActor,
+  ): Promise<AdminUser> {
+    await this.guardAccount(id, actor, 'block');
+    const actorId = actor.id;
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel.findById(userId).lean().exec();
     if (!user) throw new NotFoundException('User is not found');
@@ -257,7 +326,8 @@ export class UsersService {
   }
 
   /** Lets the account in again (S8.21): the person signs in anew. */
-  async unblock(id: string): Promise<AdminUser> {
+  async unblock(id: string, actor: AccountActor): Promise<AdminUser> {
+    await this.guardAccount(id, actor, 'unblock');
     const res = await this.userModel
       .updateOne(
         { _id: new mongoose.Types.UUID(id) },
@@ -384,7 +454,8 @@ export class UsersService {
    * under the email links a new one. For a wrong email or a lost account; every
    * session ends. Returns false if there is no such user.
    */
-  async detachGoogle(id: string | mongoose.Types.UUID): Promise<boolean> {
+  async detachGoogle(id: string, actor: AccountActor): Promise<boolean> {
+    await this.guardAccount(id, actor, 'unlink-google');
     const user = await this.userModel
       .findByIdAndUpdate(new mongoose.Types.UUID(id), {
         $pull: { identities: { provider: 'google' } },

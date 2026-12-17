@@ -290,6 +290,8 @@ import {
                   <td>
                     @if (u.hasGoogle) {
                       <sfl-badge tone="accent">Linked</sfl-badge>
+                    }
+                    @if (u.hasGoogle && u.id !== me()?.id) {
                       <button
                         sflBtn
                         size="sm"
@@ -303,7 +305,8 @@ import {
                       >
                         Reset
                       </button>
-                    } @else {
+                    }
+                    @if (!u.hasGoogle) {
                       <span class="k-muted">—</span>
                     }
                   </td>
@@ -512,6 +515,7 @@ export class AdminUsersPageComponent {
             data: {
               profile: result.value,
               blocked: user.blocked,
+              self: user.id === this.me()?.id,
               send: input => this.users.update(user.id, input),
             } satisfies AdminUserDialogData,
           })
