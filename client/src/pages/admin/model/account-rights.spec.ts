@@ -1,8 +1,16 @@
+import { hasAtLeast } from '@sfl/domain';
+import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { describe, expect, it } from 'vitest';
 import { accountRights } from './account-rights';
 
+/** With the default thresholds of the catalog. */
 const rights = (actor: string[], target: string[], self = false) =>
-  accountRights({ actor, target, self });
+  accountRights({
+    actor,
+    target,
+    self,
+    can: (key: PermissionKey) => hasAtLeast(actor, PERMISSIONS[key].min),
+  });
 
 describe('accountRights: what the profile lets one do (ADR 0030, S10.96)', () => {
   it('the admin does everything to another person, the own role included', () => {
@@ -56,5 +64,15 @@ describe('accountRights: what the profile lets one do (ADR 0030, S10.96)', () =>
       roles: [],
     });
     expect(r.readOnly).toBe('self');
+  });
+
+  it('a threshold moved by the owner changes what the profile offers (S8.28)', () => {
+    const r = accountRights({
+      actor: ['EDITOR'],
+      target: ['USER'],
+      self: false,
+      can: key => key !== 'users.edit',
+    });
+    expect(r).toMatchObject({ edit: false, email: false, block: true });
   });
 });

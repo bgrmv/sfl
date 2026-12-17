@@ -23,14 +23,13 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Can } from '../../shared/decorators/can.decorator';
+import { PermissionsService } from '../permissions/permissions.service';
 
-import { hasAtLeast } from '@sfl/domain';
 import { gameRevokeSchema, openApiRef } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
-import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
-import { EnumRole } from '../roles/constants';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { SaveGameDTO, UpdateGameDTO } from './game.dto';
 import { EnumGameStatus, IGame } from './game.schema';
@@ -40,12 +39,8 @@ import {
   MAX_GAMES_LIMIT,
 } from './games.service';
 
-/** Admins and moderators work with drafts; everybody else sees only published games (S10.35). */
-const canSeeDrafts = (req: Request): boolean =>
-  hasAtLeast(
-    (req as { user?: { roles?: string[] } }).user?.roles ?? [],
-    'MODERATOR',
-  );
+const rolesOf = (req: Request): string[] =>
+  (req as { user?: { roles?: string[] } }).user?.roles ?? [];
 
 const accountOf = (req: Request): string =>
   String((req as { user?: { _id?: string } }).user?._id);
@@ -69,7 +64,15 @@ function present(game: object | null, privileged: boolean) {
 @ApiTags('games')
 @Controller('games')
 export class GamesController {
-  constructor(private readonly gamesService: GamesService) {}
+  constructor(
+    private readonly gamesService: GamesService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  /** Who checks games works with drafts; everybody else sees only published games (S10.35, S8.28). */
+  private canSeeDrafts(req: Request): Promise<boolean> {
+    return this.permissions.allows(rolesOf(req), 'games.confirm');
+  }
 
   @Public()
   @Get()
@@ -114,7 +117,7 @@ export class GamesController {
       );
     }
 
-    const privileged = canSeeDrafts(req!);
+    const privileged = await this.canSeeDrafts(req!);
     const games = await this.gamesService.find(
       {
         ...(number ? { number } : null),
@@ -128,7 +131,7 @@ export class GamesController {
   }
 
   // Saturdays in the past without a game (admin only by default); before ':id'
-  @Roles(EnumRole.Editor)
+  @Can('games.missing')
   @Get('missing')
   @ApiResponse({
     status: HttpStatus.OK,
@@ -140,7 +143,7 @@ export class GamesController {
   }
 
   // The deleted games (S10.2): admin only by default; before ':id'
-  @Roles(EnumRole.Editor)
+  @Can('games.delete')
   @Get('deleted')
   async deleted() {
     return (await this.gamesService.findDeleted()).map(game =>
@@ -160,7 +163,7 @@ export class GamesController {
     id: string,
     @Req() req: Request,
   ) {
-    const privileged = canSeeDrafts(req);
+    const privileged = await this.canSeeDrafts(req);
     const game = await this.gamesService.findById(id);
     // A deleted game and, for the public, a draft do not exist
     if (!game || (!privileged && game.status !== EnumGameStatus.Published)) {
@@ -169,7 +172,7 @@ export class GamesController {
     return present(game, privileged);
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.edit')
   @Post()
   @ApiBody({ schema: openApiRef('GameInput') })
   @ApiResponse({
@@ -181,7 +184,7 @@ export class GamesController {
     return present(await this.gamesService.create(game, accountOf(req)), true);
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.edit')
   @Patch(':id')
   @ApiBody({ schema: openApiRef('GameUpdateInput') })
   @ApiResponse({
@@ -203,7 +206,7 @@ export class GamesController {
     );
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.edit')
   @Put(':id')
   @ApiBody({ schema: openApiRef('GameInput') })
   @ApiResponse({
@@ -226,7 +229,7 @@ export class GamesController {
   }
 
   // The lease of a game (S10.54, ADR 0015): take or renew, release. Admin only by default.
-  @Roles(EnumRole.Editor)
+  @Can('games.edit')
   @Post(':id/lock')
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -237,15 +240,15 @@ export class GamesController {
     return present(await this.gamesService.lock(id, accountOf(req)), true);
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.edit')
   @Delete(':id/lock')
   async unlock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return await this.gamesService.unlock(id, accountOf(req));
   }
 
   // The confirmation of a draft: two different people publish it (S10.35, GLOSSARY)
+  @Can('games.confirm')
   @Post(':id/confirm')
-  @Roles(EnumRole.Moderator)
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: 'The game with the confirmation; the second one publishes it',
@@ -254,14 +257,14 @@ export class GamesController {
     return present(await this.gamesService.confirm(id, accountOf(req)), true);
   }
 
+  @Can('games.confirm')
   @Delete(':id/confirm')
-  @Roles(EnumRole.Moderator)
   async unconfirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return present(await this.gamesService.unconfirm(id, accountOf(req)), true);
   }
 
   // Admin only by default: the publication goes back to a draft, the reason is kept
-  @Roles(EnumRole.Moderator)
+  @Can('games.confirm')
   @Post(':id/revoke')
   @ApiBody({ schema: openApiRef('GameRevoke') })
   async revoke(
@@ -276,7 +279,7 @@ export class GamesController {
     );
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.delete')
   @Post(':id/restore')
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -286,7 +289,7 @@ export class GamesController {
     return present(await this.gamesService.restore(id), true);
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('games.delete')
   @Delete(':id')
   @ApiResponse({
     status: HttpStatus.OK,

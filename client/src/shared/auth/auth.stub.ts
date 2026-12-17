@@ -1,9 +1,11 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
 import { computed, signal } from '@angular/core';
+import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 
 /**
  * A stand-in for `AuthService` in specs: the role checks follow the ladder of
- * `@sfl/domain` as the real service does. `null` roles: nobody is signed in.
+ * `@sfl/domain` and `can` the default thresholds of the catalog, as the server
+ * answers before the owner moves any. `null` roles: nobody is signed in.
  */
 export function authStub(
   roles: string[] | null,
@@ -22,5 +24,7 @@ export function authStub(
     isModerator: computed(() => atLeast('MODERATOR')),
     isEditor: computed(() => atLeast('EDITOR')),
     atLeast,
+    can: (key: PermissionKey) => atLeast(PERMISSIONS[key].min),
+    permissionsReady: () => Promise.resolve(),
   };
 }

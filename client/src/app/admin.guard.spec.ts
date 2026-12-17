@@ -1,4 +1,5 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
+import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -16,7 +17,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeReturnUrl } from '@shared/auth/return-url';
 
-import { authGuard, editorGuard, staffGuard } from './admin.guard';
+import { authGuard, permissionGuard, staffGuard } from './admin.guard';
 import { routes } from './app.routes';
 
 describe('authGuard', () => {
@@ -24,6 +25,8 @@ describe('authGuard', () => {
   const isAdmin = () => user()?.roles.includes('ADMIN') ?? false;
   const isModerator = () => hasAtLeast(user()?.roles ?? [], 'MODERATOR');
   const atLeast = (role: RankedRole) => hasAtLeast(user()?.roles ?? [], role);
+  const can = (key: PermissionKey) => atLeast(PERMISSIONS[key].min);
+  const permissionsReady = () => Promise.resolve();
   let router: Router;
 
   beforeEach(() => {
@@ -33,7 +36,14 @@ describe('authGuard', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { user, isAdmin, isModerator, atLeast },
+          useValue: {
+            user,
+            isAdmin,
+            isModerator,
+            atLeast,
+            can,
+            permissionsReady,
+          },
         },
       ],
     });
@@ -85,50 +95,52 @@ describe('authGuard', () => {
       );
     });
 
-    it('each page of the admin keeps the threshold of docs/access-matrix.md (ADR 0030)', () => {
+    it('each page of the admin is guarded by the action it serves (S8.28)', () => {
       const admin = routes.find(route => route.path === 'admin')!;
       const guardOf = (path: string) =>
         admin.children!.find(c => c.path === path)!.canActivate ?? [];
 
       expect(admin.canActivate).toEqual([staffGuard]);
-      for (const path of [
-        'review',
-        'games',
-        'comments',
-        'media',
-        'users',
-        'users/:id',
-        '',
-      ]) {
-        expect(guardOf(path), path).not.toContain(authGuard);
-        expect(guardOf(path), path).not.toContain(editorGuard);
+      const actions: Record<string, PermissionKey> = {
+        wizard: 'games.edit',
+        'wizard/:season/:number': 'games.edit',
+        missing: 'games.missing',
+        process: 'games.missing',
+        schedule: 'games.missing',
+        players: 'players.edit',
+        'players/new': 'players.edit',
+        connect: 'players.edit',
+        users: 'users.roles',
+        'users/:id': 'users.roles',
+        permissions: 'permissions.manage',
+        comments: 'comments.moderate',
+        media: 'media.manage',
+      };
+      for (const [path, key] of Object.entries(actions)) {
+        expect(guardOf(path), path).toContain(permissionGuard(key));
       }
-      for (const path of [
-        'wizard',
-        'missing',
-        'players',
-        'players/new',
-        'connect',
-        'schedule',
-        'process',
-      ]) {
-        expect(guardOf(path), path).toContain(editorGuard);
+      for (const path of ['review', 'games']) {
+        expect(guardOf(path), path).toEqual([]);
       }
       expect(guardOf('releases')).toContain(authGuard);
     });
 
-    it('an editor is let into the pages of an editor, a moderator is sent to the games', () => {
+    it('a page opens to those its action is open to, the others go to the games', async () => {
       const run = () =>
         TestBed.runInInjectionContext(() =>
-          editorGuard(
+          permissionGuard('games.edit')(
             null as never,
             { url: '/admin/wizard' } as RouterStateSnapshot,
           ),
         );
       user.set({ roles: ['EDITOR'] });
-      expect(run()).toBe(true);
+      expect(await run()).toBe(true);
       user.set({ roles: ['MODERATOR'] });
-      expect(router.serializeUrl(run() as UrlTree)).toBe('/games');
+      expect(router.serializeUrl((await run()) as UrlTree)).toBe('/games');
+      user.set(null);
+      expect(router.serializeUrl((await run()) as UrlTree)).toBe(
+        '/sign-in?returnUrl=%2Fadmin%2Fwizard',
+      );
     });
   });
 
@@ -137,7 +149,9 @@ describe('authGuard', () => {
       const [head, ...rest] = path.split('/');
       const parent = routes.find(route => route.path === head);
       const child = parent?.children?.find(c => c.path === rest.join('/'));
-      return child?.canActivate?.includes(editorGuard) ?? false;
+      return (
+        child?.canActivate?.includes(permissionGuard('games.edit')) ?? false
+      );
     };
 
     it.each(['admin/wizard', 'admin/wizard/:season/:number'])(

@@ -303,7 +303,7 @@ flowchart LR
 |   ✅   | [S8.25](E08-security-privacy/S8.25.md) | Роль EDITOR (Редактор) и лестница ролей в коде                         |    P1     |   M    | [S8.24](E08-security-privacy/S8.24.md)                                                                                   |
 |   ✅   | [S8.26](E08-security-privacy/S8.26.md) | Заявка на доступ под кнопкой «Continue with Google»                    |    P1     |   M    | [S10.93](E10-product-features/S10.93.md), [S8.24](E08-security-privacy/S8.24.md)                                         |
 |   ✅   | [S8.27](E08-security-privacy/S8.27.md) | Критическая уязвимость vite в dev-сервере клиента                      |    P1     |   S    | [S8.23](E08-security-privacy/S8.23.md)                                                                                   |
-|   ❌   | [S8.28](E08-security-privacy/S8.28.md) | Права ролей в базе: порог «доступно с роли» и страница прав            |    P1     |   L    | [S8.25](E08-security-privacy/S8.25.md), [S10.96](E10-product-features/S10.96.md)                                         |
+|   ✅   | [S8.28](E08-security-privacy/S8.28.md) | Права ролей в базе: порог «доступно с роли» и страница прав            |    P1     |   L    | [S8.25](E08-security-privacy/S8.25.md), [S10.96](E10-product-features/S10.96.md)                                         |
 |   ❌   | [S8.29](E08-security-privacy/S8.29.md) | Флаги функций по ролям без деплоя                                      |    P2     |   L    | [S8.28](E08-security-privacy/S8.28.md)                                                                                   |
 
 ## Эпик 9 — Наблюдаемость

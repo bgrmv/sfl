@@ -390,7 +390,8 @@ export class AdminUserProfilePageComponent {
   private readonly audit = inject(AuditService);
   private readonly dialog = inject(MatDialog);
   private readonly auth = inject(AuthService);
-  protected readonly isAdmin = this.auth.isAdmin;
+  /** The History reads the log: open to those `audit.read` is open to (S8.28). */
+  protected readonly isAdmin = computed(() => this.auth.can('audit.read'));
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly row = signal<AdminUser | null>(null);
@@ -411,6 +412,7 @@ export class AdminUserProfilePageComponent {
       actor: this.auth.user()?.roles ?? [],
       target: this.profile()?.roles ?? [],
       self: this.id() === this.auth.user()?.id,
+      can: key => this.auth.can(key),
     }),
   );
 

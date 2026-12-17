@@ -289,9 +289,11 @@ export class AdminUsersPageComponent {
   /** The role chosen for a request; USER until another is picked. */
   protected readonly requestRoles = signal<Record<string, AssignableRole>>({});
 
-  /** Requests are answered from the Editor up (docs/access-matrix.md). */
+  /** Requests are answered by those the action is open to (S8.28). */
   protected readonly showRequests = computed(
-    () => this.auth.isEditor() && this.features.isOn('FF_SIGN_IN_REQUEST'),
+    () =>
+      this.auth.can('access-requests.answer') &&
+      this.features.isOn('FF_SIGN_IN_REQUEST'),
   );
   protected readonly tabs = computed(() => [
     'Accounts',

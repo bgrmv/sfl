@@ -98,4 +98,11 @@ export const KNOWN_MIGRATIONS: readonly {
     description:
       'a person with several roles keeps the highest one; their sessions end',
   },
+  {
+    name: 'ensure-permissions',
+    kind: 'repeatable',
+    story: 'S8.28',
+    description:
+      'every action of the catalog has its threshold in the permissions collection; the stored ones are kept',
+  },
 ];

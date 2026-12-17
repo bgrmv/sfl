@@ -42,12 +42,12 @@ import {
 import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { UsersService } from '../users/users.service';
-import { isAdmin, presentPlayer } from './utils/present-player';
+import { presentPlayer } from './utils/present-player';
 import { Player } from './players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
-import { Roles } from '../../shared/decorators/roles.decorator';
-import { EnumRole } from '../roles/constants';
+import { Can } from '../../shared/decorators/can.decorator';
+import { PermissionsService } from '../permissions/permissions.service';
 
 export class PlayerCreationDTO {
   @ApiProperty({ required: true, type: String })
@@ -80,7 +80,16 @@ export class PlayersController {
     private readonly playerMetadata: PlayerMetadataService,
     private readonly transactions: TransactionService,
     private readonly logger: FileLoggerService,
+    private readonly permissions: PermissionsService,
   ) {}
+
+  /** Who keeps players gets the full record: the edit and details screens need it (S8.28). */
+  private seesAll(req: object): Promise<boolean> {
+    return this.permissions.allows(
+      (req as { user?: { roles?: string[] } }).user?.roles ?? [],
+      'players.edit',
+    );
+  }
 
   @Public()
   @Get()
@@ -114,7 +123,7 @@ export class PlayersController {
       .filter(Boolean);
     idsList.forEach(id => assertObjectId(id, 'ids'));
 
-    const admin = isAdmin(req);
+    const admin = await this.seesAll(req);
     if (isCaptain) {
       const captains = await this.playersService.findCaptains();
       return captains.map(captain => presentPlayer(captain, admin));
@@ -141,10 +150,13 @@ export class PlayersController {
   async findById(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return presentPlayer(await this.playersService.findById(id), isAdmin(req));
+    return presentPlayer(
+      await this.playersService.findById(id),
+      await this.seesAll(req),
+    );
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('players.edit')
   @Patch(':id')
   @ApiBadRequestResponse({ description: 'Invalid body or id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
@@ -169,7 +181,7 @@ export class PlayersController {
     return updatedPlayer;
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('players.edit')
   @Post()
   @ApiExtraModels(PlayerCreationDTO)
   @ApiBody({
@@ -199,6 +211,7 @@ export class PlayersController {
     return created;
   }
 
+  @Can('players.delete')
   @Delete(':id')
   @ApiOkResponse({ type: Player })
   @ApiBadRequestResponse({ description: 'Invalid id' })
@@ -211,6 +224,7 @@ export class PlayersController {
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.
+  @Can('players.delete')
   @Post(':id/anonymize')
   @ApiOkResponse({ type: Player })
   @ApiBadRequestResponse({ description: 'Invalid id' })
@@ -222,6 +236,7 @@ export class PlayersController {
   }
 
   // Not public: the global AuthGuard requires a token (S0.1)
+  @Can('players.delete')
   @Post('recalculations')
   @ApiBody({
     schema: {
@@ -264,6 +279,7 @@ export class PlayersController {
   // Verification and repair of the statistics of a season: admin only by default.
   // The incremental statistics (ADR 0017) are compared with a calculation from
   // scratch; the values are written only with `apply: true` (S3.27).
+  @Can('players.delete')
   @Post('recalculations/full')
   @ApiBody({
     schema: {

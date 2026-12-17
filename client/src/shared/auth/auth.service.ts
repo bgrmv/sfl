@@ -1,4 +1,5 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
+import type { MyPermissions, PermissionKey } from '@sfl/schemas';
 import { computed, DestroyRef, inject, signal, Service } from '@angular/core';
 import {
   catchError,
@@ -58,6 +59,45 @@ export class AuthService {
   /** An editor or the admin: enters the data of the league (ADR 0030). */
   public readonly isEditor = computed(() => this.atLeast('EDITOR'));
 
+  /** The actions open to the person (`GET /me/permissions`, S8.28); empty for a guest. */
+  private readonly _permissions = signal<ReadonlySet<string>>(new Set());
+  #permissionsReady: Promise<void> = Promise.resolve();
+
+  /**
+   * The action is open to the signed-in person: the threshold the owner set on the
+   * page Roles and permissions. Reads a signal, so it works inside `computed`.
+   * The server checks it again; this only hides what it would refuse.
+   */
+  public can(key: PermissionKey): boolean {
+    return this._permissions().has(key);
+  }
+
+  /** Resolves when the actions of the current person are known: guards wait for it. */
+  public permissionsReady(): Promise<void> {
+    return this.#permissionsReady;
+  }
+
+  private loadPermissions(user: User | null) {
+    if (!user) {
+      this._permissions.set(new Set());
+      this.#permissionsReady = Promise.resolve();
+      return;
+    }
+    this.#permissionsReady = new Promise<void>(resolve => {
+      this.httpService.get<MyPermissions>('me/permissions').subscribe({
+        next: ({ keys }) => {
+          if (this.user()?.id === user.id) this._permissions.set(new Set(keys));
+          resolve();
+        },
+        // Without the list everything stays hidden; the server decides anyway
+        error: () => {
+          this._permissions.set(new Set());
+          resolve();
+        },
+      });
+    });
+  }
+
   /** The role or a higher one; reads the user signal, so it works inside `computed`. */
   public atLeast(role: RankedRole): boolean {
     return hasAtLeast(this.user()?.roles ?? [], role);
@@ -91,6 +131,7 @@ export class AuthService {
 
   setUser(user: User | null) {
     this._user.set(user);
+    this.loadPermissions(user);
   }
 
   /**

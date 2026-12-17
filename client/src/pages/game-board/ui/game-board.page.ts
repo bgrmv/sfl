@@ -300,7 +300,8 @@ export class GameBoardPageComponent {
   private readonly games = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   /** The wizard is for an editor or the admin (ADR 0030). */
-  readonly canEdit = inject(AuthService).isEditor;
+  private readonly auth = inject(AuthService);
+  readonly canEdit = computed(() => this.auth.can('games.edit'));
   readonly season = input('');
   readonly number = input('');
   protected readonly Number = Number;

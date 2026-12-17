@@ -536,8 +536,10 @@ export class AdminConfirmPageComponent {
   });
 
   /** The wizard is for an editor or the admin; a moderator revokes (ADR 0030). */
-  protected readonly canEdit = this.auth.isEditor;
-  protected readonly isModerator = this.auth.isModerator;
+  protected readonly canEdit = computed(() => this.auth.can('games.edit'));
+  protected readonly isModerator = computed(() =>
+    this.auth.can('games.confirm'),
+  );
   protected readonly loading = this.games.loading;
   protected readonly busy = signal(false);
   protected readonly revoking = signal<string | null>(null);

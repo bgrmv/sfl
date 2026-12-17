@@ -18,4 +18,5 @@ export { AdminMediaPageComponent } from './ui/admin-media.page';
 export { AdminConnectPageComponent } from './ui/admin-connect.page';
 export { AdminUsersPageComponent } from './ui/admin-users.page';
 export { AdminUserProfilePageComponent } from './ui/admin-user-profile.page';
+export { AdminPermissionsPageComponent } from './ui/admin-permissions.page';
 export { AdminMissingPageComponent } from './ui/admin-missing.page';

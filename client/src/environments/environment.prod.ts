@@ -94,6 +94,7 @@ export const environment = {
     FF_ADMIN_NEW_PLAYER: false,
     FF_ADMIN_CONNECT: false,
     FF_ADMIN_USERS: true,
+    FF_ADMIN_PERMISSIONS: false,
     FF_ADMIN_RELEASES: false,
     FF_ADMIN_COMMENTS: false,
     FF_ADMIN_SCHEDULE: false,

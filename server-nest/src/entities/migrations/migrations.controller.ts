@@ -11,6 +11,8 @@ import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.p
 import { z } from 'zod';
 import { Player } from '../players';
 import { MigrationsService } from './migrations.service';
+import { Can } from '../../shared/decorators/can.decorator';
+import { PermissionsService } from '../permissions/permissions.service';
 
 export class PlayerCreationDTO {
   @ApiProperty({ required: true, type: String })
@@ -35,8 +37,12 @@ export const RecalculateGamesBody = RecalculateGamesDTO.prefault({});
 
 @ApiTags('migrations')
 @Controller('migrations')
+@Can('migrations.run')
 export class MigrationsController {
-  constructor(private readonly migrationsService: MigrationsService) {}
+  constructor(
+    private readonly migrationsService: MigrationsService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   @ApiOkResponse({ type: Array })
   @ApiBadRequestResponse({ description: 'Bad Request' })
@@ -246,6 +252,30 @@ export class MigrationsController {
     const report = await this.migrationsService.keepHighestRole(body);
     if (body.apply)
       await this.migrationsService.record('keep-highest-role', report);
+    return report;
+  }
+
+  // S8.28. Dry run by default, writes only with `apply: true`; ADMIN only
+  @Post('ensure-permissions')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'Which actions of the catalog have no threshold in the database and which got the default; the stored ones stay',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async ensurePermissions(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.permissions.ensure(body);
+    if (body.apply)
+      await this.migrationsService.record('ensure-permissions', report);
     return report;
   }
 

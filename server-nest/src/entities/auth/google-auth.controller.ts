@@ -21,8 +21,7 @@ import { refreshCookieOptions } from './auth.cookies';
 import { OAUTH_STATE_COOKIE, OAUTH_STATE_TTL_MS } from './auth.constants';
 import { GoogleAuthService } from './google-auth.service';
 import { clientUrl, InvitationsService } from './invitations.service';
-import { Roles } from '../../shared/decorators/roles.decorator';
-import { EnumRole } from '../roles/constants';
+import { Can } from '../../shared/decorators/can.decorator';
 
 /** Links for connecting an account to a player, and the sign-in with Google (S8.13, ADR 0021). */
 @ApiBearerAuth()
@@ -36,20 +35,20 @@ export class GoogleAuthController {
   ) {}
 
   // ADMIN only: a route without a decorator is closed by default (ADR 0006)
-  @Roles(EnumRole.Editor)
+  @Can('players.edit')
   @Post('invitations')
   @UsePipes(new ZodValidationPipe(invitationInputSchema))
   create(@Req() req: Request, @Body() { playerId }: { playerId: string }) {
     return this.invitations.create(playerId, (req as any).user._id);
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('players.edit')
   @Get('invitations')
   list() {
     return this.invitations.list();
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('players.edit')
   @Delete('invitations/:id')
   async revoke(@Param('id') id: string) {
     await this.invitations.revoke(id);

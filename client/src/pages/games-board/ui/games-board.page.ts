@@ -163,7 +163,8 @@ import { KIT } from '@shared/ui/kit';
 })
 export class GamesBoardPageComponent {
   /** The wizard is for an editor or the admin (ADR 0030). */
-  readonly canEdit = inject(AuthService).isEditor;
+  private readonly auth = inject(AuthService);
+  readonly canEdit = computed(() => this.auth.can('games.edit'));
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   private readonly thisYear = seasonOf(new Date());

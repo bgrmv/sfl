@@ -90,6 +90,7 @@ export const DEV_FEATURES = {
   FF_ADMIN_NEW_PLAYER: false,
   FF_ADMIN_CONNECT: false,
   FF_ADMIN_USERS: true,
+  FF_ADMIN_PERMISSIONS: true,
   FF_ADMIN_RELEASES: false,
   FF_ADMIN_COMMENTS: false,
   FF_ADMIN_SCHEDULE: false,

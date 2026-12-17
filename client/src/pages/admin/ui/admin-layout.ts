@@ -15,6 +15,7 @@ import {
   MissingGamesStore,
   SeasonStore,
 } from '@entities/game';
+import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, IconComponent } from '@shared/ui/kit';
@@ -27,20 +28,24 @@ import { isOnReview, isSaved } from '../model/confirm-queue';
  */
 import { AdminCommentsQueue } from '../model/comments-queue';
 
-/** The lowest role a page of the admin opens for (docs/access-matrix.md, ADR 0030); ADMIN when not listed. */
-const MIN_ROLE: Readonly<Record<string, RankedRole>> = {
+/**
+ * What opens a page of the admin: the action it serves (S8.28, the threshold set on
+ * Roles and permissions) or, for a page without one, a role. Not listed: ADMIN.
+ */
+const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin': 'MODERATOR',
   '/admin/review': 'MODERATOR',
   '/admin/games': 'MODERATOR',
-  '/admin/comments': 'MODERATOR',
-  '/admin/media': 'MODERATOR',
-  '/admin/users': 'MODERATOR',
-  '/admin/wizard': 'EDITOR',
-  '/admin/missing': 'EDITOR',
-  '/admin/process': 'EDITOR',
-  '/admin/schedule': 'EDITOR',
-  '/admin/players': 'EDITOR',
-  '/admin/connect': 'EDITOR',
+  '/admin/comments': 'comments.moderate',
+  '/admin/media': 'media.manage',
+  '/admin/users': 'users.roles',
+  '/admin/permissions': 'permissions.manage',
+  '/admin/wizard': 'games.edit',
+  '/admin/missing': 'games.missing',
+  '/admin/process': 'games.missing',
+  '/admin/schedule': 'games.missing',
+  '/admin/players': 'players.edit',
+  '/admin/connect': 'players.edit',
 };
 
 interface AdminLink {
@@ -357,7 +362,10 @@ export class AdminLayoutComponent {
     // A game saved or a season changed: the badge of the missing games is counted again
     effect(() => {
       this.games.gamesEntities();
-      if (this.auth.isEditor() && this.features.isOn('FF_ADMIN_MISSING'))
+      if (
+        this.auth.can('games.missing') &&
+        this.features.isOn('FF_ADMIN_MISSING')
+      )
         untracked(() => this.missingGames.load());
     });
   }
@@ -374,12 +382,18 @@ export class AdminLayoutComponent {
 
   private readonly features = inject(FeatureService);
 
-  /** Everyone sees the pages of the own role and the roles below it. */
+  private opens(access: PermissionKey | RankedRole): boolean {
+    return access in PERMISSIONS
+      ? this.auth.can(access as PermissionKey)
+      : this.auth.atLeast(access as RankedRole);
+  }
+
+  /** Everyone sees the pages open to the own role. */
   protected readonly links = computed(() =>
     this.allLinks().filter(
       l =>
         (!l.flag || this.features.isOn(l.flag)) &&
-        this.auth.atLeast(MIN_ROLE[l.href] ?? 'ADMIN'),
+        this.opens(PAGE_ACCESS[l.href] ?? 'ADMIN'),
     ),
   );
   protected groupIcon(group: string): string {
@@ -491,6 +505,15 @@ export class AdminLayoutComponent {
       flag: 'FF_ADMIN_USERS',
       count: 0,
       exact: false,
+      group: 'People',
+    },
+    {
+      label: 'Roles and permissions',
+      icon: 'admin',
+      href: '/admin/permissions',
+      flag: 'FF_ADMIN_PERMISSIONS',
+      count: 0,
+      exact: true,
       group: 'People',
     },
     {

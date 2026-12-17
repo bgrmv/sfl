@@ -27,8 +27,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { AccountActor, UsersService } from './users.service';
-import { Roles } from '../../shared/decorators/roles.decorator';
-import { EnumRole } from '../roles/constants';
+import { Can } from '../../shared/decorators/can.decorator';
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,14 +44,14 @@ export class UsersController {
   constructor(private usersService: UsersService) {}
 
   // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only
-  @Roles(EnumRole.Moderator)
+  @Can('users.roles')
   @Get()
   list() {
     return this.usersService.listForAdmin();
   }
 
   /** ADMIN only (S10.93): an account by the Google address, without a player. */
-  @Roles(EnumRole.Editor)
+  @Can('users.edit')
   @Post()
   invite(
     @Req() req: Request,
@@ -64,7 +63,7 @@ export class UsersController {
   }
 
   /** ADMIN only (S10.93): the card of an account, as the person sees the own profile. */
-  @Roles(EnumRole.Moderator)
+  @Can('users.roles')
   @Get(':id')
   card(@Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
@@ -74,7 +73,7 @@ export class UsersController {
   }
 
   /** ADMIN only (S10.93): the own fields of the person and the Google address. */
-  @Roles(EnumRole.Editor)
+  @Can('users.edit')
   @Patch(':id')
   update(
     @Req() req: Request,
@@ -89,7 +88,7 @@ export class UsersController {
   }
 
   // A moderator and higher give a role below their own (ADR 0030)
-  @Roles(EnumRole.Moderator)
+  @Can('users.roles')
   @Patch(':id/roles')
   async setRoles(
     @Req() req: Request,
@@ -109,6 +108,7 @@ export class UsersController {
   }
 
   /** ADMIN only: the next sign-in with Google under the email links a new account (S8.19). */
+  @Can('users.unlink')
   @Delete(':id/google')
   async detachGoogle(@Req() req: Request, @Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
@@ -121,7 +121,7 @@ export class UsersController {
   }
 
   /** ADMIN only (S8.21): the person is signed out and cannot sign in again. */
-  @Roles(EnumRole.Moderator)
+  @Can('users.roles')
   @Post(':id/block')
   @HttpCode(200)
   async block(
@@ -137,7 +137,7 @@ export class UsersController {
   }
 
   /** ADMIN only (S8.21). */
-  @Roles(EnumRole.Moderator)
+  @Can('users.roles')
   @Post(':id/unblock')
   @HttpCode(200)
   async unblock(@Req() req: Request, @Param('id') id: string) {

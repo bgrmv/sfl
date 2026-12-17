@@ -7,7 +7,7 @@ import {
 } from '@angular/router';
 import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { describe, expect, it } from 'vitest';
-import { editorGuard } from './admin.guard';
+import { permissionGuard } from './admin.guard';
 import { routes } from './app.routes';
 
 const admin = routes.find(r => r.path === 'admin')!;
@@ -50,7 +50,9 @@ describe('the admin dashboard', () => {
     expect(openAdminHome(true)).toBe(true);
   });
 
-  it('Missing games is for an editor or the admin: the server answers it only to them', () => {
-    expect(child('missing').canActivate ?? []).toContain(editorGuard);
+  it('Missing games is for those games.missing is open to: the server answers it only to them', () => {
+    expect(child('missing').canActivate ?? []).toContain(
+      permissionGuard('games.missing'),
+    );
   });
 });

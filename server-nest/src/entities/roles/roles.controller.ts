@@ -2,12 +2,14 @@ import { Body, Controller, HttpStatus, Post } from '@nestjs/common';
 import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from './roles.schema';
 import { RolesService } from './roles.service';
+import { Can } from '../../shared/decorators/can.decorator';
 
 @ApiTags('roles')
 @Controller('roles')
 export class RolesController {
   constructor(private rolesService: RolesService) {}
 
+  @Can('roles.manage')
   @Post()
   @ApiBody({ type: Role })
   @ApiResponse({

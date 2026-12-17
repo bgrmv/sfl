@@ -148,6 +148,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_NEW_PLAYER: dummy('Create player with the full profile'),
   FF_ADMIN_CONNECT: live('Links by Google (S8.13); login, QR, bulk: S10.48'),
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),
+  FF_ADMIN_PERMISSIONS: live(
+    'Roles and permissions: the threshold of each action (S8.28)',
+  ),
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),
   FF_ADMIN_SCHEDULE: dummy('Schedule, skipped weeks, dual players (S10.18)'),

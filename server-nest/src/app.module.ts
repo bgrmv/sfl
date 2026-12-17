@@ -1,3 +1,4 @@
+import { PermissionsModule } from './entities/permissions/permissions.module';
 import { ExecutionContext, Logger, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -128,6 +129,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     ChartsModule,
     VersionModule,
     MigrationsModule,
+    PermissionsModule,
   ],
   providers: [
     // First of all: a flood is rejected before anything else runs
@@ -140,7 +142,7 @@ import { FileLoggerService } from './shared/services/logger.service';
       provide: APP_GUARD,
       useClass: AuthGuard,
     },
-    // Then roles: ADMIN unless a route says otherwise with @Roles() (S8.9)
+    // Then roles: ADMIN unless a route says otherwise with @Can(), @Roles() or @Public() (S8.9, S8.28)
     {
       provide: APP_GUARD,
       useClass: RolesGuard,

@@ -825,3 +825,93 @@ export const accessRequestApproveInputSchema = z.object({
 export type AccessRequestApproveInput = z.infer<
   typeof accessRequestApproveInputSchema
 >;
+
+// ---- Permissions of the roles (S8.28, ADR 0030) -------------------------------
+
+/** The roles an action can be opened to: the ladder, highest first. */
+export const PERMISSION_ROLES = ['ADMIN', 'EDITOR', 'MODERATOR', 'USER'] as const;
+export type PermissionRole = (typeof PERMISSION_ROLES)[number];
+
+/**
+ * Every action whose threshold the owner may move: one row of the defaults of
+ * docs/access-matrix.md. `min` is the default threshold, `fixed` keeps it at ADMIN
+ * (the page of permissions, roles, migrations: nobody locks the admin out).
+ */
+export const PERMISSIONS = {
+  'games.confirm': {
+    label: 'Confirm games, take the own confirmation back, revoke a publication',
+    min: 'MODERATOR',
+  },
+  'comments.moderate': {
+    label: 'Comments: the queue, review, delete',
+    min: 'MODERATOR',
+  },
+  'media.manage': { label: 'Photos and videos', min: 'MODERATOR' },
+  'users.roles': {
+    label: 'Accounts: see them, give a role below the own, block',
+    min: 'MODERATOR',
+  },
+  'games.edit': {
+    label: 'Wizard: create and edit games, the lease',
+    min: 'EDITOR',
+  },
+  'games.delete': {
+    label: 'Delete and restore games, the bin',
+    min: 'EDITOR',
+  },
+  'games.missing': {
+    label: 'Missing games, Process games, the schedule',
+    min: 'EDITOR',
+  },
+  'players.edit': {
+    label: 'Players: create and edit, invitation links',
+    min: 'EDITOR',
+  },
+  'users.edit': {
+    label: 'Accounts: the card and the Google address',
+    min: 'EDITOR',
+  },
+  'access-requests.answer': {
+    label: 'Requests for access: let in, turn down',
+    min: 'EDITOR',
+  },
+  'teams.edit': { label: 'Teams', min: 'EDITOR' },
+  'players.delete': {
+    label: 'Delete and anonymize players, recalculate statistics',
+    min: 'ADMIN',
+  },
+  'users.unlink': { label: 'Unlink a Google account', min: 'ADMIN' },
+  'audit.read': { label: 'The log of actions', min: 'ADMIN' },
+  'permissions.manage': {
+    label: 'Roles and permissions',
+    min: 'ADMIN',
+    fixed: true,
+  },
+  'roles.manage': { label: 'Roles in the database', min: 'ADMIN', fixed: true },
+  'migrations.run': { label: 'Migrations', min: 'ADMIN', fixed: true },
+} as const satisfies Record<
+  string,
+  { label: string; min: PermissionRole; fixed?: true }
+>;
+export type PermissionKey = keyof typeof PERMISSIONS;
+export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[];
+
+/** One action with the threshold in force, for the page of permissions. */
+export const permissionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  min: z.enum(PERMISSION_ROLES),
+  default: z.enum(PERMISSION_ROLES),
+  fixed: z.boolean(),
+});
+export type Permission = z.infer<typeof permissionSchema>;
+export const permissionsSchema = z.array(permissionSchema);
+
+export const permissionInputSchema = z.object({
+  min: z.enum(PERMISSION_ROLES),
+});
+export type PermissionInput = z.infer<typeof permissionInputSchema>;
+
+/** The actions open to the signed-in person. */
+export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
+export type MyPermissions = z.infer<typeof myPermissionsSchema>;

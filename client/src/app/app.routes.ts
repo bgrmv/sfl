@@ -3,7 +3,7 @@ import { Router, Routes } from '@angular/router';
 import {
   adminHomeGuard,
   authGuard,
-  editorGuard,
+  permissionGuard,
   staffGuard,
 } from './admin.guard';
 import { featureGuard } from './feature.guard';
@@ -242,14 +242,14 @@ export const routes: Routes = [
       {
         path: 'wizard',
         title: 'New game',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('games.edit')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
       {
         path: 'wizard/:season/:number',
         title: 'Edit game',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('games.edit')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
@@ -264,7 +264,7 @@ export const routes: Routes = [
       {
         path: 'missing',
         title: 'Missing games',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('games.missing')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminMissingPageComponent),
       },
@@ -289,59 +289,70 @@ export const routes: Routes = [
       {
         path: 'process',
         title: 'Process games',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('games.missing')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminProcessPageComponent),
       },
       {
         path: 'players',
         title: 'Players',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('players.edit')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminPlayersPageComponent),
       },
       {
         path: 'players/new',
         title: 'New player',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('players.edit')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminNewPlayerPageComponent),
       },
       {
         path: 'connect',
         title: 'Connect accounts',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('players.edit')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminConnectPageComponent),
       },
       {
         path: 'users',
         title: 'Users and access',
+        canActivate: [permissionGuard('users.roles')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminUsersPageComponent),
       },
       {
         path: 'users/:id',
         title: 'Account',
+        canActivate: [permissionGuard('users.roles')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminUserProfilePageComponent),
       },
       {
+        path: 'permissions',
+        title: 'Roles and permissions',
+        canActivate: [permissionGuard('permissions.manage')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminPermissionsPageComponent),
+      },
+      {
         path: 'schedule',
         title: 'Schedule',
-        canActivate: [editorGuard],
+        canActivate: [permissionGuard('games.missing')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminSchedulePageComponent),
       },
       {
         path: 'comments',
         title: 'Comments',
+        canActivate: [permissionGuard('comments.moderate')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminCommentsPageComponent),
       },
       {
         path: 'media',
         title: 'Media',
+        canActivate: [permissionGuard('media.manage')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminMediaPageComponent),
       },

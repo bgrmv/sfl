@@ -7,8 +7,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../../shared/decorators/roles.decorator';
-import { EnumRole } from '../roles/constants';
+import { Can } from '../../shared/decorators/can.decorator';
 
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -31,7 +30,7 @@ export class TeamsController {
     return await this.teamsService.find();
   }
 
-  @Roles(EnumRole.Editor)
+  @Can('teams.edit')
   @Post()
   @ApiBody({ type: Team })
   @ApiResponse({

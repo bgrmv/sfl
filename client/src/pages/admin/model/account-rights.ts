@@ -1,18 +1,21 @@
 import {
   accountActionRefusal,
-  hasAtLeast,
   roleChangeRefusal,
   type AccountAction,
 } from '@sfl/domain';
-import { ASSIGNABLE_ROLES, type AssignableRole } from '@sfl/schemas';
+import {
+  ASSIGNABLE_ROLES,
+  type AssignableRole,
+  type PermissionKey,
+} from '@sfl/schemas';
 
 export interface AccountRights {
-  /** Name, surname, nickname: from the Editor up (docs/access-matrix.md). */
+  /** Name, surname, nickname (`users.edit`). */
   edit: boolean;
   /** The Google address. */
   email: boolean;
   block: boolean;
-  /** Unlinking Google is for the admin only. */
+  /** Unlinking Google (`users.unlink`). */
   unlink: boolean;
   /** The roles that may be given; empty: the role is not changed here. */
   roles: AssignableRole[];
@@ -21,20 +24,22 @@ export interface AccountRights {
 }
 
 /**
- * What the profile of an account lets the signed-in person do. The same rules as
- * the server (`@sfl/domain`, ADR 0030): the server checks them again, this only
+ * What the profile of an account lets the signed-in person do: the action must be
+ * open to the person (`can`, the thresholds of S8.28) and the account below the
+ * own rank (`@sfl/domain`, ADR 0030). The server checks both again; this only
  * hides what it would refuse.
  */
 export function accountRights(change: {
   actor: readonly string[];
   target: readonly string[];
   self: boolean;
+  can: (key: PermissionKey) => boolean;
 }): AccountRights {
-  const { actor, target, self } = change;
+  const { actor, target, self, can } = change;
   const may = (action: AccountAction) =>
     accountActionRefusal({ actor, target, action, self }) === null;
-  const editor = hasAtLeast(actor, 'EDITOR');
-  const moderator = hasAtLeast(actor, 'MODERATOR');
+  const editor = can('users.edit');
+  const moderator = can('users.roles');
   // Keeping a role as it is counts as no change in the domain: a person not below gets no list
   const roles =
     self || !may('edit')
@@ -48,7 +53,7 @@ export function accountRights(change: {
     edit: editor && may('edit'),
     email: editor && may('email'),
     block: moderator && may('block'),
-    unlink: hasAtLeast(actor, 'ADMIN') && may('unlink-google'),
+    unlink: can('users.unlink') && may('unlink-google'),
     roles,
     readOnly: self ? 'self' : may('edit') ? null : 'above',
   };

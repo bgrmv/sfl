@@ -41,7 +41,30 @@ describe('session in memory (S8.12)', () => {
     api = TestBed.inject(HttpService);
   });
 
-  afterEach(() => http.verify());
+  it('knows the actions open to the person from the server, and forgets them on sign-out (S8.28)', async () => {
+    auth.setUser({
+      id: 'u1',
+      email: 'e@gmail.test',
+      roles: ['EDITOR'],
+    } as never);
+    http
+      .expectOne(r => r.url.endsWith('/me/permissions'))
+      .flush({ ok: true, data: { keys: ['games.edit'] } });
+    await auth.permissionsReady();
+
+    expect(auth.can('games.edit')).toBe(true);
+    expect(auth.can('players.delete')).toBe(false);
+
+    auth.setUser(null);
+    expect(auth.can('games.edit')).toBe(false);
+  });
+
+  afterEach(() => {
+    // A signed-in person asks for the own actions (S8.28): not what these tests are about
+    for (const req of http.match(r => r.url.endsWith('/me/permissions')))
+      req.flush({ ok: true, data: { keys: [] } });
+    http.verify();
+  });
 
   describe('restoreSession', () => {
     it('gives the session back from the refresh cookie', () => {

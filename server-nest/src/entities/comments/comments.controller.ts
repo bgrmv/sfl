@@ -16,11 +16,10 @@ import {
   openApiRef,
 } from '@sfl/schemas';
 import type { CommentInput, CommentModeration } from '@sfl/schemas';
+import { Can } from '../../shared/decorators/can.decorator';
 
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
-import { Roles } from 'src/shared/decorators/roles.decorator';
-import { EnumRole } from '../roles/constants';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { CommentsService } from './comments.service';
 
@@ -50,15 +49,15 @@ export class CommentsController {
   }
 
   // Admins and moderators: the queue of comments to review (declared before ':id', S10.35)
+  @Can('comments.moderate')
   @Get('queue')
-  @Roles(EnumRole.Moderator)
   @ApiOkResponse({ schema: { type: 'array', items: openApiRef('Comment') } })
   async queue() {
     return await this.comments.queue();
   }
 
+  @Can('comments.moderate')
   @Patch(':id')
-  @Roles(EnumRole.Moderator)
   async moderate(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(commentModerationSchema))
@@ -67,8 +66,8 @@ export class CommentsController {
     return await this.comments.moderate(id, input);
   }
 
+  @Can('comments.moderate')
   @Delete(':id')
-  @Roles(EnumRole.Moderator)
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.comments.delete(id);
   }

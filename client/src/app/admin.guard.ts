@@ -1,4 +1,5 @@
 import { type RankedRole } from '@sfl/domain';
+import type { PermissionKey } from '@sfl/schemas';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
@@ -26,11 +27,35 @@ export const roleGuard =
     return router.createUrlTree(['/games']);
   };
 
+/**
+ * The page is for those the action is open to (S8.28): the threshold the owner set
+ * on the page Roles and permissions. Waits for the list of the person's actions.
+ */
+export const permissionGuard = (key: PermissionKey): CanActivateFn => {
+  // One guard per action: a route reads which action guards it (tests, the matrix)
+  const known = PERMISSION_GUARDS.get(key);
+  if (known) return known;
+  const guard: CanActivateFn = async (_route, state) => {
+    const router = inject(Router);
+    const authService = inject(AuthService);
+
+    await authService.permissionsReady();
+    if (authService.can(key)) return true;
+
+    if (!authService.user()) {
+      return router.createUrlTree(['/sign-in'], {
+        queryParams: { returnUrl: state.url },
+      });
+    }
+    return router.createUrlTree(['/games']);
+  };
+  PERMISSION_GUARDS.set(key, guard);
+  return guard;
+};
+const PERMISSION_GUARDS = new Map<PermissionKey, CanActivateFn>();
+
 /** Pages of the admin only. */
 export const authGuard: CanActivateFn = roleGuard('ADMIN');
-
-/** Pages of an editor or the admin: games, players, accounts (S8.25). */
-export const editorGuard: CanActivateFn = roleGuard('EDITOR');
 
 /**
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)

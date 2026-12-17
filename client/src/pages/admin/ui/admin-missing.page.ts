@@ -131,7 +131,8 @@ const MONTHS = [
 export class AdminMissingPageComponent {
   protected readonly missing = inject(MissingGamesStore);
   protected readonly season = inject(SeasonStore).season;
-  protected readonly canEdit = inject(AuthService).isEditor;
+  private readonly auth = inject(AuthService);
+  protected readonly canEdit = computed(() => this.auth.can('games.edit'));
 
   /** The newest season first, each with the dates of its missing Saturdays. */
   protected readonly groups = computed(() =>

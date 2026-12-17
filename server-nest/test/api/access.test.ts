@@ -313,6 +313,23 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/ensure-permissions',
+    method: 'post',
+    path: () => '/migrations/ensure-permissions',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'GET /permissions',
+    method: 'get',
+    path: () => '/permissions',
+  },
+  {
+    name: 'PATCH /permissions/:key',
+    method: 'patch',
+    path: () => '/permissions/teams.edit',
+    body: () => ({ min: 'EDITOR' }),
+  },
+  {
     name: 'POST /migrations/keep-highest-role',
     method: 'post',
     path: () => '/migrations/keep-highest-role',
@@ -394,6 +411,12 @@ const CLOSED: Case[] = [
     method: 'patch',
     path: () => '/me',
     body: () => ({ name: 'Matrix', surname: '', nickname: null }),
+    anyRole: true,
+  },
+  {
+    name: 'GET /me/permissions',
+    method: 'get',
+    path: () => '/me/permissions',
     anyRole: true,
   },
   {
