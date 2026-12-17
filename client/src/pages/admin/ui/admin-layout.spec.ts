@@ -7,11 +7,12 @@ import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsQueue } from '../model/comments-queue';
 import { AdminLayoutComponent } from './admin-layout';
+import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
 const missingLoad = vi.fn();
 
 function setup(
-  flagsOn = true,
+  flagsOn: boolean | ((key: string) => boolean) = true,
   games: unknown[] = [],
   admin = true,
   missing = 0,
@@ -24,9 +25,16 @@ function setup(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      ...(flagsOn
+      ...(flagsOn === true
         ? []
-        : [{ provide: FeatureService, useValue: { isOn: () => false } }]),
+        : [
+            {
+              provide: FeatureService,
+              useValue: {
+                isOn: typeof flagsOn === 'function' ? flagsOn : () => false,
+              },
+            },
+          ]),
       {
         provide: MissingGamesStore,
         useValue: { total: signal(missing), load: missingLoad },
@@ -171,6 +179,24 @@ describe('AdminLayoutComponent', () => {
     const inGroup = [...el.querySelectorAll('.group a svg')];
     expect(inGroup.length).toBeGreaterThan(0);
     for (const svg of inGroup) expect(weight(svg)).toBeLessThan(regular);
+  });
+
+  it('a moderator on prod has Games on review and Season games, nothing for admins only', () => {
+    const prod = (key: string) =>
+      (prodEnvironment.features as Record<string, boolean>)[key] === true;
+    const el = setup(prod, [], false);
+
+    expect(
+      [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
+    ).toEqual(['/admin/review', '/admin/games']);
+  });
+
+  it('a moderator with every flag on also has the Overview and Comments', () => {
+    const el = setup(true, [], false);
+
+    expect(
+      [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
+    ).toEqual(['/admin', '/admin/review', '/admin/games', '/admin/comments']);
   });
 
   it('a moderator has the lists of games, not the wizard', () => {

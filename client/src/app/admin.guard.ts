@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
+import { FEATURE_FLAGS } from '@shared/config/feature-flags';
 
 /**
  * Editing routes are for the admin. A guest goes to the sign-in page and comes
@@ -20,6 +21,14 @@ export const authGuard: CanActivateFn = (_route, state) => {
   }
   return router.createUrlTree(['/games']);
 };
+
+/**
+ * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
+ * would be an empty page: it opens Games on review, which every staff member has.
+ */
+export const adminHomeGuard: CanActivateFn = () =>
+  inject(FEATURE_FLAGS).FF_ADMIN_DASHBOARD.enabled ||
+  inject(Router).parseUrl('/admin/review');
 
 /**
  * The admin area is for the staff: an admin or a moderator (S10.35). A page that only

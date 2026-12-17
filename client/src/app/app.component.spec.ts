@@ -51,7 +51,8 @@ describe('AppComponent: the way into the admin', () => {
     const link = adminLink(['MODERATOR']);
 
     expect(link?.getAttribute('href')).toBe('/admin');
-    expect(link?.getAttribute('aria-label')).toBe('Admin');
+    expect(link?.getAttribute('aria-label')).toBe('Admin dashboard');
+    expect(link?.textContent?.trim()).toBe('Admin dashboard');
   });
 
   it('an admin sees it, with an icon that stays on a phone', () => {

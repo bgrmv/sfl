@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { authGuard, staffGuard } from './admin.guard';
+import { adminHomeGuard, authGuard, staffGuard } from './admin.guard';
 import { featureGuard } from './feature.guard';
 
 /**
@@ -223,13 +223,14 @@ export const routes: Routes = [
   // ---- admin
   {
     path: 'admin',
-    title: 'Admin',
+    title: 'Admin dashboard',
     canActivate: [staffGuard],
     loadComponent: () =>
       import('@pages/admin').then(c => c.AdminLayoutComponent),
     children: [
       {
         path: '',
+        canActivate: [adminHomeGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminDashboardPageComponent),
       },
@@ -258,6 +259,7 @@ export const routes: Routes = [
       {
         path: 'missing',
         title: 'Missing games',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminMissingPageComponent),
       },
