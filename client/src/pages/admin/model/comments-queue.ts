@@ -37,9 +37,13 @@ export class AdminCommentsQueue {
       });
   }
 
-  verdict(comment: CommentInQueueDTO, status: 'approved' | 'rejected') {
+  verdict(
+    comment: CommentInQueueDTO,
+    status: 'approved' | 'rejected',
+    reason?: string,
+  ) {
     this.service
-      .moderate(comment.id, { status })
+      .moderate(comment.id, reason ? { status, reason } : { status })
       .pipe(toResult())
       .subscribe(result =>
         result.match({

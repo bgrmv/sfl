@@ -247,6 +247,8 @@ export const commentReviewStepSchema = z.object({
 /** A comment in the queue of the moderator: where it waits and why it was marked. */
 export const commentInQueueSchema = z.looseObject({
   ...commentShape.shape,
+  /** The account of the author, for the moderator only; none for old guest comments. */
+  authorId: z.optional(z.string()),
   stage: z.enum(COMMENT_STAGES),
   flags: z.array(z.enum(COMMENT_FLAGS)),
   review: z.array(commentReviewStepSchema),

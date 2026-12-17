@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { CommentFlag, CommentInQueueDTO } from '@sfl/schemas';
+import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 import { AdminCommentsQueue } from '../model/comments-queue';
 
@@ -18,7 +25,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
  */
 @Component({
   selector: 'sfl-admin-comments-page',
-  imports: [...KIT],
+  imports: [RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -46,6 +53,14 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
               <li>
                 <div class="k-grow">
                   <b>{{ c.name }}</b>
+                  @if (c.authorId && canOpenAccounts) {
+                    <a
+                      class="k-small"
+                      [routerLink]="['/admin/users', c.authorId]"
+                    >
+                      account
+                    </a>
+                  }
                   <span class="k-muted k-small">{{ when(c) }}</span>
                   <div class="text">{{ c.text }}</div>
                   @if (c.flags.length) {
@@ -63,23 +78,52 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
                     </span>
                   }
                 </div>
-                <button
-                  sflBtn
-                  size="sm"
-                  type="button"
-                  (click)="verdict(c, 'approved')"
-                >
-                  Approve
-                </button>
-                <button
-                  sflBtn
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  (click)="verdict(c, 'rejected')"
-                >
-                  Reject
-                </button>
+                @if (rejecting() === c.id) {
+                  <input
+                    class="k-input"
+                    maxlength="200"
+                    aria-label="Why it is rejected (optional)"
+                    placeholder="Why (optional)"
+                    [value]="reason()"
+                    (input)="reason.set($any($event.target).value)"
+                  />
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="danger"
+                    type="button"
+                    (click)="reject(c)"
+                  >
+                    Reject comment
+                  </button>
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    (click)="rejecting.set(null)"
+                  >
+                    Cancel
+                  </button>
+                } @else {
+                  <button
+                    sflBtn
+                    size="sm"
+                    type="button"
+                    (click)="verdict(c, 'approved')"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    (click)="startReject(c)"
+                  >
+                    Reject
+                  </button>
+                }
                 <button
                   sflBtn
                   size="sm"
@@ -114,6 +158,10 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
 })
 export class AdminCommentsPageComponent {
   private readonly comments = inject(AdminCommentsQueue);
+  /** The profile of the author opens for those who may open accounts (S10.96). */
+  protected readonly canOpenAccounts = inject(AuthService).can('users.roles');
+  protected readonly rejecting = signal<string | null>(null);
+  protected readonly reason = signal('');
 
   protected readonly queue = this.comments.queue;
   protected readonly loading = this.comments.loading;
@@ -133,6 +181,21 @@ export class AdminCommentsPageComponent {
     status: 'approved' | 'rejected',
   ) {
     this.comments.verdict(comment, status);
+  }
+
+  protected startReject(comment: CommentInQueueDTO) {
+    this.reason.set('');
+    this.rejecting.set(comment.id);
+  }
+
+  /** The reason goes into the history of the comment (S10.92). */
+  protected reject(comment: CommentInQueueDTO) {
+    this.comments.verdict(
+      comment,
+      'rejected',
+      this.reason().trim() || undefined,
+    );
+    this.rejecting.set(null);
   }
 
   protected label(flag: CommentFlag): string {

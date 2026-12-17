@@ -3129,6 +3129,9 @@
           "createdAt": {
             "type": "string"
           },
+          "authorId": {
+            "type": "string"
+          },
           "stage": {
             "type": "string",
             "enum": ["auto", "moderator"]

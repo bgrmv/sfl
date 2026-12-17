@@ -90,6 +90,9 @@ describe('API: comments', () => {
     const item = queue.body.data.find((c: { id: string }) => c.id === id);
 
     expect(item).toMatchObject({ stage: 'moderator', flags: ['link'] });
+    // The moderator opens the account of the author to block a spammer
+    const author = await t.model('User').findOne({ email: 'user@sfl.test' });
+    expect(item.authorId).toBe(String(author!._id));
     expect(item.review).toEqual([
       expect.objectContaining({
         stage: 'auto',

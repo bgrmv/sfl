@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommentsService } from '@entities/comment';
 import type { CommentInQueueDTO } from '@sfl/schemas';
@@ -18,7 +21,7 @@ const comment = (id: string, text = 'Hello'): CommentInQueueDTO => ({
   createdAt: '2026-11-15T10:12:00.000Z',
 });
 
-function setup(queue: CommentInQueueDTO[]) {
+function setup(queue: CommentInQueueDTO[], roles: string[] = ['MODERATOR']) {
   const service = {
     queue: vi.fn(() => of(queue)),
     moderate: vi.fn((id: string) => of({ ...comment(id), status: 'approved' })),
@@ -27,6 +30,8 @@ function setup(queue: CommentInQueueDTO[]) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
+      { provide: AuthService, useValue: authStub(roles) },
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       { provide: CommentsService, useValue: service },
     ],
@@ -75,10 +80,44 @@ describe('AdminCommentsPageComponent', () => {
 
     button(0, 'Reject').click();
     fixture.detectChanges();
+    expect(service.moderate).toHaveBeenCalledTimes(1);
+    button(0, 'Reject comment').click();
+    fixture.detectChanges();
     expect(service.moderate).toHaveBeenLastCalledWith('b', {
       status: 'rejected',
     });
     expect(el.textContent).toContain('The queue is empty');
+  });
+
+  it('the reason of a rejection is sent; Cancel sends nothing (S10.92)', () => {
+    const { fixture, el, service, button } = setup([comment('a')]);
+
+    button(0, 'Reject').click();
+    fixture.detectChanges();
+    button(0, 'Cancel').click();
+    fixture.detectChanges();
+    expect(service.moderate).not.toHaveBeenCalled();
+
+    button(0, 'Reject').click();
+    fixture.detectChanges();
+    const why = el.querySelector<HTMLInputElement>('li input')!;
+    why.value = ' Spam ';
+    why.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    button(0, 'Reject comment').click();
+
+    expect(service.moderate).toHaveBeenCalledWith('a', {
+      status: 'rejected',
+      reason: 'Spam',
+    });
+  });
+
+  it('links the account of the author for those who open accounts', () => {
+    const withAuthor = { ...comment('a'), authorId: 'u-1' };
+    const link = setup([withAuthor]).el.querySelector('li a');
+    expect(link?.getAttribute('href')).toBe('/admin/users/u-1');
+
+    expect(setup([withAuthor], ['USER']).el.querySelector('li a')).toBeNull();
   });
 
   it('delete removes the comment from the queue', () => {

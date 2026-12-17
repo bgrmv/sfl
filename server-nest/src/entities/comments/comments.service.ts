@@ -87,6 +87,7 @@ export class CommentsService {
     const named = await this.withNames(comments);
     return comments.map((comment, i) => ({
       ...named[i],
+      ...(comment.authorId ? { authorId: comment.authorId } : {}),
       stage: comment.stage,
       flags: comment.flags,
       review: comment.review.map(step => ({
