@@ -15,7 +15,7 @@ export interface AdaptReport {
   /**
    * S8.19: password hashes and made-up emails gone, `googleSub` moved to
    * `identities`, as on prod after the rollout. Skipped (false) when no admin
-   * has an email or Google: a copy without SFL_KEEP_EMAIL; DevAdminSeeder helps there.
+   * has an email or Google: a copy without SFL_SITE_ADMIN_EMAIL; DevAdminSeeder helps there.
    */
   signInMigrated: boolean;
   /** A second dry run changes nothing: the metadata is stable. */

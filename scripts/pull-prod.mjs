@@ -1,16 +1,19 @@
 // `pnpm db:pull-prod` (ADR 0023): a de-identified copy of production in the local database.
 //
-//   read -rs SFL_PROD_URI && export SFL_PROD_URI      # a read-only Atlas user, no path, no ?options
-//   SFL_KEEP_EMAIL=you@example.com pnpm db:pull-prod  # your own account stays whole
+//   pnpm db:pull-prod   # asks the Atlas user, the password (hidden) and your email
+//
+// Access: scripts/prod-access.mjs (SFL_ATLAS_DB_PROD_UI_USER, SFL_ATLAS_DB_PROD_UI_PASSWORD,
+// SFL_SITE_ADMIN_EMAIL from the environment, or asked; the password is never saved).
 //
 // 1. dumps the production database (reads only), 2. de-identifies the dump
-// (.devcontainer/anonymize-dump.cjs; SFL_KEEP_EMAIL keeps one account), 3. deletes the raw
+// (.devcontainer/anonymize-dump.cjs; SFL_SITE_ADMIN_EMAIL keeps your account), 3. deletes the raw
 // dump, 4. restores into the local `sfl` with --drop, 5. brings the data to the current model
 // (server-nest `db:adapt`: migrations, recalculation, schema check). Run by the owner by hand.
 import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { askProdAccess } from './prod-access.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'mongodb']);
@@ -31,12 +34,12 @@ function isLocalMongoUrl(url) {
 export function planPullProd(env, now = new Date()) {
   if (!env.SFL_PROD_URI) {
     throw new Error(
-      'set SFL_PROD_URI (read-only user of the production database)',
+      'no access to production (SFL_ATLAS_DB_PROD_UI_USER, SFL_ATLAS_DB_PROD_UI_PASSWORD)',
     );
   }
   if (isLocalMongoUrl(env.SFL_PROD_URI)) {
     throw new Error(
-      'SFL_PROD_URI must be a remote database, this one is local',
+      'the production database must be remote, this one is local',
     );
   }
   if (env.NODE_ENV === 'production') {
@@ -73,15 +76,25 @@ function step(title, command, args, env) {
   }
 }
 
-function main() {
+async function main() {
   try {
     process.loadEnvFile(join(ROOT, 'server-nest', '.env'));
   } catch {
     // no .env: the environment must hold the settings
   }
-  const env = { ...process.env };
+  const access = await askProdAccess(process.env);
+  const env = {
+    ...process.env,
+    SFL_PROD_URI: access.uri,
+    SFL_PROD_DB: process.env.SFL_PROD_DB || access.prodDb,
+    SFL_SITE_ADMIN_EMAIL: access.adminEmail || '',
+  };
   const plan = planPullProd(env);
-  const base = { ...env, SFL_PROD_URI: '' };
+  const base = {
+    ...env,
+    SFL_PROD_URI: '',
+    SFL_ATLAS_DB_PROD_UI_PASSWORD: '',
+  };
   const local = { ...base, DATABASE_DB: plan.localDb };
   const prod = {
     ...base,
@@ -122,10 +135,8 @@ function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
+  main().catch(error => {
     console.error(`db:pull-prod: ${error.message}`);
     process.exit(1);
-  }
+  });
 }

@@ -16,17 +16,15 @@ cat ~/sfl-backup-key.txt
 - `# public key: age1...` — публичный ключ, не секрет, нужен в шаге 3.
 - `AGE-SECRET-KEY-1...` — приватный ключ. Сохрани файл целиком в менеджере паролей: без него бэкап не открыть. Файл в контейнере пропадёт при его пересборке.
 
-**2. Строка подключения к проду.** В Atlas: Database → Connect → Drivers, скопируй `mongodb+srv://user:password@cluster.../`, подставь пароль и имя базы в конце (`.../sfl`).
+**2. Доступ к проду.** В Atlas нужен пользователь только на чтение и хост кластера (Database → Connect → Drivers: часть `cluster0.xxxxx.mongodb.net` из строки подключения).
 
 **3. Бэкап.**
 
 ```bash
-export SFL_PROD_URI='ВСТАВЬ_СТРОКУ'
-export SFL_BACKUP_AGE_RECIPIENT='age1...ПУБЛИЧНЫЙ_КЛЮЧ'
 pnpm backup:prod
 ```
 
-Скрипт только читает прод. В конце он печатает число документов по коллекциям и путь к файлу в `_backups/prod/`. Для строки с паролем можно выключить историю командой `set +o history`.
+Скрипт спросит, чего нет в окружении ([prod-access.mjs](../../scripts/prod-access.mjs)): пользователя Atlas (`SFL_ATLAS_DB_PROD_UI_USER`), пароль без эха (`SFL_ATLAS_DB_PROD_UI_PASSWORD`, не сохраняется), хост, имя базы и публичный ключ `age1...` (`SFL_BACKUP_AGE_RECIPIENT`). Хост, имя базы и ключ запоминаются в `~/.config/sfl/prod.json` вне репозитория: дальше спросят только пользователя и пароль. Скрипт только читает прод. В конце он печатает число документов по коллекциям и путь к файлу в `_backups/prod/`. Для строки с паролем можно выключить историю командой `set +o history`.
 
 **4. Копия вне компьютера.** Скопируй оба файла из `_backups/prod/` (`.archive.gz.age` и `.manifest.json`) в облако или на внешний диск. Архив зашифрован.
 
@@ -42,15 +40,15 @@ pnpm backup:verify
 **6. Уборка.**
 
 ```bash
-unset SFL_PROD_URI SFL_BACKUP_AGE_RECIPIENT SFL_BACKUP_AGE_IDENTITY
-set -o history
+unset SFL_BACKUP_AGE_IDENTITY
 ```
 
 Файл приватного ключа можно удалить из контейнера, когда он надёжно лежит в менеджере паролей.
 
 **Если что-то пошло не так**
 
-- `set SFL_PROD_URI` — переменные заданы не в том терминале: повтори `export`.
+- `not in a terminal: set ...` — скрипт запущен без терминала (CI, пайп): задай перечисленные переменные.
+- Ошибся в хосте или имени базы — поправь или удали `~/.config/sfl/prod.json`, скрипт спросит заново.
 - `ENOTFOUND` или таймаут — проверь строку, пароль и Network Access в Atlas, а также выход контейнера в интернет.
 - `counts differ` — база `sfl_restore_check` остаётся для разбора; сохрани вывод таблицы.
 
@@ -67,9 +65,7 @@ set -o history
 ## Сделать бэкап прода
 
 ```bash
-export SFL_PROD_URI='mongodb+srv://<user>:<password>@<cluster>/<db>'   # не коммитить, не писать в .env
-export SFL_BACKUP_AGE_RECIPIENT='age1...'                              # публичный ключ
-pnpm backup:prod
+pnpm backup:prod   # спросит пользователя и пароль Atlas; хост, база и ключ — из ~/.config/sfl/prod.json
 ```
 
 Результат в `_backups/prod/` (папка в `.gitignore`; другое место — `SFL_BACKUP_DIR`):

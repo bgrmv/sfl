@@ -20,31 +20,96 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STEPS = [
   // Lockfiles match package.json, overrides included: the frozen install of CI and Docker (S1.14).
   // --lockfile-only: nothing is written to node_modules, no network
-  { id: 'deps:lockfile', cwd: '.', cmd: 'pnpm install --frozen-lockfile --lockfile-only', always: true },
-  { id: 'deps:overrides', cwd: '.', cmd: 'node --test scripts/overrides-report.test.mjs' },
+  {
+    id: 'deps:lockfile',
+    cwd: '.',
+    cmd: 'pnpm install --frozen-lockfile --lockfile-only',
+    always: true,
+  },
+  {
+    id: 'deps:overrides',
+    cwd: '.',
+    cmd: 'node --test scripts/overrides-report.test.mjs',
+  },
   // The client and the server read the shared packages from their dist/
   { id: 'packages:build', cwd: '.', cmd: 'pnpm build:packages' },
-  { id: 'packages:test', cwd: '.', cmd: 'pnpm --filter "./packages/*" run test' },
-  { id: 'client:lint', cwd: 'client', cmd: 'node scripts/set-env.mjs && pnpm exec ng lint' },
-  { id: 'client:types', cwd: 'client', cmd: 'node scripts/set-env.mjs && pnpm exec tsc --noEmit -p tsconfig.app.json && pnpm exec tsc --noEmit -p tsconfig.spec.json' },
-  { id: 'client:contrast', cwd: 'client', cmd: 'node --test scripts/contrast.test.mjs' },
+  {
+    id: 'packages:test',
+    cwd: '.',
+    cmd: 'pnpm --filter "./packages/*" run test',
+  },
+  {
+    id: 'client:lint',
+    cwd: 'client',
+    cmd: 'node scripts/set-env.mjs && pnpm exec ng lint',
+  },
+  {
+    id: 'client:types',
+    cwd: 'client',
+    cmd: 'node scripts/set-env.mjs && pnpm exec tsc --noEmit -p tsconfig.app.json && pnpm exec tsc --noEmit -p tsconfig.spec.json',
+  },
+  {
+    id: 'client:contrast',
+    cwd: 'client',
+    cmd: 'node --test scripts/contrast.test.mjs',
+  },
   { id: 'release', cwd: '.', cmd: 'node --test scripts/release.test.mjs' },
-  { id: 'pull-prod', cwd: '.', cmd: 'node --test scripts/pull-prod.test.mjs' },
-  { id: 'client:build-info', cwd: 'client', cmd: 'node --test scripts/build-info.test.mjs' },
-  { id: 'client:releases', cwd: 'client', cmd: 'node --test scripts/releases.test.mjs' },
+  {
+    id: 'pull-prod',
+    cwd: '.',
+    cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs',
+  },
+  {
+    id: 'client:build-info',
+    cwd: 'client',
+    cmd: 'node --test scripts/build-info.test.mjs',
+  },
+  {
+    id: 'client:releases',
+    cwd: 'client',
+    cmd: 'node --test scripts/releases.test.mjs',
+  },
   { id: 'client:fsd', cwd: 'client', cmd: 'pnpm exec steiger ./src' },
-  { id: 'client:test', cwd: 'client', cmd: 'node scripts/set-env.mjs && pnpm exec ng test --watch=false' },
+  {
+    id: 'client:test',
+    cwd: 'client',
+    cmd: 'node scripts/set-env.mjs && pnpm exec ng test --watch=false',
+  },
   { id: 'client:build', cwd: 'client', cmd: 'pnpm build:prod' },
   { id: 'server:lint', cwd: 'server-nest', cmd: 'pnpm lint:check' },
-  { id: 'server:types', cwd: 'server-nest', cmd: 'pnpm exec tsc --noEmit -p tsconfig.json' },
+  {
+    id: 'server:types',
+    cwd: 'server-nest',
+    cmd: 'pnpm exec tsc --noEmit -p tsconfig.json',
+  },
   { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run' },
   { id: 'server:build', cwd: 'server-nest', cmd: 'pnpm build' },
   { id: 'audit:client', cwd: 'client', cmd: 'pnpm audit --audit-level high' },
-  { id: 'audit:server', cwd: 'server-nest', cmd: 'pnpm audit --audit-level high' },
-  { id: 'audit:schemas', cwd: 'packages/schemas', cmd: 'pnpm audit --audit-level high' },
-  { id: 'audit:domain', cwd: 'packages/domain', cmd: 'pnpm audit --audit-level high' },
-  { id: 'secrets:tree', cwd: '.', cmd: 'gitleaks dir . --no-banner --redact -c .gitleaks.toml' },
-  { id: 'secrets:history', cwd: '.', cmd: 'gitleaks git . --no-banner --redact -c .gitleaks.toml' },
+  {
+    id: 'audit:server',
+    cwd: 'server-nest',
+    cmd: 'pnpm audit --audit-level high',
+  },
+  {
+    id: 'audit:schemas',
+    cwd: 'packages/schemas',
+    cmd: 'pnpm audit --audit-level high',
+  },
+  {
+    id: 'audit:domain',
+    cwd: 'packages/domain',
+    cmd: 'pnpm audit --audit-level high',
+  },
+  {
+    id: 'secrets:tree',
+    cwd: '.',
+    cmd: 'gitleaks dir . --no-banner --redact -c .gitleaks.toml',
+  },
+  {
+    id: 'secrets:history',
+    cwd: '.',
+    cmd: 'gitleaks git . --no-banner --redact -c .gitleaks.toml',
+  },
 ];
 
 // Шаги, которые сейчас падают по известным причинам. Пропускаются явно, с выводом причины.
@@ -52,23 +117,35 @@ const STEPS = [
 const KNOWN = {};
 
 const args = process.argv.slice(2);
-const flag = (name) => args.includes(name);
-const opt = (name) => (args.find((a) => a.startsWith(`${name}=`)) ?? '').slice(name.length + 1).split(',').filter(Boolean);
+const flag = name => args.includes(name);
+const opt = name =>
+  (args.find(a => a.startsWith(`${name}=`)) ?? '')
+    .slice(name.length + 1)
+    .split(',')
+    .filter(Boolean);
 const all = flag('--all');
 const includeKnown = flag('--include-known');
 const skip = new Set(opt('--skip'));
 const only = opt('--only');
 
-const unknown = [...skip, ...only].filter((s) => !STEPS.some((x) => x.id === s || x.id.startsWith(`${s}:`)));
+const unknown = [...skip, ...only].filter(
+  s => !STEPS.some(x => x.id === s || x.id.startsWith(`${s}:`)),
+);
 if (unknown.length) {
-  console.error(`Неизвестные шаги: ${unknown.join(', ')}. Доступны: ${STEPS.map((s) => s.id).join(', ')}`);
+  console.error(
+    `Неизвестные шаги: ${unknown.join(', ')}. Доступны: ${STEPS.map(s => s.id).join(', ')}`,
+  );
   process.exit(2);
 }
 
 const results = [];
 let failed = false;
 for (const step of STEPS) {
-  const selected = step.always || step.id.startsWith('packages:') || !only.length || only.some((o) => step.id === o || step.id.startsWith(`${o}:`));
+  const selected =
+    step.always ||
+    step.id.startsWith('packages:') ||
+    !only.length ||
+    only.some(o => step.id === o || step.id.startsWith(`${o}:`));
   if (!selected) continue;
   const label = step.id.padEnd(16);
   if (skip.has(step.id)) {
@@ -82,7 +159,11 @@ for (const step of STEPS) {
     continue;
   }
   const started = Date.now();
-  const r = spawnSync(step.cmd, { cwd: join(root, step.cwd), shell: true, encoding: 'utf8' });
+  const r = spawnSync(step.cmd, {
+    cwd: join(root, step.cwd),
+    shell: true,
+    encoding: 'utf8',
+  });
   const secs = Math.round((Date.now() - started) / 1000);
   if (r.status === 0) {
     results.push({ step, status: 'ок', secs });
@@ -91,13 +172,17 @@ for (const step of STEPS) {
     failed = true;
     results.push({ step, status: 'упал', secs });
     console.log(`${label} упал (${secs} с)`);
-    process.stdout.write(`${r.stdout ?? ''}${r.stderr ?? ''}`.split('\n').slice(-40).join('\n') + '\n');
+    process.stdout.write(
+      `${r.stdout ?? ''}${r.stderr ?? ''}`.split('\n').slice(-40).join('\n') +
+        '\n',
+    );
     if (!all) process.exit(1);
   }
 }
 
 if (all) {
   console.log('\nСводка:');
-  for (const { step, status } of results) console.log(`  ${step.id.padEnd(16)} ${status}`);
+  for (const { step, status } of results)
+    console.log(`  ${step.id.padEnd(16)} ${status}`);
 }
 process.exit(failed ? 1 : 0);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// .devcontainer/anonymize-dump.cjs with SFL_KEEP_EMAIL: the owner's own account stays usable in dev (ADR 0023)
+// .devcontainer/anonymize-dump.cjs with SFL_SITE_ADMIN_EMAIL: the owner's own account stays usable in dev (ADR 0023)
 
 const SCRIPT = resolve(__dirname, '../../../.devcontainer/anonymize-dump.cjs');
 const ADMIN_ROLE = '00000000-0000-4000-8000-0000000000a1';
@@ -94,10 +94,10 @@ function run(dir: string, env: Record<string, string>) {
   };
 }
 
-describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
+describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
   it('keeps the chosen account whole and de-identifies the others', () => {
     const { users, players } = run(fixture(), {
-      SFL_KEEP_EMAIL: 'Owner.Real@mail.example',
+      SFL_SITE_ADMIN_EMAIL: 'Owner.Real@mail.example',
     });
     const owner = users.find((u: any) => u._id === OWNER);
     expect(owner).toMatchObject({
@@ -132,7 +132,9 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     );
     users[0].surname = 'Ownerlast';
     writeFileSync(join(dir, 'prod.users.json'), JSON.stringify(users));
-    const result = run(dir, { SFL_KEEP_EMAIL: 'owner.real@mail.example' });
+    const result = run(dir, {
+      SFL_SITE_ADMIN_EMAIL: 'owner.real@mail.example',
+    });
     expect(result.users.find((u: any) => u._id === OTHER).surname).not.toBe(
       'Ownerlast',
     );
@@ -152,11 +154,11 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
   it('fails when the chosen account is not in the dump, without the address in the message', () => {
     let message = '';
     try {
-      run(fixture(), { SFL_KEEP_EMAIL: 'nobody@mail.example' });
+      run(fixture(), { SFL_SITE_ADMIN_EMAIL: 'nobody@mail.example' });
     } catch (error) {
       message = String((error as { stderr?: string }).stderr);
     }
-    expect(message).toMatch(/SFL_KEEP_EMAIL/);
+    expect(message).toMatch(/SFL_SITE_ADMIN_EMAIL/);
     expect(message).not.toMatch(/nobody@mail/);
   });
 
@@ -175,7 +177,7 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
 
   it('keeps the author of a game (a user id) and blanks the free text; no false leak', () => {
     const { games, log } = run(fixture(), {
-      SFL_KEEP_EMAIL: 'owner.real@mail.example',
+      SFL_SITE_ADMIN_EMAIL: 'owner.real@mail.example',
     });
     expect(games[0].createdBy).toBe(OWNER);
     expect(games[0].link).toBe('');

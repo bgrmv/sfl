@@ -30,7 +30,7 @@ describe('planPullProd', () => {
   it('refuses to run without the read-only connection string', () => {
     assert.throws(
       () => planPullProd(env({ SFL_PROD_URI: '' })),
-      /SFL_PROD_URI/,
+      /SFL_ATLAS_DB_PROD_UI_USER/,
     );
   });
 

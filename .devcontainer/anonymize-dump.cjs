@@ -8,7 +8,7 @@
 // person: names, emails, Google links, avatars, ages, nicknames and the free text
 // of games; old password hashes are dropped (S8.19). The script prints counts, never values.
 //
-// SFL_KEEP_EMAIL=<email> keeps that one account whole (email, name, Google link, roles) and
+// SFL_SITE_ADMIN_EMAIL=<email> keeps that one account whole (email, name, Google link, roles) and
 // the player linked to it, so the owner signs in to a copy of production as himself:
 // with Google, or with "Dev sign-in" by his id (ADR 0023, ADR 0026). Everybody else is
 // de-identified and has no email: nobody signs in as them but by "Dev sign-in". The
@@ -61,14 +61,16 @@ const remember = value => {
   if (text.length >= 4 && !ALLOWED.has(text)) secrets.add(text);
 };
 
-const keepEmail = (process.env.SFL_KEEP_EMAIL || '').trim().toLowerCase();
+const keepEmail = (process.env.SFL_SITE_ADMIN_EMAIL || '').trim().toLowerCase();
 const keptUser = keepEmail
   ? collections.users.docs.find(
       u => typeof u.email === 'string' && u.email.toLowerCase() === keepEmail,
     )
   : undefined;
 if (keepEmail && !keptUser) {
-  throw new Error('SFL_KEEP_EMAIL is set, but no such user is in the dump');
+  throw new Error(
+    'SFL_SITE_ADMIN_EMAIL is set, but no such user is in the dump',
+  );
 }
 const keptId = keptUser ? String(keptUser._id) : undefined;
 

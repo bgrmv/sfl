@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Encrypted MongoDB backups and their verification (S6.1, docs/runbooks/mongo-backup.md).
 //
-//   pnpm backup:prod      mongodump of SFL_PROD_URI -> age -> <dir>/<name>.archive.gz.age + manifest
+//   pnpm backup:prod      mongodump of production (asks the access) -> age -> <dir>/<name>.archive.gz.age + manifest
 //   pnpm backup:verify    decrypt, restore into a local scratch database, compare document counts
 //   pnpm backup:status    warn when there is no fresh backup (never fails, used by start:dev)
 //
-// Secrets are read from the environment only: SFL_PROD_URI (connection string
-// of the database to dump), SFL_BACKUP_AGE_RECIPIENT (age public key, age1...),
-// SFL_BACKUP_AGE_IDENTITY (path to the age private key, verify only).
+// Access to production (scripts/prod-access.mjs): what is not in the environment is asked
+// in the terminal (SFL_ATLAS_DB_PROD_UI_USER, SFL_ATLAS_DB_PROD_UI_PASSWORD hidden, the host,
+// SFL_BACKUP_AGE_RECIPIENT); the password is never saved. SFL_BACKUP_AGE_IDENTITY (path to
+// the age private key) is needed by verify only.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
@@ -23,6 +24,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { askProdAccess } from './prod-access.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BACKUP_DIR = resolve(
@@ -107,15 +109,19 @@ function listBackups() {
 }
 
 async function dump() {
-  const uri = process.env.SFL_PROD_URI;
-  const recipient = process.env.SFL_BACKUP_AGE_RECIPIENT;
-  if (!uri)
-    fail('set SFL_PROD_URI (connection string of the database to dump)');
+  let access;
+  try {
+    access = await askProdAccess(process.env, { backup: true });
+  } catch (error) {
+    fail(error.message);
+  }
+  const { uri, ageRecipient: recipient } = access;
   if (!recipient?.startsWith('age1'))
-    fail('set SFL_BACKUP_AGE_RECIPIENT to an age public key (age1...)');
+    fail('the public age key starts with age1 (SFL_BACKUP_AGE_RECIPIENT)');
   const dbName =
     process.env.SFL_PROD_DB ||
     new URL(uri).pathname.replace(/^\//, '') ||
+    access.prodDb ||
     'sfl';
 
   mkdirSync(BACKUP_DIR, { recursive: true });

@@ -1,0 +1,168 @@
+// Access to production for `pnpm backup:prod` and `pnpm db:pull-prod` (runbooks mongo-backup.md,
+// development.md). What is not in the environment is asked in the terminal:
+//
+//   SFL_ATLAS_DB_PROD_UI_USER       Atlas database user (read only)
+//   SFL_ATLAS_DB_PROD_UI_PASSWORD   its password: asked hidden, never saved
+//   SFL_SITE_ADMIN_EMAIL            your Google address: your account stays whole in a copy
+//
+// The settings that are not secret (the host of the cluster, the name of the database, the
+// email, the public age key) are kept after the first answer in ~/.config/sfl/prod.json,
+// outside the repository. The old SFL_PROD_URI still works instead of user, password and host.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
+
+export const SETTINGS_FILE = join(homedir(), '.config', 'sfl', 'prod.json');
+
+const QUESTIONS = {
+  user: {
+    label: 'Atlas database user (read only)',
+    env: 'SFL_ATLAS_DB_PROD_UI_USER',
+  },
+  password: {
+    label: 'Atlas password',
+    env: 'SFL_ATLAS_DB_PROD_UI_PASSWORD',
+    secret: true,
+  },
+  host: {
+    label: 'Atlas cluster host (cluster0.xxxxx.mongodb.net)',
+    saved: true,
+  },
+  prodDb: {
+    label: 'Name of the production database',
+    saved: true,
+    fallback: 'prod',
+  },
+  adminEmail: {
+    label: 'Your Google email (your account stays whole in the copy)',
+    env: 'SFL_SITE_ADMIN_EMAIL',
+    saved: true,
+  },
+  ageRecipient: {
+    label: 'Public age key of the backups (age1...)',
+    env: 'SFL_BACKUP_AGE_RECIPIENT',
+    saved: true,
+  },
+};
+
+const cleanHost = host =>
+  host
+    .trim()
+    .replace(/^mongodb(\+srv)?:\/\//, '')
+    .replace(/\/.*$/, '');
+
+/** The connection string; the user and the password are encoded, so any character is fine. */
+export function prodUri({ user, password, host }) {
+  return `mongodb+srv://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${cleanHost(host)}/`;
+}
+
+/** What is known from the environment and the saved settings, and what is still to ask. */
+export function prodAccess(env, saved, { backup = false } = {}) {
+  const value = key => {
+    const q = QUESTIONS[key];
+    return (
+      (q.env && env[q.env]?.trim()) ||
+      (key === 'prodDb' && env.SFL_PROD_DB?.trim()) ||
+      (q.saved && saved[key]?.trim()) ||
+      ''
+    );
+  };
+  const keys = [
+    ...(env.SFL_PROD_URI ? [] : ['user', 'password', 'host']),
+    'prodDb',
+    // The email keeps your account in a copy; a backup does not need it
+    ...(backup ? ['ageRecipient'] : ['adminEmail']),
+  ];
+  const known = Object.fromEntries(keys.map(key => [key, value(key)]));
+  const missing = keys
+    .filter(key => !known[key])
+    .map(key => ({ key, ...QUESTIONS[key] }));
+  return {
+    missing,
+    ...known,
+    adminEmail: known.adminEmail?.toLowerCase(),
+    uri: env.SFL_PROD_URI || (missing.length ? '' : prodUri(known)),
+  };
+}
+
+/** Only what is not secret is written to the settings file. */
+export function rememberable(answers) {
+  return Object.fromEntries(
+    Object.entries(answers).filter(([key]) => QUESTIONS[key]?.saved),
+  );
+}
+
+function readSettings() {
+  try {
+    return existsSync(SETTINGS_FILE)
+      ? JSON.parse(readFileSync(SETTINGS_FILE, 'utf8'))
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** A line read without echo: the password does not appear on the screen or in the history. */
+async function askHidden(label) {
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  const write = rl._writeToOutput?.bind(rl);
+  rl._writeToOutput = text => {
+    if (text.includes(label)) write?.(text);
+  };
+  try {
+    return (await rl.question(`${label}: `)).trim();
+  } finally {
+    rl.close();
+    process.stdout.write('\n');
+  }
+}
+
+/** Asks what is missing, keeps the answers that are not secret, returns the access. */
+export async function askProdAccess(env = process.env, options = {}) {
+  const saved = readSettings();
+  let access = prodAccess(env, saved, options);
+  if (!access.missing.length) return access;
+  if (!process.stdin.isTTY) {
+    const names = access.missing.map(m => m.env ?? m.label).join(', ');
+    throw new Error(`not in a terminal: set ${names}`);
+  }
+  console.log('Production access (Enter on a hidden field after pasting):');
+  const answers = {};
+  for (const m of access.missing) {
+    if (m.secret) {
+      answers[m.key] = await askHidden(m.label);
+    } else {
+      const rl = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+      });
+      const hint = m.fallback ? ` [${m.fallback}]` : '';
+      answers[m.key] =
+        (await rl.question(`${m.label}${hint}: `)).trim() || m.fallback || '';
+      rl.close();
+    }
+  }
+  const keep = rememberable(answers);
+  if (Object.keys(keep).length) {
+    mkdirSync(dirname(SETTINGS_FILE), { recursive: true });
+    writeFileSync(
+      SETTINGS_FILE,
+      JSON.stringify({ ...saved, ...keep }, null, 2),
+      { mode: 0o600 },
+    );
+    console.log(`Kept for next time (no password): ${SETTINGS_FILE}`);
+  }
+  const env2 = { ...env };
+  for (const [key, value] of Object.entries(answers))
+    if (QUESTIONS[key].env) env2[QUESTIONS[key].env] = value;
+  access = prodAccess(env2, { ...saved, ...answers }, options);
+  const left = access.missing.filter(m => m.key !== 'adminEmail');
+  if (left.length)
+    throw new Error(`missing: ${left.map(m => m.label).join(', ')}`);
+  return access;
+}
