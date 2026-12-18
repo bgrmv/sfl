@@ -2,7 +2,12 @@
 // Access to production for `backup:prod` and `db:pull-prod`: what is asked, what is kept.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { prodAccess, prodUri, rememberable } from './prod-access.mjs';
+import {
+  PROD_DEFAULTS,
+  prodAccess,
+  prodUri,
+  rememberable,
+} from './prod-access.mjs';
 
 describe('prodUri', () => {
   it('builds the Atlas connection string from the user, the password and the host', () => {
@@ -13,6 +18,17 @@ describe('prodUri', () => {
         host: 'cl0.ab1.mongodb.net',
       }),
       'mongodb+srv://reader:p%40ss%3A%2Fw%3Frd@cl0.ab1.mongodb.net/',
+    );
+  });
+
+  it('takes a host pasted as a whole connection string', () => {
+    assert.equal(
+      prodUri({
+        user: 'u',
+        password: 'p',
+        host: 'mongodb+srv://readonly:<db_password>@sflcluster0.yws07sn.mongodb.net/prod',
+      }),
+      'mongodb+srv://u:p@sflcluster0.yws07sn.mongodb.net/',
     );
   });
 
@@ -43,11 +59,42 @@ describe('prodAccess', () => {
     assert.equal(access.prodDb, 'prod');
   });
 
-  it('lists what to ask: the user, the password, the host, the email', () => {
+  it('asks only the password and the email: the rest has the league defaults', () => {
+    const access = prodAccess({}, {});
     assert.deepEqual(
-      prodAccess({}, {}).missing.map(m => m.key),
-      ['user', 'password', 'host', 'prodDb', 'adminEmail'],
+      access.missing.map(m => m.key),
+      ['password', 'adminEmail'],
     );
+    assert.equal(access.user, 'readonly');
+    assert.equal(access.host, PROD_DEFAULTS.host);
+    assert.equal(access.prodDb, 'prod');
+  });
+
+  it('a backup asks only the password: the public age key is known', () => {
+    const access = prodAccess({}, {}, { backup: true });
+    assert.deepEqual(
+      access.missing.map(m => m.key),
+      ['password'],
+    );
+    assert.match(access.ageRecipient, /^age1/);
+    const ready = prodAccess(
+      { SFL_ATLAS_DB_PROD_UI_PASSWORD: 'secret' },
+      {},
+      { backup: true },
+    );
+    assert.equal(
+      ready.uri,
+      `mongodb+srv://readonly:secret@${PROD_DEFAULTS.host}/`,
+    );
+  });
+
+  it('a saved or given value wins over the default; an empty answer is not kept', () => {
+    assert.equal(
+      prodAccess({}, { host: 'other.mongodb.net' }).host,
+      'other.mongodb.net',
+    );
+    assert.equal(prodAccess({ SFL_PROD_DB: 'sfl' }, {}).prodDb, 'sfl');
+    assert.deepEqual(rememberable({ host: '', prodDb: ' ' }), {});
   });
 
   it('asks the password hidden and never offers to keep it', () => {
@@ -62,15 +109,7 @@ describe('prodAccess', () => {
     );
   });
 
-  it('the age key is asked only for a backup', () => {
-    assert.ok(
-      !prodAccess(env, saved).missing.some(m => m.key === 'ageRecipient'),
-    );
-    assert.deepEqual(
-      prodAccess(env, saved, { backup: true }).missing.map(m => m.key),
-      ['ageRecipient'],
-    );
-    // and a backup never asks the email
+  it('a backup never asks the email', () => {
     assert.ok(
       !prodAccess({}, {}, { backup: true }).missing.some(
         m => m.key === 'adminEmail',

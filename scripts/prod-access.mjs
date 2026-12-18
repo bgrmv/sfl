@@ -15,6 +15,16 @@ import { createInterface } from 'node:readline/promises';
 
 export const SETTINGS_FILE = join(homedir(), '.config', 'sfl', 'prod.json');
 
+// The league's own production: none of these is a secret (the user has no rights without
+// its password, the host is in every connection string, the age key is the public half)
+export const PROD_DEFAULTS = {
+  user: 'readonly',
+  host: 'sflcluster0.yws07sn.mongodb.net',
+  prodDb: 'prod',
+  ageRecipient:
+    'age15x4tdwahdlmvlcd4c4j3aht59v043lztf77df9jv9zxct4v455eqwn36sr',
+};
+
 const QUESTIONS = {
   user: {
     label: 'Atlas database user (read only)',
@@ -32,7 +42,6 @@ const QUESTIONS = {
   prodDb: {
     label: 'Name of the production database',
     saved: true,
-    fallback: 'prod',
   },
   adminEmail: {
     label: 'Your Google email (your account stays whole in the copy)',
@@ -50,6 +59,7 @@ const cleanHost = host =>
   host
     .trim()
     .replace(/^mongodb(\+srv)?:\/\//, '')
+    .replace(/^[^@/]*@/, '')
     .replace(/\/.*$/, '');
 
 /** The connection string; the user and the password are encoded, so any character is fine. */
@@ -65,6 +75,7 @@ export function prodAccess(env, saved, { backup = false } = {}) {
       (q.env && env[q.env]?.trim()) ||
       (key === 'prodDb' && env.SFL_PROD_DB?.trim()) ||
       (q.saved && saved[key]?.trim()) ||
+      PROD_DEFAULTS[key] ||
       ''
     );
   };
@@ -89,7 +100,9 @@ export function prodAccess(env, saved, { backup = false } = {}) {
 /** Only what is not secret is written to the settings file. */
 export function rememberable(answers) {
   return Object.fromEntries(
-    Object.entries(answers).filter(([key]) => QUESTIONS[key]?.saved),
+    Object.entries(answers).filter(
+      ([key, value]) => QUESTIONS[key]?.saved && value?.trim(),
+    ),
   );
 }
 

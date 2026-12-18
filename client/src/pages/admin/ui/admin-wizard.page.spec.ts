@@ -1029,6 +1029,40 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe('A cold day, a late winner.');
   });
 
+  it('the review panel folds to its title bar like a window and opens again, the text kept', () => {
+    localStorage.removeItem('sfl.wizard.reviewFolded');
+    const w = setup();
+    w.type('wz-review', 'A cold day.');
+    fill(w);
+    w.click('3 · Draft');
+    const panel = () =>
+      w.el.querySelector(
+        '[role="complementary"][aria-label="Review of the round"]',
+      ) as HTMLElement;
+    const toggle = () =>
+      panel().querySelector('button[aria-expanded]') as HTMLButtonElement;
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    toggle().click();
+    w.fixture.detectChanges();
+    expect(panel()).not.toBeNull();
+    expect(panel().classList).toContain('folded');
+    expect(panel().querySelector('textarea')).toBeNull();
+    expect(panel().textContent).toContain('Review of the round');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+    // The fold stays on the next step
+    w.click('4 · Statistics');
+    expect(panel().querySelector('textarea')).toBeNull();
+
+    toggle().click();
+    w.fixture.detectChanges();
+    expect(
+      (panel().querySelector('textarea') as HTMLTextAreaElement).value,
+    ).toBe('A cold day.');
+    localStorage.removeItem('sfl.wizard.reviewFolded');
+  });
+
   it('the story panel moves freely by its handle, with the pointer or the arrows, and stays where it was put (S10.81)', () => {
     const w = setup();
     w.click('2 · Captains');

@@ -24,7 +24,7 @@ cat ~/sfl-backup-key.txt
 pnpm backup:prod
 ```
 
-Скрипт спросит, чего нет в окружении ([prod-access.mjs](../../scripts/prod-access.mjs)): пользователя Atlas (`SFL_ATLAS_DB_PROD_UI_USER`), пароль без эха (`SFL_ATLAS_DB_PROD_UI_PASSWORD`, не сохраняется), хост, имя базы и публичный ключ `age1...` (`SFL_BACKUP_AGE_RECIPIENT`). Хост, имя базы и ключ запоминаются в `~/.config/sfl/prod.json` вне репозитория: дальше спросят только пользователя и пароль. Скрипт только читает прод. В конце он печатает число документов по коллекциям и путь к файлу в `_backups/prod/`. Для строки с паролем можно выключить историю командой `set +o history`.
+Скрипт спросит только пароль Atlas (без эха, не сохраняется; или `SFL_ATLAS_DB_PROD_UI_PASSWORD`). Пользователь `readonly`, хост кластера, база `prod` и публичный ключ `age1...` заданы в [prod-access.mjs](../../scripts/prod-access.mjs) (`PROD_DEFAULTS`); новый ключ — поменять там или `SFL_BACKUP_AGE_RECIPIENT`. Скрипт только читает прод. В конце он печатает число документов по коллекциям и путь к файлу в `_backups/prod/`. Для строки с паролем можно выключить историю командой `set +o history`.
 
 **4. Копия вне компьютера.** Скопируй оба файла из `_backups/prod/` (`.archive.gz.age` и `.manifest.json`) в облако или на внешний диск. Архив зашифрован.
 
@@ -48,7 +48,7 @@ unset SFL_BACKUP_AGE_IDENTITY
 **Если что-то пошло не так**
 
 - `not in a terminal: set ...` — скрипт запущен без терминала (CI, пайп): задай перечисленные переменные.
-- Ошибся в хосте или имени базы — поправь или удали `~/.config/sfl/prod.json`, скрипт спросит заново.
+- Другой хост, база или ключ — `PROD_DEFAULTS` в `scripts/prod-access.mjs`; сохранённое в `~/.config/sfl/prod.json` важнее, удали файл, если там старое.
 - `ENOTFOUND` или таймаут — проверь строку, пароль и Network Access в Atlas, а также выход контейнера в интернет.
 - `counts differ` — база `sfl_restore_check` остаётся для разбора; сохрани вывод таблицы.
 
@@ -65,7 +65,7 @@ unset SFL_BACKUP_AGE_IDENTITY
 ## Сделать бэкап прода
 
 ```bash
-pnpm backup:prod   # спросит пользователя и пароль Atlas; хост, база и ключ — из ~/.config/sfl/prod.json
+pnpm backup:prod   # спросит только пароль Atlas
 ```
 
 Результат в `_backups/prod/` (папка в `.gitignore`; другое место — `SFL_BACKUP_DIR`):

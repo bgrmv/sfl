@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
@@ -17,11 +18,13 @@ const STEP = 16;
 /** The least size of the panel; the styles keep the same. */
 const MIN_W = 240;
 const MIN_H = 140;
+/** The panel folded to its title bar stays folded across the steps and the visits. */
+const FOLDED_KEY = 'sfl.wizard.reviewFolded';
 
 /**
  * The story of the game (S10.39): in place on the game step, and on the steps 2 to 5 a panel
  * floating over the page, so the writer keeps notes while filling the teams, the statistics
- * and the order. The panel has no close: it moves freely by its handle (the pointer, or the
+ * and the order. The panel has no close, it folds to its title bar like a window; it moves freely by its handle (the pointer, or the
  * arrows on the focused handle) and changes its size by the top left corner (its own handle,
  * the bottom right corner stays) or by the bottom right one of the browser, never leaving the
  * screen.
@@ -34,12 +37,13 @@ const MIN_H = 140;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.floating]': 'floating()',
+    '[class.folded]': 'floating() && folded()',
     '[attr.role]': "floating() ? 'complementary' : null",
     '[attr.aria-label]': "floating() ? 'Review of the round' : null",
     '[style.left.px]': 'floating() ? pos()?.x : null',
     '[style.top.px]': 'floating() ? pos()?.y : null',
     '[style.width.px]': 'floating() ? size()?.w : null',
-    '[style.height.px]': 'floating() ? size()?.h : null',
+    '[style.height.px]': 'floating() && !folded() ? size()?.h : null',
     '(window:resize)': 'keepInside()',
   },
   styles: `
@@ -67,6 +71,33 @@ const MIN_H = 140;
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface-2, var(--sfl-surface));
       box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+    }
+    :host(.floating.folded) {
+      height: auto;
+      min-height: 0;
+      padding-bottom: 10px;
+      resize: none;
+    }
+    .fold {
+      flex: none;
+      display: inline-grid;
+      place-content: center;
+      width: 32px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--sfl-radius);
+      background: transparent;
+      color: var(--sfl-muted);
+      font: inherit;
+      font-size: var(--sfl-fs-h3);
+      line-height: 1;
+      cursor: pointer;
+    }
+    .fold:hover,
+    .fold:focus-visible {
+      background: var(--sfl-chip);
+      color: var(--sfl-text);
     }
     @media (max-width: 599px) {
       :host(.floating) {
@@ -153,7 +184,7 @@ const MIN_H = 140;
     }
   `,
   template: `
-    @if (floating()) {
+    @if (floating() && !folded()) {
       <button
         class="corner"
         type="button"
@@ -166,6 +197,8 @@ const MIN_H = 140;
         (pointercancel)="drop()"
         (keydown)="nudge($event, 'size')"
       ></button>
+    }
+    @if (floating()) {
       <div class="bar">
         <button
           class="grip"
@@ -184,39 +217,66 @@ const MIN_H = 140;
             [size]="16"
           />
         </button>
-        <label
-          class="head"
-          [for]="boxId()"
+        @if (folded()) {
+          <span
+            class="head"
+            (dblclick)="toggleFold()"
+          >
+            Review of the round
+          </span>
+        } @else {
+          <label
+            class="head"
+            [for]="boxId()"
+            (dblclick)="toggleFold()"
+          >
+            Review of the round · the source while you fill the steps
+          </label>
+        }
+        <button
+          class="fold"
+          type="button"
+          [attr.aria-expanded]="!folded()"
+          [attr.aria-label]="
+            folded() ? 'Open the review panel' : 'Fold the review panel'
+          "
+          [title]="folded() ? 'Open' : 'Fold to the title bar'"
+          (click)="toggleFold()"
         >
-          Review of the round · the source while you fill the steps
-        </label>
+          {{ folded() ? '▢' : '–' }}
+        </button>
       </div>
     } @else {
       <label [for]="boxId()">
         Review on sport.kornatovsky.lv: the whole text (optional)
       </label>
     }
-    <textarea
-      class="k-input"
-      [attr.maxlength]="max"
-      [id]="boxId()"
-      [rows]="floating() ? 4 : 3"
-      [value]="w.game().kornatovskyNote"
-      [disabled]="w.locked()"
-      (input)="typed.set($any($event.target).value.length)"
-      (change)="
-        typed.set(null); w.setText('kornatovskyNote', $any($event.target).value)
-      "
-    ></textarea>
-    <span class="k-hint">
-      {{ length() }} / {{ max }}. Paste the page as it is; public with the game.
-    </span>
+    @if (!floating() || !folded()) {
+      <textarea
+        class="k-input"
+        [attr.maxlength]="max"
+        [id]="boxId()"
+        [rows]="floating() ? 4 : 3"
+        [value]="w.game().kornatovskyNote"
+        [disabled]="w.locked()"
+        (input)="typed.set($any($event.target).value.length)"
+        (change)="
+          typed.set(null);
+          w.setText('kornatovskyNote', $any($event.target).value)
+        "
+      ></textarea>
+      <span class="k-hint">
+        {{ length() }} / {{ max }}. Paste the page as it is; public with the
+        game.
+      </span>
+    }
   `,
 })
 export class WizardStoryComponent {
   protected readonly w = inject(WizardState);
   protected readonly max = REVIEW_NOTE_MAX;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   /** On the steps 2 to 5: the panel over the page. */
   readonly floating = input(false);
   protected readonly boxId = computed(() =>
@@ -227,6 +287,30 @@ export class WizardStoryComponent {
   protected readonly length = computed(
     () => this.typed() ?? this.w.game().kornatovskyNote.length,
   );
+
+  /** Folded to the title bar, like a window; kept in the browser. */
+  protected readonly folded = signal(readFolded());
+  protected toggleFold() {
+    const next = !this.folded();
+    // Folded, the bar keeps the bottom edge of the panel, as a window does
+    const bottom = this.rect().bottom;
+    this.folded.set(next);
+    try {
+      localStorage.setItem(FOLDED_KEY, next ? '1' : '0');
+    } catch {
+      // storage off: the fold lives until the page is left
+    }
+    afterNextRender(
+      () => {
+        const at = this.pos();
+        if (!at) return;
+        if (next) this.place(at.x, bottom - this.rect().height);
+        // Opened near the bottom, the whole panel is brought back on the screen
+        else this.keepInside();
+      },
+      { injector: this.injector },
+    );
+  }
 
   /** The top left corner on the screen; null until the panel is drawn (then it is at the corner). */
   protected readonly pos = signal<{ x: number; y: number } | null>(null);
@@ -324,5 +408,13 @@ export class WizardStoryComponent {
     );
     this.size.set({ w, h });
     this.pos.set({ x: right - w, y: bottom - h });
+  }
+}
+
+function readFolded() {
+  try {
+    return localStorage.getItem(FOLDED_KEY) === '1';
+  } catch {
+    return false;
   }
 }
