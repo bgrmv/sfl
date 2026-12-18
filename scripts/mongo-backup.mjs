@@ -24,7 +24,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { askProdAccess } from './prod-access.mjs';
+import { askAgeIdentity, askProdAccess } from './prod-access.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BACKUP_DIR = resolve(
@@ -167,9 +167,12 @@ async function dump() {
 }
 
 async function verify(arg) {
-  const identity = process.env.SFL_BACKUP_AGE_IDENTITY;
-  if (!identity || !existsSync(identity))
-    fail('set SFL_BACKUP_AGE_IDENTITY to the path of the age private key');
+  let identity;
+  try {
+    identity = await askAgeIdentity(process.env);
+  } catch (error) {
+    fail(error.message);
+  }
   const file = arg ? resolve(arg) : listBackups()[0]?.file;
   if (!file || !existsSync(file)) fail(`no backup to verify in ${BACKUP_DIR}`);
   const manifestFile = file.replace(EXT, '.manifest.json');

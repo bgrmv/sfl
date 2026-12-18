@@ -1,5 +1,5 @@
-// Access to production for `pnpm db:backup-prod` and `pnpm db:pull-prod` (runbooks mongo-backup.md,
-// development.md). What is not in the environment is asked in the terminal:
+// Access to production for `pnpm db:backup-prod` and `pnpm db:pull-prod`, and the path of the
+// age private key for `pnpm db:backup-verify` (runbooks mongo-backup.md, development.md). What is not in the environment is asked in the terminal:
 //
 //   SFL_ATLAS_DB_PROD_UI_USER       Atlas database user (read only)
 //   SFL_ATLAS_DB_PROD_UI_PASSWORD   its password: asked hidden, never saved
@@ -133,6 +133,45 @@ async function askHidden(label) {
     rl.close();
     process.stdout.write('\n');
   }
+}
+
+/**
+ * The path of the age private key for `db:backup-verify`: from SFL_BACKUP_AGE_IDENTITY or the
+ * settings; empty when unknown or the file is gone. A path, not the key: it may be kept.
+ */
+export function ageIdentity(env, saved, exists = existsSync) {
+  for (const path of [env.SFL_BACKUP_AGE_IDENTITY, saved.ageIdentity]) {
+    const clean = expandHome(path?.trim() ?? '');
+    if (clean && exists(clean)) return clean;
+  }
+  return '';
+}
+
+export const expandHome = path =>
+  path === '~' || path.startsWith('~/') ? join(homedir(), path.slice(1)) : path;
+
+/** Asks the path of the private key once and keeps it; the key itself is never read here. */
+export async function askAgeIdentity(env = process.env) {
+  const saved = readSettings();
+  const known = ageIdentity(env, saved);
+  if (known) return known;
+  if (!process.stdin.isTTY)
+    throw new Error('not in a terminal: set SFL_BACKUP_AGE_IDENTITY');
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = expandHome(
+    (await rl.question('Path to the age private key file: ')).trim(),
+  );
+  rl.close();
+  if (!answer || !existsSync(answer))
+    throw new Error(`no such file: ${answer || '(empty)'}`);
+  mkdirSync(dirname(SETTINGS_FILE), { recursive: true });
+  writeFileSync(
+    SETTINGS_FILE,
+    JSON.stringify({ ...saved, ageIdentity: answer }, null, 2),
+    { mode: 0o600 },
+  );
+  console.log(`Kept for next time (the path only): ${SETTINGS_FILE}`);
+  return answer;
 }
 
 /** Asks what is missing, keeps the answers that are not secret, returns the access. */

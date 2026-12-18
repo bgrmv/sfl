@@ -35,7 +35,7 @@ export SFL_BACKUP_AGE_IDENTITY=$HOME/sfl-backup-key.txt
 pnpm db:backup-verify
 ```
 
-Ожидаемый результат: `OK: all ... collections match the manifest`. Восстановление идёт только в локальную базу `sfl_restore_check`, потом она удаляется.
+Без переменной `SFL_BACKUP_AGE_IDENTITY` скрипт сам спросит путь к файлу приватного ключа и запомнит **путь** (не ключ) в `~/.config/sfl/prod.json`; пропал файл — спросит снова. Ожидаемый результат: `OK: all ... collections match the manifest`. Восстановление идёт только в локальную базу `sfl_restore_check`, потом она удаляется.
 
 **6. Уборка.**
 

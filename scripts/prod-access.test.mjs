@@ -2,8 +2,11 @@
 // Access to production for `db:backup-prod` and `db:pull-prod`: what is asked, what is kept.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import {
   PROD_DEFAULTS,
+  ageIdentity,
   prodAccess,
   prodUri,
   rememberable,
@@ -127,5 +130,33 @@ describe('prodAccess', () => {
     );
     assert.deepEqual(access.missing, []);
     assert.equal(access.uri, 'mongodb+srv://u:p@cl0.mongodb.net/');
+  });
+});
+
+describe('ageIdentity', () => {
+  it('takes the path from the environment before the saved one', () => {
+    assert.equal(
+      ageIdentity(
+        { SFL_BACKUP_AGE_IDENTITY: '/keys/a.txt' },
+        { ageIdentity: '/keys/b.txt' },
+        () => true,
+      ),
+      '/keys/a.txt',
+    );
+  });
+
+  it('falls back to the saved path and expands ~', () => {
+    const path = join(homedir(), 'k.txt');
+    assert.equal(
+      ageIdentity({}, { ageIdentity: '~/k.txt' }, p => p === path),
+      path,
+    );
+  });
+
+  it('is empty when the file is gone, so the script asks again', () => {
+    assert.equal(
+      ageIdentity({}, { ageIdentity: '/gone.txt' }, () => false),
+      '',
+    );
   });
 });
