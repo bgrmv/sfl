@@ -46,11 +46,11 @@ describe('sfl-saturday-picker', () => {
     expect(chosen?.textContent).toContain('21');
     expect(chosen?.querySelector('.wk')?.textContent?.trim()).toBe('51');
     expect(chosen?.getAttribute('aria-label')).toBe(
-      'Saturday 21 November 2026, game 51 of season S26',
+      'Saturday 21 November 2026, game 51 of season S25/26',
     );
   });
 
-  it('underlines game 1 of a season: 5 December 2026 starts S27', () => {
+  it('underlines game 1 of a season: 5 December 2026 starts S26/27', () => {
     const { fixture, el, days } = setup();
     el.querySelector<HTMLButtonElement>(
       'button[aria-label="Next month"]',
@@ -61,7 +61,7 @@ describe('sfl-saturday-picker', () => {
     expect(el.querySelector('.title')?.textContent).toContain('December 2026');
     expect(first?.textContent).toContain('5');
     expect(first?.querySelector('.wk')?.textContent?.trim()).toBe('1');
-    expect(first?.getAttribute('aria-label')).toContain('season S27');
+    expect(first?.getAttribute('aria-label')).toContain('season S26/27');
   });
 
   it('picking a Saturday writes it to the model as a UTC date', () => {
@@ -111,7 +111,7 @@ describe('sfl-saturday-picker', () => {
     expect(day('14').disabled).toBe(true);
     expect(day('14').classList).toContain('taken');
     expect(day('14').getAttribute('aria-label')).toBe(
-      'Saturday 14 November 2026, game 50 of season S26 is already saved',
+      'Saturday 14 November 2026, game 50 of season S25/26 is already saved',
     );
     // The chosen day stays pressed even if it is in the list: it is the game itself
     expect(day('21').disabled).toBe(false);

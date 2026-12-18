@@ -157,6 +157,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.98. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('move-round-review')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many games still have the old text fields and how many got a review link and text',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async moveRoundReview(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.moveRoundReview(body);
+    if (body.apply)
+      await this.migrationsService.record('move-round-review', report);
+    return report;
+  }
+
   // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('rename-football-terms')
   @ApiBody({

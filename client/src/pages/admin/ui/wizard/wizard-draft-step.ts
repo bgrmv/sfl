@@ -242,11 +242,11 @@ import { WizardState } from '../../model/wizard.state';
         />
         <span>
           <b>
-            Pick {{ w.rows().length + 1 }} · {{ w.nextTeam()?.name }} picks
-            next.
+            Pick {{ w.rows().length + 1 }} ·
+            {{ w.teamName(w.nextTeam()?.id ?? '') }} picks next.
           </b>
           Captains were chosen on the previous step. Enter in the search adds
-          the first player found to {{ w.nextTeam()?.name }}.
+          the first player found to {{ w.teamName(w.nextTeam()?.id ?? '') }}.
         </span>
       </p>
     }
@@ -372,10 +372,12 @@ import { WizardState } from '../../model/wizard.state';
                   size="sm"
                   [variant]="team.id === w.nextTeam()?.id ? 'primary' : 'ghost'"
                   type="button"
-                  [attr.aria-label]="'Add ' + p.nickname + ' to ' + team.name"
+                  [attr.aria-label]="
+                    'Add ' + p.nickname + ' to ' + w.teamName(team.id)
+                  "
                   (click)="pickTo(p.id, team.id)"
                 >
-                  + {{ team.name }}
+                  + {{ w.teamName(team.id) }}
                 </button>
               }
             </li>
@@ -404,7 +406,7 @@ import { WizardState } from '../../model/wizard.state';
           [attr.aria-labelledby]="'wz-squad-' + team.id"
         >
           <h3 [id]="'wz-squad-' + team.id">
-            {{ team.name }} · {{ w.rowsOf(team.id).length }}
+            {{ w.teamName(team.id) }} · {{ w.rowsOf(team.id).length }}
           </h3>
           <ol class="wz-picks">
             @for (r of w.orderedRowsOf(team.id); track r.id; let i = $index) {
@@ -473,7 +475,10 @@ import { WizardState } from '../../model/wizard.state';
                     variant="ghost"
                     type="button"
                     [attr.aria-label]="
-                      'Remove ' + r.playerData.nickname + ' from ' + team.name
+                      'Remove ' +
+                      r.playerData.nickname +
+                      ' from ' +
+                      w.teamName(team.id)
                     "
                     (click)="w.removeFromTeam(r)"
                   >

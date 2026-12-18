@@ -13,7 +13,7 @@ import {
   rankingRows,
   PlayerChipComponent,
 } from '@entities/player';
-import { seasonLabel } from '@shared/lib/season-label';
+import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
@@ -203,7 +203,7 @@ export class SeasonsPageComponent {
   protected readonly loading = this.store.loading;
   protected readonly system = inject(RatingSystemStore).system;
   protected readonly picked = signal<string | null>(null);
-  protected readonly keyOf = (label: string) => `20${label.slice(1)}`;
+  protected readonly keyOf = seasonKeyOf;
 
   protected readonly years = computed(() =>
     allSeasons(this.store.playersEntities()),

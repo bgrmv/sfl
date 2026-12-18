@@ -117,7 +117,11 @@ describe('set-admin-email.cjs', { timeout: 60_000 }, () => {
 
   it('asks which one when there are two administrators', async () => {
     const role = await conn.db.collection('roles').findOne({ name: 'ADMIN' });
-    await users().insertOne({ _id: 'second', name: 'Second', roles: [role._id] });
+    await users().insertOne({
+      _id: 'second',
+      name: 'Second',
+      roles: [role._id],
+    });
 
     await expect(
       load().setAdminEmail(conn.db, { to: 'y@gmail.test' }),

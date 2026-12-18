@@ -120,7 +120,7 @@ describe('API: games', () => {
       .send({
         ...gameBody(playerIds, { number: 4, status: 'draft' }),
         id,
-        description: 'edited',
+        kornatovskyNote: 'edited',
       });
 
     expect(isSuccess(res.status)).toBe(true);
@@ -128,7 +128,7 @@ describe('API: games', () => {
     const {
       body: { data: body },
     } = await t.api().get(`/rest/games/${id}`).set('Authorization', bearer(t));
-    expect(body.description).toBe('edited');
+    expect(body.kornatovskyNote).toBe('edited');
   });
 
   it('replaces a game with PUT', async () => {
@@ -146,7 +146,7 @@ describe('API: games', () => {
         gameBody(playerIds, {
           number: 5,
           status: 'draft',
-          description: 'replaced',
+          kornatovskyNote: 'replaced',
         }),
       );
 
@@ -155,7 +155,7 @@ describe('API: games', () => {
     const {
       body: { data: body },
     } = await t.api().get(`/rest/games/${id}`).set('Authorization', bearer(t));
-    expect(body.description).toBe('replaced');
+    expect(body.kornatovskyNote).toBe('replaced');
   });
 
   it('deletes a game', async () => {

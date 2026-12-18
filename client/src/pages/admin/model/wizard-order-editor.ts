@@ -102,13 +102,13 @@ export class WizardOrderEditor {
           value: `${r.playerId}|live`,
           own: false,
           teamId: t.id,
-          label: `${r.playerData.nickname} (${t.name})`,
+          label: `${r.playerData.nickname} (${this.w.teamName(t.id)})`,
         })),
         ...this.w.rowsOf(t.id).map(r => ({
           value: `${r.playerId}|own`,
           own: true,
           teamId: this.w.rivalOf(t.id),
-          label: `${r.playerData.nickname} (${t.name}) · own goal`,
+          label: `${r.playerData.nickname} (${this.w.teamName(t.id)}) · own goal`,
         })),
       ]);
     }

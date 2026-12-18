@@ -39,10 +39,12 @@ describe('API: POST /migrations/migrate-positions', () => {
     ids = (await createPlayers(t, 3)).map(p => p.id);
 
     // The old form: FRWD in the player and in the rows of a game; a direction nobody set
-    await t.model('Player').collection.updateOne(
-      { nickname: { $exists: true } },
-      { $set: { position: 'FRWD' } },
-    );
+    await t
+      .model('Player')
+      .collection.updateOne(
+        { nickname: { $exists: true } },
+        { $set: { position: 'FRWD' } },
+      );
     await t.model('Game').collection.insertOne({
       ...gameBody([ids[0], ids[1]], { number: 1 }),
       teams: [TEAM_WHITE, TEAM_RED],
@@ -71,17 +73,29 @@ describe('API: POST /migrations/migrate-positions', () => {
       gamesChanged: 0,
     });
     expect(
-      await t.model('Game').collection.countDocuments({ 'statistics.position': 'FRWD' }),
+      await t
+        .model('Game')
+        .collection.countDocuments({ 'statistics.position': 'FRWD' }),
     ).toBe(1);
   });
 
   it('apply renames FRWD to FWD, leaves the other roles and sets no direction', async () => {
     const report = await run({ apply: true });
-    expect(report).toMatchObject({ applied: true, playersChanged: 1, gamesChanged: 1 });
+    expect(report).toMatchObject({
+      applied: true,
+      playersChanged: 1,
+      gamesChanged: 1,
+    });
 
     const game = await t.model('Game').collection.findOne<any>({});
-    expect(game.statistics.map((s: any) => s.position)).toEqual(['FWD', 'GK', 'FWD']);
-    expect(game.statistics.every((s: any) => s.positionDetail === undefined)).toBe(true);
+    expect(game.statistics.map((s: any) => s.position)).toEqual([
+      'FWD',
+      'GK',
+      'FWD',
+    ]);
+    expect(
+      game.statistics.every((s: any) => s.positionDetail === undefined),
+    ).toBe(true);
     expect(
       await t.model('Player').collection.countDocuments({ position: 'FWD' }),
     ).toBe(1);
@@ -117,7 +131,9 @@ describe('API: POST /migrations/migrate-positions', () => {
       runs: 2,
       lastReport: { applied: true, playersChanged: 0 },
     });
-    expect((await status()).find(m => m.name === 'drop-passwords-and-emails')).toMatchObject({
+    expect(
+      (await status()).find(m => m.name === 'drop-passwords-and-emails'),
+    ).toMatchObject({
       applied: false,
       runs: 0,
       lastAppliedAt: null,

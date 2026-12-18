@@ -157,7 +157,7 @@ describe('API: publishing a game by two confirmations', () => {
       .send({
         ...gameBody(ids, { number: created.number, status: 'draft' }),
         id,
-        link: 'https://youtu.be/x',
+        kornatovskyNote: 'The first review',
       });
     expect(edit.status, JSON.stringify(edit.body)).toBe(200);
     const after = await gameOf(id);
@@ -196,7 +196,7 @@ describe('API: publishing a game by two confirmations', () => {
         gameBody(ids, {
           number: counter,
           status: 'draft',
-          description: 'Fixed',
+          kornatovskyNote: 'Fixed',
         }),
       );
     expect(put.status).toBe(200);
@@ -210,7 +210,7 @@ describe('API: publishing a game by two confirmations', () => {
       .send({
         ...gameBody(ids, { number: counter, status: 'draft' }),
         id,
-        link: 'x',
+        kornatovskyNote: 'x',
       });
     expect((await gameOf(id)).confirmations ?? []).toHaveLength(0);
   });
@@ -241,7 +241,7 @@ describe('API: publishing a game by two confirmations', () => {
       .send({
         ...gameBody(ids, { number: counter, status: 'new' }),
         id,
-        link: 'x',
+        kornatovskyNote: 'x',
       });
     expect(patch.body.data.status).toBe('draft');
 

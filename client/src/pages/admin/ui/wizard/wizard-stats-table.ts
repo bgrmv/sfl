@@ -325,7 +325,8 @@ import { WizardState } from '../../model/wizard.state';
                 colspan="8"
                 scope="rowgroup"
               >
-                {{ team.name }} · {{ w.rowsOf(team.id).length }} players ·
+                {{ w.teamName(team.id) }} ·
+                {{ w.rowsOf(team.id).length }} players ·
                 {{ w.summary().sides[ti]?.goals ?? 0 }} goals
               </th>
             </tr>
@@ -429,11 +430,9 @@ import { WizardState } from '../../model/wizard.state';
                     <input
                       class="k-box"
                       type="checkbox"
-                      [checked]="r.isMVP || w.autoMvps().has(r.playerId)"
-                      [disabled]="w.autoMvps().has(r.playerId)"
+                      [checked]="r.isMVP"
                       [title]="
-                        w.autoMvps().get(r.playerId) ??
-                        'One MVP by hand: a tick moves it here'
+                        w.mvpHints().get(r.playerId) ?? 'Tick to make MVP'
                       "
                       [attr.aria-label]="'MVP ' + r.playerData.nickname"
                       (change)="w.tickMvp(r)"

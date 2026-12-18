@@ -78,12 +78,14 @@ describe('isNewGameChanged', () => {
     expect(changed({}, undefined, [team('t1'), team('t3')])).toBe(true);
   });
 
-  it('treats an undefined link and an empty one as equal', () => {
-    expect(changed({ link: undefined, description: undefined })).toBe(false);
+  it('treats an undefined review and an empty one as equal', () => {
+    expect(
+      changed({ kornatovskyLink: undefined, kornatovskyNote: undefined }),
+    ).toBe(false);
   });
 
-  it('treats null notes and empty notes as equal', () => {
-    expect(changed({ notes: null })).toBe(false);
+  it('a changed review text is a change (S10.98)', () => {
+    expect(changed({ kornatovskyNote: '48 ТУР' })).toBe(true);
   });
 
   it('compares playedAt as a moment, whatever the type', () => {
@@ -172,7 +174,7 @@ describe('initGameCreation', () => {
     const second = createInitialGame();
 
     expect(first).not.toBe(second);
-    expect(first.notes).not.toBe(second.notes);
+    expect(first.playedAt).not.toBe(second.playedAt);
   });
 });
 
@@ -183,12 +185,13 @@ describe('initGameEdition and normalizeSavedGame', () => {
       number: 1,
       season: 2026,
       playedAt: '2026-01-03T17:00:00Z',
-      notes: null,
-      link: null,
+      kornatovskyNote: null,
+      kornatovskyLink: null,
     } as never;
 
     expect(initGameEdition(saved)).toEqual(normalizeSavedGame(saved));
-    expect(normalizeSavedGame(saved).notes).toEqual(['', '']);
+    expect(normalizeSavedGame(saved).kornatovskyNote).toBe('');
+    expect(normalizeSavedGame(saved).kornatovskyLink).toBe('');
     expect(normalizeSavedGame(saved).playedAt).toBeInstanceOf(Date);
   });
 

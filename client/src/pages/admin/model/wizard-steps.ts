@@ -1,22 +1,5 @@
 import { FIRST_SEASON, seasonOf, seasonStart } from '@sfl/domain';
 
-/** The only site the link of a game may lead to: the news of the league. */
-export const GAME_LINK_HOST = 'sport.kornatovsky.lv';
-
-/** Why the link of a game is refused, or null; an empty link is fine (it is optional). */
-export function gameLinkProblem(link: string): string | null {
-  const value = link.trim();
-  if (!value) return null;
-  if (!value.startsWith('https://')) return 'The link starts with https://';
-  let host: string;
-  try {
-    host = new URL(value).hostname;
-  } catch {
-    return 'This is not a link';
-  }
-  return host === GAME_LINK_HOST ? null : `The link leads to ${GAME_LINK_HOST}`;
-}
-
 export type StepMark = 'ok' | 'error' | 'none';
 
 export interface WizardStepInput {
@@ -32,7 +15,6 @@ export interface WizardStepInput {
   /** Players in each of the two teams, captains included. */
   squads: readonly number[];
   withoutPosition: number;
-  hasMvp: boolean;
   /** Any goal, own goal or assist is entered: a game that ended 0:0 has none, and needs no MVP or goal order. */
   hasScoring: boolean;
   goals: number;
@@ -58,10 +40,7 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
       : 'none';
   const draft: StepMark = two(i.squads, n => n >= 2) ? 'ok' : 'none';
   const hasPlayers = i.squads.some(n => n > 0);
-  const statistics: StepMark =
-    hasPlayers && !i.withoutPosition && (i.hasMvp || !i.hasScoring)
-      ? 'ok'
-      : 'none';
+  const statistics: StepMark = hasPlayers && !i.withoutPosition ? 'ok' : 'none';
   const order: StepMark =
     i.orderProblems > 0
       ? 'error'

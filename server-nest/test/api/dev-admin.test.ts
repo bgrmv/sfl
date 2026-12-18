@@ -68,7 +68,9 @@ describe('development sign-in', { timeout: 30_000 }, () => {
     t = await createTestApp({ STAGE: 'development' });
 
     expect((await devSignIn(t)).status).toBe(404);
-    expect(await t.model('User').exists({ name: 'Admin', surname: 'Dev' })).toBeNull();
+    expect(
+      await t.model('User').exists({ name: 'Admin', surname: 'Dev' }),
+    ).toBeNull();
   });
 
   it('the seeder adds no admin when one exists, and touches nobody', async () => {

@@ -66,15 +66,15 @@ describe('API: anonymize a player (S8.4)', () => {
 
   it('the Google account and the email are gone: nobody signs in as the user (S8.19)', async () => {
     const player = await createPlayer('a2');
-    await t
-      .model('User')
-      .updateOne(
-        { _id: new Types.UUID(player.user.id) },
-        {
-          identities: [{ provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() }],
-          nickname: 'OwnNickOfA2',
-        },
-      );
+    await t.model('User').updateOne(
+      { _id: new Types.UUID(player.user.id) },
+      {
+        identities: [
+          { provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() },
+        ],
+        nickname: 'OwnNickOfA2',
+      },
+    );
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
 
     const stored = await t

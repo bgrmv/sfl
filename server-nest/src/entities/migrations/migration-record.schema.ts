@@ -71,6 +71,13 @@ export const KNOWN_MIGRATIONS: readonly {
     description: 'games saved before createdBy get the first of their editors',
   },
   {
+    name: 'move-round-review',
+    kind: 'once',
+    story: 'S10.98',
+    description:
+      'games.link becomes kornatovskyLink; the old note, description and notes join into kornatovskyNote, description starts empty for the story',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

@@ -36,7 +36,7 @@ describe('AdminMissingPageComponent', () => {
     const titles = [...el.querySelectorAll('summary')].map(s =>
       s.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(titles).toEqual(['S27 2 games', 'S24 2 games']);
+    expect(titles).toEqual(['S26/27 2 games', 'S23/24 2 games']);
 
     const first = el.querySelector('details ul a')!;
     // S27 game 2 is Saturday 12 December 2026

@@ -34,9 +34,9 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   season: game.season,
   playedAt: new Date(game.playedAt).getTime(),
   status: game.status,
-  link: game.link?.trim() ?? '',
+  kornatovskyLink: game.kornatovskyLink?.trim() ?? '',
+  kornatovskyNote: game.kornatovskyNote?.trim() ?? '',
   description: game.description?.trim() ?? '',
-  notes: game.notes ?? ['', ''],
   teamIds: teams.map(team => team.id),
 });
 

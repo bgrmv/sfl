@@ -158,10 +158,29 @@ const players = collections.players.docs.map(player => {
 // every top-level string except the ones listed here is blanked. `createdBy` is
 // the id of a user (S10.89, set-game-author), kept as ids are everywhere else
 const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy']);
+// A link to a round review (S10.98) is public and names the round and the score,
+// not people: it is kept when it leads to the league's news over https
+const REVIEW_LINK_FIELDS = new Set(['link', 'kornatovskyLink']);
+const isReviewLink = value => {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' && url.hostname === 'sport.kornatovsky.lv';
+  } catch {
+    return false;
+  }
+};
 const blankedGameFields = new Set();
 const games = collections.games.docs.map(game => {
   const copy = { ...game };
   for (const [key, value] of Object.entries(game)) {
+    if (
+      REVIEW_LINK_FIELDS.has(key) &&
+      typeof value === 'string' &&
+      isReviewLink(value)
+    ) {
+      copy[key] = value.trim();
+      continue;
+    }
     if (typeof value === 'string' && !GAME_STRINGS_KEPT.has(key)) {
       remember(value);
       copy[key] = '';

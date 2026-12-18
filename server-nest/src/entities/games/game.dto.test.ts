@@ -40,9 +40,9 @@ const clientGame = {
   playedAt: new Date('2025-05-10T17:00:00.000Z').toISOString(),
   status: EnumGameStatus.Published,
   teams: [team(1), team(2)],
-  link: '',
+  kornatovskyLink: '',
+  kornatovskyNote: '',
   description: '',
-  notes: ['', ''],
   statistics: [
     playerStat('p1', 'team1', { isCaptain: true, position: 'GK' }),
     playerStat('p2', 'team2', { isCaptain: true, position: 'FWD' }),

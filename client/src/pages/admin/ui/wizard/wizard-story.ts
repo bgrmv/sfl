@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { REVIEW_NOTE_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
@@ -34,7 +35,7 @@ const MIN_H = 140;
   host: {
     '[class.floating]': 'floating()',
     '[attr.role]': "floating() ? 'complementary' : null",
-    '[attr.aria-label]': "floating() ? 'Story of the game' : null",
+    '[attr.aria-label]': "floating() ? 'Review of the round' : null",
     '[style.left.px]': 'floating() ? pos()?.x : null',
     '[style.top.px]': 'floating() ? pos()?.y : null',
     '[style.width.px]': 'floating() ? size()?.w : null',
@@ -187,39 +188,44 @@ const MIN_H = 140;
           class="head"
           [for]="boxId()"
         >
-          Story of the game · notes while you fill the steps
+          Review of the round · the source while you fill the steps
         </label>
       </div>
     } @else {
-      <label [for]="boxId()">Story of the game (optional)</label>
+      <label [for]="boxId()">
+        Review on sport.kornatovsky.lv: the whole text (optional)
+      </label>
     }
     <textarea
       class="k-input"
-      maxlength="5000"
+      [attr.maxlength]="max"
       [id]="boxId()"
       [rows]="floating() ? 4 : 3"
-      [value]="w.game().description"
+      [value]="w.game().kornatovskyNote"
       [disabled]="w.locked()"
       (input)="typed.set($any($event.target).value.length)"
       (change)="
-        typed.set(null); w.setText('description', $any($event.target).value)
+        typed.set(null); w.setText('kornatovskyNote', $any($event.target).value)
       "
     ></textarea>
-    <span class="k-hint">{{ length() }} / 5000. Public with the game.</span>
+    <span class="k-hint">
+      {{ length() }} / {{ max }}. Paste the page as it is; public with the game.
+    </span>
   `,
 })
 export class WizardStoryComponent {
   protected readonly w = inject(WizardState);
+  protected readonly max = REVIEW_NOTE_MAX;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** On the steps 2 to 5: the panel over the page. */
   readonly floating = input(false);
   protected readonly boxId = computed(() =>
-    this.floating() ? 'wz-story-float' : 'wz-description',
+    this.floating() ? 'wz-story-float' : 'wz-review',
   );
   /** The length while typing, before the text reaches the store on change. */
   protected readonly typed = signal<number | null>(null);
   protected readonly length = computed(
-    () => this.typed() ?? this.w.game().description.length,
+    () => this.typed() ?? this.w.game().kornatovskyNote.length,
   );
 
   /** The top left corner on the screen; null until the panel is drawn (then it is at the corner). */

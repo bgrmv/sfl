@@ -18,9 +18,9 @@ export function placeholderCard({
     playedAt,
     status: EnumGameStatus.Furture,
     statistics: [],
-    link: '',
+    kornatovskyLink: '',
+    kornatovskyNote: '',
     description: '',
-    notes: ['', ''],
   };
 }
 

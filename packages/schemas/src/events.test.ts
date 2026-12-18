@@ -165,9 +165,9 @@ describe('gameInputSchema with events', () => {
       { id: 'T1', name: 'White', color: 'WHITE', description: '', logo: '' },
       { id: 'T2', name: 'Red', color: 'RED', description: '', logo: '' },
     ],
-    link: '',
+    kornatovskyLink: '',
+    kornatovskyNote: '',
     description: '',
-    notes: ['', ''],
     statistics: [
       stat('a', 'T1', { goalsByFoot: 1, isCaptain: true, position: 'GK', isMVP: false, isDual: false }),
       stat('x', 'T2', { isCaptain: true, position: 'DEF', isMVP: false, isDual: false }),

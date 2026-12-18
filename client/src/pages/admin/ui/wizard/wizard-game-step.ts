@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { STORY_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStoryComponent } from './wizard-story';
@@ -232,7 +233,7 @@ import { WizardStoryComponent } from './wizard-story';
       </div>
       <p class="k-hint">
         The game number and the season come from the date: a season starts on
-        the first Saturday after 1 December and is named by the year it ends.
+        the first Saturday after 1 December and is named by both of its years.
         The season is changed rarely: press its card.
       </p>
     </section>
@@ -272,16 +273,18 @@ import { WizardStoryComponent } from './wizard-story';
       </section>
       <div class="wz-side">
         <div class="k-field">
-          <label for="wz-link">Link to sport.kornatovsky.lv (optional)</label>
+          <label for="wz-link">
+            Review on sport.kornatovsky.lv: link (optional)
+          </label>
           <input
             id="wz-link"
             class="k-input"
             type="url"
             placeholder="https://sport.kornatovsky.lv/…"
-            [value]="w.game().link"
+            [value]="w.game().kornatovskyLink"
             [attr.aria-invalid]="w.linkProblem() ? 'true' : null"
             [attr.aria-describedby]="w.linkProblem() ? 'wz-link-error' : null"
-            (change)="w.setText('link', $any($event.target).value)"
+            (change)="w.setText('kornatovskyLink', $any($event.target).value)"
           />
           @if (w.linkProblem(); as problem) {
             <span
@@ -298,6 +301,22 @@ import { WizardStoryComponent } from './wizard-story';
           }
         </div>
         <sfl-wizard-story class="k-field" />
+        <div class="k-field">
+          <label for="wz-description">Story of the game (optional)</label>
+          <textarea
+            id="wz-description"
+            class="k-input"
+            rows="3"
+            [attr.maxlength]="storyMax"
+            [value]="w.game().description"
+            [disabled]="w.locked()"
+            (change)="w.setText('description', $any($event.target).value)"
+          ></textarea>
+          <span class="k-hint">
+            Emotions or a text commentary. Goals and assists go to the
+            statistics. Public with the game.
+          </span>
+        </div>
       </div>
     </div>
     <section
@@ -325,4 +344,5 @@ import { WizardStoryComponent } from './wizard-story';
 })
 export class WizardGameStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly storyMax = STORY_MAX;
 }

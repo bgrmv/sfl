@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultGameDay,
-  gameLinkProblem,
   openSteps,
   wizardStepMarks,
   type WizardStepInput,
@@ -15,30 +14,10 @@ const complete: WizardStepInput = {
   captains: [1, 1],
   squads: [5, 5],
   withoutPosition: 0,
-  hasMvp: true,
   hasScoring: true,
   goals: 4,
   orderProblems: 0,
 };
-
-describe('gameLinkProblem: the link of a game leads to sport.kornatovsky.lv over https', () => {
-  it.each([[''], ['  '], ['https://sport.kornatovsky.lv/2026/11/21/game-50/']])(
-    '%j is fine',
-    link => {
-      expect(gameLinkProblem(link)).toBeNull();
-    },
-  );
-
-  it.each([
-    ['http://sport.kornatovsky.lv/x', 'https://'],
-    ['sport.kornatovsky.lv/x', 'https://'],
-    ['https://example.com/photos', 'sport.kornatovsky.lv'],
-    ['https://sport.kornatovsky.lv.evil.com/x', 'sport.kornatovsky.lv'],
-    ['https://', 'link'],
-  ])('%j is refused, the message names %j', (link, word) => {
-    expect(gameLinkProblem(link)).toContain(word);
-  });
-});
 
 describe('wizardStepMarks: a mark per step, ok, error or none', () => {
   it('a complete game is ok on every step', () => {
@@ -59,7 +38,6 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
         dated: false,
         captains: [0, 0],
         squads: [0, 0],
-        hasMvp: false,
         goals: 0,
       }),
     ).toEqual(['none', 'none', 'none', 'none', 'none', 'none']);
@@ -81,18 +59,28 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
     expect(wizardStepMarks({ ...complete, squads: [1, 5] })[2]).toBe('none');
   });
 
-  it('a player without a position or no MVP yet is not filled, not an error', () => {
+  it('a player without a position is not filled, not an error', () => {
     expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[3]).toBe(
       'none',
     );
     expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[5]).toBe(
       'none',
     );
-    expect(wizardStepMarks({ ...complete, hasMvp: false })[3]).toBe('none');
+  });
+
+  it('MVP is optional: a game with goals and no MVP is done (owner 2026-12-18)', () => {
+    expect(wizardStepMarks(complete)).toEqual([
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+    ]);
   });
 
   it('a game that ended 0:0 needs no MVP and no goal order', () => {
-    const nil = { ...complete, hasMvp: false, hasScoring: false, goals: 0 };
+    const nil = { ...complete, hasScoring: false, goals: 0 };
     expect(wizardStepMarks(nil)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'ok']);
     // nobody has a position yet: the statistics are not done, so the order is not either
     expect(wizardStepMarks({ ...nil, withoutPosition: 1 })[4]).toBe('none');
@@ -105,7 +93,6 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
 
   it('the review is an error while any step has one, no mark while a step is not done', () => {
     expect(wizardStepMarks({ ...complete, orderProblems: 1 })[5]).toBe('error');
-    expect(wizardStepMarks({ ...complete, hasMvp: false })[5]).toBe('none');
   });
 
   it('a skipped week needs only the date: the squads steps carry no marks', () => {
@@ -115,7 +102,6 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
         skipped: true,
         captains: [0, 0],
         squads: [0, 0],
-        hasMvp: false,
         goals: 0,
       }),
     ).toEqual(['ok', 'none', 'none', 'none', 'none', 'ok']);
@@ -142,7 +128,6 @@ describe('openSteps: a step opens when the steps before it are done', () => {
       dated: false,
       captains: [0, 0],
       squads: [0, 0],
-      hasMvp: false,
       goals: 0,
     };
     expect(openSteps(marks(empty), false)).toEqual([
@@ -165,9 +150,9 @@ describe('openSteps: a step opens when the steps before it are done', () => {
 
   it('the captains open the draft, the squads the statistics, the statistics the order and the review', () => {
     expect(
-      openSteps(marks({ squads: [1, 1], hasMvp: false, goals: 0 }), false),
+      openSteps(marks({ squads: [1, 1], withoutPosition: 1, goals: 0 }), false),
     ).toEqual([true, true, true, false, false, false]);
-    expect(openSteps(marks({ hasMvp: false, goals: 0 }), false)).toEqual([
+    expect(openSteps(marks({ withoutPosition: 1, goals: 0 }), false)).toEqual([
       true,
       true,
       true,

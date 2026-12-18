@@ -86,7 +86,7 @@ export const DEV_FEATURES = {
   FF_ADMIN_CONFIRM: true,
   FF_ADMIN_MISSING: true,
   FF_ADMIN_PROCESS: false,
-  FF_ADMIN_PLAYERS: false,
+  FF_ADMIN_PLAYERS: true,
   FF_ADMIN_NEW_PLAYER: false,
   FF_ADMIN_CONNECT: false,
   FF_ADMIN_USERS: true,

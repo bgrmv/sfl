@@ -19,7 +19,7 @@ describe('sfl-season-list (S10.82)', () => {
     const labels = setup()
       .options()
       .map(o => o.querySelector('strong')!.textContent);
-    expect(labels).toEqual(['S27', 'S26', 'S25', 'S11']);
+    expect(labels).toEqual(['S26/27', 'S25/26', 'S24/25', 'S10/11']);
   });
 
   it('shows the dates of the season and the number of games', () => {

@@ -19,7 +19,7 @@ describe('SeasonStore', () => {
 
     store.select(2024);
     expect(store.season()).toBe(2024);
-    expect(store.label()).toBe('S24');
+    expect(store.label()).toBe('S23/24');
 
     store.select(NaN);
     store.select(1999);

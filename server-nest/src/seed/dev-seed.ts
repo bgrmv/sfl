@@ -552,9 +552,9 @@ export async function seedDev(
         playedAt,
         status,
         teams: teams.map(t => ({ ...t, description: '', logo: '' })),
-        link: '',
+        kornatovskyLink: '',
+        kornatovskyNote: '',
         description: '',
-        notes: ['', ''],
         version: 1,
         createdAt: isNext ? hours(SEED_ANCHOR, 9) : hours(playedAt, 6),
         updatedAt: isNext ? hours(SEED_ANCHOR, 9) : hours(playedAt, 6),
@@ -591,9 +591,12 @@ export async function seedDev(
         ...base,
         statistics,
         ...(NO_EVENTS(season, number) ? {} : { events }),
-        link:
-          number % 3 === 0 ? `https://youtu.be/seed-${season}-${number}` : '',
-        notes: number % 10 === 0 ? ['Wet pitch', 'Late start'] : ['', ''],
+        kornatovskyLink:
+          number % 3 === 0
+            ? `https://sport.kornatovsky.lv/seed-${season}-${number}`
+            : '',
+        kornatovskyNote:
+          number % 10 === 0 ? `${number} ТУР | BMW — HONDA\n\nWet pitch.` : '',
         confirmations,
         // The admin fills every game: the moderator is the one who did not
         // The moderator filled the revoked draft: it is "To confirm" for the admin

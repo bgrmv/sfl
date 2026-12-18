@@ -200,8 +200,9 @@ describe('Google sign-in and linking (S8.13)', () => {
     res.headers.location === `${CLIENT_URL}/connect/failed`;
 
   /** The Google account of a user: `identities` since S8.19. */
-  const subOf = (user: { identities?: { provider: string; sub: string }[] } | null) =>
-    user?.identities?.find(i => i.provider === 'google')?.sub;
+  const subOf = (
+    user: { identities?: { provider: string; sub: string }[] } | null,
+  ) => user?.identities?.find(i => i.provider === 'google')?.sub;
 
   const userOf = async (playerId: string) => {
     const player = await t.model('Player').findById(playerId).lean();
@@ -630,7 +631,11 @@ describe('Google sign-in and linking (S8.13)', () => {
       const ownName = (await userOf(player.id)).name;
 
       await signInWith(who, {
-        claims: { name: 'Google Name', given_name: 'Google', picture: 'https://pic/1' },
+        claims: {
+          name: 'Google Name',
+          given_name: 'Google',
+          picture: 'https://pic/1',
+        },
       });
       const res = await signInWith(who, {
         claims: { name: 'Renamed In Google', picture: 'https://pic/2' },
@@ -650,7 +655,10 @@ describe('Google sign-in and linking (S8.13)', () => {
         .split(';')[0];
       const me = await t.api().post('/rest/auth/refresh').set('Cookie', cookie);
       expect(me.body.data.user.identities).toEqual([
-        expect.objectContaining({ provider: 'google', name: 'Renamed In Google' }),
+        expect.objectContaining({
+          provider: 'google',
+          name: 'Renamed In Google',
+        }),
       ]);
       expect(JSON.stringify(me.body)).not.toContain(who.sub);
     });

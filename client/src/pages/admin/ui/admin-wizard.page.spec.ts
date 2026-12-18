@@ -244,8 +244,8 @@ function draft(w: ReturnType<typeof setup>) {
   captains(w);
   w.click('3 · Draft');
   for (const [p, t] of [
-    ['b', 'BMW'],
-    ['d', 'HONDA'],
+    ['b', 'Team P-a'],
+    ['d', 'Team P-c'],
   ]) {
     w.click(`Add P-${p} to ${t}`);
   }
@@ -333,6 +333,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Add one assist for P-b');
       w.click('Add one goal for P-c');
       w.click('Add one own goal for P-d');
+      (
+        w.el.querySelector('input[aria-label="MVP P-a"]') as HTMLInputElement
+      ).click();
+      w.fixture.detectChanges();
       w.click('5 · Goal order');
     };
     const order = (w: ReturnType<typeof setup>) => w.store.game().events ?? [];
@@ -353,7 +357,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(pool(w)).toContain('Goals to place · 2');
       // The goal is open: the team and the scorer come from the totals
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
-        'BMW',
+        'Team P-a',
       );
       expect(
         (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
@@ -421,6 +425,27 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(
         w.el.querySelector('[aria-labelledby="wz-assists-h"]')?.textContent,
       ).toContain('Assists · 1 of 1 used');
+    });
+
+    it('marks the first goal at once and the winning goal when the order is complete', () => {
+      const w = setup();
+      totals(w);
+      const marks = () =>
+        [...w.el.querySelectorAll('.wz-goal')].map(
+          li => li.querySelector('.wz-moment')?.textContent?.trim() ?? '',
+        );
+
+      w.click('Place P-c · goal');
+      w.click('Save goal 1');
+      w.click('Place P-a · header');
+      w.pick('wz-assist-0', 'b');
+      w.click('Save goal 2');
+      expect(marks()).toEqual(['First goal', '']);
+
+      // 0:1, the header makes it 2:1, the own goal 3:1: the header took the winner past 1
+      w.click('Place P-d · own goal');
+      w.click('Save goal 3');
+      expect(marks()).toEqual(['First goal', 'Winning goal', '']);
     });
 
     it('moves, reopens and returns goals; the numbers follow', () => {
@@ -509,12 +534,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       w.pick('wz-author', 'a|live');
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
-        'BMW',
+        'Team P-a',
       );
       // An own goal of a player of the other team counts for HONDA
       w.pick('wz-author', 'd|own');
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
-        'BMW',
+        'Team P-a',
       );
       w.click('Save goal 1');
       expect(order(w)[0]).toMatchObject({
@@ -607,7 +632,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
             goals: r.goalsByFoot,
           }));
 
-      w.click('Add P-b to HONDA too');
+      w.click('Add P-b to Team P-c too');
       expect(rows()).toEqual([
         { team: 't1', dual: true, goals: 1 },
         { team: 't2', dual: true, goals: 0 },
@@ -617,7 +642,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           ?.textContent,
       ).toMatch(/P-b[\s\S]*dual/);
 
-      w.click('Remove P-b from HONDA');
+      w.click('Remove P-b from Team P-c');
       expect(rows()).toEqual([{ team: 't1', dual: false, goals: 1 }]);
     });
 
@@ -734,25 +759,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('sfl-wizard-order-step')).not.toBeNull();
     });
 
-    it('lists the MVPs: the leaders by goals and assists by themselves, the rest assigned', () => {
+    it('lists only the MVPs ticked by hand: a leader by goals or assists is not MVP by himself', () => {
       const w = setup();
       fill(w, false);
       w.click('4 · Statistics');
       w.click('Add one goal for P-a');
       w.click('Add one assist for P-b');
-      (
-        w.el.querySelector('input[aria-label="MVP P-d"]') as HTMLInputElement
-      ).click();
+      for (const id of ['b', 'd'])
+        (
+          w.el.querySelector(
+            `input[aria-label="MVP P-${id}"]`,
+          ) as HTMLInputElement
+        ).click();
       w.fixture.detectChanges();
       w.click('6 · Review');
 
       const mvp = w.el.querySelector(
         '[aria-labelledby="wz-mvp-h"]',
       )!.textContent!;
-      expect(mvp).toContain('MVP · 3');
-      expect(mvp).toMatch(/P-a\s*leader by goals\s*automatic/);
-      expect(mvp).toMatch(/P-b\s*leader by assists\s*automatic/);
-      expect(mvp).toMatch(/P-d\s*ticked on the statistics step\s*by hand/);
+      expect(mvp).toContain('MVP · 2');
+      expect(mvp).not.toContain('P-a');
+      expect(mvp).toMatch(/P-b\s*leader by assists/);
+      expect(mvp).toMatch(/P-d\s*ticked on the statistics step/);
     });
 
     it('a saved draft links to the confirmation', () => {
@@ -769,13 +797,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       fill(w, false);
       w.click('4 · Statistics');
       w.click('Add one header for P-a');
+      (
+        w.el.querySelector('input[aria-label="MVP P-a"]') as HTMLInputElement
+      ).click();
+      w.fixture.detectChanges();
       w.click('6 · Review');
 
       const effect = w.el.querySelector(
         '[aria-labelledby="wz-effect-h"]',
       )!.textContent!;
       expect(effect).toMatch(/4\s*players get a game/);
-      expect(effect).toMatch(/\+2 \/ −2\s*plus-minus of BMW \/ HONDA/);
+      expect(effect).toMatch(/\+2 \/ −2\s*plus-minus of Team P-a \/ Team P-c/);
       expect(effect).toMatch(/1 MVP\s*added to the awards/);
     });
   });
@@ -852,7 +884,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         const w = edit('busy');
         vi.advanceTimersByTime(5000);
         // The fields are locked; a change that still reaches the store is not saved
-        w.store.updateGameFields({ description: 'changed' });
+        w.store.updateGameFields({ kornatovskyNote: 'changed' });
         w.fixture.detectChanges();
         vi.advanceTimersByTime(5000);
 
@@ -932,29 +964,41 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ])
       expect(legend).toContain(item);
     // P-a wears number 1
-    const row = [...w.el.querySelectorAll('table.wz-stats tbody tr')].find(tr =>
-      tr.textContent?.includes('P-a'),
-    )!;
+    const row = [
+      ...w.el.querySelectorAll('table.wz-stats tbody tr:not(.wz-team-row)'),
+    ].find(tr => tr.textContent?.includes('P-a'))!;
     expect(row.querySelector('.wz-no')?.textContent?.trim()).toBe('1');
   });
 
   it('keeps the link and the story on the first step (S10.81, S10.39)', () => {
     const w = setup();
     w.type('wz-link', 'https://sport.kornatovsky.lv/game-50/');
+    w.type('wz-review', 'A cold day, a late winner.');
+    const g = w.store.game();
+    expect(g.kornatovskyLink).toBe('https://sport.kornatovsky.lv/game-50/');
+    expect(g.kornatovskyNote).toBe('A cold day, a late winner.');
+    expect(w.el.textContent).toContain('26 / 20000');
+  });
+
+  it('keeps the story of the game apart from the review: emotions, not the page (S10.98)', () => {
+    const w = setup();
+    w.type('wz-review', '48 ТУР | BMW — HONDA 4:1');
     w.type('wz-description', 'A cold day, a late winner.');
     const g = w.store.game();
-    expect(g.link).toBe('https://sport.kornatovsky.lv/game-50/');
+    expect(g.kornatovskyNote).toBe('48 ТУР | BMW — HONDA 4:1');
     expect(g.description).toBe('A cold day, a late winner.');
-    expect(w.el.textContent).toContain('26 / 5000');
+    expect(
+      w.el.querySelector('label[for="wz-description"]')?.textContent,
+    ).toContain('Story of the game');
   });
 
   it('keeps the story at hand as a floating panel on the steps 2 to 5, without a way to close it (S10.81)', () => {
     const w = setup();
     const panel = () =>
       w.el.querySelector(
-        '[role="complementary"][aria-label="Story of the game"]',
+        '[role="complementary"][aria-label="Review of the round"]',
       );
-    w.type('wz-description', 'A cold day.');
+    w.type('wz-review', 'A cold day.');
     expect(panel()).toBeNull();
     fill(w);
 
@@ -967,21 +1011,21 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click(step);
       const box = panel()!.querySelector('textarea') as HTMLTextAreaElement;
       expect(box.value, step).toContain('A cold day.');
-      expect(w.el.querySelector('#wz-description'), step).toBeNull();
+      expect(w.el.querySelector('#wz-review'), step).toBeNull();
       expect(
         [...panel()!.querySelectorAll('button')].map(b => b.textContent),
         step,
       ).not.toContainEqual(expect.stringMatching(/close|hide/i));
     }
     w.type('wz-story-float', 'A cold day, a late winner.');
-    expect(w.store.game().description).toBe('A cold day, a late winner.');
-    expect(panel()!.textContent).toContain('26 / 5000');
+    expect(w.store.game().kornatovskyNote).toBe('A cold day, a late winner.');
+    expect(panel()!.textContent).toContain('26 / 20000');
 
     w.click('6 · Review');
     expect(panel()).toBeNull();
     w.click('1 · Game');
     expect(
-      (w.el.querySelector('#wz-description') as HTMLTextAreaElement).value,
+      (w.el.querySelector('#wz-review') as HTMLTextAreaElement).value,
     ).toBe('A cold day, a late winner.');
   });
 
@@ -990,7 +1034,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('2 · Captains');
     const panel = () =>
       w.el.querySelector(
-        '[role="complementary"][aria-label="Story of the game"]',
+        '[role="complementary"][aria-label="Review of the round"]',
       ) as HTMLElement;
     const handle = () =>
       panel().querySelector(
@@ -1038,7 +1082,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const w = setup();
     w.click('2 · Captains');
     const panel = w.el.querySelector(
-      '[role="complementary"][aria-label="Story of the game"]',
+      '[role="complementary"][aria-label="Review of the round"]',
     ) as HTMLElement;
     const grip = panel.querySelector(
       'button[aria-label="Move the story panel"]',
@@ -1139,15 +1183,15 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const labels = options().map(o =>
       o.querySelector('strong')!.textContent!.trim(),
     );
-    expect(labels.at(-1)).toBe('S11');
-    expect(Number(labels[0].slice(1))).toBeGreaterThanOrEqual(26);
+    expect(labels.at(-1)).toBe('S10/11');
+    expect(Number(labels[0].slice(-2))).toBeGreaterThanOrEqual(26);
     options()
-      .find(o => o.textContent!.includes('S20'))!
+      .find(o => o.textContent!.includes('S19/20'))!
       .click();
     w.fixture.detectChanges();
     expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
     expect(w.el.querySelector('sfl-season-list')).toBeNull();
-    expect(card().textContent).toContain('S20');
+    expect(card().textContent).toContain('S19/20');
   });
 
   it('a link outside sport.kornatovsky.lv or without https is shown as a problem and blocks the save', () => {
@@ -1273,7 +1317,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       // A header weighs 2 in the score (GLOSSARY: score)
       w.click('Add one header for P-b');
       expect(bar.textContent).toContain('3 : 0');
-      expect(bar.textContent).toMatch(/BMW[\s\S]*2\s*players/);
+      expect(bar.textContent).toMatch(/Team P-a[\s\S]*2\s*players/);
     });
 
     it('opens a new game on the Saturday given in the address (S10.81)', () => {
@@ -1300,7 +1344,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('a new game that opens on a taken Saturday says so and is not saved', () => {
       const w = setup('none', {}, [stored], { date: '2026-11-21' });
       const alert = w.el.querySelector('[data-taken-day]');
-      expect(alert?.textContent).toContain('Game 3 of S26 is already saved');
+      expect(alert?.textContent).toContain('Game 3 of S25/26 is already saved');
       expect(
         w.el.querySelector('[data-taken-day] a')?.getAttribute('href'),
       ).toBe('/admin/wizard/2026/3');
@@ -1393,7 +1437,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(names(w)).toEqual(['P-d']);
       search(w, '2');
       expect(names(w)).toEqual(['P-b']);
-      w.click('Add P-b to BMW');
+      w.click('Add P-b to Team P-a');
       expect((w.el.querySelector('#wz-search') as HTMLInputElement).value).toBe(
         '',
       );
@@ -1407,7 +1451,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('DEF');
       expect(names(w)).toEqual(['P-b']);
       expect(w.el.textContent).toContain('Reset filters');
-      w.click('Add P-b to HONDA');
+      w.click('Add P-b to Team P-c');
       expect(names(w)).toEqual(['P-d']);
       expect(w.el.textContent).not.toContain('Reset filters');
     });
@@ -1421,11 +1465,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.fixture.detectChanges();
       const d = w.store.statisticsEntities().find(r => r.playerId === 'd');
       expect(d?.teamId).toBe('t1');
-      expect(w.el.textContent).toContain('HONDA picks next');
+      expect(w.el.textContent).toContain('Team P-c picks next');
     });
   });
 
-  it('one MVP is ticked by hand; a leader by goals or assists is MVP by himself', () => {
+  it('MVP is only by hand, any number; a leader by goals or assists is a hint (owner 2026-12-18)', () => {
     const w = setup();
     draft(w);
     w.click('4 · Statistics');
@@ -1439,21 +1483,24 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.store
         .statisticsEntities()
         .filter(r => r.isMVP)
-        .map(r => r.playerId);
+        .map(r => r.playerId)
+        .sort();
 
     tick('b');
     tick('d');
-    expect(byHand()).toEqual(['d']);
+    expect(byHand()).toEqual(['b', 'd']);
     tick('d');
-    expect(byHand()).toEqual([]);
+    expect(byHand()).toEqual(['b']);
 
-    // a leads by goals: his box is ticked and closed, and a tick of his own is taken off
-    tick('a');
+    // a leads by goals: his box stays free and unticked, the title says he leads
     w.click('Add one goal for P-a');
-    expect(box('a').checked).toBe(true);
-    expect(box('a').disabled).toBe(true);
-    expect(box('a').title).toContain('MVP by goals');
-    expect(byHand()).toEqual([]);
+    expect(box('a').checked).toBe(false);
+    expect(box('a').disabled).toBe(false);
+    expect(box('a').title).toContain('leader by goals');
+    tick('a');
+    expect(byHand()).toEqual(['a', 'b']);
+    tick('b');
+    expect(byHand()).toEqual(['a']);
   });
 
   it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {
@@ -1463,7 +1510,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const bodies = w.el.querySelectorAll('table.wz-stats tbody');
     expect(bodies.length).toBe(2);
     expect(bodies[0].querySelector('.wz-team-row')?.textContent).toContain(
-      'BMW',
+      'Team P-a',
     );
     expect(bodies[0].querySelector('tr:nth-child(2)')?.textContent).toContain(
       'P-a',

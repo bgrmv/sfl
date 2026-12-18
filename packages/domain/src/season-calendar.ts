@@ -37,9 +37,10 @@ export function seasonOf(date: Date): number {
   return day >= seasonStart(year + 1).getTime() ? year + 1 : year;
 }
 
-/** `S26` for the season 2026. */
+/** `S26/27` for the season 2027: both years it spans (owner 2026-12-18). */
 export function seasonLabel(season: number): string {
-  return `S${String(season).slice(-2)}`;
+  const yy = (year: number) => String(year % 100).padStart(2, '0');
+  return `S${yy(season - 1)}/${yy(season)}`;
 }
 
 /** Number of the game (week of the season, from 1) of the Saturday the date falls in. */

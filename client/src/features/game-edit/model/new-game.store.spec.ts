@@ -131,7 +131,7 @@ describe('NewGameStore', () => {
         number: 4,
         season: 2026,
         playedAt: '2026-01-03',
-        notes: null,
+        kornatovskyNote: null,
       }),
     );
     const store = TestBed.inject(NewGameStore);
@@ -141,7 +141,7 @@ describe('NewGameStore', () => {
 
     expect(teamsService.find.mock.calls.length).toBe(loads);
     expect(store.game().number).toBe(4);
-    expect(store.game().notes).toEqual(['', '']);
+    expect(store.game().kornatovskyNote).toBe('');
     expect(store.initialValue()?.number).toBe(4);
     expect(store.saving()).toBe(false);
   });

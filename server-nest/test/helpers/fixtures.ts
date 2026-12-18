@@ -79,9 +79,9 @@ export function gameBody(
     playedAt: '2024-09-01T10:00:00.000Z',
     status: 'published',
     teams: [TEAM_WHITE, TEAM_RED],
-    link: '',
+    kornatovskyLink: '',
+    kornatovskyNote: '',
     description: '',
-    notes: ['', ''],
     metadata: {},
     statistics: [
       stat(playerIds[0], TEAM_WHITE.id, {

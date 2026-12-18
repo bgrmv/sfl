@@ -32,6 +32,7 @@ const game = (events?: unknown[]) => ({
   season: 2026,
   status: 'published',
   playedAt: new Date(2026, 10, 14),
+  kornatovskyNote: '',
   description: '',
   teams: [
     { id: 'T1', name: 'BMW' },

@@ -61,8 +61,16 @@ function fixture() {
       _id: 'g1',
       status: 'published',
       link: 'https://example.test/ownerfirst-video',
+      kornatovskyNote: 'OwnerNick scored twice',
       // The author is a user id, as in audits and sessions: an id, not free text
       createdBy: OWNER,
+    },
+    {
+      _id: 'g2',
+      status: 'published',
+      link: 'https://sport.kornatovsky.lv/48-tur-bmw-honda-41-1-1-3-0/',
+      kornatovskyLink: 'https://sport.kornatovsky.lv/49-tur-honda-bmw-2-1/',
+      kornatovskyNote: 'OtherNick scored',
     },
   ]);
   write('audits', [{ _id: 'a1', userId: OWNER, route: '/games' }]);
@@ -152,12 +160,26 @@ describe('anonymize-dump.cjs SFL_KEEP_EMAIL', () => {
     expect(message).not.toMatch(/nobody@mail/);
   });
 
+  it('keeps a link to a round review on sport.kornatovsky.lv, blanks any other link (S10.98)', () => {
+    const { games, log } = run(fixture(), {});
+    expect(games[0].link).toBe('');
+    expect(games[1].link).toBe(
+      'https://sport.kornatovsky.lv/48-tur-bmw-honda-41-1-1-3-0/',
+    );
+    expect(games[1].kornatovskyLink).toBe(
+      'https://sport.kornatovsky.lv/49-tur-honda-bmw-2-1/',
+    );
+    expect(games[1].kornatovskyNote).toBe('');
+    expect(log).toContain('leaks: 0');
+  });
+
   it('keeps the author of a game (a user id) and blanks the free text; no false leak', () => {
     const { games, log } = run(fixture(), {
       SFL_KEEP_EMAIL: 'owner.real@mail.example',
     });
     expect(games[0].createdBy).toBe(OWNER);
     expect(games[0].link).toBe('');
+    expect(games[0].kornatovskyNote).toBe('');
     expect(log).toContain('leaks: 0');
   });
 });

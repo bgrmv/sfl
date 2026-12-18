@@ -97,7 +97,7 @@ describe('API: a game and its recalculation are atomic', () => {
       gameBody(playerIds, {
         number: 43,
         status: 'draft',
-        description: 'before',
+        kornatovskyNote: 'before',
       }),
     );
     expect(created.status).toBe(201);
@@ -111,11 +111,11 @@ describe('API: a game and its recalculation are atomic', () => {
       .set(auth())
       .send({
         ...gameBody(playerIds, { number: 43, status: 'draft' }),
-        description: 'after',
+        kornatovskyNote: 'after',
       });
 
     expect(res.status).toBe(500);
-    expect((await games(43))[0].description).toBe('before');
+    expect((await games(43))[0].kornatovskyNote).toBe('before');
   });
 
   it('keeps the game when the recalculation after a delete fails', async () => {

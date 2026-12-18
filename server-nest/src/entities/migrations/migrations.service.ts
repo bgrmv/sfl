@@ -233,6 +233,67 @@ export class MigrationsService {
   }
 
   /**
+   * S10.98: the round review gets its own fields. A game not migrated yet has no
+   * `kornatovskyNote`: its `link` becomes `kornatovskyLink`, and the old `note`,
+   * `description` (it held the text of the site) and both `notes` join into
+   * `kornatovskyNote` (empty parts and repeats dropped, a blank line between them);
+   * `description` starts empty for the story of the game. `link`, `note` and `notes`
+   * are removed. A game saved by the new code keeps its story. Idempotent; dry run
+   * unless `apply`.
+   */
+  async moveRoundReview({ apply }: { apply: boolean }) {
+    const games = this.gameModel.collection;
+    const old = {
+      $or: [
+        { kornatovskyNote: { $exists: false } },
+        ...['link', 'note', 'notes'].map(field => ({
+          [field]: { $exists: true },
+        })),
+      ],
+    };
+    const found = await games.countDocuments(old);
+
+    let gamesChanged = 0;
+    let withLink = 0;
+    let withText = 0;
+    if (apply && found) {
+      const textOf = (value: unknown) =>
+        typeof value === 'string' ? value.trim() : '';
+      const ops = [];
+      for await (const game of games.find(old)) {
+        const fresh = !('kornatovskyNote' in game);
+        const parts: string[] = [];
+        for (const part of [
+          game.kornatovskyNote,
+          game.note,
+          fresh ? game.description : '',
+          ...(Array.isArray(game.notes) ? game.notes : []),
+        ].map(textOf))
+          if (part && !parts.includes(part)) parts.push(part);
+        const link = textOf(game.kornatovskyLink) || textOf(game.link);
+        if (link) withLink += 1;
+        if (parts.length) withText += 1;
+        ops.push({
+          updateOne: {
+            filter: { _id: game._id },
+            update: {
+              $set: {
+                kornatovskyLink: link,
+                kornatovskyNote: parts.join('\n\n'),
+                ...(fresh ? { description: '' } : {}),
+              },
+              $unset: { link: '', note: '', notes: '' },
+            },
+          },
+        });
+      }
+      gamesChanged = (await games.bulkWrite(ops)).modifiedCount;
+      this.logger.info('Round reviews moved', { gamesChanged });
+    }
+    return { applied: apply, games: found, gamesChanged, withLink, withText };
+  }
+
+  /**
    * S8.24: every role of `ROLE_RANK` has its document in `roles`; a missing one
    * made a given role disappear (prod had no MODERATOR). The present documents
    * and their ids stay. Idempotent; dry run unless `apply`.

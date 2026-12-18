@@ -118,7 +118,13 @@ describe('API: the lease of a game', () => {
       .api()
       .put(`/rest/games/${id}`)
       .set({ ...admin(), 'If-Match': String(version) })
-      .send(gameBody(ids, { number: counter, status: 'draft', link: 'a' }));
+      .send(
+        gameBody(ids, {
+          number: counter,
+          status: 'draft',
+          kornatovskyNote: 'a',
+        }),
+      );
     expect(saved.status).toBe(200);
     expect(saved.body.data.version).toBe(version + 1);
 
@@ -182,7 +188,9 @@ describe('API: the lease of a game', () => {
     await t.api().post(`/rest/games/${id}/confirm`).set(admin());
     await lockGame(t, id);
 
-    expect((await put(id, admin(), { link: 'changed' })).status).toBe(200);
+    expect(
+      (await put(id, admin(), { kornatovskyNote: 'changed' })).status,
+    ).toBe(200);
 
     const game = await gameOf(id);
     expect(game.confirmations ?? []).toHaveLength(0);

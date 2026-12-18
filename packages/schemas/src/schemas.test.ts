@@ -50,9 +50,9 @@ const game = (overrides: Record<string, unknown> = {}) => ({
   playedAt: '2025-05-10T17:00:00.000Z',
   status: EnumGameStatus.Published,
   teams: [team(1), team(2)],
-  link: '',
+  kornatovskyLink: '',
+  kornatovskyNote: '',
   description: '',
-  notes: ['', ''],
   statistics: [
     stat({ playerId: 'p1', teamId: 'team1', isCaptain: true }),
     stat({ playerId: 'p2', teamId: 'team2', isCaptain: true }),
@@ -170,9 +170,35 @@ describe('gameInputSchema', () => {
     ['a date that is not ISO', { playedAt: 'yesterday' }],
     ['an unknown status', { status: 'furture' }],
     ['one team', { teams: [team(1)] }],
-    ['notes of one string', { notes: [''] }],
+    ['a review link without https', { kornatovskyLink: 'http://sport.kornatovsky.lv/a' }],
+    ['a review link to another site', { kornatovskyLink: 'https://example.com/a' }],
+    ['a review link that is not a link', { kornatovskyLink: 'https://' }],
   ])('rejects %s', (_name, overrides) => {
     expect(gameInputSchema.safeParse(game(overrides)).success).toBe(false);
+  });
+
+  it('keeps the round review: a link to sport.kornatovsky.lv and its text (S10.98)', () => {
+    const parsed = gameInputSchema.parse(
+      game({
+        kornatovskyLink: ' https://sport.kornatovsky.lv/2026/10/31/48-tur ',
+        kornatovskyNote: '48 ТУР | BMW — HONDA 4:1\n\nТабло: ...',
+      }),
+    );
+    expect(parsed.kornatovskyLink).toBe(
+      'https://sport.kornatovsky.lv/2026/10/31/48-tur',
+    );
+    expect(parsed.kornatovskyNote).toContain('Табло');
+  });
+
+  it('keeps the story of the game apart from the review (S10.39, S10.98)', () => {
+    const parsed = gameInputSchema.parse(
+      game({ description: ' A cold day, a late winner. ' }),
+    );
+    expect(parsed.description).toBe('A cold day, a late winner.');
+    expect(
+      gameInputSchema.safeParse(game({ description: 'x'.repeat(5001) }))
+        .success,
+    ).toBe(false);
   });
 
   it('rules: exactly one captain per team', () => {
@@ -253,7 +279,6 @@ describe('gameSchema (what the server sends)', () => {
     status: 'published',
     teams: [team(1), team(2)],
     statistics: [stat()],
-    notes: ['', ''],
     metadata: { anything: 'the server calculated' },
   };
 
@@ -264,8 +289,12 @@ describe('gameSchema (what the server sends)', () => {
     expect(parsed.metadata).toEqual({ anything: 'the server calculated' });
   });
 
-  it('an old game without link and description gets empty ones', () => {
-    expect(gameSchema.parse(sent)).toMatchObject({ link: '', description: '' });
+  it('a game without a review gets an empty link and text (S10.98)', () => {
+    expect(gameSchema.parse(sent)).toMatchObject({
+      kornatovskyLink: '',
+      kornatovskyNote: '',
+      description: '',
+    });
   });
 
   it('rejects an unknown status and a missing id', () => {

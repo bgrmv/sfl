@@ -102,10 +102,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       background: var(--sfl-chip);
       font-size: var(--sfl-fs-xs);
     }
-    .wz-mvps .source.auto {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
-    }
     .wz-effects {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -245,27 +241,15 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
             <li>
               <b>{{ w.nick(m.id) }}</b>
               <span class="kind">{{ m.kind }}</span>
-              <span
-                class="source"
-                [class.auto]="m.source === 'automatic'"
-              >
-                {{ m.source }}
-              </span>
+              <span class="source">{{ m.source }}</span>
             </li>
           } @empty {
-            <li class="k-muted">
-              {{ w.hasScoring() ? 'No MVP yet' : 'No MVP: nothing was scored' }}
-            </li>
+            <li class="k-muted">No MVP: it is optional</li>
           }
         </ul>
         <p class="k-hint">
-          @if (w.hasScoring()) {
-            The leaders by goals and by assists get it by themselves (a header
-            counts double, a tie gives it to all). The rest are yours, from the
-            statistics step.
-          } @else {
-            A 0:0 game has no leaders, so it can be saved without an MVP.
-          }
+          MVP is optional and given only by hand, on the statistics step. The
+          leaders by goals and by assists are shown there as a hint.
         </p>
       </section>
     </div>
@@ -277,8 +261,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       <h3 id="wz-final-h">Final statistics · read only</h3>
       @if (w.teams().length === 2) {
         <sfl-scoreboard
-          [aName]="w.teams()[0].name"
-          [bName]="w.teams()[1].name"
+          [aName]="w.teamName(w.teams()[0].id)"
+          [bName]="w.teamName(w.teams()[1].id)"
           [a]="w.summary().score[0]"
           [b]="w.summary().score[1]"
           [aSub]="w.captainName(w.teams()[0].id)"
@@ -292,15 +276,15 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           role="group"
         >
           <p class="k-row k-between">
-            <b class="k-num">{{ w.teams()[0].name }} {{ c.a }}%</b>
+            <b class="k-num">{{ w.teamName(w.teams()[0].id) }} {{ c.a }}%</b>
             <span class="k-muted">Win chance · estimate</span>
-            <b class="k-num">{{ w.teams()[1].name }} {{ c.b }}%</b>
+            <b class="k-num">{{ w.teamName(w.teams()[1].id) }} {{ c.b }}%</b>
           </p>
           <sfl-split-bar
             [a]="c.a"
             [b]="c.b"
-            [aLabel]="w.teams()[0].name"
-            [bLabel]="w.teams()[1].name"
+            [aLabel]="w.teamName(w.teams()[0].id)"
+            [bLabel]="w.teamName(w.teams()[1].id)"
           />
           <p class="k-hint">
             Win chance before the game, an estimate, not a bet: the points and

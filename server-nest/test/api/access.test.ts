@@ -312,6 +312,12 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/move-round-review',
+    method: 'post',
+    path: () => '/migrations/move-round-review',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/rename-football-terms',
     method: 'post',
     path: () => '/migrations/rename-football-terms',

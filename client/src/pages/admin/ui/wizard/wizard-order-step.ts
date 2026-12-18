@@ -161,6 +161,11 @@ import { WizardState } from '../../model/wizard.state';
       gap: 4px;
       margin-left: auto;
     }
+    .wz-moment {
+      font-size: var(--sfl-fs-label);
+      text-transform: uppercase;
+      color: var(--sfl-accent);
+    }
     .wz-who {
       display: flex;
       flex-wrap: wrap;
@@ -475,6 +480,9 @@ import { WizardState } from '../../model/wizard.state';
                     <span>{{ w.scoreText(i, true) }}</span>
                   </span>
                   <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
+                  @if (w.momentOf(i); as moment) {
+                    <span class="wz-moment">{{ moment }}</span>
+                  }
                   <span class="wz-tools">
                     <button
                       sflBtn

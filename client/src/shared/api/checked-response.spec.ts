@@ -36,7 +36,7 @@ describe('checkedResponse', () => {
     )) as any;
 
     expect(result.statistics[0].goalsByOwn).toBe(0);
-    expect(result.link).toBe('');
+    expect(result.kornatovskyLink).toBe('');
   });
 
   it('keeps a field the schema does not know', async () => {

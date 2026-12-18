@@ -19,9 +19,9 @@ export function createInitialGame(): TGameFinal {
     updatedAt: undefined,
     statistics: [],
     status: EnumGameStatus.New,
-    link: '',
+    kornatovskyLink: '',
+    kornatovskyNote: '',
     description: '',
-    notes: ['', ''],
   };
 }
 
@@ -54,9 +54,9 @@ export function initGameCreation(
 export function normalizeSavedGame(game: IGameDTO): TGameFinal {
   return {
     ...game,
-    link: game.link ?? '',
+    kornatovskyLink: game.kornatovskyLink ?? '',
+    kornatovskyNote: game.kornatovskyNote ?? '',
     description: game.description ?? '',
-    notes: game.notes ?? ['', ''],
     playedAt: new Date(game.playedAt),
   } as TGameFinal;
 }

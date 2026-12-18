@@ -50,9 +50,11 @@ describe('seasonOf', () => {
     expect(seasonOf(day('2027-01-02'))).toBe(2027);
   });
 
-  it('labels the season by the year it ends: S26', () => {
-    expect(seasonLabel(2026)).toBe('S26');
-    expect(seasonLabel(2011)).toBe('S11');
+  it('labels the season by both of its years: S26/27 (owner 2026-12-18)', () => {
+    expect(seasonLabel(2027)).toBe('S26/27');
+    expect(seasonLabel(2011)).toBe('S10/11');
+    expect(seasonLabel(2010)).toBe('S09/10');
+    expect(seasonLabel(2100)).toBe('S99/00');
   });
 });
 

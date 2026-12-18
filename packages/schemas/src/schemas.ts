@@ -311,9 +311,12 @@ export const gameShape = z.object({
   statistics: z.array(playerStatisticSchema),
   /** The order of the goals; absent in a game whose order is not known. */
   events: z.optional(z.array(gameEventSchema)),
-  link: z._default(z.string(), ''),
+  /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
+  kornatovskyLink: z._default(z.string(), ''),
+  /** The whole text of the review, plain text. */
+  kornatovskyNote: z._default(z.string(), ''),
+  /** The story of the game: emotions, a text commentary (S10.39); not the review. */
   description: z._default(z.string(), ''),
-  notes: z._default(z.tuple([z.string(), z.string()]), ['', '']),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: z.optional(z.any()),
 });
@@ -336,6 +339,27 @@ export const missingGamesSchema = z.object({
 });
 export type MissingGames = z.infer<typeof missingGamesSchema>;
 
+/** The only site a round review may come from (GLOSSARY: Обзор тура). */
+export const REVIEW_HOST = 'sport.kornatovsky.lv';
+/** The longest text of a review: a whole page with the totals of the season fits. */
+export const REVIEW_NOTE_MAX = 20000;
+/** The longest story of a game (S10.39). */
+export const STORY_MAX = 5000;
+
+/** Why the link of a round review is refused, or null; an empty link is fine. */
+export function reviewLinkProblem(link: string): string | null {
+  const value = link.trim();
+  if (!value) return null;
+  if (!value.startsWith('https://')) return 'The link starts with https://';
+  let host: string;
+  try {
+    host = new URL(value).hostname;
+  } catch {
+    return 'This is not a link';
+  }
+  return host === REVIEW_HOST ? null : `The link leads to ${REVIEW_HOST}`;
+}
+
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
   season: z.int().check(z.gte(2010)),
@@ -345,9 +369,19 @@ const gameInputFields = {
   ),
   status: z.enum(EnumGameStatus),
   teams: z.tuple([teamInGameInputSchema, teamInGameInputSchema]),
-  link: text,
-  description: text,
-  notes: z.tuple([text, text]),
+  kornatovskyLink: z._default(
+    text.check(
+      z.refine(value => !reviewLinkProblem(value), {
+        message: `The link leads to https://${REVIEW_HOST}`,
+      }),
+    ),
+    '',
+  ),
+  kornatovskyNote: z._default(
+    text.check(z.maxLength(REVIEW_NOTE_MAX)),
+    '',
+  ),
+  description: z._default(text.check(z.maxLength(STORY_MAX)), ''),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

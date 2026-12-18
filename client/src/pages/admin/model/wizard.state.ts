@@ -37,6 +37,7 @@ import {
   isGameDay,
   leagueActivity,
   seasonLabel,
+  goalMoments,
   seasonOf,
   seasonStart,
   weeksInSeason,
@@ -63,16 +64,12 @@ import {
   isValidPosition,
   POSITION_DETAILS,
   POSITION_ROLES,
+  reviewLinkProblem,
   type EnumPlayerPositionDetail,
   type GameEvent,
   type GameEventKind,
 } from '@sfl/schemas';
-import {
-  defaultGameDay,
-  openSteps,
-  gameLinkProblem,
-  wizardStepMarks,
-} from './wizard-steps';
+import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
 
@@ -230,7 +227,12 @@ export class WizardState {
   readonly rows = this.store.statisticsEntities;
   readonly events = computed<GameEvent[]>(() => this.game().events ?? []);
 
-  readonly summary = computed(() => summarySides(this.teams(), this.rows()));
+  readonly summary = computed(() =>
+    summarySides(
+      this.teams().map(t => ({ ...t, name: this.teamName(t.id) })),
+      this.rows(),
+    ),
+  );
   readonly crumb = computed(() => {
     const { id, number, season } = this.game();
     return id && number && season
@@ -310,6 +312,17 @@ export class WizardState {
       events: this.events(),
     }),
   );
+  /** First and winning goal (GLOSSARY): the first at once, the winning one only from a complete order. */
+  readonly goalMoments = computed(() => {
+    const m = goalMoments(this.events(), this.teamIds());
+    return { first: m.first, winning: this.orderDone() ? m.winning : null };
+  });
+  momentOf(index: number) {
+    const m = this.goalMoments();
+    if (m.winning === index) return 'Winning goal';
+    if (m.first === index) return 'First goal';
+    return '';
+  }
   /** Real mistakes of the order (a wrong team, a goal the totals do not have), not the goals left. */
   readonly orderErrors = computed(() =>
     this.orderProblems().filter(v => /^events\.\d+\./.test(v.path)),
@@ -354,7 +367,7 @@ export class WizardState {
         text: 'Both teams have players',
         ok: squads,
         hint: teams
-          .map(t => `${t.name} ${this.rowsOf(t.id).length}`)
+          .map(t => `${this.teamName(t.id)} ${this.rowsOf(t.id).length}`)
           .join(' · '),
         step: 2,
       },
@@ -385,12 +398,10 @@ export class WizardState {
       },
       {
         text: 'MVP',
-        ok: mvps.length > 0 || !this.hasScoring(),
+        ok: true,
         hint: mvps.length
           ? `${mvps.length} · ${names(mvps.map(m => m.id))}`
-          : !this.hasScoring()
-            ? 'No goals or assists: nobody leads, no MVP is needed'
-            : 'The leaders by goals and assists get it by themselves; add yours on the statistics step',
+          : 'Optional: nobody is MVP in this game',
         step: 3,
       },
       {
@@ -429,38 +440,29 @@ export class WizardState {
         0,
     ),
   );
-  /** MVPs (GLOSSARY): the leaders by goals and by assists by themselves, then the ones you assign. */
+  /** MVPs (GLOSSARY): only the ones ticked by hand; a leader by goals or assists is named as the reason. */
   readonly mvps = computed(() => {
-    const m = this.metadata();
-    const out: { id: string; kind: string; source: 'automatic' | 'by hand' }[] =
-      [];
-    const add = (id: string, kind: string, source: 'automatic' | 'by hand') => {
-      if (!out.some(x => x.id === id)) out.push({ id, kind, source });
-    };
-    for (const id of m?.mvpByGoalsIds ?? [])
-      add(id, 'leader by goals', 'automatic');
-    for (const id of m?.mvpByAssistsIds ?? [])
-      add(id, 'leader by assists', 'automatic');
-    for (const r of this.rows())
-      if (r.isMVP) add(r.playerId, 'ticked on the statistics step', 'by hand');
-    return out;
+    const hints = this.mvpHints();
+    return this.rows()
+      .filter(r => r.isMVP)
+      .map(r => r.playerId)
+      .filter((id, i, ids) => ids.indexOf(id) === i)
+      .map(id => ({
+        id,
+        kind: hints.get(id) ?? 'ticked on the statistics step',
+        source: 'by hand' as const,
+      }));
   });
-  /** The players who are MVP by themselves, with the reason: the leaders by goals and by assists. */
-  readonly autoMvps = computed(() => {
+  /** The leaders by goals and by assists: a hint for the organiser, not an MVP (owner 2026-12-18). */
+  readonly mvpHints = computed(() => {
     const m = this.metadata();
     const out = new Map<string, string>();
-    for (const id of m?.mvpByAssistsIds ?? []) out.set(id, 'MVP by assists');
-    for (const id of m?.mvpByGoalsIds ?? []) out.set(id, 'MVP by goals');
+    for (const id of m?.mvpByAssistsIds ?? []) out.set(id, 'leader by assists');
+    for (const id of m?.mvpByGoalsIds ?? []) out.set(id, 'leader by goals');
     return out;
   });
-  /**
-   * One MVP is added by hand (GLOSSARY: MVP), to a player who is not MVP by himself: a tick
-   * moves the MVP from the player who had it, a second tick takes it off.
-   */
+  /** A tick gives or takes the MVP of the player; there may be any number of them. */
   tickMvp(row: TPlayerStatisticFinal) {
-    if (this.autoMvps().has(row.playerId)) return;
-    for (const r of this.rows())
-      if (r.isMVP && r.id !== row.id) this.store.toggleIsMVP(r);
     this.store.toggleIsMVP(row);
   }
 
@@ -477,7 +479,7 @@ export class WizardState {
       },
       {
         value: `${sign(d)} / ${sign(-d)}`,
-        label: `plus-minus of ${ta?.name ?? 'A'} / ${tb?.name ?? 'B'}`,
+        label: `plus-minus of ${ta ? this.teamName(ta.id) : 'A'} / ${tb ? this.teamName(tb.id) : 'B'}`,
       },
       { value: `${this.mvps().length} MVP`, label: 'added to the awards' },
     ];
@@ -506,7 +508,7 @@ export class WizardState {
     () => this.game().status === EnumGameStatus.Skipped,
   );
   readonly linkProblem = computed(() =>
-    gameLinkProblem(this.game().link ?? ''),
+    reviewLinkProblem(this.game().kornatovskyLink ?? ''),
   );
   /** Only a saved game can have a wrong date; a new one simply has none picked yet. */
   readonly badDate = computed(() => !!this.game().id && !this.pickedDay());
@@ -522,7 +524,6 @@ export class WizardState {
       ),
       squads: teams.map(t => this.rowsOf(t.id).length),
       withoutPosition: this.withoutPosition().length,
-      hasMvp: this.mvps().length > 0,
       hasScoring: this.hasScoring(),
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,
@@ -682,13 +683,6 @@ export class WizardState {
         this.leaveTakenDefault();
       });
     });
-    // A player who becomes MVP by goals or assists needs no MVP by hand: the hand one is free again
-    effect(() => {
-      const auto = this.autoMvps();
-      const twice = this.rows().filter(r => r.isMVP && auto.has(r.playerId));
-      if (twice.length)
-        untracked(() => twice.forEach(r => this.store.toggleIsMVP(r)));
-    });
     // "Save draft and close" leaves for the list once the save is done
     effect(() => {
       if (this.closeAfterSave() && !this.store.saving() && this.game().id) {
@@ -782,7 +776,10 @@ export class WizardState {
     this.closeAfterSave.set(true);
     this.store.updateGame();
   }
+  /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); BMW or HONDA until there is one. */
   teamName(id: string) {
+    const captain = this.captainOf(id);
+    if (captain && this.nick(captain)) return `Team ${this.nick(captain)}`;
     return this.teams().find(t => t.id === id)?.name ?? '';
   }
   nick(playerId: string) {
@@ -907,7 +904,10 @@ export class WizardState {
       skipped ? EnumGameStatus.Skipped : EnumGameStatus.New,
     );
   }
-  setText(key: 'link' | 'description', value: string) {
+  setText(
+    key: 'kornatovskyLink' | 'kornatovskyNote' | 'description',
+    value: string,
+  ) {
     this.store.updateGameFields({ [key]: value });
   }
   /** A player put at the captain place takes the row of the team and the badge. */

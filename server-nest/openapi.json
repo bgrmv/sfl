@@ -2592,6 +2592,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/move-round-review": {
+      "post": {
+        "operationId": "MigrationsController_moveRoundReview",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many games still have the old text fields and how many got a review link and text"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/rename-football-terms": {
       "post": {
         "operationId": "MigrationsController_renameFootballTerms",
@@ -3229,29 +3270,17 @@
               "additionalProperties": false
             }
           },
-          "link": {
+          "kornatovskyLink": {
+            "default": "",
+            "type": "string"
+          },
+          "kornatovskyNote": {
             "default": "",
             "type": "string"
           },
           "description": {
             "default": "",
             "type": "string"
-          },
-          "notes": {
-            "default": ["", ""],
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "minItems": 2,
-            "maxItems": 2
           },
           "metadata": {}
         },
@@ -3263,9 +3292,9 @@
           "status",
           "teams",
           "statistics",
-          "link",
-          "description",
-          "notes"
+          "kornatovskyLink",
+          "kornatovskyNote",
+          "description"
         ],
         "additionalProperties": {}
       },
@@ -3539,26 +3568,19 @@
             "minItems": 2,
             "maxItems": 2
           },
-          "link": {
+          "kornatovskyLink": {
+            "default": "",
             "type": "string"
+          },
+          "kornatovskyNote": {
+            "default": "",
+            "type": "string",
+            "maxLength": 20000
           },
           "description": {
-            "type": "string"
-          },
-          "notes": {
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "minItems": 2,
-            "maxItems": 2
+            "default": "",
+            "type": "string",
+            "maxLength": 5000
           },
           "statistics": {
             "type": "array",
@@ -3681,9 +3703,6 @@
           "playedAt",
           "status",
           "teams",
-          "link",
-          "description",
-          "notes",
           "statistics"
         ]
       },
@@ -3782,26 +3801,19 @@
             "minItems": 2,
             "maxItems": 2
           },
-          "link": {
+          "kornatovskyLink": {
+            "default": "",
             "type": "string"
+          },
+          "kornatovskyNote": {
+            "default": "",
+            "type": "string",
+            "maxLength": 20000
           },
           "description": {
-            "type": "string"
-          },
-          "notes": {
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "minItems": 2,
-            "maxItems": 2
+            "default": "",
+            "type": "string",
+            "maxLength": 5000
           },
           "statistics": {
             "type": "array",
@@ -3925,9 +3937,6 @@
           "playedAt",
           "status",
           "teams",
-          "link",
-          "description",
-          "notes",
           "statistics"
         ]
       },

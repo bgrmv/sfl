@@ -29,8 +29,11 @@ export interface IGame {
   status: EnumGameStatus;
   teams: [ITeam, ITeam];
   statistics: PlayerStatistic[];
-  link: string;
-  notes: [string, string];
+  /** The round review on sport.kornatovsky.lv (S10.98). */
+  kornatovskyLink: string;
+  kornatovskyNote: string;
+  /** The story of the game (S10.39). */
+  description: string;
   metadata: IGameMetadata;
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
@@ -175,24 +178,20 @@ export class Game implements IGame {
   })
   statistics: PlayerStatistic[];
 
+  /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   @ApiProperty({ type: String })
-  @Prop({
-    type: String,
-  })
-  link: string;
+  @Prop({ type: String, default: '' })
+  kornatovskyLink: string;
 
+  /** The whole text of the review. */
   @ApiProperty({ type: String })
-  @Prop({
-    type: String,
-  })
+  @Prop({ type: String, default: '' })
+  kornatovskyNote: string;
+
+  /** The story of the game: emotions, a text commentary (S10.39). */
+  @ApiProperty({ type: String })
+  @Prop({ type: String, default: '' })
   description: string;
-
-  @ApiProperty({ type: Array, isArray: true })
-  @Prop({
-    type: Array,
-    schemas: [{ type: String }, { type: String }],
-  })
-  notes: [string, string];
 
   @Prop({ type: Object, required: false, default: {} })
   metadata: IGameMetadata;
