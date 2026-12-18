@@ -3,6 +3,8 @@ import {
   gameSchema,
   gamesSchema,
   missingGamesSchema,
+  type GameTodoInput,
+  type GameTodoPatch,
   type MissingGames,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
@@ -99,6 +101,27 @@ export class GameService {
     return this.httpService
       .post<{ reason: string }, unknown>(`games/${id}/revoke`, { reason })
       .pipe(checkedResponse(gameSchema, 'POST games/:id/revoke'), asGame);
+  }
+
+  /** A new open item of the to-do list (S10.99); not a change of the game. */
+  public addTodo(id: string, todo: GameTodoInput): Observable<IGameDTO> {
+    return this.httpService
+      .post<GameTodoInput, unknown>(`games/${id}/todos`, todo)
+      .pipe(checkedResponse(gameSchema, 'POST games/:id/todos'), asGame);
+  }
+
+  /** Closes the item or opens it again; only its author changes the words. */
+  public patchTodo(
+    id: string,
+    todoId: string,
+    patch: GameTodoPatch,
+  ): Observable<IGameDTO> {
+    return this.httpService
+      .patch<GameTodoPatch, unknown>(`games/${id}/todos/${todoId}`, patch)
+      .pipe(
+        checkedResponse(gameSchema, 'PATCH games/:id/todos/:todoId'),
+        asGame,
+      );
   }
 
   public delete(id: string) {

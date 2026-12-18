@@ -44,6 +44,8 @@ export interface IGame {
   /** Who created the game: set once, a later save does not change it. */
   createdBy?: string;
   revoked?: { reason: string; accountId: string; at: Date };
+  /** The to-do list (S10.99): open items stop the confirmation. */
+  todos?: GameTodoRecord[];
   version?: number;
   deletedAt?: Date | null;
   lock?: {
@@ -52,6 +54,20 @@ export interface IGame {
     acquiredAt: Date;
     expiresAt: Date;
   } | null;
+}
+
+/** An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99). */
+export interface GameTodoRecord {
+  id: string;
+  text: string;
+  step?: number;
+  place: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Date;
+  doneBy: string | null;
+  doneByName: string | null;
+  doneAt: Date | null;
 }
 
 @Schema({
@@ -220,6 +236,30 @@ export class Game implements IGame {
   /** The account that created the game; a game saved before the field gets the first of its editors. */
   @Prop({ type: String, required: false })
   createdBy?: string;
+
+  /**
+   * The to-do list of the game (S10.99): questions and comments of who fills and checks it.
+   * Changed only by its own routes; a save of the game keeps it and does not raise the version.
+   */
+  @Prop({
+    type: [
+      {
+        _id: false,
+        id: String,
+        text: String,
+        step: Number,
+        place: String,
+        createdBy: String,
+        createdByName: String,
+        createdAt: Date,
+        doneBy: String,
+        doneByName: String,
+        doneAt: Date,
+      },
+    ],
+    default: [],
+  })
+  todos: GameTodoRecord[];
 
   /** Grows with every change of the game: a save of an old version is refused (S10.54). */
   @Prop({ type: Number, default: 1 })

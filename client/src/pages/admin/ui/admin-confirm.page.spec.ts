@@ -516,7 +516,8 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(items).toContain('✗ Each team has exactly one captain not done');
     expect(items).toContain('✗ Every player has a position not done');
-    expect(items).toContain('✗ An MVP is chosen not done');
+    expect(items).toContain('✓ The to-do list is done done');
+    expect(items.some(i => i?.includes('MVP'))).toBe(false);
     expect(items).toContain('✓ Both teams are in the game done');
     expect(button('Confirm: the game is correct')!.disabled).toBe(true);
   });

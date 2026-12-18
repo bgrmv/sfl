@@ -4,8 +4,9 @@ import { RouterLink } from '@angular/router';
 import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { GameLease, NewGameStore } from '@features/game-edit';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
+import { WizardTodos } from '../model/wizard-todos';
 import { WizardState } from '../model/wizard.state';
 import { WizardCaptainsStepComponent } from './wizard/wizard-captains-step';
 import { WizardDraftStepComponent } from './wizard/wizard-draft-step';
@@ -14,6 +15,7 @@ import { WizardOrderStepComponent } from './wizard/wizard-order-step';
 import { WizardReviewStepComponent } from './wizard/wizard-review-step';
 import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
 import { WizardStoryComponent } from './wizard/wizard-story';
+import { WizardTodosComponent } from './wizard/wizard-todos';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
 /**
@@ -33,6 +35,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardOrderStepComponent,
     WizardReviewStepComponent,
     WizardStoryComponent,
+    WizardTodosComponent,
     ...KIT,
   ],
   styles: `
@@ -57,6 +60,14 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     .wz-mark.error {
       background: var(--sfl-neg);
       color: var(--sfl-on-neg);
+    }
+    .wz-mark.todo {
+      width: auto;
+      min-width: 18px;
+      padding: 0 4px;
+      box-sizing: border-box;
+      background: var(--sfl-note);
+      color: var(--sfl-on-note);
     }
     /* ---- header: breadcrumbs */
     .wz-crumbs {
@@ -175,6 +186,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     GameLease,
     WizardState,
     WizardOrderEditor,
+    WizardTodos,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -266,6 +278,17 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                   </span>
                 }
               }
+              @if (todosOn && todos.openOnStep(i); as open) {
+                <span
+                  class="wz-mark todo"
+                  data-mark="todo"
+                >
+                  <span aria-hidden="true">{{ open }}</span>
+                  <span class="k-visually-hidden">
+                    , {{ open }} open to check
+                  </span>
+                </span>
+              }
             </button>
           </li>
         }
@@ -352,9 +375,15 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       @if (w.step() >= 1 && w.step() <= 4) {
         <sfl-wizard-story [floating]="true" />
       }
+      <!-- The to-do list floats on every step (S10.99): questions for who checks the game -->
+      @if (todosOn) {
+        <sfl-wizard-todos />
+      }
     </div>
   `,
 })
 export class AdminWizardPageComponent {
   protected readonly w = inject(WizardState);
+  protected readonly todos = inject(WizardTodos);
+  protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

@@ -60,6 +60,9 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['honda', 'bg', 4.5],
     ['honda', 'surface', 4.5],
     ['on-bmw', 'bmw', 4.5],
+    ['note', 'surface', 4.5],
+    ['note', 'surface-2', 4.5],
+    ['on-note', 'note', 4.5],
     ['text', 'score-bg', 4.5],
     ['accent', 'score-bg', 4.5],
   ];

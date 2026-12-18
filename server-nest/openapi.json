@@ -1730,6 +1730,96 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/{id}/todos": {
+      "post": {
+        "operationId": "GamesController_addTodo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameTodoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The game with the new open item of its to-do list"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
+    "/rest/games/{id}/todos/{todoId}": {
+      "patch": {
+        "operationId": "GamesController_patchTodo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "todoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameTodoPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Closes the item or opens it again; only its author changes the words (403)"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/{id}/confirm": {
       "post": {
         "operationId": "GamesController_confirm",
@@ -3172,6 +3262,60 @@
             "required": ["reason", "at"],
             "additionalProperties": {}
           },
+          "todos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "place": {
+                  "default": "",
+                  "type": "string"
+                },
+                "createdBy": {
+                  "type": "string"
+                },
+                "createdByName": {
+                  "default": "",
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "doneBy": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "doneByName": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "doneAt": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "text",
+                "place",
+                "createdBy",
+                "createdByName",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
           "statistics": {
             "type": "array",
             "items": {
@@ -3716,6 +3860,40 @@
           }
         },
         "required": ["reason"]
+      },
+      "GameTodoInput": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "place": {
+            "default": "",
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": ["text"]
+      },
+      "GameTodoPatch": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
       },
       "GameUpdateInput": {
         "type": "object",

@@ -145,6 +145,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_PLAYERS: live(
     'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
   ),
+  FF_ADMIN_TODO: live(
+    'To-do list of a game in the wizard; open items stop the confirmation (S10.99)',
+  ),
   FF_ADMIN_NEW_PLAYER: dummy('Create player with the full profile'),
   FF_ADMIN_CONNECT: live('Links by Google (S8.13); login, QR, bulk: S10.48'),
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),

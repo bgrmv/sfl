@@ -93,6 +93,11 @@ describe('mergeUsers (S8.22)', () => {
         expiresAt: new Date(),
       },
       revoked: { reason: 'typo', accountId: from, at: new Date() },
+      // The to-do list (S10.99): both items stay, only the ids move
+      todos: [
+        { id: 't1', text: 'a', createdBy: from, doneBy: into },
+        { id: 't2', text: 'b', createdBy: into, doneBy: from },
+      ],
     });
     await t.model('Invitation').collection.insertOne({
       playerId: new Types.ObjectId(),
@@ -135,6 +140,15 @@ describe('mergeUsers (S8.22)', () => {
     ).toEqual([into]);
     expect(g.lock.accountId).toBe(into);
     expect(g.revoked.accountId).toBe(into);
+    expect(
+      g.todos.map((x: { createdBy: string; doneBy: string }) => [
+        x.createdBy,
+        x.doneBy,
+      ]),
+    ).toEqual([
+      [into, into],
+      [into, into],
+    ]);
     expect(
       (
         await t

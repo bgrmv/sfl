@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
@@ -229,6 +230,34 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
               }
             </li>
           }
+          @if (todosOn) {
+            <li
+              data-check="todos"
+              [class.ok]="!todos.open()"
+              [class.todo]="!!todos.open()"
+            >
+              <span
+                class="wz-mark"
+                aria-hidden="true"
+              >
+                {{ todos.open() ? '○' : '✓' }}
+              </span>
+              <span class="wz-what">
+                <span>The to-do list is done</span>
+                <span class="k-visually-hidden">
+                  {{ todos.open() ? ', not yet' : ', done' }}
+                </span>
+                <small>
+                  {{
+                    todos.open()
+                      ? todos.open() +
+                        ' open in "To check": the game is confirmed once every item is closed'
+                      : 'Nothing open to check'
+                  }}
+                </small>
+              </span>
+            </li>
+          }
         </ul>
       </section>
       <section
@@ -399,4 +428,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardReviewStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly todos = inject(WizardTodos);
+  protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

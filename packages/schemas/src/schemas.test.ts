@@ -8,6 +8,8 @@ import {
   gameRevokeSchema,
   gameRuleViolations,
   gameSchema,
+  gameTodoInputSchema,
+  gameTodoPatchSchema,
   gameUpdateInputSchema,
   commentInputSchema,
   commentModerationSchema,
@@ -170,8 +172,14 @@ describe('gameInputSchema', () => {
     ['a date that is not ISO', { playedAt: 'yesterday' }],
     ['an unknown status', { status: 'furture' }],
     ['one team', { teams: [team(1)] }],
-    ['a review link without https', { kornatovskyLink: 'http://sport.kornatovsky.lv/a' }],
-    ['a review link to another site', { kornatovskyLink: 'https://example.com/a' }],
+    [
+      'a review link without https',
+      { kornatovskyLink: 'http://sport.kornatovsky.lv/a' },
+    ],
+    [
+      'a review link to another site',
+      { kornatovskyLink: 'https://example.com/a' },
+    ],
     ['a review link that is not a link', { kornatovskyLink: 'https://' }],
   ])('rejects %s', (_name, overrides) => {
     expect(gameInputSchema.safeParse(game(overrides)).success).toBe(false);
@@ -578,6 +586,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'Game',
       'GameInput',
       'GameRevoke',
+      'GameTodoInput',
+      'GameTodoPatch',
       'GameUpdateInput',
       'Media',
       'MediaInput',
@@ -718,5 +728,34 @@ describe('gameRevokeSchema (S10.35)', () => {
       gameRevokeSchema.safeParse({ reason: 'x'.repeat(501) }).success,
     ).toBe(false);
     expect(gameRevokeSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('the to-do list of a game (S10.99)', () => {
+  it('an item is a trimmed text with an optional step and place', () => {
+    expect(
+      gameTodoInputSchema.parse({ text: '  Who passed for #2?  ', step: 4 }),
+    ).toEqual({ text: 'Who passed for #2?', step: 4, place: '' });
+  });
+
+  it.each([
+    ['an empty text', { text: '   ' }],
+    ['a text over 500 characters', { text: 'a'.repeat(501) }],
+    ['a step after Review', { text: 'a', step: 6 }],
+  ])('refuses %s', (_, body) => {
+    expect(gameTodoInputSchema.safeParse(body).success).toBe(false);
+  });
+
+  it('a change gives the text or done', () => {
+    expect(gameTodoPatchSchema.safeParse({ done: true }).success).toBe(true);
+    expect(gameTodoPatchSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('a save of the game does not carry the list: it is changed only by its own routes', () => {
+    const parsed = gameInputSchema.parse({
+      ...game(),
+      todos: [{ id: 'x', text: 'forged' }],
+    }) as Record<string, unknown>;
+    expect(parsed.todos).toBeUndefined();
   });
 });

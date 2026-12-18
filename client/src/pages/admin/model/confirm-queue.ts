@@ -1,4 +1,4 @@
-import { confirmationRefusal } from '@sfl/domain';
+import { confirmationRefusal, openTodos } from '@sfl/domain';
 import { gameRuleViolations } from '@sfl/schemas';
 import { EnumGameStatus, type IGameDTO } from '@entities/game';
 
@@ -18,7 +18,13 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
       ok: !broken('position') && !broken('team'),
     },
     { text: 'The game has players', ok: game.statistics.length > 0 },
-    { text: 'An MVP is chosen', ok: game.statistics.some(s => s.isMVP) },
+    // MVP is optional (S10.97): nobody may be MVP, so it is no check here
+    {
+      text: openTodos(game.todos)
+        ? `The to-do list is done: ${openTodos(game.todos)} open`
+        : 'The to-do list is done',
+      ok: openTodos(game.todos) === 0,
+    },
   ];
 }
 

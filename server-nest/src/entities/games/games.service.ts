@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   PreconditionFailedException,
   Injectable,
@@ -15,9 +16,16 @@ import {
   confirmationRefusal,
   countMissing,
   missingGames,
+  openTodos,
   savedGameStatus,
 } from '@sfl/domain';
-import { gameRuleViolations, GAME_RULE_MESSAGES } from '@sfl/schemas';
+import { randomUUID } from 'node:crypto';
+import {
+  gameRuleViolations,
+  GAME_RULE_MESSAGES,
+  type GameTodoInput,
+  type GameTodoPatch,
+} from '@sfl/schemas';
 import mongoose, { ClientSession, Model } from 'mongoose';
 import { IUser, User } from '../users/users.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
@@ -40,6 +48,9 @@ export const LOCK_TTL_MS = 2 * 60 * 1000;
 /** A list without a season is capped: a game weighs about 18 KB. */
 export const DEFAULT_GAMES_LIMIT = 100;
 export const MAX_GAMES_LIMIT = 500;
+
+/** A to-do list longer than this is a mistake, not a check (S10.99). */
+export const MAX_TODOS = 100;
 
 /** Who saves a game: the account and the version he saw (`If-Match`). */
 export interface Editor {
@@ -364,6 +375,8 @@ export class GamesService {
               ],
               version: (stored.version ?? 1) + 1,
               lock: stored.lock,
+              // The list is not a part of the content: its own routes change it
+              todos: stored.todos ?? [],
             },
           )
           .session(session)
@@ -397,6 +410,87 @@ export class GamesService {
   }
 
   /**
+   * A new open item of the to-do list (S10.99). Not a change of the game: the version, the
+   * lease and the confirmations stay, so a list is kept while another fills the statistics.
+   */
+  async addTodo(_id: string, accountId: string, input: GameTodoInput) {
+    const game = await this.gameModel
+      .findOne({ _id, deletedAt: null })
+      .select('todos')
+      .lean()
+      .exec();
+    if (!game) throw new NotFoundException('Game is not found');
+    if ((game.todos ?? []).length >= MAX_TODOS) {
+      throw new ConflictException(
+        `The to-do list holds up to ${MAX_TODOS} items`,
+      );
+    }
+    const todo = {
+      id: randomUUID(),
+      text: input.text,
+      ...(input.step === undefined ? {} : { step: input.step }),
+      place: input.place ?? '',
+      createdBy: accountId,
+      createdByName: await this.nameOf(accountId),
+      createdAt: new Date(),
+      doneBy: null,
+      doneByName: null,
+      doneAt: null,
+    };
+    return await this.withTodos(_id, { $push: { todos: todo } }, {});
+  }
+
+  /** Closes an item or opens it again (anybody who fills games), or changes its words (its author). */
+  async patchTodo(
+    _id: string,
+    todoId: string,
+    accountId: string,
+    patch: GameTodoPatch,
+  ) {
+    const game = await this.gameModel
+      .findOne({ _id, deletedAt: null, 'todos.id': todoId })
+      .select('todos')
+      .lean()
+      .exec();
+    const todo = game?.todos?.find(x => x.id === todoId);
+    if (!todo) throw new NotFoundException('The item is not found');
+    if (patch.text !== undefined && todo.createdBy !== accountId) {
+      throw new ForbiddenException('Only its author changes the words');
+    }
+    const set: Record<string, unknown> = {};
+    if (patch.text !== undefined) set['todos.$.text'] = patch.text;
+    if (patch.done === true && !todo.doneAt) {
+      set['todos.$.doneAt'] = new Date();
+      set['todos.$.doneBy'] = accountId;
+      set['todos.$.doneByName'] = await this.nameOf(accountId);
+    }
+    if (patch.done === false) {
+      set['todos.$.doneAt'] = null;
+      set['todos.$.doneBy'] = null;
+      set['todos.$.doneByName'] = null;
+    }
+    if (!Object.keys(set).length) return await this.withTodos(_id, null, {});
+    return await this.withTodos(_id, { $set: set }, { 'todos.id': todoId });
+  }
+
+  private async withTodos(
+    _id: string,
+    update: mongoose.UpdateQuery<Game> | null,
+    filter: Record<string, unknown>,
+  ) {
+    const game = update
+      ? await this.gameModel
+          .findOneAndUpdate({ _id, deletedAt: null, ...filter }, update, {
+            returnDocument: 'after',
+            timestamps: false,
+          })
+          .exec()
+      : await this.gameModel.findOne({ _id, deletedAt: null }).exec();
+    if (!game) throw new NotFoundException('Game is not found');
+    return game;
+  }
+
+  /**
    * A person confirms a draft as filled in correctly. The second confirmation of
    * another person publishes the game in the same transaction (S10.35).
    */
@@ -413,6 +507,11 @@ export class GamesService {
       const refusal = confirmationRefusal(game, accountId);
       if (refusal === 'twice') {
         throw new ConflictException('You have already confirmed this game');
+      }
+      if (refusal === 'todos') {
+        throw new ConflictException(
+          `Close the open items of the to-do list first: ${openTodos(game.todos)} open`,
+        );
       }
       if (refusal === 'fillers') {
         throw new ConflictException(

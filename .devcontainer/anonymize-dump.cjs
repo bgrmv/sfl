@@ -189,6 +189,19 @@ const games = collections.games.docs.map(game => {
       blankedGameFields.add(key);
     }
   }
+  // The to-do list (S10.99): questions about people and their names; the ids stay
+  if (Array.isArray(game.todos)) {
+    copy.todos = game.todos.map(todo => {
+      const item = { ...todo };
+      for (const key of ['text', 'place', 'createdByName', 'doneByName'])
+        if (typeof todo[key] === 'string') {
+          remember(todo[key]);
+          item[key] = '';
+        }
+      return item;
+    });
+    if (game.todos.length) blankedGameFields.add('todos');
+  }
   for (const note of game.notes ?? []) remember(note);
   if ('notes' in game) {
     copy.notes = ['', ''];

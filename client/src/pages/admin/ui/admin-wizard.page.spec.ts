@@ -18,6 +18,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
+import { WizardTodos } from '../model/wizard-todos';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
 const teams = [
@@ -114,6 +115,23 @@ function setup(
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
     delete: vi.fn<(id: string) => unknown>(() => of(null)),
     find: vi.fn(() => of(history)),
+    addTodo: vi.fn((_id: string, body: { text: string; place?: string }) =>
+      of({
+        ...stored,
+        todos: [
+          {
+            id: 'x1',
+            text: body.text,
+            place: body.place ?? '',
+            createdBy: 'u1',
+            createdByName: 'Anna',
+            createdAt: '2026-12-18T10:00:00.000Z',
+            doneAt: null,
+          },
+        ],
+      }),
+    ),
+    patchTodo: vi.fn(() => of({ ...stored, todos: [] })),
   };
   const lease = {
     state: signal(leaseState),
@@ -149,6 +167,7 @@ function setup(
         { provide: GameLease, useValue: lease },
         WizardState,
         WizardOrderEditor,
+        WizardTodos,
       ],
     },
   });
@@ -1566,5 +1585,76 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // The same table as on the statistics step, without the controls
     expect(table.closest('sfl-wizard-stats-table')).not.toBeNull();
     expect(w.el.querySelector('sfl-scoreboard')).not.toBeNull();
+  });
+
+  describe('the to-do list of the game (S10.99)', () => {
+    const panel = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector(
+        '[role="complementary"][aria-label^="To check"]',
+      ) as HTMLElement;
+    const ask = (w: ReturnType<typeof setup>, text: string) => {
+      const input = w.el.querySelector('#wz-todo-new') as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.form!.dispatchEvent(new Event('submit'));
+      w.fixture.detectChanges();
+    };
+
+    it('floats on every step apart from the review: its own corner, its own name', () => {
+      localStorage.removeItem('sfl.wizard.todoFolded');
+      const w = setup();
+      expect(panel(w).textContent).toContain('To check · all done');
+      expect(panel(w).classList).toContain('left');
+      expect(panel(w).classList).not.toContain('accent');
+      expect(
+        (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
+      ).toBe('Add a question or comment…');
+    });
+
+    it('an item of a new game waits in the page: amber, counted on its step and in the review', () => {
+      localStorage.removeItem('sfl.wizard.todoFolded');
+      const w = setup();
+      fill(w);
+      w.click('3 · Draft');
+      ask(w, 'Is it Kaspars in BMW?');
+
+      expect(w.games.addTodo).not.toHaveBeenCalled();
+      expect(panel(w).getAttribute('aria-label')).toBe('To check · 1 open');
+      expect(panel(w).classList).toContain('accent');
+      expect(panel(w).textContent).toContain('Is it Kaspars in BMW?');
+      expect(panel(w).textContent).toContain('Draft');
+      const step = [...w.el.querySelectorAll('.wz-steps button')].find(b =>
+        b.textContent?.includes('3 · Draft'),
+      )!;
+      expect(step.querySelector('[data-mark="todo"]')?.textContent).toContain(
+        '1',
+      );
+
+      w.click('6 · Review');
+      const check = w.el.querySelector('[data-check="todos"]')!;
+      expect(check.classList).toContain('todo');
+      expect(check.textContent).toContain('1 open');
+    });
+
+    it('in a saved game an item is sent at once and closed by its checkbox', () => {
+      localStorage.removeItem('sfl.wizard.todoFolded');
+      const w = setup('held', { season: '2026', number: '3' }, [complete]);
+      ask(w, 'Second goal: by head?');
+
+      expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        text: 'Second goal: by head?',
+        step: 0,
+        place: 'Game',
+      });
+      const box = panel(w).querySelector(
+        'input[type="checkbox"][id^="wz-todo-x1"]',
+      ) as HTMLInputElement;
+      box.click();
+      w.fixture.detectChanges();
+      expect(w.games.patchTodo).toHaveBeenCalledWith('g1', 'x1', {
+        done: true,
+      });
+      expect(panel(w).textContent).toContain('To check · all done');
+    });
   });
 });

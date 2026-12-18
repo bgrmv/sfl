@@ -71,6 +71,17 @@ function fixture() {
       link: 'https://sport.kornatovsky.lv/48-tur-bmw-honda-41-1-1-3-0/',
       kornatovskyLink: 'https://sport.kornatovsky.lv/49-tur-honda-bmw-2-1/',
       kornatovskyNote: 'OtherNick scored',
+      todos: [
+        {
+          id: 't1',
+          text: 'Did OtherNick pass for #2?',
+          place: 'Draft · OtherNick',
+          createdBy: OTHER,
+          createdByName: 'Othername',
+          doneBy: OWNER,
+          doneByName: 'Ownername',
+        },
+      ],
     },
   ]);
   write('audits', [{ _id: 'a1', userId: OWNER, route: '/games' }]);
@@ -182,6 +193,22 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     expect(games[0].createdBy).toBe(OWNER);
     expect(games[0].link).toBe('');
     expect(games[0].kornatovskyNote).toBe('');
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('blanks the to-do list of a game: the words and the names, the ids stay (S10.99)', () => {
+    const { games, log } = run(fixture(), {});
+    expect(games[1].todos).toEqual([
+      {
+        id: 't1',
+        text: '',
+        place: '',
+        createdBy: OTHER,
+        createdByName: '',
+        doneBy: OWNER,
+        doneByName: '',
+      },
+    ]);
     expect(log).toContain('leaks: 0');
   });
 });

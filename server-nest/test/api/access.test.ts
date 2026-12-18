@@ -21,6 +21,8 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 interface Target {
   gameId: string;
+  /** A closed item of the to-do list of the game (S10.99): the confirmation still goes. */
+  todoId: string;
   mediaId: string;
   commentId: string;
   playerId: string;
@@ -177,6 +179,20 @@ const CLOSED: Case[] = [
     min: 'EDITOR',
     method: 'delete',
     path: t => `/games/${t.gameId}/lock`,
+  },
+  {
+    name: 'POST /games/:id/todos',
+    min: 'EDITOR',
+    method: 'post',
+    path: t => `/games/${t.gameId}/todos`,
+    body: () => ({ text: 'The matrix asks' }),
+  },
+  {
+    name: 'PATCH /games/:id/todos/:todoId',
+    min: 'EDITOR',
+    method: 'patch',
+    path: t => `/games/${t.gameId}/todos/${t.todoId}`,
+    body: () => ({ done: true }),
   },
   {
     name: 'POST /games/:id/confirm',
@@ -566,6 +582,23 @@ describe('API: access matrix', () => {
       // The admin holds the lease: PATCH and PUT are his to make
       await lockGame(t, game.body.data.id);
     }
+    const todoId = new Types.ObjectId().toHexString();
+    await t.model('Game').updateOne(
+      { _id: game.body.data.id },
+      {
+        $push: {
+          todos: {
+            id: todoId,
+            text: 'Checked by the matrix',
+            place: '',
+            createdBy: 'matrix',
+            createdByName: 'Matrix',
+            createdAt: new Date(),
+            doneAt: new Date(),
+          },
+        },
+      },
+    );
     if (deleted) {
       await t
         .api()
@@ -640,6 +673,7 @@ describe('API: access matrix', () => {
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       gameId: game.body.data.id,
+      todoId,
       mediaId: media.body.data.id,
       commentId: comment.body.data.id,
       playerId: a.id,

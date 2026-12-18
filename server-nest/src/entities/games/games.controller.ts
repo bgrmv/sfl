@@ -26,7 +26,14 @@ import {
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
-import { gameRevokeSchema, openApiRef } from '@sfl/schemas';
+import {
+  gameRevokeSchema,
+  gameTodoInputSchema,
+  gameTodoPatchSchema,
+  openApiRef,
+  type GameTodoInput,
+  type GameTodoPatch,
+} from '@sfl/schemas';
 import type { Request } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
@@ -52,7 +59,9 @@ function present(game: object | null, privileged: boolean) {
     'toJSON' in game && typeof game.toJSON === 'function' ? game.toJSON() : game
   ) as Record<string, unknown>;
   if (privileged) return json;
-  const { confirmations, editors, createdBy, revoked, lock, ...rest } = json;
+  const { confirmations, editors, createdBy, revoked, lock, todos, ...rest } =
+    json;
+  void todos;
   void confirmations;
   void editors;
   void createdBy;
@@ -244,6 +253,45 @@ export class GamesController {
   @Delete(':id/lock')
   async unlock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return await this.gamesService.unlock(id, accountOf(req));
+  }
+
+  // The to-do list of a game (S10.99): who fills games adds and closes items; not public
+  @Can('games.edit')
+  @Post(':id/todos')
+  @ApiBody({ schema: openApiRef('GameTodoInput') })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The game with the new open item of its to-do list',
+  })
+  async addTodo(
+    @Param('id', ObjectIdPipe) id: string,
+    @Body(new ZodValidationPipe(gameTodoInputSchema)) body: GameTodoInput,
+    @Req() req: Request,
+  ) {
+    return present(
+      await this.gamesService.addTodo(id, accountOf(req), body),
+      true,
+    );
+  }
+
+  @Can('games.edit')
+  @Patch(':id/todos/:todoId')
+  @ApiBody({ schema: openApiRef('GameTodoPatch') })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'Closes the item or opens it again; only its author changes the words (403)',
+  })
+  async patchTodo(
+    @Param('id', ObjectIdPipe) id: string,
+    @Param('todoId') todoId: string,
+    @Body(new ZodValidationPipe(gameTodoPatchSchema)) body: GameTodoPatch,
+    @Req() req: Request,
+  ) {
+    return present(
+      await this.gamesService.patchTodo(id, todoId, accountOf(req), body),
+      true,
+    );
   }
 
   // The confirmation of a draft: two different people publish it (S10.35, GLOSSARY)

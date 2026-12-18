@@ -50,6 +50,9 @@ export const USER_REFERENCES: readonly UserReference[] = [
     id: 'string',
     shape: 'objects',
   },
+  // The to-do list (S10.99): who added an item and who closed it; every item is kept
+  { model: 'Game', path: 'todos.createdBy', id: 'string', shape: 'history' },
+  { model: 'Game', path: 'todos.doneBy', id: 'string', shape: 'history' },
   {
     model: 'Game',
     path: 'lock.accountId',

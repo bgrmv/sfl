@@ -11,7 +11,12 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { format } from 'date-fns';
 import { catchError, Observable, of } from 'rxjs';
-import { confirmationRefusal, seasonLabel, seasonStart } from '@sfl/domain';
+import {
+  confirmationRefusal,
+  openTodos,
+  seasonLabel,
+  seasonStart,
+} from '@sfl/domain';
 import {
   GameService,
   GamesStore,
@@ -57,6 +62,8 @@ function noteOf(g: IGameDTO, me: string | undefined): string {
   const count = g.confirmations?.length ?? 0;
   if (g.confirmations?.some(c => c.accountId === me))
     return 'You confirmed it · waits for a second person';
+  if (me && confirmationRefusal(g, me) === 'todos')
+    return `Waits for the to-do list: ${openTodos(g.todos)} open`;
   if (me && confirmationRefusal(g, me) === 'fillers')
     return 'Waits for someone who did not fill the game';
   if (!waitsFor(g, me)) return 'Waits for the checklist below';

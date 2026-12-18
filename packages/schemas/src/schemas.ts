@@ -285,6 +285,63 @@ export const gameConfirmationShape = z.object({
   at: z.string(),
 });
 
+/** The longest item of the to-do list of a game (S10.99). */
+export const GAME_TODO_MAX = 500;
+/** The steps of the match wizard an item points to: 0 is Game, 5 is Review. */
+export const GAME_TODO_LAST_STEP = 5;
+
+/**
+ * An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99): a question or a
+ * comment of who fills or checks the game. Open items stop the confirmation. Only for the
+ * people who edit or confirm games; never public.
+ */
+export const gameTodoShape = z.object({
+  id: z.string(),
+  text: z.string(),
+  /** The step of the wizard it is about; absent: the whole game. */
+  step: z.optional(z.int()),
+  /** Where exactly, as words: "Goals · #2", "Draft · Kaspars". */
+  place: z._default(z.string(), ''),
+  createdBy: z.string(),
+  createdByName: z._default(z.string(), ''),
+  createdAt: z.string(),
+  doneBy: z.nullish(z.string()),
+  doneByName: z.nullish(z.string()),
+  doneAt: z.nullish(z.string()),
+});
+export type GameTodo = z.infer<typeof gameTodoShape>;
+
+const todoText = z
+  .string()
+  .check(
+    z.trim(),
+    z.minLength(1, 'Write a question or a comment'),
+    z.maxLength(GAME_TODO_MAX, `Up to ${GAME_TODO_MAX} characters`),
+  );
+const todoStep = z.int().check(z.gte(0), z.lte(GAME_TODO_LAST_STEP));
+const todoPlace = text.check(z.maxLength(80));
+
+/** `POST /games/:id/todos`: a new open item. */
+export const gameTodoInputSchema = z.object({
+  text: todoText,
+  step: z.optional(todoStep),
+  place: z._default(todoPlace, ''),
+});
+export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
+
+/** `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. */
+export const gameTodoPatchSchema = z
+  .object({
+    text: z.optional(todoText),
+    done: z.optional(z.boolean()),
+  })
+  .check(
+    z.refine(patch => patch.text !== undefined || patch.done !== undefined, {
+      message: 'Give the text or done',
+    }),
+  );
+export type GameTodoPatch = z.input<typeof gameTodoPatchSchema>;
+
 /**
  * A game as the server sends it. Dates are ISO strings on the wire. `metadata`
  * is calculated by the server; its shape is typed once the domain package
@@ -308,6 +365,8 @@ export const gameShape = z.object({
   /** Who created the game; set once. */
   createdBy: z.optional(z.string()),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
+  /** The to-do list (S10.99): only for who edits or confirms games. */
+  todos: z.optional(z.array(gameTodoShape)),
   statistics: z.array(playerStatisticSchema),
   /** The order of the goals; absent in a game whose order is not known. */
   events: z.optional(z.array(gameEventSchema)),
@@ -377,10 +436,7 @@ const gameInputFields = {
     ),
     '',
   ),
-  kornatovskyNote: z._default(
-    text.check(z.maxLength(REVIEW_NOTE_MAX)),
-    '',
-  ),
+  kornatovskyNote: z._default(text.check(z.maxLength(REVIEW_NOTE_MAX)), ''),
   description: z._default(text.check(z.maxLength(STORY_MAX)), ''),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),

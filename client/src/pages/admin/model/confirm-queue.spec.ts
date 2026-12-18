@@ -7,6 +7,7 @@ import {
   isOnReview,
   isSaved,
   isToConfirm,
+  checklistOf,
   waitsFor,
 } from './confirm-queue';
 
@@ -120,5 +121,27 @@ describe('Games on review: all, my pending, to confirm', () => {
   it("a game of an unknown author is nobody's pending, it is to confirm", () => {
     expect(isMyPending(by(undefined), 'me')).toBe(false);
     expect(isToConfirm(by(undefined), 'me')).toBe(true);
+  });
+});
+
+describe('checklistOf: what the confirming person looks at', () => {
+  it('an open item of the to-do list fails the checklist and the game waits (S10.99)', () => {
+    const asked = game({
+      todos: [{ id: 't', text: 'Who passed?', doneAt: null }],
+    } as never);
+    const item = checklistOf(asked).find(c => c.text.startsWith('The to-do'))!;
+    expect(item).toEqual({
+      text: 'The to-do list is done: 1 open',
+      ok: false,
+    });
+    expect(waitsFor(asked, 'me')).toBe(false);
+  });
+
+  it('a game without an MVP passes: MVP is optional (S10.97)', () => {
+    const noMvp = game({
+      statistics: game().statistics.map(s => ({ ...s, isMVP: false })),
+    } as never);
+    expect(checklistOf(noMvp).every(c => c.ok)).toBe(true);
+    expect(waitsFor(noMvp, 'me')).toBe(true);
   });
 });
