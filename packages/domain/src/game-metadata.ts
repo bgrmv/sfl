@@ -1,5 +1,6 @@
 // Rules of the league for one Game: score, result, captains, MVP and what a
 // player gets out of it (GLOSSARY.md). Pure: plain objects in, metadata out.
+import type { MvpPlace } from '@sfl/schemas';
 import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
@@ -23,6 +24,8 @@ export interface GamePlayerStatistic {
   goalsByOwn?: number;
   assists?: number;
   isMVP?: boolean;
+  /** The medal of an MVP from the season S26/27 (S10.101): 1 gold, 2 silver, 3 bronze. */
+  mvpPlace?: MvpPlace | null;
   isDual?: boolean;
   isCaptain?: boolean;
   position?: EnumPlayerPosition | null;
@@ -226,10 +229,24 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   const mvpByGoalsIds: string[] = leadersBy(scoredGoals);
   const mvpByGoalsHeadIds: string[] = leadersBy(s => s.goalsByHead);
 
-  const mvpListIds: string[] = game.statistics.reduce<string[]>(
-    (curr, next) => (next.isMVP ? [...curr, next.playerId.toString()] : curr),
-    [],
-  );
+  // An MVP is named by the organizer: the mark before S26/27, a medal after (S10.101)
+  const mvpListIds: string[] = [
+    ...new Set(
+      game.statistics
+        .filter(s => s.isMVP || s.mvpPlace)
+        .map(s => s.playerId.toString()),
+    ),
+  ];
+  const medalists = (place: MvpPlace) => [
+    ...new Set(
+      game.statistics
+        .filter(s => s.mvpPlace === place)
+        .map(s => s.playerId.toString()),
+    ),
+  ];
+  const mvpGoldIds = medalists(1);
+  const mvpSilverIds = medalists(2);
+  const mvpBronzeIds = medalists(3);
 
   return {
     // Common
@@ -276,6 +293,9 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
     mvpByGoalsHeadIds,
     mvpByAssistsIds,
     mvpListIds,
+    mvpGoldIds,
+    mvpSilverIds,
+    mvpBronzeIds,
 
     players: {},
   };
@@ -355,6 +375,14 @@ export function calculatePlayerGameResultMetadata(
 
       isMvp: gameMetadata.mvpListIds.includes(playerId),
       isMvpByAssists: gameMetadata.mvpByAssistsIds.includes(playerId),
+      // A game saved before the medals has no lists of them
+      mvpPlace: gameMetadata.mvpGoldIds?.includes(playerId)
+        ? 1
+        : gameMetadata.mvpSilverIds?.includes(playerId)
+          ? 2
+          : gameMetadata.mvpBronzeIds?.includes(playerId)
+            ? 3
+            : null,
       isMvpByGoals: gameMetadata.mvpByGoalsIds.includes(playerId),
 
       asCaptain: statistic.isCaptain,

@@ -84,6 +84,9 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     totalMvp: +input.isMvp,
     totalMvpByGoals: +input.isMvpByGoals,
     totalMvpByAssists: +input.isMvpByAssists,
+    totalMvpGold: +(input.mvpPlace === 1),
+    totalMvpSilver: +(input.mvpPlace === 2),
+    totalMvpBronze: +(input.mvpPlace === 3),
 
     totalPlayedAsDual: +input.asDual,
     totalPlayedAsCaptain: +input.asCaptain,
@@ -132,11 +135,12 @@ function shiftGame(
     totalMvp: add(original.totalMvp, c.totalMvp),
     totalMvpByGoals: add(original.totalMvpByGoals, c.totalMvpByGoals),
     totalMvpByAssists: add(original.totalMvpByAssists, c.totalMvpByAssists),
+    // A season stored before the medals has no counters of them (S10.101)
+    totalMvpGold: add(original.totalMvpGold ?? 0, c.totalMvpGold),
+    totalMvpSilver: add(original.totalMvpSilver ?? 0, c.totalMvpSilver),
+    totalMvpBronze: add(original.totalMvpBronze ?? 0, c.totalMvpBronze),
 
-    totalPlayedAsDual: add(
-      original.totalPlayedAsDual,
-      c.totalPlayedAsDual,
-    ),
+    totalPlayedAsDual: add(original.totalPlayedAsDual, c.totalPlayedAsDual),
     totalPlayedAsCaptain: add(
       original.totalPlayedAsCaptain,
       c.totalPlayedAsCaptain,
@@ -160,10 +164,7 @@ function shiftGame(
     },
     positionalRatingSystem: {
       plusMinus: add(original.positionalRatingSystem.plusMinus, c.plusMinus),
-      lastResult: add(
-        original.positionalRatingSystem.lastResult,
-        c.lastResult,
-      ),
+      lastResult: add(original.positionalRatingSystem.lastResult, c.lastResult),
       totalPoints: add(
         original.positionalRatingSystem.totalPoints,
         c.positionalTotalPoints,

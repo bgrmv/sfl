@@ -24,8 +24,11 @@ const STATISTIC_FIELDS = [
   'isDual',
 ] as const satisfies readonly (keyof IPlayerStatisticDTO)[];
 
-const statisticView = (row: Partial<IPlayerStatisticDTO>) =>
-  pick(row, STATISTIC_FIELDS);
+const statisticView = (row: Partial<IPlayerStatisticDTO>) => ({
+  ...pick(row, STATISTIC_FIELDS),
+  // A row saved before the medals has none (S10.101)
+  mvpPlace: row.mvpPlace ?? null,
+});
 
 /** Both sides go through this, so `undefined`, `null` and `''` do not differ. */
 const gameView = (game: TGameFinal, teams: { id: string }[]) => ({

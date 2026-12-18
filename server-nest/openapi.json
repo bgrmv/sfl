@@ -3356,6 +3356,7 @@
                 "isMVP": {
                   "type": "boolean"
                 },
+                "mvpPlace": {},
                 "isDual": {
                   "type": "boolean"
                 },
@@ -3374,6 +3375,7 @@
                 "goalsByPenalty",
                 "assists",
                 "isMVP",
+                "mvpPlace",
                 "isDual",
                 "isCaptain",
                 "position",
@@ -3766,6 +3768,23 @@
                 "isMVP": {
                   "type": "boolean"
                 },
+                "mvpPlace": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "enum": [1]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [2]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [3]
+                    }
+                  ]
+                },
                 "isDual": {
                   "type": "boolean"
                 },
@@ -4032,6 +4051,23 @@
                 },
                 "isMVP": {
                   "type": "boolean"
+                },
+                "mvpPlace": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "enum": [1]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [2]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [3]
+                    }
+                  ]
                 },
                 "isDual": {
                   "type": "boolean"

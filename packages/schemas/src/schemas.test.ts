@@ -759,3 +759,53 @@ describe('the to-do list of a game (S10.99)', () => {
     expect(parsed.todos).toBeUndefined();
   });
 });
+
+describe('MVP medals from the season S26/27 (S10.101)', () => {
+  const medalGame = (places: (number | null)[], season = 2027) =>
+    game({
+      season,
+      statistics: [
+        stat({
+          playerId: 'p1',
+          teamId: 'team1',
+          isCaptain: true,
+          mvpPlace: places[0],
+        }),
+        stat({
+          playerId: 'p2',
+          teamId: 'team2',
+          isCaptain: true,
+          mvpPlace: places[1],
+        }),
+      ],
+    });
+
+  it('a medal is kept and makes the player MVP', () => {
+    const parsed = gameInputSchema.parse(medalGame([1, 3]));
+    expect(parsed.statistics.map(s => [s.mvpPlace, s.isMVP])).toEqual([
+      [1, true],
+      [3, true],
+    ]);
+  });
+
+  it('no medal is fine: they are optional', () => {
+    const parsed = gameInputSchema.parse(medalGame([null, null]));
+    expect(parsed.statistics.map(s => s.mvpPlace)).toEqual([null, null]);
+  });
+
+  it('refuses a medal before the season S26/27', () => {
+    expect(messagesOf(gameInputSchema, medalGame([1, null], 2026))).toContain(
+      GAME_RULE_MESSAGES['mvp-season'],
+    );
+  });
+
+  it('refuses the same medal for two players', () => {
+    expect(messagesOf(gameInputSchema, medalGame([2, 2]))).toContain(
+      GAME_RULE_MESSAGES['mvp-place'],
+    );
+  });
+
+  it('refuses a place that is not 1, 2 or 3', () => {
+    expect(gameInputSchema.safeParse(medalGame([4, null])).success).toBe(false);
+  });
+});

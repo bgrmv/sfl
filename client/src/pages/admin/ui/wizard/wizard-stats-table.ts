@@ -1,3 +1,4 @@
+import { MVP_PLACES } from '@sfl/schemas';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,42 @@ import { WizardState } from '../../model/wizard.state';
     }
     .wz-stats .c-pos {
       width: 248px;
+    }
+    /* MVP medals from S26/27 (S10.101): a pressed medal in its colour, the others faint */
+    .wz-medals {
+      display: inline-flex;
+      gap: 2px;
+    }
+    .wz-medal {
+      display: inline-grid;
+      place-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--sfl-radius-pill);
+      background: transparent;
+      cursor: pointer;
+    }
+    button.wz-medal {
+      opacity: 0.35;
+    }
+    button.wz-medal.on,
+    button.wz-medal:hover,
+    button.wz-medal:focus-visible {
+      opacity: 1;
+    }
+    button.wz-medal.on {
+      background: var(--sfl-chip);
+    }
+    .wz-medal.m1 {
+      color: var(--sfl-gold);
+    }
+    .wz-medal.m2 {
+      color: var(--sfl-silver);
+    }
+    .wz-medal.m3 {
+      color: var(--sfl-bronze);
     }
     .wz-stats .c-mvp {
       width: 64px;
@@ -231,7 +268,10 @@ import { WizardState } from '../../model/wizard.state';
           />
           <col class="g-assist" />
           <col class="g-own" />
-          <col class="c-mvp" />
+          <col
+            class="c-mvp"
+            [style.width.px]="w.medals() ? 94 : null"
+          />
         </colgroup>
         <thead>
           <tr class="wz-groups">
@@ -418,7 +458,84 @@ import { WizardState } from '../../model/wizard.state';
                   </td>
                 }
                 <td>
-                  @if (readonly()) {
+                  @if (w.medals()) {
+                    <span
+                      class="wz-medals"
+                      role="group"
+                      [attr.aria-label]="
+                        'MVP medal of ' + r.playerData.nickname
+                      "
+                    >
+                      <!-- An MVP saved before the medals in a game of S26/27: shown, to be given a medal or taken back -->
+                      @if (r.isMVP && !r.mvpPlace) {
+                        @if (readonly()) {
+                          <sfl-icon
+                            name="mvp"
+                            [size]="16"
+                          />
+                          <span class="k-visually-hidden">
+                            MVP without a medal
+                          </span>
+                        } @else {
+                          <button
+                            type="button"
+                            class="wz-medal wz-medal-old on"
+                            [attr.aria-label]="
+                              'MVP without a medal, take it back: ' +
+                              r.playerData.nickname
+                            "
+                            title="MVP without a medal: give a medal, or press to take it back"
+                            (click)="w.store.setMvpPlace(r, null)"
+                          >
+                            <sfl-icon
+                              name="mvp"
+                              [size]="16"
+                            />
+                          </button>
+                        }
+                      }
+                      @for (place of places; track place) {
+                        @if (readonly()) {
+                          @if (r.mvpPlace === place) {
+                            <sfl-icon
+                              [class]="'wz-medal m' + place"
+                              [name]="'medal-' + place"
+                              [size]="20"
+                            />
+                            <span class="k-visually-hidden">
+                              {{ w.medalNames[place] }} MVP
+                            </span>
+                          }
+                        } @else {
+                          <button
+                            type="button"
+                            [class]="'wz-medal m' + place"
+                            [class.on]="r.mvpPlace === place"
+                            [attr.aria-pressed]="r.mvpPlace === place"
+                            [attr.aria-label]="
+                              w.medalNames[place] +
+                              ' MVP: ' +
+                              r.playerData.nickname
+                            "
+                            [title]="
+                              (r.mvpPlace === place
+                                ? 'Take the ' + w.medalNames[place] + ' back'
+                                : w.medalNames[place] + ' MVP') +
+                              (w.mvpHints().get(r.playerId)
+                                ? ' · ' + w.mvpHints().get(r.playerId)
+                                : '')
+                            "
+                            (click)="w.setMedal(r, place)"
+                          >
+                            <sfl-icon
+                              [name]="'medal-' + place"
+                              [size]="20"
+                            />
+                          </button>
+                        }
+                      }
+                    </span>
+                  } @else if (readonly()) {
                     @if (r.isMVP) {
                       <sfl-icon
                         name="mvp"
@@ -448,6 +565,7 @@ import { WizardState } from '../../model/wizard.state';
   `,
 })
 export class WizardStatsTableComponent {
+  protected readonly places = MVP_PLACES;
   protected readonly w = inject(WizardState);
   readonly readonly = input(false);
 }

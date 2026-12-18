@@ -25,10 +25,12 @@ type StatisticToCheck = GameToCheck['statistics'][number] & {
  */
 export function validateGameRules({
   status,
+  season,
   teams,
   statistics,
 }: {
   status: string;
+  season?: number;
   teams: TeamToCheck[];
   statistics: StatisticToCheck[];
 }): Map<string, string> {
@@ -41,6 +43,7 @@ export function validateGameRules({
 
   const violations = gameRuleViolations({
     status: status as EnumGameStatus,
+    season,
     teams,
     statistics,
   });
@@ -65,6 +68,18 @@ export function validateGameRules({
         errors.set(
           `team:${playerId}`,
           `${playerName(playerId)} plays for a team that is not in the game`,
+        );
+        break;
+      case 'mvp-season':
+        errors.set(
+          'mvp-season',
+          'MVP medals are given from the season S26/27: take them back or pick a later date',
+        );
+        break;
+      case 'mvp-place':
+        errors.set(
+          `mvp-place:${playerId}`,
+          `${playerName(playerId)} has a medal of MVP that another player has too`,
         );
         break;
       default: {

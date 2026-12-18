@@ -63,6 +63,12 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['note', 'surface', 4.5],
     ['note', 'surface-2', 4.5],
     ['on-note', 'note', 4.5],
+    ['gold', 'surface', 3],
+    ['silver', 'surface', 3],
+    ['bronze', 'surface', 3],
+    ['on-medal', 'gold', 4.5],
+    ['on-medal', 'silver', 4.5],
+    ['on-medal', 'bronze', 4.5],
     ['text', 'score-bg', 4.5],
     ['accent', 'score-bg', 4.5],
   ];

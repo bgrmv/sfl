@@ -6,6 +6,13 @@ export interface MetadataDifference {
   calculated: unknown;
 }
 
+/** Counters added after records were stored: the medals of MVP (S10.101). */
+const ADDED_LATER = new Set([
+  'totalMvpGold',
+  'totalMvpSilver',
+  'totalMvpBronze',
+]);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -45,9 +52,13 @@ export function compareMetadata(
         });
       }
     } else if (isRecord(value)) {
-      differences.push(
-        ...compareMetadata(storedValue, value as never, field),
-      );
+      differences.push(...compareMetadata(storedValue, value as never, field));
+    } else if (
+      storedValue === undefined &&
+      value === 0 &&
+      ADDED_LATER.has(key)
+    ) {
+      // A counter added later is zero in a record stored before it
     } else if (storedValue !== value) {
       differences.push({
         field,

@@ -15,6 +15,15 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
   imports: [RouterLink, WizardStatsTableComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .wz-medal-icon.m1 {
+      color: var(--sfl-gold);
+    }
+    .wz-medal-icon.m2 {
+      color: var(--sfl-silver);
+    }
+    .wz-medal-icon.m3 {
+      color: var(--sfl-bronze);
+    }
     :host {
       display: flex;
       flex-direction: column;
@@ -267,7 +276,17 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         <h3 id="wz-mvp-h">MVP · {{ w.mvps().length }}</h3>
         <ul class="wz-mvps">
           @for (m of w.mvps(); track m.id) {
-            <li>
+            <li [attr.data-medal]="m.place">
+              @if (m.place) {
+                <sfl-icon
+                  [class]="'wz-medal-icon m' + m.place"
+                  [name]="'medal-' + m.place"
+                  [size]="20"
+                />
+                <span class="k-visually-hidden">
+                  {{ w.medalNames[m.place] }}
+                </span>
+              }
               <b>{{ w.nick(m.id) }}</b>
               <span class="kind">{{ m.kind }}</span>
               <span class="source">{{ m.source }}</span>
@@ -277,8 +296,13 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           }
         </ul>
         <p class="k-hint">
-          MVP is optional and given only by hand, on the statistics step. The
-          leaders by goals and by assists are shown there as a hint.
+          @if (w.medals()) {
+            From S26/27 an MVP gets a medal: gold, silver, bronze, one of each
+            and all optional, on the statistics step.
+          } @else {
+            MVP is optional and given only by hand, on the statistics step.
+          }
+          The leaders by goals and by assists are shown there as a hint.
         </p>
       </section>
     </div>

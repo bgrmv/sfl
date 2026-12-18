@@ -30,6 +30,18 @@ const count = z.int().check(z.gte(0));
  * empty only in a game that is not published yet. Games saved before own goals
  * were counted have no `goalsByOwn`: it is 0.
  */
+/** The season from which an MVP gets a medal: 2027 is S26/27 (S10.101). */
+export const MVP_MEDALS_FROM_SEASON = 2027;
+/** The places of the medals of MVP: 1 gold, 2 silver, 3 bronze. */
+export const MVP_PLACES = [1, 2, 3] as const;
+export type MvpPlace = (typeof MVP_PLACES)[number];
+/** The names of the medals of MVP (GLOSSARY: MVP). */
+export const MVP_MEDAL_NAMES: Record<MvpPlace, string> = {
+  1: 'Gold',
+  2: 'Silver',
+  3: 'Bronze',
+};
+
 export const playerStatisticSchema = z
   .object({
     playerId: text,
@@ -40,6 +52,14 @@ export const playerStatisticSchema = z
     goalsByPenalty: count,
     assists: count,
     isMVP: z.boolean(),
+    /**
+     * The medal of an MVP from the season S26/27 (GLOSSARY: MVP, S10.101): 1 gold, 2 silver,
+     * 3 bronze; empty for no medal and in the seasons before. A medal makes the player MVP.
+     */
+    mvpPlace: z.pipe(
+      z.nullish(z.union([z.literal(1), z.literal(2), z.literal(3)])),
+      z.transform(value => value ?? null),
+    ),
     isDual: z.boolean(),
     isCaptain: z.boolean(),
     position: z.pipe(
@@ -53,6 +73,8 @@ export const playerStatisticSchema = z
     ),
   })
   .check(
+    // A medal is an MVP: the counts of MVP stay right without a look at the medals
+    z.overwrite(stat => (stat.mvpPlace ? { ...stat, isMVP: true } : stat)),
     z.refine(stat => isValidPosition(stat.position, stat.positionDetail), {
       message: 'The direction does not belong to the role',
       path: ['positionDetail'],
@@ -446,11 +468,14 @@ const gameInputFields = {
 
 export type GameToCheck = {
   status: EnumGameStatus;
+  /** The medals of MVP are checked only when the season is known. */
+  season?: number;
   teams: { id: string }[];
   statistics: {
     playerId: string;
     teamId: string;
     isCaptain: boolean;
+    mvpPlace?: MvpPlace | null;
     position?: EnumPlayerPosition | null;
     positionDetail?: EnumPlayerPositionDetail | null;
   }[];
@@ -465,6 +490,8 @@ export const GAME_RULE_MESSAGES = {
   captain: 'Each team needs exactly one captain',
   team: 'A statistic refers to a team that is not in the game',
   position: 'A published game needs a position for every player',
+  'mvp-season': 'MVP medals are given from the season S26/27',
+  'mvp-place': 'Each medal of MVP goes to one player',
 } as const;
 
 export type GameRule = keyof typeof GAME_RULE_MESSAGES;
@@ -499,6 +526,24 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
   for (const stat of game.statistics) {
     if (!game.teams.some(team => team.id === stat.teamId)) {
       violations.push({ rule: 'team', playerId: stat.playerId });
+    }
+  }
+
+  // MVP medals (S10.101): from the season S26/27, one player for each
+  const medals = game.statistics.filter(stat => stat.mvpPlace);
+  if (
+    medals.length &&
+    game.season !== undefined &&
+    game.season < MVP_MEDALS_FROM_SEASON
+  ) {
+    violations.push({ rule: 'mvp-season', playerId: medals[0].playerId });
+  }
+  for (const place of MVP_PLACES) {
+    const owners = new Set(
+      medals.filter(stat => stat.mvpPlace === place).map(s => s.playerId),
+    );
+    if (owners.size > 1) {
+      violations.push({ rule: 'mvp-place', playerId: [...owners][1] });
     }
   }
 

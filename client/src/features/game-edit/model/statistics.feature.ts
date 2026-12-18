@@ -1,3 +1,4 @@
+import type { MvpPlace } from '@sfl/schemas';
 import { computed } from '@angular/core';
 import {
   patchState,
@@ -161,6 +162,37 @@ export function withPlayerStatisticsFeature() {
             {
               id,
               changes: ({ isMVP }) => ({ isMVP: !isMVP }),
+            },
+            STATISTIC_ENTITY_CONFIG,
+          ),
+        );
+      },
+      /**
+       * Gives the medal of MVP to the player, or takes it back with null (S10.101): one player
+       * for each medal, so it leaves whoever had it; a medal makes the player MVP. Both rows
+       * of a dual player change together.
+       */
+      setMvpPlace(
+        { playerId }: TPlayerStatisticFinal,
+        place: MvpPlace | null,
+      ): void {
+        patchState(
+          store,
+          updateEntities(
+            {
+              predicate: s => s.playerId === playerId,
+              changes: { mvpPlace: place, isMVP: place !== null },
+            },
+            STATISTIC_ENTITY_CONFIG,
+          ),
+        );
+        if (place === null) return;
+        patchState(
+          store,
+          updateEntities(
+            {
+              predicate: s => s.playerId !== playerId && s.mvpPlace === place,
+              changes: { mvpPlace: null, isMVP: false },
             },
             STATISTIC_ENTITY_CONFIG,
           ),

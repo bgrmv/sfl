@@ -66,6 +66,13 @@ const PATHS: Record<string, string> = {
     '<path d="M3 3.5h18V16H3z"/><circle cx="12" cy="10" r="2.8"/><path d="M12 19.5v2.5"/>',
   assist: '<path d="M4 12h13M12 6l6 6-6 6"/>',
   mvp: '<path fill="currentColor" stroke="none" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  // The medals of MVP (S10.101): the place is written on the disc, not told by the colour only
+  'medal-1':
+    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">1</text>',
+  'medal-2':
+    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">2</text>',
+  'medal-3':
+    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">3</text>',
   captain:
     '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
   dual: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',

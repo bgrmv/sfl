@@ -271,6 +271,12 @@ function draft(w: ReturnType<typeof setup>) {
 }
 
 /** The statistics done (a position for everybody, an MVP): the order and the review open. */
+/** The tick of MVP lives before S26/27: a new game of today is in the season of the medals (S10.101). */
+function beforeMedals(w: ReturnType<typeof setup>) {
+  w.store.updateGameFields({ season: 2026 });
+  w.fixture.detectChanges();
+}
+
 function fill(w: ReturnType<typeof setup>, mvp = true) {
   draft(w);
   for (const r of w.store.statisticsEntities())
@@ -347,6 +353,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     /** a heads one goal with an assist of b, c scores one for HONDA, d puts one into his own net. */
     const totals = (w: ReturnType<typeof setup>) => {
       fill(w, false);
+      beforeMedals(w);
       w.click('4 · Statistics');
       w.click('Add one header for P-a');
       w.click('Add one assist for P-b');
@@ -781,6 +788,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('lists only the MVPs ticked by hand: a leader by goals or assists is not MVP by himself', () => {
       const w = setup();
       fill(w, false);
+      beforeMedals(w);
       w.click('4 · Statistics');
       w.click('Add one goal for P-a');
       w.click('Add one assist for P-b');
@@ -799,7 +807,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(mvp).toContain('MVP · 2');
       expect(mvp).not.toContain('P-a');
       expect(mvp).toMatch(/P-b\s*leader by assists/);
-      expect(mvp).toMatch(/P-d\s*ticked on the statistics step/);
+      expect(mvp).toMatch(/P-d\s*named on the statistics step/);
     });
 
     it('a saved draft links to the confirmation', () => {
@@ -814,6 +822,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('says what publishing changes: the players, the plus-minus of the teams, the MVPs', () => {
       const w = setup();
       fill(w, false);
+      beforeMedals(w);
       w.click('4 · Statistics');
       w.click('Add one header for P-a');
       (
@@ -1525,6 +1534,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   it('MVP is only by hand, any number; a leader by goals or assists is a hint (owner 2026-12-18)', () => {
     const w = setup();
     draft(w);
+    beforeMedals(w);
     w.click('4 · Statistics');
     const box = (id: string) =>
       w.el.querySelector(`input[aria-label="MVP P-${id}"]`) as HTMLInputElement;
@@ -1559,6 +1569,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {
     const w = setup();
     draft(w);
+    beforeMedals(w);
     w.click('4 · Statistics');
     const bodies = w.el.querySelectorAll('table.wz-stats tbody');
     expect(bodies.length).toBe(2);
@@ -1655,6 +1666,91 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         done: true,
       });
       expect(panel(w).textContent).toContain('To check · all done');
+    });
+  });
+
+  describe('MVP medals from the season S26/27 (S10.101)', () => {
+    const season27 = {
+      ...complete,
+      season: 2027,
+      statistics: lineup.map(l => ({ ...l, isMVP: false, mvpPlace: null })),
+    };
+    const medal = (w: ReturnType<typeof setup>, name: string) =>
+      w.el.querySelector(`button[aria-label="${name}"]`) as HTMLButtonElement;
+    const placeOf = (w: ReturnType<typeof setup>, id: string) =>
+      w.store.statisticsEntities().find(r => r.playerId === id)?.mvpPlace;
+
+    it('gives gold, silver and bronze by medal buttons; a medal moves to another player', () => {
+      const w = setup('held', { season: '2027', number: '3' }, [season27]);
+      w.click('4 · Statistics');
+      expect(w.el.querySelector('input[aria-label="MVP P-a"]')).toBeNull();
+
+      medal(w, 'Gold MVP: P-a').click();
+      w.fixture.detectChanges();
+      expect(placeOf(w, 'a')).toBe(1);
+      expect(medal(w, 'Gold MVP: P-a').getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+      expect(
+        w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
+      ).toBe(true);
+
+      medal(w, 'Gold MVP: P-b').click();
+      medal(w, 'Bronze MVP: P-a').click();
+      w.fixture.detectChanges();
+      expect([placeOf(w, 'a'), placeOf(w, 'b')]).toEqual([3, 1]);
+
+      // Pressed again, the medal is taken back
+      medal(w, 'Bronze MVP: P-a').click();
+      w.fixture.detectChanges();
+      expect(placeOf(w, 'a')).toBeNull();
+      expect(
+        w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
+      ).toBe(false);
+    });
+
+    it('the review lists the medals, gold first', () => {
+      const w = setup('held', { season: '2027', number: '3' }, [season27]);
+      w.click('4 · Statistics');
+      medal(w, 'Silver MVP: P-a').click();
+      medal(w, 'Gold MVP: P-c').click();
+      w.fixture.detectChanges();
+      w.click('6 · Review');
+
+      const items = [...w.el.querySelectorAll('.wz-mvps li')];
+      expect(items.map(li => li.getAttribute('data-medal'))).toEqual([
+        '1',
+        '2',
+      ]);
+      expect(items[0].textContent).toContain('Gold');
+      expect(items[0].textContent).toContain('P-c');
+    });
+
+    it('an MVP saved without a medal in S26/27 is shown and taken back by its star', () => {
+      const old = {
+        ...season27,
+        statistics: season27.statistics.map(l =>
+          l.playerId === 'a' ? { ...l, isMVP: true } : l,
+        ),
+      };
+      const w = setup('held', { season: '2027', number: '3' }, [old]);
+      w.click('6 · Review');
+      expect(w.el.querySelector('.wz-mvps')!.textContent).toContain(
+        'no medal yet',
+      );
+      w.click('4 · Statistics');
+      medal(w, 'MVP without a medal, take it back: P-a').click();
+      w.fixture.detectChanges();
+      expect(
+        w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
+      ).toBe(false);
+    });
+
+    it('a game before S26/27 keeps the MVP tick', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [complete]);
+      w.click('4 · Statistics');
+      expect(w.el.querySelector('input[aria-label="MVP P-a"]')).not.toBeNull();
+      expect(w.el.querySelector('button[aria-label^="Gold MVP"]')).toBeNull();
     });
   });
 });

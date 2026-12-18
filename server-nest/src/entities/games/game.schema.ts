@@ -110,6 +110,16 @@ export class PlayerStatistic implements IPlayerStatistic {
   @Prop({ type: Boolean })
   isMVP: boolean;
 
+  /** The medal of an MVP from the season S26/27 (S10.101): 1 gold, 2 silver, 3 bronze. */
+  @ApiProperty({
+    type: Number,
+    required: false,
+    nullable: true,
+    enum: [1, 2, 3],
+  })
+  @Prop({ type: Number, default: null })
+  mvpPlace?: 1 | 2 | 3 | null;
+
   @ApiProperty({ type: Boolean, required: true, default: false })
   @Prop({ type: Boolean })
   isDual: boolean;

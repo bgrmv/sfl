@@ -1,4 +1,8 @@
-import { EnumPlayerPosition, EnumPlayerPositionDetail } from '@sfl/schemas';
+import {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  type MvpPlace,
+} from '@sfl/schemas';
 
 export interface IRatingSystem {
   /**
@@ -85,6 +89,8 @@ export interface IPlayerMetadataByGame {
   isMvp: boolean;
   isMvpByGoals: boolean;
   isMvpByAssists: boolean;
+  /** The medal of the MVP from the season S26/27 (S10.101): 1 gold, 2 silver, 3 bronze. */
+  mvpPlace: MvpPlace | null;
 
   asCaptain: boolean;
   asDual: boolean;
@@ -127,6 +133,10 @@ export interface IPlayerMetadata extends Omit<
   totalMvp: number;
   totalMvpByGoals: number;
   totalMvpByAssists: number;
+  /** The medals of MVP from the season S26/27 (S10.101); each is counted in `totalMvp` too. */
+  totalMvpGold: number;
+  totalMvpSilver: number;
+  totalMvpBronze: number;
 
   gamesIds: string[];
   gamesResults: (1 | 0 | -1)[];
@@ -182,6 +192,7 @@ export const METADATA_BY_GAME_DEFAULT: IPlayerMetadataByGame = Object.freeze({
   isMvp: false,
   isMvpByGoals: false,
   isMvpByAssists: false,
+  mvpPlace: null,
 
   asCaptain: false,
   asDual: false,
@@ -223,6 +234,9 @@ export const METADATA_DEFAULT: IPlayerMetadata = Object.freeze({
   totalMvp: 0,
   totalMvpByGoals: 0,
   totalMvpByAssists: 0,
+  totalMvpGold: 0,
+  totalMvpSilver: 0,
+  totalMvpBronze: 0,
 
   gamesIds: [],
   gamesResults: [],
@@ -309,4 +323,8 @@ export interface IGameMetadata {
   mvpByGoalsHeadIds: string[];
   mvpByAssistsIds: string[];
   mvpListIds: string[];
+  /** Who got the medals of MVP (S10.101); empty before the season S26/27. */
+  mvpGoldIds: string[];
+  mvpSilverIds: string[];
+  mvpBronzeIds: string[];
 }

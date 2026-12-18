@@ -50,11 +50,18 @@ export function accumulatePlayerCareerMetadata(
     totalMvp: sum(original.totalMvp, input.totalMvp),
     totalMvpByGoals: sum(original.totalMvpByGoals, input.totalMvpByGoals),
     totalMvpByAssists: sum(original.totalMvpByAssists, input.totalMvpByAssists),
-
-    totalPlayedAsDual: sum(
-      original.totalPlayedAsDual,
-      input.totalPlayedAsDual,
+    // Records stored before the medals have no counters of them (S10.101)
+    totalMvpGold: sum(original.totalMvpGold ?? 0, input.totalMvpGold ?? 0),
+    totalMvpSilver: sum(
+      original.totalMvpSilver ?? 0,
+      input.totalMvpSilver ?? 0,
     ),
+    totalMvpBronze: sum(
+      original.totalMvpBronze ?? 0,
+      input.totalMvpBronze ?? 0,
+    ),
+
+    totalPlayedAsDual: sum(original.totalPlayedAsDual, input.totalPlayedAsDual),
     totalPlayedAsCaptain: sum(
       original.totalPlayedAsCaptain,
       input.totalPlayedAsCaptain,

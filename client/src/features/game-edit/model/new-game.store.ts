@@ -77,6 +77,7 @@ export const NewGameStore = signalStore(
             // a position for every player of a published game
             ...validateGameRules({
               status: game().status,
+              season: game().season,
               teams: teamsEntities(),
               statistics: statisticsEntities(),
             }),

@@ -62,12 +62,15 @@ import {
   EnumPlayerPosition,
   gameEventViolations,
   isValidPosition,
+  MVP_MEDAL_NAMES,
+  MVP_MEDALS_FROM_SEASON,
   POSITION_DETAILS,
   POSITION_ROLES,
   reviewLinkProblem,
   type EnumPlayerPositionDetail,
   type GameEvent,
   type GameEventKind,
+  type MvpPlace,
 } from '@sfl/schemas';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
@@ -440,19 +443,36 @@ export class WizardState {
         0,
     ),
   );
-  /** MVPs (GLOSSARY): only the ones ticked by hand; a leader by goals or assists is named as the reason. */
+  /** MVPs (GLOSSARY): only the ones named by hand; a leader by goals or assists is named as the reason. Gold first. */
   readonly mvps = computed(() => {
     const hints = this.mvpHints();
-    return this.rows()
-      .filter(r => r.isMVP)
+    const rows = this.rows().filter(r => r.isMVP || r.mvpPlace);
+    return rows
       .map(r => r.playerId)
       .filter((id, i, ids) => ids.indexOf(id) === i)
-      .map(id => ({
-        id,
-        kind: hints.get(id) ?? 'ticked on the statistics step',
-        source: 'by hand' as const,
-      }));
+      .map(id => {
+        const place = rows.find(r => r.playerId === id)?.mvpPlace ?? null;
+        return {
+          id,
+          place,
+          kind:
+            this.medals() && !place
+              ? 'no medal yet: give one on the statistics step'
+              : (hints.get(id) ?? 'named on the statistics step'),
+          source: 'by hand' as const,
+        };
+      })
+      .sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
   });
+  /** From the season S26/27 an MVP gets a medal: gold, silver or bronze (S10.101). */
+  readonly medals = computed(
+    () => (this.game().season ?? 0) >= MVP_MEDALS_FROM_SEASON,
+  );
+  readonly medalNames = MVP_MEDAL_NAMES;
+  /** A medal button: gives the medal to the player, or takes it back when he has it. */
+  setMedal(row: TPlayerStatisticFinal, place: MvpPlace) {
+    this.store.setMvpPlace(row, row.mvpPlace === place ? null : place);
+  }
   /** The leaders by goals and by assists: a hint for the organiser, not an MVP (owner 2026-12-18). */
   readonly mvpHints = computed(() => {
     const m = this.metadata();
@@ -481,7 +501,12 @@ export class WizardState {
         value: `${sign(d)} / ${sign(-d)}`,
         label: `plus-minus of ${ta ? this.teamName(ta.id) : 'A'} / ${tb ? this.teamName(tb.id) : 'B'}`,
       },
-      { value: `${this.mvps().length} MVP`, label: 'added to the awards' },
+      {
+        value: `${this.mvps().length} MVP`,
+        label: this.medals()
+          ? 'medals added to the awards'
+          : 'added to the awards',
+      },
     ];
   });
   /** The estimate of the squads (GLOSSARY: win chance); none until both squads exist. */
