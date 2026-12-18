@@ -78,6 +78,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'games.link becomes kornatovskyLink; the old note, description and notes join into kornatovskyNote, description starts empty for the story',
   },
   {
+    name: 'team-colors',
+    kind: 'once',
+    story: 'S10.97',
+    description:
+      'BMW is yellow: the colour WHITE becomes YELLOW in teams and in games.teams[]',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

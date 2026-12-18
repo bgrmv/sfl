@@ -39,8 +39,12 @@ export enum EnumGameStatus {
 
 /** Shirt colour that tells the two teams of a game apart. */
 export enum EnumTeamColor {
-  White = 'WHITE',
+  /** BMW (S10.97). */
+  Yellow = 'YELLOW',
+  /** HONDA. */
   Red = 'RED',
+  /** The old colour of BMW: stays valid until the migration `team-colors` ran on prod. */
+  White = 'WHITE',
 }
 
 /** State of a player in the league. */

@@ -54,6 +54,8 @@ export async function adaptToCurrentModel(
 
   await migrations.moveRoundReview({ apply: true });
 
+  await migrations.teamColors({ apply: true });
+
   // The same order as the rollout on prod (runbook migrations.md)
   const signIn = await migrations.dropPasswordsAndEmails({ apply: false });
   if (signIn.adminsWithAccess) {

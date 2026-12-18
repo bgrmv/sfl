@@ -11,6 +11,7 @@ import {
   METADATA_BY_GAME_DEFAULT,
   METADATA_COMMON_TOTALS_GAME_DEFAULT,
 } from './metadata.js';
+import { goalMoments } from './goal-moments.js';
 
 type IdLike = string | { toString(): string };
 
@@ -56,6 +57,20 @@ function assistsForHead(playerId: string, events: GameEvent[] | undefined) {
     .filter(event => event.kind === 'head')
     .flatMap(event => event.assistIds)
     .filter(id => String(id) === playerId).length;
+}
+
+/** Who scored the first and the winning goal; an own goal is nobody's (S10.97). */
+function goalCredits(game: GameInput) {
+  const events = game.events ?? [];
+  const moments = goalMoments(
+    events,
+    game.teams.map(t => String(t.id)),
+  );
+  const scorer = (index: number | null) => {
+    const event = index === null ? undefined : events[index];
+    return event && event.kind !== 'own' ? String(event.authorId) : null;
+  };
+  return { first: scorer(moments.first), winning: scorer(moments.winning) };
 }
 
 export type GameMetadataErrorCode = 'UNKNOWN_TEAM' | 'CAPTAINS_COUNT';
@@ -315,6 +330,7 @@ export function calculatePlayerGameResultMetadata(
 
   const dateError = now();
   const gameMetadata: IGameMetadata = game.metadata;
+  const credits = goalCredits(game);
 
   const statistics = game.statistics.filter(
     s => s.playerId.toString() === playerId,
@@ -415,6 +431,8 @@ export function calculatePlayerGameResultMetadata(
       totalGoalsByFoot + totalGoalsByHead * 2 + totalGoalsByPenalty;
     // An assist before a goal by head is worth 2: the extra point (S10.27)
     const headAssists = assistsForHead(playerId, game.events);
+    const firstGoals = +(credits.first === playerId);
+    const winningGoals = +(credits.winning === playerId);
 
     const playerCommonTotalsMetadata: IPlayerCommonTotalsMetadata = {
       totalAssists,
@@ -425,6 +443,8 @@ export function calculatePlayerGameResultMetadata(
       totalGoals,
       totalPoints: totalGoals + totalAssists + headAssists - totalGoalsByOwn,
       ...(headAssists ? { totalAssistsForHead: headAssists } : {}),
+      ...(firstGoals ? { totalFirstGoals: firstGoals } : {}),
+      ...(winningGoals ? { totalWinningGoals: winningGoals } : {}),
     };
 
     playerGameResultMetadata = {

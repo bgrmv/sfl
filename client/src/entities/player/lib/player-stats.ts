@@ -27,6 +27,9 @@ export interface MetadataView {
   totalMvpGold?: number;
   totalMvpSilver?: number;
   totalMvpBronze?: number;
+  /** First and winning goals by the order of the goals (S10.97); absent in records stored before. */
+  totalFirstGoals?: number;
+  totalWinningGoals?: number;
   totalPlayedAsCaptain: number;
   totalPlayedAsFirstDraft: number;
   totalPlayedAsSecondDraft: number;
@@ -212,8 +215,18 @@ export function numberCards(
     {
       label: 'Goals',
       value: String(m.totalGoals),
-      sub: perDay(m.totalGoals, m.totalGames),
-      tip: 'A header counts double in points.',
+      sub: [
+        perDay(m.totalGoals, m.totalGames),
+        ...(m.totalFirstGoals || m.totalWinningGoals
+          ? [
+              `first ${m.totalFirstGoals ?? 0}`,
+              `winning ${m.totalWinningGoals ?? 0}`,
+            ]
+          : []),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      tip: 'A header counts double in points. The first and the winning goal come from the order of the goals.',
     },
     {
       label: 'Assists',

@@ -53,6 +53,21 @@ describe('seasonRibbon', () => {
     });
   });
 
+  it('names the winner by the captain when the nicknames are known (S10.97)', () => {
+    const g = game(5, EnumGameStatus.Published, 4, 1, 't1');
+    (g as unknown as { statistics: unknown[] }).statistics = [
+      { playerId: 'a', teamId: 't1', isCaptain: true },
+    ];
+    const named = seasonRibbon([g], 2026, today, id =>
+      id === 'a' ? 'Gromov' : undefined,
+    );
+    expect(named.find(c => c.number === 5)).toMatchObject({
+      mark: 'Gromov',
+      winner: 'Team Gromov',
+      side: 0,
+    });
+  });
+
   it('marks a draw with a sign, not with colour', () => {
     expect(cell(6)).toMatchObject({ state: 'played', score: '2:2', mark: '=' });
   });

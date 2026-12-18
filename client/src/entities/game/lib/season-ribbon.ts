@@ -4,6 +4,7 @@ import type { RibbonCell } from '@shared/ui/kit';
 import { EnumGameStatus } from '../model/game-status';
 import type { IGameDTO } from '../model/game';
 import { buildSeasonCards } from '../model/season-cards';
+import { teamLabels } from './team-label';
 
 /**
  * The season as a ribbon of Saturdays: a played game with its score and winner, a draft,
@@ -13,6 +14,7 @@ export function seasonRibbon(
   games: readonly IGameDTO[],
   season: number,
   today: Date,
+  nickOf: (playerId: string) => string | undefined = () => undefined,
 ): RibbonCell[] {
   const next = nextSaturday(today);
   // Placeholders already in the store are dropped: the cards are rebuilt from real games
@@ -28,12 +30,19 @@ export function seasonRibbon(
     if (card.status === EnumGameStatus.Published) {
       const m = card.metadata ?? {};
       const at = card.teams.findIndex(t => t.id === m.teamWon);
-      const winner = at >= 0 ? card.teams[at].name : undefined;
+      const team = at >= 0 ? card.teams[at] : undefined;
+      // The cell is narrow: it shows the nickname of the captain, the title says "Team <nick>"
+      const winner = team && teamLabels(card, nickOf).get(team.id);
+      const captain = card.statistics.find(
+        s => s.teamId === team?.id && s.isCaptain,
+      );
+      const nick = captain && nickOf(captain.playerId);
       return {
         ...base,
         state: 'played' as const,
         score: `${m.scoreFirstDraft ?? 0}:${m.scoreSecondDraft ?? 0}`,
-        mark: winner ?? '=',
+        mark: (nick || team?.name) ?? '=',
+        ...(winner ? { winner } : {}),
         side: at === 0 ? (0 as const) : at === 1 ? (1 as const) : null,
         link: `/games/details/${season}/${card.number}`,
       };

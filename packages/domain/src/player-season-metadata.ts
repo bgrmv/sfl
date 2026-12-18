@@ -87,6 +87,8 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     totalMvpGold: +(input.mvpPlace === 1),
     totalMvpSilver: +(input.mvpPlace === 2),
     totalMvpBronze: +(input.mvpPlace === 3),
+    totalFirstGoals: input.totalFirstGoals ?? 0,
+    totalWinningGoals: input.totalWinningGoals ?? 0,
 
     totalPlayedAsDual: +input.asDual,
     totalPlayedAsCaptain: +input.asCaptain,
@@ -139,6 +141,11 @@ function shiftGame(
     totalMvpGold: add(original.totalMvpGold ?? 0, c.totalMvpGold),
     totalMvpSilver: add(original.totalMvpSilver ?? 0, c.totalMvpSilver),
     totalMvpBronze: add(original.totalMvpBronze ?? 0, c.totalMvpBronze),
+    totalFirstGoals: add(original.totalFirstGoals ?? 0, c.totalFirstGoals),
+    totalWinningGoals: add(
+      original.totalWinningGoals ?? 0,
+      c.totalWinningGoals,
+    ),
 
     totalPlayedAsDual: add(original.totalPlayedAsDual, c.totalPlayedAsDual),
     totalPlayedAsCaptain: add(

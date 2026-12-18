@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { GameService, GamesStore, SeasonStore } from '@entities/game';
+import { PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of } from 'rxjs';
@@ -69,6 +70,7 @@ function setup(
       providers: [
         { provide: GameService, useValue: service },
         { provide: GamesStore, useValue: store },
+        { provide: PlayersStore, useValue: { playersEntities: signal([]) } },
       ],
     },
   });

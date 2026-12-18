@@ -471,7 +471,7 @@ export async function seedDev(
     {
       id: oid(KIND.team, 1).toHexString(),
       name: 'BMW',
-      color: EnumTeamColor.White,
+      color: EnumTeamColor.Yellow,
     },
     {
       id: oid(KIND.team, 2).toHexString(),

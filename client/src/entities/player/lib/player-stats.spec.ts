@@ -237,3 +237,24 @@ describe('MVP medals of a player (S10.101)', () => {
     ).toBe('Gold 2 · Silver 0 · Bronze 1');
   });
 });
+
+describe('first and winning goals of a player (S10.97)', () => {
+  const goals = (m: MetadataView) =>
+    numberCards(m, 'Ancient', null).find(c => c.label === 'Goals')!;
+
+  it('the goals card tells the first and the winning goals when there are any', () => {
+    expect(goals(meta({ totalGoals: 4, totalGames: 2 })).sub).toBe(
+      '2.0 per day',
+    );
+    expect(
+      goals(
+        meta({
+          totalGoals: 4,
+          totalGames: 2,
+          totalFirstGoals: 2,
+          totalWinningGoals: 1,
+        }),
+      ).sub,
+    ).toBe('2.0 per day · first 2 · winning 1');
+  });
+});

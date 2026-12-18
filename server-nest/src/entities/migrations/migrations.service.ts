@@ -294,6 +294,38 @@ export class MigrationsService {
   }
 
   /**
+   * S10.97: BMW is yellow, HONDA red. The old colour `WHITE` becomes `YELLOW` in
+   * `teams` and in the copies of the teams in `games`. Idempotent; dry run unless `apply`.
+   */
+  async teamColors({ apply }: { apply: boolean }) {
+    const teams = this.gameModel.db.collection('teams');
+    const games = this.gameModel.collection;
+    const white = { color: 'WHITE' };
+    const inGames = { 'teams.color': 'WHITE' };
+    const report = {
+      applied: apply,
+      teams: await teams.countDocuments(white),
+      games: await games.countDocuments(inGames),
+      teamsChanged: 0,
+      gamesChanged: 0,
+    };
+    if (apply) {
+      report.teamsChanged = (
+        await teams.updateMany(white, { $set: { color: 'YELLOW' } })
+      ).modifiedCount;
+      report.gamesChanged = (
+        await games.updateMany(
+          inGames,
+          { $set: { 'teams.$[team].color': 'YELLOW' } },
+          { arrayFilters: [{ 'team.color': 'WHITE' }] },
+        )
+      ).modifiedCount;
+      this.logger.info('Team colours set', report);
+    }
+    return report;
+  }
+
+  /**
    * S8.24: every role of `ROLE_RANK` has its document in `roles`; a missing one
    * made a given role disappear (prod had no MODERATOR). The present documents
    * and their ids stay. Idempotent; dry run unless `apply`.

@@ -14,6 +14,8 @@ export type SumOfMetadataAllowedKeys = keyof Pick<
   | 'totalMvpGold'
   | 'totalMvpSilver'
   | 'totalMvpBronze'
+  | 'totalFirstGoals'
+  | 'totalWinningGoals'
   | 'totalPlayedAsCaptain'
   | 'totalPlayedAsFirstDraft'
   | 'totalPlayedAsSecondDraft'

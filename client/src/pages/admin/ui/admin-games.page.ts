@@ -21,9 +21,11 @@ import {
   GameService,
   GamesStore,
   SeasonStore,
+  scoreLine,
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
+import { PlayersService, PlayersStore } from '@entities/player';
 import type { RibbonCell } from '@shared/ui/kit';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -127,6 +129,7 @@ const FILTERS = [
 @Component({
   selector: 'sfl-admin-confirm-page',
   imports: [RouterLink, ...KIT],
+  providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .pub {
@@ -474,6 +477,14 @@ const FILTERS = [
 })
 export class AdminConfirmPageComponent {
   private readonly games = inject(GamesStore);
+  private readonly players = inject(PlayersStore);
+  /** Nicknames for "Team <captain>" (S10.97). */
+  private readonly nickOf = computed(() => {
+    const names = new Map(
+      this.players.playersEntities().map(p => [p.id, p.nickname]),
+    );
+    return (id: string) => names.get(id);
+  });
   private readonly service = inject(GameService);
   private readonly auth = inject(AuthService);
   private readonly notify = injectNotifier();
@@ -527,19 +538,22 @@ export class AdminConfirmPageComponent {
   protected readonly cells = computed((): RibbonCell[] => {
     const me = this.auth.user()?.id;
     const byNumber = new Map(this.seasonGames().map(g => [g.number, g]));
-    return seasonRibbon(this.seasonGames(), this.season(), new Date()).map(
-      c => {
-        const g = byNumber.get(c.number);
-        // Saved but not ready for the confirmations: still being filled, as in the wizard
-        const filling =
-          g?.status === 'new' ||
-          (g?.status === 'draft' && !checklistOf(g).every(x => x.ok));
-        if (filling) return { ...c, state: 'new', mark: 'to finish' };
-        if (g && waitsFor(g, me))
-          return { ...c, state: 'confirm', mark: 'your turn' };
-        return c;
-      },
-    );
+    return seasonRibbon(
+      this.seasonGames(),
+      this.season(),
+      new Date(),
+      this.nickOf(),
+    ).map(c => {
+      const g = byNumber.get(c.number);
+      // Saved but not ready for the confirmations: still being filled, as in the wizard
+      const filling =
+        g?.status === 'new' ||
+        (g?.status === 'draft' && !checklistOf(g).every(x => x.ok));
+      if (filling) return { ...c, state: 'new', mark: 'to finish' };
+      if (g && waitsFor(g, me))
+        return { ...c, state: 'confirm', mark: 'your turn' };
+      return c;
+    });
   });
 
   /** The wizard is for an editor or the admin; a moderator revokes (ADR 0030). */
@@ -608,7 +622,7 @@ export class AdminConfirmPageComponent {
         statusLabel: STATUS_LABEL[g.status] ?? g.status,
         published: g.status === 'published',
         date: format(g.playedAt, 'EEE d MMM'),
-        score: `${g.metadata?.scoreFirstDraft ?? 0} : ${g.metadata?.scoreSecondDraft ?? 0}`,
+        score: scoreLine(g, this.nickOf()),
         confirmations: g.confirmations?.length ?? 0,
         mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
         slots: slotsOf(g, me),

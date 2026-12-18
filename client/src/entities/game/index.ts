@@ -5,6 +5,7 @@ export { GamesStore } from './model/games.store';
 export { MissingGamesStore } from './model/missing-games.store';
 export { SeasonStore } from './model/season.store';
 export { seasonRibbon } from './lib/season-ribbon';
+export { scoreLine, teamLabels } from './lib/team-label';
 export type {
   IGameDTO,
   IGameSettings,

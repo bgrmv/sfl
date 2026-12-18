@@ -167,6 +167,9 @@ export class GamesBoardPageComponent {
   readonly canEdit = computed(() => this.auth.can('games.edit'));
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
+  private readonly nicks = computed(
+    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+  );
   private readonly thisYear = seasonOf(new Date());
   protected readonly seasons = [
     String(this.thisYear),
@@ -203,7 +206,12 @@ export class GamesBoardPageComponent {
   }
 
   protected readonly ribbon = computed(() =>
-    seasonRibbon(this.store.gamesEntities(), Number(this.season()), new Date()),
+    seasonRibbon(
+      this.store.gamesEntities(),
+      Number(this.season()),
+      new Date(),
+      id => this.nicks().get(id),
+    ),
   );
 
   protected readonly tq = new TableQuery(

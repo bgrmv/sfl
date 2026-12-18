@@ -114,6 +114,10 @@ export interface IPlayerCommonTotalsMetadata {
   totalPoints: number;
   /** Assists before a goal by head: each is worth one point more (S10.27). Absent when 0. */
   totalAssistsForHead?: number;
+  /** The first goal of the game, by the order (S10.97); absent when 0 or without the order. */
+  totalFirstGoals?: number;
+  /** The winning goal of the game, by the order (S10.97); absent when 0. */
+  totalWinningGoals?: number;
 }
 
 export interface IPlayerMetadata extends Omit<
@@ -137,6 +141,10 @@ export interface IPlayerMetadata extends Omit<
   totalMvpGold: number;
   totalMvpSilver: number;
   totalMvpBronze: number;
+
+  /** Counters only, no points yet (S10.97): an own goal is nobody's first or winning goal. */
+  totalFirstGoals: number;
+  totalWinningGoals: number;
 
   gamesIds: string[];
   gamesResults: (1 | 0 | -1)[];
@@ -237,6 +245,8 @@ export const METADATA_DEFAULT: IPlayerMetadata = Object.freeze({
   totalMvpGold: 0,
   totalMvpSilver: 0,
   totalMvpBronze: 0,
+  totalFirstGoals: 0,
+  totalWinningGoals: 0,
 
   gamesIds: [],
   gamesResults: [],

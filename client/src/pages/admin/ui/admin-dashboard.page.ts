@@ -8,7 +8,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { format } from 'date-fns';
-import { GamesStore, SeasonStore } from '@entities/game';
+import { GamesStore, scoreLine, SeasonStore } from '@entities/game';
+import { PlayersService, PlayersStore } from '@entities/player';
 import { nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
@@ -23,6 +24,7 @@ import { describeAction } from '../model/describe-action';
 @Component({
   selector: 'sfl-admin-dashboard-page',
   imports: [RouterLink, ...KIT],
+  providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .kpis {
@@ -350,6 +352,7 @@ import { describeAction } from '../model/describe-action';
 })
 export class AdminDashboardPageComponent {
   private readonly games = inject(GamesStore);
+  private readonly players = inject(PlayersStore);
   protected readonly season = inject(SeasonStore).season;
   protected readonly steps = ['New', 'Draft', 'Published'];
   private readonly next = nextSaturday(new Date());
@@ -387,16 +390,18 @@ export class AdminDashboardPageComponent {
   });
 
   protected readonly todo = computed(() => {
+    const names = new Map(
+      this.players.playersEntities().map(p => [p.id, p.nickname]),
+    );
     const rows = this.toPublish()
       .slice()
       .sort((a, b) => b.number - a.number)
       .map(g => {
-        const score = `${g.metadata?.scoreFirstDraft ?? 0} : ${g.metadata?.scoreSecondDraft ?? 0}`;
         const isNew = g.status === 'new';
         return {
           key: g.id,
           number: g.number,
-          teams: `BMW ${score} HONDA`,
+          teams: scoreLine(g, id => names.get(id)),
           date: format(g.playedAt, 'EEE d MMM'),
           problem: isNew ? 'no squads yet' : 'ready to check and publish',
           step: isNew ? 0 : 1,

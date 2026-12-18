@@ -118,10 +118,11 @@ describe('GameBoardPageComponent: the goals', () => {
         'ol[aria-label="Goals in the order they were scored"] li',
       ),
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
+    // The teams by their captains; a header weighs 2, so the first goal is also the winning one
     expect(rows).toEqual([
-      '2 : 0BMW A · header · assist B (+2)',
-      '2 : 1HONDA X · penalty',
-      '3 : 1BMW A · goal · assist C',
+      '2 : 0Team A A · header · assist B (+2)First goalWinning goal',
+      '2 : 1Team X X · penalty',
+      '3 : 1Team A A · goal · assist C',
     ]);
     expect(el.textContent).not.toContain('The order of goals is not recorded');
   });
@@ -134,5 +135,32 @@ describe('GameBoardPageComponent: the goals', () => {
     ).toBeNull();
     expect(el.textContent).toContain('The order of goals is not recorded');
     expect(el.textContent).toContain('1 goal · 1 header');
+  });
+});
+
+describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
+  it('names the teams by their captains on the scoreboard and the squads', () => {
+    const el = render(game());
+    expect(el.textContent).toContain('Team A');
+    expect(el.textContent).toContain('Team X');
+    expect(el.textContent).not.toContain('BMW');
+  });
+
+  it('lists the MVPs with their medals, gold first; the hint no longer gives MVP to the leaders', () => {
+    const g = game();
+    g.statistics = g.statistics.map(s =>
+      s.playerId === 'b'
+        ? { ...s, isMVP: true, mvpPlace: 2 }
+        : s.playerId === 'x'
+          ? { ...s, isMVP: true, mvpPlace: 1 }
+          : s,
+    ) as typeof g.statistics;
+    g.metadata.mvpListIds = ['b', 'x'] as never;
+    const el = render(g);
+
+    const items = [...el.querySelectorAll('li[data-medal]')];
+    expect(items.map(li => li.getAttribute('data-medal'))).toEqual(['1', '2']);
+    expect(items[0].textContent).toContain('Gold MVP');
+    expect(el.textContent).not.toContain('leader by assists. A tie');
   });
 });

@@ -2723,6 +2723,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/team-colors": {
+      "post": {
+        "operationId": "MigrationsController_teamColors",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many teams and games still have the colour WHITE and how many became YELLOW"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/rename-football-terms": {
       "post": {
         "operationId": "MigrationsController_renameFootballTerms",
@@ -3126,7 +3167,7 @@
           },
           "color": {
             "type": "string",
-            "enum": ["WHITE", "RED"]
+            "enum": ["YELLOW", "RED", "WHITE"]
           },
           "description": {
             "nullable": true,
@@ -3189,7 +3230,7 @@
                 },
                 "color": {
                   "type": "string",
-                  "enum": ["WHITE", "RED"]
+                  "enum": ["YELLOW", "RED", "WHITE"]
                 },
                 "description": {
                   "nullable": true,
@@ -3671,7 +3712,7 @@
                     },
                     "color": {
                       "type": "string",
-                      "enum": ["WHITE", "RED"]
+                      "enum": ["YELLOW", "RED", "WHITE"]
                     },
                     "description": {
                       "nullable": true,
@@ -3696,7 +3737,7 @@
                     },
                     "color": {
                       "type": "string",
-                      "enum": ["WHITE", "RED"]
+                      "enum": ["YELLOW", "RED", "WHITE"]
                     },
                     "description": {
                       "nullable": true,
@@ -3955,7 +3996,7 @@
                     },
                     "color": {
                       "type": "string",
-                      "enum": ["WHITE", "RED"]
+                      "enum": ["YELLOW", "RED", "WHITE"]
                     },
                     "description": {
                       "nullable": true,
@@ -3980,7 +4021,7 @@
                     },
                     "color": {
                       "type": "string",
-                      "enum": ["WHITE", "RED"]
+                      "enum": ["YELLOW", "RED", "WHITE"]
                     },
                     "description": {
                       "nullable": true,
@@ -4163,7 +4204,7 @@
           },
           "color": {
             "type": "string",
-            "enum": ["WHITE", "RED"]
+            "enum": ["YELLOW", "RED", "WHITE"]
           },
           "description": {
             "nullable": true,

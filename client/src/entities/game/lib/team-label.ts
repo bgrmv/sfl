@@ -1,0 +1,51 @@
+interface GameWithTeams {
+  teams: readonly { id: string; name: string }[];
+  statistics: readonly {
+    playerId: string;
+    teamId: string;
+    isCaptain?: boolean;
+  }[];
+  metadata?: {
+    scoreFirstDraft?: number;
+    scoreSecondDraft?: number;
+    captainFirstDraft?: string | null;
+  } | null;
+}
+
+/**
+ * The names of the teams of a game as the league says them (GLOSSARY: Команда, S10.97):
+ * "Team <nickname of the captain>"; the name of the team (BMW, HONDA) when it has no captain
+ * or the nicknames are not loaded yet. The data keeps BMW and HONDA.
+ */
+export function teamLabels(
+  game: GameWithTeams,
+  nickOf: (playerId: string) => string | undefined,
+): Map<string, string> {
+  return new Map(
+    game.teams.map(team => {
+      const captain = game.statistics.find(
+        s => s.teamId === team.id && s.isCaptain,
+      );
+      const nick = captain && nickOf(captain.playerId);
+      return [team.id, nick ? `Team ${nick}` : team.name];
+    }),
+  );
+}
+
+/**
+ * The score with the teams around it, `Team Gromov 3 : 1 Team Romanenko`: the team of the
+ * first captain comes first, as the score of the metadata does.
+ */
+export function scoreLine(
+  game: GameWithTeams,
+  nickOf: (playerId: string) => string | undefined,
+): string {
+  const labels = teamLabels(game, nickOf);
+  const meta = game.metadata ?? {};
+  const first =
+    game.statistics.find(s => s.playerId === meta.captainFirstDraft)?.teamId ??
+    game.teams[0]?.id;
+  const second = game.teams.find(t => t.id !== first)?.id;
+  const name = (id: string | undefined) => (id && labels.get(id)) || '?';
+  return `${name(first)} ${meta.scoreFirstDraft ?? 0} : ${meta.scoreSecondDraft ?? 0} ${name(second)}`;
+}

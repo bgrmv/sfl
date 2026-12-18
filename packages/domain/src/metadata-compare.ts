@@ -6,11 +6,13 @@ export interface MetadataDifference {
   calculated: unknown;
 }
 
-/** Counters added after records were stored: the medals of MVP (S10.101). */
+/** Counters added after records were stored: the medals of MVP (S10.101), first and winning goals (S10.97). */
 const ADDED_LATER = new Set([
   'totalMvpGold',
   'totalMvpSilver',
   'totalMvpBronze',
+  'totalFirstGoals',
+  'totalWinningGoals',
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -79,7 +79,9 @@ export class HomeComponent {
   });
 
   protected readonly ribbon = computed(() =>
-    seasonRibbon(this.games.gamesEntities(), this.season, this.today),
+    seasonRibbon(this.games.gamesEntities(), this.season, this.today, id =>
+      this.names().get(id),
+    ),
   );
 
   // ---- LIVE: games of the season

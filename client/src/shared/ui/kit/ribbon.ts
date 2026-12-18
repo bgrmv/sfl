@@ -29,6 +29,8 @@ export interface RibbonCell {
   score: string | null;
   /** Short name of the winner, `=` for a draw. */
   mark: string;
+  /** Full name of the winner for the title and the screen reader, `Team Gromov`. */
+  winner?: string;
   link: string | null;
   /** The month of the Saturday, `Jan 2026`: a month is a block of the grid. */
   month?: string;
@@ -498,7 +500,7 @@ export class SeasonRibbonComponent {
   protected text(c: RibbonCell): string {
     return `Game ${c.number}, ${c.date}: ${
       c.score
-        ? `${c.score}, ${c.mark === '=' ? 'draw' : c.mark + ' won'}`
+        ? `${c.score}, ${c.mark === '=' ? 'draw' : (c.winner ?? c.mark) + ' won'}`
         : STATE_TEXT[c.state]
     }${c.state === 'draft' ? '' : ''}`;
   }

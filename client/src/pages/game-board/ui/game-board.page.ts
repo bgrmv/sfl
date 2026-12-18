@@ -10,7 +10,9 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { format } from 'date-fns';
-import { GameService, GamesStore } from '@entities/game';
+import { GameService, GamesStore, teamLabels } from '@entities/game';
+import { goalMoments } from '@sfl/domain';
+import { MVP_MEDAL_NAMES } from '@sfl/schemas';
 import { GameCommentsComponent } from '@entities/comment';
 import { MediaService, PhotoGridComponent } from '@entities/media';
 import {
@@ -38,6 +40,17 @@ import { KIT } from '@shared/ui/kit';
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .medal-1 {
+      color: var(--sfl-gold);
+    }
+    .medal-2 {
+      color: var(--sfl-silver);
+    }
+    .medal-3 {
+      color: var(--sfl-bronze);
+    }
+  `,
   providers: [
     GameService,
     GamesStore,
@@ -108,7 +121,16 @@ import { KIT } from '@shared/ui/kit';
           >
             <ul class="k-list">
               @for (m of v.mvp; track m.id) {
-                <li>
+                <li [attr.data-medal]="m.place">
+                  @if (m.place) {
+                    <sfl-icon
+                      [class]="'medal medal-' + m.place"
+                      [name]="'medal-' + m.place"
+                      [size]="28"
+                      [title]="m.medal + ' MVP'"
+                    />
+                    <span class="k-visually-hidden">{{ m.medal }} MVP</span>
+                  }
                   <sfl-player-chip
                     class="k-grow"
                     [playerId]="m.id"
@@ -122,9 +144,8 @@ import { KIT } from '@shared/ui/kit';
               }
             </ul>
             <p class="k-hint">
-              Three kinds: assigned by the organiser, leader by goals (a header
-              counts double), leader by assists. A tie gives the award to every
-              leader.
+              Named by the organiser, and optional. From the season S26/27 an
+              MVP gets a medal: gold, silver or bronze.
             </p>
           </sfl-section>
 
@@ -148,6 +169,9 @@ import { KIT } from '@shared/ui/kit';
                         <span class="k-muted">· {{ e.assisters }}</span>
                       }
                     </span>
+                    @for (m of e.moments; track m) {
+                      <sfl-badge tone="accent">{{ m }}</sfl-badge>
+                    }
                   </li>
                 }
               </ol>
@@ -350,8 +374,9 @@ export class GameBoardPageComponent {
     );
     const nameOf = (id: string) => names.get(id) ?? 'Unknown';
     const meta = game.metadata ?? {};
-    const teamName = (id: string | undefined) =>
-      game.teams.find(t => t.id === id)?.name ?? '';
+    // "Team <captain>" as the league says it; BMW and HONDA stay in the data (S10.97)
+    const labels = teamLabels(game, id => names.get(id));
+    const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
     const teamOfCaptain = (captainId: string) =>
       game.statistics.find(s => s.playerId === captainId)?.teamId;
 
@@ -396,7 +421,9 @@ export class GameBoardPageComponent {
     // a header weighs 2, an own goal counts for the team of the event
     let scoreA = 0;
     let scoreB = 0;
-    const timeline = (game.events ?? []).map(event => {
+    // The first and the winning goal come from the order (GLOSSARY, S10.97)
+    const moments = goalMoments(game.events ?? [], [aTeam ?? '', bTeam ?? '']);
+    const timeline = (game.events ?? []).map((event, index) => {
       const weight = event.kind === 'head' ? 2 : 1;
       if (event.teamId === aTeam) scoreA += weight;
       else scoreB += weight;
@@ -412,6 +439,10 @@ export class GameBoardPageComponent {
         score: `${scoreA} : ${scoreB}`,
         team: teamName(event.teamId),
         text: `${nameOf(event.authorId)} · ${kind}`,
+        moments: [
+          ...(moments.first === index ? ['First goal'] : []),
+          ...(moments.winning === index ? ['Winning goal'] : []),
+        ],
         assisters: assisters
           ? `${event.kind === 'own' ? 'with' : 'assist'} ${assisters}${event.kind === 'head' ? ' (+2)' : ''}`
           : '',
@@ -432,11 +463,21 @@ export class GameBoardPageComponent {
         score: meta.scoreSecondDraft ?? 0,
         captain: nameOf(meta.captainSecondDraft),
       },
-      mvp: ((meta.mvpListIds ?? []) as string[]).map(id => ({
-        id,
-        name: nameOf(id),
-        ini: initials(nameOf(id)),
-      })),
+      // Gold, silver, bronze first (from S26/27, S10.101), then the MVPs without a medal
+      mvp: ((meta.mvpListIds ?? []) as string[])
+        .map(id => {
+          const place =
+            game.statistics.find(s => s.playerId === id && s.mvpPlace)
+              ?.mvpPlace ?? null;
+          return {
+            id,
+            name: nameOf(id),
+            ini: initials(nameOf(id)),
+            place,
+            medal: place ? MVP_MEDAL_NAMES[place] : '',
+          };
+        })
+        .sort((a, b) => (a.place ?? 9) - (b.place ?? 9)),
       scorers,
       squads: [
         { title: teamName(aTeam), players: squadOf(aTeam) },

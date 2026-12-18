@@ -26,7 +26,7 @@ const cell = (number: number, state: RibbonCell['state']): RibbonCell => ({
 })
 class HostComponent {
   cells = [
-    cell(1, 'played'),
+    { ...cell(1, 'played'), mark: 'Gromov', winner: 'Team Gromov' },
     cell(2, 'confirm'),
     cell(3, 'new'),
     cell(4, 'skipped'),
@@ -60,6 +60,9 @@ describe('sfl-season-ribbon', () => {
     const labels = [...el.querySelectorAll('.cell')].map(c =>
       c.getAttribute('aria-label'),
     );
+    // The narrow cell shows the captain, the label says the team (S10.97)
+    expect(labels[0]).toContain('3:1, Team Gromov won');
+    expect(el.querySelector('.cell')!.textContent).toContain('Gromov');
     expect(labels[1]).toContain('waits for your confirmation');
     expect(labels[2]).toContain('not finished');
     expect(el.querySelector('.cell.confirm')).not.toBeNull();

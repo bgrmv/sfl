@@ -38,6 +38,17 @@
 
 Прод 18.12.2026: 21 матч, `withLink` 18, `withText` 17; поля `notes` на проде были пустыми массивами (20 матчей), в обзор из них ничего не попало; повтор — `games: 0`.
 
+## Цвета команд (S10.97)
+
+BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` остаётся допустимым, пока миграция не прошла, поэтому порядок свободный; запускать после выката кода S10.97.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. `POST /rest/migrations/team-colors`: `{}` — сухой прогон, `teams` и `games` — сколько команд и матчей с `WHITE` (ожидается 1 команда и все матчи).
+3. `{"apply": true}`: `teamsChanged` и `gamesChanged` равны счётчикам сухого прогона.
+4. Повторный `{"apply": true}` отвечает `teams: 0`, `games: 0`.
+
+После этого значение `WHITE` можно убрать из `EnumTeamColor` отдельным коммитом.
+
 ## Роли иерархии (S8.24)
 
 После выката S8.24: войдите админом, `POST /rest/migrations/ensure-roles` с `{}` (в `missing` на проде ожидается `MODERATOR`), затем `{"apply": true}`. До неё выдача роли `MODERATOR` отвечает 500 с текстом «run the migration ensure-roles» и ничего не меняет. Повторяемая: запускать можно в любой момент, существующие роли и их `_id` не трогаются.
@@ -83,6 +94,7 @@
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
+| `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | ждёт владельца                               |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)                                                 | в `db:adapt`   | 16.12.2026, владелец                         |
 | `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`; с S8.25 и `EDITOR`)                                            | нет            | 17.12.2026, владелец; `EDITOR` — тот же день |
 | `promote-moderators-to-editor` | однократная | [S8.25](../backlog/E08-security-privacy/S8.25.md) (Модераторы становятся Редакторами, их сессии завершаются)                                                                   | нет            | 17.12.2026, владелец                         |

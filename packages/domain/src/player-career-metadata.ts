@@ -60,6 +60,14 @@ export function accumulatePlayerCareerMetadata(
       original.totalMvpBronze ?? 0,
       input.totalMvpBronze ?? 0,
     ),
+    totalFirstGoals: sum(
+      original.totalFirstGoals ?? 0,
+      input.totalFirstGoals ?? 0,
+    ),
+    totalWinningGoals: sum(
+      original.totalWinningGoals ?? 0,
+      input.totalWinningGoals ?? 0,
+    ),
 
     totalPlayedAsDual: sum(original.totalPlayedAsDual, input.totalPlayedAsDual),
     totalPlayedAsCaptain: sum(

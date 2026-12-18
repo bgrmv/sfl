@@ -334,6 +334,12 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/team-colors',
+    method: 'post',
+    path: () => '/migrations/team-colors',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/rename-football-terms',
     method: 'post',
     path: () => '/migrations/rename-football-terms',
