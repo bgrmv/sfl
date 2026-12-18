@@ -16,6 +16,7 @@ import {
   PlayersStatsStore,
   captainRecord,
   lastPlayedGame,
+  mvpMedals,
   seasonSaturdays,
   formLetters,
   numberCards,
@@ -51,6 +52,40 @@ import { KIT } from '@shared/ui/kit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PlayersService, PlayersStatsStore, MediaService],
   styles: `
+    /* MVP medals of the footballer (S10.101): the place is on the icon, not only the colour */
+    .medals {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px var(--sfl-gap);
+      margin: var(--sfl-gap) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .medals li {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .medals.inline {
+      display: inline-flex;
+      gap: 6px;
+      margin: 0 0 0 6px;
+      font-size: var(--sfl-fs-xs);
+    }
+    .medal-1 {
+      color: var(--sfl-gold);
+    }
+    .medal-2 {
+      color: var(--sfl-silver);
+    }
+    .medal-3 {
+      color: var(--sfl-bronze);
+    }
+    .medals b {
+      color: var(--sfl-text);
+    }
     .sat {
       list-style: none;
       margin: 0;
@@ -203,6 +238,25 @@ import { KIT } from '@shared/ui/kit';
                   />
                 }
               </div>
+              @if (medals().length) {
+                <ul
+                  class="medals"
+                  aria-label="MVP medals"
+                  data-medals
+                >
+                  @for (m of medals(); track m.place) {
+                    <li>
+                      <sfl-icon
+                        [class]="'medal-' + m.place"
+                        [name]="'medal-' + m.place"
+                        [size]="22"
+                      />
+                      <b>{{ m.count }}</b>
+                      <span class="k-muted">{{ m.name }}</span>
+                    </li>
+                  }
+                </ul>
+              }
               <p class="k-hint">
                 +/− is team goals minus rival goals per game, summed. LR is +1
                 for a win, −1 for a loss, 0 for a draw. A header goal counts
@@ -461,7 +515,30 @@ import { KIT } from '@shared/ui/kit';
                       <td class="r">{{ s.assists }}</td>
                       <td class="r">{{ s.points }}</td>
                       <td class="r">{{ signed(s.pm) }}</td>
-                      <td class="r">{{ s.mvp }}</td>
+                      <td class="r">
+                        {{ s.mvp }}
+                        @if (s.medals.length) {
+                          <span
+                            class="medals inline"
+                            role="img"
+                            [attr.aria-label]="s.medalsText"
+                            [title]="s.medalsText"
+                          >
+                            @for (m of s.medals; track m.place) {
+                              @if (m.count) {
+                                <span>
+                                  <sfl-icon
+                                    [class]="'medal-' + m.place"
+                                    [name]="'medal-' + m.place"
+                                    [size]="14"
+                                  />
+                                  {{ m.count }}
+                                </span>
+                              }
+                            }
+                          </span>
+                        }
+                      </td>
                       <td class="r">{{ signed(s.lr) }}</td>
                     </tr>
                   }
@@ -608,6 +685,11 @@ export class PlayerBoardPageComponent {
     const m = this.meta();
     return m ? ratingOf(m, this.system()).totalPoints : 0;
   });
+  /** The medals of MVP of the footballer in the chosen season or the career (S10.101). */
+  protected readonly medals = computed(() => {
+    const m = this.meta();
+    return m ? mvpMedals(m) : [];
+  });
   protected readonly numbers = computed(() => {
     const m = this.meta();
     return m ? numberCards(m, this.system(), this.rank()) : [];
@@ -660,6 +742,10 @@ export class PlayerBoardPageComponent {
         points: r.totalPoints,
         pm: r.plusMinus,
         mvp: m.totalMvp,
+        medals: mvpMedals(m),
+        medalsText: mvpMedals(m)
+          .map(x => `${x.name} ${x.count}`)
+          .join(', '),
         lr: r.lastResult,
       };
     });

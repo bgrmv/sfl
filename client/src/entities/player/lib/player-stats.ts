@@ -3,6 +3,7 @@
  * The numbers are calculated by the server (@sfl/domain); here nothing is recalculated,
  * only picked, ordered and formatted.
  */
+import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
 
 export interface RatingView {
   plusMinus: number;
@@ -22,6 +23,10 @@ export interface MetadataView {
   totalGoalsByOwn: number;
   totalAssists: number;
   totalMvp: number;
+  /** The medals of MVP from the season S26/27 (S10.101); absent in records stored before. */
+  totalMvpGold?: number;
+  totalMvpSilver?: number;
+  totalMvpBronze?: number;
   totalPlayedAsCaptain: number;
   totalPlayedAsFirstDraft: number;
   totalPlayedAsSecondDraft: number;
@@ -160,6 +165,30 @@ export interface NumberCard {
   tip: string;
 }
 
+export interface MvpMedalCount {
+  place: MvpPlace;
+  name: string;
+  count: number;
+}
+
+/**
+ * The medals of MVP of a footballer in a season or the career (S10.101): gold, silver and
+ * bronze in order; empty when he has none (every season before S26/27).
+ */
+export function mvpMedals(m: MetadataView): MvpMedalCount[] {
+  const counts = [
+    m.totalMvpGold ?? 0,
+    m.totalMvpSilver ?? 0,
+    m.totalMvpBronze ?? 0,
+  ];
+  if (!counts.some(Boolean)) return [];
+  return MVP_PLACES.map((place, i) => ({
+    place,
+    name: MVP_MEDAL_NAMES[place],
+    count: counts[i],
+  }));
+}
+
 const perDay = (n: number, days: number) =>
   days ? `${(n / days).toFixed(1)} per day` : '';
 
@@ -228,7 +257,14 @@ export function numberCards(
       sub: '',
       tip: '+1 for a win, −1 for a loss, 0 for a draw.',
     },
-    { label: 'MVP', value: String(m.totalMvp), sub: '', tip: '' },
+    {
+      label: 'MVP',
+      value: String(m.totalMvp),
+      sub: mvpMedals(m)
+        .map(x => `${x.name} ${x.count}`)
+        .join(' · '),
+      tip: 'From S26/27 an MVP gets a medal: gold, silver or bronze; each counts as an MVP.',
+    },
     {
       label: 'Win rate',
       value: `${rate}%`,

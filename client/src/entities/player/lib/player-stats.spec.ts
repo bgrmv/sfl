@@ -5,6 +5,7 @@ import {
   lastPlayedGame,
   seasonSaturdays,
   formLetters,
+  mvpMedals,
   numberCards,
   playedSeasons,
   pointsPerGame,
@@ -210,5 +211,29 @@ describe('Saturdays of the season', () => {
     expect(cells[0]).toEqual({ n: 1, state: 'played', points: 3, win: true });
     expect(cells[2].win).toBe(false);
     expect(cells[1].points).toBeNull();
+  });
+});
+
+describe('MVP medals of a player (S10.101)', () => {
+  it('counts gold, silver and bronze in order; none before the medals', () => {
+    expect(mvpMedals(meta())).toEqual([]);
+    expect(
+      mvpMedals(
+        meta({ totalMvpGold: 2, totalMvpSilver: 0, totalMvpBronze: 1 }),
+      ),
+    ).toEqual([
+      { place: 1, name: 'Gold', count: 2 },
+      { place: 2, name: 'Silver', count: 0 },
+      { place: 3, name: 'Bronze', count: 1 },
+    ]);
+  });
+
+  it('the MVP card tells the medals under the number', () => {
+    const mvp = (m: MetadataView) =>
+      numberCards(m, 'Ancient', null).find(c => c.label === 'MVP')!;
+    expect(mvp(meta()).sub).toBe('');
+    expect(
+      mvp(meta({ totalMvp: 3, totalMvpGold: 2, totalMvpBronze: 1 })).sub,
+    ).toBe('Gold 2 · Silver 0 · Bronze 1');
   });
 });
