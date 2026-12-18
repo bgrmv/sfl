@@ -1,5 +1,5 @@
 // Run by `pnpm check` (step pull-prod) with `node --test`.
-// Access to production for `backup:prod` and `db:pull-prod`: what is asked, what is kept.
+// Access to production for `db:backup-prod` and `db:pull-prod`: what is asked, what is kept.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {

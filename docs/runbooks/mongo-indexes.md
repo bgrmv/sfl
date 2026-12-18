@@ -13,7 +13,7 @@
 
 ## Порядок на проде
 
-1. Свежий бэкап (`pnpm backup:prod`, [mongo-backup.md](mongo-backup.md)).
+1. Свежий бэкап (`pnpm db:backup-prod`, [mongo-backup.md](mongo-backup.md)).
 2. Выкатить версию сервера. При старте Mongoose построит `statistics.playerId_1`: коллекция `games` мала (сотни или тысячи документов), построение занимает секунды и не блокирует чтение.
 3. Проверить: `db.games.getIndexes()` содержит `statistics.playerId_1`; `db.games.find({'statistics.playerId': <id>}).explain('executionStats')` показывает `IXSCAN`.
 4. Через неделю без замечаний удалить лишние: `db.games.dropIndex('number_1')`, `db.players.dropIndex('nickname_1')`. Составной индекс начинается с `number`, поэтому запросы по `number` продолжают его использовать.

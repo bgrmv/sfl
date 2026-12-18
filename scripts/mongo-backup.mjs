@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Encrypted MongoDB backups and their verification (S6.1, docs/runbooks/mongo-backup.md).
 //
-//   pnpm backup:prod      mongodump of production (asks the access) -> age -> <dir>/<name>.archive.gz.age + manifest
-//   pnpm backup:verify    decrypt, restore into a local scratch database, compare document counts
-//   pnpm backup:status    warn when there is no fresh backup (never fails, used by start:dev)
+//   pnpm db:backup-prod      mongodump of production (asks the access) -> age -> <dir>/<name>.archive.gz.age + manifest
+//   pnpm db:backup-verify    decrypt, restore into a local scratch database, compare document counts
+//   pnpm db:backup-status    warn when there is no fresh backup (never fails, used by start:dev)
 //
 // Access to production (scripts/prod-access.mjs): what is not in the environment is asked
 // in the terminal (SFL_ATLAS_DB_PROD_UI_USER, SFL_ATLAS_DB_PROD_UI_PASSWORD hidden, the host,
@@ -162,7 +162,7 @@ async function dump() {
   console.log(`Done: ${out}`);
   console.table(counts);
   console.log(
-    'Copy the .age file to storage outside this machine, then run: pnpm backup:verify',
+    'Copy the .age file to storage outside this machine, then run: pnpm db:backup-verify',
   );
 }
 
@@ -238,7 +238,7 @@ function status() {
   const [latest] = listBackups();
   if (!latest) {
     console.warn(
-      `⚠ backup: no encrypted prod backup in ${BACKUP_DIR} (pnpm backup:prod, docs/runbooks/mongo-backup.md)`,
+      `⚠ backup: no encrypted prod backup in ${BACKUP_DIR} (pnpm db:backup-prod, docs/runbooks/mongo-backup.md)`,
     );
     return;
   }

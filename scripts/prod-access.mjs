@@ -1,4 +1,4 @@
-// Access to production for `pnpm backup:prod` and `pnpm db:pull-prod` (runbooks mongo-backup.md,
+// Access to production for `pnpm db:backup-prod` and `pnpm db:pull-prod` (runbooks mongo-backup.md,
 // development.md). What is not in the environment is asked in the terminal:
 //
 //   SFL_ATLAS_DB_PROD_UI_USER       Atlas database user (read only)

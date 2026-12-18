@@ -21,7 +21,7 @@ cat ~/sfl-backup-key.txt
 **3. Бэкап.**
 
 ```bash
-pnpm backup:prod
+pnpm db:backup-prod
 ```
 
 Скрипт спросит только пароль Atlas (без эха, не сохраняется; или `SFL_ATLAS_DB_PROD_UI_PASSWORD`). Пользователь `readonly`, хост кластера, база `prod` и публичный ключ `age1...` заданы в [prod-access.mjs](../../scripts/prod-access.mjs) (`PROD_DEFAULTS`); новый ключ — поменять там или `SFL_BACKUP_AGE_RECIPIENT`. Скрипт только читает прод. В конце он печатает число документов по коллекциям и путь к файлу в `_backups/prod/`. Для строки с паролем можно выключить историю командой `set +o history`.
@@ -32,7 +32,7 @@ pnpm backup:prod
 
 ```bash
 export SFL_BACKUP_AGE_IDENTITY=$HOME/sfl-backup-key.txt
-pnpm backup:verify
+pnpm db:backup-verify
 ```
 
 Ожидаемый результат: `OK: all ... collections match the manifest`. Восстановление идёт только в локальную базу `sfl_restore_check`, потом она удаляется.
@@ -65,7 +65,7 @@ unset SFL_BACKUP_AGE_IDENTITY
 ## Сделать бэкап прода
 
 ```bash
-pnpm backup:prod   # спросит только пароль Atlas
+pnpm db:backup-prod   # спросит только пароль Atlas
 ```
 
 Результат в `_backups/prod/` (папка в `.gitignore`; другое место — `SFL_BACKUP_DIR`):
@@ -79,14 +79,14 @@ pnpm backup:prod   # спросит только пароль Atlas
 
 ```bash
 export SFL_BACKUP_AGE_IDENTITY=/путь/к/sfl-backup-key.txt
-pnpm backup:verify [файл.age]      # по умолчанию самый свежий
+pnpm db:backup-verify [файл.age]      # по умолчанию самый свежий
 ```
 
 Скрипт расшифровывает архив, восстанавливает его в **локальную** базу `sfl_restore_check` (прод не трогает, адреса Atlas и учётные данные в `DATABASE_URL` он отвергает), сравнивает число документов с manifest и при совпадении удаляет временную базу. При расхождении завершается с ошибкой и оставляет базу для разбора.
 
 ## Предупреждение при запуске сервера
 
-`pnpm dev` перед стартом вызывает `pnpm backup:status`: если в `_backups/prod/` нет бэкапа или он старше 30 дней (`SFL_BACKUP_MAX_AGE_DAYS`), печатается предупреждение. Сервер запускается в любом случае.
+`pnpm dev` перед стартом вызывает `pnpm db:backup-status`: если в `_backups/prod/` нет бэкапа или он старше 30 дней (`SFL_BACKUP_MAX_AGE_DAYS`), печатается предупреждение. Сервер запускается в любом случае.
 
 ## Восстановление после аварии
 

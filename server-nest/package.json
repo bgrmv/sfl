@@ -11,7 +11,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "prestart": "pnpm --dir .. build:packages",
     "start": "nest start",
-    "predev": "pnpm --dir .. build:packages && pnpm --dir .. backup:status",
+    "predev": "pnpm --dir .. build:packages && pnpm --dir .. db:backup-status",
     "dev": "NODE_ENV=development nest start --watch",
     "start:dev": "pnpm dev",
     "prestart:debug": "pnpm --dir .. build:packages",

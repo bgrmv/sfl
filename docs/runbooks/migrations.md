@@ -14,7 +14,7 @@
 
 Ближайший выкат несёт четыре однократные миграции: S8.19 (вход только через Google), S10.87 (футбольные термины), S10.88 (позиции), S10.89 (автор игры). Маршруты миграций есть только в новом коде, поэтому все они запускаются **после** выката, подряд, одним окном: до шагов 5–9 старые строки (`FRWD`, `passes` и др.) не проходят проверку схем и не видны в статистике, а индекс `email_1` не разреженный.
 
-1. Бэкап прода (`pnpm backup:prod`, [runbook](mongo-backup.md)).
+1. Бэкап прода (`pnpm db:backup-prod`, [runbook](mongo-backup.md)).
 2. У администратора должен быть настоящий адрес Google. Если в прод-базе выдуманный, впишите свой: `node .devcontainer/set-admin-email.cjs` ([deploy runbook](deploy-github-mvps.md), «Первый администратор»).
 3. Выкат кода. Вход по паролю пропадает сразу.
 4. Войдите «Continue with Google» под адресом администратора: миграциям нужен токен ADMIN. Откройте `GET /rest/migrations/status`. Если `convert-players-user-to-uuid` не отмечена и в `players.user` есть строки, сначала она: сухой прогон, затем `{"apply": true}` (привязка по адресу и слияние учётных записей ищут игрока по UUID).
@@ -31,10 +31,12 @@
 
 Запускать **сразу после выката** кода S10.98: новый код читает и пишет только `kornatovskyLink` и `kornatovskyNote`, до миграции ссылки и тексты старых матчей не видны (данные целы, Mongoose старые поля не трогает).
 
-1. Бэкап прода (`pnpm backup:prod`).
+1. Бэкап прода (`pnpm db:backup-prod`).
 2. `POST /rest/migrations/move-round-review`: `{}` — сухой прогон, `games` — сколько матчей со старыми полями.
 3. `{"apply": true}`: сверьте `gamesChanged` с `games`, `withLink` и `withText` — сколько матчей получили ссылку и текст.
 4. Повторный `{"apply": true}` отвечает `games: 0`.
+
+Прод 18.12.2026: 21 матч, `withLink` 18, `withText` 17; поля `notes` на проде были пустыми массивами (20 матчей), в обзор из них ничего не попало; повтор — `games: 0`.
 
 ## Роли иерархии (S8.24)
 
@@ -60,7 +62,7 @@
 
 ## Выкат 16.12.2026 (S8.19, S10.87–S10.89)
 
-Пройден по разделу «Порядок выката». Бэкап `prod-2026-12-16-1106` проверен (`backup:verify`, 12 коллекций), репетиция на копии (`db:pull-prod`) дала те же числа, что прод:
+Пройден по разделу «Порядок выката». Бэкап `prod-2026-12-16-1106` проверен (`db:backup-verify`, 12 коллекций), репетиция на копии (`db:pull-prod`) дала те же числа, что прод:
 
 - `drop-passwords-and-emails`: 233 хеша пароля и 231 адрес удалены, у двух админов адрес остался, индекс `email_1` разреженный;
 - `rename-football-terms`: 16 матчей, 352 строки статистики;
@@ -80,7 +82,7 @@
 | `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7)                                                                                   | в `db:adapt`   | 16.12.2026, владелец                         |
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
-| `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   |                                              |
+| `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)                                                 | в `db:adapt`   | 16.12.2026, владелец                         |
 | `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`; с S8.25 и `EDITOR`)                                            | нет            | 17.12.2026, владелец; `EDITOR` — тот же день |
 | `promote-moderators-to-editor` | однократная | [S8.25](../backlog/E08-security-privacy/S8.25.md) (Модераторы становятся Редакторами, их сессии завершаются)                                                                   | нет            | 17.12.2026, владелец                         |
