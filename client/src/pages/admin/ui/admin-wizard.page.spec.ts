@@ -1298,12 +1298,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.store.game()).toMatchObject({ season: 2027, number: 1 });
   });
 
-  it('the season is the working season of the menu: shown, not chosen, and the calendar keeps to it (S10.103)', () => {
+  it('the season is not on the step: the menu holds it, and the calendar keeps to it (S10.103)', () => {
     const w = setup();
-    const tile = w.el.querySelector('#wz-season')!;
-    expect(tile.tagName).toBe('DIV');
-    expect(tile.textContent).toContain('S26/27');
-    expect(tile.textContent).toContain('from the menu');
+    expect(w.el.querySelector('#wz-season')).toBeNull();
     expect(w.el.querySelector('sfl-season-list')).toBeNull();
 
     // December 2026 is the first month of S26/27: no way back to S25/26
@@ -1321,7 +1318,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.fixture.detectChanges();
 
     expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
-    expect(w.el.querySelector('#wz-season')?.textContent).toContain('S19/20');
   });
 
   it('a link outside sport.kornatovsky.lv or without https is shown as a problem and blocks the save', () => {

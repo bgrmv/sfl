@@ -19,9 +19,9 @@ import { WizardStoryComponent } from './wizard-story';
     }
     .wz-from {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--sfl-gap);
-      max-width: 640px;
+      max-width: 430px;
     }
     .wz-tile {
       box-sizing: border-box;
@@ -43,11 +43,6 @@ import { WizardStoryComponent } from './wizard-story';
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--sfl-muted);
-    }
-    /* The working season of the menu: highlighted, not chosen here (S10.103) */
-    .wz-season-tile {
-      border-color: var(--sfl-accent);
-      background: color-mix(in srgb, var(--sfl-accent) 8%, transparent);
     }
     .wz-game {
       display: flex;
@@ -207,25 +202,14 @@ import { WizardStoryComponent } from './wizard-story';
           </div>
           <div class="wz-cap">Game of {{ w.weeks() }}</div>
         </div>
-        <div
-          id="wz-season"
-          class="wz-tile wz-season-tile"
-          title="The working season is chosen in the menu of the admin"
-        >
-          <div class="wz-big">
-            {{ w.game().season ? w.seasonName(w.game().season) : '—' }}
-          </div>
-          <div class="wz-cap">Season · from the menu</div>
-        </div>
         <div class="wz-tile">
           <div class="wz-big">{{ w.dayText() }}</div>
           <div class="wz-cap">Saturday</div>
         </div>
       </div>
       <p class="k-hint">
-        The game is made in the working season chosen in the menu; the calendar
-        offers its Saturdays only, from the first Saturday of December to the
-        last one of November. The number comes from the date.
+        The calendar offers the Saturdays of the working season of the menu
+        only; the number of the game comes from the date.
       </p>
     </section>
     <div class="wz-game">
