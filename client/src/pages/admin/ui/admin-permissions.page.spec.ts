@@ -114,4 +114,15 @@ describe('AdminPermissionsPageComponent (S8.28)', () => {
 
     expect(select(0).classList).toContain('perm-select');
   });
+
+  it('every card has the same columns, so they stand under each other (S10.105)', () => {
+    const { el } = setup();
+
+    const grids = [...el.querySelectorAll('table')].map(t =>
+      [...t.querySelectorAll('col')].map(c => c.className).join(' '),
+    );
+    expect(grids.length).toBe(2);
+    expect(new Set(grids).size).toBe(1);
+    expect(el.querySelector('table')?.classList).toContain('perm-table');
+  });
 });

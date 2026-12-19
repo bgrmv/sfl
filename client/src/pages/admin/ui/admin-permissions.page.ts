@@ -26,8 +26,18 @@ import { roleLabel } from '../model/account-rights';
   providers: [PermissionsAdminService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* One grid for every card: the columns of the areas stand under each other */
+    .perm-table {
+      table-layout: fixed;
+      width: 100%;
+    }
+    .perm-col-min {
+      width: 11rem;
+    }
+    .perm-col-default {
+      width: 10rem;
+    }
     .perm-min {
-      width: 1%;
       white-space: nowrap;
     }
     .perm-default {
@@ -35,7 +45,7 @@ import { roleLabel } from '../model/account-rights';
     }
     /* As wide as the longest role, so the name is never cut */
     .perm-select {
-      width: auto;
+      width: 100%;
       min-width: max-content;
     }
     .perm-areas {
@@ -67,10 +77,15 @@ import { roleLabel } from '../model/account-rights';
         <div class="perm-areas">
           @for (a of areas(); track a.area) {
             <sfl-card [title]="a.area">
-              <table class="k-table">
+              <table class="k-table perm-table">
                 <caption class="k-visually-hidden">
                   {{ a.area }}: the lowest role each action is open to
                 </caption>
+                <colgroup>
+                  <col />
+                  <col class="perm-col-min" />
+                  <col class="perm-col-default" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Action</th>
