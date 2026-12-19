@@ -45,10 +45,12 @@ import { WizardFloatComponent } from './wizard-float';
     @if (floating()) {
       <sfl-wizard-float
         name="story panel"
-        foldName="review panel"
+        foldName="note"
         label="Note"
-        title="Note · for the staff while you fill the steps"
-        foldedKey="sfl.wizard.reviewFolded"
+        title="Note · the game as written down"
+        id="note"
+        icon="book"
+        [dot]="!!w.game().staffNote"
         [labelFor]="boxId()"
       >
         <ng-container *ngTemplateOutlet="box" />
@@ -71,8 +73,9 @@ import { WizardFloatComponent } from './wizard-float';
         "
       ></textarea>
       <span class="k-hint">
-        {{ length() }} / {{ max }}. A source, a question, a reminder: not
-        published, only the staff sees it.
+        {{ length() }} / {{ max }}. The game in words as it was written down on
+        the pitch: the teams, the goals by halves. Not published, only the staff
+        sees it.
       </span>
     </ng-template>
   `,

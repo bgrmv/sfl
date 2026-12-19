@@ -16,6 +16,8 @@ import { WizardReviewStepComponent } from './wizard/wizard-review-step';
 import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
 import { WizardStoryComponent } from './wizard/wizard-story';
 import { WizardTodosComponent } from './wizard/wizard-todos';
+import { WizardDockComponent } from './wizard/wizard-dock';
+import { WizardDock } from '../model/wizard-dock';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
 /**
@@ -36,6 +38,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardReviewStepComponent,
     WizardStoryComponent,
     WizardTodosComponent,
+    WizardDockComponent,
     ...KIT,
   ],
   styles: `
@@ -187,6 +190,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardState,
     WizardOrderEditor,
     WizardTodos,
+    WizardDock,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -379,6 +383,8 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       @if (todosOn) {
         <sfl-wizard-todos />
       }
+      <!-- The folded panels: icons in the bottom left corner, like the windows of a desktop -->
+      <sfl-wizard-dock />
     </div>
   `,
 })

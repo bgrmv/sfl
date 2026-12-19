@@ -2,27 +2,47 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  effect,
   ElementRef,
   inject,
   Injector,
   input,
+  OnDestroy,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
+import { WizardDock } from '../../model/wizard-dock';
 
 /** A step of the arrows; with Shift, four. */
 const STEP = 16;
 /** The least size of the panel; the styles keep the same. */
 const MIN_W = 240;
 const MIN_H = 140;
+/** Where a panel keeps its place, its size and its fold: `sfl.wizard.float.<id>`. */
+export const FLOAT_KEY = 'sfl.wizard.float.';
+/** The fold of the panels before the dock, read once. */
+const OLD_FOLD_KEYS: Record<string, string> = {
+  note: 'sfl.wizard.reviewFolded',
+  todos: 'sfl.wizard.todoFolded',
+};
+
+interface Kept {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  folded?: boolean;
+}
 
 /**
- * A panel floating over the wizard (S10.81, S10.98, S10.99): it has no close, it folds to its
- * title bar like a window (kept in the browser under `foldedKey`); it moves freely by its handle
- * (the pointer, or the arrows on the focused handle) and changes its size by the top left corner
- * (its own handle, the bottom right corner stays) or by the bottom right one of the browser,
- * never leaving the screen. The content is projected and hidden while folded.
+ * A panel floating over the wizard (S10.81, S10.98, S10.99, S10.103), like a window of a desktop:
+ * it has no close; it folds into an icon of the dock in the bottom left corner (`WizardDock`,
+ * `sfl-wizard-dock`) and opens again where it was. It moves by its handle (the pointer, or the
+ * arrows on the focused handle) and changes its size by its top left or bottom right corner,
+ * never leaving the screen. The panel pressed last is on top. The place, the size and the fold
+ * are kept in the browser under `sfl.wizard.float.<id>`. Every panel behaves the same.
  */
 @Component({
   selector: 'sfl-wizard-float',
@@ -30,15 +50,21 @@ const MIN_H = 140;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'complementary',
-    '[class.folded]': 'folded()',
-    '[class.left]': "side() === 'left'",
+    '[attr.hidden]': 'folded() ? "" : null',
+    '[attr.data-float]': 'id()',
     '[class.accent]': 'accent()',
     '[attr.aria-label]': 'label()',
+    '[style.--slot]': 'dock.slot(id())',
+    '[style.z-index]': 'dock.z(id())',
     '[style.left.px]': 'pos()?.x',
     '[style.top.px]': 'pos()?.y',
+    '[style.right]': 'pos() ? "auto" : null',
+    '[style.bottom]': 'pos() ? "auto" : null',
     '[style.width.px]': 'size()?.w',
-    '[style.height.px]': '!folded() ? size()?.h : null',
+    '[style.height.px]': 'size()?.h',
     '(window:resize)': 'keepInside()',
+    '(pointerdown)': 'dock.front(id())',
+    '(focusin)': 'dock.front(id())',
   },
   styles: `
     :host {
@@ -46,8 +72,9 @@ const MIN_H = 140;
       flex-direction: column;
       gap: 6px;
       position: fixed;
-      right: var(--sfl-gap);
-      bottom: var(--sfl-gap);
+      /* Until it is drawn: the bottom right corner, every next panel a slot higher and to the left */
+      right: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
+      bottom: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
       z-index: 50;
       box-sizing: border-box;
       width: 360px;
@@ -59,17 +86,14 @@ const MIN_H = 140;
       max-height: 70vh;
       padding: 10px var(--sfl-gap) var(--sfl-gap);
       overflow: hidden;
-      resize: both;
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface-2, var(--sfl-surface));
       box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
     }
-    :host(.folded) {
-      height: auto;
-      min-height: 0;
-      padding-bottom: 10px;
-      resize: none;
+    /* Folded: no frame on the screen, only its icon in the dock; the content stays alive */
+    :host([hidden]) {
+      display: none;
     }
     .fold {
       flex: none;
@@ -91,10 +115,6 @@ const MIN_H = 140;
     .fold:focus-visible {
       background: var(--sfl-chip);
       color: var(--sfl-text);
-    }
-    :host(.left) {
-      right: auto;
-      left: var(--sfl-gap);
     }
     :host(.accent) {
       border-left: 4px solid var(--sfl-note);
@@ -123,6 +143,20 @@ const MIN_H = 140;
       opacity: 0.6;
       cursor: nwse-resize;
       touch-action: none;
+    }
+    .corner-br {
+      top: auto;
+      left: auto;
+      right: 0;
+      bottom: 0;
+      border-radius: 0 0 var(--sfl-radius) 0;
+      background: linear-gradient(
+        315deg,
+        var(--sfl-muted) 0 2px,
+        transparent 2px 5px,
+        var(--sfl-muted) 5px 7px,
+        transparent 7px
+      );
     }
     .corner:hover,
     .corner:focus-visible {
@@ -171,20 +205,18 @@ const MIN_H = 140;
     }
   `,
   template: `
-    @if (!folded()) {
-      <button
-        class="corner"
-        type="button"
-        [attr.aria-label]="'Resize the ' + name() + ' from the top left corner'"
-        aria-roledescription="resize handle"
-        title="Drag to resize, or use the arrows"
-        (pointerdown)="grab($event, 'size')"
-        (pointermove)="drag($event)"
-        (pointerup)="drop()"
-        (pointercancel)="drop()"
-        (keydown)="nudge($event, 'size')"
-      ></button>
-    }
+    <button
+      class="corner"
+      type="button"
+      [attr.aria-label]="'Resize the ' + name() + ' from the top left corner'"
+      aria-roledescription="resize handle"
+      title="Drag to resize, or use the arrows"
+      (pointerdown)="grab($event, 'size')"
+      (pointermove)="drag($event)"
+      (pointerup)="drop()"
+      (pointercancel)="drop()"
+      (keydown)="nudge($event, 'size')"
+    ></button>
     <div class="bar">
       <button
         class="grip"
@@ -203,119 +235,173 @@ const MIN_H = 140;
           [size]="16"
         />
       </button>
-      @if (folded() || !labelFor()) {
-        <span
-          class="head"
-          (dblclick)="toggleFold()"
-        >
-          {{ folded() ? label() : title() }}
-          <ng-content select="[floatBadge]" />
-        </span>
-      } @else {
+      @if (labelFor()) {
         <label
           class="head"
           [for]="labelFor()"
-          (dblclick)="toggleFold()"
+          (dblclick)="minimize()"
         >
           {{ title() }}
         </label>
+      } @else {
+        <span
+          class="head"
+          (dblclick)="minimize()"
+        >
+          {{ title() }}
+        </span>
       }
       <button
         class="fold"
         type="button"
-        [attr.aria-expanded]="!folded()"
-        [attr.aria-label]="
-          folded() ? 'Open the ' + foldName() : 'Fold the ' + foldName()
-        "
-        [title]="folded() ? 'Open' : 'Fold to the title bar'"
-        (click)="toggleFold()"
+        [attr.aria-label]="'Minimize the ' + foldName()"
+        title="Minimize to the dock"
+        (click)="minimize()"
       >
-        {{ folded() ? '▢' : '–' }}
+        –
       </button>
     </div>
-    @if (!folded()) {
-      <ng-content />
-    }
+    <ng-content />
+    <button
+      class="corner corner-br"
+      type="button"
+      [attr.aria-label]="
+        'Resize the ' + name() + ' from the bottom right corner'
+      "
+      aria-roledescription="resize handle"
+      title="Drag to resize, or use the arrows"
+      (pointerdown)="grab($event, 'size-br')"
+      (pointermove)="drag($event)"
+      (pointerup)="drop()"
+      (pointercancel)="drop()"
+      (keydown)="nudge($event, 'size-br')"
+    ></button>
   `,
 })
-export class WizardFloatComponent implements OnInit {
+export class WizardFloatComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  protected readonly dock = inject(WizardDock);
+  /** The panel among the others: its key in the browser and in the dock. */
+  readonly id = input.required<string>();
   /** The name in the labels of the handles: "Move the story panel". */
   readonly name = input.required<string>();
-  /** The name in the labels of the fold button: "Fold the review panel". */
+  /** The name in the labels of the fold and of its icon: "Minimize the to-do list". */
   readonly foldName = input.required<string>();
-  /** The name of the region, and the title bar while folded. */
+  /** The name of the region. */
   readonly label = input.required<string>();
-  /** The title bar while open. */
+  /** The title bar. */
   readonly title = input.required<string>();
-  /** The open title bar labels this field. */
+  /** The title bar labels this field. */
   readonly labelFor = input<string | null>(null);
-  readonly foldedKey = input.required<string>();
-  /** The corner it starts in. */
-  readonly side = input<'left' | 'right'>('right');
+  /** The icon in the dock while folded. */
+  readonly icon = input.required<string>();
+  /** A number on the icon in the dock (the open items); null shows none. */
+  readonly badge = input<number | null>(null);
+  /** A dot on the icon in the dock: there is something inside. */
+  readonly dot = input(false);
   /** A stripe of attention on the left edge. */
   readonly accent = input(false);
 
-  /** Folded to the title bar, like a window; kept in the browser. */
-  readonly folded = signal(false);
-  protected toggleFold() {
-    const next = !this.folded();
-    // Folded, the bar keeps the bottom edge of the panel, as a window does
-    const bottom = this.rect().bottom;
-    this.folded.set(next);
-    try {
-      localStorage.setItem(this.foldedKey(), next ? '1' : '0');
-    } catch {
-      // storage off: the fold lives until the page is left
-    }
-    afterNextRender(
-      () => {
-        const at = this.pos();
-        if (!at) return;
-        if (next) this.place(at.x, bottom - this.rect().height);
-        // Opened near the bottom, the whole panel is brought back on the screen
-        else this.keepInside();
-      },
-      { injector: this.injector },
-    );
-  }
-
+  /** Folded into the dock; the dock opens it again. */
+  protected readonly folded = signal(false);
   /** The top left corner on the screen; null until the panel is drawn (then it is at the corner). */
   protected readonly pos = signal<{ x: number; y: number } | null>(null);
-  /** The size set by the top left corner; null while the styles (or the browser corner) set it. */
+  /** The size set by a corner; null while the styles set it (as high as the content). */
   protected readonly size = signal<{ w: number; h: number } | null>(null);
   /** What the pointer does while pressed: where it holds the panel, the corner that stays. */
   private hold: {
-    what: 'move' | 'size';
+    what: 'move' | 'size' | 'size-br';
     dx: number;
     dy: number;
+    left: number;
+    top: number;
     right: number;
     bottom: number;
   } | null = null;
 
-  ngOnInit() {
-    this.folded.set(readFolded(this.foldedKey()));
-  }
-
   constructor() {
-    afterNextRender(() => {
-      // From the corner of the styles to left and top: the corner of the size stays under the pointer
-      const r = this.rect();
-      this.pos.set({ x: r.left, y: r.top });
+    // The icon in the dock follows the badge and the dot of the panel
+    effect(() => {
+      const patch = { badge: this.badge(), dot: this.dot() };
+      untracked(() => this.dock.update(this.id(), patch));
+    });
+    // The dock folds and opens the panel: the panel follows it
+    effect(() => {
+      const folded = this.dock.panels().find(p => p.id === this.id())?.folded;
+      if (folded === undefined || folded === untracked(this.folded)) return;
+      untracked(() => this.follow(folded));
     });
   }
 
-  protected grab(e: PointerEvent, what: 'move' | 'size') {
+  ngOnInit() {
+    const kept = readKept(this.id());
+    this.folded.set(!!kept.folded);
+    if (kept.w && kept.h) this.size.set({ w: kept.w, h: kept.h });
+    this.dock.register({
+      id: this.id(),
+      name: this.foldName(),
+      icon: this.icon(),
+      badge: this.badge(),
+      dot: this.dot(),
+      folded: !!kept.folded,
+    });
+    afterNextRender(
+      () => {
+        if (kept.x !== undefined && kept.y !== undefined)
+          this.place(kept.x, kept.y);
+        else if (!this.folded()) this.settle();
+      },
+      { injector: this.injector },
+    );
+  }
+  ngOnDestroy() {
+    this.dock.unregister(this.id());
+  }
+
+  protected minimize() {
+    this.dock.minimize(this.id());
+  }
+  /** The dock folded or opened the panel. */
+  private follow(folded: boolean) {
+    this.folded.set(folded);
+    this.keep();
+    afterNextRender(
+      () => {
+        if (folded) {
+          document
+            .querySelector<HTMLElement>(`[data-dock="${this.id()}"]`)
+            ?.focus();
+          return;
+        }
+        if (this.pos()) this.keepInside();
+        else this.settle();
+        this.host.nativeElement.querySelector<HTMLElement>('.grip')?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+  /** From the corner of the styles to left and top: the corners of the size stay under the pointer. */
+  private settle() {
+    const r = this.rect();
+    if (r.width) this.pos.set({ x: r.left, y: r.top });
+  }
+
+  protected grab(e: PointerEvent, what: 'move' | 'size' | 'size-br') {
     if (e.button !== 0) return;
     const r = this.rect();
     const at = this.pos() ?? { x: r.left, y: r.top };
+    const right = at.x + r.width;
+    const bottom = at.y + r.height;
+    const from = what === 'size-br' ? { x: right, y: bottom } : at;
     this.hold = {
       what,
-      dx: e.clientX - at.x,
-      dy: e.clientY - at.y,
-      right: at.x + r.width,
-      bottom: at.y + r.height,
+      dx: e.clientX - from.x,
+      dy: e.clientY - from.y,
+      left: at.x,
+      top: at.y,
+      right,
+      bottom,
     };
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     this.host.nativeElement.classList.add('dragging');
@@ -327,14 +413,16 @@ export class WizardFloatComponent implements OnInit {
     const x = e.clientX - h.dx;
     const y = e.clientY - h.dy;
     if (h.what === 'move') this.place(x, y);
-    else this.stretch(x, y, h.right, h.bottom);
+    else if (h.what === 'size') this.stretch(x, y, h.right, h.bottom);
+    else this.stretchFrom(h.left, h.top, x, y);
   }
   protected drop() {
+    if (this.hold) this.keep();
     this.hold = null;
     this.host.nativeElement.classList.remove('dragging');
   }
-  /** The arrows on a handle: move the panel, or move its top left corner. */
-  protected nudge(e: KeyboardEvent, what: 'move' | 'size') {
+  /** The arrows on a handle: move the panel, or move one of its corners. */
+  protected nudge(e: KeyboardEvent, what: 'move' | 'size' | 'size-br') {
     const by = e.shiftKey ? STEP * 4 : STEP;
     const arrows: Record<string, [number, number]> = {
       ArrowLeft: [-by, 0],
@@ -348,8 +436,16 @@ export class WizardFloatComponent implements OnInit {
     const r = this.rect();
     const at = this.pos() ?? { x: r.left, y: r.top };
     if (what === 'move') this.place(at.x + d[0], at.y + d[1]);
-    else
+    else if (what === 'size')
       this.stretch(at.x + d[0], at.y + d[1], at.x + r.width, at.y + r.height);
+    else
+      this.stretchFrom(
+        at.x,
+        at.y,
+        at.x + r.width + d[0],
+        at.y + r.height + d[1],
+      );
+    this.keep();
   }
   /** A smaller window keeps the panel on the screen. */
   protected keepInside() {
@@ -370,8 +466,6 @@ export class WizardFloatComponent implements OnInit {
   }
   /** The top left corner goes to x, y; the bottom right one stays at right, bottom. */
   private stretch(x: number, y: number, right: number, bottom: number) {
-    const clamp = (v: number, min: number, max: number) =>
-      Math.round(Math.min(Math.max(v, min), Math.max(min, max)));
     const w = clamp(right - x, MIN_W, right);
     const h = clamp(
       bottom - y,
@@ -381,12 +475,57 @@ export class WizardFloatComponent implements OnInit {
     this.size.set({ w, h });
     this.pos.set({ x: right - w, y: bottom - h });
   }
+  /** The bottom right corner goes to right, bottom; the top left one stays at x, y. */
+  private stretchFrom(x: number, y: number, right: number, bottom: number) {
+    const w = clamp(right - x, MIN_W, window.innerWidth - x);
+    const h = clamp(
+      bottom - y,
+      MIN_H,
+      Math.min(window.innerHeight - y, window.innerHeight * 0.7),
+    );
+    this.size.set({ w, h });
+    this.pos.set({ x, y });
+  }
+  /** The place, the size and the fold, for the next visit. */
+  private keep() {
+    const at = this.pos();
+    const size = this.size();
+    const kept: Kept = {
+      ...(at ? { x: at.x, y: at.y } : {}),
+      ...(size ? { w: size.w, h: size.h } : {}),
+      folded: this.folded(),
+    };
+    try {
+      localStorage.setItem(FLOAT_KEY + this.id(), JSON.stringify(kept));
+    } catch {
+      // storage off: the panel forgets when the page is left
+    }
+  }
 }
 
-function readFolded(key: string) {
+function clamp(v: number, min: number, max: number) {
+  return Math.round(Math.min(Math.max(v, min), Math.max(min, max)));
+}
+
+/** What the browser kept of the panel; the fold of the old key is read once and forgotten. */
+function readKept(id: string): Kept {
   try {
-    return localStorage.getItem(key) === '1';
+    const old = OLD_FOLD_KEYS[id];
+    const oldFolded = old ? localStorage.getItem(old) : null;
+    if (old) localStorage.removeItem(old);
+    const raw = localStorage.getItem(FLOAT_KEY + id);
+    const kept = raw ? (JSON.parse(raw) as unknown) : {};
+    const ok = kept && typeof kept === 'object' ? (kept as Kept) : {};
+    const num = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+    return {
+      x: num(ok.x),
+      y: num(ok.y),
+      w: num(ok.w),
+      h: num(ok.h),
+      folded: oldFolded !== null ? oldFolded === '1' : ok.folded === true,
+    };
   } catch {
-    return false;
+    return {};
   }
 }

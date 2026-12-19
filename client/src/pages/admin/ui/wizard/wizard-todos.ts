@@ -97,8 +97,9 @@ import { WizardFloatComponent } from './wizard-float';
     <sfl-wizard-float
       name="to-do list"
       foldName="to-do list"
-      foldedKey="sfl.wizard.todoFolded"
-      side="left"
+      id="todos"
+      icon="check"
+      [badge]="t.open() || null"
       [label]="title()"
       [title]="title()"
       [accent]="t.open() > 0"

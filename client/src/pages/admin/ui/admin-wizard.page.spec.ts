@@ -19,6 +19,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
+import { WizardDock } from '../model/wizard-dock';
 import { WizardTodos } from '../model/wizard-todos';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
@@ -169,6 +170,7 @@ function setup(
         WizardState,
         WizardOrderEditor,
         WizardTodos,
+        WizardDock,
       ],
     },
   });
@@ -1088,7 +1090,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.type('wz-note', 'Ask Nik about the 2nd goal');
     expect(w.store.game().staffNote).toBe('Ask Nik about the 2nd goal');
     expect(w.store.game().kornatovskyNote).toBe('');
-    expect(w.el.textContent).toContain('not published');
+    expect(w.el.textContent).toContain('Not published');
   });
 
   it('keeps the note of the staff at hand as a floating panel on the steps 2 to 5, without a way to close it (S10.81)', () => {
@@ -1126,8 +1128,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     );
   });
 
-  it('the note panel folds to its title bar like a window and opens again, the text kept', () => {
-    localStorage.removeItem('sfl.wizard.reviewFolded');
+  it('the note panel folds into an icon of the dock in the bottom left corner and opens again, the text kept (S10.103)', () => {
     const w = setup();
     w.type('wz-note', 'A cold day.');
     fill(w);
@@ -1136,28 +1137,71 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.el.querySelector(
         '[role="complementary"][aria-label="Note"]',
       ) as HTMLElement;
-    const toggle = () =>
-      panel().querySelector('button[aria-expanded]') as HTMLButtonElement;
+    const icon = () =>
+      w.el.querySelector(
+        '[role="toolbar"][aria-label="Minimized panels"] [data-dock="note"]',
+      ) as HTMLButtonElement | null;
+    const dock = () => w.el.querySelector('sfl-wizard-dock') as HTMLElement;
 
-    expect(toggle().getAttribute('aria-expanded')).toBe('true');
-    toggle().click();
-    w.fixture.detectChanges();
-    expect(panel()).not.toBeNull();
-    expect(panel().classList).toContain('folded');
-    expect(panel().querySelector('textarea')).toBeNull();
-    expect(panel().textContent).toContain('Note');
-    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(dock().hidden).toBe(true);
+    w.click('Minimize the note');
+    TestBed.tick();
+    expect(panel().hidden).toBe(true);
+    // The content stays alive: nothing typed is lost
+    expect(panel().querySelector('textarea')).not.toBeNull();
+    expect(dock().hidden).toBe(false);
+    expect(icon()!.getAttribute('aria-label')).toBe('Open the note');
+    // The note holds text: a dot on the icon
+    expect(icon()!.querySelector('.dot')).not.toBeNull();
+    expect(document.activeElement).toBe(icon());
 
     // The fold stays on the next step
     w.click('4 · Statistics');
-    expect(panel().querySelector('textarea')).toBeNull();
+    expect(panel().hidden).toBe(true);
+    expect(
+      JSON.parse(localStorage.getItem('sfl.wizard.float.note')!),
+    ).toMatchObject({ folded: true });
 
-    toggle().click();
+    icon()!.click();
     w.fixture.detectChanges();
+    TestBed.tick();
+    expect(panel().hidden).toBe(false);
+    expect(icon()).toBeNull();
+    expect(dock().hidden).toBe(true);
     expect(
       (panel().querySelector('textarea') as HTMLTextAreaElement).value,
     ).toBe('A cold day.');
-    localStorage.removeItem('sfl.wizard.reviewFolded');
+    expect(document.activeElement).toBe(panel().querySelector('.grip'));
+  });
+
+  it('the fold kept before the dock is read once (S10.103)', () => {
+    localStorage.setItem('sfl.wizard.reviewFolded', '1');
+    const w = setup();
+    w.click('2 · Captains');
+    expect(
+      (
+        w.el.querySelector(
+          '[role="complementary"][aria-label="Note"]',
+        ) as HTMLElement
+      ).hidden,
+    ).toBe(true);
+    expect(w.el.querySelector('[data-dock="note"]')).not.toBeNull();
+    expect(localStorage.getItem('sfl.wizard.reviewFolded')).toBeNull();
+  });
+
+  it('both panels behave the same: one corner, the next one a slot further, the pressed one on top (S10.103)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const note = w.el.querySelector('[data-float="note"]') as HTMLElement;
+    const todos = w.el.querySelector('[data-float="todos"]') as HTMLElement;
+    expect(note.classList).not.toContain('left');
+    expect(todos.classList).not.toContain('left');
+    expect(todos.style.getPropertyValue('--slot')).toBe('0');
+    expect(note.style.getPropertyValue('--slot')).toBe('1');
+    expect(+note.style.zIndex).toBeGreaterThan(+todos.style.zIndex);
+    todos.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    w.fixture.detectChanges();
+    expect(+todos.style.zIndex).toBeGreaterThan(+note.style.zIndex);
   });
 
   it('the story panel moves freely by its handle, with the pointer or the arrows, and stays where it was put (S10.81)', () => {
@@ -1207,6 +1251,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     handle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     w.click('4 · Statistics');
     expect(at()).toEqual(['16px', '0px']);
+    // Kept for the next visit
+    expect(
+      JSON.parse(localStorage.getItem('sfl.wizard.float.note')!),
+    ).toMatchObject({ x: 16, y: 0, folded: false });
   });
 
   it('the story panel grows from its top left corner, the bottom right corner stays (S10.81)', () => {
@@ -1267,6 +1315,15 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     corner.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     w.fixture.detectChanges();
     expect(box()).toEqual(['404px', '280px', '256px', '140px']);
+    // The bottom right corner: the top left one stays
+    const br = panel.querySelector(
+      '[aria-label="Resize the story panel from the bottom right corner"]',
+    )!;
+    pull([660, 420], [700, 460], br);
+    expect(box()).toEqual(['404px', '280px', '296px', '180px']);
+    br.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    w.fixture.detectChanges();
+    expect(box()).toEqual(['404px', '280px', '312px', '180px']);
   });
 
   it('marks a week without a game as skipped and back (S10.81)', () => {
@@ -1750,18 +1807,32 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     };
 
     it('floats on every step apart from the review: its own corner, its own name', () => {
-      localStorage.removeItem('sfl.wizard.todoFolded');
       const w = setup();
       expect(panel(w).textContent).toContain('To check · all done');
-      expect(panel(w).classList).toContain('left');
       expect(panel(w).classList).not.toContain('accent');
       expect(
         (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
       ).toBe('Add a question or comment…');
     });
 
+    it('folded, it is an icon in the dock with the number of the open items (S10.103)', () => {
+      const w = setup();
+      w.click('Minimize the to-do list');
+      const icon = () =>
+        w.el.querySelector('[data-dock="todos"]') as HTMLButtonElement;
+      expect(icon().getAttribute('aria-label')).toBe('Open the to-do list');
+      expect(icon().querySelector('.badge')).toBeNull();
+      icon().click();
+      w.fixture.detectChanges();
+      ask(w, 'Who scored the second?');
+      w.click('Minimize the to-do list');
+      expect(icon().getAttribute('aria-label')).toBe(
+        'Open the to-do list · 1 open',
+      );
+      expect(icon().querySelector('.badge')?.textContent?.trim()).toBe('1');
+    });
+
     it('an item of a new game waits in the page: amber, counted on its step and in the review', () => {
-      localStorage.removeItem('sfl.wizard.todoFolded');
       const w = setup();
       fill(w);
       w.click('3 · Draft');
@@ -1786,7 +1857,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
 
     it('in a saved game an item is sent at once and closed by its checkbox', () => {
-      localStorage.removeItem('sfl.wizard.todoFolded');
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
       ask(w, 'Second goal: by head?');
 
