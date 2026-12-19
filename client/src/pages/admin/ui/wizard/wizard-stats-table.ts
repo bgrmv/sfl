@@ -358,7 +358,7 @@ import { WizardState } from '../../model/wizard.state';
         @for (team of w.teams(); track team.id; let ti = $index) {
           <tbody
             class="wz-team-rows"
-            [style.--team]="w.teamColor(ti)"
+            [style.--team]="w.teamColor(team.id)"
           >
             <tr class="wz-team-row">
               <th

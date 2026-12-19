@@ -1,8 +1,10 @@
+import { teamColorVar } from '@entities/team';
 import type { GameEvent, GameEventKind } from '@sfl/schemas';
 
 interface TeamLike {
   id: string;
   name: string;
+  color?: string | null;
 }
 interface RowLike {
   playerId: string;
@@ -17,6 +19,8 @@ interface RowLike {
 export interface SummarySide {
   id: string;
   name: string;
+  /** The CSS colour of the team itself (`teamColorVar`), not of its place. */
+  color: string;
   players: number;
   goals: number;
   heads: number;
@@ -37,13 +41,14 @@ export function summarySides(
     rows
       .filter(r => r.teamId !== teamId)
       .reduce((s, r) => s + n(r.goalsByOwn), 0);
-  const sides = teams.slice(0, 2).map(t => {
+  const sides = teams.slice(0, 2).map((t, place) => {
     const mine = rows.filter(r => r.teamId === t.id);
     const sum = (k: keyof RowLike) =>
       mine.reduce((s, r) => s + n(r[k] as number | undefined), 0);
     return {
       id: t.id,
       name: t.name,
+      color: teamColorVar(t.color, place),
       players: mine.length,
       // GLOSSARY: score — a header weighs 2
       goals:

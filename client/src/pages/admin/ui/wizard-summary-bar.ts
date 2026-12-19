@@ -126,7 +126,7 @@ import type { SummarySide } from '../model/wizard-summary';
           [class.b]="i === 1"
         >
           <sfl-icon
-            [style.color]="i === 0 ? 'var(--sfl-bmw)' : 'var(--sfl-honda)'"
+            [style.color]="s.color"
             name="crest"
             [size]="34"
           />
@@ -204,10 +204,12 @@ import type { SummarySide } from '../model/wizard-summary';
               <span
                 class="a"
                 [style.width.%]="c.a"
+                [style.background]="sides()[0]?.color"
               ></span>
               <span
                 class="b"
                 [style.width.%]="c.b"
+                [style.background]="sides()[1]?.color"
               ></span>
             </div>
           </div>

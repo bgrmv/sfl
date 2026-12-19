@@ -22,8 +22,8 @@ import { WizardTodos } from '../model/wizard-todos';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
 const teams = [
-  { id: 't1', name: 'BMW' },
-  { id: 't2', name: 'HONDA' },
+  { id: 't1', name: 'BMW', color: 'YELLOW' },
+  { id: 't2', name: 'HONDA', color: 'RED' },
 ];
 /** b prefers to defend: his position is set when he is drafted. */
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
@@ -723,6 +723,30 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       w.click('Switch team order');
       expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
+    });
+
+    it('the colour belongs to the team: after "Switch team order" the yellow team stays yellow, the red one red', () => {
+      const w = setup();
+      draft(w);
+      w.click('2 · Captains');
+      const colours = () =>
+        Object.fromEntries(
+          [...w.el.querySelectorAll<HTMLElement>('section.wz-team')].map(s => [
+            s.getAttribute('aria-labelledby'),
+            s.style.getPropertyValue('--team'),
+          ]),
+        );
+      const before = colours();
+      expect(before).toEqual({
+        'wz-team-t1': 'var(--sfl-bmw)',
+        'wz-team-t2': 'var(--sfl-honda)',
+      });
+
+      w.click('Switch team order');
+
+      expect(colours()).toEqual(before);
+      const sections = [...w.el.querySelectorAll('section.wz-team')];
+      expect(sections[0].getAttribute('aria-labelledby')).toBe('wz-team-t2');
     });
 
     it('a saved game is deleted after a confirmation, then the list of games opens', () => {

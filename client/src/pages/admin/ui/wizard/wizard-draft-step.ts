@@ -399,10 +399,10 @@ import { WizardState } from '../../model/wizard.state';
           }
         </ul>
       </section>
-      @for (team of w.teams(); track team.id; let ti = $index) {
+      @for (team of w.teams(); track team.id) {
         <section
           class="wz-squad"
-          [style.--team]="w.teamColor(ti)"
+          [style.--team]="w.teamColor(team.id)"
           [attr.aria-labelledby]="'wz-squad-' + team.id"
         >
           <h3 [id]="'wz-squad-' + team.id">

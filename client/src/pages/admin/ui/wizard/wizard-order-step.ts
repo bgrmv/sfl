@@ -462,7 +462,7 @@ import { WizardState } from '../../model/wizard.state';
               <li
                 class="wz-goal"
                 [class.open]="ed.editing() === i"
-                [style.--team]="w.teamColor(w.teamIds().indexOf(e.teamId))"
+                [style.--team]="w.teamColor(e.teamId)"
               >
                 <div class="wz-goal-row">
                   <span class="wz-n">{{ e.n }}</span>
@@ -743,7 +743,7 @@ import { WizardState } from '../../model/wizard.state';
             <p
               class="wz-team-pick"
               data-goal-team
-              [style.--team]="w.teamColor(w.teamIds().indexOf(ed.goalTeam()))"
+              [style.--team]="w.teamColor(ed.goalTeam())"
             >
               <sfl-icon
                 name="crest"

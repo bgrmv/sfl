@@ -1,3 +1,4 @@
+import { teamColorVar } from '@entities/team';
 import {
   Injectable,
   computed,
@@ -759,9 +760,10 @@ export class WizardState {
       ...rows.filter(r => !r.isCaptain),
     ];
   }
-  /** BMW is yellow, HONDA red, in every step of the wizard. */
-  teamColor(index: number) {
-    return index === 0 ? 'var(--sfl-accent)' : 'var(--sfl-honda)';
+  /** The colour of the team itself: it does not change with the order of the teams. */
+  teamColor(teamId: string) {
+    const at = this.teams().findIndex(t => t.id === teamId);
+    return teamColorVar(this.teams()[at]?.color, at);
   }
   /** The icon of the direction when there is one, else of the role. */
   posIcon(code: string, detail?: string | null) {

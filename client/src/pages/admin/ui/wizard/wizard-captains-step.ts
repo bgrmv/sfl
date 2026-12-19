@@ -192,7 +192,7 @@ import { WizardState } from '../../model/wizard.state';
     <div class="wz-caps-head">
       <p class="k-muted">
         One captain per team. The captain leads the team and picks in the draft;
-        the first team (yellow) drafts first.
+        the first team drafts first.
       </p>
       <button
         sflBtn
@@ -210,11 +210,11 @@ import { WizardState } from '../../model/wizard.state';
       />
     </div>
     <div class="wz-caps">
-      @for (c of w.captainViews(); track c.team.id; let i = $index) {
+      @for (c of w.captainViews(); track c.team.id) {
         <section
           class="wz-team"
           [attr.aria-labelledby]="'wz-team-' + c.team.id"
-          [style.--team]="w.teamColor(i)"
+          [style.--team]="w.teamColor(c.team.id)"
         >
           <h3 [id]="'wz-team-' + c.team.id">
             <sfl-icon

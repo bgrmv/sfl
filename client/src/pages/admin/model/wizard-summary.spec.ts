@@ -29,8 +29,24 @@ describe('summarySides: the numbers of the bar on top of the wizard', () => {
     ];
     expect(summarySides(teams, rows)).toEqual({
       sides: [
-        { id: 't1', name: 'BMW', players: 2, goals: 6, heads: 1, assists: 2 },
-        { id: 't2', name: 'HONDA', players: 1, goals: 0, heads: 0, assists: 1 },
+        {
+          id: 't1',
+          name: 'BMW',
+          color: 'var(--sfl-bmw)',
+          players: 2,
+          goals: 6,
+          heads: 1,
+          assists: 2,
+        },
+        {
+          id: 't2',
+          name: 'HONDA',
+          color: 'var(--sfl-honda)',
+          players: 1,
+          goals: 0,
+          heads: 0,
+          assists: 1,
+        },
       ],
       score: [6, 0],
     });
@@ -38,6 +54,18 @@ describe('summarySides: the numbers of the bar on top of the wizard', () => {
 
   it('a game without squads is 0 : 0', () => {
     expect(summarySides(teams, []).score).toEqual([0, 0]);
+  });
+
+  it('the colour of a side is the colour of its team, not of its place', () => {
+    const [first, second] = summarySides(
+      [
+        { id: 't2', name: 'HONDA', color: 'RED' },
+        { id: 't1', name: 'BMW', color: 'YELLOW' },
+      ],
+      [],
+    ).sides;
+    expect(first.color).toBe('var(--sfl-honda)');
+    expect(second.color).toBe('var(--sfl-bmw)');
   });
 });
 
