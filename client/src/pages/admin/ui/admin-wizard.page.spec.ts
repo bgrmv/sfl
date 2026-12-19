@@ -15,7 +15,7 @@ import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import { gameWeek, seasonOf } from '@sfl/domain';
 import { defaultGameDay } from '../model/wizard-steps';
 import { of } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
 import { WizardTodos } from '../model/wizard-todos';
@@ -287,7 +287,14 @@ function fill(w: ReturnType<typeof setup>, mvp = true) {
 }
 
 describe('AdminWizardPageComponent (S10.67)', () => {
-  beforeEach(() => localStorage.removeItem('sfl.wizard.season'));
+  beforeEach(() => {
+    localStorage.removeItem('sfl.wizard.season');
+    // The default Saturday of a new game comes from today; the mocked history has game 3
+    // of every season, so a today on the third Saturday of a season would find it taken
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
 
   it('shows six steps and moves between them', () => {
     const w = setup();

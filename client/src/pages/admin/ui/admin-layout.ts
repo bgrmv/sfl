@@ -184,7 +184,9 @@ const GROUP_ICONS: Record<string, string> = {
       color: inherit;
       opacity: 1;
     }
-    nav a.active {
+    nav a.active,
+    nav a.active:hover,
+    .group a.active:hover {
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
     }
