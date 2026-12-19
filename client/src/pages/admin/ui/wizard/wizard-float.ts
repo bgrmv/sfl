@@ -20,8 +20,10 @@ const STEP = 16;
 /** The least size of the panel; the styles keep the same. */
 const MIN_W = 240;
 const MIN_H = 140;
-/** Where a panel keeps its place, its size and its fold: `sfl.wizard.float.<id>`. */
-export const FLOAT_KEY = 'sfl.wizard.float.';
+/** Where a panel keeps its place, its size and its fold: `sfl.wizard.panel.<id>`. */
+export const FLOAT_KEY = 'sfl.wizard.panel.';
+/** The places of 1.45.0 were in the right corner: forgotten, the panels open on the left. */
+const OLD_PLACE_KEY = 'sfl.wizard.float.';
 /** The fold of the panels before the dock, read once. */
 const OLD_FOLD_KEYS: Record<string, string> = {
   note: 'sfl.wizard.reviewFolded',
@@ -41,8 +43,9 @@ interface Kept {
  * it has no close; it folds into an icon of the dock in the bottom left corner (`WizardDock`,
  * `sfl-wizard-dock`) and opens again where it was. It moves by its handle (the pointer, or the
  * arrows on the focused handle) and changes its size by its top left or bottom right corner,
- * never leaving the screen. The panel pressed last is on top. The place, the size and the fold
- * are kept in the browser under `sfl.wizard.float.<id>`. Every panel behaves the same.
+ * never leaving the screen. It opens first in the bottom left corner, above the dock. The
+ * panel pressed last is on top. The place, the size and the fold
+ * are kept in the browser under `sfl.wizard.panel.<id>`. Every panel behaves the same.
  */
 @Component({
   selector: 'sfl-wizard-float',
@@ -58,7 +61,6 @@ interface Kept {
     '[style.z-index]': 'dock.z(id())',
     '[style.left.px]': 'pos()?.x',
     '[style.top.px]': 'pos()?.y',
-    '[style.right]': 'pos() ? "auto" : null',
     '[style.bottom]': 'pos() ? "auto" : null',
     '[style.width.px]': 'size()?.w',
     '[style.height.px]': 'size()?.h',
@@ -72,9 +74,10 @@ interface Kept {
       flex-direction: column;
       gap: 6px;
       position: fixed;
-      /* Until it is drawn: the bottom right corner, every next panel a slot higher and to the left */
-      right: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
-      bottom: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
+      /* Until it is drawn: the bottom left corner above the dock (owner 2026-12-19), every next
+         panel a slot higher and to the right */
+      left: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
+      bottom: calc(var(--sfl-gap) + 54px + var(--slot, 0) * 24px);
       z-index: 50;
       box-sizing: border-box;
       width: 360px;
@@ -513,6 +516,7 @@ function readKept(id: string): Kept {
     const old = OLD_FOLD_KEYS[id];
     const oldFolded = old ? localStorage.getItem(old) : null;
     if (old) localStorage.removeItem(old);
+    localStorage.removeItem(OLD_PLACE_KEY + id);
     const raw = localStorage.getItem(FLOAT_KEY + id);
     const kept = raw ? (JSON.parse(raw) as unknown) : {};
     const ok = kept && typeof kept === 'object' ? (kept as Kept) : {};

@@ -13,7 +13,7 @@ export interface DockPanel {
   folded: boolean;
 }
 
-/** The first panel sits in the corner, every next one this much higher and to the left. */
+/** The first panel opens in the bottom left corner, every next one this much higher and to the right. */
 export const DOCK_SLOT_STEP = 24;
 /** The lowest layer of the panels; the dock is above them all. */
 export const PANEL_Z = 50;

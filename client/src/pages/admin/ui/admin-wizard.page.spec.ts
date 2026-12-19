@@ -1159,7 +1159,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('4 · Statistics');
     expect(panel().hidden).toBe(true);
     expect(
-      JSON.parse(localStorage.getItem('sfl.wizard.float.note')!),
+      JSON.parse(localStorage.getItem('sfl.wizard.panel.note')!),
     ).toMatchObject({ folded: true });
 
     icon()!.click();
@@ -1194,8 +1194,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('2 · Captains');
     const note = w.el.querySelector('[data-float="note"]') as HTMLElement;
     const todos = w.el.querySelector('[data-float="todos"]') as HTMLElement;
-    expect(note.classList).not.toContain('left');
-    expect(todos.classList).not.toContain('left');
+    // Both open in the bottom left corner above the dock: nothing pins them to the right
+    expect(note.style.right).toBe('');
+    expect(todos.style.right).toBe('');
     expect(todos.style.getPropertyValue('--slot')).toBe('0');
     expect(note.style.getPropertyValue('--slot')).toBe('1');
     expect(+note.style.zIndex).toBeGreaterThan(+todos.style.zIndex);
@@ -1253,7 +1254,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(at()).toEqual(['16px', '0px']);
     // Kept for the next visit
     expect(
-      JSON.parse(localStorage.getItem('sfl.wizard.float.note')!),
+      JSON.parse(localStorage.getItem('sfl.wizard.panel.note')!),
     ).toMatchObject({ x: 16, y: 0, folded: false });
   });
 
