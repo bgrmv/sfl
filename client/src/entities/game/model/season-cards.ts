@@ -1,6 +1,4 @@
-import { getTotalWeeksBySeason } from '@shared/lib/date';
-import { nextSaturday } from 'date-fns';
-import { range } from 'lodash-es';
+import { saturdaysOfSeason } from '@sfl/domain';
 import { EnumGameStatus } from './game-status';
 import { IGameDTO } from './game';
 
@@ -29,16 +27,17 @@ export function buildSeasonCards(
   games: IGameDTO[],
   season: number,
 ): IGameDTO[] {
-  // Local calendar date: a string `YYYY-12-01` is parsed as UTC and is
-  // 30 November in the west of Greenwich
-  let date = new Date(season - 1, 11, 1);
-
-  return range(1, getTotalWeeksBySeason(season) + 1).map(number => {
-    date = nextSaturday(date);
-
+  // The calendar of the league (@sfl/domain), as a local date: the card shows the calendar day
+  return saturdaysOfSeason(season).map((day, i) => {
+    const number = i + 1;
+    const playedAt = new Date(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate(),
+    );
     return (
       games.find(game => game.number === number) ??
-      placeholderCard({ season, number, playedAt: date })
+      placeholderCard({ season, number, playedAt })
     );
   });
 }

@@ -1,3 +1,4 @@
+import { weeksInSeason } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +16,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GamesStore } from '@entities/game';
 import { IGameDTO } from '@entities/game';
-import { getTotalWeeksBySeason } from '@shared/lib/date';
 import { AuthService } from '@shared/auth/auth.service';
 import { differenceInCalendarDays, isBefore } from 'date-fns';
 import { EnumGameStatus } from '@entities/game';
@@ -47,7 +47,7 @@ export class GameCardComponent {
 
   protected readonly totalWeeks = computed(() => {
     const { season } = this.gameCard();
-    return getTotalWeeksBySeason(Number(season));
+    return weeksInSeason(Number(season));
   });
 
   public readonly hasGamePlayed = computed(() => {

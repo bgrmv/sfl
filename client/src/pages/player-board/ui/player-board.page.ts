@@ -1,3 +1,4 @@
+import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import type { MediaDTO } from '@sfl/schemas';
@@ -29,7 +30,6 @@ import {
   PlayerChipComponent,
   PlayerHeaderComponent,
 } from '@entities/player';
-import { getTotalWeeksBySeason } from '@shared/lib/date';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
@@ -705,7 +705,7 @@ export class PlayerBoardPageComponent {
       ? seasonSaturdays(
           p,
           key,
-          getTotalWeeksBySeason(Number(key)),
+          weeksInSeason(Number(key)),
           lastPlayedGame(this.store.playersEntities(), key),
         )
       : [];

@@ -15,15 +15,21 @@ const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 describe('season start', () => {
-  it('is the first Saturday after 1 December of the year before the season name', () => {
+  it('is the first Saturday from 1 December of the year before the season name', () => {
     expect(iso(seasonStart(2027))).toBe('2026-12-05');
     expect(iso(seasonStart(2026))).toBe('2025-12-06');
     expect(iso(seasonStart(2011))).toBe('2010-12-04');
   });
 
-  it('moves a week later when 1 December is a Saturday', () => {
-    // 1 December 2018 is a Saturday: S2019 starts on the 8th
-    expect(iso(seasonStart(2019))).toBe('2018-12-08');
+  it('starts on 1 December itself when it is a Saturday (owner 2026-12-19)', () => {
+    // 1 December 2018 and 2029 are Saturdays: game 1 of S18/19 and S29/30
+    expect(iso(seasonStart(2019))).toBe('2018-12-01');
+    expect(iso(seasonStart(2030))).toBe('2029-12-01');
+    expect(seasonOf(day('2018-12-01'))).toBe(2019);
+    expect(gameWeek(day('2018-12-01'))).toBe(1);
+    // The season before ends on the last Saturday before it
+    expect(iso(saturdaysOfSeason(2018).at(-1)!)).toBe('2018-11-24');
+    expect(seasonOf(day('2018-11-30'))).toBe(2018);
   });
 
   it('is always a Saturday', () => {
@@ -92,8 +98,11 @@ describe('weeksInSeason', () => {
   });
 
   it('knows the seasons with 53 games', () => {
-    expect(weeksInSeason(2012)).toBe(53);
-    expect(weeksInSeason(2018)).toBe(53);
+    // A season that starts on 1 December gets the 53rd Saturday; the one before loses it
+    expect(weeksInSeason(2012)).toBe(52);
+    expect(weeksInSeason(2013)).toBe(53);
+    expect(weeksInSeason(2018)).toBe(52);
+    expect(weeksInSeason(2019)).toBe(53);
     expect(weeksInSeason(2024)).toBe(53);
     expect(weeksInSeason(2026)).toBe(52);
     expect(weeksInSeason(2027)).toBe(52);

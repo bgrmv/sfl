@@ -1,7 +1,8 @@
 /**
  * Calendar of the league (GLOSSARY.md: «Сезон», «Номер матча»).
  *
- * A season starts on the first Saturday after 1 December and is named by the year it
+ * A season starts on the first Saturday from 1 December on (1 December itself when it is a
+ * Saturday, owner 2026-12-19) and is named by the year it
  * ends: S26 runs from 6 December 2025 to 28 November 2026, S27 starts on 5 December 2026.
  * Game 1 is that Saturday, then one game every Saturday (52 or 53 a season). The same weeks
  * are used by the ANCIENT and POSITIONAL scoring systems.
@@ -22,11 +23,11 @@ export type SeasonCalendarMismatch = 'not-saturday' | 'season' | 'number';
 const startOfUtcDay = (date: Date) =>
   Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 
-/** The Saturday that starts the season: strictly after 1 December of the year before. */
+/** The Saturday that starts the season: the first one from 1 December of the year before on. */
 export function seasonStart(season: number): Date {
   const firstOfDecember = Date.UTC(season - 1, 11, 1);
   const weekday = new Date(firstOfDecember).getUTCDay();
-  const daysToSaturday = (SATURDAY - weekday + 7) % 7 || 7;
+  const daysToSaturday = (SATURDAY - weekday + 7) % 7;
   return new Date(firstOfDecember + daysToSaturday * DAY_MS);
 }
 

@@ -31,14 +31,14 @@ describe('season cards', () => {
     });
   });
 
-  it('the first card is the first Saturday after 1 December, in any time zone', () => {
-    // 1 December 2018 is a Saturday: the season starts a week later
+  it('the first card is the first Saturday from 1 December, in any time zone', () => {
+    // 1 December 2018 is a Saturday: it is game 1 itself
     const [first] = buildSeasonCards([], 2019);
 
     expect([
       first.playedAt.getFullYear(),
       first.playedAt.getMonth(),
       first.playedAt.getDate(),
-    ]).toEqual([2018, 11, 8]);
+    ]).toEqual([2018, 11, 1]);
   });
 });

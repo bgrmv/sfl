@@ -1,5 +1,5 @@
 import { teamColorLabel } from '@entities/team';
-import { seasonOf } from '@sfl/domain';
+import { seasonOf, weeksInSeason } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +22,6 @@ import {
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { BIRTHDAYS, COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
-import { getTotalWeeksBySeason } from '@shared/lib/date';
 import { countdown, monthCells, nextSaturday } from '@shared/lib/saturdays';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
@@ -162,7 +161,7 @@ export class HomeComponent {
     );
     const rows = this.ranking().rows;
     const gap = rows.length > 1 ? rows[0].pts - rows[1].pts : 0;
-    const total = getTotalWeeksBySeason(this.season);
+    const total = weeksInSeason(this.season);
     const spark = (a: number[]) => (a.length > 1 ? a : [0, ...a, ...a]);
     return [
       {
