@@ -364,6 +364,12 @@ export class AdminLayoutComponent {
   private readonly games = inject(GamesStore);
   protected readonly seasons = inject(SeasonStore);
   private readonly missingGames = inject(MissingGamesStore);
+  /** The badge counts the missing Saturdays of the working season only (S10.103). */
+  private readonly missingOfSeason = computed(
+    () =>
+      this.missingGames.seasons().find(s => s.season === this.seasons.season())
+        ?.numbers.length ?? 0,
+  );
   protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
   private readonly claims = inject(AdminClaimsQueue);
@@ -469,7 +475,7 @@ export class AdminLayoutComponent {
       icon: 'missing',
       href: '/admin/missing',
       flag: 'FF_ADMIN_MISSING',
-      count: this.missingGames.total(),
+      count: this.missingOfSeason(),
       showZero: true,
       countOf: 'missing',
       exact: true,

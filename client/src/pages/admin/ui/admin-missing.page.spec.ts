@@ -33,7 +33,7 @@ function setup(
 }
 
 describe('AdminMissingPageComponent', () => {
-  it('lists the seasons newest first, the dates newest first, each date opens the wizard with its day', () => {
+  it('lists the working season only (S10.103), the dates newest first, each date opens the wizard with its day', () => {
     const el = setup([
       { season: 2024, numbers: [2, 1] },
       { season: 2027, numbers: [2, 1] },
@@ -41,7 +41,8 @@ describe('AdminMissingPageComponent', () => {
     const titles = [...el.querySelectorAll('summary')].map(s =>
       s.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(titles).toEqual(['S26/27 2 games', 'S23/24 2 games']);
+    expect(titles).toEqual(['S26/27 2 games']);
+    expect(el.querySelector('details')?.open).toBe(true);
 
     const first = el.querySelector('details ul a')!;
     // S27 game 2 is Saturday 12 December 2026
@@ -49,13 +50,10 @@ describe('AdminMissingPageComponent', () => {
     expect(first.getAttribute('href')).toBe('/admin/wizard?date=2026-12-12');
   });
 
-  it('the chosen season is open, the others are closed', () => {
-    const el = setup([
-      { season: 2024, numbers: [1] },
-      { season: 2027, numbers: [1] },
-    ]);
-    const open = [...el.querySelectorAll('details')].map(d => d.open);
-    expect(open).toEqual([true, false]);
+  it('another season missing Saturdays does not fill the working one', () => {
+    const el = setup([{ season: 2024, numbers: [1] }]);
+    expect(el.querySelector('details')).toBeNull();
+    expect(el.textContent).toContain('Every Saturday of S26/27');
   });
 
   it('says so when nothing is missing', () => {

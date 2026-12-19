@@ -27,8 +27,8 @@ const MONTHS = [
 ];
 
 /**
- * Missing games: the Saturdays in the past that have no game yet, season by season, the newest
- * on top. A date opens the wizard with that day (LIVE, FF_ADMIN_MISSING).
+ * Missing games: the Saturdays in the past that have no game yet, of the working season of the
+ * menu only (S10.103). A date opens the wizard with that day (LIVE, FF_ADMIN_MISSING).
  */
 @Component({
   selector: 'sfl-admin-missing-page',
@@ -93,8 +93,11 @@ const MONTHS = [
         <sfl-state kind="loading" />
       } @else if (!groups().length) {
         <sfl-state
+          icon="check"
           title="Nothing is missing"
-          text="Every Saturday up to today has a game."
+          [text]="
+            'Every Saturday of ' + seasonName() + ' up to today has a game.'
+          "
         />
       }
       @for (g of loading() ? [] : groups(); track g.season) {
@@ -138,10 +141,12 @@ export class AdminMissingPageComponent {
   private readonly auth = inject(AuthService);
   protected readonly canEdit = computed(() => this.auth.can('games.edit'));
 
-  /** The newest season first, each with the dates of its missing Saturdays. */
+  protected readonly seasonName = computed(() => seasonLabel(this.season()));
+  /** The working season only, with the dates of its missing Saturdays, the newest first. */
   protected readonly groups = computed(() =>
-    [...this.missing.seasons()]
-      .sort((a, b) => b.season - a.season)
+    this.missing
+      .seasons()
+      .filter(s => s.season === this.season())
       .map(s => {
         const saturdays = saturdaysOfSeason(s.season);
         return {

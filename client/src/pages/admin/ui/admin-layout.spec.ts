@@ -1,3 +1,4 @@
+import { seasonOf } from '@sfl/domain';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -38,7 +39,18 @@ function setup(
           ]),
       {
         provide: MissingGamesStore,
-        useValue: { total: signal(missing), load: missingLoad },
+        useValue: {
+          total: signal(missing + 5),
+          // The working season has `missing` Saturdays; an older one has 5 more
+          seasons: signal([
+            {
+              season: seasonOf(new Date()),
+              numbers: Array.from({ length: missing }, (_, i) => i + 1),
+            },
+            { season: 2020, numbers: [1, 2, 3, 4, 5] },
+          ]),
+          load: missingLoad,
+        },
       },
       {
         provide: GamesStore,
@@ -303,7 +315,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Missing games counts the past Saturdays without a game and is counted again when the games change', () => {
+  it('Missing games counts the past Saturdays without a game of the working season (S10.103) and is counted again when the games change', () => {
     const el = setup(true, [], ['ADMIN'], 12);
     const link = [...el.querySelectorAll('a')].find(
       a => a.getAttribute('href') === '/admin/missing',
