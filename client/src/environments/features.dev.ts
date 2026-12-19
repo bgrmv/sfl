@@ -33,12 +33,12 @@ export const DEV_FEATURES = {
   FF_HOME_EXPLORE: false,
   FF_HOME_JOIN: false,
   // ---- games
-  FF_GAMES_LIST: false,
-  FF_GAME_SCOREBOARD: false,
-  FF_GAME_MVP: false,
+  FF_GAMES_LIST: true,
+  FF_GAME_SCOREBOARD: true,
+  FF_GAME_MVP: true,
   FF_GAME_EVENTS: false,
   FF_GAME_MAP: false,
-  FF_GAME_SQUADS: false,
+  FF_GAME_SQUADS: true,
   FF_GAME_STORY: false,
   FF_GAME_MEDIA: false,
   FF_GAME_COMMENTS: false,
@@ -99,8 +99,8 @@ export const DEV_FEATURES = {
   // ---- shell (added with the environments)
   FF_SHELL_RATING_SYSTEM: false,
   // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
-  FF_PAGE_GAMES: false,
-  FF_PAGE_GAME: false,
+  FF_PAGE_GAMES: true,
+  FF_PAGE_GAME: true,
   FF_PAGE_PLAYERS: false,
   FF_PAGE_PLAYER: false,
   FF_PAGE_CAPTAINS: false,
