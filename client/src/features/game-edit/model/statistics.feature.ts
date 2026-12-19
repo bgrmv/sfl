@@ -137,7 +137,8 @@ export function withPlayerStatisticsFeature() {
     withComputed(store => ({
       swapEnabled: computed(
         () =>
-          store.statisticsFirst().length > 0 &&
+          // One side is enough: a lone captain changes colour too (S10.103)
+          store.statisticsFirst().length > 0 ||
           store.statisticsSecond().length > 0,
       ),
     })),

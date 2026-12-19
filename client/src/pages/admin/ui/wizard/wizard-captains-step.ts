@@ -8,12 +8,49 @@ import { WizardState } from '../../model/wizard.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 2: captains (boards: Captains, CaptainsDuel) */
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
+    }
     .wz-caps-head {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: var(--sfl-gap-lg) var(--sfl-gap);
+    }
+    .wz-caps-head > p {
+      flex: 1 1 100%;
+      margin: 0;
+    }
+    .wz-caps-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap-lg);
+    }
+    .wz-caps-actions button {
+      padding-inline: 20px;
+    }
+    .wz-team-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: var(--sfl-gap);
+    }
+    .wz-draft-mark {
+      flex: none;
+      padding: 2px 10px;
+      border: 1px solid var(--team);
+      border-radius: var(--sfl-radius-pill);
+      color: var(--team);
+      font: 700 var(--sfl-fs-xs) var(--sfl-font-body);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .wz-draft-mark.first {
+      background: var(--team);
+      color: var(--sfl-on-accent);
     }
     .wz-caps {
       display: flex;
@@ -192,16 +229,39 @@ import { WizardState } from '../../model/wizard.state';
     <div class="wz-caps-head">
       <p class="k-muted">
         One captain per team. The captain leads the team and picks in the draft;
-        the first team drafts first.
+        the left team picks first. Swap captains moves the people, the colours
+        stay; Swap colours changes the colours, the people stay.
       </p>
-      <button
-        sflBtn
-        type="button"
-        [disabled]="w.locked()"
-        (click)="w.switchTeamOrder()"
+      <div
+        class="wz-caps-actions"
+        role="group"
+        aria-label="Swap the sides"
       >
-        Switch team order
-      </button>
+        <button
+          sflBtn
+          type="button"
+          [disabled]="w.locked() || !w.store.swapEnabled()"
+          (click)="w.swapSquads()"
+        >
+          <sfl-icon
+            name="players"
+            [size]="18"
+          />
+          Swap captains
+        </button>
+        <button
+          sflBtn
+          type="button"
+          [disabled]="w.locked()"
+          (click)="w.swapColours()"
+        >
+          <sfl-icon
+            name="theme"
+            [size]="18"
+          />
+          Swap colours
+        </button>
+      </div>
       <sfl-segmented
         label="Statistics of the captains"
         [options]="w.periods"
@@ -216,14 +276,23 @@ import { WizardState } from '../../model/wizard.state';
           [attr.aria-labelledby]="'wz-team-' + c.team.id"
           [style.--team]="w.teamColor(c.team.id)"
         >
-          <h3 [id]="'wz-team-' + c.team.id">
-            <sfl-icon
-              class="wz-shield"
-              name="crest"
-              [size]="26"
-            />
-            {{ c.colour }}
-          </h3>
+          <div class="wz-team-head">
+            <h3 [id]="'wz-team-' + c.team.id">
+              <sfl-icon
+                class="wz-shield"
+                name="crest"
+                [size]="26"
+              />
+              {{ c.colour }}
+            </h3>
+            <span
+              class="wz-draft-mark"
+              [class.first]="c.first"
+              [attr.data-draft]="c.first ? 'first' : 'second'"
+            >
+              {{ c.first ? 'First draft' : 'Second draft' }}
+            </span>
+          </div>
           @if (c.captain; as cap) {
             <div
               class="wz-captain"

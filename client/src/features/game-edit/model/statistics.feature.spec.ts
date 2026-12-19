@@ -137,13 +137,22 @@ describe('withPlayerStatisticsFeature', () => {
     ]);
   });
 
-  it('swapStatistics does nothing while a team is empty', () => {
+  it('swapStatistics moves a lone captain too: one side is enough (S10.103)', () => {
     const store = setup([row('p1', 't1')]);
+
+    expect(store.swapEnabled()).toBe(true);
+    store.swapStatistics();
+
+    expect(store.statisticsEntities()[0].teamId).toBe('t2');
+  });
+
+  it('swapStatistics does nothing while both teams are empty', () => {
+    const store = setup([]);
 
     expect(store.swapEnabled()).toBe(false);
     store.swapStatistics();
 
-    expect(store.statisticsEntities()[0].teamId).toBe('t1');
+    expect(store.statisticsEntities()).toEqual([]);
   });
 
   it('getStatististicsDTOs drops the id and the player data', () => {

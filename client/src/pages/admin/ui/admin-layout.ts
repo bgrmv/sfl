@@ -104,6 +104,13 @@ const GROUP_ICONS: Record<string, string> = {
       display: flex;
       flex-direction: column;
       gap: 20px;
+      /* The menu stays in place while the page scrolls (owner 2026-12-19) */
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      box-sizing: border-box;
+      height: 100vh;
+      overflow-y: auto;
     }
     .brand {
       display: flex;
@@ -246,6 +253,8 @@ const GROUP_ICONS: Record<string, string> = {
     }
     @media (max-width: 760px) {
       aside {
+        position: static;
+        height: auto;
         flex-basis: 100%;
         border-right: 0;
         border-bottom: 1px solid var(--sfl-border);

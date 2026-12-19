@@ -1,4 +1,4 @@
-import { teamColorLabel, teamColorVar } from '@entities/team';
+import { EnumTeamColor, teamColorLabel, teamColorVar } from '@entities/team';
 import {
   Injectable,
   computed,
@@ -607,18 +607,22 @@ export class WizardState {
     const m = seasonMetadata(p, key);
     return m && Array.isArray(m.captainedGamesIds) ? m : null;
   }
+  /** The cards stand in the order of the draft: the first team of the game picks first. */
   readonly captainViews = computed(() =>
     this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
       const name = id ? this.nick(id) : '';
       // The card of a team is called by its colour: the captain is shown inside it
       const colour = teamColorLabel(team.color, place);
-      if (!id) return { team, colour, captain: null };
+      // The first team of the game drafts first (GLOSSARY: Драфт)
+      const first = place === 0;
+      if (!id) return { team, colour, first, captain: null };
       const m = this.captainMeta(id);
       const rec = m ? captainRecord(m) : null;
       return {
         team,
         colour,
+        first,
         captain: {
           id,
           name,
@@ -993,17 +997,26 @@ export class WizardState {
     this.store.toggleIsCaptain({ id, teamId } as never);
   }
   /**
-   * Who drafts first (GLOSSARY, "Draft"): the first team of the game does. The teams change
-   * places, the squads and the goals of the order stay with their teams.
+   * The teams change colours (owner 2026-12-19): yellow and red change places, the people, the
+   * goals and the order of the draft stay. A team of an old game has no colour, it is coloured
+   * by its place: the swap writes the colours down.
    */
-  switchTeamOrder() {
+  swapColours() {
     const [first, second] = this.teams();
     if (!first || !second || this.locked()) return;
-    this.store.updateTeams([second, first] as never);
+    const colourOf = (t: typeof first, place: number) =>
+      t.color ?? (place === 0 ? EnumTeamColor.Yellow : EnumTeamColor.Red);
+    this.store.updateTeams([
+      { ...first, color: colourOf(second, 1) },
+      { ...second, color: colourOf(first, 0) },
+    ] as never);
   }
-  /** The squads change teams; every goal of the order goes with its scorers. */
-  swapTeams() {
-    if (!this.store.swapEnabled()) return;
+  /**
+   * The squads change teams, the colours stay where they are (owner 2026-12-19); every goal of
+   * the order goes with its scorers. Swap captains and Swap squads both do it.
+   */
+  swapSquads() {
+    if (!this.store.swapEnabled() || this.locked()) return;
     this.store.swapStatistics();
     const events = this.game().events;
     if (events?.length)

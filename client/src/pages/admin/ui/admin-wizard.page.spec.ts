@@ -683,74 +683,148 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(rows()).toEqual([{ team: 't1', dual: false, goals: 1 }]);
     });
 
-    it('the teams swap their squads, and the goals of the order follow', () => {
+    const squad = (w: ReturnType<typeof setup>, team: string) =>
+      w.store
+        .statisticsEntities()
+        .filter(r => r.teamId === team)
+        .map(r => r.playerId)
+        .sort();
+    const captainOf = (w: ReturnType<typeof setup>, team: string) =>
+      w.store.statisticsEntities().find(r => r.teamId === team && r.isCaptain)
+        ?.playerId;
+    const cards = (w: ReturnType<typeof setup>) =>
+      [...w.el.querySelectorAll<HTMLElement>('section.wz-team')].map(s => ({
+        id: s.getAttribute('aria-labelledby'),
+        colour: s.style.getPropertyValue('--team'),
+      }));
+
+    it('"Swap squads" on the draft: the players change sides, the goals of the order follow', () => {
       const w = setup();
       draft(w);
       w.store.setEvents([
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('3 · Draft');
-      w.click('Swap the teams');
+      w.click('Swap squads');
 
-      const squad = (team: string) =>
-        w.store
-          .statisticsEntities()
-          .filter(r => r.teamId === team)
-          .map(r => r.playerId)
-          .sort();
-      expect(squad('t1')).toEqual(['c', 'd']);
-      expect(squad('t2')).toEqual(['a', 'b']);
+      expect(squad(w, 't1')).toEqual(['c', 'd']);
+      expect(squad(w, 't2')).toEqual(['a', 'b']);
       expect(w.store.game().events![0].teamId).toBe('t2');
     });
 
-    it('"Switch team order" changes who drafts first; the squads and the goals stay with their teams', () => {
+    it('"Swap captains": the people change sides, yellow stays on the left, red on the right (owner 2026-12-19)', () => {
       const w = setup();
       draft(w);
       w.store.setEvents([
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('2 · Captains');
+      const before = cards(w);
+
+      w.click('Swap captains');
+
       expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
-
-      w.click('Switch team order');
-
-      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t2', 't1']);
-      const squad = (team: string) =>
-        w.store
-          .statisticsEntities()
-          .filter(r => r.teamId === team)
-          .map(r => r.playerId)
-          .sort();
-      expect(squad('t1')).toEqual(['a', 'b']);
-      expect(squad('t2')).toEqual(['c', 'd']);
-      expect(w.store.game().events![0].teamId).toBe('t1');
-
-      w.click('Switch team order');
-      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
+      expect(cards(w)).toEqual(before);
+      expect(captainOf(w, 't1')).toBe('c');
+      expect(captainOf(w, 't2')).toBe('a');
+      expect(squad(w, 't1')).toEqual(['c', 'd']);
+      expect(w.store.game().events![0].teamId).toBe('t2');
     });
 
-    it('the colour belongs to the team: after "Switch team order" the yellow team stays yellow, the red one red', () => {
+    it('"Swap captains" moves a lone captain to the other colour', () => {
+      const w = setup();
+      w.click('2 · Captains');
+      w.pick('wz-cap-t1', 'a');
+
+      w.click('Swap captains');
+
+      expect(captainOf(w, 't2')).toBe('a');
+      expect(captainOf(w, 't1')).toBeUndefined();
+    });
+
+    it('the pick buttons keep the colour of their team and the order of the first step (owner 2026-12-19)', () => {
+      const w = setup();
+      captains(w);
+      w.click('3 · Draft');
+      const buttons = () =>
+        [
+          ...w.el.querySelectorAll<HTMLButtonElement>(
+            '.wz-pool button[aria-label^="Add P-b to"]',
+          ),
+        ].map(b => [
+          b.getAttribute('aria-label'),
+          b.style.getPropertyValue('--team'),
+          b.classList.contains('k-btn--ghost'),
+        ]);
+      const before = buttons();
+      expect(before).toEqual([
+        ['Add P-b to Team P-a', 'var(--sfl-team-yellow)', true],
+        ['Add P-b to Team P-c', 'var(--sfl-team-red)', true],
+      ]);
+
+      w.click('Add P-d to Team P-a');
+
+      expect(buttons()).toEqual(before);
+    });
+
+    it('the left card picks first, the right one second: both are marked (owner 2026-12-19)', () => {
+      const w = setup();
+      w.click('2 · Captains');
+
+      const marks = [
+        ...w.el.querySelectorAll<HTMLElement>('section.wz-team [data-draft]'),
+      ].map(m => [m.dataset['draft'], m.textContent?.trim()]);
+      expect(marks).toEqual([
+        ['first', 'First draft'],
+        ['second', 'Second draft'],
+      ]);
+    });
+
+    it('"Swap colours": yellow and red change places, the people, the goals and the draft order stay', () => {
       const w = setup();
       draft(w);
+      w.store.setEvents([
+        { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
+      ]);
       w.click('2 · Captains');
-      const colours = () =>
-        Object.fromEntries(
-          [...w.el.querySelectorAll<HTMLElement>('section.wz-team')].map(s => [
-            s.getAttribute('aria-labelledby'),
-            s.style.getPropertyValue('--team'),
-          ]),
-        );
-      const before = colours();
-      expect(before).toEqual({
-        'wz-team-t1': 'var(--sfl-team-yellow)',
-        'wz-team-t2': 'var(--sfl-team-red)',
-      });
+      expect(cards(w)).toEqual([
+        { id: 'wz-team-t1', colour: 'var(--sfl-team-yellow)' },
+        { id: 'wz-team-t2', colour: 'var(--sfl-team-red)' },
+      ]);
 
-      w.click('Switch team order');
+      w.click('Swap colours');
 
-      expect(colours()).toEqual(before);
-      const sections = [...w.el.querySelectorAll('section.wz-team')];
-      expect(sections[0].getAttribute('aria-labelledby')).toBe('wz-team-t2');
+      expect(cards(w)).toEqual([
+        { id: 'wz-team-t1', colour: 'var(--sfl-team-red)' },
+        { id: 'wz-team-t2', colour: 'var(--sfl-team-yellow)' },
+      ]);
+      const heads = [...w.el.querySelectorAll('section.wz-team h3')].map(h =>
+        h.textContent?.trim(),
+      );
+      expect(heads).toEqual(['Red', 'Yellow']);
+      expect(w.store.teamsEntities().map(t => t.id)).toEqual(['t1', 't2']);
+      expect(captainOf(w, 't1')).toBe('a');
+      expect(squad(w, 't1')).toEqual(['a', 'b']);
+      expect(w.store.game().events![0].teamId).toBe('t1');
+
+      w.click('Swap colours');
+      expect(cards(w)[0].colour).toBe('var(--sfl-team-yellow)');
+    });
+
+    it('teams of an old game without a colour get theirs written down on "Swap colours"', () => {
+      const w = setup();
+      w.store.updateTeams([
+        { id: 't1', name: 'BMW' },
+        { id: 't2', name: 'HONDA' },
+      ] as never);
+      w.click('2 · Captains');
+
+      w.click('Swap colours');
+
+      expect(w.store.teamsEntities().map(t => [t.id, t.color])).toEqual([
+        ['t1', 'RED'],
+        ['t2', 'YELLOW'],
+      ]);
     });
 
     it('a team is called by its colour, the names BMW and HONDA are not shown (S10.103)', () => {

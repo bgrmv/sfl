@@ -218,7 +218,30 @@ import { WizardState } from '../../model/wizard.state';
       background: var(--team);
       color: var(--sfl-on-accent);
     }
+    /* A pick button keeps the colour of its team, it does not jump to the team that picks next (owner 2026-12-19) */
+    .wz-pick {
+      border-color: var(--team);
+      color: var(--team);
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+    .wz-pick:hover,
+    .wz-pick:focus-visible {
+      background: var(--team);
+      color: var(--sfl-on-accent);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--team) 35%, transparent);
+      filter: none;
+    }
+    .wz-pick:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
     @media (prefers-reduced-motion: reduce) {
+      .wz-pick,
       .wz-mark,
       .wz-mark.error,
       .wz-ready,
@@ -254,19 +277,19 @@ import { WizardState } from '../../model/wizard.state';
       <div class="wz-swap">
         <button
           sflBtn
-          size="sm"
-          variant="ghost"
           type="button"
-          (click)="w.swapTeams()"
+          [disabled]="w.locked()"
+          (click)="w.swapSquads()"
         >
           <sfl-icon
             name="dual"
-            [size]="14"
+            [size]="16"
           />
-          Swap the teams
+          Swap squads
         </button>
         <span class="k-hint">
-          The squads change shirts; the goals follow them.
+          The players change sides, the colours stay; the goals follow the
+          players.
         </span>
       </div>
     }
@@ -369,9 +392,11 @@ import { WizardState } from '../../model/wizard.state';
               @for (team of w.teams(); track team.id) {
                 <button
                   sflBtn
+                  class="wz-pick"
                   size="sm"
-                  [variant]="team.id === w.nextTeam()?.id ? 'primary' : 'ghost'"
+                  variant="ghost"
                   type="button"
+                  [style.--team]="w.teamColor(team.id)"
                   [attr.aria-label]="
                     'Add ' + p.nickname + ' to ' + w.teamName(team.id)
                   "
