@@ -122,3 +122,67 @@ describe('sfl-card state', () => {
     ).not.toContain('attention');
   });
 });
+
+@Component({
+  imports: [...KIT],
+  template: `
+    <sfl-state
+      id="loading"
+      kind="loading"
+      title="Loading games…"
+      [rows]="4"
+    />
+    <sfl-state
+      id="empty"
+      icon="games"
+      title="No games yet"
+      text="They appear once published."
+    >
+      <button type="button">Go</button>
+    </sfl-state>
+    <sfl-state
+      id="error"
+      kind="error"
+      title="Could not load"
+    />
+  `,
+})
+class StatesHostComponent {}
+
+describe('sfl-state: loading, empty and error of a block', () => {
+  function render() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(StatesHostComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('loading draws as many skeleton rows as asked and says what loads', () => {
+    const el = render();
+    const box = el.querySelector('#loading')!;
+
+    expect(box.querySelectorAll('.sk-row')).toHaveLength(4);
+    expect(box.querySelector('[role=status]')?.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    expect(box.textContent).toContain('Loading games…');
+  });
+
+  it('empty is a card with an icon, a title, a text and its actions', () => {
+    const el = render();
+    const box = el.querySelector('#empty')!;
+
+    expect(box.querySelector('sfl-icon')).not.toBeNull();
+    expect(box.querySelector('h3')?.textContent).toBe('No games yet');
+    expect(box.textContent).toContain('They appear once published.');
+    expect(box.querySelector('button')?.textContent).toBe('Go');
+  });
+
+  it('error is announced and marked for its tone', () => {
+    const el = render();
+    const box = el.querySelector('#error')!;
+
+    expect(box.getAttribute('data-kind')).toBe('error');
+    expect(box.querySelector('[role=alert]')).not.toBeNull();
+  });
+});

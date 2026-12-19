@@ -1,25 +1,17 @@
-/** The season and the status of the games list as they are kept in the address (S10.1). */
+/** The season of the games list as it is kept in the address (S10.1). */
 export function parseBoardQuery(
   params: Record<string, string | null | undefined>,
   seasons: readonly string[],
-  statuses: readonly string[],
-): { season: string; status: string } {
+): { season: string } {
   const season = params['season'];
-  const status = params['status'];
-  return {
-    season: season && seasons.includes(season) ? season : seasons[0],
-    status: status && statuses.includes(status) ? status : statuses[0],
-  };
+  return { season: season && seasons.includes(season) ? season : seasons[0] };
 }
 
-/** Query parameters for the address; the defaults are `null`: they leave the address clean. */
+/** Query parameters for the address; the default is `null`: it leaves the address clean. */
 export function boardQuery(
   season: string,
-  status: string,
   defaultSeason: string,
-): { season: string | null; status: string | null } {
-  return {
-    season: season === defaultSeason ? null : season,
-    status: status === 'All' ? null : status,
-  };
+): { season: string | null; status: null } {
+  // `status: null` drops a status left in an old link
+  return { season: season === defaultSeason ? null : season, status: null };
 }

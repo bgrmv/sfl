@@ -63,10 +63,12 @@ export class NotFoundPageComponent {}
         <sfl-state
           kind="loading"
           title="Loading player…"
+          [rows]="4"
         />
       </sfl-card>
       <sfl-card title="2 · Empty (new player)">
         <sfl-state
+          icon="games"
           title="No games yet"
           text="Numbers and charts appear after the first published game. The next Saturday is 21 Nov."
         >

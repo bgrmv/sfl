@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService } from './feature';
+import { IconComponent } from './icon';
 
 /** `<button sflBtn variant="ghost" size="sm">` */
 @Directive({
@@ -564,34 +565,120 @@ export class PageHeadComponent {
   readonly lead = input('');
 }
 
-/** Loading, empty and error states of a block (board "States"). */
+/**
+ * Loading, empty and error states of a block (board "States"). Loading draws skeleton rows
+ * of the size of the list it stands for, so the page does not jump when the data comes;
+ * empty and error are a card with an icon, a title, a line of text and actions.
+ */
 @Component({
   selector: 'sfl-state',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-kind]': 'kind()' },
   styles: `
     :host {
       display: block;
+    }
+    .box {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      padding: var(--sfl-gap-xl) var(--sfl-gap-lg);
+      text-align: center;
       border: 1px dashed var(--sfl-border);
       border-radius: var(--sfl-radius);
-      padding: 24px;
-      text-align: center;
+      background: radial-gradient(
+        ellipse at top,
+        color-mix(in srgb, var(--tone) 8%, transparent),
+        transparent 70%
+      );
+      --tone: var(--sfl-accent);
+    }
+    :host([data-kind='error']) .box {
+      --tone: var(--sfl-neg);
+      border-style: solid;
+      border-color: color-mix(in srgb, var(--sfl-neg) 40%, var(--sfl-border));
+    }
+    .disc {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      margin-bottom: 6px;
+      border-radius: var(--sfl-radius-pill);
+      color: var(--tone);
+      background: color-mix(in srgb, var(--tone) 14%, transparent);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 6%, transparent);
+    }
+    h3 {
+      margin: 0;
+      font-family: var(--sfl-font-head);
+      font-size: var(--sfl-fs-h3);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    p {
+      margin: 0;
+      max-width: 44ch;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--sfl-gap);
+      margin-top: var(--sfl-gap);
+    }
+    .actions:empty {
+      display: none;
+    }
+    .sk-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: var(--sfl-gap);
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--sfl-border);
+    }
+    .sk-row:last-child {
+      border-bottom: 0;
     }
     .sk {
-      height: 14px;
+      height: 12px;
       border-radius: 2px;
-      background: var(--sfl-surface-2);
-      margin: 8px auto;
-      animation: sh 1.4s infinite;
+      background: linear-gradient(
+        90deg,
+        var(--sfl-surface-2) 0%,
+        color-mix(in srgb, var(--sfl-surface-2) 60%, var(--sfl-text) 8%) 50%,
+        var(--sfl-surface-2) 100%
+      );
+      background-size: 200% 100%;
+      animation: sk-shine 1.4s ease-in-out infinite;
     }
-    @keyframes sh {
-      0% {
-        opacity: 0.55;
+    .sk-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--sfl-radius-pill);
+    }
+    .sk-lines {
+      display: grid;
+      gap: 6px;
+    }
+    .sk-end {
+      width: 48px;
+    }
+    @keyframes sk-shine {
+      from {
+        background-position: 100% 0;
       }
-      50% {
-        opacity: 1;
+      to {
+        background-position: -100% 0;
       }
-      100% {
-        opacity: 0.55;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sk {
+        animation: none;
       }
     }
   `,
@@ -600,25 +687,48 @@ export class PageHeadComponent {
       <div
         role="status"
         aria-live="polite"
+        aria-busy="true"
       >
-        <div
-          class="sk"
-          style="width: 60%"
-        ></div>
-        <div
-          class="sk"
-          style="width: 40%"
-        ></div>
+        @for (row of skeleton(); track $index) {
+          <div
+            class="sk-row"
+            aria-hidden="true"
+          >
+            <div class="sk sk-dot"></div>
+            <div class="sk-lines">
+              <div
+                class="sk"
+                [style.width.%]="row.main"
+              ></div>
+              <div
+                class="sk"
+                [style.width.%]="row.sub"
+              ></div>
+            </div>
+            <div class="sk sk-end"></div>
+          </div>
+        }
         <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
       </div>
     } @else {
-      <h3>{{ title() }}</h3>
-      <p class="k-muted">{{ text() }}</p>
       <div
-        class="k-row"
-        style="justify-content: center; margin-top: 12px"
+        class="box"
+        [attr.role]="kind() === 'error' ? 'alert' : null"
       >
-        <ng-content />
+        <span
+          class="disc"
+          aria-hidden="true"
+        >
+          <sfl-icon
+            [name]="icon() || (kind() === 'error' ? 'warn' : 'info')"
+            [size]="26"
+          />
+        </span>
+        <h3>{{ title() }}</h3>
+        @if (text()) {
+          <p>{{ text() }}</p>
+        }
+        <div class="actions"><ng-content /></div>
       </div>
     }
   `,
@@ -627,6 +737,17 @@ export class StateComponent {
   readonly kind = input<'loading' | 'empty' | 'error'>('empty');
   readonly title = input('');
   readonly text = input('');
+  /** The icon of an empty or failed block; by default `info` and `warn`. */
+  readonly icon = input('');
+  /** How many skeleton rows stand for the list while it loads. */
+  readonly rows = input(3);
+  /** Rows of different width: a skeleton of equal bars reads as a stripe, not as a list. */
+  protected readonly skeleton = computed(() =>
+    Array.from({ length: Math.max(1, this.rows()) }, (_, i) => ({
+      main: [62, 48, 70, 55][i % 4],
+      sub: [34, 26, 40, 30][i % 4],
+    })),
+  );
 }
 
 /** BMW against HONDA style split bar. */

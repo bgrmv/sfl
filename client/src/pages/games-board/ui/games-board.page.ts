@@ -1,4 +1,4 @@
-import { seasonOf } from '@sfl/domain';
+import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,14 +11,18 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { boardQuery, parseBoardQuery } from '../model/board-query';
 import { TableQuery } from '@shared/lib/table-query';
 import { format } from 'date-fns';
-import { GameService, GamesStore, seasonRibbon } from '@entities/game';
+import {
+  EnumGameStatus,
+  GameService,
+  GamesStore,
+  seasonRibbon,
+} from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
-import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Games list of the design. LIVE (FF_GAMES_LIST): rows come from GamesStore.
- * Still dummy here: the pagination (the API returns the whole season).
+ * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season from
+ * GamesStore. No status and no editing here: drafts live in the admin area (S10.102).
  */
 @Component({
   selector: 'sfl-games-board-page',
@@ -29,17 +33,8 @@ import { KIT } from '@shared/ui/kit';
     <div class="k-page k-page--narrow k-compact">
       <sfl-page-head
         title="Games"
-        lead="All Saturdays, newest first. Only published games count in the ratings."
-      >
-        @if (canEdit()) {
-          <a
-            sflBtn
-            routerLink="/admin/wizard"
-          >
-            Create game
-          </a>
-        }
-      </sfl-page-head>
+        lead="Published games of the season, newest first."
+      />
 
       <sfl-card
         *sflFeature="'FF_GAMES_LIST'"
@@ -53,13 +48,6 @@ import { KIT } from '@shared/ui/kit';
             [value]="season()"
             (changed)="season.set($event)"
           />
-          <span class="k-grow"></span>
-          <sfl-segmented
-            label="Status"
-            [options]="statuses"
-            [value]="status()"
-            (changed)="status.set($event)"
-          />
         </div>
         <sfl-season-ribbon
           *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
@@ -68,12 +56,37 @@ import { KIT } from '@shared/ui/kit';
         />
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
-          <sfl-state kind="loading" />
+          <sfl-state
+            kind="loading"
+            title="Loading games…"
+            [rows]="6"
+          />
+        } @else if (!published().length) {
+          <sfl-state
+            icon="games"
+            title="No games yet"
+            [text]="
+              'Games of ' +
+              seasonName() +
+              ' appear here once they are published.'
+            "
+          />
         } @else if (!rows().length) {
           <sfl-state
-            title="No games"
-            text="Nothing matches this filter."
-          />
+            icon="search"
+            title="No games match"
+            text="No published game of the season fits these filters."
+          >
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              (click)="tq.clear()"
+            >
+              Clear filters
+            </button>
+          </sfl-state>
         } @else {
           <div class="k-scroll">
             <table class="k-table">
@@ -105,15 +118,6 @@ import { KIT } from '@shared/ui/kit';
                   >
                     MVP
                   </th>
-                  <th
-                    sflSortKey="status"
-                    [query]="tq"
-                  >
-                    Status
-                  </th>
-                  @if (canEdit()) {
-                    <th></th>
-                  }
                 </tr>
               </thead>
               <tbody>
@@ -132,25 +136,6 @@ import { KIT } from '@shared/ui/kit';
                       <b class="k-num">{{ g.a }} : {{ g.b }}</b>
                     </td>
                     <td>{{ g.mvp }}</td>
-                    <td>
-                      <sfl-badge
-                        [tone]="g.status === 'Published' ? 'accent' : 'outline'"
-                      >
-                        {{ g.status }}
-                      </sfl-badge>
-                    </td>
-                    @if (canEdit()) {
-                      <td>
-                        <a
-                          sflBtn
-                          size="sm"
-                          variant="ghost"
-                          [routerLink]="['/admin/wizard', g.season, g.number]"
-                        >
-                          Edit
-                        </a>
-                      </td>
-                    }
                   </tr>
                 }
               </tbody>
@@ -162,9 +147,6 @@ import { KIT } from '@shared/ui/kit';
   `,
 })
 export class GamesBoardPageComponent {
-  /** The wizard is for an editor or the admin (ADR 0030). */
-  private readonly auth = inject(AuthService);
-  readonly canEdit = computed(() => this.auth.can('games.edit'));
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   private readonly nicks = computed(
@@ -176,19 +158,18 @@ export class GamesBoardPageComponent {
     String(this.thisYear - 1),
     String(this.thisYear - 2),
   ];
-  protected readonly statuses = ['All', 'Published', 'Draft', 'Skipped'];
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly initial = parseBoardQuery(
     {
       season: this.route.snapshot.queryParamMap.get('season'),
-      status: this.route.snapshot.queryParamMap.get('status'),
     },
     this.seasons,
-    this.statuses,
   );
   protected readonly season = signal(this.initial.season);
-  protected readonly status = signal(this.initial.status);
+  protected readonly seasonName = computed(() =>
+    seasonLabel(Number(this.season())),
+  );
   protected readonly loading = this.store.loading;
 
   constructor() {
@@ -198,7 +179,7 @@ export class GamesBoardPageComponent {
     // The choice is in the address: a link and the back button keep it
     effect(() => {
       void this.router.navigate([], {
-        queryParams: boardQuery(this.season(), this.status(), this.seasons[0]),
+        queryParams: boardQuery(this.season(), this.seasons[0]),
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -207,7 +188,14 @@ export class GamesBoardPageComponent {
 
   protected readonly ribbon = computed(() =>
     seasonRibbon(
-      this.store.gamesEntities(),
+      // Outside the admin area a draft is not shown, even to the staff
+      this.store
+        .gamesEntities()
+        .filter(
+          g =>
+            g.status === EnumGameStatus.Published ||
+            g.status === EnumGameStatus.Skipped,
+        ),
       Number(this.season()),
       new Date(),
       id => this.nicks().get(id),
@@ -218,40 +206,32 @@ export class GamesBoardPageComponent {
     [
       { key: 'number', label: 'Game', type: 'number' },
       { key: 'goals', label: 'Total goals', type: 'number' },
-      { key: 'a', label: 'Goals of 1st draft', type: 'number' },
-      { key: 'b', label: 'Goals of 2nd draft', type: 'number' },
       { key: 'mvp', label: 'MVP', type: 'text' },
-      { key: 'status', label: 'Status', type: 'text' },
     ],
     { key: 'number', dir: 'desc' },
   );
 
-  protected readonly rows = computed(() => {
-    const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.nickname]),
-    );
-    const list = this.store
+  /** Only published games leave the admin area: a draft is the staff's work in progress. */
+  protected readonly published = computed(() =>
+    this.store
       .gamesEntities()
-      .filter(g => g.status !== 'furture')
-      .map(g => ({
-        number: g.number,
-        season: g.season,
-        date: format(g.playedAt, 'd MMM yyyy'),
-        a: g.metadata?.scoreFirstDraft ?? 0,
-        b: g.metadata?.scoreSecondDraft ?? 0,
-        ts: g.playedAt.getTime(),
-        goals:
-          (g.metadata?.scoreFirstDraft ?? 0) +
-          (g.metadata?.scoreSecondDraft ?? 0),
-        mvp: mvpNames(g.metadata?.mvpListIds, names) || '–',
-        status:
-          g.status === 'published'
-            ? 'Published'
-            : g.status === 'skipped'
-              ? 'Skipped'
-              : 'Draft',
-      }))
-      .filter(g => this.status() === 'All' || g.status === this.status());
+      .filter(g => g.status === EnumGameStatus.Published),
+  );
+
+  protected readonly rows = computed(() => {
+    const names = this.nicks();
+    const list = this.published().map(g => ({
+      number: g.number,
+      season: g.season,
+      date: format(g.playedAt, 'd MMM yyyy'),
+      a: g.metadata?.scoreFirstDraft ?? 0,
+      b: g.metadata?.scoreSecondDraft ?? 0,
+      ts: g.playedAt.getTime(),
+      goals:
+        (g.metadata?.scoreFirstDraft ?? 0) +
+        (g.metadata?.scoreSecondDraft ?? 0),
+      mvp: mvpNames(g.metadata?.mvpListIds, names) || '–',
+    }));
     return this.tq.apply(list);
   });
 }
