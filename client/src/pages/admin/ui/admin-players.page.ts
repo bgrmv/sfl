@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SeasonStore } from '@entities/game';
@@ -258,6 +260,19 @@ export class AdminPlayersPageComponent {
     );
     return this.tq.apply(list);
   });
+
+  constructor() {
+    // Another season: the numbers are asked again, the table says it waits (slow networks)
+    let first = true;
+    effect(() => {
+      this.season();
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() => this.store.load());
+    });
+  }
 
   protected open(id: string) {
     void this.router.navigate(['/admin/players', id]);

@@ -88,7 +88,7 @@ const MONTHS = [
         title="Missing games"
         lead="Saturdays that have passed and have no game yet. Pick a day to fill it in."
       />
-      @if (!missing.loaded()) {
+      @if (!missing.loaded() || missing.loading()) {
         <sfl-state kind="loading" />
       } @else if (!groups().length) {
         <sfl-state
@@ -96,7 +96,7 @@ const MONTHS = [
           text="Every Saturday up to today has a game."
         />
       }
-      @for (g of groups(); track g.season) {
+      @for (g of missing.loading() ? [] : groups(); track g.season) {
         <details [open]="g.season === season()">
           <summary>
             {{ g.label }}

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { format } from 'date-fns';
-import { catchError, Observable, of } from 'rxjs';
+import { catchError, Observable, of, type Subscription } from 'rxjs';
 import {
   confirmationRefusal,
   openTodos,
@@ -223,7 +223,10 @@ const FILTERS = [
           (changed)="pickFilter($event)"
         />
       }
-      @if (view() === 'all') {
+      @if (view() === 'all' && seasonLoading()) {
+        <!-- Another season: its Saturdays are asked again; a slow line shows that it waits -->
+        <sfl-state kind="loading" />
+      } @else if (view() === 'all') {
         <sfl-season-ribbon
           [cells]="cells()"
           [selectable]="true"
@@ -586,11 +589,20 @@ export class AdminConfirmPageComponent {
     return day.toISOString().slice(0, 10);
   }
 
+  /** The games of "Season games"; the old season is gone at once, so nothing stale is shown. */
+  protected readonly seasonLoading = signal(false);
+  private loadingSeason?: Subscription;
   private load(season: number) {
-    this.service
+    this.loadingSeason?.unsubscribe();
+    this.seasonGames.set([]);
+    this.seasonLoading.set(true);
+    this.loadingSeason = this.service
       .find({ season })
       .pipe(catchError(() => of([])))
-      .subscribe(games => this.seasonGames.set(games));
+      .subscribe(games => {
+        this.seasonGames.set(games);
+        this.seasonLoading.set(false);
+      });
   }
 
   protected readonly rows = computed(() => {

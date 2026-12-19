@@ -7,6 +7,7 @@ import { PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of } from 'rxjs';
+import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminConfirmPageComponent } from './admin-games.page';
 
@@ -534,5 +535,22 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     );
     expect(links).toContain('/admin/games');
     expect(links).toContain('/admin/wizard');
+  });
+
+  it('"Season games": another season is asked again and waits with a loading state (slow networks)', () => {
+    const answer = new Subject<unknown[]>();
+    const { fixture, el, service } = setup([], ['ADMIN'], 'all');
+    service.find.mockReturnValue(answer as never);
+    TestBed.inject(SeasonStore).select(2025);
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(service.find).toHaveBeenLastCalledWith({ season: 2025 });
+    expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
+    expect(el.querySelector('sfl-season-ribbon')).toBeNull();
+
+    answer.next([]);
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-season-ribbon')).not.toBeNull();
   });
 });

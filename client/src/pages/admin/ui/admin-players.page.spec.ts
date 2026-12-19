@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SeasonStore } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminPlayersPageComponent } from './admin-players.page';
 
@@ -96,5 +96,37 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('tbody tr[data-id]').length).toBe(1);
     expect(el.querySelector('tr[data-id="b"]')).not.toBeNull();
+  });
+
+  it('another season asks the players again and the table waits with a loading state', () => {
+    const answer = new Subject<unknown[]>();
+    const find = vi.fn(() => of(players));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.overrideComponent(AdminPlayersPageComponent, {
+      set: {
+        providers: [
+          { provide: PlayersService, useValue: { find } },
+          PlayersStatsStore,
+        ],
+      },
+    });
+    const seasons = TestBed.inject(SeasonStore);
+    seasons.select(2027);
+    const fixture = TestBed.createComponent(AdminPlayersPageComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(find).toHaveBeenCalledTimes(1);
+
+    find.mockReturnValue(answer as never);
+    seasons.select(2026);
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(find).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
+
+    answer.next(players);
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-state[kind="loading"]')).toBeNull();
   });
 });

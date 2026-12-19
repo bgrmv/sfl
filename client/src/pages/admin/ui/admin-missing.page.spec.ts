@@ -9,6 +9,7 @@ import { AdminMissingPageComponent } from './admin-missing.page';
 function setup(
   seasons: { season: number; numbers: number[] }[],
   loaded = true,
+  loading = false,
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -16,7 +17,11 @@ function setup(
       provideRouter([]),
       {
         provide: MissingGamesStore,
-        useValue: { seasons: signal(seasons), loaded: signal(loaded) },
+        useValue: {
+          seasons: signal(seasons),
+          loaded: signal(loaded),
+          loading: signal(loading),
+        },
       },
       { provide: AuthService, useValue: { can: () => true } },
     ],
@@ -55,5 +60,12 @@ describe('AdminMissingPageComponent', () => {
 
   it('says so when nothing is missing', () => {
     expect(setup([]).textContent).toContain('Nothing is missing');
+  });
+
+  it('while the Saturdays are asked again, the page waits with a loading state, the old list hidden', () => {
+    const el = setup([{ season: 2027, numbers: [2, 1] }], true, true);
+
+    expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
+    expect(el.querySelector('details')).toBeNull();
   });
 });
