@@ -15,7 +15,11 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { format } from 'date-fns';
 import { catchError, debounceTime, forkJoin, of } from 'rxjs';
-import { GameService, type TPlayerStatisticFinal } from '@entities/game';
+import {
+  GameService,
+  SeasonStore,
+  type TPlayerStatisticFinal,
+} from '@entities/game';
 import {
   ALL_TIME,
   captainRecord,
@@ -40,7 +44,6 @@ import {
   seasonLabel,
   goalMoments,
   seasonOf,
-  seasonStart,
   weeksInSeason,
   winChance,
   type LeagueActivity,
@@ -77,12 +80,6 @@ import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
 
-/** The latest season first, S11 (2011) last. */
-export function seasonChoices(today: Date): number[] {
-  const latest = seasonOf(today);
-  return Array.from({ length: latest - 2011 + 1 }, (_, i) => latest - i);
-}
-
 export const WIZARD_STEPS = [
   'Game',
   'Captains',
@@ -92,23 +89,6 @@ export const WIZARD_STEPS = [
   'Review',
 ] as const;
 
-/** The season chosen last time, kept in this browser only. */
-const RECENT_SEASON_KEY = 'sfl.wizard.season';
-function readRecentSeason(): number | null {
-  try {
-    const v = Number(localStorage.getItem(RECENT_SEASON_KEY));
-    return Number.isInteger(v) && v > 0 ? v : null;
-  } catch {
-    return null;
-  }
-}
-function writeRecentSeason(season: number) {
-  try {
-    localStorage.setItem(RECENT_SEASON_KEY, String(season));
-  } catch {
-    // Private mode or blocked storage: the default is the latest season then
-  }
-}
 const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
 
 /** How the order of the goals is entered (board Order). */
@@ -136,6 +116,8 @@ export class WizardState {
   readonly lease = inject(GameLease);
   private readonly gameApi = inject(GameService);
   private readonly router = inject(Router);
+  /** The working season of the menu (S10.103): a game is made in it, the calendar keeps to it. */
+  readonly working = inject(SeasonStore);
   /** `?date=2026-01-10`: a new game opens on that Saturday (a link of a calendar). */
   private readonly address = toSignal(inject(ActivatedRoute).queryParamMap);
   private askedDay() {
@@ -214,8 +196,6 @@ export class WizardState {
   readonly statLine = draftStatLine;
 
   readonly step = signal(0);
-  /** The season is changed rarely: its list opens from the card of the season. */
-  readonly seasonOpen = signal(false);
   readonly periods = ['Season', 'Career'] as const;
   readonly period = signal<'Season' | 'Career'>('Career');
   /** The step after this one; a skipped week goes from the date straight to the review. */
@@ -699,17 +679,39 @@ export class WizardState {
           this.knownGames.update(known => [...known, ...list]),
         );
     });
-    // A new game opens on the season chosen last time, else on the last Saturday of the latest one
+    // A new game opens in the working season: this week in the season of today, else its
+    // first Saturday. A day asked in the address (Missing games) makes its season the working one.
     let started = false;
     effect(() => {
       if (started || this.store.mode() !== EnumGameMode.Create) return;
       started = true;
       untracked(() => {
+        const asked = this.askedDay();
+        if (asked) this.working.select(seasonOf(asked));
         if (!this.pickedDay())
           this.setDay(
-            this.askedDay() ?? defaultGameDay(new Date(), readRecentSeason()),
+            asked ?? defaultGameDay(new Date(), this.working.season()),
           );
         this.leaveTakenDefault();
+      });
+    });
+    // Another working season chosen in the menu moves a new game into it
+    effect(() => {
+      const season = this.working.season();
+      untracked(() => {
+        if (!started || this.store.mode() !== EnumGameMode.Create) return;
+        if (this.game().id || this.game().season === season) return;
+        this.setDay(defaultGameDay(new Date(), season));
+        this.leaveTakenDefault();
+      });
+    });
+    // A saved game of another season (a link, the list) makes its season the working one
+    effect(() => {
+      const { id, season } = this.game();
+      untracked(() => {
+        if (!id || !season || season === this.working.season()) return;
+        this.working.select(season);
+        this.notify.success(`Working season: ${seasonLabel(season)}`);
       });
     });
     // "Save draft and close" leaves for the list once the save is done
@@ -873,7 +875,6 @@ export class WizardState {
     );
     return isGameDay(day) ? day : null;
   });
-  readonly seasonChoices = seasonChoices(new Date());
   readonly seasonName = seasonLabel;
   readonly dayText = computed(() => {
     const day = this.pickedDay();
@@ -915,20 +916,6 @@ export class WizardState {
       season: seasonOf(day),
       number: gameWeek(day),
     });
-    writeRecentSeason(seasonOf(day));
-  }
-  /** A chosen season moves the date to its first Saturday unless the date is already in it. */
-  setSeason(season: number | null) {
-    if (season === null) return;
-    const day = this.pickedDay();
-    if (day && seasonOf(day) === season) return;
-    this.setDay(seasonStart(season));
-  }
-  /** The list of seasons closes when the focus leaves its card. */
-  closeSeason(event: FocusEvent) {
-    const box = event.currentTarget as HTMLElement;
-    if (!box.contains(event.relatedTarget as Node | null))
-      this.seasonOpen.set(false);
   }
   setSkipped(skipped: boolean) {
     this.store.updateStatus(

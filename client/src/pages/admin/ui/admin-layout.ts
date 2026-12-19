@@ -269,10 +269,11 @@ const GROUP_ICONS: Record<string, string> = {
         <span>Admin</span>
       </div>
       <div class="season">
-        <label for="admin-season">Season</label>
+        <label for="admin-season">Working season</label>
         <select
           id="admin-season"
           class="k-select"
+          aria-describedby="admin-season-hint"
           [value]="seasons.season()"
           (change)="seasons.select(+$any($event.target).value)"
         >
@@ -280,6 +281,9 @@ const GROUP_ICONS: Record<string, string> = {
             <option [value]="s">{{ seasonName(s) }}</option>
           }
         </select>
+        <span id="admin-season-hint">
+          Games are made and shown in it; kept until a new season starts.
+        </span>
       </div>
       <nav aria-label="Admin">
         @for (s of sections(); track s.key) {

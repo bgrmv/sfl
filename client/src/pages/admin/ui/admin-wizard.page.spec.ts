@@ -7,7 +7,7 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { GameService } from '@entities/game';
+import { GameService, SeasonStore, WORKING_SEASON_KEY } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameLease, NewGameStore } from '@features/game-edit';
@@ -636,14 +636,14 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ) as HTMLButtonElement;
 
     w.click('1 · Game');
-    w.saturday('2026-01-03');
+    w.saturday('2027-01-02');
     w.click('6 · Review');
     save().click();
 
     expect(w.games.create).toHaveBeenCalledTimes(1);
     expect(w.games.create.mock.calls[0][0]).toMatchObject({
       number: 5,
-      season: 2026,
+      season: 2027,
     });
     // The draft stays in the wizard
     expect(w.navigate).toHaveBeenCalledWith(['admin', 'wizard', 2026, 3]);
@@ -887,7 +887,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const w = setup();
     draft(w);
     w.click('1 · Game');
-    w.saturday('2026-01-03');
+    w.saturday('2027-01-02');
     w.click('Save and close');
 
     expect(w.games.create).toHaveBeenCalledTimes(1);
@@ -906,6 +906,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   });
 
   it('the review shows the estimate, marked as an estimate, once both squads exist', () => {
+    // The numbers of the players are of S25/26: that season is the working one
+    localStorage.setItem(
+      WORKING_SEASON_KEY,
+      JSON.stringify({ season: 2026, chosenIn: 2027 }),
+    );
     const w = setup();
     w.click('6 · Review');
     expect(w.el.querySelector('[aria-label="Win chance estimate"]')).toBeNull();
@@ -921,7 +926,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const [a, b] = [...text.matchAll(/(\d+)%/g)].map(m => Number(m[1]));
     expect(text).toContain('estimate');
     expect(a + b).toBe(100);
-    // a (40 points) plays for BMW: stronger squad
+    // a (40 points) plays for the yellow team: stronger squad
     expect(a).toBeGreaterThan(b);
     expect(w.el.textContent).toContain('not a bet');
   });
@@ -1256,8 +1261,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
   it('takes the game number and the season from the date, only Saturdays can be pressed (S10.82)', () => {
     const w = setup();
-    w.saturday('2026-01-03'); // the 5th Saturday after 1 Dec 2025
-    expect(w.store.game()).toMatchObject({ season: 2026, number: 5 });
+    w.saturday('2027-01-02'); // the 5th Saturday of S26/27, the working season
+    expect(w.store.game()).toMatchObject({ season: 2027, number: 5 });
     expect(w.el.querySelector('#wz-number')?.textContent).toContain('5');
     expect(w.el.querySelectorAll('.day:not(.sat)').length).toBeGreaterThan(0);
     expect(
@@ -1273,30 +1278,30 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.store.game()).toMatchObject({ season: 2027, number: 1 });
   });
 
-  it('lists the seasons from the latest down to S11 and jumps to the first Saturday of a chosen one (S10.82)', () => {
+  it('the season is the working season of the menu: shown, not chosen, and the calendar keeps to it (S10.103)', () => {
     const w = setup();
-    const card = () => w.el.querySelector('#wz-season') as HTMLButtonElement;
+    const tile = w.el.querySelector('#wz-season')!;
+    expect(tile.tagName).toBe('DIV');
+    expect(tile.textContent).toContain('S26/27');
+    expect(tile.textContent).toContain('from the menu');
     expect(w.el.querySelector('sfl-season-list')).toBeNull();
-    card().click();
+
+    // December 2026 is the first month of S26/27: no way back to S25/26
+    w.saturday('2026-12-05');
+    const back = w.el.querySelector(
+      'button[aria-label="Previous month"]',
+    ) as HTMLButtonElement;
+    expect(back.disabled).toBe(true);
+  });
+
+  it('another season chosen in the menu moves a new game into it (S10.103)', () => {
+    const w = setup();
+    TestBed.inject(SeasonStore).select(2020);
+    TestBed.tick();
     w.fixture.detectChanges();
-    expect(card().getAttribute('aria-expanded')).toBe('true');
-    const options = () => [
-      ...w.el.querySelectorAll<HTMLButtonElement>(
-        'sfl-season-list [role="option"]',
-      ),
-    ];
-    const labels = options().map(o =>
-      o.querySelector('strong')!.textContent!.trim(),
-    );
-    expect(labels.at(-1)).toBe('S10/11');
-    expect(Number(labels[0].slice(-2))).toBeGreaterThanOrEqual(26);
-    options()
-      .find(o => o.textContent!.includes('S19/20'))!
-      .click();
-    w.fixture.detectChanges();
+
     expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
-    expect(w.el.querySelector('sfl-season-list')).toBeNull();
-    expect(card().textContent).toContain('S19/20');
+    expect(w.el.querySelector('#wz-season')?.textContent).toContain('S19/20');
   });
 
   it('a link outside sport.kornatovsky.lv or without https is shown as a problem and blocks the save', () => {
@@ -1499,16 +1504,18 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('[data-taken-day]')).toBeNull();
     });
 
-    it('opens a new game on the season chosen last time', () => {
-      localStorage.setItem('sfl.wizard.season', '2015');
+    it('opens a new game in the working season kept by the menu (S10.103)', () => {
+      localStorage.setItem(
+        WORKING_SEASON_KEY,
+        JSON.stringify({ season: 2015, chosenIn: 2027 }),
+      );
       const w = setup();
       expect(w.store.game()).toMatchObject({ season: 2015, number: 1 });
     });
 
-    it('remembers the season picked in the calendar for the next new game', () => {
-      const w = setup();
-      w.saturday('2026-01-03');
-      expect(localStorage.getItem('sfl.wizard.season')).toBe('2026');
+    it('a saved game of another season makes its season the working one (S10.103)', () => {
+      setup('held', { season: '2026', number: '3' }, [complete]);
+      expect(TestBed.inject(SeasonStore).season()).toBe(2026);
     });
 
     it('a drafted player gets the position he prefers', () => {

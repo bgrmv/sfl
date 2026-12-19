@@ -10,6 +10,7 @@ import {
   gameWeek,
   isGameDay,
   seasonLabel,
+  saturdaysOfSeason,
   seasonOf,
   seasonStart,
 } from '@sfl/domain';
@@ -38,6 +39,8 @@ interface Cell {
   selected: boolean;
   taken: boolean;
   first: boolean;
+  /** A Saturday outside the season the picker is held to. */
+  outside: boolean;
   week: number;
   label: string;
 }
@@ -129,6 +132,16 @@ interface Cell {
       text-decoration: line-through;
       cursor: not-allowed;
     }
+    .day.sat.outside {
+      color: var(--sfl-muted);
+      background: transparent;
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .nav:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
     .day.selected {
       background: var(--sfl-accent);
       border-color: var(--sfl-accent);
@@ -171,6 +184,7 @@ interface Cell {
         type="button"
         class="nav"
         aria-label="Previous month"
+        [disabled]="!canBack()"
         (click)="shift(-1)"
       >
         ‹
@@ -185,6 +199,7 @@ interface Cell {
         type="button"
         class="nav"
         aria-label="Next month"
+        [disabled]="!canForward()"
         (click)="shift(1)"
       >
         ›
@@ -210,7 +225,8 @@ interface Cell {
             [class.selected]="c.selected"
             [class.taken]="c.taken"
             [class.first]="c.first"
-            [disabled]="!c.saturday || c.taken"
+            [class.outside]="c.outside"
+            [disabled]="!c.saturday || c.taken || c.outside"
             [attr.aria-pressed]="c.saturday ? c.selected : null"
             [attr.aria-label]="c.label"
             (click)="pick(c)"
@@ -239,12 +255,39 @@ export class SaturdayPickerComponent {
   readonly value = model<Date | null>(null);
   /** The Saturdays (UTC midnight, ms) that already have a saved game; the chosen one stays free. */
   readonly taken = input<readonly number[]>([]);
+  /**
+   * The season the date must stay in (S10.103): its Saturdays only, from the first Saturday
+   * from 1 December to the last before the next season; `null` for any Saturday.
+   */
+  readonly season = input<number | null>(null);
+  private readonly bounds = computed(() => {
+    const season = this.season();
+    if (!season) return null;
+    const days = saturdaysOfSeason(season);
+    return { first: days[0], last: days[days.length - 1] };
+  });
+  private readonly monthOf = (d: Date) =>
+    d.getUTCFullYear() * 12 + d.getUTCMonth();
+  protected readonly canBack = computed(() => {
+    const b = this.bounds();
+    const { year, month } = this.view();
+    return !b || year * 12 + month > this.monthOf(b.first);
+  });
+  protected readonly canForward = computed(() => {
+    const b = this.bounds();
+    const { year, month } = this.view();
+    return !b || year * 12 + month < this.monthOf(b.last);
+  });
 
   protected readonly dows = DOWS;
 
   /** Month on show: the month of the value, else the current one. */
   private readonly view = linkedSignal(() => {
-    const d = this.value() ?? new Date();
+    let d = this.value() ?? new Date();
+    // The month on show stays in the season
+    const b = this.bounds();
+    if (b && d < b.first) d = b.first;
+    if (b && d > b.last) d = b.last;
     return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
   });
 
@@ -258,6 +301,7 @@ export class SaturdayPickerComponent {
     const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     const chosen = this.value()?.getTime();
     const taken = new Set(this.taken());
+    const b = this.bounds();
     const out: Cell[] = [];
     for (let i = 0; i < lead; i++) {
       out.push({
@@ -268,6 +312,7 @@ export class SaturdayPickerComponent {
         selected: false,
         taken: false,
         first: false,
+        outside: false,
         week: 0,
         label: '',
       });
@@ -281,6 +326,7 @@ export class SaturdayPickerComponent {
       const busy =
         saturday && date.getTime() !== chosen && taken.has(date.getTime());
       const game = `game ${week} of season ${seasonLabel(season)}`;
+      const outside = saturday && !!b && (date < b.first || date > b.last);
       out.push({
         blank: false,
         date,
@@ -289,24 +335,29 @@ export class SaturdayPickerComponent {
         selected: saturday && date.getTime() === chosen,
         taken: busy,
         first: saturday && date.getTime() === seasonStart(season).getTime(),
+        outside,
         week,
         label: !saturday
           ? `${text}, not a game day`
-          : busy
-            ? `Saturday ${text}, ${game} is already saved`
-            : `Saturday ${text}, ${game}`,
+          : outside
+            ? `Saturday ${text}, outside season ${seasonLabel(this.season()!)}`
+            : busy
+              ? `Saturday ${text}, ${game} is already saved`
+              : `Saturday ${text}, ${game}`,
       });
     }
     return out;
   });
 
   protected shift(by: number) {
+    if ((by < 0 && !this.canBack()) || (by > 0 && !this.canForward())) return;
     const { year, month } = this.view();
     const d = new Date(Date.UTC(year, month + by, 1));
     this.view.set({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
   }
 
   protected pick(cell: Cell) {
-    if (cell.saturday && !cell.taken) this.value.set(cell.date);
+    if (cell.saturday && !cell.taken && !cell.outside)
+      this.value.set(cell.date);
   }
 }

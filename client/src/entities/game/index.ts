@@ -3,7 +3,7 @@ export { GameListStatisticsPipe } from './lib/game-list-statistics.pipe';
 export { EnumGameStatus } from './model/game-status';
 export { GamesStore } from './model/games.store';
 export { MissingGamesStore } from './model/missing-games.store';
-export { SeasonStore } from './model/season.store';
+export { SeasonStore, WORKING_SEASON_KEY } from './model/season.store';
 export { seasonRibbon } from './lib/season-ribbon';
 export { scoreLine, teamLabels } from './lib/team-label';
 export type {

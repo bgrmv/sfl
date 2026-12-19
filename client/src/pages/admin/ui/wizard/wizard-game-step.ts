@@ -44,56 +44,10 @@ import { WizardStoryComponent } from './wizard-story';
       text-transform: uppercase;
       color: var(--sfl-muted);
     }
-    .wz-season {
-      position: relative;
-    }
-    .wz-season-btn {
-      display: flex;
-      width: 100%;
-      height: 100%;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sfl-gap);
-      color: var(--sfl-text);
-      text-align: left;
-      font: inherit;
-      cursor: pointer;
+    /* The working season of the menu: highlighted, not chosen here (S10.103) */
+    .wz-season-tile {
       border-color: var(--sfl-accent);
-      animation: wz-pulse 2.4s ease-out infinite;
-    }
-    .wz-season-btn[aria-expanded='true'] {
-      animation: none;
-      background: var(--sfl-surface-2);
-    }
-    .wz-season-btn:focus-visible {
-      outline: 2px solid var(--sfl-accent);
-      outline-offset: 2px;
-    }
-    @keyframes wz-pulse {
-      0% {
-        box-shadow: 0 0 0 0
-          color-mix(in srgb, var(--sfl-accent) 60%, transparent);
-      }
-      70% {
-        box-shadow: 0 0 0 8px transparent;
-      }
-      100% {
-        box-shadow: 0 0 0 0 transparent;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .wz-season-btn {
-        animation: none;
-      }
-    }
-    .wz-pop {
-      position: absolute;
-      z-index: 10;
-      top: calc(100% + 6px);
-      left: 0;
-      width: max(100%, 320px);
-      max-width: calc(100vw - 32px);
-      box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+      background: color-mix(in srgb, var(--sfl-accent) 8%, transparent);
     }
     .wz-game {
       display: flex;
@@ -192,39 +146,14 @@ import { WizardStoryComponent } from './wizard-story';
           <div class="wz-cap">Game of {{ w.weeks() }}</div>
         </div>
         <div
-          class="wz-season"
-          (focusout)="w.closeSeason($event)"
+          id="wz-season"
+          class="wz-tile wz-season-tile"
+          title="The working season is chosen in the menu of the admin"
         >
-          <button
-            id="wz-season"
-            type="button"
-            class="wz-tile wz-season-btn"
-            aria-haspopup="listbox"
-            (keydown.escape)="w.seasonOpen.set(false)"
-            [attr.aria-expanded]="w.seasonOpen()"
-            aria-label="Season, change"
-            (click)="w.seasonOpen.set(!w.seasonOpen())"
-          >
-            <span>
-              <span class="wz-big">
-                {{ w.game().season ? w.seasonName(w.game().season) : '—' }}
-              </span>
-              <span class="wz-cap">· Season</span>
-            </span>
-            <sfl-icon
-              name="calendar"
-              [size]="18"
-            />
-          </button>
-          @if (w.seasonOpen()) {
-            <sfl-season-list
-              class="wz-pop"
-              (keydown.escape)="w.seasonOpen.set(false)"
-              [seasons]="w.seasonChoices"
-              [value]="w.game().season || null"
-              (valueChange)="w.setSeason($event); w.seasonOpen.set(false)"
-            />
-          }
+          <div class="wz-big">
+            {{ w.game().season ? w.seasonName(w.game().season) : '—' }}
+          </div>
+          <div class="wz-cap">Season · from the menu</div>
         </div>
         <div class="wz-tile">
           <div class="wz-big">{{ w.dayText() }}</div>
@@ -232,9 +161,9 @@ import { WizardStoryComponent } from './wizard-story';
         </div>
       </div>
       <p class="k-hint">
-        The game number and the season come from the date: a season starts on
-        the first Saturday after 1 December and is named by both of its years.
-        The season is changed rarely: press its card.
+        The game is made in the working season chosen in the menu; the calendar
+        offers its Saturdays only, from the first Saturday of December to the
+        last one of November. The number comes from the date.
       </p>
     </section>
     <div class="wz-game">
@@ -246,6 +175,7 @@ import { WizardStoryComponent } from './wizard-story';
           Date · Saturdays only
         </h3>
         <sfl-saturday-picker
+          [season]="w.game().season || w.working.season()"
           [value]="w.pickedDay()"
           [taken]="w.takenDays()"
           (valueChange)="w.setDay($event)"

@@ -129,3 +129,56 @@ describe('sfl-saturday-picker', () => {
     expect(title?.textContent).toContain(String(now.getUTCFullYear()));
   });
 });
+
+@Component({
+  imports: [SaturdayPickerComponent],
+  template: `
+    <sfl-saturday-picker
+      [(value)]="value"
+      [season]="2027"
+    />
+  `,
+})
+class SeasonHostComponent {
+  value = signal<Date | null>(new Date('2026-12-05T00:00:00.000Z'));
+}
+
+describe('sfl-saturday-picker held to a season (S10.103)', () => {
+  const setup = () => {
+    const fixture = TestBed.createComponent(SeasonHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const nav = (label: string) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+    const enabled = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('.day')]
+        .filter(b => !b.disabled)
+        .map(b => b.textContent?.trim().split(/\s+/)[0]);
+    return { fixture, el, nav, enabled };
+  };
+
+  it('December 2026 is the first month of S26/27: Saturdays from 5 December, no way back', () => {
+    const { el, nav, enabled } = setup();
+
+    expect(el.querySelector('.title')?.textContent).toContain('December 2026');
+    expect(enabled()).toEqual(['5', '12', '19', '26']);
+    expect(nav('Previous month').disabled).toBe(true);
+    expect(nav('Next month').disabled).toBe(false);
+  });
+
+  it('the last month ends with the last Saturday of the season, the next season is off', () => {
+    const { fixture, el, nav, enabled } = setup();
+
+    for (let i = 0; i < 11; i++) {
+      nav('Next month').click();
+      fixture.detectChanges();
+    }
+    expect(el.querySelector('.title')?.textContent).toContain('November 2027');
+    expect(nav('Next month').disabled).toBe(true);
+    expect(enabled()).toEqual(['6', '13', '20', '27']);
+
+    nav('Next month').click();
+    fixture.detectChanges();
+    expect(el.querySelector('.title')?.textContent).toContain('November 2027');
+  });
+});
