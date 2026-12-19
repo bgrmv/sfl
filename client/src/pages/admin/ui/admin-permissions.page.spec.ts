@@ -96,4 +96,22 @@ describe('AdminPermissionsPageComponent (S8.28)', () => {
     expect(select(0).value).toBe('EDITOR');
     expect(el.querySelector('[role=alert]')).not.toBeNull();
   });
+
+  it('the actions come in cards by area, so the section of each is clear (S10.105)', () => {
+    const { el } = setup();
+
+    const cards = [...el.querySelectorAll('sfl-card')];
+    const titles = cards.map(c =>
+      c.querySelector('h2, h3')?.textContent?.trim(),
+    );
+    expect(titles).toEqual(['Games', 'System']);
+    expect(cards[0].textContent).toContain('Wizard: create and edit games');
+    expect(cards[1].textContent).toContain('Roles and permissions');
+  });
+
+  it('the role is shown whole: the select is as wide as its longest name (S10.105)', () => {
+    const { select } = setup();
+
+    expect(select(0).classList).toContain('perm-select');
+  });
 });

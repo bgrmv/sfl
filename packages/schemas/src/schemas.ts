@@ -1111,6 +1111,16 @@ export const PERMISSION_ROLES = [
 ] as const;
 export type PermissionRole = (typeof PERMISSION_ROLES)[number];
 
+/** The areas of the page of permissions, in the order shown (S10.105). */
+export const PERMISSION_AREAS = [
+  'Games',
+  'Players',
+  'Accounts and access',
+  'Content',
+  'System',
+] as const;
+export type PermissionArea = (typeof PERMISSION_AREAS)[number];
+
 /**
  * Every action whose threshold the owner may move: one row of the defaults of
  * docs/access-matrix.md. `min` is the default threshold, `fixed` keeps it at ADMIN
@@ -1120,62 +1130,92 @@ export const PERMISSIONS = {
   'games.confirm': {
     label:
       'Confirm games, take the own confirmation back, revoke a publication',
+    area: 'Games',
     min: 'MODERATOR',
   },
   'comments.moderate': {
     label: 'Comments: the queue, review, delete',
+    area: 'Content',
     min: 'MODERATOR',
   },
-  'media.manage': { label: 'Photos and videos', min: 'MODERATOR' },
+  'media.manage': {
+    label: 'Photos and videos',
+    area: 'Content',
+    min: 'MODERATOR',
+  },
   'users.roles': {
     label: 'Accounts: see them, give a role below the own, block',
+    area: 'Accounts and access',
     min: 'MODERATOR',
   },
   'games.edit': {
     label: 'Wizard: create and edit games, the lease',
+    area: 'Games',
     min: 'EDITOR',
   },
   'games.delete': {
     label: 'Delete and restore games, the bin',
+    area: 'Games',
     min: 'EDITOR',
   },
   'games.missing': {
     label: 'Missing games, Process games, the schedule',
+    area: 'Games',
     min: 'EDITOR',
   },
   'players.edit': {
     label: 'Players: create and edit, invitation links',
+    area: 'Players',
     min: 'EDITOR',
   },
   'users.edit': {
     label: 'Accounts: the card and the Google address',
+    area: 'Accounts and access',
     min: 'EDITOR',
   },
   'access-requests.answer': {
     label: 'Requests for access: let in, turn down',
+    area: 'Accounts and access',
     min: 'EDITOR',
   },
-  'teams.edit': { label: 'Teams', min: 'EDITOR' },
+  'teams.edit': { label: 'Teams', area: 'Games', min: 'EDITOR' },
   'claims.answer': {
     label: '"This is me" claims: link a person to a player',
+    area: 'Players',
     min: 'EDITOR',
   },
   'players.delete': {
     label: 'Delete and anonymize players, recalculate statistics',
+    area: 'Players',
     min: 'ADMIN',
   },
-  'users.unlink': { label: 'Unlink a Google account', min: 'ADMIN' },
-  'audit.read': { label: 'The log of actions', min: 'ADMIN' },
+  'users.unlink': {
+    label: 'Unlink a Google account',
+    area: 'Accounts and access',
+    min: 'ADMIN',
+  },
+  'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
   'permissions.manage': {
     label: 'Roles and permissions',
+    area: 'System',
     min: 'ADMIN',
     fixed: true,
   },
-  'roles.manage': { label: 'Roles in the database', min: 'ADMIN', fixed: true },
-  'migrations.run': { label: 'Migrations', min: 'ADMIN', fixed: true },
+  'roles.manage': {
+    label: 'Roles in the database',
+    area: 'System',
+    min: 'ADMIN',
+    fixed: true,
+  },
+  'migrations.run': {
+    label: 'Migrations',
+    area: 'System',
+    min: 'ADMIN',
+    fixed: true,
+  },
 } as const satisfies Record<
   string,
-  { label: string; min: PermissionRole; fixed?: true }
+  { label: string; area: PermissionArea; min: PermissionRole; fixed?: true }
 >;
 export type PermissionKey = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[];

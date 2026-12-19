@@ -72,6 +72,7 @@ const GROUP_ICONS: Record<string, string> = {
   Games: 'games',
   People: 'people',
   Content: 'content',
+  Settings: 'admin',
 };
 
 @Component({
@@ -523,15 +524,6 @@ export class AdminLayoutComponent {
       group: 'People',
     },
     {
-      label: 'Roles and permissions',
-      icon: 'admin',
-      href: '/admin/permissions',
-      flag: 'FF_ADMIN_PERMISSIONS',
-      count: 0,
-      exact: true,
-      group: 'People',
-    },
-    {
       label: 'Comments',
       icon: 'comment',
       href: '/admin/comments',
@@ -557,6 +549,16 @@ export class AdminLayoutComponent {
       count: 1,
       exact: false,
       group: 'Content',
+    },
+    // A section of its own, not one of the people (S10.105)
+    {
+      label: 'Roles and permissions',
+      icon: 'admin',
+      href: '/admin/permissions',
+      flag: 'FF_ADMIN_PERMISSIONS',
+      count: 0,
+      exact: true,
+      group: 'Settings',
     },
   ]);
 }

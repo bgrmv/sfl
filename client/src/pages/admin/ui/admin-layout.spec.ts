@@ -144,14 +144,21 @@ describe('AdminLayoutComponent', () => {
     ]);
   });
 
-  it('every link is under a heading: Games, People, Content (Overview alone)', () => {
+  it('every link is under a heading: Games, People, Content, Settings (Overview alone)', () => {
     const el = setup();
     const groups = [...el.querySelectorAll('[role="group"]')].map(g =>
       el
         .querySelector(`#${g.getAttribute('aria-labelledby')}`)
         ?.textContent?.trim(),
     );
-    expect(groups).toEqual(['Games', 'People', 'Content']);
+    expect(groups).toEqual(['Games', 'People', 'Content', 'Settings']);
+    // Roles and permissions is a section of its own, not one of the people (S10.105)
+    const settings = el.querySelectorAll('[role="group"]')[3];
+    expect(
+      [...settings.querySelectorAll('a .label')].map(l =>
+        l.textContent?.trim(),
+      ),
+    ).toEqual(['Roles and permissions']);
     const people = el.querySelectorAll('[role="group"]')[1];
     expect(
       [...people.querySelectorAll('a .label')].map(l => l.textContent?.trim()),

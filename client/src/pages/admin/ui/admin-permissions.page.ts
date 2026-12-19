@@ -1,11 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
-import { PERMISSION_ROLES } from '@sfl/schemas';
-import type { Permission, PermissionRole } from '@sfl/schemas';
+import { PERMISSION_AREAS, PERMISSION_ROLES, PERMISSIONS } from '@sfl/schemas';
+import type { Permission, PermissionKey, PermissionRole } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
@@ -17,6 +18,7 @@ import { roleLabel } from '../model/account-rights';
  * A higher role has everything a lower one has, so an action has one threshold,
  * not a checkbox per role. A choice is saved at once; the row waits for the
  * server, and the log keeps who changed what. The actions of the admin are fixed.
+ * The actions come in cards by area (S10.105).
  */
 @Component({
   selector: 'sfl-admin-permissions-page',
@@ -30,6 +32,16 @@ import { roleLabel } from '../model/account-rights';
     }
     .perm-default {
       white-space: nowrap;
+    }
+    /* As wide as the longest role, so the name is never cut */
+    .perm-select {
+      width: auto;
+      min-width: max-content;
+    }
+    .perm-areas {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
     }
   `,
   template: `
@@ -49,61 +61,65 @@ import { roleLabel } from '../model/account-rights';
           {{ error() }}
         </p>
       }
-      <sfl-card title="Actions">
-        @if (loading()) {
-          <sfl-state kind="loading" />
-        } @else {
-          <table class="k-table">
-            <caption class="k-visually-hidden">
-              The lowest role each action is open to
-            </caption>
-            <thead>
-              <tr>
-                <th>Action</th>
-                <th>Open from</th>
-                <th>Default</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (p of rows(); track p.key) {
-                <tr>
-                  <td>
-                    {{ p.label }}
-                    @if (p.fixed) {
-                      <div class="k-muted k-small">
-                        Stays with the admin: nobody locks the admin out.
-                      </div>
-                    }
-                  </td>
-                  <td class="perm-min">
-                    <select
-                      class="k-select"
-                      [attr.aria-label]="'Open from, ' + p.label"
-                      [disabled]="p.fixed || saving() === p.key"
-                      (change)="set(p, $any($event.target))"
-                    >
-                      @for (r of roles; track r) {
-                        <option
-                          [value]="r"
-                          [selected]="r === p.min"
+      @if (loading()) {
+        <sfl-state kind="loading" />
+      } @else {
+        <div class="perm-areas">
+          @for (a of areas(); track a.area) {
+            <sfl-card [title]="a.area">
+              <table class="k-table">
+                <caption class="k-visually-hidden">
+                  {{ a.area }}: the lowest role each action is open to
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Open from</th>
+                    <th>Default</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of a.rows; track p.key) {
+                    <tr>
+                      <td>
+                        {{ p.label }}
+                        @if (p.fixed) {
+                          <div class="k-muted k-small">
+                            Stays with the admin: nobody locks the admin out.
+                          </div>
+                        }
+                      </td>
+                      <td class="perm-min">
+                        <select
+                          class="k-select perm-select"
+                          [attr.aria-label]="'Open from, ' + p.label"
+                          [disabled]="p.fixed || saving() === p.key"
+                          (change)="set(p, $any($event.target))"
                         >
-                          {{ label(r) }}
-                        </option>
-                      }
-                    </select>
-                  </td>
-                  <td class="perm-default k-small k-muted">
-                    {{ label(p.default) }}
-                    @if (p.min !== p.default) {
-                      <sfl-badge tone="outline">changed</sfl-badge>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </sfl-card>
+                          @for (r of roles; track r) {
+                            <option
+                              [value]="r"
+                              [selected]="r === p.min"
+                            >
+                              {{ label(r) }}
+                            </option>
+                          }
+                        </select>
+                      </td>
+                      <td class="perm-default k-small k-muted">
+                        {{ label(p.default) }}
+                        @if (p.min !== p.default) {
+                          <sfl-badge tone="outline">changed</sfl-badge>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </sfl-card>
+          }
+        </div>
+      }
     </div>
   `,
 })
@@ -116,6 +132,15 @@ export class AdminPermissionsPageComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal('');
   protected readonly error = signal('');
+  /** The areas in their order, each with its actions; an unknown action goes to System. */
+  protected readonly areas = computed(() =>
+    PERMISSION_AREAS.map(area => ({
+      area,
+      rows: this.rows().filter(
+        p => (PERMISSIONS[p.key as PermissionKey]?.area ?? 'System') === area,
+      ),
+    })).filter(a => a.rows.length),
+  );
 
   constructor() {
     this.permissions

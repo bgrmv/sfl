@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { openApiRef, openApiSchemas } from './openapi.js';
 import { EnumGameStatus, EnumPlayerPosition, EnumTeamColor } from './enums.js';
 import {
+  PERMISSION_AREAS,
+  PERMISSION_KEYS,
+  PERMISSIONS,
   GAME_RULE_MESSAGES,
   gameInputSchema,
   gameRevokeSchema,
@@ -807,5 +810,12 @@ describe('MVP medals from the season S26/27 (S10.101)', () => {
 
   it('refuses a place that is not 1, 2 or 3', () => {
     expect(gameInputSchema.safeParse(medalGame([4, null])).success).toBe(false);
+  });
+});
+
+describe('PERMISSIONS (S8.28, S10.105)', () => {
+  it('every action belongs to an area of the page of permissions', () => {
+    for (const key of PERMISSION_KEYS)
+      expect(PERMISSION_AREAS).toContain(PERMISSIONS[key].area);
   });
 });
