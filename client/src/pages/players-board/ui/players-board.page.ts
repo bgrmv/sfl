@@ -115,7 +115,12 @@ import { KIT } from '@shared/ui/kit';
         <sfl-filter-bar [query]="tq" />
 
         @if (loading()) {
-          <sfl-state kind="loading" />
+          <sfl-state
+            kind="loading"
+            title="Loading players…"
+            [rows]="8"
+            [columns]="view() === 'Table' ? skeletonColumns : []"
+          />
         } @else if (!rows().length) {
           <sfl-state
             title="No players"
@@ -277,6 +282,20 @@ import { KIT } from '@shared/ui/kit';
 export class PlayersBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
   protected readonly loading = steadyLoading(this.store.loading);
+  /** The head of the table, so its skeleton has the same columns. */
+  protected readonly skeletonColumns = [
+    '#:short',
+    'Player:person',
+    'Form',
+    'Days:num',
+    'Goals:num',
+    'Assists:num',
+    'OG:num',
+    '+/−:num',
+    'LR:num',
+    'MVP:num',
+    'Points:num',
+  ];
   protected readonly views = ['Cards', 'Table'];
   protected readonly system = inject(RatingSystemStore).system;
   protected readonly view = signal('Table');

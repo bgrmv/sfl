@@ -61,6 +61,7 @@ import { KIT } from '@shared/ui/kit';
             kind="loading"
             title="Loading games…"
             [rows]="6"
+            [columns]="skeletonColumns"
           />
         } @else if (!published().length) {
           <sfl-state
@@ -172,6 +173,8 @@ export class GamesBoardPageComponent {
     seasonLabel(Number(this.season())),
   );
   protected readonly loading = steadyLoading(this.store.loading);
+  /** The head of the table, so its skeleton has the same columns. */
+  protected readonly skeletonColumns = ['Game', 'Date', 'Score:num', 'MVP'];
 
   constructor() {
     effect(() => {

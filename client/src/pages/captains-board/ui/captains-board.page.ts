@@ -96,7 +96,12 @@ import { KIT } from '@shared/ui/kit';
         }
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
-          <sfl-state kind="loading" />
+          <sfl-state
+            kind="loading"
+            title="Loading captains…"
+            [rows]="8"
+            [columns]="view() === 'Cards' ? [] : skeletonColumns"
+          />
         } @else if (!rows().length) {
           <sfl-state
             title="No captains"
@@ -303,6 +308,20 @@ export class CaptainsBoardPageComponent {
   protected readonly signed = signed;
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly loading = steadyLoading(this.store.loading);
+  /** The head of the table, so its skeleton has the same columns. */
+  protected readonly skeletonColumns = [
+    '#:short',
+    'Captain:person',
+    'Games:num',
+    'W:num',
+    'D:num',
+    'L:num',
+    'Win rate:num',
+    '1st draft:num',
+    '2nd draft:num',
+    '+/−:num',
+    'Best streak:num',
+  ];
   protected readonly system = inject(RatingSystemStore).system;
   protected readonly views = ['Cards', 'Table'];
   protected readonly view = signal('Cards');

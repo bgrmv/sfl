@@ -106,7 +106,12 @@ import { adminPlayerRows } from '../model/player-profile';
       <sfl-card flag="FF_ADMIN_PLAYERS">
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
-          <sfl-state kind="loading" />
+          <sfl-state
+            kind="loading"
+            title="Loading players…"
+            [rows]="8"
+            [columns]="skeletonColumns"
+          />
         } @else {
           <div class="k-scroll">
             <table class="k-table">
@@ -228,6 +233,15 @@ export class AdminPlayersPageComponent {
   private readonly season = inject(SeasonStore).season;
   protected readonly system = inject(RatingSystemStore).system;
   protected readonly loading = steadyLoading(this.store.loading);
+  /** The head of the table, so its skeleton has the same columns. */
+  protected readonly skeletonColumns = [
+    'Player:person',
+    'Games:num',
+    'Goals:num',
+    'Assists:num',
+    'MVP:num',
+    'Points:num',
+  ];
   protected readonly newPlayerPage = inject(FeatureService).isOn(
     'FF_ADMIN_NEW_PLAYER',
   );

@@ -141,6 +141,12 @@ describe('sfl-card state', () => {
       <button type="button">Go</button>
     </sfl-state>
     <sfl-state
+      id="table"
+      kind="loading"
+      [rows]="2"
+      [columns]="['Player:person', 'Date', 'Goals:num']"
+    />
+    <sfl-state
       id="error"
       kind="error"
       title="Could not load"
@@ -166,6 +172,18 @@ describe('sfl-state: loading, empty and error of a block', () => {
       'true',
     );
     expect(box.textContent).toContain('Loading games…');
+  });
+
+  it('a table skeleton has the head and the columns of the table it stands for', () => {
+    const el = render();
+    const box = el.querySelector('#table')!;
+
+    const head = [...box.querySelectorAll('th')].map(th => th.textContent);
+    expect(head).toEqual(['Player', 'Date', 'Goals']);
+    expect(box.querySelectorAll('th')[2].classList).toContain('r');
+    expect(box.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(box.querySelector('tbody tr td .sk-chip')).not.toBeNull();
+    expect(box.querySelector('[role=status]')).not.toBeNull();
   });
 
   it('empty is a card with an icon, a title, a text and its actions', () => {

@@ -668,6 +668,29 @@ export class PageHeadComponent {
     .sk-end {
       width: 48px;
     }
+    /* The cell of a player: chip and nickname on one line, the name under it */
+    .sk-who {
+      display: grid;
+      gap: 4px;
+    }
+    .sk-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sk-sub {
+      height: 10px;
+    }
+    .sk-chip {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--sfl-radius);
+    }
+    .sk-num {
+      display: inline-block;
+      width: 24px;
+    }
     @keyframes sk-shine {
       from {
         background-position: 100% 0;
@@ -683,7 +706,67 @@ export class PageHeadComponent {
     }
   `,
   template: `
-    @if (kind() === 'loading') {
+    @if (kind() === 'loading' && cols().length) {
+      <div
+        class="k-scroll"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <table
+          class="k-table sk-table"
+          aria-hidden="true"
+        >
+          <thead>
+            <tr>
+              @for (c of cols(); track $index) {
+                <th [class.r]="c.kind === 'num'">{{ c.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of skeleton(); track $index) {
+              <tr>
+                @for (c of cols(); track $index) {
+                  <td [class.r]="c.kind === 'num'">
+                    @switch (c.kind) {
+                      @case ('person') {
+                        <div class="sk-who">
+                          <div class="sk-line">
+                            <div class="sk sk-chip"></div>
+                            <div
+                              class="sk"
+                              [style.width.px]="row.mainPx"
+                            ></div>
+                          </div>
+                          <div
+                            class="sk sk-sub"
+                            [style.width.px]="row.subPx"
+                          ></div>
+                        </div>
+                      }
+                      @case ('num') {
+                        <div class="sk sk-num"></div>
+                      }
+                      @case ('short') {
+                        <div class="sk sk-num"></div>
+                      }
+                      @default {
+                        <div
+                          class="sk"
+                          [style.width.px]="row.textPx"
+                        ></div>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
+      </div>
+    } @else if (kind() === 'loading') {
       <div
         role="status"
         aria-live="polite"
@@ -741,11 +824,26 @@ export class StateComponent {
   readonly icon = input('');
   /** How many skeleton rows stand for the list while it loads. */
   readonly rows = input(3);
+  /**
+   * The columns of the table it stands for, so the skeleton has the same head and widths:
+   * `'Player:person'` (chip and two lines), `'Goals:num'` (a short bar on the right),
+   * `'#:short'` (a short bar on the left), `'Date'` (a line of text). Empty: rows of a list.
+   */
+  readonly columns = input<readonly string[]>([]);
+  protected readonly cols = computed(() =>
+    this.columns().map(c => {
+      const [label, kind = 'text'] = c.split(':');
+      return { label, kind };
+    }),
+  );
   /** Rows of different width: a skeleton of equal bars reads as a stripe, not as a list. */
   protected readonly skeleton = computed(() =>
     Array.from({ length: Math.max(1, this.rows()) }, (_, i) => ({
       main: [62, 48, 70, 55][i % 4],
       sub: [34, 26, 40, 30][i % 4],
+      mainPx: [72, 60, 84, 66][i % 4],
+      subPx: [128, 104, 140, 116][i % 4],
+      textPx: [64, 80, 56, 72][i % 4],
     })),
   );
 }
