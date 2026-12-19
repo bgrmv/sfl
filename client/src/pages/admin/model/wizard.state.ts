@@ -39,7 +39,10 @@ import {
 import {
   calculateGameMetadata,
   gameWeek,
+  headAssistsOf,
   isGameDay,
+  playerGamePoints,
+  positionBonus,
   leagueActivity,
   seasonLabel,
   goalMoments,
@@ -112,7 +115,8 @@ export const KIND_LABEL: Record<GameEventKind, string> = {
 export class WizardState {
   readonly store = inject(NewGameStore);
   private readonly stats = inject(PlayersStatsStore);
-  private readonly rating = inject(RatingSystemStore);
+  /** The scoring system, shared with the header of the site; the review switches it. */
+  readonly rating = inject(RatingSystemStore);
   readonly lease = inject(GameLease);
   private readonly gameApi = inject(GameService);
   private readonly router = inject(Router);
@@ -217,6 +221,47 @@ export class WizardState {
       this.rows(),
     ),
   );
+  /**
+   * Points of each row, of each team and of the game in the chosen scoring system
+   * (GLOSSARY: Очки игрока, Новая система счёта): Ancient — the points of the player,
+   * Positional — plus the bonus of the position for the result of his team.
+   */
+  readonly points = computed(() => {
+    const positional = this.rating.system() === 'Positional';
+    const events = this.events();
+    const [a, b] = this.summary().score;
+    const resultOf = (teamId: string) => {
+      const at = this.teams().findIndex(t => t.id === teamId);
+      if (at < 0 || a === b) return a === b ? ('draw' as const) : null;
+      const mine = at === 0 ? a : b;
+      const theirs = at === 0 ? b : a;
+      return mine > theirs ? ('won' as const) : ('lost' as const);
+    };
+    const rows = new Map<
+      string,
+      { base: number; bonus: number; points: number }
+    >();
+    const teams = new Map<string, Record<string, number>>();
+    let game = 0;
+    for (const r of this.rows()) {
+      const base = playerGamePoints(
+        r,
+        headAssistsOf(r.playerId, events, r.teamId),
+      );
+      const bonus = positional
+        ? positionBonus(r.position, r.isDual ? null : resultOf(r.teamId))
+        : 0;
+      const points = base + bonus;
+      rows.set(r.id, { base, bonus, points });
+      const total = teams.get(r.teamId) ?? { points: 0 };
+      for (const f of this.fields)
+        total[f.key] = (total[f.key] ?? 0) + (r[f.key] ?? 0);
+      total['points'] += points;
+      teams.set(r.teamId, total);
+      game += points;
+    }
+    return { positional, rows, teams, game };
+  });
   readonly crumb = computed(() => {
     const { id, number, season } = this.game();
     return id && number && season
@@ -818,8 +863,9 @@ export class WizardState {
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';
   }
-  assisters(e: GameEvent) {
-    return e.assistIds.map(id => this.nick(id)).join(', ');
+  /** An assist before a goal by head is worth 2 (GLOSSARY: Передача). */
+  isHeadAssist(e: GameEvent) {
+    return e.kind === 'head';
   }
   /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
   captainOptions(teamId: string) {

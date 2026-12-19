@@ -1,3 +1,4 @@
+import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -1662,6 +1663,77 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // The same table as on the statistics step, without the controls
     expect(table.closest('sfl-wizard-stats-table')).not.toBeNull();
     expect(w.el.querySelector('sfl-scoreboard')).not.toBeNull();
+  });
+
+  describe('the points of the review (S10.27)', () => {
+    // a scores with the head after the assist of b: Team P-a wins 2:0
+    const headGame = () => {
+      const w = setup();
+      fill(w);
+      const row = (id: string) =>
+        w.store.statisticsEntities().find(r => r.playerId === id)!;
+      w.store.changePosition(row('b'), 'DEF' as never);
+      w.store.changePosition(row('c'), 'FWD' as never);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      w.pick('wz-author', 'a|live');
+      w.pick('wz-kind', 'head');
+      w.pick('wz-assist-0', 'b');
+      w.click('Save goal 1');
+      w.click('6 · Review');
+      return w;
+    };
+    const pointsOf = (w: ReturnType<typeof setup>, nick: string) =>
+      [...w.el.querySelectorAll('table.wz-stats tbody tr')]
+        .find(tr => tr.querySelector('.wz-nick')?.textContent?.trim() === nick)!
+        .querySelector('[data-points] .wz-pts')!
+        .textContent!.trim();
+    const text = (w: ReturnType<typeof setup>, sel: string) =>
+      [...w.el.querySelectorAll(sel)].map(e =>
+        e.querySelector('.wz-pts')!.textContent!.trim(),
+      );
+
+    it('an assist before a head goal is marked ×2 with a tooltip', () => {
+      const w = headGame();
+      const mark = w.el.querySelector('.wz-goals .wz-head-assist')!;
+      expect(mark.getAttribute('title')).toBe(
+        'Assist to a head goal: 2 points',
+      );
+      expect(mark.textContent).toContain('×2');
+      expect(mark.textContent).toContain('assist to a head goal, 2 points');
+      expect(mark.closest('.wz-assister')?.textContent).toContain('P-b');
+    });
+
+    it('Ancient by default: the points of each player, of each team and of the game', () => {
+      const w = headGame();
+      expect(pointsOf(w, 'P-a')).toBe('2');
+      expect(pointsOf(w, 'P-b')).toBe('2');
+      expect(pointsOf(w, 'P-c')).toBe('0');
+      expect(text(w, '[data-team-total]')).toEqual(['4', '0']);
+      expect(text(w, '[data-game-total]')).toEqual(['4']);
+    });
+
+    it('Positional adds the bonus of the position for the result and is remembered', () => {
+      const w = headGame();
+      w.click('Positional');
+      expect(TestBed.inject(RatingSystemStore).system()).toBe('Positional');
+      expect(pointsOf(w, 'P-a')).toBe('4'); // MID won +2
+      expect(pointsOf(w, 'P-b')).toBe('5'); // DEF won +3
+      expect(pointsOf(w, 'P-c')).toBe('-1'); // FWD lost −1
+      expect(pointsOf(w, 'P-d')).toBe('-2'); // MID lost −2
+      expect(text(w, '[data-team-total]')).toEqual(['9', '-3']);
+      expect(text(w, '[data-game-total]')).toEqual(['6']);
+    });
+
+    it('the statistics step has no points and no switch', () => {
+      const w = headGame();
+      w.click('4 · Statistics');
+      expect(w.el.querySelector('[data-points], [data-game-total]')).toBeNull();
+      expect(
+        w.el.querySelector('sfl-segmented[label="Scoring system"]'),
+      ).toBeNull();
+    });
   });
 
   describe('the to-do list of the game (S10.99)', () => {

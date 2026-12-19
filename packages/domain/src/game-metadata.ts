@@ -12,6 +12,7 @@ import {
   METADATA_COMMON_TOTALS_GAME_DEFAULT,
 } from './metadata.js';
 import { goalMoments } from './goal-moments.js';
+import { getPointsByPosition } from './player-season-metadata.js';
 
 type IdLike = string | { toString(): string };
 
@@ -51,12 +52,54 @@ export interface GameInput {
   events?: GameEvent[];
 }
 
-/** How many assists of the player were assists before a goal by head. */
-function assistsForHead(playerId: string, events: GameEvent[] | undefined) {
+/**
+ * How many assists of the player were assists before a goal by head; with a team,
+ * only the goals of that team (a dual player has a row in each).
+ */
+export function headAssistsOf(
+  playerId: string,
+  events: readonly GameEvent[] | undefined,
+  teamId?: string,
+) {
   return (events ?? [])
-    .filter(event => event.kind === 'head')
+    .filter(
+      event =>
+        event.kind === 'head' &&
+        (teamId === undefined || String(event.teamId) === teamId),
+    )
     .flatMap(event => event.assistIds)
     .filter(id => String(id) === playerId).length;
+}
+
+type PointsStatistic = Pick<
+  GamePlayerStatistic,
+  'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn' | 'assists'
+>;
+
+/** Points of a player for a game (GLOSSARY: Очки игрока); headAssists from headAssistsOf. */
+export function playerGamePoints(stat: PointsStatistic, headAssists: number) {
+  return (
+    (stat.goalsByFoot ?? 0) +
+    (stat.goalsByHead ?? 0) * 2 +
+    (stat.goalsByPenalty ?? 0) +
+    (stat.assists ?? 0) +
+    headAssists -
+    (stat.goalsByOwn ?? 0)
+  );
+}
+
+/** The bonus of the positional rating system for the result of the team; none for a dual player (null). */
+export function positionBonus(
+  position: EnumPlayerPosition | null | undefined,
+  result: 'won' | 'lost' | 'draw' | null,
+) {
+  return getPointsByPosition({
+    ...METADATA_BY_GAME_DEFAULT,
+    hasPosition: position ?? null,
+    hasWon: result === 'won',
+    hasLose: result === 'lost',
+    hasDraw: result === 'draw',
+  });
 }
 
 /** Who scored the first and the winning goal; an own goal is nobody's (S10.97). */
@@ -154,7 +197,7 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   const totalPoints: number =
     sumOf(scoredGoals) +
     totalAssists +
-    sumOf(s => assistsForHead(String(s.playerId), game.events)) -
+    sumOf(s => headAssistsOf(String(s.playerId), game.events)) -
     totalGoalsByOwn;
 
   // Team
@@ -430,7 +473,7 @@ export function calculatePlayerGameResultMetadata(
     const totalGoals =
       totalGoalsByFoot + totalGoalsByHead * 2 + totalGoalsByPenalty;
     // An assist before a goal by head is worth 2: the extra point (S10.27)
-    const headAssists = assistsForHead(playerId, game.events);
+    const headAssists = headAssistsOf(playerId, game.events);
     const firstGoals = +(credits.first === playerId);
     const winningGoals = +(credits.winning === playerId);
 
@@ -441,7 +484,7 @@ export function calculatePlayerGameResultMetadata(
       totalGoalsByPenalty,
       totalGoalsByOwn,
       totalGoals,
-      totalPoints: totalGoals + totalAssists + headAssists - totalGoalsByOwn,
+      totalPoints: playerGamePoints(statistic, headAssists),
       ...(headAssists ? { totalAssistsForHead: headAssists } : {}),
       ...(firstGoals ? { totalFirstGoals: firstGoals } : {}),
       ...(winningGoals ? { totalWinningGoals: winningGoals } : {}),

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
+import { RATING_SYSTEMS } from '@shared/store/rating-system.store';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
@@ -144,6 +145,20 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       padding-left: 20px;
       font-size: var(--sfl-fs-sm);
       columns: 2 260px;
+    }
+    /* An assist before a head goal is worth 2 (GLOSSARY: Передача) */
+    .wz-head-assist {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 2px;
+      padding: 0 4px;
+      border-radius: var(--sfl-radius);
+      background: color-mix(in srgb, var(--sfl-accent) 14%, transparent);
+      color: var(--sfl-accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: help;
     }
     .wz-blockers {
       border-color: var(--sfl-neg);
@@ -347,6 +362,15 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           </p>
         </div>
       }
+      <div class="k-row k-between wz-system">
+        <span class="k-muted">Points in the scoring system</span>
+        <sfl-segmented
+          label="Scoring system"
+          [options]="systems"
+          [value]="w.rating.system()"
+          (changed)="w.rating.choose($any($event))"
+        />
+      </div>
       <sfl-wizard-stats-table [readonly]="true" />
       @if (w.events().length) {
         <ol
@@ -358,7 +382,28 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
               <b class="k-num">{{ w.scoreText(i, true) }}</b>
               {{ w.nick(e.authorId) }} ({{ w.kindLabel[e.kind].toLowerCase() }})
               @if (e.assistIds.length) {
-                · assist {{ w.assisters(e) }}
+                · assist
+                @for (id of e.assistIds; track id; let last = $last) {
+                  <span class="wz-assister">
+                    {{ w.nick(id) }}
+                    @if (w.isHeadAssist(e)) {
+                      <span
+                        class="wz-head-assist"
+                        title="Assist to a head goal: 2 points"
+                      >
+                        <sfl-icon
+                          name="goal-head"
+                          [size]="14"
+                        />
+                        <span aria-hidden="true">×2</span>
+                        <span class="k-visually-hidden">
+                          assist to a head goal, 2 points
+                        </span>
+                      </span>
+                    }
+                  </span>
+                  {{ last ? '' : ', ' }}
+                }
               }
             </li>
           }
@@ -452,6 +497,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardReviewStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly systems = RATING_SYSTEMS;
   protected readonly todos = inject(WizardTodos);
   protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

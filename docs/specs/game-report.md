@@ -30,6 +30,8 @@
 
 **Подпись сезона** — обоими годами: `seasonLabel(2027) === 'S26/27'` ([season-calendar.ts](../../packages/domain/src/season-calendar.ts)); клиентская `seasonLabel(key)` и `seasonKeyOf(label)` ([season-label.ts](../../client/src/shared/lib/season-label.ts)) идут через неё. В данных сезон — год окончания.
 
+**Очки на шаге Review** (GLOSSARY: Очки игрока, Передача; S10.27). Итоговая таблица мастера (только чтение) получает колонку «Points», строку «Team total» под каждой командой и «Game total» в `tfoot`. Над таблицей переключатель систем счёта Ancient / Positional — общий `RatingSystemStore` (по умолчанию Ancient, хранится в браузере, тот же выбор у шанса на победу). Ancient — `playerGamePoints` (голы с весом, передачи, передача перед голом головой ×2, минус автоголы); Positional — плюс `positionBonus` за результат команды строки (у двойного игрока бонуса нет), под числом подпись «очки · бонус». Передачи перед голом головой у двойного игрока считаются по команде строки (`headAssistsOf(playerId, events, teamId)`). В списке голов у такой передачи значок головы и «×2» с подсказкой «Assist to a head goal: 2 points». Расчёт — `WizardState.points`.
+
 ## Данные и миграции
 
 MVP, порядок голов и сезон в схеме не менялись; сохранённые раньше `isMVP` остаются.

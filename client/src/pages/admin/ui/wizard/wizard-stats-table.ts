@@ -2,6 +2,7 @@ import { MVP_PLACES } from '@sfl/schemas';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
 } from '@angular/core';
@@ -249,6 +250,40 @@ import { WizardState } from '../../model/wizard.state';
     .g-own .wz-val.on {
       color: var(--sfl-neg);
     }
+    /* Points of the review: the row, the team and the game (GLOSSARY: Очки игрока) */
+    .wz-stats .c-points {
+      width: 84px;
+    }
+    .wz-pts {
+      font: 700 var(--sfl-fs-body) var(--sfl-font-body);
+      font-variant-numeric: tabular-nums;
+      color: var(--sfl-accent);
+    }
+    .wz-pts-bonus {
+      display: block;
+      font-size: var(--sfl-fs-label);
+      font-variant-numeric: tabular-nums;
+      color: var(--sfl-muted);
+    }
+    .wz-total th,
+    .wz-total td {
+      border-top: 1px solid var(--sfl-border);
+      background: var(--sfl-surface-2);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+    .wz-total th {
+      text-align: left;
+      padding-left: 12px;
+      font-size: var(--sfl-fs-label);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .wz-game-total th,
+    .wz-game-total td {
+      border-top: 2px solid var(--sfl-accent);
+    }
   `,
   template: `
     <div class="wz-scroll">
@@ -272,6 +307,9 @@ import { WizardState } from '../../model/wizard.state';
             class="c-mvp"
             [style.width.px]="w.medals() ? 94 : null"
           />
+          @if (readonly()) {
+            <col class="c-points" />
+          }
         </colgroup>
         <thead>
           <tr class="wz-groups">
@@ -335,6 +373,16 @@ import { WizardState } from '../../model/wizard.state';
               />
               <span class="wz-col-label">MVP</span>
             </th>
+            @if (readonly()) {
+              <th
+                rowspan="2"
+                scope="col"
+                class="c-points"
+                [title]="pointsTip()"
+              >
+                <span class="wz-col-label">Points</span>
+              </th>
+            }
           </tr>
           <tr class="wz-kinds">
             @for (f of w.fields; track f.key) {
@@ -362,7 +410,7 @@ import { WizardState } from '../../model/wizard.state';
           >
             <tr class="wz-team-row">
               <th
-                colspan="8"
+                [attr.colspan]="readonly() ? 9 : 8"
                 scope="rowgroup"
               >
                 {{ w.teamName(team.id) }} ·
@@ -556,9 +604,62 @@ import { WizardState } from '../../model/wizard.state';
                     />
                   }
                 </td>
+                @if (readonly()) {
+                  @let p = w.points().rows.get(r.id);
+                  <td
+                    class="c-points"
+                    data-points
+                  >
+                    <span class="wz-pts">{{ p?.points ?? 0 }}</span>
+                    @if (w.points().positional) {
+                      <span class="wz-pts-bonus">
+                        {{ p?.base ?? 0 }} · {{ signed(p?.bonus ?? 0) }}
+                      </span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+            @if (readonly()) {
+              @let t = w.points().teams.get(team.id);
+              <tr
+                class="wz-total"
+                data-team-total
+              >
+                <th
+                  scope="row"
+                  colspan="2"
+                >
+                  Team total
+                </th>
+                @for (f of w.fields; track f.key) {
+                  <td [class]="f.group">{{ t?.[f.key] ?? 0 }}</td>
+                }
+                <td></td>
+                <td class="c-points">
+                  <span class="wz-pts">{{ t?.['points'] ?? 0 }}</span>
+                </td>
               </tr>
             }
           </tbody>
+        }
+        @if (readonly()) {
+          <tfoot>
+            <tr
+              class="wz-total wz-game-total"
+              data-game-total
+            >
+              <th
+                scope="row"
+                colspan="8"
+              >
+                Game total · {{ w.rating.system() }}
+              </th>
+              <td class="c-points">
+                <span class="wz-pts">{{ w.points().game }}</span>
+              </td>
+            </tr>
+          </tfoot>
         }
       </table>
     </div>
@@ -568,4 +669,14 @@ export class WizardStatsTableComponent {
   protected readonly places = MVP_PLACES;
   protected readonly w = inject(WizardState);
   readonly readonly = input(false);
+  protected readonly pointsTip = computed(
+    () =>
+      'Points: goals (head ×2), assists (before a head goal ×2), minus own goals' +
+      (this.w.points().positional
+        ? ', and the bonus of the position for the result: GK ±4, DEF ±3, MID ±2, FWD ±1; none in a draw or for a dual player'
+        : ''),
+  );
+  protected signed(n: number) {
+    return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+  }
 }
