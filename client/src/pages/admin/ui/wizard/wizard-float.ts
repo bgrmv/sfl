@@ -53,8 +53,9 @@ const MIN_H = 140;
       width: 360px;
       min-width: 240px;
       max-width: calc(100vw - 32px);
-      height: 220px;
-      min-height: 140px;
+      /* As high as its content until the person resizes it (owner 2026-12-19, S10.103) */
+      height: auto;
+      min-height: 0;
       max-height: 70vh;
       padding: 10px var(--sfl-gap) var(--sfl-gap);
       overflow: hidden;
@@ -101,7 +102,6 @@ const MIN_H = 140;
     @media (max-width: 599px) {
       :host {
         width: calc(100vw - 32px);
-        height: 160px;
       }
     }
     .corner {

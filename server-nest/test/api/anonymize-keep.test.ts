@@ -62,6 +62,7 @@ function fixture() {
       status: 'published',
       link: 'https://example.test/ownerfirst-video',
       kornatovskyNote: 'OwnerNick scored twice',
+      staffNote: 'Ask OwnerNick about the 3rd goal',
       // The author is a user id, as in audits and sessions: an id, not free text
       createdBy: OWNER,
     },
@@ -193,6 +194,8 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     expect(games[0].createdBy).toBe(OWNER);
     expect(games[0].link).toBe('');
     expect(games[0].kornatovskyNote).toBe('');
+    // The note of the staff (S10.103) is free text too
+    expect(games[0].staffNote).toBe('');
     expect(log).toContain('leaks: 0');
   });
 

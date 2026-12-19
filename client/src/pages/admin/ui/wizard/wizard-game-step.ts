@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { STORY_MAX } from '@sfl/schemas';
+import { REVIEW_NOTE_MAX, STORY_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStoryComponent } from './wizard-story';
@@ -65,6 +65,43 @@ import { WizardStoryComponent } from './wizard-story';
       flex-direction: column;
       gap: var(--sfl-gap);
     }
+    /* The main field of the step (owner 2026-12-19, S10.103) */
+    .wz-description {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 860px;
+    }
+    .wz-description label {
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .wz-description textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 7.5em;
+      font-size: var(--sfl-fs-body);
+    }
+    /* The fields of sport.kornatovsky.lv: extra, framed apart from the game */
+    .wz-extra {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      padding: var(--sfl-gap);
+      border: 1px dashed var(--sfl-border);
+      border-radius: var(--sfl-radius);
+    }
+    .wz-extra-h {
+      font-size: var(--sfl-fs-label);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .wz-extra textarea {
+      box-sizing: border-box;
+      width: 100%;
+    }
     .wz-error {
       display: inline-flex;
       gap: 6px;
@@ -122,6 +159,31 @@ import { WizardStoryComponent } from './wizard-story';
     }
   `,
   template: `
+    <section
+      class="wz-block wz-description"
+      aria-labelledby="wz-description-h"
+    >
+      <label
+        id="wz-description-h"
+        for="wz-description"
+      >
+        Description
+      </label>
+      <textarea
+        id="wz-description"
+        class="k-input"
+        rows="5"
+        placeholder="The story of the match: how it went, the moments, the mood"
+        [attr.maxlength]="storyMax"
+        [value]="w.game().description"
+        [disabled]="w.locked()"
+        (change)="w.setText('description', $any($event.target).value)"
+      ></textarea>
+      <span class="k-hint">
+        Public with the game, the first thing people read. Goals and assists go
+        to the statistics.
+      </span>
+    </section>
     <section
       class="wz-block"
       aria-labelledby="wz-from-h"
@@ -202,50 +264,59 @@ import { WizardStoryComponent } from './wizard-story';
         }
       </section>
       <div class="wz-side">
-        <div class="k-field">
-          <label for="wz-link">
-            Review on sport.kornatovsky.lv: link (optional)
-          </label>
-          <input
-            id="wz-link"
-            class="k-input"
-            type="url"
-            placeholder="https://sport.kornatovsky.lv/…"
-            [value]="w.game().kornatovskyLink"
-            [attr.aria-invalid]="w.linkProblem() ? 'true' : null"
-            [attr.aria-describedby]="w.linkProblem() ? 'wz-link-error' : null"
-            (change)="w.setText('kornatovskyLink', $any($event.target).value)"
-          />
-          @if (w.linkProblem(); as problem) {
-            <span
-              id="wz-link-error"
-              class="k-hint wz-error"
-              role="alert"
-            >
-              <sfl-icon
-                name="warn"
-                [size]="14"
-              />
-              {{ problem }}
-            </span>
-          }
-        </div>
         <sfl-wizard-story class="k-field" />
-        <div class="k-field">
-          <label for="wz-description">Story of the game (optional)</label>
-          <textarea
-            id="wz-description"
-            class="k-input"
-            rows="3"
-            [attr.maxlength]="storyMax"
-            [value]="w.game().description"
-            [disabled]="w.locked()"
-            (change)="w.setText('description', $any($event.target).value)"
-          ></textarea>
-          <span class="k-hint">
-            Emotions or a text commentary. Goals and assists go to the
-            statistics. Public with the game.
+        <div
+          class="wz-extra"
+          role="group"
+          aria-labelledby="wz-extra-h"
+        >
+          <span
+            id="wz-extra-h"
+            class="wz-extra-h"
+          >
+            Additional attributes · sport.kornatovsky.lv
           </span>
+          <div class="k-field">
+            <label for="wz-link">Review: link (optional)</label>
+            <input
+              id="wz-link"
+              class="k-input"
+              type="url"
+              placeholder="https://sport.kornatovsky.lv/…"
+              [value]="w.game().kornatovskyLink"
+              [attr.aria-invalid]="w.linkProblem() ? 'true' : null"
+              [attr.aria-describedby]="w.linkProblem() ? 'wz-link-error' : null"
+              (change)="w.setText('kornatovskyLink', $any($event.target).value)"
+            />
+            @if (w.linkProblem(); as problem) {
+              <span
+                id="wz-link-error"
+                class="k-hint wz-error"
+                role="alert"
+              >
+                <sfl-icon
+                  name="warn"
+                  [size]="14"
+                />
+                {{ problem }}
+              </span>
+            }
+          </div>
+          <div class="k-field">
+            <label for="wz-review">Review: the whole text (optional)</label>
+            <textarea
+              id="wz-review"
+              class="k-input"
+              rows="3"
+              [attr.maxlength]="reviewMax"
+              [value]="w.game().kornatovskyNote"
+              [disabled]="w.locked()"
+              (change)="w.setText('kornatovskyNote', $any($event.target).value)"
+            ></textarea>
+            <span class="k-hint">
+              Paste the page as it is; public with the game.
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -275,4 +346,5 @@ import { WizardStoryComponent } from './wizard-story';
 export class WizardGameStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly storyMax = STORY_MAX;
+  protected readonly reviewMax = REVIEW_NOTE_MAX;
 }

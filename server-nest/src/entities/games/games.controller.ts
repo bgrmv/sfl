@@ -52,15 +52,27 @@ const rolesOf = (req: Request): string[] =>
 const accountOf = (req: Request): string =>
   String((req as { user?: { _id?: string } }).user?._id);
 
-/** Who filled and confirmed a game and why it was revoked is for the people who work with it. */
+/**
+ * Who filled and confirmed a game, why it was revoked, its to-do list and the note of the staff
+ * are for the people who work with it.
+ */
 function present(game: object | null, privileged: boolean) {
   if (!game) return game;
   const json = (
     'toJSON' in game && typeof game.toJSON === 'function' ? game.toJSON() : game
   ) as Record<string, unknown>;
   if (privileged) return json;
-  const { confirmations, editors, createdBy, revoked, lock, todos, ...rest } =
-    json;
+  const {
+    confirmations,
+    editors,
+    createdBy,
+    revoked,
+    lock,
+    todos,
+    staffNote,
+    ...rest
+  } = json;
+  void staffNote;
   void todos;
   void confirmations;
   void editors;

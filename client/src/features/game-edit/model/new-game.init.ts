@@ -22,6 +22,7 @@ export function createInitialGame(): TGameFinal {
     kornatovskyLink: '',
     kornatovskyNote: '',
     description: '',
+    staffNote: '',
   };
 }
 
@@ -57,6 +58,7 @@ export function normalizeSavedGame(game: IGameDTO): TGameFinal {
     kornatovskyLink: game.kornatovskyLink ?? '',
     kornatovskyNote: game.kornatovskyNote ?? '',
     description: game.description ?? '',
+    staffNote: game.staffNote ?? '',
     playedAt: new Date(game.playedAt),
   } as TGameFinal;
 }

@@ -34,6 +34,8 @@ export interface IGame {
   kornatovskyNote: string;
   /** The story of the game (S10.39). */
   description: string;
+  /** The note of the staff (S10.103): not published. */
+  staffNote?: string;
   metadata: IGameMetadata;
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
@@ -218,6 +220,11 @@ export class Game implements IGame {
   @ApiProperty({ type: String })
   @Prop({ type: String, default: '' })
   description: string;
+
+  /** The note of the staff while the game is filled (S10.103): never published. */
+  @ApiProperty({ type: String, required: false })
+  @Prop({ type: String, default: '' })
+  staffNote: string;
 
   @Prop({ type: Object, required: false, default: {} })
   metadata: IGameMetadata;

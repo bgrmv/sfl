@@ -149,6 +149,7 @@ export const NewGameStore = signalStore(
           kornatovskyLink,
           kornatovskyNote,
           description,
+          staffNote,
           events,
         } = store.game() as IGameDTO;
 
@@ -161,6 +162,7 @@ export const NewGameStore = signalStore(
           kornatovskyLink,
           kornatovskyNote,
           description,
+          staffNote: staffNote ?? '',
           // All or none (S10.27): an order still being placed stays in the wizard
           ...(events?.length && orderSendable(events) ? { events } : null),
           teams: store.teamsEntities(),

@@ -923,7 +923,7 @@ export class WizardState {
     );
   }
   setText(
-    key: 'kornatovskyLink' | 'kornatovskyNote' | 'description',
+    key: 'kornatovskyLink' | 'kornatovskyNote' | 'description' | 'staffNote',
     value: string,
   ) {
     this.store.updateGameFields({ [key]: value });

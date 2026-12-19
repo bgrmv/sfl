@@ -1053,7 +1053,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const g = w.store.game();
     expect(g.kornatovskyLink).toBe('https://sport.kornatovsky.lv/game-50/');
     expect(g.kornatovskyNote).toBe('A cold day, a late winner.');
-    expect(w.el.textContent).toContain('26 / 20000');
   });
 
   it('keeps the story of the game apart from the review: emotions, not the page (S10.98)', () => {
@@ -1065,16 +1064,37 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(g.description).toBe('A cold day, a late winner.');
     expect(
       w.el.querySelector('label[for="wz-description"]')?.textContent,
-    ).toContain('Story of the game');
+    ).toContain('Description');
   });
 
-  it('keeps the story at hand as a floating panel on the steps 2 to 5, without a way to close it (S10.81)', () => {
+  it('Description is the main field on top; the fields of sport.kornatovsky.lv are framed apart below (S10.103)', () => {
+    const w = setup();
+    const fields = [...w.el.querySelectorAll('textarea, input.k-input')].map(
+      f => f.id,
+    );
+    expect(fields[0]).toBe('wz-description');
+    const extra = w.el.querySelector('.wz-extra[role="group"]')!;
+    expect(extra.querySelector('#wz-extra-h')?.textContent).toContain(
+      'sport.kornatovsky.lv',
+    );
+    expect(extra.querySelector('#wz-link')).not.toBeNull();
+    expect(extra.querySelector('#wz-review')).not.toBeNull();
+    expect(extra.querySelector('#wz-note')).toBeNull();
+  });
+
+  it('the note of the staff is saved with the game and kept apart from the review (S10.103)', () => {
+    const w = setup();
+    w.type('wz-note', 'Ask Nik about the 2nd goal');
+    expect(w.store.game().staffNote).toBe('Ask Nik about the 2nd goal');
+    expect(w.store.game().kornatovskyNote).toBe('');
+    expect(w.el.textContent).toContain('not published');
+  });
+
+  it('keeps the note of the staff at hand as a floating panel on the steps 2 to 5, without a way to close it (S10.81)', () => {
     const w = setup();
     const panel = () =>
-      w.el.querySelector(
-        '[role="complementary"][aria-label="Review of the round"]',
-      );
-    w.type('wz-review', 'A cold day.');
+      w.el.querySelector('[role="complementary"][aria-label="Note"]');
+    w.type('wz-note', 'A cold day.');
     expect(panel()).toBeNull();
     fill(w);
 
@@ -1087,33 +1107,33 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click(step);
       const box = panel()!.querySelector('textarea') as HTMLTextAreaElement;
       expect(box.value, step).toContain('A cold day.');
-      expect(w.el.querySelector('#wz-review'), step).toBeNull();
+      expect(w.el.querySelector('#wz-note'), step).toBeNull();
       expect(
         [...panel()!.querySelectorAll('button')].map(b => b.textContent),
         step,
       ).not.toContainEqual(expect.stringMatching(/close|hide/i));
     }
-    w.type('wz-story-float', 'A cold day, a late winner.');
-    expect(w.store.game().kornatovskyNote).toBe('A cold day, a late winner.');
+    w.type('wz-note-float', 'A cold day, a late winner.');
+    expect(w.store.game().staffNote).toBe('A cold day, a late winner.');
     expect(panel()!.textContent).toContain('26 / 20000');
 
     w.click('6 · Review');
     expect(panel()).toBeNull();
     w.click('1 · Game');
-    expect(
-      (w.el.querySelector('#wz-review') as HTMLTextAreaElement).value,
-    ).toBe('A cold day, a late winner.');
+    expect((w.el.querySelector('#wz-note') as HTMLTextAreaElement).value).toBe(
+      'A cold day, a late winner.',
+    );
   });
 
-  it('the review panel folds to its title bar like a window and opens again, the text kept', () => {
+  it('the note panel folds to its title bar like a window and opens again, the text kept', () => {
     localStorage.removeItem('sfl.wizard.reviewFolded');
     const w = setup();
-    w.type('wz-review', 'A cold day.');
+    w.type('wz-note', 'A cold day.');
     fill(w);
     w.click('3 · Draft');
     const panel = () =>
       w.el.querySelector(
-        '[role="complementary"][aria-label="Review of the round"]',
+        '[role="complementary"][aria-label="Note"]',
       ) as HTMLElement;
     const toggle = () =>
       panel().querySelector('button[aria-expanded]') as HTMLButtonElement;
@@ -1124,7 +1144,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(panel()).not.toBeNull();
     expect(panel().classList).toContain('folded');
     expect(panel().querySelector('textarea')).toBeNull();
-    expect(panel().textContent).toContain('Review of the round');
+    expect(panel().textContent).toContain('Note');
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
 
     // The fold stays on the next step
@@ -1144,7 +1164,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('2 · Captains');
     const panel = () =>
       w.el.querySelector(
-        '[role="complementary"][aria-label="Review of the round"]',
+        '[role="complementary"][aria-label="Note"]',
       ) as HTMLElement;
     const handle = () =>
       panel().querySelector(
@@ -1192,7 +1212,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const w = setup();
     w.click('2 · Captains');
     const panel = w.el.querySelector(
-      '[role="complementary"][aria-label="Review of the round"]',
+      '[role="complementary"][aria-label="Note"]',
     ) as HTMLElement;
     const grip = panel.querySelector(
       'button[aria-label="Move the story panel"]',

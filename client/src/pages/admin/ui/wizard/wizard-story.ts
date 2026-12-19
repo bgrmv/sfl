@@ -7,16 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { REVIEW_NOTE_MAX } from '@sfl/schemas';
+import { STAFF_NOTE_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardFloatComponent } from './wizard-float';
 
 /**
- * The review of the round (S10.98): in place on the game step, and on the steps 2 to 5 a panel
+ * The note of the staff (S10.103): in place on the game step, and on the steps 2 to 5 a panel
  * floating over the page (`sfl-wizard-float`), so the writer keeps the source at hand while
- * filling the teams, the statistics and the order. It lives in the frame of the wizard, not in a
- * step, so the place and the size stay while the steps 2 to 5 change.
+ * filling the teams, the statistics and the order. Never published. It lives in the frame of
+ * the wizard, not in a step, so the place and the size stay while the steps 2 to 5 change.
  */
 @Component({
   selector: 'sfl-wizard-story',
@@ -34,7 +34,7 @@ import { WizardFloatComponent } from './wizard-float';
     }
     sfl-wizard-float textarea {
       flex: 1 1 auto;
-      min-height: 0;
+      min-height: 5em;
       resize: none;
     }
     .k-hint {
@@ -46,17 +46,15 @@ import { WizardFloatComponent } from './wizard-float';
       <sfl-wizard-float
         name="story panel"
         foldName="review panel"
-        label="Review of the round"
-        title="Review of the round · the source while you fill the steps"
+        label="Note"
+        title="Note · for the staff while you fill the steps"
         foldedKey="sfl.wizard.reviewFolded"
         [labelFor]="boxId()"
       >
         <ng-container *ngTemplateOutlet="box" />
       </sfl-wizard-float>
     } @else {
-      <label [for]="boxId()">
-        Review on sport.kornatovsky.lv: the whole text (optional)
-      </label>
+      <label [for]="boxId()">Note for the staff (optional)</label>
       <ng-container *ngTemplateOutlet="box" />
     }
     <ng-template #box>
@@ -65,32 +63,31 @@ import { WizardFloatComponent } from './wizard-float';
         [attr.maxlength]="max"
         [id]="boxId()"
         [rows]="floating() ? 4 : 3"
-        [value]="w.game().kornatovskyNote"
+        [value]="w.game().staffNote ?? ''"
         [disabled]="w.locked()"
         (input)="typed.set($any($event.target).value.length)"
         (change)="
-          typed.set(null);
-          w.setText('kornatovskyNote', $any($event.target).value)
+          typed.set(null); w.setText('staffNote', $any($event.target).value)
         "
       ></textarea>
       <span class="k-hint">
-        {{ length() }} / {{ max }}. Paste the page as it is; public with the
-        game.
+        {{ length() }} / {{ max }}. A source, a question, a reminder: not
+        published, only the staff sees it.
       </span>
     </ng-template>
   `,
 })
 export class WizardStoryComponent {
   protected readonly w = inject(WizardState);
-  protected readonly max = REVIEW_NOTE_MAX;
+  protected readonly max = STAFF_NOTE_MAX;
   /** On the steps 2 to 5: the panel over the page. */
   readonly floating = input(false);
   protected readonly boxId = computed(() =>
-    this.floating() ? 'wz-story-float' : 'wz-review',
+    this.floating() ? 'wz-note-float' : 'wz-note',
   );
   /** The length while typing, before the text reaches the store on change. */
   protected readonly typed = signal<number | null>(null);
   protected readonly length = computed(
-    () => this.typed() ?? this.w.game().kornatovskyNote.length,
+    () => this.typed() ?? (this.w.game().staffNote ?? '').length,
   );
 }

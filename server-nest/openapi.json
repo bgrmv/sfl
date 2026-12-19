@@ -3475,6 +3475,9 @@
             "default": "",
             "type": "string"
           },
+          "staffNote": {
+            "type": "string"
+          },
           "metadata": {}
         },
         "required": [
@@ -3775,6 +3778,11 @@
             "type": "string",
             "maxLength": 5000
           },
+          "staffNote": {
+            "default": "",
+            "type": "string",
+            "maxLength": 20000
+          },
           "statistics": {
             "type": "array",
             "items": {
@@ -4058,6 +4066,11 @@
             "default": "",
             "type": "string",
             "maxLength": 5000
+          },
+          "staffNote": {
+            "default": "",
+            "type": "string",
+            "maxLength": 20000
           },
           "statistics": {
             "type": "array",
