@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  computed,
   Component,
   inject,
   input,
@@ -76,7 +77,7 @@ import { CommentsService } from '../api/comments.service';
         <button
           sflBtn
           type="submit"
-          [disabled]="sending()"
+          [disabled]="sending() || !ready()"
         >
           {{ sending() ? 'Sending…' : 'Send for review' }}
         </button>
@@ -111,6 +112,11 @@ export class GameCommentsComponent {
 
   protected readonly text = signal('');
   protected readonly sending = signal(false);
+  /** Send opens for a comment the server takes: 2 to the most characters, spaces aside. */
+  protected readonly ready = computed(() => {
+    const length = this.text().trim().length;
+    return length >= 2 && length <= this.max;
+  });
   protected readonly sent = signal(false);
   protected readonly error = signal<string | null>(null);
 

@@ -111,7 +111,7 @@ import { RegistrationService } from '../api/registration.service';
         <button
           sflBtn
           type="submit"
-          [disabled]="sending()"
+          [disabled]="sending() || !ready()"
         >
           {{ sending() ? 'Creating…' : 'Create account' }}
         </button>
@@ -173,6 +173,16 @@ export class RegisterFormComponent {
     if (pending.suggested.name) this.name.set(pending.suggested.name);
     if (pending.suggested.surname) this.surname.set(pending.suggested.surname);
   }
+
+  /** Create opens once the name, the surname and the consent are there. */
+  protected readonly ready = computed(
+    () =>
+      registrationInputSchema.safeParse({
+        name: this.name(),
+        surname: this.surname(),
+        consent: this.consent(),
+      }).success,
+  );
 
   protected send() {
     if (this.sending()) return;

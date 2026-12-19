@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import type { Profile } from '@sfl/schemas';
+import { profileInputSchema, type Profile } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -101,7 +101,7 @@ import { ProfileService } from '../api/profile.service';
               <button
                 sflBtn
                 type="submit"
-                [disabled]="saving() || !name().trim()"
+                [disabled]="saving() || !ready()"
               >
                 Save
               </button>
@@ -381,6 +381,16 @@ export class ProfilePageComponent {
   protected provider(id: string): string {
     return id === 'google' ? 'Google' : id;
   }
+
+  /** Save opens once the fields are right for the server (a nickname has 2 letters at least). */
+  protected readonly ready = computed(
+    () =>
+      profileInputSchema.safeParse({
+        name: this.name(),
+        surname: this.surname(),
+        nickname: this.nickname().trim() || null,
+      }).success,
+  );
 
   protected save() {
     this.saving.set(true);

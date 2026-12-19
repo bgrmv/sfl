@@ -137,4 +137,15 @@ describe('RegisterFormComponent (S8.20)', () => {
     const closed = setup({ open: false, pending: null });
     expect(closed.el.textContent).toContain('Registration is closed');
   });
+
+  it('Create account opens once the name, the surname and the consent are there (S10.106)', () => {
+    const { type, button, consent } = setup(waiting);
+
+    expect(button('Create account').disabled).toBe(true);
+    type('register-name', 'Ivan');
+    type('register-surname', 'Petrov');
+    expect(button('Create account').disabled).toBe(true);
+    consent();
+    expect(button('Create account').disabled).toBe(false);
+  });
 });

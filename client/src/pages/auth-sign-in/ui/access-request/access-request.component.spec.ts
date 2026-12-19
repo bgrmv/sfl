@@ -89,4 +89,21 @@ describe('AccessRequestComponent (S8.26)', () => {
       'Too many attempts',
     );
   });
+
+  it('Send opens once the name, the surname and the address are right (S10.106)', () => {
+    const { el, press, type } = setup(vi.fn());
+    const send = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+        b => b.type === 'submit',
+      )!;
+
+    press('No access yet? Request it');
+    expect(send().disabled).toBe(true);
+    type('request-name', 'Ivan');
+    type('request-surname', 'Petrov');
+    type('request-email', 'not an address');
+    expect(send().disabled).toBe(true);
+    type('request-email', 'ivan@gmail.test');
+    expect(send().disabled).toBe(false);
+  });
 });

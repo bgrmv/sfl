@@ -122,4 +122,18 @@ describe('GameCommentsComponent', () => {
       'Hello again',
     );
   });
+
+  it('Send opens only for a comment of 2 characters at least (S10.106)', () => {
+    const { el, type } = setup([], vi.fn());
+    const send = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+        b => b.type === 'submit',
+      )!;
+
+    expect(send().disabled).toBe(true);
+    type('textarea', ' a ');
+    expect(send().disabled).toBe(true);
+    type('textarea', 'Rematch?');
+    expect(send().disabled).toBe(false);
+  });
 });

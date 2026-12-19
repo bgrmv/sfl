@@ -205,7 +205,7 @@ import {
                   <button
                     sflBtn
                     type="submit"
-                    [disabled]="busy() || !name().trim()"
+                    [disabled]="busy() || !ready()"
                   >
                     Save
                   </button>
@@ -242,7 +242,7 @@ import {
                   <button
                     sflBtn
                     type="submit"
-                    [disabled]="busy() || !name().trim()"
+                    [disabled]="busy() || !ready()"
                   >
                     Save address
                   </button>
@@ -574,6 +574,17 @@ export class AdminUserProfilePageComponent {
     this.nickname.set(profile.nickname ?? '');
     this.email.set(profile.email ?? '');
   }
+
+  /** Save opens once the fields are right for the server: the name, the nickname, the address. */
+  protected readonly ready = computed(
+    () =>
+      adminUserUpdateInputSchema.safeParse({
+        name: this.name(),
+        surname: this.surname(),
+        nickname: this.nickname().trim() || null,
+        email: this.email().trim() || null,
+      }).success,
+  );
 
   protected save() {
     const parsed = adminUserUpdateInputSchema.safeParse({

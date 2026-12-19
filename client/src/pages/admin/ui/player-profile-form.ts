@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   input,
   output,
@@ -63,7 +64,8 @@ const MESSAGES: Record<Field, Record<string, string>> = {
  * The fields of a footballer for the staff (S10.106): what belongs to the player (nickname,
  * number on the shirt, note) and what belongs to the person behind him (name, surname, birth
  * date), each with a label and a hint. Checked by the validators of Angular Forms (the
- * number on the shirt: digits only, 1 to 999); the messages appear once the form was sent.
+ * number on the shirt: digits only, 1 to 999); a message appears once its field is left,
+ * and the button opens only when the form is right.
  * The server checks the same rules again (`@sfl/schemas`, the DTO of the players).
  */
 @Component({
@@ -231,7 +233,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
         <button
           sflBtn
           type="submit"
-          [disabled]="busy()"
+          [disabled]="busy() || !valid()"
         >
           {{ busy() ? 'Saving…' : submitLabel() }}
         </button>
@@ -276,8 +278,13 @@ export class PlayerProfileFormComponent {
     }),
   });
   private readonly sent = signal(false);
-  /** Every change of a field: the messages follow the errors as they are now. */
-  private readonly changes = toSignal(this.form.valueChanges);
+  /** Every change of a field, its status or its touch: the template follows the form. */
+  private readonly events = toSignal(this.form.events);
+  /** Send opens once the required fields are filled and every field is right. */
+  protected readonly valid = computed(() => {
+    this.events();
+    return this.form.valid;
+  });
 
   constructor() {
     // A saved player fills the fields again, a new one starts empty
@@ -287,14 +294,14 @@ export class PlayerProfileFormComponent {
     });
   }
 
-  /** The messages appear once the form was sent, not while the first letters are typed. */
+  /** The message of a field appears once it is left (or the form sent), not while typing. */
   protected shown(): Partial<Record<Field, string>> {
-    this.changes();
-    if (!this.sent()) return {};
+    this.events();
     const out: Partial<Record<Field, string>> = {};
     for (const field of Object.keys(MESSAGES) as Field[]) {
-      const errors = this.form.controls[field].errors;
-      if (!errors) continue;
+      const control = this.form.controls[field];
+      const errors = control.errors;
+      if (!errors || !(control.touched || this.sent())) continue;
       const key = Object.keys(errors)[0];
       // A nickname of spaces fails the pattern: it is as good as none
       out[field] =

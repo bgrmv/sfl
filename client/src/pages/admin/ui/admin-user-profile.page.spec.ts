@@ -258,4 +258,22 @@ describe('AdminUserProfilePageComponent (S10.96)', () => {
     expect(editor.audit.ofUser).not.toHaveBeenCalled();
     expect(editor.el.textContent).not.toContain('History');
   });
+
+  it('Save and Save address stay closed while a field is wrong (S10.106)', () => {
+    const { fixture, button, input } = setup();
+    const type = (id: string, value: string) => {
+      input(id).value = value;
+      input(id).dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    expect(button('Save')!.disabled).toBe(false);
+    type('user-name', ' ');
+    expect(button('Save')!.disabled).toBe(true);
+    type('user-name', 'Ivan');
+    type('user-email', 'not an address');
+    expect(button('Save address')!.disabled).toBe(true);
+    type('user-email', '');
+    expect(button('Save address')!.disabled).toBe(false);
+  });
 });

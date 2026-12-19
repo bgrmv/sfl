@@ -182,4 +182,19 @@ describe('ProfilePageComponent (S10.90)', () => {
       ),
     ).toBe(false);
   });
+
+  it('Save stays closed while a field is wrong: no name, a nickname of one letter (S10.106)', () => {
+    const { el, type } = setup(profile(), vi.fn());
+    const save = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+        b => b.type === 'submit',
+      )!;
+
+    expect(save().disabled).toBe(false);
+    type('profile-name', '  ');
+    expect(save().disabled).toBe(true);
+    type('profile-name', 'Ivan');
+    type('profile-nickname', 'x');
+    expect(save().disabled).toBe(true);
+  });
 });

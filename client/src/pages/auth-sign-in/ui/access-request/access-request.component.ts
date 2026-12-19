@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  computed,
   Component,
   inject,
   signal,
@@ -107,7 +108,7 @@ import { AccessRequestService } from '../../api/access-request.service';
         <button
           sflBtn
           type="submit"
-          [disabled]="sending()"
+          [disabled]="sending() || !ready()"
         >
           {{ sending() ? 'Sending…' : 'Send the request' }}
         </button>
@@ -127,6 +128,17 @@ export class AccessRequestComponent {
   protected readonly sent = signal(false);
   protected readonly sentTo = signal('');
   protected readonly error = signal('');
+
+  /** Send opens once the name, the surname and a Google address are right. */
+  protected readonly ready = computed(
+    () =>
+      accessRequestInputSchema.safeParse({
+        name: this.name(),
+        surname: this.surname(),
+        nickname: this.nickname().trim() || null,
+        email: this.email(),
+      }).success,
+  );
 
   protected send() {
     const parsed = accessRequestInputSchema.safeParse({
