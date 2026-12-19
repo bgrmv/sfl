@@ -190,9 +190,10 @@ function setup(
   const pick = (id: string, value: string) => {
     if (id.startsWith('wz-cap-')) {
       // The captain field is `sfl-select`: open the list and press the option
-      const team = teams.find(t => `wz-cap-${t.id}` === id)!;
+      // The card of a team is called by its colour (owner 2026-12-19)
+      const colour = id === 'wz-cap-t1' ? 'Yellow' : 'Red';
       const input = el.querySelector(
-        `input[aria-label="Captain · ${team.name}"]`,
+        `input[aria-label="Captain · ${colour}"]`,
       ) as HTMLInputElement;
       input.dispatchEvent(new Event('focus'));
       fixture.detectChanges();
@@ -341,7 +342,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     (
       w.el.querySelector(
-        'button[aria-label="Clear Captain · BMW"]',
+        'button[aria-label="Clear Captain · Yellow"]',
       ) as HTMLButtonElement
     ).click();
     w.fixture.detectChanges();
@@ -747,6 +748,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(colours()).toEqual(before);
       const sections = [...w.el.querySelectorAll('section.wz-team')];
       expect(sections[0].getAttribute('aria-labelledby')).toBe('wz-team-t2');
+    });
+
+    it('a team is called by its colour, the names BMW and HONDA are not shown (S10.103)', () => {
+      const w = setup();
+      w.click('2 · Captains');
+
+      const heads = [...w.el.querySelectorAll('section.wz-team h3')].map(h =>
+        h.textContent?.trim(),
+      );
+      expect(heads).toEqual(['Yellow', 'Red']);
+      expect(w.el.textContent).not.toMatch(/BMW|HONDA/);
     });
 
     it('a saved game is deleted after a confirmation, then the list of games opens', () => {

@@ -222,7 +222,7 @@ import { WizardState } from '../../model/wizard.state';
               name="crest"
               [size]="26"
             />
-            {{ c.team.name }}
+            {{ c.colour }}
           </h3>
           @if (c.captain; as cap) {
             <div
@@ -268,7 +268,7 @@ import { WizardState } from '../../model/wizard.state';
           }
           <div class="k-field">
             <sfl-select
-              [label]="'Captain · ' + c.team.name"
+              [label]="'Captain · ' + c.colour"
               placeholder="Choose a captain"
               [options]="w.captainOptions(c.team.id)"
               [value]="w.captainOf(c.team.id) ?? null"

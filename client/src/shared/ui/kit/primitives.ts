@@ -848,7 +848,7 @@ export class StateComponent {
   );
 }
 
-/** BMW against HONDA style split bar. */
+/** The yellow team against the red one: a split bar. */
 @Component({
   selector: 'sfl-split-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -898,6 +898,6 @@ export class StateComponent {
 export class SplitBarComponent {
   readonly a = input.required<number>();
   readonly b = input.required<number>();
-  readonly aLabel = input('BMW');
-  readonly bLabel = input('HONDA');
+  readonly aLabel = input('Yellow');
+  readonly bLabel = input('Red');
 }

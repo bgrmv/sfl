@@ -1,3 +1,4 @@
+import { teamColorLabel } from '@entities/team';
 import { seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
@@ -205,13 +206,14 @@ export class HomeComponent {
     const byName = new Map<string, number>();
     for (const g of this.played()) {
       const id = g.metadata?.teamWon as string | null | undefined;
-      const name = g.teams.find(t => t.id === id)?.name;
+      const team = g.teams.find(t => t.id === id);
+      const name = team && teamColorLabel(team.color);
       if (name) {
         byName.set(name, (byName.get(name) ?? 0) + 1);
       }
     }
     const [a, b] = [...byName.entries()];
-    return { a: a ?? ['BMW', 0], b: b ?? ['HONDA', 0] } as {
+    return { a: a ?? ['Yellow', 0], b: b ?? ['Red', 0] } as {
       a: [string, number];
       b: [string, number];
     };

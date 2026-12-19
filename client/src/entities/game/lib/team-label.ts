@@ -1,5 +1,6 @@
+import { teamColorLabel } from '@entities/team/@x/game';
 interface GameWithTeams {
-  teams: readonly { id: string; name: string }[];
+  teams: readonly { id: string; name: string; color?: string | null }[];
   statistics: readonly {
     playerId: string;
     teamId: string;
@@ -14,20 +15,23 @@ interface GameWithTeams {
 
 /**
  * The names of the teams of a game as the league says them (GLOSSARY: Команда, S10.97):
- * "Team <nickname of the captain>"; the name of the team (BMW, HONDA) when it has no captain
- * or the nicknames are not loaded yet. The data keeps BMW and HONDA.
+ * "Team <nickname of the captain>"; its colour ("Yellow", "Red") when it has no captain or the
+ * nicknames are not loaded yet (owner 2026-12-19). The names BMW and HONDA stay in the data only.
  */
 export function teamLabels(
   game: GameWithTeams,
   nickOf: (playerId: string) => string | undefined,
 ): Map<string, string> {
   return new Map(
-    game.teams.map(team => {
+    game.teams.map((team, place) => {
       const captain = game.statistics.find(
         s => s.teamId === team.id && s.isCaptain,
       );
       const nick = captain && nickOf(captain.playerId);
-      return [team.id, nick ? `Team ${nick}` : team.name];
+      return [
+        team.id,
+        nick ? `Team ${nick}` : teamColorLabel(team.color, place),
+      ];
     }),
   );
 }

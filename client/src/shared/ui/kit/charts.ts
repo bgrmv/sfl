@@ -384,8 +384,8 @@ export class PitchComponent {
   `,
 })
 export class ScoreboardComponent {
-  readonly aName = input('BMW');
-  readonly bName = input('HONDA');
+  readonly aName = input('Yellow');
+  readonly bName = input('Red');
   readonly a = input.required<number>();
   readonly b = input.required<number>();
   readonly aSub = input('');

@@ -15,3 +15,21 @@ export function teamColorVar(
     return 'var(--sfl-bmw)';
   return place === 0 ? 'var(--sfl-bmw)' : 'var(--sfl-honda)';
 }
+
+/**
+ * The team on the screen is its colour: "Yellow", "Red" (owner 2026-12-19). More colours may
+ * come and may mean something; the names BMW and HONDA stay only in the data.
+ */
+const COLOR_LABELS: Record<string, string> = {
+  [EnumTeamColor.Yellow]: 'Yellow',
+  [EnumTeamColor.White]: 'Yellow',
+  [EnumTeamColor.Red]: 'Red',
+};
+
+/** "Yellow" or "Red" of a team; without a colour, by its place: the first yellow. */
+export function teamColorLabel(
+  color: string | null | undefined,
+  place = 0,
+): string {
+  return (color && COLOR_LABELS[color]) ?? (place === 0 ? 'Yellow' : 'Red');
+}

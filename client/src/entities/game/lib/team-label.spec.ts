@@ -3,8 +3,8 @@ import { scoreLine, teamLabels } from './team-label';
 
 const game = {
   teams: [
-    { id: 't1', name: 'BMW' },
-    { id: 't2', name: 'HONDA' },
+    { id: 't1', name: 'BMW', color: 'YELLOW' },
+    { id: 't2', name: 'HONDA', color: 'RED' },
   ],
   statistics: [
     { playerId: 'a', teamId: 't1', isCaptain: true },
@@ -24,13 +24,16 @@ describe('teamLabels (GLOSSARY: Команда, S10.97)', () => {
     expect(labels.get('t2')).toBe('Team Romanenko');
   });
 
-  it('keeps the name of the team without a captain or while the names load', () => {
+  it('calls a team by its colour without a captain or while the names load, never BMW or HONDA', () => {
     const noCaptain = {
       ...game,
       statistics: game.statistics.filter(s => s.teamId === 't1'),
     };
-    expect(teamLabels(noCaptain, id => nicks.get(id)).get('t2')).toBe('HONDA');
-    expect(teamLabels(game, () => undefined).get('t1')).toBe('BMW');
+    expect(teamLabels(noCaptain, id => nicks.get(id)).get('t2')).toBe('Red');
+    expect(teamLabels(game, () => undefined).get('t1')).toBe('Yellow');
+    // The colour goes with the team, whatever its place
+    const swapped = { ...game, teams: [...game.teams].reverse() };
+    expect(teamLabels(swapped, () => undefined).get('t2')).toBe('Red');
   });
 });
 
@@ -49,7 +52,7 @@ describe('scoreLine (S10.97)', () => {
     );
   });
 
-  it('falls back to BMW and HONDA without nicknames', () => {
-    expect(scoreLine(game, () => undefined)).toBe('BMW 0 : 0 HONDA');
+  it('falls back to the colours without nicknames', () => {
+    expect(scoreLine(game, () => undefined)).toBe('Yellow 0 : 0 Red');
   });
 });

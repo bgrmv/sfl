@@ -1,4 +1,4 @@
-import { teamColorVar } from '@entities/team';
+import { teamColorLabel, teamColorVar } from '@entities/team';
 import {
   Injectable,
   computed,
@@ -583,14 +583,17 @@ export class WizardState {
     return m && Array.isArray(m.captainedGamesIds) ? m : null;
   }
   readonly captainViews = computed(() =>
-    this.teams().map(team => {
+    this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
       const name = id ? this.nick(id) : '';
-      if (!id) return { team, captain: null };
+      // The card of a team is called by its colour: the captain is shown inside it
+      const colour = teamColorLabel(team.color, place);
+      if (!id) return { team, colour, captain: null };
       const m = this.captainMeta(id);
       const rec = m ? captainRecord(m) : null;
       return {
         team,
+        colour,
         captain: {
           id,
           name,
@@ -803,11 +806,12 @@ export class WizardState {
     this.closeAfterSave.set(true);
     this.store.updateGame();
   }
-  /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); BMW or HONDA until there is one. */
+  /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
     const captain = this.captainOf(id);
     if (captain && this.nick(captain)) return `Team ${this.nick(captain)}`;
-    return this.teams().find(t => t.id === id)?.name ?? '';
+    const at = this.teams().findIndex(t => t.id === id);
+    return at < 0 ? '' : teamColorLabel(this.teams()[at].color, at);
   }
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';

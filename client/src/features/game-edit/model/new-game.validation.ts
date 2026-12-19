@@ -1,3 +1,4 @@
+import { teamColorLabel } from '@entities/team';
 import { TPlayerStatisticFinal } from '@entities/game';
 import { TTeamFinal } from '@entities/team';
 
@@ -18,14 +19,14 @@ export function validateTeamsAndStatistics({
   if (!teamB) errors.set('teams:teamB:required', 'Team B is required');
   if (!teamA || !teamB) return errors;
 
-  for (const [key, team] of [
-    ['teamA', teamA],
-    ['teamB', teamB],
+  for (const [key, team, place] of [
+    ['teamA', teamA, 0],
+    ['teamB', teamB, 1],
   ] as const) {
     if (!statistics.some(row => row.teamId === team.id)) {
       errors.set(
         `statistics:${key}:atleastOne`,
-        `Team ${team.name} must have at least one player`,
+        `The ${teamColorLabel(team.color, place).toLowerCase()} team must have at least one player`,
       );
     }
   }
