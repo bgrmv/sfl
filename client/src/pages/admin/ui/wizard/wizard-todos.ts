@@ -102,7 +102,7 @@ import { WizardFloatComponent } from './wizard-float';
       [badge]="t.open() || null"
       [label]="title()"
       [title]="title()"
-      [accent]="t.open() > 0"
+      [tone]="t.open() ? 'open' : 'ok'"
     >
       @if (!t.items().length) {
         <p class="empty">

@@ -10,6 +10,8 @@ export interface DockPanel {
   badge: number | null;
   /** A dot on the icon: there is something inside (the note has text). */
   dot: boolean;
+  /** The frame of the icon: green done, red open; none for a note. */
+  tone: 'ok' | 'open' | null;
   folded: boolean;
 }
 

@@ -7,6 +7,7 @@ const panel = (id: string) => ({
   icon: 'check',
   badge: null,
   dot: false,
+  tone: null,
   folded: false,
 });
 

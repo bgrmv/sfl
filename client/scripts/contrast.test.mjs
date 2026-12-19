@@ -56,6 +56,9 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['neg', 'bg', 4.5],
     ['neg', 'surface', 4.5],
     ['on-neg', 'neg', 4.5],
+    // Green of a list done: a border, and text on the page
+    ['pos', 'bg', 4.5],
+    ['pos', 'surface-2', 3],
     // The colours of the teams: the red shirt as text and the white one under its label
     ['team-red', 'bg', 4.5],
     ['team-red', 'surface', 4.5],

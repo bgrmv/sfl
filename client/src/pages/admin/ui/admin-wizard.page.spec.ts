@@ -1810,7 +1810,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('floats on every step apart from the review: its own corner, its own name', () => {
       const w = setup();
       expect(panel(w).textContent).toContain('To check · all done');
-      expect(panel(w).classList).not.toContain('accent');
+      // Empty: a green frame (owner 2026-12-19)
+      expect(panel(w).dataset['tone']).toBe('ok');
       expect(
         (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
       ).toBe('Add a question or comment…');
@@ -1823,6 +1824,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.el.querySelector('[data-dock="todos"]') as HTMLButtonElement;
       expect(icon().getAttribute('aria-label')).toBe('Open the to-do list');
       expect(icon().querySelector('.badge')).toBeNull();
+      expect(icon().dataset['tone']).toBe('ok');
       icon().click();
       w.fixture.detectChanges();
       ask(w, 'Who scored the second?');
@@ -1831,9 +1833,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         'Open the to-do list · 1 open',
       );
       expect(icon().querySelector('.badge')?.textContent?.trim()).toBe('1');
+      expect(icon().dataset['tone']).toBe('open');
     });
 
-    it('an item of a new game waits in the page: amber, counted on its step and in the review', () => {
+    it('an item of a new game waits in the page: a red frame, counted on its step and in the review', () => {
       const w = setup();
       fill(w);
       w.click('3 · Draft');
@@ -1841,7 +1844,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       expect(w.games.addTodo).not.toHaveBeenCalled();
       expect(panel(w).getAttribute('aria-label')).toBe('To check · 1 open');
-      expect(panel(w).classList).toContain('accent');
+      // Open items: a red frame
+      expect(panel(w).dataset['tone']).toBe('open');
       expect(panel(w).textContent).toContain('Is it Kaspars in BMW?');
       expect(panel(w).textContent).toContain('Draft');
       const step = [...w.el.querySelectorAll('.wz-steps button')].find(b =>

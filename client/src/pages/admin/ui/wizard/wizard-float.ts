@@ -55,7 +55,7 @@ interface Kept {
     role: 'complementary',
     '[attr.hidden]': 'folded() ? "" : null',
     '[attr.data-float]': 'id()',
-    '[class.accent]': 'accent()',
+    '[attr.data-tone]': 'tone()',
     '[attr.aria-label]': 'label()',
     '[style.--slot]': 'dock.slot(id())',
     '[style.z-index]': 'dock.z(id())',
@@ -119,8 +119,19 @@ interface Kept {
       background: var(--sfl-chip);
       color: var(--sfl-text);
     }
-    :host(.accent) {
-      border-left: 4px solid var(--sfl-note);
+    /* A list: green when done or empty, red while open, yellow under the pointer (owner 2026-12-19) */
+    :host([data-tone]) {
+      border-width: 2px;
+    }
+    :host([data-tone='ok']) {
+      border-color: var(--sfl-pos);
+    }
+    :host([data-tone='open']) {
+      border-color: var(--sfl-neg);
+    }
+    :host([data-tone]:hover),
+    :host([data-tone]:focus-within) {
+      border-color: var(--sfl-accent);
     }
     @media (max-width: 599px) {
       :host {
@@ -303,8 +314,8 @@ export class WizardFloatComponent implements OnInit, OnDestroy {
   readonly badge = input<number | null>(null);
   /** A dot on the icon in the dock: there is something inside. */
   readonly dot = input(false);
-  /** A stripe of attention on the left edge. */
-  readonly accent = input(false);
+  /** A list: 'ok' done or empty (green frame), 'open' items left (red); none for a note. */
+  readonly tone = input<'ok' | 'open' | null>(null);
 
   /** Folded into the dock; the dock opens it again. */
   protected readonly folded = signal(false);
@@ -326,7 +337,7 @@ export class WizardFloatComponent implements OnInit, OnDestroy {
   constructor() {
     // The icon in the dock follows the badge and the dot of the panel
     effect(() => {
-      const patch = { badge: this.badge(), dot: this.dot() };
+      const patch = { badge: this.badge(), dot: this.dot(), tone: this.tone() };
       untracked(() => this.dock.update(this.id(), patch));
     });
     // The dock folds and opens the panel: the panel follows it
@@ -347,6 +358,7 @@ export class WizardFloatComponent implements OnInit, OnDestroy {
       icon: this.icon(),
       badge: this.badge(),
       dot: this.dot(),
+      tone: this.tone(),
       folded: !!kept.folded,
     });
     afterNextRender(

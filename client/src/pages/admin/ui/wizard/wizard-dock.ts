@@ -42,6 +42,15 @@ import { dockLabel, WizardDock } from '../../model/wizard-dock';
       box-shadow: 0 8px 20px rgb(0 0 0 / 45%);
       cursor: pointer;
     }
+    button[data-tone] {
+      border-width: 2px;
+    }
+    button[data-tone='ok'] {
+      border-color: var(--sfl-pos);
+    }
+    button[data-tone='open'] {
+      border-color: var(--sfl-neg);
+    }
     button:hover,
     button:focus-visible {
       border-color: var(--sfl-accent);
@@ -77,6 +86,7 @@ import { dockLabel, WizardDock } from '../../model/wizard-dock';
       <button
         type="button"
         [attr.data-dock]="p.id"
+        [attr.data-tone]="p.tone"
         [attr.aria-label]="label(p)"
         [title]="label(p)"
         (click)="dock.restore(p.id)"

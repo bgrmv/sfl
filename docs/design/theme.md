@@ -12,6 +12,7 @@
 | `--sfl-text` / `--sfl-muted`          | `#F6F1E4` / `#B3AA94` | основной и вторичный текст              |
 | `--sfl-accent` / `--sfl-on-accent`    | `#FFD21F` / `#0D0C0A` | один акцент; на нём только тёмный текст |
 | `--sfl-neg`                           | `#FF8A7F`             | ошибка, поражение                       |
+| `--sfl-pos`                           | `#6FD08C`             | выполнено: чек-лист без открытых        |
 | `--sfl-font-head` / `--sfl-font-body` | Oswald / Inter        | заголовки и числа / текст               |
 
 Светлый набор лежит в `:root[data-theme='light']` как заготовка для [S10.50](../backlog/E10-product-features/S10.50.md); не включён.
