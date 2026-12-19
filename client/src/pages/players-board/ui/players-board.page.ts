@@ -217,6 +217,9 @@ import { KIT } from '@shared/ui/kit';
                         [number]="r.no"
                         [bold]="true"
                       />
+                      @if (r.person) {
+                        <div class="k-muted k-small">{{ r.person }}</div>
+                      }
                     </td>
                     <td><sfl-form-dots [form]="r.form" /></td>
                     <td class="r">{{ r.days }}</td>

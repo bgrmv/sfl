@@ -150,9 +150,13 @@ export class PlayersController {
   async findById(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
+    const admin = await this.seesAll(req);
+    const player = await this.playersService.findById(id);
+    // The card of the staff shows the birth date; nobody else gets it (S10.106)
     return presentPlayer(
-      await this.playersService.findById(id),
-      await this.seesAll(req),
+      player,
+      admin,
+      admin ? await this.playersService.birthDayOf(id) : undefined,
     );
   }
 

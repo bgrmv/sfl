@@ -3,7 +3,8 @@ import { createTestApp, TestApp } from '../helpers/test-app';
 import { bearer, isSuccess } from '../helpers/fixtures';
 
 // Birth date and country are stored for the future profile (S10.33, S10.44), but
-// no response shows them until the visibility settings exist (S8.4).
+// no response shows them until the visibility settings exist (S8.4). One exception: the
+// card of a player shows the birth date to who keeps players (S10.106, players.profile.test.ts).
 describe('API: birth date and country of a user are stored and hidden (S3.33)', () => {
   let t: TestApp;
   let playerId: string;
@@ -46,13 +47,9 @@ describe('API: birth date and country of a user are stored and hidden (S3.33)', 
     expect(user.country).toBe('LV');
   });
 
-  it('no response shows them: not the PATCH, not the admin or the public player, not whoami, not the list', async () => {
+  it('no response shows them: not the PATCH, not the public player, not whoami, not the list', async () => {
     const answers = [
       await patch({ user: { name: 'Gerd' } }),
-      await t
-        .api()
-        .get(`/rest/players/${playerId}`)
-        .set('Authorization', bearer(t)),
       await t.api().get(`/rest/players/${playerId}`),
       await t.api().get('/rest/players'),
       await t.api().get('/rest/players').set('Authorization', bearer(t)),

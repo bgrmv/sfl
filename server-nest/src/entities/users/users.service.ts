@@ -61,6 +61,7 @@ export class UsersService {
     email?: string;
     name?: string;
     surname?: string;
+    birthDate?: Date;
     roles: string[];
   }) {
     if (!user.roles?.length) {

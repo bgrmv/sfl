@@ -9,6 +9,7 @@ import {
   numberCards,
   playedSeasons,
   pointsPerGame,
+  personOf,
   rankingRows,
   signed,
   type MetadataView,
@@ -256,5 +257,22 @@ describe('first and winning goals of a player (S10.97)', () => {
         }),
       ).sub,
     ).toBe('2.0 per day · first 2 · winning 1');
+  });
+});
+
+describe('personOf (S10.106)', () => {
+  it('the name and the surname as the answer gives them; nothing without a person', () => {
+    expect(
+      personOf({
+        id: 'a',
+        nickname: 'A',
+        user: { name: 'Ivan', surname: 'Petrov' },
+      }),
+    ).toBe('Ivan Petrov');
+    expect(personOf({ id: 'a', nickname: 'A', user: { name: 'Ivan' } })).toBe(
+      'Ivan',
+    );
+    expect(personOf({ id: 'a', nickname: 'A', user: 'u1' })).toBe('');
+    expect(personOf({ id: 'a', nickname: 'A' })).toBe('');
   });
 });

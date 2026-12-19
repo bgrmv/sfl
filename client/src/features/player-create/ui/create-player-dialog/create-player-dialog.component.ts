@@ -58,14 +58,14 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    number: new FormControl(999, {
-      nonNullable: true,
+    // No number by default: the shirt number is optional (S10.106); digits only, 1 to 999
+    number: new FormControl<number | null>(null, {
       validators: [
         Validators.min(1),
         Validators.max(999),
-        Validators.pattern(/^[0-9]*$/),
+        Validators.pattern(/^\d+$/),
       ],
-    }),
+    }) as FormControl<number>,
     // TODO: problem with type
     user: new FormGroup<any>({
       // The Google address the person signs in with (S8.19); empty: no account yet
@@ -103,6 +103,9 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
   onSubmit() {
     // TODO - exclude type casting
     const player = this.formGroup.getRawValue() as IPlayerDTO;
+    const number = String(player.number ?? '').trim();
+    if (number) player.number = Number(number);
+    else delete player.number;
     const email = player.user.email?.trim().toLowerCase();
     if (email) player.user.email = email;
     else delete player.user.email;

@@ -148,7 +148,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_TODO: live(
     'To-do list of a game in the wizard; open items stop the confirmation (S10.99)',
   ),
-  FF_ADMIN_NEW_PLAYER: dummy('Create player with the full profile'),
+  FF_ADMIN_NEW_PLAYER: live(
+    'Add player: a page of its own, the player and the person (S10.106)',
+  ),
   FF_ADMIN_CONNECT: live('Links by Google (S8.13); login, QR, bulk: S10.48'),
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),
   FF_ADMIN_PERMISSIONS: live(

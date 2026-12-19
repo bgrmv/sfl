@@ -1,0 +1,255 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router, RouterLink } from '@angular/router';
+import {
+  PlayerChipComponent,
+  PlayersService,
+  type IPlayerDTO,
+} from '@entities/player';
+import { apiErrorMessage } from '@shared/api/api-error-message';
+import { toResult } from '@shared/api/to-result';
+import { AuthService } from '@shared/auth/auth.service';
+import {
+  ConfirmDialogComponent,
+  type ConfirmDialogData,
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
+import { injectNotifier } from '@shared/store/inject-notifier';
+import { KIT } from '@shared/ui/kit';
+import {
+  patchBodyOf,
+  profileOf,
+  type PlayerProfileFields,
+} from '../model/player-profile';
+import { PlayerProfileFormComponent } from './player-profile-form';
+
+/**
+ * The card of a player for the staff (S10.106): his profile saved with Save, and the
+ * actions that were buttons of the table (anonymize, delete), each with a confirmation.
+ */
+@Component({
+  selector: 'sfl-admin-player-page',
+  imports: [
+    PlayerChipComponent,
+    PlayerProfileFormComponent,
+    RouterLink,
+    ...KIT,
+  ],
+  providers: [PlayersService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sfl-gap);
+    }
+    .pc-person {
+      margin: 4px 0 0;
+      color: var(--sfl-muted);
+    }
+    .pc-danger {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+    }
+    .pc-danger p {
+      margin: 0;
+    }
+  `,
+  template: `
+    <div class="k-page k-page--admin">
+      <a
+        class="k-small"
+        routerLink="/admin/players"
+      >
+        ← Players
+      </a>
+      @if (error()) {
+        <p
+          class="k-callout"
+          role="alert"
+        >
+          {{ error() }}
+        </p>
+      }
+      @if (!player()) {
+        @if (!error()) {
+          <sfl-state kind="loading" />
+        }
+      } @else {
+        @let p = player()!;
+        <header class="pc-head">
+          <div>
+            <h1 class="k-visually-hidden">{{ p.nickname }}</h1>
+            <sfl-player-chip
+              [name]="p.nickname"
+              [number]="p.number ?? null"
+              [size]="48"
+              [bold]="true"
+            />
+            @if (person()) {
+              <p class="pc-person">{{ person() }}</p>
+            }
+          </div>
+          <a
+            sflBtn
+            variant="ghost"
+            [routerLink]="['/players', p.id]"
+          >
+            Public page
+          </a>
+        </header>
+
+        <sfl-player-profile-form
+          [value]="fields()"
+          [busy]="busy()"
+          (saved)="save($event)"
+        />
+
+        @if (canDelete()) {
+          <sfl-card title="Remove">
+            <div class="pc-danger">
+              <p class="k-small k-muted">
+                Anonymize: the person leaves, the games and the numbers stay.
+                Delete: the player goes for good. Neither can be undone.
+              </p>
+              <div class="k-row">
+                <button
+                  sflBtn
+                  variant="ghost"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="anonymize()"
+                >
+                  Anonymize
+                </button>
+                <button
+                  sflBtn
+                  variant="danger"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="remove()"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </sfl-card>
+        }
+      }
+    </div>
+  `,
+})
+export class AdminPlayerPageComponent {
+  private readonly players = inject(PlayersService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly notify = injectNotifier();
+  private readonly auth = inject(AuthService);
+  readonly id = input('');
+
+  protected readonly player = signal<IPlayerDTO | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly canDelete = computed(() =>
+    this.auth.can('players.delete'),
+  );
+  protected readonly fields = computed(() => {
+    const p = this.player();
+    return p ? profileOf(p) : profileOf({ nickname: '' });
+  });
+  protected readonly person = computed(() => {
+    const f = this.fields();
+    return [f.name, f.surname].filter(Boolean).join(' ');
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      if (id) this.load(id);
+    });
+  }
+
+  private load(id: string) {
+    this.players
+      .findOne(id)
+      .pipe(toResult())
+      .subscribe(result => {
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.player.set(result.value);
+      });
+  }
+
+  protected save(fields: PlayerProfileFields) {
+    const p = this.player();
+    if (!p) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.players
+      .patch(p.id, patchBodyOf(fields) as unknown as Partial<IPlayerDTO>)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.busy.set(false);
+        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        this.notify.success('Saved');
+        // The answer of PATCH has no birth date: the card is read again
+        this.load(p.id);
+      });
+  }
+
+  private confirm(data: ConfirmDialogData, then: () => void) {
+    this.dialog
+      .open(ConfirmDialogComponent, { data })
+      .afterClosed()
+      .subscribe((yes: boolean) => yes && then());
+  }
+
+  /** The person leaves, the games stay (S8.4, docs/privacy.md). */
+  protected anonymize() {
+    const p = this.player();
+    if (!p) return;
+    this.confirm(
+      {
+        title: `Anonymize ${p.nickname}?`,
+        text: 'The nickname, name, surname, picture, age and email are erased and the person cannot sign in any more. The games and the numbers stay. This cannot be undone.',
+        confirmLabel: 'Anonymize',
+      },
+      () => this.act(this.players.anonymize(p.id), () => this.load(p.id)),
+    );
+  }
+
+  protected remove() {
+    const p = this.player();
+    if (!p) return;
+    this.confirm(
+      {
+        title: `Delete ${p.nickname}?`,
+        text: 'The player and the person behind him are removed for good. This cannot be undone.',
+        confirmLabel: 'Delete',
+      },
+      () =>
+        this.act(this.players.delete(p.id), () =>
+          this.router.navigate(['/admin/players']),
+        ),
+    );
+  }
+
+  private act(request: ReturnType<PlayersService['delete']>, then: () => void) {
+    this.busy.set(true);
+    this.error.set('');
+    request.pipe(toResult()).subscribe(result => {
+      this.busy.set(false);
+      if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+      then();
+    });
+  }
+}

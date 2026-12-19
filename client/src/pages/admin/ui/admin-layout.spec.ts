@@ -144,22 +144,33 @@ describe('AdminLayoutComponent', () => {
     ]);
   });
 
-  it('every link is under a heading: Games, People, Content, Settings (Overview alone)', () => {
+  it('every link is under a heading: Games, Players, People, Content, Settings (Overview alone)', () => {
     const el = setup();
     const groups = [...el.querySelectorAll('[role="group"]')].map(g =>
       el
         .querySelector(`#${g.getAttribute('aria-labelledby')}`)
         ?.textContent?.trim(),
     );
-    expect(groups).toEqual(['Games', 'People', 'Content', 'Settings']);
+    expect(groups).toEqual([
+      'Games',
+      'Players',
+      'People',
+      'Content',
+      'Settings',
+    ]);
+    // Footballers are not accounts: a group of their own (S10.106)
+    const players = el.querySelectorAll('[role="group"]')[1];
+    expect(
+      [...players.querySelectorAll('a .label')].map(l => l.textContent?.trim()),
+    ).toEqual(['Players', 'Add player', 'Player claims']);
     // Roles and permissions is a section of its own, not one of the people (S10.105)
-    const settings = el.querySelectorAll('[role="group"]')[3];
+    const settings = el.querySelectorAll('[role="group"]')[4];
     expect(
       [...settings.querySelectorAll('a .label')].map(l =>
         l.textContent?.trim(),
       ),
     ).toEqual(['Roles and permissions']);
-    const people = el.querySelectorAll('[role="group"]')[1];
+    const people = el.querySelectorAll('[role="group"]')[2];
     expect(
       [...people.querySelectorAll('a .label')].map(l => l.textContent?.trim()),
     ).toContain('Users and access');

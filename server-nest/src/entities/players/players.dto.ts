@@ -2,6 +2,7 @@ import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
   EnumPlayerStatus,
+  PLAYER_NOTE_MAX,
   isValidPosition,
 } from '@sfl/schemas';
 import { z } from 'zod';
@@ -35,6 +36,9 @@ const birthDateSchema = z.iso
     'A birth date between 1900 and today',
   );
 
+// Who keeps players only: tells namesakes apart (S10.106)
+const noteSchema = z.string().trim().max(PLAYER_NOTE_MAX);
+
 // Whitelist of what PATCH /players/:id may change (S8.9). Other keys in the body
 // (`roles`, `password`, `id`, `metadata`, ...) are dropped by the schema.
 // The user to update is taken from the player, never from the body.
@@ -43,6 +47,7 @@ export const UpdatePlayerDTO = z
     nickname: z.string().trim().min(1).optional(),
     number: z.number().int().min(1).max(999).optional(),
     isCaptain: z.boolean().optional(),
+    note: noteSchema.optional(),
     status: z.enum(EnumPlayerStatus).optional(),
     position: z.enum(EnumPlayerPosition).optional(),
     // `null` clears the direction; a direction is sent together with its role
@@ -78,11 +83,13 @@ export const CreatePlayersDTO = z.object({
       z.object({
         nickname: z.string().trim().min(1),
         number: z.number().int().min(1).max(999).optional(),
+        note: noteSchema.optional(),
         user: z.object({
           // The Google address of the person (S8.19); without it, no account yet
           email: z.email().trim().toLowerCase().optional(),
           name: z.string().trim().optional(),
           surname: z.string().trim().optional(),
+          birthDate: birthDateSchema.optional(),
         }),
       }),
     )

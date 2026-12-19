@@ -39,6 +39,18 @@ export class PlayersService {
     return player.toJSON();
   }
 
+  /** The birth date of the person behind the player, `1991-03-02`, or undefined (S10.106). */
+  async birthDayOf(id: string): Promise<string | undefined> {
+    const player = await this.playerModel
+      .findById(id)
+      .select('user')
+      .populate({ path: 'user', select: 'birthDate' })
+      .lean<{ user?: { birthDate?: Date | null } }>()
+      .exec();
+    const date = player?.user?.birthDate;
+    return date instanceof Date ? date.toISOString().slice(0, 10) : undefined;
+  }
+
   /** Id of the user behind the player, or null if there is no such player. */
   async findUserId(id: string): Promise<string | null> {
     const player = await this.playerModel
@@ -92,11 +104,13 @@ export class PlayersService {
     nickname: string;
     userId: string | Types.UUID;
     number?: number;
+    note?: string;
   }): Promise<any> {
     const { id } = await this.playerModel.create({
       nickname: player.nickname,
       user: new mongoose.Types.UUID(player.userId),
       number: player.number,
+      note: player.note ?? '',
     });
 
     return await this.playerModel.findById(id).populate('user').exec();
@@ -110,7 +124,13 @@ export class PlayersService {
     inputs: {
       nickname: string;
       number?: number;
-      user: { email?: string; name?: string; surname?: string };
+      note?: string;
+      user: {
+        email?: string;
+        name?: string;
+        surname?: string;
+        birthDate?: Date;
+      };
     }[],
     roleIds: string[],
   ): Promise<any[]> {

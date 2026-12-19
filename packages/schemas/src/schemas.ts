@@ -124,6 +124,8 @@ export const playerUserShape = z.object({
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
   avatar: z.optional(z.string()),
+  /** `1991-03-02`: only in the card of a player, for who keeps players (S10.106). */
+  birthDate: z.optional(z.string()),
 });
 export const playerUserSchema = z.looseObject(playerUserShape.shape);
 
@@ -134,6 +136,8 @@ export const playerShape = z.object({
   number: z.optional(z.number()),
   avatar: z.optional(z.string()),
   isCaptain: z._default(z.boolean(), false),
+  /** Tells namesakes apart; only for who keeps players (S10.106). */
+  note: z.optional(z.string()),
   user: playerUserShape,
 });
 export const playerSchema = z.looseObject({
@@ -165,6 +169,9 @@ export const playerEditFormSchema = z.object({
   }),
 });
 export type PlayerEditForm = z.infer<typeof playerEditFormSchema>;
+
+/** The longest note of a player (S10.106). */
+export const PLAYER_NOTE_MAX = 500;
 
 // ---- Media (photos, S10.19) --------------------------------------------------
 

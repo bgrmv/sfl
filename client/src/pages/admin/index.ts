@@ -5,10 +5,9 @@ export {
   AdminConfirmPageComponent,
   AdminProcessPageComponent,
 } from './ui/admin-games.page';
-export {
-  AdminPlayersPageComponent,
-  AdminNewPlayerPageComponent,
-} from './ui/admin-players.page';
+export { AdminPlayersPageComponent } from './ui/admin-players.page';
+export { AdminNewPlayerPageComponent } from './ui/admin-new-player.page';
+export { AdminPlayerPageComponent } from './ui/admin-player.page';
 export {
   AdminReleasesPageComponent,
   AdminSchedulePageComponent,

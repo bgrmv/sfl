@@ -316,6 +316,13 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminNewPlayerPageComponent),
       },
       {
+        path: 'players/:id',
+        title: 'Player',
+        canActivate: [permissionGuard('players.edit')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminPlayerPageComponent),
+      },
+      {
         path: 'connect',
         title: 'Connect accounts',
         canActivate: [permissionGuard('players.edit')],

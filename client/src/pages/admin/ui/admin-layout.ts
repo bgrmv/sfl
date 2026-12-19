@@ -47,6 +47,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/process': 'games.missing',
   '/admin/schedule': 'games.missing',
   '/admin/players': 'players.edit',
+  '/admin/players/new': 'players.edit',
   '/admin/connect': 'players.edit',
 };
 
@@ -70,6 +71,7 @@ interface AdminLink {
 /** The symbol of a group heading: bold and in the accent, above the thin icons of its pages. */
 const GROUP_ICONS: Record<string, string> = {
   Games: 'games',
+  Players: 'players',
   People: 'people',
   Content: 'content',
   Settings: 'admin',
@@ -487,14 +489,33 @@ export class AdminLayoutComponent {
       exact: false,
       group: 'Games',
     },
+    // Footballers are not accounts: a group of their own (S10.106)
     {
       label: 'Players',
       icon: 'players',
       href: '/admin/players',
       flag: 'FF_ADMIN_PLAYERS',
       count: 0,
-      exact: false,
-      group: 'People',
+      exact: true,
+      group: 'Players',
+    },
+    {
+      label: 'Add player',
+      icon: 'plus',
+      href: '/admin/players/new',
+      flag: 'FF_ADMIN_NEW_PLAYER',
+      count: 0,
+      exact: true,
+      group: 'Players',
+    },
+    {
+      label: 'Player claims',
+      icon: 'user',
+      href: '/admin/claims',
+      flag: 'FF_ADMIN_CLAIMS',
+      count: this.claims.queue().length,
+      exact: true,
+      group: 'Players',
     },
     {
       label: 'Connect accounts',
@@ -512,15 +533,6 @@ export class AdminLayoutComponent {
       flag: 'FF_ADMIN_USERS',
       count: 0,
       exact: false,
-      group: 'People',
-    },
-    {
-      label: 'Player claims',
-      icon: 'user',
-      href: '/admin/claims',
-      flag: 'FF_ADMIN_CLAIMS',
-      count: this.claims.queue().length,
-      exact: true,
       group: 'People',
     },
     {

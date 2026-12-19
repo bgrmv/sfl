@@ -53,6 +53,8 @@ export interface PlayerLike {
   number?: number;
   isCaptain?: boolean;
   metadata?: unknown;
+  /** The person: a guest gets the name, the staff the surname too (S8.10). */
+  user?: { name?: string; surname?: string } | string;
 }
 
 export type RatingSystem = 'Ancient' | 'Positional';
@@ -64,6 +66,8 @@ export interface RankingRow {
   id: string;
   rank: number;
   name: string;
+  /** The name of the person behind the player, as the answer gives it (S10.106). */
+  person: string;
   ini: string;
   no: number | null;
   days: number;
@@ -110,6 +114,15 @@ export const initials = (name: string): string =>
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
+/** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
+export function personOf(p: PlayerLike): string {
+  const user = typeof p.user === 'object' ? p.user : undefined;
+  return [user?.name, user?.surname]
+    .map(x => x?.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** Players who played the season, by points; a tie goes to more goals, then to the name. */
 export function rankingRows(
   players: readonly PlayerLike[],
@@ -127,6 +140,7 @@ export function rankingRows(
         {
           id: p.id,
           name: p.nickname,
+          person: personOf(p),
           ini: initials(p.nickname),
           no: p.number ?? null,
           days: m.totalGames,

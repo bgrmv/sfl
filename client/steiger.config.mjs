@@ -31,6 +31,9 @@ export default defineConfig([
       './src/features/auth-sign-in/**',
       './src/features/game-edit/**',
       './src/features/player-select/**',
+      // The admin edits and deletes a player in his card (S10.106): only the old list uses these
+      './src/features/player-edit/**',
+      './src/features/player-delete/**',
       // Entities used only by the slices above or by one page
       './src/entities/captain/**',
       './src/entities/team/**',

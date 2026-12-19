@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiProperty } from '@nestjs/swagger';
-import { EnumPlayerStatus } from '@sfl/schemas';
+import { EnumPlayerStatus, PLAYER_NOTE_MAX } from '@sfl/schemas';
 import { User } from '../users';
 
 import mongoose from 'mongoose';
@@ -21,6 +21,8 @@ export interface ServerPlayer {
 
   position?: EnumPlayerPosition;
   positionDetail?: EnumPlayerPositionDetail;
+  /** Who keeps players only: tells namesakes apart (S10.106). */
+  note?: string;
 }
 
 export interface ClientPlayer {
@@ -109,6 +111,11 @@ export class Player implements ServerPlayer {
   @ApiProperty({ required: false })
   @Prop({ type: Number, isInteger: true })
   number?: number;
+
+  /** Who keeps players only: tells namesakes apart (S10.106). */
+  @ApiProperty({ required: false })
+  @Prop({ type: String, default: '', maxlength: PLAYER_NOTE_MAX })
+  note?: string;
 
   @ApiProperty()
   @Prop({

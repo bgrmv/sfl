@@ -1,3 +1,4 @@
+import { seasonLabel } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,45 +6,97 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { Router, RouterLink } from '@angular/router';
+import { SeasonStore } from '@entities/game';
 import {
-  PlayersService,
-  PlayersStore,
-  type TPlayerFinal,
   PlayerChipComponent,
+  PlayersService,
+  PlayersStatsStore,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
-import {
-  ConfirmDialogComponent,
-  type ConfirmDialogData,
-} from '@shared/ui/confirm-dialog/confirm-dialog.component';
-import { PlayerDeleteDialogComponent } from '@features/player-delete';
-import { PlayerEditDialogComponent } from '@features/player-edit';
 import { TableQuery } from '@shared/lib/table-query';
-import { KIT } from '@shared/ui/kit';
+import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { adminPlayerRows } from '../model/player-profile';
 
 /**
- * Players admin. LIVE (FF_ADMIN_PLAYERS): the list, search, edit and delete through the existing
- * dialogs and PlayersStore. DUMMY: account status and archive (S10.32 replaces delete).
+ * Players of the admin (S10.106). LIVE (FF_ADMIN_PLAYERS): every player with the person
+ * behind him and his numbers in the season of the menu; a row opens his card, where he
+ * is changed, anonymized or deleted. No buttons in the rows.
  */
 @Component({
   selector: 'sfl-admin-players-page',
-  imports: [PlayerChipComponent, PlayerCreateButtonComponent, ...KIT],
-  providers: [PlayersService, PlayersStore],
+  imports: [
+    PlayerChipComponent,
+    PlayerCreateButtonComponent,
+    RouterLink,
+    ...KIT,
+  ],
+  providers: [PlayersService, PlayersStatsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: var(--sfl-surface-2);
+    }
+    .ap-who {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .ap-who a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .ap-who a:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+    .ap-sub {
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+      max-width: 36ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ap-zero {
+      color: var(--sfl-muted);
+    }
+  `,
   template: `
     <div
       class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_PLAYERS'"
     >
-      <sfl-page-head title="Players">
-        <sfl-player-create-button />
+      <sfl-page-head
+        title="Players"
+        [lead]="
+          'The footballers of the league and their numbers in ' +
+          seasonName() +
+          '. Open a player to change him.'
+        "
+      >
+        @if (newPlayerPage) {
+          <a
+            sflBtn
+            routerLink="/admin/players/new"
+          >
+            Add player
+          </a>
+        } @else {
+          <!-- Until FF_ADMIN_NEW_PLAYER is on in prod, players are created in the old dialog -->
+          <sfl-player-create-button />
+        }
       </sfl-page-head>
       <input
         class="k-input"
         style="max-width: 320px"
-        aria-label="Search by name or number"
-        placeholder="Search by name or number"
+        aria-label="Search by nickname, name or number"
+        placeholder="Search by nickname, name or number"
         [value]="q()"
         (input)="q.set($any($event.target).value)"
       />
@@ -54,7 +107,9 @@ import { KIT } from '@shared/ui/kit';
         } @else {
           <div class="k-scroll">
             <table class="k-table">
-              <caption class="k-visually-hidden">Players of the league</caption>
+              <caption class="k-visually-hidden">
+                Players of the league, season {{ seasonName() }}
+              </caption>
               <thead>
                 <tr>
                   <th
@@ -64,66 +119,88 @@ import { KIT } from '@shared/ui/kit';
                     Player
                   </th>
                   <th
-                    sflSortKey="captain"
+                    sflSortKey="games"
                     [query]="tq"
+                    class="r"
                   >
-                    Captain
+                    Games
                   </th>
                   <th
-                    sflSortKey="account"
+                    sflSortKey="goals"
                     [query]="tq"
+                    class="r"
                   >
-                    Account
+                    Goals
                   </th>
-                  <th></th>
+                  <th
+                    sflSortKey="assists"
+                    [query]="tq"
+                    class="r"
+                  >
+                    Assists
+                  </th>
+                  <th
+                    sflSortKey="mvp"
+                    [query]="tq"
+                    class="r"
+                  >
+                    MVP
+                  </th>
+                  <th
+                    sflSortKey="pts"
+                    [query]="tq"
+                    class="r"
+                  >
+                    Points
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 @for (p of rows(); track p.id) {
-                  <tr>
+                  <tr
+                    [attr.data-id]="p.id"
+                    (click)="open(p.id)"
+                  >
                     <td>
-                      <sfl-player-chip
-                        [name]="p.nickname"
-                        [number]="p.number"
-                        [size]="28"
-                      />
+                      <div class="ap-who">
+                        <a [routerLink]="['/admin/players', p.id]">
+                          <sfl-player-chip
+                            [name]="p.nickname"
+                            [number]="p.no"
+                            [size]="28"
+                            [bold]="true"
+                          />
+                        </a>
+                        @if (p.person || p.note) {
+                          <span
+                            class="ap-sub"
+                            [attr.title]="p.note || null"
+                          >
+                            {{ p.person }}{{ p.person && p.note ? ' · ' : ''
+                            }}{{ p.note }}
+                          </span>
+                        }
+                      </div>
                     </td>
-                    <td>{{ p.isCaptain ? '✓' : '' }}</td>
-                    <td>{{ p.user?.id ? 'linked' : '—' }}</td>
-                    <td class="k-row">
-                      <button
-                        sflBtn
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        (click)="edit(p)"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        sflBtn
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        (click)="anonymize(p)"
-                      >
-                        Anonymize
-                      </button>
-                      <button
-                        sflBtn
-                        size="sm"
-                        variant="danger"
-                        type="button"
-                        (click)="remove(p)"
-                      >
-                        Delete
-                      </button>
+                    <td
+                      class="r k-num"
+                      [class.ap-zero]="!p.games"
+                    >
+                      {{ p.games || '–' }}
+                    </td>
+                    <td class="r k-num">{{ p.games ? p.goals : '' }}</td>
+                    <td class="r k-num">{{ p.games ? p.assists : '' }}</td>
+                    <td class="r k-num">{{ p.games ? p.mvp : '' }}</td>
+                    <td class="r k-num">
+                      @if (p.games) {
+                        <b>{{ p.pts }}</b>
+                      }
                     </td>
                   </tr>
                 } @empty {
                   <tr>
                     <td
-                      colspan="4"
+                      colspan="6"
                       class="k-muted"
                     >
                       No players match.
@@ -134,206 +211,55 @@ import { KIT } from '@shared/ui/kit';
             </table>
           </div>
         }
-        <!-- DUMMY (FF_ADMIN_PLAYERS): "Archive" replaces delete in S10.32; the account column shows only whether a user is attached -->
         <p class="k-hint">
-          Delete removes the player for good. The archive (hide from lists, keep
-          the games) is not built yet.
+          Points in the {{ system() }} rating system. A dash: no games in this
+          season.
         </p>
       </sfl-card>
     </div>
   `,
 })
 export class AdminPlayersPageComponent {
-  private readonly store = inject(PlayersStore);
-  private readonly dialog = inject(MatDialog);
+  private readonly store = inject(PlayersStatsStore);
+  private readonly router = inject(Router);
+  private readonly season = inject(SeasonStore).season;
+  protected readonly system = inject(RatingSystemStore).system;
   protected readonly loading = this.store.loading;
+  protected readonly newPlayerPage = inject(FeatureService).isOn(
+    'FF_ADMIN_NEW_PLAYER',
+  );
+  protected readonly seasonName = computed(() => seasonLabel(this.season()));
   protected readonly q = signal('');
-  protected readonly tq = new TableQuery([
-    { key: 'nickname', label: 'Player', type: 'text' },
-    { key: 'num', label: 'Number', type: 'number' },
-    { key: 'captain', label: 'Captain (yes/no)', type: 'text' },
-    { key: 'account', label: 'Account (linked/none)', type: 'text' },
-  ]);
+  protected readonly tq = new TableQuery(
+    [
+      { key: 'nickname', label: 'Player', type: 'text' },
+      { key: 'person', label: 'Name', type: 'text' },
+      { key: 'no', label: 'Number', type: 'number' },
+      { key: 'games', label: 'Games', type: 'number' },
+      { key: 'goals', label: 'Goals', type: 'number' },
+      { key: 'assists', label: 'Assists', type: 'number' },
+      { key: 'mvp', label: 'MVP', type: 'number' },
+      { key: 'pts', label: 'Points', type: 'number' },
+    ],
+    { key: 'pts', dir: 'desc' },
+  );
   protected readonly rows = computed(() => {
     const q = this.q().trim().toLowerCase();
-    const list = this.store
-      .playersEntities()
-      .map(p => ({
-        ...p,
-        captain: p.isCaptain ? 'yes' : 'no',
-        account: p.user?.id ? 'linked' : 'none',
-        num: p.number ?? null,
-      }))
-      .filter(
-        p =>
-          !q || p.nickname.toLowerCase().includes(q) || String(p.number) === q,
-      );
+    const list = adminPlayerRows(
+      this.store.playersEntities(),
+      this.season(),
+      this.system(),
+    ).filter(
+      p =>
+        !q ||
+        p.nickname.toLowerCase().includes(q) ||
+        p.person.toLowerCase().includes(q) ||
+        String(p.no) === q,
+    );
     return this.tq.apply(list);
   });
 
-  edit(player: TPlayerFinal) {
-    this.dialog
-      .open(PlayerEditDialogComponent, { data: player })
-      .afterClosed()
-      .subscribe(changes => {
-        if (changes) {
-          this.store.updateOne({ id: player.id, changes });
-        }
-      });
+  protected open(id: string) {
+    void this.router.navigate(['/admin/players', id]);
   }
-
-  /** The person leaves, the games stay (S8.4, docs/privacy.md). */
-  anonymize(player: TPlayerFinal) {
-    this.dialog
-      .open(ConfirmDialogComponent, {
-        data: {
-          title: `Anonymize ${player.nickname}?`,
-          text: 'The nickname, name, surname, picture, age and email are erased and the person cannot sign in any more. The games and the numbers stay. This cannot be undone.',
-          confirmLabel: 'Anonymize',
-        } satisfies ConfirmDialogData,
-      })
-      .afterClosed()
-      .subscribe((confirmed: boolean) => {
-        if (confirmed) {
-          this.store.anonymizeOne(player.id);
-        }
-      });
-  }
-
-  remove(player: TPlayerFinal) {
-    this.dialog
-      .open(PlayerDeleteDialogComponent, { data: { player } })
-      .afterClosed()
-      .subscribe((confirmed: boolean) => {
-        if (confirmed) {
-          this.store.deleteOne(player.id);
-        }
-      });
-  }
-}
-
-/** DUMMY (FF_ADMIN_NEW_PLAYER): full profile and quick add; nothing is saved. */
-@Component({
-  selector: 'sfl-admin-new-player-page',
-  imports: [...KIT],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div
-      class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_NEW_PLAYER'"
-      style="max-width:760px"
-    >
-      <sfl-page-head
-        title="New player"
-        lead="A newcomer or a player from the old notes. Only the name or the nickname is needed."
-      />
-      <sfl-segmented
-        label="Mode"
-        [options]="['Full profile', 'Quick add']"
-        [value]="mode()"
-        (changed)="mode.set($event)"
-      />
-      <sfl-card
-        flag="FF_ADMIN_NEW_PLAYER"
-        title="Who is this"
-      >
-        <div class="k-field">
-          <label for="dn">Display name</label>
-          <input
-            id="dn"
-            class="k-input"
-            value="Kite"
-          />
-          <span class="k-hint">Shown on the site.</span>
-        </div>
-        @if (mode() === 'Full profile') {
-          <div class="k-grid">
-            <div class="k-field">
-              <label for="nn">Nickname (optional)</label>
-              <input
-                id="nn"
-                class="k-input"
-              />
-            </div>
-            <div class="k-field">
-              <label for="fn">Full name (optional)</label>
-              <input
-                id="fn"
-                class="k-input"
-                value="Pavel K."
-              />
-              <span class="k-hint">Admins only, never shown.</span>
-            </div>
-            <div class="k-field">
-              <label for="no">Number (optional)</label>
-              <input
-                id="no"
-                class="k-input"
-                value="12"
-              />
-              <span class="k-hint">Free: 12, 14, 18, 22.</span>
-            </div>
-          </div>
-          <label class="k-check">
-            <input
-              type="checkbox"
-              checked
-            />
-            Newcomer: shown with a “New” badge for the first 5 games
-          </label>
-        }
-      </sfl-card>
-      @if (mode() === 'Full profile') {
-        <sfl-card
-          flag="FF_ADMIN_NEW_PLAYER"
-          title="On the pitch"
-        >
-          <sfl-segmented
-            label="Main position"
-            [options]="['GK', 'DEF', 'MID', 'FWD', 'Not sure yet']"
-            value="Not sure yet"
-          />
-          <label class="k-check">
-            <input type="checkbox" />
-            Can be a captain
-          </label>
-        </sfl-card>
-        <sfl-card
-          flag="FF_ADMIN_NEW_PLAYER"
-          title="About"
-        >
-          <div class="k-field">
-            <label for="bio">Short bio (optional)</label>
-            <textarea
-              id="bio"
-              class="k-textarea"
-              maxlength="280"
-            ></textarea>
-          </div>
-          <label class="k-check">
-            <input type="checkbox" />
-            The player agreed to show the birthday, the photo and the links
-          </label>
-        </sfl-card>
-      }
-      <div class="k-row">
-        <button
-          sflBtn
-          type="button"
-        >
-          Save player
-        </button>
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-        >
-          Save and create connect link
-        </button>
-      </div>
-    </div>
-  `,
-})
-export class AdminNewPlayerPageComponent {
-  protected readonly mode = signal('Full profile');
 }
