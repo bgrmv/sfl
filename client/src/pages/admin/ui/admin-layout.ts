@@ -229,10 +229,10 @@ const GROUP_ICONS: Record<string, string> = {
     }
     .season select {
       min-height: 36px;
-      padding: 0 8px;
+      padding: 0 40px 0 8px;
       border-radius: var(--sfl-radius);
       border: 1px solid var(--sfl-border);
-      background: var(--sfl-surface-2);
+      background-color: var(--sfl-surface-2);
       color: var(--sfl-text);
       font: 700 14px var(--sfl-font-head);
     }
@@ -272,6 +272,7 @@ const GROUP_ICONS: Record<string, string> = {
         <label for="admin-season">Season</label>
         <select
           id="admin-season"
+          class="k-select"
           [value]="seasons.season()"
           (change)="seasons.select(+$any($event.target).value)"
         >
