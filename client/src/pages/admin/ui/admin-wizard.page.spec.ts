@@ -739,8 +739,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         );
       const before = colours();
       expect(before).toEqual({
-        'wz-team-t1': 'var(--sfl-bmw)',
-        'wz-team-t2': 'var(--sfl-honda)',
+        'wz-team-t1': 'var(--sfl-team-yellow)',
+        'wz-team-t2': 'var(--sfl-team-red)',
       });
 
       w.click('Switch team order');

@@ -122,13 +122,13 @@ export function withPlayerStatisticsFeature() {
       statisticsWithoutTeamId: computed(() =>
         store.statisticsEntities().filter(stat => !stat.teamId),
       ),
-      statisticsBMW: computed(() => {
+      statisticsFirst: computed(() => {
         return store
           .statisticsEntities()
           .filter(stat => stat.teamId === store.teamsEntities().at(0)?.id);
       }),
       // TODO: need id
-      statisticsHONDA: computed(() => {
+      statisticsSecond: computed(() => {
         return store
           .statisticsEntities()
           .filter(stat => stat.teamId === store.teamsEntities().at(1)?.id);
@@ -137,8 +137,8 @@ export function withPlayerStatisticsFeature() {
     withComputed(store => ({
       swapEnabled: computed(
         () =>
-          store.statisticsBMW().length > 0 &&
-          store.statisticsHONDA().length > 0,
+          store.statisticsFirst().length > 0 &&
+          store.statisticsSecond().length > 0,
       ),
     })),
     withMethods(store => ({
@@ -359,7 +359,7 @@ export function withPlayerStatisticsFeature() {
         patchState(
           store,
           setAllEntities(
-            [...store.statisticsBMW(), ...store.statisticsHONDA()].map(
+            [...store.statisticsFirst(), ...store.statisticsSecond()].map(
               toOtherTeam,
             ),
             STATISTIC_ENTITY_CONFIG,

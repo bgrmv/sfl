@@ -1,4 +1,4 @@
 export enum TeamEnum {
-  teamA = 'BMW',
-  teamB = 'HONDA',
+  teamA = 'YELLOW',
+  teamB = 'RED',
 }

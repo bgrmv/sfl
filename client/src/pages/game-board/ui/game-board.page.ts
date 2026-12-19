@@ -374,7 +374,7 @@ export class GameBoardPageComponent {
     );
     const nameOf = (id: string) => names.get(id) ?? 'Unknown';
     const meta = game.metadata ?? {};
-    // "Team <captain>" as the league says it, else its colour; BMW and HONDA stay in the data
+    // "Team <captain>" as the league says it, else its colour
     const labels = teamLabels(game, id => names.get(id));
     const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
     const teamOfCaptain = (captainId: string) =>

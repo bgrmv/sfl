@@ -150,7 +150,7 @@ export class WizardOrderEditor {
   readonly passSlots = computed(() =>
     this.goalKind() === 'own' ? [0, 1, 2, 3] : [0, 1, 2],
   );
-  /** "Wolf (BMW) · header ×2 · assists Falcon, Lynx · 3 people" of the goal in the editor. */
+  /** "Wolf (Yellow) · header ×2 · assists Falcon, Lynx · 3 people" of the goal in the editor. */
   readonly goalPreview = computed(() => {
     const author = this.goalAuthor();
     if (!author) return '';

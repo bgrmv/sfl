@@ -34,7 +34,7 @@ export interface RibbonCell {
   link: string | null;
   /** The month of the Saturday, `Jan 2026`: a month is a block of the grid. */
   month?: string;
-  /** Played: who won, by the order of the teams (0 is BMW, 1 is Honda); null is a draw. */
+  /** Played: who won, by the order of the teams (0 is the first team, 1 the second); null is a draw. */
   side?: 0 | 1 | null;
 }
 
@@ -165,10 +165,10 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
       border-bottom-style: solid;
     }
     .played.w0 {
-      --win: var(--sfl-bmw);
+      --win: var(--sfl-team-yellow);
     }
     .played.w1 {
-      --win: var(--sfl-honda);
+      --win: var(--sfl-team-red);
     }
     .played.w0,
     .played.w1 {
@@ -301,7 +301,7 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
       color: var(--sfl-muted);
     }
     .sw.played {
-      border-bottom: 4px solid var(--sfl-bmw);
+      border-bottom: 4px solid var(--sfl-team-yellow);
     }
     .sw.next {
       color: var(--sfl-on-accent);

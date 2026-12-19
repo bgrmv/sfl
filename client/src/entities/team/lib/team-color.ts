@@ -10,10 +10,10 @@ export function teamColorVar(
   color: string | null | undefined,
   place = 0,
 ): string {
-  if (color === EnumTeamColor.Red) return 'var(--sfl-honda)';
+  if (color === EnumTeamColor.Red) return 'var(--sfl-team-red)';
   if (color === EnumTeamColor.Yellow || color === EnumTeamColor.White)
-    return 'var(--sfl-bmw)';
-  return place === 0 ? 'var(--sfl-bmw)' : 'var(--sfl-honda)';
+    return 'var(--sfl-team-yellow)';
+  return place === 0 ? 'var(--sfl-team-yellow)' : 'var(--sfl-team-red)';
 }
 
 /**

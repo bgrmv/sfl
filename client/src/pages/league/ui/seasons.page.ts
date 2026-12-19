@@ -20,7 +20,7 @@ import { KIT } from '@shared/ui/kit';
 
 /**
  * Seasons. LIVE (FF_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
- * from PlayersStatsStore. DUMMY: BMW against HONDA and the hall of fame (`FF_SEASONS_FAME`).
+ * from PlayersStatsStore. DUMMY: yellow against red and the hall of fame (`FF_SEASONS_FAME`).
  */
 @Component({
   selector: 'sfl-seasons-page',
@@ -171,7 +171,7 @@ import { KIT } from '@shared/ui/kit';
       <sfl-card
         *sflFeature="'FF_SEASONS_FAME'"
         flag="FF_SEASONS_FAME"
-        title="BMW against HONDA and the hall of fame"
+        title="Yellow against Red and the hall of fame"
       >
         <!-- DUMMY (FF_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
         <sfl-split-bar

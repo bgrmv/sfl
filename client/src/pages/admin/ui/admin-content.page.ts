@@ -209,7 +209,7 @@ export class AdminReleasesPageComponent {
           <sfl-avatar text="RA" />
           <b>Raven</b>
           <span class="k-muted k-small k-grow">
-            BMW, then HONDA from the 2nd half
+            Yellow, then Red from the 2nd half
           </span>
           <sfl-badge>Dual</sfl-badge>
         </div>

@@ -775,7 +775,7 @@ export class AdminProcessPageComponent {
     {
       date: '14 Nov 2015',
       no: 46,
-      note: 'HONDA 5 : 5 BMW. Wolf equalised…',
+      note: 'Red 5 : 5 Yellow. Wolf equalised…',
       st: 'Waiting',
     },
     { date: '7 Nov 2015', no: 45, note: 'Rain, 8 players', st: 'Waiting' },

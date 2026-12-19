@@ -32,7 +32,7 @@ describe('summarySides: the numbers of the bar on top of the wizard', () => {
         {
           id: 't1',
           name: 'BMW',
-          color: 'var(--sfl-bmw)',
+          color: 'var(--sfl-team-yellow)',
           players: 2,
           goals: 6,
           heads: 1,
@@ -41,7 +41,7 @@ describe('summarySides: the numbers of the bar on top of the wizard', () => {
         {
           id: 't2',
           name: 'HONDA',
-          color: 'var(--sfl-honda)',
+          color: 'var(--sfl-team-red)',
           players: 1,
           goals: 0,
           heads: 0,
@@ -64,8 +64,8 @@ describe('summarySides: the numbers of the bar on top of the wizard', () => {
       ],
       [],
     ).sides;
-    expect(first.color).toBe('var(--sfl-honda)');
-    expect(second.color).toBe('var(--sfl-bmw)');
+    expect(first.color).toBe('var(--sfl-team-red)');
+    expect(second.color).toBe('var(--sfl-team-yellow)');
   });
 });
 

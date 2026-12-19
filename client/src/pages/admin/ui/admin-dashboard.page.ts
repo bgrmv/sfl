@@ -417,7 +417,7 @@ export class AdminDashboardPageComponent {
       {
         key: 'next',
         number: nextNumber,
-        teams: 'BMW — HONDA',
+        teams: 'Yellow — Red',
         date: format(this.next, 'EEE d MMM'),
         problem: 'no squads yet',
         step: 0,

@@ -112,10 +112,10 @@ import type { SummarySide } from '../model/wizard-summary';
       background: var(--sfl-border);
     }
     .bar .a {
-      background: var(--sfl-bmw);
+      background: var(--sfl-team-yellow);
     }
     .bar .b {
-      background: var(--sfl-honda);
+      background: var(--sfl-team-red);
     }
   `,
   template: `

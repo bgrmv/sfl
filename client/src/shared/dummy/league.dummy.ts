@@ -272,7 +272,7 @@ export const RULE_SECTIONS = [
       {
         no: '1.2',
         t: 'Teams',
-        p: 'Two teams, BMW and HONDA. The colour is only a bib: captains decide who wears which.',
+        p: 'Two teams, yellow and red. The colour is only a bib: captains decide who wears which.',
       },
     ],
   },

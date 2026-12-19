@@ -261,11 +261,11 @@ export interface PitchPlayer {
       font-weight: 700;
     }
     .a .dot {
-      background: var(--sfl-bmw);
-      color: var(--sfl-on-bmw);
+      background: var(--sfl-team-yellow);
+      color: var(--sfl-on-team-yellow);
     }
     .b .dot {
-      background: var(--sfl-honda);
+      background: var(--sfl-team-red);
       color: #0d0c0a;
     }
   `,

@@ -861,10 +861,10 @@ export class StateComponent {
       gap: 2px;
     }
     .a {
-      background: var(--sfl-bmw);
+      background: var(--sfl-team-yellow);
     }
     .b {
-      background: var(--sfl-honda);
+      background: var(--sfl-team-red);
     }
     .labels {
       display: flex;

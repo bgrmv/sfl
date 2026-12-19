@@ -57,9 +57,9 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['neg', 'surface', 4.5],
     ['on-neg', 'neg', 4.5],
     // The colours of the teams: the red shirt as text and the white one under its label
-    ['honda', 'bg', 4.5],
-    ['honda', 'surface', 4.5],
-    ['on-bmw', 'bmw', 4.5],
+    ['team-red', 'bg', 4.5],
+    ['team-red', 'surface', 4.5],
+    ['on-team-yellow', 'team-yellow', 4.5],
     ['note', 'surface', 4.5],
     ['note', 'surface-2', 4.5],
     ['on-note', 'note', 4.5],
