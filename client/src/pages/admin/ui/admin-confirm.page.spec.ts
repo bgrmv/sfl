@@ -8,6 +8,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of } from 'rxjs';
 import { Subject } from 'rxjs';
+import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminConfirmPageComponent } from './admin-games.page';
 
@@ -538,6 +539,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
   });
 
   it('"Season games": another season is asked again and waits with a loading state (slow networks)', () => {
+    vi.useFakeTimers();
     const answer = new Subject<unknown[]>();
     const { fixture, el, service } = setup([], ['ADMIN'], 'all');
     service.find.mockReturnValue(answer as never);
@@ -550,7 +552,12 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(el.querySelector('sfl-season-ribbon')).toBeNull();
 
     answer.next([]);
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-season-ribbon')).toBeNull();
+    vi.advanceTimersByTime(MIN_LOADING_MS);
     fixture.detectChanges();
     expect(el.querySelector('sfl-season-ribbon')).not.toBeNull();
+    vi.useRealTimers();
   });
 });

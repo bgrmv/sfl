@@ -1,5 +1,6 @@
 export * from './feature';
 export * from './primitives';
+export * from './steady-loading';
 export * from './charts';
 export * from './icon';
 export * from './table';

@@ -1,3 +1,4 @@
+import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -88,7 +89,7 @@ const MONTHS = [
         title="Missing games"
         lead="Saturdays that have passed and have no game yet. Pick a day to fill it in."
       />
-      @if (!missing.loaded() || missing.loading()) {
+      @if (loading()) {
         <sfl-state kind="loading" />
       } @else if (!groups().length) {
         <sfl-state
@@ -96,7 +97,7 @@ const MONTHS = [
           text="Every Saturday up to today has a game."
         />
       }
-      @for (g of missing.loading() ? [] : groups(); track g.season) {
+      @for (g of loading() ? [] : groups(); track g.season) {
         <details [open]="g.season === season()">
           <summary>
             {{ g.label }}
@@ -130,6 +131,9 @@ const MONTHS = [
 })
 export class AdminMissingPageComponent {
   protected readonly missing = inject(MissingGamesStore);
+  protected readonly loading = steadyLoading(
+    computed(() => !this.missing.loaded() || this.missing.loading()),
+  );
   protected readonly season = inject(SeasonStore).season;
   private readonly auth = inject(AuthService);
   protected readonly canEdit = computed(() => this.auth.can('games.edit'));

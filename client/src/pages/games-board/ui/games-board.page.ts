@@ -1,3 +1,4 @@
+import { steadyLoading } from '@shared/ui/kit';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
@@ -170,7 +171,7 @@ export class GamesBoardPageComponent {
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
-  protected readonly loading = this.store.loading;
+  protected readonly loading = steadyLoading(this.store.loading);
 
   constructor() {
     effect(() => {

@@ -1,3 +1,4 @@
+import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -275,7 +276,7 @@ import { KIT } from '@shared/ui/kit';
 })
 export class PlayersBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
-  protected readonly loading = this.store.loading;
+  protected readonly loading = steadyLoading(this.store.loading);
   protected readonly views = ['Cards', 'Table'];
   protected readonly system = inject(RatingSystemStore).system;
   protected readonly view = signal('Table');

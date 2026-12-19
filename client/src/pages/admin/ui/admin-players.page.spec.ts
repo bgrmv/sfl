@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { SeasonStore } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { of, Subject } from 'rxjs';
+import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminPlayersPageComponent } from './admin-players.page';
 
@@ -98,7 +99,8 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     expect(el.querySelector('tr[data-id="b"]')).not.toBeNull();
   });
 
-  it('another season asks the players again and the table waits with a loading state', () => {
+  it('another season asks the players again and the table waits with a loading state, a second at least', () => {
+    vi.useFakeTimers();
     const answer = new Subject<unknown[]>();
     const find = vi.fn(() => of(players));
     TestBed.resetTestingModule();
@@ -126,7 +128,13 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
 
     answer.next(players);
+    TestBed.tick();
+    fixture.detectChanges();
+    // A quick answer does not jerk the page: the skeleton stays its second
+    expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
+    vi.advanceTimersByTime(MIN_LOADING_MS);
     fixture.detectChanges();
     expect(el.querySelector('sfl-state[kind="loading"]')).toBeNull();
+    vi.useRealTimers();
   });
 });

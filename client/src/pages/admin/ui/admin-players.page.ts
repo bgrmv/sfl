@@ -1,3 +1,4 @@
+import { steadyLoading } from '@shared/ui/kit';
 import { seasonLabel } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
@@ -226,7 +227,7 @@ export class AdminPlayersPageComponent {
   private readonly router = inject(Router);
   private readonly season = inject(SeasonStore).season;
   protected readonly system = inject(RatingSystemStore).system;
-  protected readonly loading = this.store.loading;
+  protected readonly loading = steadyLoading(this.store.loading);
   protected readonly newPlayerPage = inject(FeatureService).isOn(
     'FF_ADMIN_NEW_PLAYER',
   );

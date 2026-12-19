@@ -1,3 +1,4 @@
+import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -223,7 +224,7 @@ const FILTERS = [
           (changed)="pickFilter($event)"
         />
       }
-      @if (view() === 'all' && seasonLoading()) {
+      @if (view() === 'all' && seasonShown()) {
         <!-- Another season: its Saturdays are asked again; a slow line shows that it waits -->
         <sfl-state kind="loading" />
       } @else if (view() === 'all') {
@@ -564,7 +565,7 @@ export class AdminConfirmPageComponent {
   protected readonly isModerator = computed(() =>
     this.auth.can('games.confirm'),
   );
-  protected readonly loading = this.games.loading;
+  protected readonly loading = steadyLoading(this.games.loading);
   protected readonly busy = signal(false);
   protected readonly revoking = signal<string | null>(null);
   protected readonly reason = signal('');
@@ -591,6 +592,7 @@ export class AdminConfirmPageComponent {
 
   /** The games of "Season games"; the old season is gone at once, so nothing stale is shown. */
   protected readonly seasonLoading = signal(false);
+  protected readonly seasonShown = steadyLoading(this.seasonLoading);
   private loadingSeason?: Subscription;
   private load(season: number) {
     this.loadingSeason?.unsubscribe();
