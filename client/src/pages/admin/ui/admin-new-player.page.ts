@@ -38,7 +38,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
       </a>
       <sfl-page-head
         title="Add player"
-        lead="A newcomer or a player from the old notes. Only the nickname is required; the rest helps to tell namesakes apart."
+        lead="A newcomer or a player from the old notes. The nickname, the first and the last name are required; the rest helps to tell namesakes apart."
       />
       @if (error()) {
         <p

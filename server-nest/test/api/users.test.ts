@@ -25,16 +25,14 @@ describe('API: users, detach the Google account (S8.19)', () => {
       .set('Authorization', `Bearer ${token}`);
 
   it('forgets the account, keeps the email, ends the sessions', async () => {
-    await t
-      .model('User')
-      .updateOne(
-        { _id: new Types.UUID(userId) },
-        {
-          identities: [
-            { provider: 'google', sub: 'sub-of-user', linkedAt: new Date() },
-          ],
-        },
-      );
+    await t.model('User').updateOne(
+      { _id: new Types.UUID(userId) },
+      {
+        identities: [
+          { provider: 'google', sub: 'sub-of-user', linkedAt: new Date() },
+        ],
+      },
+    );
     const before = await t
       .model('User')
       .findById(new Types.UUID(userId))

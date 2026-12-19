@@ -248,7 +248,11 @@ const CLOSED: Case[] = [
     path: () => '/players',
     body: () => ({
       players: [
-        { nickname: 'Matrix', number: 77, user: { email: 'matrix@sfl.test' } },
+        {
+          nickname: 'Matrix',
+          number: 77,
+          user: { email: 'matrix@sfl.test', name: 'Test', surname: 'Person' },
+        },
       ],
     }),
   },

@@ -56,8 +56,9 @@ export const UpdatePlayerDTO = z
       .object({
         // The Google address of the person (S8.19); `null` takes it away
         email: z.email().trim().toLowerCase().nullable().optional(),
-        name: z.string().trim().optional(),
-        surname: z.string().trim().optional(),
+        // Not emptied: a footballer keeps a name and a surname (S10.106)
+        name: z.string().trim().min(1).max(60).optional(),
+        surname: z.string().trim().min(1).max(60).optional(),
         avatar: z.string().trim().optional(),
         // `null` clears the value: many dates are lost for good (S3.33)
         birthDate: birthDateSchema.nullable().optional(),
@@ -87,8 +88,13 @@ export const CreatePlayersDTO = z.object({
         user: z.object({
           // The Google address of the person (S8.19); without it, no account yet
           email: z.email().trim().toLowerCase().optional(),
-          name: z.string().trim().optional(),
-          surname: z.string().trim().optional(),
+          // A footballer is a person with a name and a surname (owner 19.12.2026, S10.106)
+          name: z.string().trim().min(1, 'The first name is required').max(60),
+          surname: z
+            .string()
+            .trim()
+            .min(1, 'The last name is required')
+            .max(60),
           birthDate: birthDateSchema.optional(),
         }),
       }),

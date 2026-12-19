@@ -28,9 +28,13 @@ describe('API: players', () => {
           {
             nickname: 'Bomber',
             number: 9,
-            user: { email: 'bomber@sfl.test', name: 'Gerd' },
+            user: { email: 'bomber@sfl.test', name: 'Gerd', surname: 'Bomber' },
           },
-          { nickname: 'Keeper', number: 1, user: { email: 'keeper@sfl.test' } },
+          {
+            nickname: 'Keeper',
+            number: 1,
+            user: { email: 'keeper@sfl.test', name: 'Test', surname: 'Person' },
+          },
         ],
       });
 
@@ -349,7 +353,7 @@ describe('API: players', () => {
     const person = (n: string) => ({
       nickname: `Nick ${n}`,
       number: 5,
-      user: { email: `${n}@sfl.test` },
+      user: { email: `${n}@sfl.test`, name: 'Test', surname: 'Person' },
     });
 
     it('GET /players?isCaptain=true answers 200 with the captains only', async () => {

@@ -32,17 +32,21 @@ describe('the profile of a player in the admin area (S10.106)', () => {
     });
   });
 
-  it('a new player sends only what is filled, the person apart', () => {
+  it('a new player sends only what is filled, the name and the surname always', () => {
     expect(createBodyOf(fields)).toEqual({
       nickname: 'Twin',
       number: 14,
       note: 'The tall one',
       user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
     });
-    expect(createBodyOf({ ...EMPTY_PROFILE, nickname: 'Kid' })).toEqual({
-      nickname: 'Kid',
-      user: {},
-    });
+    expect(
+      createBodyOf({
+        ...EMPTY_PROFILE,
+        nickname: 'Kid',
+        name: 'Ivan',
+        surname: 'Petrov',
+      }),
+    ).toEqual({ nickname: 'Kid', user: { name: 'Ivan', surname: 'Petrov' } });
   });
 
   it('a change sends every field, so an emptied one is cleared', () => {

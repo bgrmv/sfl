@@ -156,8 +156,8 @@ describe('API: POST /migrations/drop-passwords-and-emails', () => {
       .set('Authorization', bearer(t))
       .send({
         players: [
-          { nickname: 'No mail 1', user: { name: 'A' } },
-          { nickname: 'No mail 2', user: { name: 'B' } },
+          { nickname: 'No mail 1', user: { name: 'A', surname: 'One' } },
+          { nickname: 'No mail 2', user: { name: 'B', surname: 'Two' } },
         ],
       });
 

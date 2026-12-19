@@ -99,8 +99,38 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
       .post('/rest/players')
       .set('Authorization', bearer(t))
       .send({
-        players: [{ nickname: 'Later', user: { birthDate: '2999-01-01' } }],
+        players: [
+          {
+            nickname: 'Later',
+            user: { name: 'Test', surname: 'Person', birthDate: '2999-01-01' },
+          },
+        ],
       });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('a footballer has a name and a surname: without either the creation is refused', async () => {
+    for (const user of [
+      { name: 'Ivan' },
+      { surname: 'Petrov' },
+      { name: ' ', surname: 'Petrov' },
+    ]) {
+      const res = await t
+        .api()
+        .post('/rest/players')
+        .set('Authorization', bearer(t))
+        .send({ players: [{ nickname: 'Nameless', user }] });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('PATCH cannot empty the name or the surname', async () => {
+    const res = await t
+      .api()
+      .patch(`/rest/players/${playerId}`)
+      .set('Authorization', bearer(t))
+      .send({ user: { surname: '' } });
 
     expect(res.status).toBe(400);
   });

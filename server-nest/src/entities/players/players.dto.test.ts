@@ -91,7 +91,7 @@ describe('CreatePlayersDTO (POST /players)', () => {
   const person = {
     nickname: 'Keeper',
     number: 1,
-    user: { email: 'k@sfl.test' },
+    user: { email: 'k@sfl.test', name: 'Test', surname: 'Person' },
   };
 
   it('accepts a list of players with their users', () => {

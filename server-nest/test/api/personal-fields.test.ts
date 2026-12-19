@@ -18,7 +18,11 @@ describe('API: birth date and country of a user are stored and hidden (S3.33)', 
       .set('Authorization', bearer(t))
       .send({
         players: [
-          { nickname: 'Born', number: 41, user: { email: 'born@sfl.test' } },
+          {
+            nickname: 'Born',
+            number: 41,
+            user: { email: 'born@sfl.test', name: 'Test', surname: 'Person' },
+          },
         ],
       });
     playerId = res.body.data[0].id;

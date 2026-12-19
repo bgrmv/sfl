@@ -33,7 +33,11 @@ describe('Model: required game keys and creation dates (S3.33, audit data-model-
       .set('Authorization', bearer(t))
       .send({
         players: [
-          { nickname: 'Dated', number: 31, user: { email: 'dated@sfl.test' } },
+          {
+            nickname: 'Dated',
+            number: 31,
+            user: { email: 'dated@sfl.test', name: 'Test', surname: 'Person' },
+          },
         ],
       });
 

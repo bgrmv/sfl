@@ -62,8 +62,8 @@ export function createBodyOf(fields: PlayerProfileFields) {
     ...(f.number ? { number: Number(f.number) } : {}),
     ...(f.note ? { note: f.note } : {}),
     user: {
-      ...(f.name ? { name: f.name } : {}),
-      ...(f.surname ? { surname: f.surname } : {}),
+      name: f.name,
+      surname: f.surname,
       ...(f.birthDate ? { birthDate: f.birthDate } : {}),
     },
   };

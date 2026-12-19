@@ -75,9 +75,11 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
       }),
       name: new FormControl('', {
         nonNullable: true,
+        validators: [Validators.required, Validators.pattern(/\S/)],
       }),
       surname: new FormControl('', {
         nonNullable: true,
+        validators: [Validators.required, Validators.pattern(/\S/)],
       }),
     }),
   });

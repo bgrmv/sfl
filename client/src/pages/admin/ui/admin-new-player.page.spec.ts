@@ -77,7 +77,7 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/players', 'p1']);
   });
 
-  it('Add player opens only when the form is right; a field says why once left', () => {
+  it('Add player opens only when the form is right (nickname, first and last name); a field says why once left', () => {
     const { el, type, leave, button } = setup();
 
     expect(button().disabled).toBe(true);
@@ -89,6 +89,15 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     );
 
     type('pf-nickname', 'Twin');
+    expect(button().disabled).toBe(true);
+    leave('pf-name');
+    leave('pf-surname');
+    expect(el.textContent).toContain('The first name is required');
+    expect(el.textContent).toContain('The last name is required');
+    type('pf-name', 'Ivan');
+    type('pf-surname', ' ');
+    expect(button().disabled).toBe(true);
+    type('pf-surname', 'Petrov');
     expect(button().disabled).toBe(false);
     type('pf-number', '1000');
     leave('pf-number');
@@ -101,6 +110,8 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
 
     expect((el.querySelector('#pf-number') as HTMLInputElement).value).toBe('');
     type('pf-nickname', 'Twin');
+    type('pf-name', 'Ivan');
+    type('pf-surname', 'Petrov');
     for (const wrong of ['7a', '0', '1000', '-5', '1.5']) {
       type('pf-number', wrong);
       expect(button().disabled).toBe(true);
@@ -111,7 +122,10 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
 
     type('pf-number', '');
     submit();
-    expect(create).toHaveBeenCalledWith({ nickname: 'Twin', user: {} });
+    expect(create).toHaveBeenCalledWith({
+      nickname: 'Twin',
+      user: { name: 'Ivan', surname: 'Petrov' },
+    });
   });
 
   it('a refusal of the server is said', () => {
@@ -122,6 +136,8 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     );
 
     type('pf-nickname', 'Twin');
+    type('pf-name', 'Ivan');
+    type('pf-surname', 'Petrov');
     submit();
 
     expect(el.querySelector('[role=alert]')).not.toBeNull();

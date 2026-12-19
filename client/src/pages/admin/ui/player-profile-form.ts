@@ -43,6 +43,13 @@ function birthDay(control: AbstractControl<string>): ValidationErrors | null {
   return ok ? null : { birthDay: true };
 }
 
+/** Required and not only spaces, as the server checks it. */
+const REQUIRED_TEXT = [
+  Validators.required,
+  Validators.pattern(/\S/),
+  Validators.maxLength(60),
+];
+
 /** The message of the first error of a control, in the words of the screen. */
 const MESSAGES: Record<Field, Record<string, string>> = {
   nickname: {
@@ -54,8 +61,14 @@ const MESSAGES: Record<Field, Record<string, string>> = {
     min: 'The number is from 1 to 999',
     max: 'The number is from 1 to 999',
   },
-  name: { maxlength: 'Up to 60 characters' },
-  surname: { maxlength: 'Up to 60 characters' },
+  name: {
+    required: 'The first name is required',
+    maxlength: 'Up to 60 characters',
+  },
+  surname: {
+    required: 'The last name is required',
+    maxlength: 'Up to 60 characters',
+  },
   birthDate: { birthDay: 'A date between 1900 and today' },
   note: { maxlength: `Up to ${PLAYER_NOTE_MAX} characters` },
 };
@@ -110,6 +123,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
                 id="pf-nickname"
                 class="k-input"
                 autocomplete="off"
+                aria-required="true"
                 [attr.aria-invalid]="!!shown().nickname"
                 [attr.aria-describedby]="'pf-nickname-hint'"
                 formControlName="nickname"
@@ -179,6 +193,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
               id="pf-name"
               class="k-input"
               autocomplete="off"
+              aria-required="true"
               [attr.aria-invalid]="!!shown().name"
               formControlName="name"
             />
@@ -192,6 +207,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
               id="pf-surname"
               class="k-input"
               autocomplete="off"
+              aria-required="true"
               [attr.aria-invalid]="!!shown().surname"
               formControlName="surname"
             />
@@ -253,20 +269,13 @@ export class PlayerProfileFormComponent {
   protected readonly form = new FormGroup({
     nickname: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/\S/),
-        Validators.maxLength(60),
-      ],
+      validators: [...REQUIRED_TEXT],
     }),
     number: new FormControl('', { nonNullable: true, validators: SHIRT }),
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(60)],
-    }),
+    name: new FormControl('', { nonNullable: true, validators: REQUIRED_TEXT }),
     surname: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(60)],
+      validators: REQUIRED_TEXT,
     }),
     birthDate: new FormControl('', {
       nonNullable: true,
