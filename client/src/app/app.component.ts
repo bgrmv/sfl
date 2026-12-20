@@ -29,6 +29,7 @@ import {
 } from '@shared/store/rating-system.store';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { RULES_TABS } from '@shared/config/rules-section';
 import { UserMenuComponent } from './user-menu';
 
 interface NavLink {
@@ -39,6 +40,8 @@ interface NavLink {
   readonly badge?: boolean;
   /** `FF_PAGE_*` of the page: the item is in the menu only while the flag is on */
   readonly flag?: FeatureKey;
+  /** The other pages of the section: the item stays active on them too */
+  readonly section?: readonly string[];
 }
 
 type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
@@ -75,6 +78,15 @@ export class AppComponent {
     ),
     { initialValue: this.router.url.startsWith('/admin') },
   );
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly inSection = (l: NavLink) =>
+    !!l.section?.some(p => this.url().split(/[?#]/)[0] === p);
 
   protected readonly releaseSeen = inject(ReleaseSeenService);
   protected readonly version = BUILD_INFO.version;
@@ -127,7 +139,7 @@ export class AppComponent {
       icon: 'calendar',
       flag: 'FF_PAGE_CALENDAR',
     },
-    { name: 'Rules', href: '/rules', icon: 'rules', flag: 'FF_PAGE_RULES' },
+    ...this.rulesLink(),
     { name: 'Vote', href: '/vote', icon: 'vote', flag: 'FF_PAGE_VOTE' },
     {
       name: 'Photo and video',
@@ -136,6 +148,20 @@ export class AppComponent {
       flag: 'FF_PAGE_MEDIA',
     },
   ];
+  /** One item for the section «Rules»: its first page that is on, the tabs lead to the rest */
+  private rulesLink(): NavLink[] {
+    const tabs = RULES_TABS.filter(t => this.features.isOn(t.flag));
+    if (!tabs.length) return [];
+    return [
+      {
+        name: 'Rules',
+        href: tabs[0].href,
+        icon: 'rules',
+        section: tabs.map(t => t.href),
+      },
+    ];
+  }
+
   protected readonly links = this.allLinks.filter(
     l => !l.flag || this.features.isOn(l.flag),
   );

@@ -259,57 +259,6 @@ export const POSITIONS = [
   },
 ] as const;
 
-export const RULE_SECTIONS = [
-  {
-    n: 1,
-    t: 'When and where we play',
-    items: [
-      {
-        no: '1.1',
-        t: 'When we play',
-        p: 'The league plays every Saturday, in any weather. A skipped week is marked in the schedule.',
-      },
-      {
-        no: '1.2',
-        t: 'Teams',
-        p: 'Two teams, yellow and red. The colour is only a bib: captains decide who wears which.',
-      },
-    ],
-  },
-  {
-    n: 2,
-    t: 'Draft and captains',
-    items: [
-      {
-        no: '2.1',
-        t: 'Captains',
-        p: 'Captains are chosen from the league list. The captain who picks first leads the 1st draft.',
-      },
-      {
-        no: '2.2',
-        t: 'Dual',
-        p: 'A dual player plays for both teams; his goals count for the team where they were made.',
-      },
-    ],
-  },
-  {
-    n: 3,
-    t: 'Goals and points',
-    items: [
-      {
-        no: '3.1',
-        t: 'Goal',
-        p: 'A goal is +1 point. A header counts double. A penalty counts +1.',
-      },
-      {
-        no: '3.2',
-        t: 'Own goal',
-        p: 'Counts for the opponent and −1 for the author.',
-      },
-    ],
-  },
-] as const;
-
 export const VOTES = [
   {
     id: 1,

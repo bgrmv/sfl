@@ -105,7 +105,9 @@ export const FEATURE_CATALOG = {
   FF_CALENDAR_EVENTS: dummy(
     'Birthdays (S10.44), ends of votes (S10.35), iCal (S10.36)',
   ),
-  FF_RULES_PAGE: dummy('Codex of the rules with history (S10.35)'),
+  FF_RULES_PAGE: live(
+    'Codex: the owner text of the rules for S26/27; history of changes later (S10.35)',
+  ),
   FF_VOTE_PAGE: dummy('Votes (S10.35)'),
   FF_SUGGEST_PAGE: dummy('Anonymous proposals (S10.37)'),
   FF_SCORING_PAGE: dummy('Texts from GLOSSARY.md and the domain package'),
@@ -181,10 +183,11 @@ export const FEATURE_CATALOG = {
   FF_PAGE_RELEASES: live('Release notes'),
   FF_PAGE_STATES: live('States of the interface'),
   FF_PAGE_MEDIA: live('Photo and video'),
-  FF_PAGE_RULES: live('Codex'),
+  FF_PAGE_RULES: live('Codex: the rules of the game'),
   FF_PAGE_VOTE: live('Votes'),
   FF_PAGE_SUGGEST: live('Proposal or complaint'),
   FF_PAGE_SCORING: live('How points work'),
+  FF_PAGE_SYMBOLS: live('Symbols: every icon and mark of the site'),
   FF_PAGE_PROFILE: live('My profile'),
   FF_PAGE_CONNECT: live('Connect an account'),
   FF_ADMIN_CLAIMS: live('"This is me" claims: the queue of the staff (S10.91)'),

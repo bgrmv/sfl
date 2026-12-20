@@ -121,6 +121,7 @@ export const environment = {
     FF_PAGE_VOTE: true,
     FF_PAGE_SUGGEST: true,
     FF_PAGE_SCORING: true,
+    FF_PAGE_SYMBOLS: true,
     FF_PAGE_PROFILE: true,
     FF_ADMIN_CLAIMS: true,
     FF_PROFILE_CLAIM: true,

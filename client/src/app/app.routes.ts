@@ -166,6 +166,13 @@ export const routes: Routes = [
       import('@pages/rules-hub').then(c => c.ScoringPageComponent),
   },
   {
+    path: 'symbols',
+    canActivate: [featureGuard('FF_PAGE_SYMBOLS')],
+    title: 'Symbols',
+    loadComponent: () =>
+      import('@pages/rules-hub').then(c => c.SymbolsPageComponent),
+  },
+  {
     path: 'compare',
     title: 'Compare',
     canActivate: [featureGuard('FF_PAGE_COMPARE')],
