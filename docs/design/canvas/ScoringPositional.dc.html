@@ -25,59 +25,63 @@ textarea{font-family:inherit}
       <a href="#" aria-label="Theme: {{themeName}}. Change" aria-haspopup="true" style="display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid {{t.border}}; color: {{t.text}};"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></a>
   </header>
 
-  <main style="width: 100%; max-width: 1080px; box-sizing: border-box; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 24px;">
-    <div><h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 39px; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase;">How points work</h1><p style="margin: 4px 0 0; font-size: 14px; color: {{t.muted}};">Two rating systems live side by side. Only published games count in both.</p></div>
-    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border: 1px solid {{t.border}}; border-radius: 4px; background: {{t.surface}}; font-size: 14px;"><span>Showing the <strong>{{sysName}}</strong> system, chosen in the header.</span><a href="#" style="color: {{t.link}}; font-weight: 700;">Compare both side by side</a></div>
-    <p style="margin: 0; font-size: 16px; max-width: 70ch;">{{lead}}</p>
+  <main lang="ru" style="width: 100%; max-width: 1180px; box-sizing: border-box; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 24px;">
+    <div><h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 39px; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase;">Как начисляются очки</h1><p style="margin: 4px 0 0; font-size: 14px; color: {{t.muted}};">Две системы счёта живут рядом и считаются по одним и тем же матчам. В рейтинги идут только опубликованные матчи.</p></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;">
+      <div role="radiogroup" aria-label="Система счёта" style="display: inline-flex; gap: 4px;"><sc-for list="{{switchOpts}}" as="o" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{o.on}}" style="min-height: 44px; padding: 0 16px; border-radius: 4px; border: 1px solid {{o.bc}}; background: {{o.bg}}; color: {{o.fg}}; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;">{{o.t}}</button></sc-for></div>
+      <span style="font-size: 14px; color: {{t.muted}}; max-width: 60ch;">{{sysNote}} Выбор общий с шапкой сайта.</span>
+    </div>
 
-    <section aria-labelledby="ev" style="display: flex; flex-direction: column; gap: 10px;">
-      <h2 id="ev" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">What gives points</h2>
-      <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;">
-        <sc-for list="{{events}}" as="e" hint-placeholder-count="5"><li style="background: {{e.bg}}; border: 1px solid {{e.border}}; border-radius: 4px; padding: 12px 14px;"><div style="font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em;">{{e.t}}</div><div style="font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.2; color: {{e.c}};">{{e.v}}</div><div style="font-size: 12px; color: {{t.muted}};">{{e.s}}</div></li></sc-for>
-      </ul>
+    <section aria-labelledby="rt" style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="rt" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Что сколько даёт</h2>
+      <p style="margin: 0; font-size: 14px; color: {{t.muted}}; max-width: 80ch;">Очки — то, что идёт в рейтинг. ± — разница счёта, LR — сумма результатов (+1 победа, 0 ничья, −1 поражение); это отдельные показатели, не очки.</p>
+      <sc-for list="{{rgroups}}" as="g" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
+        <h3 style="margin: 0; padding: 8px 12px; border-left: 4px solid {{t.accent}}; background: {{t.surface2}}; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase;">{{g.title}}</h3>
+        <sc-if value="{{g.hasPlate}}" hint-placeholder-val="{{ true }}"><div role="note" style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 10px 12px; border-radius: 4px; border: {{g.plate.pw}} {{g.plate.bs}} {{g.plate.pc}}; background: {{t.surface2}}; font-size: 14px;"><span title="{{g.plate.hint}}" style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 4px; border: {{g.plate.bw}} {{g.plate.bs}} {{g.plate.bc}}; background: {{g.plate.bg}}; color: {{g.plate.fg}}; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; vertical-align: middle;"><sc-if value="{{g.plate.isQ}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 9a3.5 3.5 0 1 1 5 3c-1 .6-1.5 1.3-1.5 2.5M8.5 19h.01"/><path d="M17 5v10M17 19h.01"/></svg></sc-if><sc-if value="{{g.plate.isW}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></sc-if><sc-if value="{{g.plate.isN}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></sc-if>{{g.plate.label}}</span><span style="font-family: 'Oswald', sans-serif; letter-spacing: 0.06em; color: {{t.muted}};">{{g.plate.code}}</span><span style="flex: 1 1 220px;">{{g.plate.text}}</span></div></sc-if>
+        <sc-if value="{{g.hasText}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: {{t.muted}};">{{g.note}}</p></sc-if>
+        <div style="overflow-x: auto; background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px;">
+          <table style="width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse; font-size: 14px;">
+            <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">{{g.title}}</caption>
+            <colgroup><col style="width: 20%;"/><col style="width: 8.5%;"/><col style="width: 8.5%;"/><col style="width: 8.5%;"/><col style="width: 13%;"/><col style="width: 12%;"/><col style="width: 10%;"/><col/></colgroup>
+            <thead><tr><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Действие</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap; text-align: right; color: {{t.text}}; background: rgba(255,210,31,0.07); border-left: 2px solid {{t.accent}};">Победа</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap; text-align: right; color: {{t.text}}; background: rgba(255,210,31,0.07); ">Ничья</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap; text-align: right; color: {{t.text}}; background: rgba(255,210,31,0.07); border-right: 2px solid {{t.accent}};">Поражение</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Очки</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">±</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">LR</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Описание</th></tr></thead>
+            <tbody><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><tr style="border-top: 1px solid {{t.border}}; vertical-align: top;"><th scope="row" style="padding: 10px 12px; text-align: left; font-weight: 700;">{{r.action}} <sc-if value="{{r.hasMark}}" hint-placeholder-val="{{ false }}"><span title="{{r.mk.hint}}" style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 4px; border: {{r.mk.bw}} {{r.mk.bs}} {{r.mk.bc}}; background: {{r.mk.bg}}; color: {{r.mk.fg}}; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; vertical-align: middle;"><sc-if value="{{r.mk.isQ}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 9a3.5 3.5 0 1 1 5 3c-1 .6-1.5 1.3-1.5 2.5M8.5 19h.01"/><path d="M17 5v10M17 19h.01"/></svg></sc-if><sc-if value="{{r.mk.isW}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></sc-if><sc-if value="{{r.mk.isN}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></sc-if>{{r.mk.label}}</span></sc-if></th><td style="padding: 10px 12px; text-align: right; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{r.cw}}; background: rgba(255,210,31,0.07); border-left: 2px solid {{t.accent}};">{{r.win}}</td><td style="padding: 10px 12px; text-align: right; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{r.cd}}; background: rgba(255,210,31,0.07); ">{{r.draw}}</td><td style="padding: 10px 12px; text-align: right; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{r.cl}}; background: rgba(255,210,31,0.07); border-right: 2px solid {{t.accent}};">{{r.loss}}</td><td style="padding: 10px 12px; font-size: 13px; font-weight: 600;">{{r.points}}</td><td style="padding: 10px 12px; font-size: 13px; font-weight: 600;">{{r.pm}}</td><td style="padding: 10px 12px; font-size: 13px; font-weight: 600;">{{r.lr}}</td><td style="padding: 10px 12px; font-size: 13px; color: {{t.muted}};">{{r.desc}}</td></tr></sc-for></tbody>
+          </table>
+        </div>
+      </div></sc-for>
     </section>
 
-    <sc-if value="{{isPos}}" hint-placeholder-val="{{ false }}">
-    <section aria-labelledby="ps" style="display: flex; flex-direction: column; gap: 10px;">
-      <h2 id="ps" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Bonus for the result, by position</h2>
-      <p style="margin: 0; font-size: 14px; color: {{t.muted}};">Added on top of the points of the player. A win adds the number, a loss subtracts it, a draw changes nothing. The positions that score less get a bigger bonus.</p>
-      <div style="overflow-x: auto; background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 0;">
-        <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px;">
-          <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Bonus by position</caption>
-          <thead><tr style="color: {{t.muted}}; font-size: 12px; text-align: right; text-transform: uppercase; letter-spacing: 0.06em;"><th scope="col" style="padding: 10px 14px; text-align: left;">Position</th><th scope="col" style="padding: 10px 14px;">Win</th><th scope="col" style="padding: 10px 14px;">Draw</th><th scope="col" style="padding: 10px 14px;">Loss</th><th scope="col" style="padding: 10px 14px; text-align: left;">Why</th></tr></thead>
-          <tbody><sc-for list="{{pos}}" as="p" hint-placeholder-count="5"><tr style="border-top: 1px solid {{t.border}}; text-align: right; font-variant-numeric: tabular-nums;"><th scope="row" style="padding: 12px 14px; text-align: left; font-weight: 700;">{{p.t}}</th><td style="padding: 12px 14px; font-weight: 700; color: {{t.ok}};">{{p.w}}</td><td style="padding: 12px 14px;">0</td><td style="padding: 12px 14px; font-weight: 700; color: {{t.neg}};">{{p.l}}</td><td style="padding: 12px 14px; text-align: left; font-size: 13px; color: {{t.muted}};">{{p.s}}</td></tr></sc-for></tbody>
-        </table>
-      </div>
-    </section>
-    </sc-if>
-
-    <sc-if value="{{isAncient}}" hint-placeholder-val="{{ true }}">
     <section aria-labelledby="ex" style="display: flex; flex-direction: column; gap: 10px;">
-      <h2 id="ex" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Other numbers of the ancient system</h2>
-      <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
-        <sc-for list="{{others}}" as="o" hint-placeholder-count="2"><li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px;"><h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 700;">{{o.t}}</h3><p style="margin: 0; font-size: 14px; color: {{t.muted}};">{{o.p}}</p></li></sc-for>
+      <h2 id="ex" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Примеры: проверьте сами</h2>
+      <p style="margin: 0; font-size: 14px; color: {{t.muted}};">Номера совпадают со сводом правил (H-01, H-06, H-10): любой пример можно пересчитать на бумаге.</p>
+      <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+        <sc-for list="{{rcases}}" as="c" hint-placeholder-count="3"><li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;"><span style="font-family: 'Oswald', sans-serif; color: {{t.link}}; letter-spacing: 0.06em;">{{c.id}}</span> {{c.t}}</h3>
+          <p style="margin: 0; font-size: 13px; color: {{t.muted}};">{{c.meta}}</p>
+          <dl style="margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 14px; font-variant-numeric: tabular-nums;"><sc-for list="{{c.lines}}" as="l" hint-placeholder-count="3"><dt style="color: {{t.muted}};">{{l.k}}</dt><dd style="margin: 0; text-align: right; font-weight: 700; color: {{l.c}};">{{l.v}}</dd></sc-for></dl>
+          <div style="margin-top: auto; border-top: 1px solid {{t.border}}; padding-top: 8px; display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em;">Очки</span><span style="font-family: 'Oswald', sans-serif; font-size: 28px; font-weight: 700;">{{c.total}}</span></div>
+        </li></sc-for>
       </ul>
+      <div role="note" style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 10px 12px; border-radius: 4px; border: {{halvesNote.pw}} {{halvesNote.bs}} {{halvesNote.pc}}; background: {{t.surface2}}; font-size: 14px;"><span title="{{halvesNote.hint}}" style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 4px; border: {{halvesNote.bw}} {{halvesNote.bs}} {{halvesNote.bc}}; background: {{halvesNote.bg}}; color: {{halvesNote.fg}}; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; vertical-align: middle;"><sc-if value="{{halvesNote.isQ}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 9a3.5 3.5 0 1 1 5 3c-1 .6-1.5 1.3-1.5 2.5M8.5 19h.01"/><path d="M17 5v10M17 19h.01"/></svg></sc-if><sc-if value="{{halvesNote.isW}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></sc-if><sc-if value="{{halvesNote.isN}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></sc-if>{{halvesNote.label}}</span><span style="font-family: 'Oswald', sans-serif; letter-spacing: 0.06em; color: {{t.muted}};">{{halvesNote.code}}</span><span style="flex: 1 1 220px;">{{halvesNote.text}}</span></div>
     </section>
-    </sc-if>
 
-    <section aria-labelledby="wk" style="display: flex; flex-direction: column; gap: 10px;">
-      <h2 id="wk" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Worked example</h2>
-      <div style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
-        <p style="margin: 0; font-size: 14px; color: {{t.muted}};">{{exLead}}</p>
-        <div style="overflow-x: auto;"><table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px;">
-          <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Worked example</caption>
-          <thead><tr style="color: {{t.muted}}; font-size: 12px; text-align: right; text-transform: uppercase; letter-spacing: 0.06em;"><th scope="col" style="padding: 6px 10px; text-align: left;">Player</th><th scope="col" style="padding: 6px 10px; text-align: left;">What he did</th><th scope="col" style="padding: 6px 10px;">Points</th><th scope="col" style="padding: 6px 10px;">Result</th><th scope="col" style="padding: 6px 10px;">Total</th></tr></thead>
-          <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr style="border-top: 1px solid {{t.border}}; text-align: right; font-variant-numeric: tabular-nums;"><th scope="row" style="padding: 10px; text-align: left; font-weight: 700;">{{r.who}}<span style="display: block; font-size: 12px; font-weight: 400; color: {{t.muted}};">{{r.pos}}</span></th><td style="padding: 10px; text-align: left; color: {{t.muted}};">{{r.did}}</td><td style="padding: 10px;">{{r.pts}}</td><td style="padding: 10px; color: {{r.rc}}; font-weight: 700;">{{r.res}}</td><td style="padding: 10px; font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 700;">{{r.tot}}</td></tr></sc-for></tbody>
-        </table></div>
+    <section aria-labelledby="ki" style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="ki" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Как считается сейчас · известные проблемы</h2>
+      <p style="margin: 0; font-size: 14px; color: {{t.muted}}; max-width: 80ch;">Каждое число на сайте — честно, как его сейчас считает код. ????!!!!! — ждёт решения владельца, WARNING — код расходится с правилом, NOTE — известная особенность.</p>
+      <div style="overflow-x: auto; background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px;">
+        <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px;">
+          <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Как сейчас считается каждое число</caption>
+          <thead><tr><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Показатель</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Метка</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Сейчас в коде</th><th scope="col" style="padding: 10px 12px; font-size: 12px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; white-space: nowrap;">Чем может быть плохо</th></tr></thead>
+          <tbody><sc-for list="{{rissues}}" as="i" hint-placeholder-count="9"><tr style="border-top: 1px solid {{t.border}}; vertical-align: top;"><th scope="row" style="padding: 12px; text-align: left; font-weight: 700;"><span style="display: block; font-family: 'Oswald', sans-serif; color: {{t.link}}; letter-spacing: 0.06em;">{{i.id}}</span>{{i.metric}}</th><td style="padding: 12px;"><span title="{{i.hint}}" style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 4px; border: {{i.bw}} {{i.bs}} {{i.bc}}; background: {{i.bg}}; color: {{i.fg}}; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; vertical-align: middle;"><sc-if value="{{i.isQ}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 9a3.5 3.5 0 1 1 5 3c-1 .6-1.5 1.3-1.5 2.5M8.5 19h.01"/><path d="M17 5v10M17 19h.01"/></svg></sc-if><sc-if value="{{i.isW}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></sc-if><sc-if value="{{i.isN}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></sc-if>{{i.label}}</span></td><td style="padding: 12px;">{{i.now}}</td><td style="padding: 12px; color: {{t.muted}};">{{i.why}}</td></tr></sc-for></tbody>
+        </table>
       </div>
     </section>
 
     <section aria-labelledby="flow" style="display: flex; flex-direction: column; gap: 10px;">
-      <h2 id="flow" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Where the numbers come from</h2>
-      <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
-        <sc-for list="{{flow}}" as="f" hint-placeholder-count="4"><li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px;"><span style="font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 22px; color: {{t.link}};">{{f.n}}</span><div style="font-weight: 700;">{{f.t}}</div><div style="font-size: 13px; color: {{t.muted}};">{{f.s}}</div></li></sc-for>
+      <h2 id="flow" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Откуда берутся числа</h2>
+      <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+        <sc-for list="{{rflow}}" as="f" hint-placeholder-count="3"><li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px;"><span style="font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 22px; color: {{t.link}};">{{f.n}}</span><div style="font-weight: 700;">{{f.t}}</div></li></sc-for>
       </ol>
-      <p style="margin: 0; font-size: 13px; color: {{t.muted}};">A game that is revoked after publication leaves the ratings and everything is recalculated. <a href="#" style="color: {{t.link}}; font-weight: 700;">Read the rules</a></p>
+      <p style="margin: 0; font-size: 13px;"><a href="#" style="color: {{t.link}}; font-weight: 700;">Свод правил</a></p>
     </section>
   </main>
   <footer style="margin-top: auto; border-top: 1px solid {{t.border}}; background: {{t.surface}};">
@@ -105,7 +109,7 @@ textarea{font-family:inherit}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"system":{"editor":"enum","default":"ancient","options":["ancient","positional"]},"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"tab":{"editor":"enum","default":"positional","options":["ancient","positional"]},"$preview":{"width":1280,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"system":{"editor":"enum","default":"ancient","options":["ancient","positional"]},"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"tab":{"editor":"enum","default":"positional","options":["ancient","positional"]},"$preview":{"width":1280,"height":3600}}'>
 class Component extends DCLogic {
   renderVals() {
     const dark = (this.props.mode ?? 'dark') === 'dark';
@@ -120,15 +124,135 @@ class Component extends DCLogic {
       ? 'The familiar rating: the points of the player, plus-minus and the balance of results. It almost does not reward defenders and goalkeepers, which is why the positional system appeared.'
       : 'The same points of the player, plus a bonus for a win and a penalty for a loss that depend on the position. It exists together with the ancient system and does not replace it.';
     const E = (tt, v, s, neg) => ({ t: tt, v, s, c: neg ? t.neg : t.text, bg: t.surface, border: neg ? t.neg : t.border });
-    const events = [E('Pass', '+1', 'a team-mate scored after it'), E('Foot goal', '+1', 'normal goal'), E('Penalty', '+1', 'same as a foot goal'), { ...E('Head goal', '+2', 'counts twice everywhere'), bg: '#000000', border: t.accent, c: '#FFD21F' }, E('Own goal', '−1', 'goes to the opponent', true)];
-    const pos = [['Goalkeeper', '+4', '−4', 'Few chances to score: the result is the main thing.'], ['Defender', '+3', '−3', 'Defends the result, rarely scores.'], ['Midfielder', '+2', '−2', 'Both attacks and defends.'], ['Winger', '+?', '−?', 'Separate position, the bonus is being decided by vote.'], ['Forward', '+1', '−1', 'Gets points from goals and passes.']].map(([tt, w, l, s]) => ({ t: tt, w, l, s }));
-    const others = [{ t: 'Plus-minus (±)', p: 'Goals of the player’s team minus goals of the rival in each game, summed. Time on the pitch is not counted.' }, { t: 'Balance of results (LR)', p: '+1 for a win, −1 for a loss, 0 for a draw. A transfer does not get the result.' }];
+    const events = [E('Pass', '+1', '+2 before a head goal'), E('Foot goal', '+1', 'normal goal'), E('Penalty', '+1', 'same as a foot goal'), { ...E('Head goal', '+2', 'counts twice everywhere'), bg: '#000000', border: t.accent, c: '#FFD21F' }, E('Own goal', '−1', 'goes to the opponent', true)];
+    const pos = [['Goalkeeper', '+4', '−4', 'Few chances to score: the result is the main thing.'], ['Defender', '+3', '−3', 'Defends the result, rarely scores.'], ['Midfielder', '+2', '−2', 'Both attacks and defends.'], ['Forward', '+1', '−1', 'Gets points from goals and passes.']].map(([tt, w, l, s]) => ({ t: tt, w, l, s }));
+    const others = [{ t: 'Plus-minus (±)', p: 'Goals of the player’s team minus goals of the rival in each game, summed. In the positional system from S26/27 only the halves the player finished count.' }, { t: 'Balance of results (LR)', p: '+1 for a win, −1 for a loss, 0 for a draw. Bonuses never go into it. In the positional system from S26/27 a half is worth half: one finished half ±0.5.' }];
+    const P = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(v));
+    const C = (v) => (v > 0 ? t.ok : v < 0 ? t.neg : t.muted);
+    const halvesLead = ancient
+      ? 'In the ancient system halves change nothing: points, plus-minus and the balance of results are counted for the whole game, as before. A player who switched team at half-time is counted as a dual player (see the known issues below).'
+      : 'From S26/27 every half counts on its own: a half gives half the bonus of the role the player had in it, signed by the result of the game. A half in which the player got injured gives nothing. Goals and passes always count, also those made before the injury.';
+    const scale = [4, 3, 2, 1];
+    const HR = (tt, s, f, c) => { const v = scale.map(f); return { t: tt, s, gk: v[0], def: v[1], mid: v[2], fwd: v[3], c }; };
+    const halfRows = [
+      HR('Won', 'half of the role', (r) => P(r / 2), t.ok),
+      HR('Draw', 'half of the draw +0.5', () => '+0.25', t.ok),
+      HR('Lost', 'half of the role', (r) => P(-r / 2), t.neg),
+      HR('Injured in this half', 'or did not play it', () => '0', t.muted),
+    ];
+    const L = (k, v) => ({ k, v: P(v), c: C(v) });
+    const cases = ancient
+      ? [
+          { id: 'H-01', t: 'Whole game, one role', meta: 'Defender, won 3:1 (halves 2:0, 1:1)', lines: [L('Goals and passes · 1 pass', 1), L('Plus-minus', 2), L('Balance of results', 1)], totalLabel: 'Points', total: '1' },
+          { id: 'H-06', t: 'Injured in the 2nd half', meta: 'Goalkeeper, won 3:1 (halves 1:0, 2:1)', lines: [L('Goals and passes', 0), L('Plus-minus · whole game', 2), L('Balance of results', 1)], totalLabel: 'Points', total: '0' },
+          { id: 'H-10', t: 'Switched team at half-time', meta: 'Red 2:1 Blue (halves 2:0, 0:1). 1st half for Red, 2nd for Blue', lines: [L('Goals and passes · 1 pass', 1), L('Plus-minus · as a dual player ⚠ M-04', 1), L('Balance of results', 0)], totalLabel: 'Points', total: '1' },
+        ]
+      : [
+          { id: 'H-01', t: 'Whole game, one role', meta: 'Defender, won 3:1 (halves 2:0, 1:1)', lines: [L('Goals and passes · 1 pass', 1), L('1st half · DEF · won', 1.5), L('2nd half · DEF · won', 1.5)], totalLabel: 'Points', total: '4' },
+          { id: 'H-06', t: 'Injured in the 2nd half', meta: 'Goalkeeper, won 3:1 (halves 1:0, 2:1)', lines: [L('Goals and passes', 0), L('1st half · GK · won', 2), { k: '2nd half · injured', v: '0', c: t.muted }], totalLabel: 'Points', total: '2' },
+          { id: 'H-10', t: 'Switched team at half-time', meta: 'Red 2:1 Blue (halves 2:0, 0:1). 1st half for Red, 2nd for Blue', lines: [L('Goals and passes · 1 pass', 1), L('1st half · Red · DEF · half won 2:0', 1.5), L('2nd half · Blue · MID · half won 1:0', 1)], totalLabel: 'Points', total: '3.5' },
+        ];
+    const MK = {
+      '????!!!!!': { label: '????!!!!!', hint: 'Waits for a decision of the owner: the rule is not settled yet.', bw: '1px', bs: 'solid', bc: t.neg, bg: t.negFill, fg: t.onNeg, pw: '2px', pc: t.neg, isQ: true, isW: false, isN: false },
+      WARNING: { label: 'WARNING', hint: 'The code counts it differently from the rule or loses data.', bw: '2px', bs: 'solid', bc: t.accent, bg: 'transparent', fg: t.accent, pw: '2px', pc: t.accent, isQ: false, isW: true, isN: false },
+      NOTE: { label: 'NOTE', hint: 'A known detail of the count, not an error.', bw: '1px', bs: 'dashed', bc: t.border, bg: t.chipSolid, fg: t.text, pw: '1px', pc: t.border, isQ: false, isW: false, isN: true },
+    };
+    const drawNote = { ...MK.WARNING, code: 'M-02', text: 'The ratings do not give the draw yet: the code still counts 0 for it. Fixed together with the halves, then every positional rating is recalculated.' };
+    const halvesNote = ancient
+      ? { ...MK['????!!!!!'], code: 'M-04', text: 'A player who switched team gets the plus-minus of the first draft (+1 in H-10), not of his own halves. Waits for a decision of the owner.' }
+      : { ...MK.WARNING, code: 'M-05', text: 'Plus-minus and the balance of results are one number for both systems in the code today; the positional rules of the halves need them apart.' };
+    const issues = [
+      ['M-01', 'NOTE', 'Points: a pass before a head goal', '+2 only when the goal order is filled in; without it +1.', 'Old games without the goal order give such passes one point less.'],
+      ['M-02', 'WARNING', 'Positional points: a draw', 'The code gives 0 for a draw.', 'The rule is +0.5 for everyone who played, in every game: positional ratings are too low until the code follows it.'],
+      ['M-03', 'WARNING', 'Positional points: no position', 'A row without a role gets no bonus, silently.', 'In old games without positions a win or a loss does not change the points of the player.'],
+      ['M-04', '????!!!!!', 'Plus-minus of a dual player', 'The difference of the score of the first draft, whichever team he played for.', 'The number depends on which team picked first. A draw hides it, a win or a loss does not. Waits for the decision of the owner.'],
+      ['M-05', 'WARNING', 'Plus-minus and balance in two systems', 'One number is written into both systems.', 'From S26/27 the systems count them differently, but both would get the same number.'],
+      ['M-06', 'NOTE', 'Plus-minus: time on the pitch', 'The whole game; halves are not counted yet.', 'An injured player gets the goals scored without him, until halves arrive (positional only).'],
+      ['M-07', 'NOTE', 'Balance of results (LR)', '+1 / −1 / 0 by the result of the team; a dual player gets 0.', 'The name LR (last result) is unclear: it is a sum, not the last result.'],
+      ['M-08', '????!!!!!', 'Wins, draws and losses of a dual player', 'The game counts as played, but neither as a win, a draw nor a loss.', 'The win rate of a dual player is too low; wins + draws + losses is not the number of games. Waits for the decision of the owner.'],
+      ['M-09', 'NOTE', 'First and winning goal', 'Counted, give no points.', 'The points for them are blocked until a separate decision.'],
+    ].map(([id, mark, metric, now, why]) => ({ id, metric, now, why, ...MK[mark] }));
     const exLead = ancient ? 'One game, the same four players. In the ancient system only the points of the player count, so the defender and the goalkeeper look weak.' : 'The same game and players. The team won. The bonus lifts the defender and the goalkeeper, who had almost no goals.';
     const R = [['Falcon', 'Forward', '2 foot goals, 1 head goal, 3 passes, 1 own goal', 6, 1], ['Lynx', 'Midfielder', '1 goal, 4 passes', 5, 2], ['Bear', 'Defender', '1 pass', 1, 3], ['Heron', 'Goalkeeper', 'no goals', 0, 4]];
     const rows = R.map(([who, p, did, pts, bonus]) => ({ who, pos: p, did, pts, res: ancient ? 'win' : '+' + bonus, rc: ancient ? t.muted : t.ok, tot: ancient ? pts : pts + bonus }));
     const flow = [['1', 'The game', 'The captains and the line-ups are saved'], ['2', 'Statistics', 'Goals, passes and own goals of every player'], ['3', 'Two confirmations', 'Two admins or moderators confirm the game'], ['4', 'The ratings', 'Points are added to the ancient and the positional ratings']].map(([n, tt, s]) => ({ n, t: tt, s }));
     const th = { light: { on: !dark ? 'true' : 'false', bg: !dark ? t.accent : 'transparent', fg: !dark ? t.onAccent : t.text }, dark: { on: dark ? 'true' : 'false', bg: dark ? t.accent : 'transparent', fg: dark ? t.onAccent : t.text }, system: { on: 'false', bg: 'transparent', fg: t.text } }; const themeName = dark ? 'dark' : 'light'; 
-    const sysName = ancient ? 'Ancient' : 'Positional'; const sysOpts = [['Ancient', 'Points of the player, ±, balance of results. Results do not add points.', true], ['Positional', 'The same points plus a bonus for a win and a penalty for a loss by position.', false]].map(([tt, s, a]) => { const on = (ancient) === a; return { t: tt, s, on: on ? 'true' : 'false', mark: on ? '✓' : '', bg: on ? t.accent : 'transparent', fg: on ? t.onAccent : t.text }; }); return { sysName, sysOpts, th, themeName, t, isAncient: ancient, isPos: !ancient, tabA, tabB, lead, events, pos, others, exLead, rows, flow };
+    const S = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(v)).replace('.', ',');
+    const CC = (v) => (v === null || v === 0 ? t.muted : v > 0 ? t.ok : t.neg);
+    const switchOpts = [['Ancient', ancient], ['Positional', !ancient]].map(([tt, on]) => ({ t: tt, on: on ? 'true' : 'false', bg: on ? t.accent : 'transparent', fg: on ? t.onAccent : t.text, bc: on ? t.accent : t.border }));
+    const sysNote = ancient ? 'Привычная система: очки — только голы и передачи; результат идёт в ± и LR.' : 'Новая система: те же действия плюс бонус за результат по позиции.';
+    const GR = (title, note, mk) => [{ isGroup: true, isNote: false, isRow: false, title }, ...(note ? [{ isGroup: false, isNote: true, isRow: false, note, hasMark: !!mk, mk: mk || MK.NOTE }] : [])];
+    const RW = (action, w, d, l, points, pm, lr, desc, mk) => ({ isGroup: false, isNote: false, isRow: true, action, win: w === null ? '—' : S(w), draw: d === null ? '—' : S(d), loss: l === null ? '—' : S(l), cw: CC(w), cd: CC(d), cl: CC(l), points, pm, lr, desc, hasMark: !!mk, mk: mk || MK.NOTE });
+    const M = (kind, code) => ({ ...MK[kind], code });
+    const LR1 = '+1 / 0 / −1';
+    const acts = [
+      ...GR('Действия игрока · обе системы', 'Не зависят от результата и от таймов: засчитываются всегда, и до травмы тоже.'),
+      RW('Передача', 1, 1, 1, '+1 за каждую', '—', '—', 'Партнёр забил после вашей передачи.'),
+      RW('Передача перед голом головой', 2, 2, 2, '+2 за каждую', '—', '—', 'Считается, только если внесён порядок голов.', M('NOTE', 'M-01')),
+      RW('Гол ногой', 1, 1, 1, '+1 за каждый', '—', '—', 'Обычный гол.'),
+      RW('Пенальти', 1, 1, 1, '+1 за каждый', '—', '—', 'Как гол ногой.'),
+      RW('Гол головой', 2, 2, 2, '+2 за каждый', '—', '—', 'Весит вдвое везде: в очках и в счёте матча.'),
+      RW('Автогол', -1, -1, -1, '−1 за каждый', '—', '—', 'Гол в свои ворота: идёт в счёт соперника.'),
+      RW('Первый и победный гол', 0, 0, 0, 'не даёт', '—', '—', 'Считаются отдельно, очков пока не дают.', M('NOTE', 'M-09')),
+    ];
+    const rrows = ancient
+      ? [
+          ...GR('Результат матча', 'В привычной системе результат не даёт очков: он идёт в ± и в LR. Таймы ничего не меняют — всё по всему матчу, как раньше.'),
+          RW('Любая позиция, весь матч', 0, 0, 0, 'только действия', 'счёт матча', LR1, 'Защитникам и вратарям почти не даёт очков.'),
+          RW('Травма, смена позиции, один тайм', 0, 0, 0, 'только действия', 'счёт матча', LR1, 'Таймы не учитываются: как будто сыграл весь матч.'),
+          RW('Сменил команду (двойной игрок)', 0, 0, 0, 'только действия', 'разница первого драфта', '0', 'Результат не засчитывается; плюс-минус берётся у команды, выбиравшей первой, — ждёт решения.', M('????!!!!!', 'M-04')),
+          RW('Не пришёл', null, null, null, '0', '—', '—', 'Ничего.'),
+          ...acts,
+        ]
+      : [
+          ...GR('Позиция · весь матч одной ролью', 'Ничья даёт +0,5 каждому, кто играл, при любой роли: так пришедшие отличаются от не пришедших. Действует во всех матчах, и до S26/27.', M('WARNING', 'M-02')),
+          RW('Вратарь', 4, 0.5, -4, 'бонус + действия', 'счёт матча', LR1, 'Шансов забить мало: результат — главное.'),
+          RW('Защитник', 3, 0.5, -3, 'бонус + действия', 'счёт матча', LR1, 'Защищает результат, забивает редко.'),
+          RW('Полузащитник', 2, 0.5, -2, 'бонус + действия', 'счёт матча', LR1, 'И атакует, и защищается.'),
+          RW('Нападающий', 1, 0.5, -1, 'бонус + действия', 'счёт матча', LR1, 'Очки приносят голы и передачи.'),
+          ...GR('Таймы и состояния · с S26/27', 'Каждый тайм даёт половину бонуса своей роли. Числа ниже — для защитника; вратарь ±2, полузащитник ±1, нападающий ±0,5 за тайм.'),
+          RW('Сменил позицию в перерыве', 2, 0.5, -2, 'половина каждой роли', 'счёт матча', LR1, 'Защитник, потом нападающий: 1,5 + 0,5.'),
+          RW('Травма во 2-м тайме', 1.5, 0.25, -1.5, '1-й тайм', 'только 1-й тайм', '+0,5 / 0 / −0,5', 'Тайм с травмой не даёт ничего, кроме голов и передач, сделанных до неё.'),
+          RW('Травма в перерыве', 1.5, 0.25, -1.5, '1-й тайм', 'только 1-й тайм', '+0,5 / 0 / −0,5', '1-й тайм доигран и засчитан, 2-й не начат.'),
+          RW('Травма в 1-м тайме', 0, 0, 0, 'только действия', '0', '0', 'Тайм не доигран, 2-го нет. Голы и передачи до травмы засчитываются.'),
+          RW('Сменил команду в перерыве', 2.5, 0.5, -2.5, 'по результату тайма', 'каждый тайм за свою команду', '±0,5 за тайм', 'Результат каждого тайма — для команды, за которую он в нём играл: защитник, потом полузащитник.'),
+          RW('Не пришёл', null, null, null, '0', '—', '—', 'Ничего: в том числе за ничью.'),
+          ...acts,
+        ];
+    const rgroups = [];
+    for (const r of rrows) {
+      if (r.isGroup) rgroups.push({ title: r.title, rows: [], hasPlate: false, hasText: false, note: '', plate: { ...MK.NOTE, code: '', text: '' } });
+      else if (r.isNote) { const g = rgroups[rgroups.length - 1]; if (r.hasMark) { g.hasPlate = true; g.plate = { ...r.mk, text: r.note }; } else { g.hasText = true; g.note = r.note; } }
+      else rgroups[rgroups.length - 1].rows.push(r);
+    }
+    const LL = (k, v) => ({ k, v: S(v), c: CC(v) });
+    const rcases = ancient
+      ? [
+          { id: 'H-01', t: 'Весь матч одной ролью', meta: 'Защитник, победа 3:1 (таймы 2:0, 1:1)', lines: [LL('Действия · 1 передача', 1), LL('Плюс-минус', 2), LL('LR', 1)], total: '+1' },
+          { id: 'H-06', t: 'Травма во 2-м тайме', meta: 'Вратарь, победа 3:1 (таймы 1:0, 2:1)', lines: [LL('Действия', 0), LL('Плюс-минус · весь матч', 2), LL('LR', 1)], total: '0' },
+          { id: 'H-10', t: 'Сменил команду в перерыве', meta: 'Red 2:1 Blue (таймы 2:0, 0:1): 1-й тайм за Red, 2-й за Blue', lines: [LL('Действия · 1 передача', 1), LL('Плюс-минус · как у двойного', 1), LL('LR', 0)], total: '+1' },
+        ]
+      : [
+          { id: 'H-01', t: 'Весь матч одной ролью', meta: 'Защитник, победа 3:1 (таймы 2:0, 1:1)', lines: [LL('Действия · 1 передача', 1), LL('1-й тайм · защитник · победа', 1.5), LL('2-й тайм · защитник · победа', 1.5)], total: '+4' },
+          { id: 'H-06', t: 'Травма во 2-м тайме', meta: 'Вратарь, победа 3:1 (таймы 1:0, 2:1)', lines: [LL('Действия', 0), LL('1-й тайм · вратарь · победа', 2), LL('2-й тайм · травма', 0)], total: '+2' },
+          { id: 'H-10', t: 'Сменил команду в перерыве', meta: 'Red 2:1 Blue (таймы 2:0, 0:1): 1-й тайм за Red, 2-й за Blue', lines: [LL('Действия · 1 передача', 1), LL('1-й тайм · Red · защитник · выигран 2:0', 1.5), LL('2-й тайм · Blue · полузащитник · выигран 1:0', 1)], total: '+3,5' },
+        ];
+    const rhalvesNote = ancient
+      ? { ...MK['????!!!!!'], code: 'M-04', text: 'Сменивший команду получает плюс-минус первого драфта (+1 в H-10), а не своих таймов. Ждёт решения владельца.' }
+      : { ...MK.WARNING, code: 'M-05', text: 'Плюс-минус и LR сейчас одно число на обе системы; правилам таймов новой системы нужны раздельные.' };
+    const rissues = [
+      ['M-01', 'NOTE', 'Передача перед голом головой', '+2, только если внесён порядок голов; без него +1.', 'В старых матчах без порядка голов такие передачи недосчитаны на 1 очко.'],
+      ['M-02', 'WARNING', 'Ничья в новой системе', 'Код даёт за ничью 0.', 'Правило — +0,5 каждому сыгравшему во всех матчах: пока код не исправлен, рейтинги новой системы занижены.'],
+      ['M-03', 'WARNING', 'Бонус без позиции', 'Строка без роли молча получает бонус 0.', 'В старых матчах без позиций победа и поражение не влияют на очки игрока.'],
+      ['M-04', '????!!!!!', 'Плюс-минус двойного игрока', 'Разница счёта первого драфта, за какую бы команду он ни играл.', 'Число зависит от того, какая команда выбирала первой. Ничья это скрывает, победа или поражение — нет.'],
+      ['M-05', 'WARNING', '± и LR в двух системах', 'В обе системы пишется одно и то же число.', 'С S26/27 системы считают их по-разному, а получат одно число.'],
+      ['M-06', 'NOTE', 'Плюс-минус и время на поле', 'По всему матчу, таймы пока не учитываются.', 'Травмированный получает голы, забитые без него, пока не появятся таймы (только новая система).'],
+      ['M-07', 'NOTE', 'LR (баланс результатов)', '+1 / 0 / −1 по результату команды; двойному — 0.', 'Название LR (last result) непонятно: это сумма, а не последний результат.'],
+      ['M-08', '????!!!!!', 'Победы, ничьи и поражения двойного игрока', 'Матч считается сыгранным, но не попадает ни в победы, ни в ничьи, ни в поражения.', 'Доля побед двойного игрока занижена; победы + ничьи + поражения ≠ числу матчей.'],
+      ['M-09', 'NOTE', 'Первый и победный гол', 'Считаются, очков не дают.', 'Очки за них заблокированы до отдельного решения.'],
+    ].map(([id, mark, metric, now, why]) => ({ id, metric, now, why, ...MK[mark] }));
+    const rflow = [['1', 'Организатор заполняет матч, двое других подтверждают его'], ['2', 'Опубликованный матч попадает в рейтинги обеих систем'], ['3', 'Отозванный матч выходит из рейтингов, всё пересчитывается']].map(([n, tt]) => ({ n, t: tt }));
+    const sysName = ancient ? 'Ancient' : 'Positional'; const sysOpts = [['Ancient', 'Points of the player, ±, balance of results. Results do not add points.', true], ['Positional', 'The same points plus a bonus for a win and a penalty for a loss by position.', false]].map(([tt, s, a]) => { const on = (ancient) === a; return { t: tt, s, on: on ? 'true' : 'false', mark: on ? '✓' : '', bg: on ? t.accent : 'transparent', fg: on ? t.onAccent : t.text }; }); return { sysName, sysOpts, th, themeName, t, isAncient: ancient, isPos: !ancient, tabA, tabB, lead, events, pos, others, exLead, rows, flow, halvesLead, halfRows, cases, issues, drawNote, switchOpts, sysNote, rrows, rgroups, rcases, rissues, rflow, halvesNote: rhalvesNote };
   }
 }
 </script>
