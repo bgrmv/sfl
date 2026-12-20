@@ -32,8 +32,10 @@ jobs:
     if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
 
+  # Built in parallel with check, it saves a few minutes; nothing is deployed until both
+  # are green. An image of a failed check stays in GHCR as sha-* and main, no server pulls it
   image:
-    needs: check
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       tag: sha-${{ github.sha }}
@@ -66,7 +68,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   deploy-push:
-    needs: image
+    needs: [check, image]
     if: github.event_name == 'push'
     uses: ./.github/workflows/deploy-env.yml
     with:

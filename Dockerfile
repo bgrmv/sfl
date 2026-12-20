@@ -31,8 +31,6 @@ COPY package.json pnpm-workspace.yaml .npmrc ./
 COPY server-nest/package.json server-nest/pnpm-lock.yaml server-nest/
 COPY packages/schemas/package.json packages/schemas/pnpm-lock.yaml packages/schemas/
 COPY packages/domain/package.json packages/domain/pnpm-lock.yaml packages/domain/
-COPY --from=build /repo/packages/schemas/dist packages/schemas/dist
-COPY --from=build /repo/packages/domain/dist packages/domain/dist
 RUN pnpm install --frozen-lockfile --prod --filter "./server-nest..." --filter "./packages/*"
 
 FROM ${NODE_IMAGE}
@@ -43,7 +41,11 @@ ENV NODE_ENV=production \
     APP_VERSION=$APP_VERSION \
     NODE_OPTIONS=--max-old-space-size=384
 WORKDIR /app/server-nest
+# node_modules (~140 MB) is one layer that changes only with a lockfile; dist of the shared
+# packages changes in almost every commit, so it goes in its own small layer above (S7.17)
 COPY --from=deps /app /app
+COPY --from=build /repo/packages/schemas/dist /app/packages/schemas/dist
+COPY --from=build /repo/packages/domain/dist /app/packages/domain/dist
 COPY --from=build /repo/server-nest/dist ./dist
 COPY --from=build /repo/server-nest/public ./public
 COPY --from=build /repo/client/dist/browser ./public

@@ -51,5 +51,7 @@ jobs:
             docker compose --env-file .env --env-file .deploy.env pull && \
             docker compose --env-file .env --env-file .deploy.env up -d --wait --wait-timeout 120"
 
+      # Every deploy has its own sha-* tag, so a plain prune (untagged only) keeps them all.
+      # -a removes unused tagged images too; the running ones stay, a rollback pulls again (S7.17)
       - name: Clean old images
-        run: ssh vps 'docker image prune -f'
+        run: ssh vps 'docker image prune -af --filter "until=168h"'

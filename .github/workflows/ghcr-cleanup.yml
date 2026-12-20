@@ -1,0 +1,22 @@
+name: GHCR cleanup
+
+# Every deploy pushes ghcr.io/bgrmv/sfl:sha-<commit>, the registry keeps them all (S7.17).
+# Keeps the newest versions: with provenance one image is an index plus its manifests,
+# so 60 versions are about the last 20 images, enough to roll back.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: sfl
+          package-type: container
+          min-versions-to-keep: 60
