@@ -13,6 +13,8 @@ export * from './role-badge';
 export * from './select';
 export * from './season-list';
 export * from './select-options';
+export * from './rule-mark';
+export * from './metric-tile';
 
 import { FeatureDirective } from './feature';
 import {
@@ -43,6 +45,8 @@ import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
 import { PositionBadgeComponent } from './position-badge';
 import { RoleBadgeComponent } from './role-badge';
+import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
+import { MetricTileComponent } from './metric-tile';
 import { SelectComponent } from './select';
 import { SeasonListComponent } from './season-list';
 import {
@@ -81,6 +85,9 @@ export const KIT = [
   PositionSelectComponent,
   PositionBadgeComponent,
   RoleBadgeComponent,
+  RuleMarkComponent,
+  RuleNoteComponent,
+  MetricTileComponent,
   SelectComponent,
   SeasonListComponent,
 ] as const;

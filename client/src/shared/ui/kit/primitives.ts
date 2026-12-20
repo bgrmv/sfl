@@ -33,6 +33,8 @@ export class ButtonDirective {
   selector: 'sfl-card',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `title` is an input: without this the host keeps it as a native tooltip over the whole card
+  host: { '[attr.title]': 'null' },
   styles: `
     :host {
       display: block;

@@ -121,6 +121,13 @@ describe('sfl-card state', () => {
       el.querySelector('sfl-card:not([id]) .card')?.classList,
     ).not.toContain('attention');
   });
+
+  it('keeps no native tooltip of its title over the whole card', () => {
+    const el = render(FEATURES);
+    for (const card of el.querySelectorAll('sfl-card')) {
+      expect(card.hasAttribute('title')).toBe(false);
+    }
+  });
 });
 
 @Component({
