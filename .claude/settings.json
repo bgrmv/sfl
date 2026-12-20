@@ -1,5 +1,13 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(pnpm exec ng test *)",
+      "Bash(pnpm vitest run *)",
+      "Bash(pnpm check)",
+      "Bash(pnpm check *)",
+      "Bash(pnpm exec tsc --noEmit *)",
+      "Bash(pnpm audit *)"
+    ],
     "deny": [
       "Read(./_backups/**)",
       "Read(./_dumps/**)",
