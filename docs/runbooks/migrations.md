@@ -27,6 +27,15 @@
 
 Шаги 5, 6–7 и 8 трогают разные данные, их взаимный порядок не важен; важно, что шаг 9 идёт после 6 и 7. Отказ на любом шаге: остановитесь, данные следующих шагов не тронуты; при порче — восстановление из бэкапа шага 1.
 
+## Направления «море / дюна» (S10.113)
+
+Запускать **сразу после выката** кода S10.113: новый код принимает только `SEA`, `HOLD`, `CENTER`, `ATTACK`, `DUNE`, и до миграции матч или игрок со старым направлением (`LB`…`RF`) не сохранится (ответ 400), а значок покажет только роль. Очки и рейтинги не меняются: направление в расчёте не участвует.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. `POST /rest/migrations/positions-sea-dune`: `{}` — сухой прогон. `players` и `statisticRows` — сколько записей у каждого старого кода, `games` — сколько матчей затронет. `unknown` должен быть пуст; иначе остановитесь и разберите значения.
+3. `{"apply": true}`; повторный запуск даёт нули.
+4. `recalculate-games` не нужен: метаданные хранят направление как есть, а следующий пересчёт возьмёт новые значения. Если нужно, чтобы `hasPositionDetail` в сохранённых метаданных сразу стал новым, запустите `recalculate-games` (`{}`, затем `{"apply": true}`).
+
 ## Обзор тура (S10.98)
 
 Запускать **сразу после выката** кода S10.98: новый код читает и пишет только `kornatovskyLink` и `kornatovskyNote`, до миграции ссылки и тексты старых матчей не видны (данные целы, Mongoose старые поля не трогает).
@@ -92,6 +101,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `recalculate-games`            | повторяемая | [S3.14](../backlog/E03-architecture/S3.14.md)                                                                                                                                  | в `db:adapt`   | 16.12.2026, владелец                         |
 | `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7)                                                                                   | в `db:adapt`   | 16.12.2026, владелец                         |
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
+| `positions-sea-dune`           | однократная | [S10.113](../backlog/E10-product-features/S10.113.md) (направления `LB`…`RF` → `SEA`/`HOLD`/`CENTER`/`ATTACK`/`DUNE`, левый фланг условно море; ADR 0032)                      | в `db:adapt`   | ждёт владельца                               |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | ждёт владельца                               |

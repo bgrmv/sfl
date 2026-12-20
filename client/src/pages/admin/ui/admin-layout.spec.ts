@@ -12,6 +12,7 @@ import { AdminLayoutComponent } from './admin-layout';
 import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
 const missingLoad = vi.fn();
+let lastFixture: { detectChanges(): void; whenStable(): Promise<unknown> };
 
 function setup(
   flagsOn: boolean | ((key: string) => boolean) = true,
@@ -70,11 +71,27 @@ function setup(
     ],
   });
   const fixture = TestBed.createComponent(AdminLayoutComponent);
+  lastFixture = fixture;
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
 
 describe('AdminLayoutComponent', () => {
+  it('gives the floating panels of the page the left edge of main, to stand in its corner (owner 2026-12-20)', async () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { left: this.tagName === 'MAIN' ? 264 : 0 } as DOMRect;
+      });
+    const el = setup();
+    await lastFixture.whenStable();
+    lastFixture.detectChanges();
+    expect(
+      el.querySelector('main')!.style.getPropertyValue('--sfl-main-left'),
+    ).toBe('264px');
+    rect.mockRestore();
+  });
+
   it('the SFL logo in the sidebar is a link to the public home page', () => {
     const logo = setup().querySelector<HTMLAnchorElement>('.brand a');
 

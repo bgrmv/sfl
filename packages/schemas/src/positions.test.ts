@@ -6,59 +6,116 @@ import {
   POSITION_ROLES,
   detailsOf,
   isValidPosition,
+  positionCode,
+  positionInfo,
   positionName,
-  roleOf,
+  positionNameRu,
 } from './positions.js';
 
-describe('positions catalogue', () => {
-  it('has the four roles with standard codes', () => {
-    expect(POSITION_ROLES.map(r => r.code)).toEqual(['GK', 'DEF', 'MID', 'FWD']);
+const { Goalkeeper, Defender, Midfielder, Forward } = EnumPlayerPosition;
+const D = EnumPlayerPositionDetail;
+
+describe('positions catalogue (ADR 0032)', () => {
+  it('has the four roles with standard codes and the letter of the code', () => {
+    expect(POSITION_ROLES.map(r => r.code)).toEqual([
+      'GK',
+      'DEF',
+      'MID',
+      'FWD',
+    ]);
+    expect(POSITION_ROLES.map(r => r.letter)).toEqual(['G', 'D', 'M', 'F']);
   });
 
-  it('describes every direction once, with role, name, side and icon', () => {
-    const codes = Object.values(EnumPlayerPositionDetail);
-    expect(POSITION_DETAILS.map(d => d.code).sort()).toEqual([...codes].sort());
-    for (const d of POSITION_DETAILS) {
-      expect(d.name.length).toBeGreaterThan(2);
-      expect(['L', 'C', 'R']).toContain(d.side);
-      expect(d.icon).toBe(`pos-${d.code.toLowerCase()}`);
-    }
+  it('has the directions sea, hold, center, attack and dune', () => {
+    expect(Object.values(D)).toEqual([
+      'SEA',
+      'HOLD',
+      'CENTER',
+      'ATTACK',
+      'DUNE',
+    ]);
   });
 
-  it('has the right, centre and left of each role, and the defensive and attacking midfielders', () => {
+  it('gives defenders and forwards sea, center and dune, midfielders also hold and attack', () => {
     const of = (r: EnumPlayerPosition) => detailsOf(r).map(d => d.code);
-    expect(of(EnumPlayerPosition.Defender)).toEqual(['RB', 'CB', 'LB']);
-    expect(of(EnumPlayerPosition.Midfielder)).toEqual(['RM', 'DM', 'CM', 'AM', 'LM']);
-    expect(of(EnumPlayerPosition.Forward)).toEqual(['RF', 'CF', 'LF']);
+    expect(of(Defender)).toEqual(['SEA', 'CENTER', 'DUNE']);
+    expect(of(Midfielder)).toEqual(['SEA', 'HOLD', 'CENTER', 'ATTACK', 'DUNE']);
+    expect(of(Forward)).toEqual(['SEA', 'CENTER', 'DUNE']);
+    expect(detailsOf(Goalkeeper)).toEqual([]);
   });
 
-  it('gives a goalkeeper no directions', () => {
-    expect(detailsOf(EnumPlayerPosition.Goalkeeper)).toEqual([]);
-    expect(detailsOf(EnumPlayerPosition.Defender).map(d => d.code)).toContain('LB');
+  it('codes a position with the letter of the role and the letter of the direction', () => {
+    expect(POSITION_DETAILS.map(d => d.short)).toEqual([
+      'DS',
+      'DC',
+      'DD',
+      'MS',
+      'MH',
+      'MC',
+      'MA',
+      'MD',
+      'FS',
+      'FC',
+      'FD',
+    ]);
+    expect(new Set(POSITION_DETAILS.map(d => d.short)).size).toBe(11);
+    expect(positionCode(Goalkeeper)).toBe('GK');
+    expect(positionCode(Defender)).toBe('DEF');
+    expect(positionCode(Midfielder, D.Hold)).toBe('MH');
+    expect(positionCode(null)).toBe('');
   });
 
-  it('knows the role of a direction', () => {
-    expect(roleOf(EnumPlayerPositionDetail.LeftBack)).toBe('DEF');
-    expect(roleOf(EnumPlayerPositionDetail.RightForward)).toBe('FWD');
+  it('never reuses an old code with a new meaning', () => {
+    const old = [
+      'LB',
+      'CB',
+      'RB',
+      'LM',
+      'DM',
+      'CM',
+      'AM',
+      'RM',
+      'LF',
+      'CF',
+      'RF',
+    ];
+    for (const d of POSITION_DETAILS) expect(old).not.toContain(d.short);
+  });
+
+  it('puts sea and dune on their sides and the rest in the centre', () => {
+    const side = (r: EnumPlayerPosition, d: EnumPlayerPositionDetail) =>
+      positionInfo(r, d)?.side;
+    expect(side(Defender, D.Sea)).toBe('sea');
+    expect(side(Forward, D.Dune)).toBe('dune');
+    expect(side(Midfielder, D.Hold)).toBe('center');
+    expect(side(Midfielder, D.Attack)).toBe('center');
+    expect(side(Forward, D.Center)).toBe('center');
   });
 
   it('accepts no direction or a direction of the role, rejects the rest', () => {
-    expect(isValidPosition(EnumPlayerPosition.Defender, null)).toBe(true);
-    expect(isValidPosition(EnumPlayerPosition.Defender, EnumPlayerPositionDetail.LeftBack)).toBe(true);
-    expect(isValidPosition(EnumPlayerPosition.Midfielder, EnumPlayerPositionDetail.LeftBack)).toBe(false);
-    expect(isValidPosition(EnumPlayerPosition.Goalkeeper, EnumPlayerPositionDetail.CentreBack)).toBe(false);
-    expect(isValidPosition(null, EnumPlayerPositionDetail.CentreBack)).toBe(false);
+    expect(isValidPosition(Defender, null)).toBe(true);
+    expect(isValidPosition(Defender, D.Sea)).toBe(true);
+    expect(isValidPosition(Midfielder, D.Hold)).toBe(true);
+    expect(isValidPosition(Defender, D.Hold)).toBe(false);
+    expect(isValidPosition(Forward, D.Attack)).toBe(false);
+    expect(isValidPosition(Goalkeeper, D.Center)).toBe(false);
+    expect(isValidPosition(null, D.Center)).toBe(false);
   });
 
   it('does not crash on a code it does not know (data before the migration)', () => {
     expect(positionName('FRWD' as never)).toBe('FRWD');
-    expect(positionName('DEF', 'XX' as never)).toBe('Defender');
-    expect(isValidPosition('DEF', 'XX' as never)).toBe(false);
+    expect(positionName('DEF', 'LB' as never)).toBe('Defender');
+    expect(positionCode('DEF', 'LB' as never)).toBe('DEF');
+    expect(isValidPosition('DEF', 'LB' as never)).toBe(false);
   });
 
-  it('names a position for a tooltip', () => {
+  it('names a position in English for a tooltip and in Russian for the symbols page', () => {
     expect(positionName(null)).toBe('No position');
-    expect(positionName(EnumPlayerPosition.Forward)).toBe('Forward');
-    expect(positionName(EnumPlayerPosition.Defender, EnumPlayerPositionDetail.LeftBack)).toBe('Left-back (Defender)');
+    expect(positionName(Forward)).toBe('Forward');
+    expect(positionName(Defender, D.Sea)).toBe('Sea defender');
+    expect(positionName(Midfielder, D.Hold)).toBe('Holding midfielder');
+    expect(positionName(Forward, D.Center)).toBe('Centre-forward');
+    expect(positionNameRu(Defender, D.Dune)).toBe('Дюнный защитник');
+    expect(positionNameRu(Goalkeeper)).toBe('Вратарь');
   });
 });

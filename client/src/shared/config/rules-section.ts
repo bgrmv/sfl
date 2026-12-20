@@ -13,5 +13,5 @@ export interface RulesTab {
 export const RULES_TABS: readonly RulesTab[] = [
   { label: 'How points work', href: '/scoring', flag: 'FF_PAGE_SCORING' },
   { label: 'Codex', href: '/rules', flag: 'FF_PAGE_RULES' },
-  { label: 'Symbols', href: '/symbols', flag: 'FF_PAGE_SYMBOLS' },
+  { label: 'Symbols', href: '/rules/symbols', flag: 'FF_PAGE_SYMBOLS' },
 ];

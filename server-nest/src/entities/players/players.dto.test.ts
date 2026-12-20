@@ -45,10 +45,10 @@ describe('UpdatePlayerDTO (the whitelist of PATCH /players/:id)', () => {
 describe('UpdatePlayerDTO: role and direction (S10.88)', () => {
   it('accepts a direction of the role and null to clear it', () => {
     expect(
-      UpdatePlayerDTO.parse({ position: 'DEF', positionDetail: 'LB' }),
+      UpdatePlayerDTO.parse({ position: 'DEF', positionDetail: 'SEA' }),
     ).toEqual({
       position: 'DEF',
-      positionDetail: 'LB',
+      positionDetail: 'SEA',
     });
     expect(
       UpdatePlayerDTO.parse({ position: 'DEF', positionDetail: null })
@@ -57,9 +57,15 @@ describe('UpdatePlayerDTO: role and direction (S10.88)', () => {
   });
 
   it.each([
-    ['a direction of another role', { position: 'MID', positionDetail: 'LB' }],
-    ['a direction of a goalkeeper', { position: 'GK', positionDetail: 'CB' }],
-    ['a direction without a role', { positionDetail: 'CB' }],
+    [
+      'a direction of another role',
+      { position: 'FWD', positionDetail: 'HOLD' },
+    ],
+    [
+      'a direction of a goalkeeper',
+      { position: 'GK', positionDetail: 'CENTER' },
+    ],
+    ['a direction without a role', { positionDetail: 'CENTER' }],
     ['the old code FRWD', { position: 'FRWD' }],
   ])('rejects %s', (_name, body) => {
     expect(UpdatePlayerDTO.safeParse(body).success).toBe(false);

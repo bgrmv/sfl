@@ -907,6 +907,14 @@
       "w": 1280,
       "x": 0,
       "y": 117700
+    },
+    "PitchMarks.dc.html": {
+      "x": 4080,
+      "y": 95680,
+      "w": 1440,
+      "h": 2400,
+      "expand": "fill",
+      "title": "Карта поля: расстановка и все обозначения игроков (плашки позиций, S10.113) 1440 · тёмная"
     }
   },
   "createdOnFiles": {
@@ -1377,7 +1385,8 @@
     "CaptainsPoster.dc.html",
     "CaptainsPosterPhone.dc.html",
     "SmartSelect.dc.html",
-    "SaturdayPicker.dc.html"
+    "SaturdayPicker.dc.html",
+    "PitchMarks.dc.html"
   ],
   "pages": [
     {

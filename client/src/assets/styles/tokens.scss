@@ -21,6 +21,14 @@
   --sfl-team-yellow: #ffd21f;
   --sfl-on-team-yellow: #0d0c0a;
   --sfl-team-red: #ff6a5f;
+  // The sides of the pitch in the tile of a position (S10.113): sea blue, dune muted sand
+  // (apart from the yellow team), the centre neutral like the digits of the board; red is a team
+  --sfl-side-sea: #5aa9e6;
+  --sfl-on-side-sea: #0d0c0a;
+  --sfl-side-dune: #c9ad7a;
+  --sfl-on-side-dune: #0d0c0a;
+  --sfl-side-center: #e8e4da;
+  --sfl-on-side-center: #0d0c0a;
   // The to-do list of a game (S10.99): attention, not a team; amber, apart from the yellow team
   --sfl-note: #ff9f43;
   --sfl-on-note: #0d0c0a;
@@ -79,6 +87,12 @@
   --sfl-score-bg: #15130f;
   --sfl-team-yellow: #15130f;
   --sfl-on-team-yellow: #f2ebdc;
+  --sfl-side-sea: #1d5f99;
+  --sfl-on-side-sea: #fbf8f0;
+  --sfl-side-dune: #7a6233;
+  --sfl-on-side-dune: #fbf8f0;
+  --sfl-side-center: #4a463e;
+  --sfl-on-side-center: #fbf8f0;
   --sfl-note: #8a4a00;
   --sfl-on-note: #fbf8f0;
   --sfl-gold: #8a6200;

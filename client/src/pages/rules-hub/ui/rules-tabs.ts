@@ -43,6 +43,7 @@ import { FeatureService } from '@shared/ui/kit';
         <a
           [routerLink]="t.href"
           routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
           [attr.data-tab]="t.href"
         >

@@ -7,6 +7,7 @@ import {
   METRIC_ORDER,
   PEOPLE_SYMBOLS,
   ROLE_SYMBOLS,
+  SIDE_SYMBOLS,
 } from '../model/symbols';
 import { RulesTabsComponent } from './rules-tabs';
 
@@ -91,17 +92,65 @@ import { RulesTabsComponent } from './rules-tabs';
       </sfl-card>
 
       <sfl-card
+        title="Как читать плитку позиции"
+        data-testid="symbols-tile"
+      >
+        <p class="k-small k-muted">
+          Плитка — это код позиции, как на табло. Левая клетка — роль: D
+          защитник, M полузащитник, F нападающий. Правая — направление: S море,
+          H опорный, C центр, A атакующий, D дюна; её цвет — сторона поля. Роль
+          без направления — одна клетка с кодом роли. Море и дюна — стороны
+          самого поля: после обмена воротами они не меняются.
+        </p>
+        <dl class="symbols">
+          @for (s of sides; track s.side) {
+            <div
+              class="symbol"
+              [attr.data-symbol]="'side-' + s.side"
+            >
+              <dt>
+                <sfl-position-tile
+                  [role]="s.role"
+                  [detail]="s.detail"
+                />
+              </dt>
+              <dd class="name">{{ s.name }}</dd>
+              <dd class="meaning">{{ s.meaning }}</dd>
+            </div>
+          }
+          <div
+            class="symbol"
+            data-symbol="team"
+          >
+            <dt>
+              <sfl-position-tile
+                role="FWD"
+                detail="CENTER"
+                team="var(--sfl-team-red)"
+              />
+            </dt>
+            <dd class="name">Полоска слева — команда</dd>
+            <dd class="meaning">
+              Цвет команды матча в составах и статистике; без команды полоски
+              нет.
+            </dd>
+          </div>
+        </dl>
+      </sfl-card>
+
+      <sfl-card
         title="Направления внутри роли"
         data-testid="symbols-details"
       >
         <p class="k-small k-muted">
-          Поле, атака вверх, точка — место игрока. На очки не влияют.
+          Код — буква роли и буква направления. Направление не показывается без
+          роли. На очки не влияет.
         </p>
         <dl class="symbols">
-          @for (d of details; track d.detail) {
+          @for (d of details; track d.code) {
             <div
               class="symbol"
-              [attr.data-symbol]="d.detail"
+              [attr.data-symbol]="d.code"
             >
               <dt>
                 <sfl-position-badge
@@ -110,7 +159,7 @@ import { RulesTabsComponent } from './rules-tabs';
                 />
               </dt>
               <dd class="name">{{ d.name }}</dd>
-              <dd class="meaning">{{ d.detail }}</dd>
+              <dd class="meaning">{{ d.short }} · {{ d.nameEn }}</dd>
             </div>
           }
         </dl>
@@ -211,6 +260,7 @@ import { RulesTabsComponent } from './rules-tabs';
 export class SymbolsPageComponent {
   protected readonly roles = ROLE_SYMBOLS;
   protected readonly details = DETAIL_SYMBOLS;
+  protected readonly sides = SIDE_SYMBOLS;
   protected readonly metrics = METRIC_ORDER;
   protected readonly tiles = METRIC_TILES;
   protected readonly events = EVENT_SYMBOLS;

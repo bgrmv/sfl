@@ -54,6 +54,12 @@ const PATHS: Record<string, string> = {
   book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  // The tools of a list: a funnel, and the order by name (A over Z) or by points (bars from the longest)
+  filter: '<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>',
+  'sort-name':
+    '<path d="M17 4v16M13.5 16.5 17 20l3.5-3.5"/><path d="M3 10.5 5.5 4 8 10.5M3.8 8.5h3.4M3 14h5l-5 6h5"/>',
+  'sort-points':
+    '<path d="M17 4v16M13.5 16.5 17 20l3.5-3.5"/><path d="M3 6h9M3 11h6.5M3 16h4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   // Sprite of docs/design/icons.svg (S10.26): one meaning per icon, see reference-analysis.md.
@@ -89,29 +95,6 @@ const PATHS: Record<string, string> = {
   'pos-mid': '<path d="M12 3v18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>',
   'pos-fwd':
     '<path d="M6 17V9h4l1.5 3 5 1.5c1.7.5 2.5 1.5 2.5 3V17zM6 19.5h12M6 11.5L2.5 10M6 14L2 14.5"/>',
-  // Directions inside a role (S10.88): a pitch, attack up, the dot is the place; left and right are mirrored.
-  'pos-cb':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-lb':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-rb':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="16" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-dm':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="14" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-cm':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-lm':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-rm':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="11" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-am':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="8.5" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-rf':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="17" cy="6" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-lf':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="7" cy="6" r="2.3" fill="currentColor" stroke="none"/>',
-  'pos-cf':
-    '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16M8.5 22v-3.5h7V22"/><circle cx="12" cy="4.8" r="2.3" fill="currentColor" stroke="none"/>',
 };
 
 export const ICON_NAMES = Object.keys(PATHS);

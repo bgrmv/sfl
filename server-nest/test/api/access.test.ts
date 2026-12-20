@@ -326,6 +326,12 @@ const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/positions-sea-dune',
+    method: 'post',
+    path: () => '/migrations/positions-sea-dune',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/set-game-author',
     method: 'post',
     path: () => '/migrations/set-game-author',

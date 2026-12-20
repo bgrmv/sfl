@@ -19,7 +19,25 @@ describe('SymbolsPageComponent', () => {
   it('names every symbol: positions, directions, metrics, events, people, marks', () => {
     const el = render();
     expect(symbols(el, 'symbols-roles')).toEqual(['GK', 'DEF', 'MID', 'FWD']);
-    expect(symbols(el, 'symbols-details')).toHaveLength(11);
+    expect(symbols(el, 'symbols-details')).toEqual([
+      'DS',
+      'DC',
+      'DD',
+      'MS',
+      'MH',
+      'MC',
+      'MA',
+      'MD',
+      'FS',
+      'FC',
+      'FD',
+    ]);
+    expect(symbols(el, 'symbols-tile')).toEqual([
+      'side-sea',
+      'side-center',
+      'side-dune',
+      'team',
+    ]);
     expect(symbols(el, 'symbols-metrics')).toEqual([
       'W',
       'D',
@@ -54,6 +72,18 @@ describe('SymbolsPageComponent', () => {
     );
     expect(el.querySelector('[data-symbol="wl"]')?.textContent).toContain(
       'Раньше назывался LR',
+    );
+  });
+
+  it('writes each direction with its code, short form and names in both languages (S10.113)', () => {
+    const el = render();
+    const dd = el.querySelector('[data-symbol="DD"]')!.textContent!;
+    expect(dd).toContain('DD');
+    expect(dd).toContain('Дюнный защитник');
+    expect(dd).toContain('DEF · DUNE');
+    expect(dd).toContain('Dune defender');
+    expect(el.querySelector('[data-symbol="MH"]')?.textContent).toContain(
+      'Опорный полузащитник',
     );
   });
 });

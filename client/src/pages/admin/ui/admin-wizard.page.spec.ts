@@ -754,12 +754,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         ].map(b => [
           b.getAttribute('aria-label'),
           b.style.getPropertyValue('--team'),
-          b.classList.contains('k-btn--ghost'),
+          b.textContent!.trim(),
         ]);
       const before = buttons();
+      // Only a plus in the colour of the team: the name is in the label (owner 2026-12-20)
       expect(before).toEqual([
-        ['Add P-b to Team P-a', 'var(--sfl-team-yellow)', true],
-        ['Add P-b to Team P-c', 'var(--sfl-team-red)', true],
+        ['Add P-b to Team P-a', 'var(--sfl-team-yellow)', ''],
+        ['Add P-b to Team P-c', 'var(--sfl-team-red)', ''],
       ]);
 
       w.click('Add P-d to Team P-a');
@@ -1062,6 +1063,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.click('3 · Draft');
     // a and c are the captains; d has not played lately
     expect(w.el.textContent).toContain('Available players · 1');
+    w.click('Filters');
     expect(w.el.textContent).toContain('Show 1 rare players');
     const box = w.el.querySelector(
       'input[type="checkbox"]',
@@ -1070,7 +1072,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.fixture.detectChanges();
     expect(w.el.textContent).toContain('Available players · 2');
 
-    w.click('Points');
+    w.click('Sort by points');
     w.click('Reset filters');
     expect(
       (w.el.querySelector('input[type="checkbox"]') as HTMLInputElement)
@@ -1705,16 +1707,80 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(names(w)).toEqual(['P-d']);
     });
 
-    it('narrows by the preferred position and the filters are reset by a pick', () => {
+    it('narrows by the preferred position; a pick clears the search and keeps the position (S10.113)', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
+      w.click('Filters');
       w.click('DEF');
       expect(names(w)).toEqual(['P-b']);
       expect(w.el.textContent).toContain('Reset filters');
       w.click('Add P-b to Team P-c');
+      expect(names(w)).toEqual([]);
+      w.click('Reset filters');
       expect(names(w)).toEqual(['P-d']);
-      expect(w.el.textContent).not.toContain('Reset filters');
+    });
+
+    it('narrows in two levels: a role, then a side of that role, without moving the bar (S10.113)', () => {
+      const w = setup();
+      captains(w);
+      w.click('3 · Draft');
+      w.click('Filters');
+      const filter = () => w.el.querySelector('sfl-position-filter')!;
+      const sides = () =>
+        [...filter().querySelectorAll<HTMLButtonElement>('.dirs button')].map(
+          b => b.dataset['key'],
+        );
+      expect(filter().querySelector('.dirs')).not.toBeNull();
+      expect(sides()).toEqual([]);
+      w.click('DEF');
+      expect(sides()).toEqual(['DEF', 'DS', 'DC', 'DD']);
+      const side = (key: string) =>
+        filter().querySelector<HTMLButtonElement>(
+          `.dirs button[data-key="${key}"]`,
+        )!;
+      expect(side('DS').disabled).toBe(true);
+      const role = (key: string) =>
+        filter().querySelector<HTMLButtonElement>(
+          `.roles button[data-key="${key}"]`,
+        )!;
+      expect(role('MID').disabled).toBe(true);
+      role('DEF').click();
+      w.fixture.detectChanges();
+      expect(sides()).toEqual([]);
+      expect(filter().querySelector('.dirs')).not.toBeNull();
+      const reset = () => w.el.querySelector<HTMLButtonElement>('.wz-reset')!;
+      w.click('Sort by points');
+      expect(reset().disabled).toBe(false);
+      reset().click();
+      w.fixture.detectChanges();
+      expect(reset()).not.toBeNull();
+      expect(reset().disabled).toBe(true);
+    });
+
+    it('keeps the filter and the order behind two icons next to the search (owner 2026-12-20)', () => {
+      const w = setup();
+      captains(w);
+      w.click('3 · Draft');
+      const button = (label: string) =>
+        w.el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+      expect(button('Filters')!.getAttribute('aria-expanded')).toBe('false');
+      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      w.click('Filters');
+      expect(button('Filters')!.getAttribute('aria-expanded')).toBe('true');
+      expect(button('Filters')!.classList).not.toContain('on');
+      w.click('DEF');
+      w.click('Filters');
+      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      expect(button('Filters')!.classList).toContain('on');
+      expect(names(w)).toEqual(['P-b']);
+
+      expect(button('Sort by points')).not.toBeNull();
+      w.click('Sort by points');
+      expect(button('Sort by points')).toBeNull();
+      expect(button('Sort by name')!.classList).toContain('on');
+      w.click('Sort by name');
+      expect(button('Sort by points')).not.toBeNull();
     });
 
     it('Enter adds the first player found to the team that picks next', () => {

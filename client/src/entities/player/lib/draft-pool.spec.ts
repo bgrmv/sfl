@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftPool, draftStatLine } from './draft-pool';
+import { draftPool, draftStatLine, positionCounts } from './draft-pool';
 
 const season = (goals: number, assists: number, pm: number, lr: number) => ({
   totalGames: 3,
@@ -124,13 +124,15 @@ describe('draft pool (S10.84)', () => {
       ]);
     });
 
-    it('narrows by the preferred direction as by the role (S10.88)', () => {
+    it('narrows by the code of the preferred position as by the role (S10.88, S10.113)', () => {
       const squad = [
-        { ...player('b', 'Boris'), position: 'DEF', positionDetail: 'LB' },
-        { ...player('d', 'Dima'), position: 'DEF', positionDetail: 'CB' },
+        { ...player('b', 'Boris'), position: 'DEF', positionDetail: 'SEA' },
+        { ...player('d', 'Dima'), position: 'DEF', positionDetail: 'CENTER' },
         { ...player('e', 'Egor'), position: 'DEF' },
+        { ...player('f', 'Fedor'), position: 'FWD', positionDetail: 'SEA' },
       ];
-      expect(ids(draftPool(squad, { ...base, position: 'LB' }))).toEqual(['b']);
+      expect(ids(draftPool(squad, { ...base, position: 'DS' }))).toEqual(['b']);
+      expect(ids(draftPool(squad, { ...base, position: 'FS' }))).toEqual(['f']);
       expect(ids(draftPool(squad, { ...base, position: 'DEF' }))).toEqual([
         'b',
         'd',
@@ -138,8 +140,50 @@ describe('draft pool (S10.84)', () => {
       ]);
       expect(draftPool(squad, base).find(r => r.id === 'b')).toMatchObject({
         position: 'DEF',
-        positionDetail: 'LB',
+        positionDetail: 'SEA',
       });
+    });
+
+    it('counts the players of every role and code for the chips of the filter (S10.113)', () => {
+      const squad = [
+        { ...player('a', 'Alex'), position: 'GK' },
+        { ...player('b', 'Boris'), position: 'DEF', positionDetail: 'SEA' },
+        { ...player('d', 'Dima'), position: 'DEF', positionDetail: 'SEA' },
+        { ...player('e', 'Egor'), position: 'DEF' },
+        { ...player('f', 'Fedor'), position: 'MID', positionDetail: 'HOLD' },
+        player('g', 'Gleb'),
+      ];
+      expect(positionCounts(draftPool(squad, base))).toEqual({
+        All: 6,
+        GK: 1,
+        DEF: 3,
+        DS: 2,
+        MID: 1,
+        MH: 1,
+        None: 1,
+      });
+      expect(positionCounts([])).toEqual({ All: 0 });
+    });
+
+    it('sorts a new season with no games yet by the points of the career, the best first', () => {
+      const career = (points: number) => ({
+        ...season(0, 0, 0, 0),
+        ancientRatingSystem: {
+          plusMinus: 0,
+          lastResult: 0,
+          totalPoints: points,
+        },
+      });
+      const squad = [
+        { ...player('a', 'Alex'), metadata: { byCareer: career(10) } },
+        { ...player('b', 'Boris'), metadata: { byCareer: career(40) } },
+        { ...player('c', 'Chris'), metadata: { byCareer: career(25) } },
+        player('d', 'Dima'),
+      ];
+      const rows = draftPool(squad, { ...base, sort: 'points' });
+      expect(ids(rows)).toEqual(['b', 'c', 'a', 'd']);
+      expect(rows.map(r => r.careerPoints)).toEqual([40, 25, 10, 0]);
+      expect(rows[0].points).toBe(0);
     });
 
     it('sorts by the points of the season when asked, the best first', () => {

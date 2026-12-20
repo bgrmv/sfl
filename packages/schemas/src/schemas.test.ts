@@ -99,15 +99,24 @@ describe('playerStatisticSchema', () => {
   });
 
   it('keeps a direction of the role', () => {
-    const row = stat({ position: 'DEF', positionDetail: 'LB' });
-    expect(playerStatisticSchema.parse(row).positionDetail).toBe('LB');
+    const row = stat({ position: 'DEF', positionDetail: 'SEA' });
+    expect(playerStatisticSchema.parse(row).positionDetail).toBe('SEA');
   });
 
   it.each([
-    ['a direction of another role', { position: 'MID', positionDetail: 'LB' }],
-    ['a direction for a goalkeeper', { position: 'GK', positionDetail: 'CB' }],
-    ['a direction without a role', { position: null, positionDetail: 'CB' }],
-    ['an unknown direction', { position: 'DEF', positionDetail: 'XX' }],
+    [
+      'a direction of another role',
+      { position: 'DEF', positionDetail: 'HOLD' },
+    ],
+    [
+      'a direction for a goalkeeper',
+      { position: 'GK', positionDetail: 'CENTER' },
+    ],
+    [
+      'a direction without a role',
+      { position: null, positionDetail: 'CENTER' },
+    ],
+    ['an old direction', { position: 'DEF', positionDetail: 'LB' }],
   ])('rejects %s', (_name, overrides) => {
     expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(
       false,

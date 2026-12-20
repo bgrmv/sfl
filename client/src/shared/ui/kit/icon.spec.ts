@@ -19,17 +19,6 @@ const SPRITE = [
   'pos-def',
   'pos-mid',
   'pos-fwd',
-  'pos-cb',
-  'pos-lb',
-  'pos-rb',
-  'pos-dm',
-  'pos-cm',
-  'pos-lm',
-  'pos-rm',
-  'pos-am',
-  'pos-rf',
-  'pos-lf',
-  'pos-cf',
 ];
 
 function render(name: string) {
@@ -62,6 +51,11 @@ describe('sfl-icon sprite (S10.26)', () => {
 
   it('has the symbols of the admin menu: a list, a clock, a key and a comment', () => {
     for (const name of ['list', 'clock', 'key', 'comment'])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
+  it('has the symbols of the list tools: a filter and the two orders, by name and by points', () => {
+    for (const name of ['filter', 'sort-name', 'sort-points'])
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
   });
 

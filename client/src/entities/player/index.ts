@@ -22,6 +22,8 @@ export { gamesToActivity, playerOptions } from './lib/player-options';
 export {
   draftPool,
   draftStatLine,
+  matchesPosition,
+  positionCounts,
   type DraftRow,
   type DraftStatus,
 } from './lib/draft-pool';

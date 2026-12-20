@@ -13,19 +13,17 @@ export enum EnumPlayerPosition {
   Forward = 'FWD',
 }
 
-/** Direction inside a role: the specialisation of a position (GLOSSARY: Position). A goalkeeper has none. */
+/**
+ * Direction inside a role: a side of the pitch or a depth (GLOSSARY: Position, ADR 0032).
+ * Sea and dune are sides of the pitch itself, they stay when the teams change ends.
+ * Hold and attack belong to a midfielder only; a goalkeeper has none.
+ */
 export enum EnumPlayerPositionDetail {
-  RightBack = 'RB',
-  CentreBack = 'CB',
-  LeftBack = 'LB',
-  RightMidfielder = 'RM',
-  DefensiveMidfielder = 'DM',
-  CentralMidfielder = 'CM',
-  AttackingMidfielder = 'AM',
-  LeftMidfielder = 'LM',
-  RightForward = 'RF',
-  CentreForward = 'CF',
-  LeftForward = 'LF',
+  Sea = 'SEA',
+  Hold = 'HOLD',
+  Center = 'CENTER',
+  Attack = 'ATTACK',
+  Dune = 'DUNE',
 }
 
 /** State of the record of a game (GLOSSARY: Game status). */

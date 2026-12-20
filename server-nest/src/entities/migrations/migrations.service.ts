@@ -12,6 +12,7 @@ import {
   calculatePlayerGameResultMetadata,
   GameMetadataError,
 } from '@sfl/domain';
+import { EnumPlayerPositionDetail } from '@sfl/schemas';
 import mongoose, { Model } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
@@ -28,6 +29,22 @@ import {
   PlayerMetadataService,
   TransactionService,
 } from '../statistics';
+
+/** Old direction → side of the pitch (S10.113, ADR 0032); the left flank is the sea by convention. */
+const SEA_DUNE_DIRECTIONS: Readonly<Record<string, EnumPlayerPositionDetail>> =
+  {
+    LB: EnumPlayerPositionDetail.Sea,
+    LM: EnumPlayerPositionDetail.Sea,
+    LF: EnumPlayerPositionDetail.Sea,
+    CB: EnumPlayerPositionDetail.Center,
+    CM: EnumPlayerPositionDetail.Center,
+    CF: EnumPlayerPositionDetail.Center,
+    RB: EnumPlayerPositionDetail.Dune,
+    RM: EnumPlayerPositionDetail.Dune,
+    RF: EnumPlayerPositionDetail.Dune,
+    DM: EnumPlayerPositionDetail.Hold,
+    AM: EnumPlayerPositionDetail.Attack,
+  };
 
 /** The documents `ensure-roles` creates (ADR 0030). */
 const ROLE_DESCRIPTIONS: Record<RankedRole, string> = {
@@ -205,6 +222,91 @@ export class MigrationsService {
       playersChanged,
       gamesChanged,
     };
+  }
+
+  /**
+   * S10.113, ADR 0032: directions are sides of the pitch now. Renames the old codes in
+   * `players.positionDetail` and in every row of `games.statistics`: the left flank becomes
+   * the sea (by convention: nobody wrote down the ends), the right one the dune, `DM` holds,
+   * `AM` attacks, the centre stays the centre. A value it does not know is counted, not
+   * touched. Raw collection writes, because the model no longer knows the old codes.
+   * Idempotent; dry run unless `apply`.
+   */
+  async positionsSeaDune({ apply }: { apply: boolean }) {
+    const players = this.playerModel.collection;
+    const games = this.gameModel.collection;
+    const oldCodes = Object.keys(SEA_DUNE_DIRECTIONS);
+    const known = new Set<unknown>([
+      ...oldCodes,
+      ...Object.values(EnumPlayerPositionDetail),
+      null,
+    ]);
+
+    const countBy = async (
+      collection: typeof players,
+      pipeline: Record<string, unknown>[],
+    ): Promise<Record<string, number>> => {
+      const rows = await collection
+        .aggregate<{ _id: unknown; n: number }>(pipeline)
+        .toArray();
+      return Object.fromEntries(rows.map(r => [String(r._id), r.n]));
+    };
+    const playersBy = await countBy(players, [
+      { $match: { positionDetail: { $exists: true } } },
+      { $group: { _id: '$positionDetail', n: { $sum: 1 } } },
+    ]);
+    const rowsBy = await countBy(games, [
+      { $unwind: '$statistics' },
+      { $match: { 'statistics.positionDetail': { $exists: true } } },
+      { $group: { _id: '$statistics.positionDetail', n: { $sum: 1 } } },
+    ]);
+    const pick = (by: Record<string, number>, codes: string[]) =>
+      Object.fromEntries(codes.filter(c => by[c]).map(c => [c, by[c]]));
+    const unknown = [
+      ...new Set(
+        [...Object.keys(playersBy), ...Object.keys(rowsBy)].filter(
+          c => !known.has(c === 'null' ? null : c),
+        ),
+      ),
+    ];
+
+    const report = {
+      applied: apply,
+      players: pick(playersBy, oldCodes),
+      statisticRows: pick(rowsBy, oldCodes),
+      games: await games.countDocuments({
+        'statistics.positionDetail': { $in: oldCodes },
+      }),
+      unknown,
+      playersChanged: 0,
+      gamesChanged: 0,
+    };
+    if (apply) {
+      const changedGames = new Set<string>();
+      for (const [from, to] of Object.entries(SEA_DUNE_DIRECTIONS)) {
+        report.playersChanged += (
+          await players.updateMany(
+            { positionDetail: from },
+            { $set: { positionDetail: to } },
+          )
+        ).modifiedCount;
+        const touched = await games
+          .find(
+            { 'statistics.positionDetail': from },
+            { projection: { _id: 1 } },
+          )
+          .toArray();
+        touched.forEach(g => changedGames.add(String(g._id)));
+        await games.updateMany(
+          { 'statistics.positionDetail': from },
+          { $set: { 'statistics.$[row].positionDetail': to } },
+          { arrayFilters: [{ 'row.positionDetail': from }] },
+        );
+      }
+      report.gamesChanged = changedGames.size;
+      this.logger.info('Directions moved to sea and dune', report);
+    }
+    return report;
   }
 
   /**

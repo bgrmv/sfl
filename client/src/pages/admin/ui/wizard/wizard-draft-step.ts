@@ -14,12 +14,24 @@ import { WizardState } from '../../model/wizard.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 3: draft (board Draft) */
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
+    }
+    /* Swapping is about the squads, so it stands under them, apart from the pick banner (owner 2026-12-20) */
     .wz-swap {
       display: flex;
       flex-wrap: wrap;
       gap: 8px var(--sfl-gap);
       align-items: center;
-      margin-top: var(--sfl-gap);
+      justify-content: flex-end;
+      padding-top: var(--sfl-gap);
+      border-top: 1px solid var(--sfl-border);
+    }
+    .wz-swap .k-hint {
+      max-width: 52ch;
+      text-align: right;
     }
     .wz-banner {
       display: flex;
@@ -63,11 +75,74 @@ import { WizardState } from '../../model/wizard.state';
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
+    /* The search with its two tools: the filter opens a panel, the order switches at a press (owner 2026-12-20) */
+    .wz-searchbar {
+      display: flex;
+      gap: 6px;
+    }
+    .wz-searchbar .k-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .wz-tool {
+      position: relative;
+      flex: none;
+      display: inline-grid;
+      place-content: center;
+      width: var(--sfl-target);
+      height: var(--sfl-target);
+      padding: 0;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-muted);
+      cursor: pointer;
+      transition:
+        border-color 0.15s ease,
+        color 0.15s ease;
+    }
+    .wz-tool:hover,
+    .wz-tool.open {
+      border-color: var(--sfl-muted);
+      color: var(--sfl-text);
+    }
+    .wz-tool:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+    /* Not the default: the tool is in the accent, the filter carries a dot */
+    .wz-tool.on {
+      border-color: var(--sfl-accent);
+      color: var(--sfl-accent);
+    }
+    .wz-tool.on[aria-controls]::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sfl-accent);
+      box-shadow: 0 0 0 2px var(--sfl-surface-2);
+    }
     .wz-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+    }
+    .wz-tools {
       display: flex;
       flex-wrap: wrap;
       gap: 8px var(--sfl-gap);
       align-items: center;
+    }
+    .wz-reset {
+      margin-left: auto;
     }
     .wz-pool-list {
       list-style: none;
@@ -97,6 +172,11 @@ import { WizardState } from '../../model/wizard.state';
       color: var(--sfl-muted);
       font-variant-numeric: tabular-nums;
       text-align: right;
+    }
+    /* The position in front of the name, one width for the column: the tile is the code */
+    .wz-tile {
+      flex: 0 0 3.2em;
+      display: inline-flex;
     }
     .wz-who {
       flex: 1 1 auto;
@@ -218,15 +298,30 @@ import { WizardState } from '../../model/wizard.state';
       background: var(--team);
       color: var(--sfl-on-accent);
     }
-    /* A pick button keeps the colour of its team, it does not jump to the team that picks next (owner 2026-12-19) */
+    /* A pick button keeps the colour of its team, it does not jump to the team that picks next (owner 2026-12-19).
+       Only a plus in the colour of the team: the name is in the tooltip and the label (owner 2026-12-20) */
     .wz-pick {
-      border-color: var(--team);
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--sfl-target);
+      height: var(--sfl-target);
+      padding: 0;
+      border: 2px solid var(--team);
+      border-radius: var(--sfl-radius);
+      background: color-mix(in srgb, var(--team) 12%, transparent);
       color: var(--team);
+      cursor: pointer;
       transition:
         background-color 0.15s ease,
         color 0.15s ease,
         transform 0.15s ease,
         box-shadow 0.15s ease;
+    }
+    .wz-pick:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
     }
     .wz-pick:hover,
     .wz-pick:focus-visible {
@@ -234,7 +329,6 @@ import { WizardState } from '../../model/wizard.state';
       color: var(--sfl-on-accent);
       transform: translateY(-1px);
       box-shadow: 0 4px 12px color-mix(in srgb, var(--team) 35%, transparent);
-      filter: none;
     }
     .wz-pick:active {
       transform: translateY(0);
@@ -242,6 +336,7 @@ import { WizardState } from '../../model/wizard.state';
     }
     @media (prefers-reduced-motion: reduce) {
       .wz-pick,
+      .wz-tool,
       .wz-mark,
       .wz-mark.error,
       .wz-ready,
@@ -273,26 +368,6 @@ import { WizardState } from '../../model/wizard.state';
         </span>
       </p>
     }
-    @if (w.store.swapEnabled()) {
-      <div class="wz-swap">
-        <button
-          sflBtn
-          type="button"
-          [disabled]="w.locked()"
-          (click)="w.swapSquads()"
-        >
-          <sfl-icon
-            name="dual"
-            [size]="16"
-          />
-          Swap squads
-        </button>
-        <span class="k-hint">
-          The players change sides, the colours stay; the goals follow the
-          players.
-        </span>
-      </div>
-    }
     <div class="wz-draft">
       <section
         class="wz-pool"
@@ -307,53 +382,97 @@ import { WizardState } from '../../model/wizard.state';
           </h3>
           <div class="k-field">
             <label for="wz-search">Search</label>
-            <input
-              #search
-              id="wz-search"
-              class="k-input"
-              type="search"
-              autocomplete="off"
-              placeholder="Nickname or number"
-              [value]="w.query()"
-              (input)="w.query.set($any($event.target).value)"
-              (keydown.enter)="$event.preventDefault(); pickFirst()"
-            />
-          </div>
-          <div class="wz-filters">
-            <sfl-segmented
-              label="Preferred position"
-              [options]="w.positionFilters"
-              [value]="w.posFilter()"
-              (changed)="w.posFilter.set($event)"
-            />
-            <sfl-segmented
-              label="Order"
-              [options]="w.sorts"
-              [value]="w.sortBy()"
-              (changed)="w.sortBy.set($any($event))"
-            />
-            @if (w.rareCount() > 0) {
-              <label class="k-check">
-                <input
-                  type="checkbox"
-                  [checked]="w.showRare()"
-                  (change)="w.showRare.set(!w.showRare())"
-                />
-                Show {{ w.rareCount() }} rare players (no game in six months)
-              </label>
-            }
-            @if (w.filtersOn()) {
+            <div class="wz-searchbar">
+              <input
+                #search
+                id="wz-search"
+                class="k-input"
+                type="search"
+                autocomplete="off"
+                placeholder="Nickname or number"
+                [value]="w.query()"
+                (input)="w.query.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); pickFirst()"
+              />
               <button
-                sflBtn
-                size="sm"
-                variant="ghost"
+                class="wz-tool"
                 type="button"
-                (click)="w.resetFilters()"
+                aria-label="Filters"
+                aria-controls="wz-filters"
+                [attr.aria-expanded]="w.filtersOpen()"
+                [class.open]="w.filtersOpen()"
+                [class.on]="w.panelFilterOn()"
+                [attr.title]="
+                  w.panelFilterOn() ? 'Filters: ' + w.pos() : 'Filters'
+                "
+                (click)="w.filtersOpen.set(!w.filtersOpen())"
               >
-                Reset filters
+                <sfl-icon
+                  name="filter"
+                  [size]="20"
+                />
               </button>
-            }
+              <button
+                class="wz-tool"
+                type="button"
+                [class.on]="w.sortBy() === 'Points'"
+                [attr.aria-label]="
+                  w.sortBy() === 'Name' ? 'Sort by points' : 'Sort by name'
+                "
+                [attr.title]="
+                  w.sortBy() === 'Name'
+                    ? 'By name. Press to sort by points'
+                    : 'By points. Press to sort by name'
+                "
+                (click)="w.toggleSort()"
+              >
+                <sfl-icon
+                  [name]="w.sortBy() === 'Name' ? 'sort-name' : 'sort-points'"
+                  [size]="20"
+                />
+              </button>
+            </div>
           </div>
+          @if (w.filtersOpen()) {
+            <div
+              id="wz-filters"
+              class="wz-filters"
+            >
+              <sfl-position-filter
+                [value]="w.pos()"
+                [counts]="w.posCounts()"
+                (changed)="w.pos.set($event)"
+              />
+              <div class="wz-tools">
+                @if (w.rareCount() > 0) {
+                  <label class="k-check">
+                    <input
+                      type="checkbox"
+                      [checked]="w.showRare()"
+                      (change)="w.showRare.set(!w.showRare())"
+                    />
+                    Show {{ w.rareCount() }} rare players (no game in six
+                    months)
+                  </label>
+                }
+                <button
+                  class="wz-reset"
+                  sflBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  [disabled]="!w.filtersOn()"
+                  (click)="w.resetFilters()"
+                >
+                  <sfl-icon
+                    name="close"
+                    [size]="14"
+                  />
+                  Reset filters
+                </button>
+              </div>
+            </div>
+          }
         </div>
         <ul
           class="wz-pool-list"
@@ -365,20 +484,16 @@ import { WizardState } from '../../model/wizard.state';
               [class.first]="first && !!w.query()"
             >
               <span class="wz-no">{{ p.number ?? '' }}</span>
+              <span class="wz-tile">
+                <sfl-position-badge
+                  [role]="p.position"
+                  [detail]="p.positionDetail"
+                  empty=""
+                />
+              </span>
               <span class="wz-who">
                 <b>{{ p.nickname }}</b>
                 <span class="wz-sub">
-                  <span
-                    class="wz-pos"
-                    [class.none]="!p.position"
-                  >
-                    <sfl-position-badge
-                      [role]="p.position"
-                      [detail]="p.positionDetail"
-                      [size]="14"
-                      empty="no position"
-                    />
-                  </span>
                   @if (p.games) {
                     <span>{{ p.games }} games · {{ p.points }} pts</span>
                     <span [attr.title]="'Goals / assists / ± / last result'">
@@ -386,23 +501,28 @@ import { WizardState } from '../../model/wizard.state';
                     </span>
                   } @else {
                     <span>no games this season</span>
+                    @if (p.careerPoints) {
+                      <span>{{ p.careerPoints }} pts in career</span>
+                    }
                   }
                 </span>
               </span>
               @for (team of w.teams(); track team.id) {
                 <button
-                  sflBtn
                   class="wz-pick"
-                  size="sm"
-                  variant="ghost"
                   type="button"
                   [style.--team]="w.teamColor(team.id)"
                   [attr.aria-label]="
                     'Add ' + p.nickname + ' to ' + w.teamName(team.id)
                   "
+                  [attr.title]="'Add to ' + w.teamName(team.id)"
                   (click)="pickTo(p.id, team.id)"
                 >
-                  + {{ w.teamName(team.id) }}
+                  <sfl-icon
+                    name="plus"
+                    [size]="22"
+                    weight="bold"
+                  />
                 </button>
               }
             </li>
@@ -465,7 +585,8 @@ import { WizardState } from '../../model/wizard.state';
                   <sfl-position-badge
                     [role]="r.position"
                     [detail]="r.positionDetail"
-                    [size]="14"
+                    [dense]="true"
+                    team="var(--team)"
                     empty="no pos."
                   />
                 </span>
@@ -518,6 +639,26 @@ import { WizardState } from '../../model/wizard.state';
         </section>
       }
     </div>
+    @if (w.store.swapEnabled()) {
+      <div class="wz-swap">
+        <span class="k-hint">
+          The players change sides, the colours stay; the goals follow the
+          players.
+        </span>
+        <button
+          sflBtn
+          type="button"
+          [disabled]="w.locked()"
+          (click)="w.swapSquads()"
+        >
+          <sfl-icon
+            name="dual"
+            [size]="16"
+          />
+          Swap squads
+        </button>
+      </div>
+    }
   `,
 })
 export class WizardDraftStepComponent {

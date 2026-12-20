@@ -76,7 +76,9 @@ interface Kept {
       position: fixed;
       /* Until it is drawn: the bottom left corner above the dock (owner 2026-12-19), every next
          panel a slot higher and to the right */
-      left: calc(var(--sfl-gap) + var(--slot, 0) * 24px);
+      left: calc(
+        var(--sfl-main-left, 0px) + var(--sfl-gap) + var(--slot, 0) * 24px
+      );
       bottom: calc(var(--sfl-gap) + 54px + var(--slot, 0) * 24px);
       z-index: 50;
       box-sizing: border-box;

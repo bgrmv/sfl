@@ -443,6 +443,7 @@ import { WizardState } from '../../model/wizard.state';
                     <sfl-position-badge
                       [role]="r.position"
                       [detail]="r.positionDetail"
+                      team="var(--team)"
                     />
                   } @else {
                     <sfl-position-select

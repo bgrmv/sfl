@@ -133,6 +133,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.113. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('positions-sea-dune')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many players and statistic rows hold each old direction (LB…RF), the values it does not know, and how many players and games were changed to SEA, HOLD, CENTER, ATTACK, DUNE',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async positionsSeaDune(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.positionsSeaDune(body);
+    if (body.apply)
+      await this.migrationsService.record('positions-sea-dune', report);
+    return report;
+  }
+
   // S10.89. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('set-game-author')
   @ApiBody({

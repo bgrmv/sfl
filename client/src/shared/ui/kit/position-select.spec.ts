@@ -37,7 +37,7 @@ describe('sfl-position-select (S10.28)', () => {
     const { button } = setup('DEF');
     expect(button().textContent).toContain('DEF');
     expect(button().textContent).toContain('Defender');
-    expect(button().querySelector('svg')).not.toBeNull();
+    expect(button().querySelector('sfl-position-tile')).not.toBeNull();
   });
 
   it('is a listbox button for screen readers', () => {
@@ -135,24 +135,24 @@ describe('sfl-position-select (S10.28)', () => {
         '—',
         'GK',
         'DEF',
-        'RB',
-        'CB',
-        'LB',
+        'DS',
+        'DC',
+        'DD',
         'MID',
-        'RM',
-        'DM',
-        'CM',
-        'AM',
-        'LM',
+        'MS',
+        'MH',
+        'MC',
+        'MA',
+        'MD',
         'FWD',
-        'RF',
-        'CF',
-        'LF',
+        'FS',
+        'FC',
+        'FD',
       ]);
-      const lb = options()[5];
-      expect(lb.classList).toContain('sub');
-      expect(lb.getAttribute('title')).toBe('Left-back (Defender)');
-      expect(lb.querySelector('svg')).not.toBeNull();
+      const dd = options()[5];
+      expect(dd.classList).toContain('sub');
+      expect(dd.getAttribute('title')).toBe('Dune defender');
+      expect(dd.querySelector('sfl-position-tile')).not.toBeNull();
       expect(options()[2].getAttribute('title')).toBe('Defender');
     });
 
@@ -165,17 +165,15 @@ describe('sfl-position-select (S10.28)', () => {
       options()[9].click();
       fixture.detectChanges();
       expect(fixture.componentInstance.value()).toBe('MID');
-      expect(fixture.componentInstance.detail()).toBe('CM');
-      expect(picked).toEqual([{ role: 'MID', detail: 'CM' }]);
-      expect(button().textContent).toContain('CM');
-      expect(button().getAttribute('title')).toBe(
-        'Central midfielder (Midfielder)',
-      );
+      expect(fixture.componentInstance.detail()).toBe('CENTER');
+      expect(picked).toEqual([{ role: 'MID', detail: 'CENTER' }]);
+      expect(button().textContent).toContain('MC');
+      expect(button().getAttribute('title')).toBe('Central midfielder');
     });
 
     it('picks a role alone, which clears the direction', () => {
       const { button, options, fixture } = setup('DEF');
-      fixture.componentRef.setInput('detail', 'LB');
+      fixture.componentRef.setInput('detail', 'DUNE');
       button().click();
       fixture.detectChanges();
       options()[2].click();
@@ -191,13 +189,11 @@ describe('sfl-position-select (S10.28)', () => {
 
     it('shows the directions of the chosen role with a name for a tooltip', () => {
       const { el } = setup('DEF');
-      expect(chips(el).map(c => c.textContent!.trim())).toEqual([
-        'RB',
-        'CB',
-        'LB',
-      ]);
-      expect(chips(el)[2].getAttribute('title')).toBe('Left-back');
-      expect(chips(el)[2].getAttribute('aria-label')).toBe('Left-back');
+      expect(
+        chips(el).map(c => c.querySelector('.chip-code')!.textContent!.trim()),
+      ).toEqual(['DS', 'DC', 'DD']);
+      expect(chips(el)[2].getAttribute('title')).toBe('Dune defender');
+      expect(chips(el)[2].getAttribute('aria-label')).toBe('Dune defender');
     });
 
     it('shows no directions for a goalkeeper or without a role', () => {
@@ -209,7 +205,7 @@ describe('sfl-position-select (S10.28)', () => {
       const { el, fixture } = setup('DEF');
       chips(el)[2].click();
       fixture.detectChanges();
-      expect(fixture.componentInstance.detail()).toBe('LB');
+      expect(fixture.componentInstance.detail()).toBe('DUNE');
       expect(chips(el)[2].getAttribute('aria-checked')).toBe('true');
       chips(el)[2].click();
       expect(fixture.componentInstance.detail()).toBe('');
@@ -218,7 +214,7 @@ describe('sfl-position-select (S10.28)', () => {
     it('drops a direction that does not belong to the new role', () => {
       const { el, fixture, key } = setup('DEF');
       chips(el)[2].click();
-      expect(fixture.componentInstance.detail()).toBe('LB');
+      expect(fixture.componentInstance.detail()).toBe('DUNE');
       key('ArrowDown');
       key('Home');
       key('ArrowDown');
@@ -233,7 +229,7 @@ describe('sfl-position-select (S10.28)', () => {
       fixture.componentRef.setInput('requireDetail', true);
       fixture.detectChanges();
       expect(el.textContent).toContain('Choose a direction');
-      fixture.componentRef.setInput('detail', 'LB');
+      fixture.componentRef.setInput('detail', 'DUNE');
       fixture.detectChanges();
       expect(el.textContent).not.toContain('Choose a direction');
     });

@@ -298,14 +298,14 @@ describe('Player in a Game: result', () => {
     const g = game(
       stat('back', WHITE, {
         position: EnumPlayerPosition.Defender,
-        positionDetail: EnumPlayerPositionDetail.LeftBack,
+        positionDetail: EnumPlayerPositionDetail.Sea,
       }),
       stat('plain', RED, { position: EnumPlayerPosition.Midfielder }),
     );
 
     expect(resultOf('back', g)).toMatchObject({
       hasPosition: 'DEF',
-      hasPositionDetail: 'LB',
+      hasPositionDetail: 'SEA',
     });
     expect(resultOf('plain', g)).toMatchObject({
       hasPosition: 'MID',

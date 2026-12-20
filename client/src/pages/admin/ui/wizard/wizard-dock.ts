@@ -19,7 +19,8 @@ import { dockLabel, WizardDock } from '../../model/wizard-dock';
   styles: `
     :host {
       position: fixed;
-      left: var(--sfl-gap);
+      /* The bottom left corner of main, not of the window: the menu stays free (owner 2026-12-20) */
+      left: calc(var(--sfl-main-left, 0px) + var(--sfl-gap));
       bottom: var(--sfl-gap);
       z-index: 70;
       display: flex;

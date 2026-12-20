@@ -66,7 +66,7 @@ export const playerStatisticSchema = z
       z.nullish(z.enum(EnumPlayerPosition)),
       z.transform(value => value ?? null),
     ),
-    /** Direction inside the role (LB, CB, RF...); optional, a goalkeeper has none. */
+    /** Direction inside the role (SEA, HOLD, CENTER, ATTACK, DUNE); optional, a goalkeeper has none. */
     positionDetail: z.pipe(
       z.nullish(z.enum(EnumPlayerPositionDetail)),
       z.transform(value => value ?? null),

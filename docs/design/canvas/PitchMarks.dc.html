@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SFL line-up map: every player mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap&subset=latin-ext,cyrillic">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 100%; background: {{t.bg}}; color: {{t.text}}; font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.5; padding: 32px;">
+<div style="max-width: 1376px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px;">
+
+  <div>
+    <h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 39px; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase;">Line-up map · every player mark</h1>
+    <p style="margin: 6px 0 0; max-width: 80ch; color: {{t.muted}};">The beach pitch between the sea (north) and the dunes (south). Each player is a position tile: the letter of the role on the neutral cell, the letter of the direction on the colour of its side, the stripe on the left is the team. Sea players of both teams stand by the sea, dune players by the dunes: the side does not change when the teams swap goals (ADR 0032). All 15 positions, a role without a direction and a player without a position are on the map. Names are made up.</p>
+  </div>
+
+  <section aria-labelledby="map" style="display: flex; flex-direction: column; gap: 12px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px;">
+      <h2 id="map" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Match 412 · BMW 5 : 4 HONDA</h2>
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.muted}};"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 2px; background: {{t.teamYellow}};"></span>BMW defends the west goal</span>
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.muted}};"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 2px; background: {{t.teamRed}};"></span>HONDA defends the east goal</span>
+    </div>
+
+    <div role="img" aria-label="Line-up map of the beach pitch. The sea is at the top (north), the dunes at the bottom (south). BMW defends the west goal, HONDA the east goal, eleven players each. Sea players of both teams stand by the sea, dune players by the dunes. Every position code is shown on the map, with the captain and the MVP of each team." style="position: relative; width: 100%; aspect-ratio: 2 / 1; background: {{t.surface2}}; border: 2px solid {{t.accent}}; border-radius: 4px; overflow: hidden;">
+      <svg aria-hidden="true" viewBox="0 0 200 100" preserveAspectRatio="none" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%;">
+        <path d="{{sea1}}" fill="none" stroke="{{t.sea}}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="1"/>
+        <path d="{{sea2}}" fill="none" stroke="{{t.sea}}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.65"/>
+        <path d="{{sea3}}" fill="none" stroke="{{t.sea}}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.35"/>
+        <path d="{{dune1}}" fill="{{t.duneFill}}" stroke="{{t.dune}}" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <path d="{{dune2}}" fill="none" stroke="{{t.dune}}" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.55"/>
+        <path d="M100,17 L100,85" fill="none" stroke="{{t.accent}}" stroke-width="1.6" stroke-dasharray="6 6" vector-effect="non-scaling-stroke" opacity="0.5"/>
+        <path d="M2,40 L2,60" fill="none" stroke="{{t.teamYellow}}" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path d="M198,40 L198,60" fill="none" stroke="{{t.teamRed}}" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div aria-hidden="true" style="position: absolute; left: 50%; top: 51%; width: 13%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid {{t.accent}}; opacity: 0.45; border-radius: 50%;"></div>
+      <span aria-hidden="true" style="position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.sea}}; background: {{t.mapLabel}}; padding: 2px 8px; border-radius: 2px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9c3-3 5 3 8 0s5 3 8 0 3 0 4 0M2 15c3-3 5 3 8 0s5 3 8 0 3 0 4 0"/></svg>North · sea</span>
+      <span aria-hidden="true" style="position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.dune}}; background: {{t.mapLabel}}; padding: 2px 8px; border-radius: 2px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19c3-8 6-8 9-3 2-5 5-8 11 3"/></svg>South · dunes</span>
+      <span aria-hidden="true" style="position: absolute; right: 14px; top: 18px; display: inline-flex; flex-direction: column; align-items: center; font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 700; color: {{t.accent}};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M6 10l6-6 6 6"/></svg>N</span>
+      <span aria-hidden="true" style="position: absolute; left: 10px; top: calc(50% + 52px); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.text}}; background: {{t.mapLabel}}; border-left: 3px solid {{t.teamYellow}}; padding: 1px 6px; border-radius: 2px;">BMW goal</span>
+      <span aria-hidden="true" style="position: absolute; right: 10px; top: calc(50% + 52px); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.text}}; background: {{t.mapLabel}}; border-right: 3px solid {{t.teamRed}}; padding: 1px 6px; border-radius: 2px;">HONDA goal</span>
+
+      <sc-for list="{{markers}}" as="p" hint-placeholder-count="22">
+        <div style="position: absolute; left: {{p.x}}%; top: {{p.y}}%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 120px;">
+          <span title="{{p.title}}" style="position: relative; display: inline-flex; gap: 1px; padding-left: 5px; background: {{p.team}}; border-radius: 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 20px; line-height: 1; letter-spacing: 0.02em; box-shadow: 0 0 0 2px {{t.bg}};">
+            <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{t.chip}}; color: {{p.roleInk}}; border-radius: {{p.roleRadius}};">{{p.roleText}}</span>
+            <sc-if value="{{p.hasDir}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{p.sideBg}}; color: {{p.sideInk}}; border-radius: 0 4px 4px 0;">{{p.letter}}</span></sc-if>
+            <sc-if value="{{p.mvp}}" hint-placeholder-val="{{ false }}"><svg aria-label="MVP" role="img" width="18" height="18" viewBox="0 0 24 24" style="position: absolute; right: -10px; top: -10px;" fill="{{t.accent}}" stroke="{{t.bg}}" stroke-width="1.8"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></sc-if>
+            <sc-if value="{{p.captain}}" hint-placeholder-val="{{ false }}"><span aria-label="Captain" role="img" style="position: absolute; left: -9px; bottom: -8px; width: 17px; height: 17px; border-radius: 50%; background: {{t.accent}}; color: {{t.onAccent}}; border: 2px solid {{t.bg}}; font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">C</span></sc-if>
+          </span>
+          <span style="font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; color: {{t.text}}; background: {{t.mapLabel}}; padding: 1px 5px; border-radius: 2px; white-space: nowrap;"><span style="color: {{t.muted}};">{{p.number}}</span> {{p.name}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-labelledby="legend" style="display: flex; flex-direction: column; gap: 12px;">
+    <h2 id="legend" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Every position mark</h2>
+    <p style="margin: 0; max-width: 80ch; font-size: 13px; color: {{t.muted}};">The code is the sign: the first letter is the role, the second the direction. Blue is the sea side, sand the dune side, light the centre. A tile never stands alone: the code or the name is next to it, the full name is in the tooltip.</p>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}};">{{g.title}}</h3>
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px;">
+          <sc-for list="{{g.items}}" as="p" hint-placeholder-count="5">
+            <li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 12px 14px; display: flex; align-items: center; gap: 14px;">
+              <span aria-hidden="true" style="display: inline-flex; gap: 1px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 22px; line-height: 1; letter-spacing: 0.02em; flex: 0 0 auto;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{t.chip}}; color: {{p.roleInk}}; border-radius: {{p.roleRadius}};">{{p.roleText}}</span>
+                <sc-if value="{{p.hasDir}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{p.sideBg}}; color: {{p.sideInk}}; border-radius: 0 4px 4px 0;">{{p.letter}}</span></sc-if>
+              </span>
+              <span style="display: flex; flex-direction: column; min-width: 0;">
+                <strong style="font-family: 'Oswald', sans-serif; font-size: 18px; letter-spacing: 0.04em; line-height: 1.15;">{{p.code}}</strong>
+                <span style="font-size: 14px;">{{p.en}}</span>
+                <span style="font-size: 13px; color: {{t.muted}};">{{p.ru}}</span>
+              </span>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-labelledby="variants" style="display: flex; flex-direction: column; gap: 12px;">
+    <h2 id="variants" style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 25px; letter-spacing: 0.03em; text-transform: uppercase;">Tile variants</h2>
+    <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+      <sc-for list="{{variants}}" as="p" hint-placeholder-count="8">
+        <li style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 16px 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;">
+          <span aria-hidden="true" style="position: relative; display: inline-flex; gap: 1px; padding-left: {{p.stripe}}; background: {{p.team}}; border-radius: 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: {{p.fs}}; line-height: 1; letter-spacing: 0.02em;">
+            <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{t.chip}}; color: {{p.roleInk}}; border-radius: {{p.roleRadius}};">{{p.roleText}}</span>
+            <sc-if value="{{p.hasDir}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.7em; padding: 0 0.3em; background: {{p.sideBg}}; color: {{p.sideInk}}; border-radius: 0 4px 4px 0;">{{p.letter}}</span></sc-if>
+            <sc-if value="{{p.mvp}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" style="position: absolute; right: -9px; top: -9px;" fill="{{t.accent}}" stroke="{{t.bg}}" stroke-width="1.8"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></sc-if>
+            <sc-if value="{{p.captain}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: -8px; bottom: -8px; width: 16px; height: 16px; border-radius: 50%; background: {{t.accent}}; color: {{t.onAccent}}; border: 2px solid {{t.surface}}; font-family: 'Inter', sans-serif; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">C</span></sc-if>
+          </span>
+          <span style="font-size: 13px; color: {{t.muted}};"><strong style="color: {{t.text}};">{{p.caption}}</strong><span style="display: block;">{{p.note}}</span></span>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Dark theme only; values of the --sfl-* tokens in client/src/assets/styles/tokens.scss
+    const t = {
+      bg: '#0D0C0A', surface: '#16140F', surface2: '#1F1C15', chip: '#3A3629', border: '#2E2A20',
+      text: '#F6F1E4', muted: '#B3AA94', accent: '#FFD21F', onAccent: '#0D0C0A',
+      sea: '#5AA9E6', dune: '#C9AD7A', center: '#E8E4DA', onSide: '#0D0C0A',
+      teamYellow: '#FFD21F', teamRed: '#FF6A5F',
+      duneFill: 'rgba(201,173,122,0.12)', mapLabel: 'rgba(13,12,10,0.82)'
+    };
+    const roles = { GK: 'G', DEF: 'D', MID: 'M', FWD: 'F' };
+    const roleNames = { GK: ['Goalkeeper', 'Вратарь'], DEF: ['Defender', 'Защитник'], MID: ['Midfielder', 'Полузащитник'], FWD: ['Forward', 'Нападающий'] };
+    const dirs = { S: 'sea', H: 'center', C: 'center', A: 'center', D: 'dune' };
+    const names = {
+      DS: ['Sea defender', 'Морской защитник'], DC: ['Centre-back', 'Центральный защитник'], DD: ['Dune defender', 'Дюнный защитник'],
+      MS: ['Sea midfielder', 'Морской полузащитник'], MH: ['Holding midfielder', 'Опорный полузащитник'], MC: ['Central midfielder', 'Центральный полузащитник'], MA: ['Attacking midfielder', 'Атакующий полузащитник'], MD: ['Dune midfielder', 'Дюнный полузащитник'],
+      FS: ['Sea forward', 'Морской нападающий'], FC: ['Centre-forward', 'Центральный нападающий'], FD: ['Dune forward', 'Дюнный нападающий']
+    };
+    const sideBg = { sea: t.sea, dune: t.dune, center: t.center };
+    // code: 'DS' (pair), 'DEF' (role without a direction), 'GK', '' (no position)
+    const tile = (code, team) => {
+      const pair = code.length === 2 && code !== 'GK';
+      const letter = pair ? code[1] : '';
+      const l = team ? '0' : '4px';
+      const r = pair ? '0' : '4px';
+      let en, ru;
+      if (pair) [en, ru] = names[code];
+      else if (code) [en, ru] = roleNames[code];
+      else { en = 'No position'; ru = 'Позиция не указана'; }
+      return {
+        code: code || '—', en, ru,
+        roleText: pair ? code[0] : (code || '—'),
+        roleInk: code ? t.text : t.muted,
+        roleRadius: `${l} ${r} ${r} ${l}`,
+        hasDir: pair, letter,
+        sideBg: pair ? sideBg[dirs[letter]] : t.chip, sideInk: t.onSide,
+        team: team || 'transparent'
+      };
+    };
+    // x, y in % of the pitch; the sea is at the top, so S stays high and D low for both teams
+    const bmw = [
+      [4, 50, 'GK', 1, 'Krūmiņš'], [15, 22, 'DS', 3, 'Ozols'], [15, 50, 'DC', 4, 'Bērziņš', 'c'], [15, 78, 'DD', 5, 'Kalniņš'],
+      [29, 24, 'MS', 7, 'Liepa'], [25, 50, 'MH', 6, 'Zariņš'], [33, 38, 'MC', 8, 'Vītols'], [40, 58, 'MA', 10, 'Jansons', 'm'], [29, 78, 'MD', 11, 'Egle'],
+      [45, 26, 'FS', 9, 'Priede'], [45, 76, 'FD', 14, 'Siliņš']
+    ];
+    const honda = [
+      [96, 50, 'GK', 1, 'Sokolov'], [86, 22, 'DS', 2, 'Petrov'], [86, 42, 'DC', 5, 'Ivanov'], [86, 62, 'DEF', 4, 'Orlov'], [86, 82, 'DD', 3, 'Volkov'],
+      [74, 30, 'MID', 6, 'Smirnov', 'c'], [72, 56, 'MC', 8, 'Kuznetsov'], [75, 80, '', 15, 'Novak'],
+      [61, 38, 'FWD', 11, 'Lebedev'], [59, 58, 'FC', 9, 'Morozov', 'm'], [61, 77, 'FD', 7, 'Popov']
+    ];
+    const place = (list, team, teamName) => list.map(([x, y, code, number, name, mark]) => {
+      const tl = tile(code, team);
+      return { ...tl, x, y, number, name, captain: mark === 'c', mvp: mark === 'm',
+        title: `${teamName} · ${number} ${name} · ${tl.code} ${tl.en}${mark === 'c' ? ' · captain' : ''}${mark === 'm' ? ' · MVP' : ''}` };
+    });
+    const markers = [...place(bmw, t.teamYellow, 'BMW'), ...place(honda, t.teamRed, 'HONDA')];
+
+    const groups = [
+      { title: 'Goalkeeper · no direction', items: ['GK'] },
+      { title: 'Defender · sea, centre, dune', items: ['DS', 'DC', 'DD'] },
+      { title: 'Midfielder · sea, hold, centre, attack, dune', items: ['MS', 'MH', 'MC', 'MA', 'MD'] },
+      { title: 'Forward · sea, centre, dune', items: ['FS', 'FC', 'FD'] },
+      { title: 'Role without a direction · no position', items: ['DEF', 'MID', 'FWD', ''] }
+    ].map((g) => ({ ...g, items: g.items.map((c) => tile(c, null)) }));
+
+    const v = (code, team, fs, caption, note, extra) => ({ ...tile(code, team), fs, stripe: team ? (fs === '13px' ? '3px' : '4px') : '0', caption, note, mvp: false, captain: false, ...(extra || {}) });
+    const variants = [
+      v('DS', null, '16px', 'Default', 'In a list or a table, next to the code or name'),
+      v('DS', null, '13px', 'Dense', 'Dense lines of a list'),
+      v('MC', t.teamYellow, '16px', 'BMW stripe', 'The match team is known'),
+      v('MC', t.teamRed, '16px', 'HONDA stripe', 'The match team is known'),
+      v('FD', t.teamRed, '13px', 'Dense with a stripe', 'Wizard statistics table'),
+      v('GK', null, '16px', 'Goalkeeper', 'One cell: a goalkeeper has no direction'),
+      v('DEF', t.teamYellow, '16px', 'Role only', 'The direction is not known'),
+      v('', null, '16px', 'No position', 'Muted dash: a position is still needed'),
+      v('MA', t.teamYellow, '20px', 'MVP', 'Star at the top right', { mvp: true }),
+      v('MID', t.teamRed, '20px', 'Captain', 'C at the bottom left', { captain: true }),
+      v('FC', t.teamRed, '20px', 'Captain and MVP', 'Both marks on one tile', { mvp: true, captain: true })
+    ];
+
+    // Beach pitch drawn with Bezier lines, as on the match page: sea waves at the top, a dune at the bottom
+    const wave = (y, amp) => `M0,${y} C25,${y - amp} 50,${y + amp} 75,${y} S125,${y + amp} 150,${y} S175,${y - amp} 200,${y}`;
+    return {
+      t, markers, groups, variants,
+      sea1: wave(4, 2.5), sea2: wave(9, 2.5), sea3: wave(14, 2.5),
+      dune1: 'M0,100 L0,91 C18,82 38,82 58,89 S100,98 130,87 S178,80 200,89 L200,100 Z',
+      dune2: 'M0,96 C28,89 58,93 92,97.5 S152,91 200,95'
+    };
+  }
+}
+</script>
+</body>
+</html>

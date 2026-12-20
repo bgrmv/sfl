@@ -1,12 +1,17 @@
 import { seasonLabel, type RankedRole } from '@sfl/domain';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  type ElementRef,
   inject,
+  signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
@@ -366,7 +371,13 @@ const GROUP_ICONS: Record<string, string> = {
         <a routerLink="/home">Open public site</a>
       </div>
     </aside>
-    <main class="k-compact"><router-outlet /></main>
+    <main
+      #main
+      class="k-compact"
+      [style.--sfl-main-left]="mainLeft() + 'px'"
+    >
+      <router-outlet />
+    </main>
   `,
 })
 export class AdminLayoutComponent {
@@ -384,7 +395,22 @@ export class AdminLayoutComponent {
   private readonly claims = inject(AdminClaimsQueue);
   protected readonly user = inject(AuthService).user;
 
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  /** The left edge of main on the screen: the floating panels of a page stand in its corner, not over the menu (owner 2026-12-20). */
+  protected readonly mainLeft = signal(0);
+
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.main().nativeElement;
+      const measure = () =>
+        this.mainLeft.set(Math.round(el.getBoundingClientRect().left));
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
     this.comments.load();
     if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));

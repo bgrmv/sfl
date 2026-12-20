@@ -30,7 +30,9 @@ import {
   gamesToActivity,
   initials,
   leagueAverage,
+  matchesPosition,
   playerOptions,
+  positionCounts,
   PlayersStatsStore,
   ratingOf,
   seasonMetadata,
@@ -71,8 +73,6 @@ import {
   isValidPosition,
   MVP_MEDAL_NAMES,
   MVP_MEDALS_FROM_SEASON,
-  POSITION_DETAILS,
-  POSITION_ROLES,
   reviewLinkProblem,
   type EnumPlayerPositionDetail,
   type GameEvent,
@@ -189,13 +189,6 @@ export class WizardState {
     'own goal −1',
     'assist +1',
   ] as const;
-  /** Roles first, then the directions of the catalogue: the draft can be narrowed to `LB` as to `DEF`. */
-  readonly positionFilters = [
-    'All',
-    ...POSITION_ROLES.map(r => r.code),
-    ...POSITION_DETAILS.map(d => d.code),
-    'None',
-  ];
   readonly sorts = ['Name', 'Points'] as const;
   readonly statLine = draftStatLine;
 
@@ -288,18 +281,23 @@ export class WizardState {
   );
   // The smart search of the draft: reset after every pick
   readonly query = signal('');
-  readonly posFilter = signal('All');
+  /** The position filter (S10.113): `All`, a role (`DEF`), a code of a side (`DS`) or `None`. */
+  readonly pos = signal('All');
   readonly sortBy = signal<'Name' | 'Points'>('Name');
+  /** The panel of the filters, behind the icon next to the search (owner 2026-12-20). */
+  readonly filtersOpen = signal(false);
+  /** A filter of the panel narrows the list: the icon carries a dot even when the panel is closed. */
+  readonly panelFilterOn = computed(() => this.pos() !== 'All');
+  toggleSort() {
+    this.sortBy.update(s => (s === 'Name' ? 'Points' : 'Name'));
+  }
   readonly filtersOn = computed(
     () =>
-      !!this.query().trim() ||
-      this.posFilter() !== 'All' ||
-      this.sortBy() !== 'Name',
+      !!this.query().trim() || this.pos() !== 'All' || this.sortBy() !== 'Name',
   );
-  /** The free players with their season (numbers from the statistics of the league). */
-  readonly pool = computed(() => {
+  /** The free players found by the search, before the position filter: the chips count them. */
+  private readonly found = computed(() => {
     const byId = new Map(this.stats.playersEntities().map(p => [p.id, p]));
-    const filter = this.posFilter();
     return draftPool(
       this.free().map(p => ({
         ...p,
@@ -313,11 +311,17 @@ export class WizardState {
         season: String(this.game().season || seasonOf(new Date())),
         status: this.showRare() || !this.hasHistory() ? 'any' : 'active',
         query: this.query(),
-        position:
-          filter === 'All' ? undefined : filter === 'None' ? 'none' : filter,
         sort: this.sortBy() === 'Points' ? 'points' : 'name',
       },
     );
+  });
+  readonly posCounts = computed(() => positionCounts(this.found()));
+  /** The free players with their season (numbers from the statistics of the league). */
+  readonly pool = computed(() => {
+    const pos = this.pos();
+    if (pos === 'All') return this.found();
+    const position = pos === 'None' ? 'none' : pos;
+    return this.found().filter(r => matchesPosition(r, position));
   });
   /** The team with fewer players picks next; on a tie the first one. */
   readonly nextTeam = computed(() => {
@@ -819,28 +823,19 @@ export class WizardState {
     const at = this.teams().findIndex(t => t.id === teamId);
     return teamColorVar(this.teams()[at]?.color, at);
   }
-  /** The icon of the direction when there is one, else of the role. */
-  posIcon(code: string, detail?: string | null) {
-    const byDetail = POSITION_DETAILS.find(d => d.code === detail);
-    return (
-      byDetail?.icon ??
-      POSITION_ROLES.find(r => r.code === code)?.icon ??
-      'position'
-    );
-  }
   captainName(teamId: string) {
     const id = this.captainOf(teamId);
     return id ? `Captain ${this.nick(id)}` : '';
   }
   resetFilters() {
     this.query.set('');
-    this.posFilter.set('All');
+    this.pos.set('All');
     this.sortBy.set('Name');
   }
-  /** A pick resets the search and its filters. */
+  /** A pick clears the search; the position and the order stay, to pick the next one of the same line (S10.113). */
   pickTo(playerId: string, teamId: string) {
     this.addToTeam(playerId, teamId);
-    this.resetFilters();
+    this.query.set('');
   }
 
   rivalOf(teamId: string) {

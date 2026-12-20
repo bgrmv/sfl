@@ -1,5 +1,10 @@
 import { ROLE_BONUS } from '@sfl/domain';
-import { EnumPlayerPosition, EnumPlayerPositionDetail } from '@sfl/schemas';
+import {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  POSITION_DETAILS,
+  type PositionSide,
+} from '@sfl/schemas';
 import { type RuleMarkKind, type MetricTileKind } from '@shared/ui/kit';
 
 const R = EnumPlayerPosition;
@@ -14,7 +19,21 @@ export interface RoleSymbol {
 export interface DetailSymbol {
   role: EnumPlayerPosition;
   detail: EnumPlayerPositionDetail;
+  /** Two letters: `DS`, `MH`. */
+  code: string;
+  /** The short form: `DEF · SEA`. */
+  short: string;
   name: string;
+  nameEn: string;
+}
+
+export interface SideSymbol {
+  side: PositionSide;
+  /** A position whose tile shows the colour of the side. */
+  role: EnumPlayerPosition;
+  detail: EnumPlayerPositionDetail;
+  name: string;
+  meaning: string;
 }
 
 export interface IconSymbol {
@@ -56,35 +75,41 @@ export const ROLE_SYMBOLS: readonly RoleSymbol[] = [
   },
 ];
 
-/** Directions inside a role: a pitch, attack up, the dot is the place. They do not change points. */
-export const DETAIL_SYMBOLS: readonly DetailSymbol[] = [
-  { role: R.Defender, detail: D.LeftBack, name: 'Левый защитник' },
-  { role: R.Defender, detail: D.CentreBack, name: 'Центральный защитник' },
-  { role: R.Defender, detail: D.RightBack, name: 'Правый защитник' },
-  { role: R.Midfielder, detail: D.LeftMidfielder, name: 'Левый полузащитник' },
+/** Directions inside a role (ADR 0032): from the catalogue of `@sfl/schemas`, sea, centre, dune. */
+export const DETAIL_SYMBOLS: readonly DetailSymbol[] = POSITION_DETAILS.map(
+  d => ({
+    role: d.role,
+    detail: d.code,
+    code: d.short,
+    short: `${d.role} · ${d.code}`,
+    name: d.nameRu,
+    nameEn: d.name,
+  }),
+);
+
+/** The colour of the cell of the direction: the side of the pitch, it stays when the teams change ends. */
+export const SIDE_SYMBOLS: readonly SideSymbol[] = [
   {
+    side: 'sea',
     role: R.Midfielder,
-    detail: D.DefensiveMidfielder,
-    name: 'Опорный полузащитник',
+    detail: D.Sea,
+    name: 'Море — синий',
+    meaning: 'Сторона поля у моря: MS — морской полузащитник.',
   },
   {
+    side: 'center',
     role: R.Midfielder,
-    detail: D.CentralMidfielder,
-    name: 'Центральный полузащитник',
+    detail: D.Center,
+    name: 'Центр — светлый',
+    meaning: 'Центр поля: C — центр, H — опорный, A — атакующий.',
   },
   {
+    side: 'dune',
     role: R.Midfielder,
-    detail: D.AttackingMidfielder,
-    name: 'Атакующий полузащитник',
+    detail: D.Dune,
+    name: 'Дюна — песочный',
+    meaning: 'Сторона поля у дюны: MD — дюнный полузащитник.',
   },
-  {
-    role: R.Midfielder,
-    detail: D.RightMidfielder,
-    name: 'Правый полузащитник',
-  },
-  { role: R.Forward, detail: D.LeftForward, name: 'Левый нападающий' },
-  { role: R.Forward, detail: D.CentreForward, name: 'Центральный нападающий' },
-  { role: R.Forward, detail: D.RightForward, name: 'Правый нападающий' },
 ];
 
 /** The order of the tiles on this page; their texts and hints live in the kit (METRIC_TILES). */

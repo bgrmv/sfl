@@ -138,6 +138,13 @@ export const routes: Routes = [
 
   // ---- rules
   {
+    path: 'rules/symbols',
+    canActivate: [featureGuard('FF_PAGE_SYMBOLS')],
+    title: 'Symbols',
+    loadComponent: () =>
+      import('@pages/rules-hub').then(c => c.SymbolsPageComponent),
+  },
+  {
     path: 'rules',
     canActivate: [featureGuard('FF_PAGE_RULES')],
     title: 'Codex',
@@ -165,13 +172,8 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@pages/rules-hub').then(c => c.ScoringPageComponent),
   },
-  {
-    path: 'symbols',
-    canActivate: [featureGuard('FF_PAGE_SYMBOLS')],
-    title: 'Symbols',
-    loadComponent: () =>
-      import('@pages/rules-hub').then(c => c.SymbolsPageComponent),
-  },
+  // The old address of the symbols (before S10.113): links keep working
+  { path: 'symbols', redirectTo: 'rules/symbols', pathMatch: 'full' },
   {
     path: 'compare',
     title: 'Compare',

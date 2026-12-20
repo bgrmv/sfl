@@ -38,8 +38,23 @@ describe('app routes', () => {
 
   it('every page except home, sign-in and the unknown url has a feature flag guard', () => {
     const open = ['', 'home', 'sign-in', '**'];
-    for (const r of routes.filter(r => !open.includes(r.path ?? ''))) {
+    // A redirect only leads to a page, and that page has the guard
+    const pages = routes.filter(
+      r => !open.includes(r.path ?? '') && r.redirectTo === undefined,
+    );
+    for (const r of pages) {
       expect(r.canActivate?.length, r.path).toBeGreaterThan(0);
     }
+  });
+
+  it('the symbols live under the rules, the old address leads there (S10.113)', () => {
+    const symbols = routes.find(r => r.path === 'rules/symbols');
+    expect(symbols?.canActivate?.length).toBeGreaterThan(0);
+    expect(routes.find(r => r.path === 'symbols')?.redirectTo).toBe(
+      'rules/symbols',
+    );
+    // Before 'rules', so the section page does not swallow the address
+    const at = (path: string) => routes.findIndex(r => r.path === path);
+    expect(at('rules/symbols')).toBeLessThan(at('rules'));
   });
 });

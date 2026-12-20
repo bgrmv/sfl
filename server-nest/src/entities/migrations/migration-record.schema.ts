@@ -65,6 +65,13 @@ export const KNOWN_MIGRATIONS: readonly {
     description: 'forward role FRWD becomes FWD in players and games',
   },
   {
+    name: 'positions-sea-dune',
+    kind: 'once',
+    story: 'S10.113',
+    description:
+      'directions become sides of the pitch in players and games.statistics[]: LB/LM/LF → SEA, RB/RM/RF → DUNE, CB/CM/CF → CENTER, DM → HOLD, AM → ATTACK',
+  },
+  {
     name: 'set-game-author',
     kind: 'once',
     story: 'S10.89',

@@ -2641,6 +2641,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/positions-sea-dune": {
+      "post": {
+        "operationId": "MigrationsController_positionsSeaDune",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many players and statistic rows hold each old direction (LB…RF), the values it does not know, and how many players and games were changed to SEA, HOLD, CENTER, ATTACK, DUNE"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/set-game-author": {
       "post": {
         "operationId": "MigrationsController_setGameAuthor",
@@ -3854,19 +3895,7 @@
                 "positionDetail": {
                   "nullable": true,
                   "type": "string",
-                  "enum": [
-                    "RB",
-                    "CB",
-                    "LB",
-                    "RM",
-                    "DM",
-                    "CM",
-                    "AM",
-                    "LM",
-                    "RF",
-                    "CF",
-                    "LF"
-                  ]
+                  "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
                 }
               },
               "required": [
@@ -4143,19 +4172,7 @@
                 "positionDetail": {
                   "nullable": true,
                   "type": "string",
-                  "enum": [
-                    "RB",
-                    "CB",
-                    "LB",
-                    "RM",
-                    "DM",
-                    "CM",
-                    "AM",
-                    "LM",
-                    "RF",
-                    "CF",
-                    "LF"
-                  ]
+                  "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
                 }
               },
               "required": [

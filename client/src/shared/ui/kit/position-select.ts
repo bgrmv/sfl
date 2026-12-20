@@ -17,7 +17,7 @@ import {
   POSITION_ROLES,
   type EnumPlayerPositionDetail,
 } from '@sfl/schemas';
-import { IconComponent } from './icon';
+import { PositionTileComponent } from './position-tile';
 
 export interface PositionOption {
   code: string;
@@ -25,7 +25,7 @@ export interface PositionOption {
   icon: string;
 }
 
-/** Roles from the catalogue of `@sfl/schemas` (GLOSSARY: Position); the icons are the sprite of S10.26. */
+/** Roles from the catalogue of `@sfl/schemas` (GLOSSARY: Position); drawn as tiles of the board (S10.113). */
 export const POSITIONS: readonly PositionOption[] = POSITION_ROLES.map(r => ({
   code: r.code,
   name: r.name,
@@ -53,7 +53,7 @@ let seq = 0;
  */
 @Component({
   selector: 'sfl-position-select',
-  imports: [IconComponent],
+  imports: [PositionTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.fill]': 'fill()',
@@ -239,11 +239,11 @@ let seq = 0;
       (keydown)="onKey($event)"
     >
       @if (current(); as c) {
-        <sfl-icon
-          [name]="c.icon"
-          [size]="20"
+        <sfl-position-tile
+          class="code"
+          [role]="c.role"
+          [detail]="c.detail"
         />
-        <span class="code">{{ c.code }}</span>
         <span class="name">{{ c.name }}</span>
       } @else {
         <span class="name">—</span>
@@ -271,13 +271,15 @@ let seq = 0;
             (click)="pickRow(o)"
             (keydown.enter)="pickRow(o)"
           >
-            @if (o.icon) {
-              <sfl-icon
-                [name]="o.icon"
-                [size]="20"
+            @if (o.role) {
+              <sfl-position-tile
+                class="code"
+                [role]="o.role"
+                [detail]="o.detail"
               />
+            } @else {
+              <span class="code">—</span>
             }
-            <span class="code">{{ o.code || '—' }}</span>
             <span class="name">{{ o.name }}</span>
           </li>
         }
@@ -300,11 +302,7 @@ let seq = 0;
           [disabled]="disabled()"
           (click)="pick(o.code)"
         >
-          <sfl-icon
-            [name]="o.icon"
-            [size]="24"
-          />
-          {{ o.code }}
+          <sfl-position-tile [role]="o.code" />
         </button>
       }
     </div>
@@ -325,11 +323,11 @@ let seq = 0;
             [disabled]="disabled()"
             (click)="pickDetail(d.code)"
           >
-            <sfl-icon
-              [name]="d.icon"
-              [size]="18"
+            <sfl-position-tile
+              class="chip-code"
+              [role]="d.role"
+              [detail]="d.code"
             />
-            {{ d.code }}
           </button>
         }
       </div>
@@ -356,7 +354,7 @@ let seq = 0;
 export class PositionSelectComponent {
   /** Code of the position, empty string when none. */
   readonly value = model('');
-  /** Code of the direction inside the role (LB, CB...), empty string when none. */
+  /** Direction inside the role (SEA, HOLD, CENTER, ATTACK, DUNE), empty string when none. */
   readonly detail = model('');
   readonly label = input('Position');
   readonly invalid = input(false);
@@ -399,10 +397,10 @@ export class PositionSelectComponent {
       ...detailsOf(r.code).map((d): PositionRow => ({
         role: r.code,
         detail: d.code,
-        code: d.code,
+        code: d.short,
         name: d.name,
         title: positionName(r.code, d.code),
-        icon: d.icon,
+        icon: '',
         level: 1,
       })),
     ]),

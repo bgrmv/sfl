@@ -47,6 +47,7 @@ export async function adaptToCurrentModel(
 
   // Before the recalculation: the rules of the games know only the new codes
   const positions = await migrations.migratePositions({ apply: true });
+  await migrations.positionsSeaDune({ apply: true });
 
   await migrations.renameFootballTerms({ apply: true });
 

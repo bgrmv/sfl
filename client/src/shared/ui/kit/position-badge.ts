@@ -5,51 +5,53 @@ import {
   input,
 } from '@angular/core';
 import {
-  detailInfo,
   positionName,
-  roleInfo,
   type EnumPlayerPosition,
   type EnumPlayerPositionDetail,
 } from '@sfl/schemas';
-import { IconComponent } from './icon';
+import { PositionTileComponent } from './position-tile';
 
 /**
- * A position in a table or a list (GLOSSARY: Position): the icon and the code of the direction
- * (or of the role when there is none) with the full name in a tooltip and for screen readers.
+ * A position in a table or a list (GLOSSARY: Position, ADR 0032): the tile of the board with the
+ * code (`DS`, or the role alone without a direction), the full name in a tooltip and for screen
+ * readers. Optionally the name is written next to the tile.
  */
 @Component({
   selector: 'sfl-position-badge',
-  imports: [IconComponent],
+  imports: [PositionTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+      gap: 6px;
+    }
+    .name {
+      color: var(--sfl-muted);
     }
     .none {
       color: var(--sfl-muted);
-      font-weight: 400;
     }
   `,
   template: `
     @if (role()) {
-      <span [attr.title]="name()">
-        <sfl-icon
-          [name]="icon()"
-          [size]="size()"
-        />
-      </span>
-      <span
+      <sfl-position-tile
         [attr.title]="name()"
-        aria-hidden="true"
-      >
-        {{ code() }}
-      </span>
+        [role]="role()"
+        [detail]="detail()"
+        [team]="team()"
+        [dense]="dense()"
+      />
+      @if (named()) {
+        <span
+          class="name"
+          aria-hidden="true"
+        >
+          {{ name() }}
+        </span>
+      }
       <span class="k-visually-hidden">{{ name() }}</span>
-    } @else {
+    } @else if (empty()) {
       <span
         class="none"
         title="No position"
@@ -64,8 +66,12 @@ export class PositionBadgeComponent {
   readonly detail = input<EnumPlayerPositionDetail | string | null | undefined>(
     null,
   );
-  readonly size = input(16);
-  /** What stands for "no position". */
+  /** A CSS colour of the team: the stripe of the tile. */
+  readonly team = input<string | null | undefined>(null);
+  readonly dense = input(false);
+  /** Writes the full name next to the tile. */
+  readonly named = input(false);
+  /** What stands for "no position"; empty shows nothing. */
   readonly empty = input('—');
 
   protected readonly name = computed(() =>
@@ -74,13 +80,4 @@ export class PositionBadgeComponent {
       (this.detail() ?? null) as EnumPlayerPositionDetail | null,
     ),
   );
-  protected readonly code = computed(() => this.detail() || this.role() || '');
-  protected readonly icon = computed(() => {
-    const d = this.detail();
-    if (d) {
-      const info = detailInfo(d);
-      if (info && info.role === this.role()) return info.icon;
-    }
-    return roleInfo(this.role() ?? '')?.icon ?? 'position';
-  });
 }

@@ -9,6 +9,8 @@ export * from './ribbon';
 export * from './saturday-picker';
 export * from './position-select';
 export * from './position-badge';
+export * from './position-tile';
+export * from './position-filter';
 export * from './role-badge';
 export * from './select';
 export * from './season-list';
@@ -44,6 +46,8 @@ import { SeasonRibbonComponent } from './ribbon';
 import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
 import { PositionBadgeComponent } from './position-badge';
+import { PositionTileComponent } from './position-tile';
+import { PositionFilterComponent } from './position-filter';
 import { RoleBadgeComponent } from './role-badge';
 import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
 import { MetricTileComponent } from './metric-tile';
@@ -84,6 +88,8 @@ export const KIT = [
   SaturdayPickerComponent,
   PositionSelectComponent,
   PositionBadgeComponent,
+  PositionTileComponent,
+  PositionFilterComponent,
   RoleBadgeComponent,
   RuleMarkComponent,
   RuleNoteComponent,
