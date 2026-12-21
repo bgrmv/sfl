@@ -9,7 +9,11 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, KIT } from '@shared/ui/kit';
+// Straight from the files, not the index of the kit: see app.component.ts (S12.3)
+import { FeatureService } from '@shared/ui/kit/feature';
+import { IconComponent } from '@shared/ui/kit/icon';
+import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
+import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 
 /**
  * The account of the signed-in person in the header: the avatar (the own photo
@@ -19,7 +23,13 @@ import { FeatureService, KIT } from '@shared/ui/kit';
  */
 @Component({
   selector: 'sfl-user-menu',
-  imports: [RouterLink, ...KIT],
+  imports: [
+    RouterLink,
+    AvatarComponent,
+    ButtonDirective,
+    IconComponent,
+    RoleBadgeComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'outside($event)',

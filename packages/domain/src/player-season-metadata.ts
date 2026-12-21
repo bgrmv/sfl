@@ -79,11 +79,15 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     plusMinus,
     lastResult,
   };
-  const positional = input.positional ?? {
-    totalPoints: ancientTotalPoints + getPointsByPosition(input),
-    plusMinus,
-    lastResult,
-  };
+  // No positional system before S26/27 (S10.127): the game adds nothing to it
+  const positional =
+    input.positional === null
+      ? { totalPoints: 0, plusMinus: 0, lastResult: 0 }
+      : (input.positional ?? {
+          totalPoints: ancientTotalPoints + getPointsByPosition(input),
+          plusMinus,
+          lastResult,
+        });
 
   return {
     totalAssists: input.totalAssists,
@@ -256,11 +260,12 @@ export function rebuildGameSequence(
     player.hasWon ? 1 : player.hasLose ? -1 : 0,
   );
 
+  // A game without the positional system (S10.127) has no positional outcome
   const outcomes = (system: RatingSystemKey) =>
     systemOutcomesOf(
-      games.map(({ player }) =>
-        outcomeOf({ hasDraw: false, ...player }, system),
-      ),
+      games
+        .filter(({ player }) => player[system] !== null)
+        .map(({ player }) => outcomeOf({ hasDraw: false, ...player }, system)),
     );
 
   return {
@@ -310,10 +315,11 @@ export function accumulatePlayerSeasonMetadata(
   const gamesResults: (1 | 0 | -1)[] = [...original.gamesResults, lr];
   const gameId = game.id.toString();
 
+  // A game without the positional system (S10.127) has no positional outcome
   const outcomes = (system: RatingSystemKey) =>
     systemOutcomesOf([
       ...(original[`${system}RatingSystem`].gamesOutcomes ?? []),
-      outcomeOf(input, system),
+      ...(input[system] === null ? [] : [outcomeOf(input, system)]),
     ]);
 
   return {

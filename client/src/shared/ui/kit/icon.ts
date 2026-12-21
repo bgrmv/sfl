@@ -36,6 +36,12 @@ const PATHS: Record<string, string> = {
     '<path d="M13 3.5H6a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 6 20.5h11a1.5 1.5 0 0 0 1.5-1.5v-7"/><path d="M8 9.5h3.5M8 13.5h6M8 17h6"/><path d="M17.5 2.5l2.5 2.5-6.5 6.5H11V9z"/>',
   'swap-sides':
     '<rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="M12 4v16M5 9.5h5M8 7.5l2 2-2 2M19 14.5h-5M16 12.5l-2 2 2 2"/>',
+  // The grip of a line that is dragged (the goal order, S10.127)
+  grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
+  // The metrics of the hints (S10.127): plus-minus and the scales of the balance
+  'plus-minus': '<path d="M12 4v10M7 9h10M7 20h10"/>',
+  balance:
+    '<path d="M12 4v16M8 20h8M4 7h16M6 7l-3 6a3 2 0 006 0zM18 7l-3 6a3 2 0 006 0z"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -102,7 +108,11 @@ const PATHS: Record<string, string> = {
     '<path d="M8.5 3h7M9.5 3L12 14M14.5 3L12 14M10.4 8.5h3.2M12 14v7M10.5 21h3"/>',
   captain:
     '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
-  dual: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  // The transfer at half-time (S10.127): two rounded arrows, one to each team
+  dual: '<path d="M4 9.5h12M13 6l3.5 3.5L13 13M20 14.5H8M11 11l-3.5 3.5L11 18"/>',
+  // A player taken out of a squad (S10.127)
+  'remove-player':
+    '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20.5c.6-3.7 3.2-5.8 6.5-5.8s5.9 2.1 6.5 5.8M16.5 11H22"/>',
   players:
     '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',
   chance: '<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>',

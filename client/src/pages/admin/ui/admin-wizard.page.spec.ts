@@ -625,23 +625,29 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(buttons()).toContain('From totals');
       expect(buttons()).not.toContain('Skip, order unknown');
 
+      // The half-time is there at once, no button adds it (S10.127)
+      expect(buttons()).not.toContain('Mark the half-time');
+      expect(w.store.game().halfTimeAfter).toBe(0);
       w.click('Place P-a · header');
-      w.click('Mark the half-time');
-      expect(w.store.game().halfTimeAfter).toBe(1);
       const line = () => w.el.querySelector('[data-halftime]') as HTMLElement;
+      const button = (label: string) =>
+        line().querySelector(`[aria-label="${label}"]`) as HTMLButtonElement;
+      expect(line().nextElementSibling?.classList).toContain('wz-goal');
+      expect(button('Move the half-time up').disabled).toBe(true);
+
+      w.click('Move the half-time down');
+      expect(w.store.game().halfTimeAfter).toBe(1);
       // After the only goal: the line closes the list
       expect(line().previousElementSibling?.classList).toContain('wz-goal');
+      expect(button('Move the half-time down').disabled).toBe(true);
 
-      w.click('Move the half-time one goal up');
+      // A goal moved over the half-time moves it by one goal
+      w.click('Move goal 1 down');
       expect(w.store.game().halfTimeAfter).toBe(0);
-      expect(line().nextElementSibling?.classList).toContain('wz-goal');
-      expect(
-        (
-          line().querySelector(
-            '[aria-label="Move the half-time one goal up"]',
-          ) as HTMLButtonElement
-        ).disabled,
-      ).toBe(true);
+      // Each line is dragged by its grip
+      expect(w.el.querySelectorAll('.wz-goals .cdk-drag-handle').length).toBe(
+        2,
+      );
     });
 
     it('the injury of a row writes the half of the injury and empties a half not played (S10.112)', () => {
@@ -685,7 +691,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.store.updateGameFields({ season: 2027 });
       w.fixture.detectChanges();
       w.click('Place P-a · header');
-      w.click('Mark the half-time');
+      w.click('Move the half-time down');
       TestBed.inject(RatingSystemStore).choose('Positional');
       w.click('6 · Review');
       const state = w.fixture.debugElement.injector.get(WizardState);
@@ -1681,6 +1687,56 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBeTruthy();
   });
 
+  it('the select of a captain shows his numbers, each behind the icon of its metric (S10.127)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const input = w.el.querySelector(
+      'input[aria-label="Captain · Yellow"]',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    const option = [...w.el.querySelectorAll('[role="option"]')].find(o =>
+      o.textContent?.includes('P-a'),
+    )!;
+    const chips = [...option.querySelectorAll('sfl-stat-chips [title]')].map(
+      c => c.getAttribute('title'),
+    );
+    expect(chips).toContain('Points');
+    expect(chips).toContain('Goals');
+    expect(chips).toContain('Balance');
+  });
+
+  it('a game before S26/27 shows no positions anywhere and needs none (S10.127)', () => {
+    const w = setup();
+    draft(w);
+    beforeMedals(w);
+    // The draft: no tile in the pool, none in the squads, no filter by position
+    expect(w.el.querySelector('.wz-pool-list sfl-position-badge')).toBeNull();
+    expect(w.el.querySelector('.wz-picks sfl-position-badge')).toBeNull();
+    expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+    // The statistics: no column of the position, nobody misses one
+    w.click('4 · Statistics');
+    expect(w.el.querySelector('table.wz-stats sfl-position-select')).toBeNull();
+    expect(w.el.querySelector('table.wz-stats [title="Position"]')).toBeNull();
+    expect(w.el.querySelector('table.wz-stats .wz-bad')).toBeNull();
+    const state = w.fixture.debugElement.injector.get(WizardState);
+    expect(state.checks().map(c => c.text)).not.toContain(
+      'Every player has a position',
+    );
+  });
+
+  it('the actions of a squad row are icons of the kit with a tooltip (S10.127)', () => {
+    const w = setup();
+    draft(w);
+    const remove = w.el.querySelector(
+      'button[aria-label="Remove P-b from Team P-a"]',
+    ) as HTMLButtonElement;
+    expect(remove.classList).toContain('wz-act');
+    expect(remove.title).toBe('Remove from Team P-a');
+    expect(remove.querySelector('sfl-icon')).not.toBeNull();
+    expect(remove.textContent?.trim()).toBe('');
+  });
+
   it('a chosen captain shows his record as captain: wins, draws, losses', () => {
     const w = setup();
     captains(w);
@@ -1690,9 +1746,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(bmw.textContent).toMatch(/2\s*W\s*·\s*1\s*D\s*·\s*0\s*L/);
   });
 
-  it('the captains duel compares the two captains and counts their meetings', () => {
+  it('the captains duel compares the two captains and counts their meetings, on the review (S10.127)', () => {
     const w = setup();
     captains(w);
+    // Not on the choice of the captains
+    expect(w.el.querySelector('#wz-duel')).toBeNull();
+    fill(w);
+    w.click('6 · Review');
     const duel = w.el.querySelector('#wz-duel')!;
     expect(duel.querySelector('table')).not.toBeNull();
     expect(duel.textContent).toContain('When they met · 2 games');

@@ -54,6 +54,8 @@ import { KIT } from '@shared/ui/kit';
         >
           <p class="k-small">
             Adds a bonus or a penalty for the result, depending on the position.
+            It exists from the season S26/27 only: earlier seasons had no
+            positions and are counted in the ancient system alone.
           </p>
           <button
             sflBtn

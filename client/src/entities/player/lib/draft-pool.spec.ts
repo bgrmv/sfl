@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { draftPool, draftStatLine, positionCounts } from './draft-pool';
+import {
+  draftPool,
+  draftStatChips,
+  draftStatLine,
+  positionCounts,
+} from './draft-pool';
 
 const season = (goals: number, assists: number, pm: number, lr: number) => ({
   totalGames: 3,
@@ -226,5 +231,23 @@ describe('draft pool (S10.84)', () => {
       '4/2/+5/-1',
     );
     expect(draftStatLine(null)).toBe('—');
+  });
+
+  it('the numbers of the season as chips with the icons and names of the metrics (S10.127)', () => {
+    const chips = draftStatChips({
+      games: 3,
+      points: 7,
+      stats: { goals: 4, assists: 2, pm: 5, lr: -1 },
+    });
+    expect(chips.map(c => [c.label, c.value])).toEqual([
+      ['Games played', '3'],
+      ['Points', '7'],
+      ['Goals', '4'],
+      ['Assists', '2'],
+      ['Plus-minus', '+5'],
+      ['Balance', '-1'],
+    ]);
+    expect(chips.every(c => c.icon)).toBe(true);
+    expect(draftStatChips({ games: 0, points: 0, stats: null })).toEqual([]);
   });
 });

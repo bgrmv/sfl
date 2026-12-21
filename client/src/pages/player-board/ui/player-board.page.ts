@@ -32,7 +32,10 @@ import {
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -205,6 +208,7 @@ import { KIT } from '@shared/ui/kit';
             [value]="season()"
             (changed)="picked.set(seasonKeyOf($event))"
           />
+          <sfl-system-switch [season]="key()" />
         </div>
 
         @if (tab() === 'Player') {
@@ -263,7 +267,7 @@ import { KIT } from '@shared/ui/kit';
                 +/− is team goals minus rival goals per game, summed. Balance is
                 the outcome as a number: +1 a win, 0 a draw, −1 a loss. A header
                 goal counts double. Every number follows the rating system
-                chosen in the header.
+                chosen above; a season before S26/27 has the ancient one only.
               </p>
             </sfl-section>
 
@@ -659,7 +663,11 @@ export class PlayerBoardPageComponent {
   );
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly loading = this.store.loading;
-  protected readonly system = inject(RatingSystemStore).system;
+  private readonly chosen = inject(RatingSystemStore).system;
+  /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.key()),
+  );
   protected readonly tab = signal('Player');
   protected readonly picked = signal<string | null>(null);
 
@@ -674,7 +682,7 @@ export class PlayerBoardPageComponent {
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  private readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly meta = computed(() => {

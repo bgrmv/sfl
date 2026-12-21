@@ -101,7 +101,6 @@ export const environment = {
     FF_ADMIN_SCHEDULE: false,
     FF_ADMIN_MEDIA: false,
     // ---- shell (added with the environments)
-    FF_SHELL_RATING_SYSTEM: false,
     // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
     FF_PAGE_GAMES: true,
     FF_PAGE_GAME: true,

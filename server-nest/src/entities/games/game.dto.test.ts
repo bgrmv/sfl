@@ -165,10 +165,10 @@ describe('game rules checked by the DTO', () => {
     ).toContain('A statistic refers to a team that is not in the game');
   });
 
-  it('a published game needs a position for every player', () => {
+  it('a published game before S26/27 needs no positions: there were none (S10.127)', () => {
     expect(
       messagesOf(stats(captain1, captain2, playerStat('p3', 'team1'))),
-    ).toEqual(['A published game needs a position for every player']);
+    ).toEqual([]);
   });
 
   it('a draft or a new game may have players without a position', () => {

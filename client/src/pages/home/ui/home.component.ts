@@ -23,7 +23,10 @@ import {
 import { AuthService } from '@shared/auth/auth.service';
 import { BIRTHDAYS, COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
 import { countdown, monthCells, nextSaturday } from '@shared/lib/saturdays';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -145,7 +148,11 @@ export class HomeComponent {
     return {
       key,
       rows: key
-        ? rankingRows(this.players.playersEntities(), key, this.system())
+        ? rankingRows(
+            this.players.playersEntities(),
+            key,
+            systemOfSeason(this.chosen(), key),
+          )
         : [],
     };
   });
@@ -235,7 +242,9 @@ export class HomeComponent {
           .captains()
           .flatMap(p => {
             const m = seasonMetadata(p, key);
-            const r = m ? captainRecord(m, this.system()) : null;
+            const r = m
+              ? captainRecord(m, systemOfSeason(this.chosen(), key))
+              : null;
             return r && r.games > 0
               ? [
                   {
@@ -252,7 +261,11 @@ export class HomeComponent {
       : [];
   });
 
-  protected readonly system = inject(RatingSystemStore).system;
+  private readonly chosen = inject(RatingSystemStore).system;
+  /** The system of the season of the ranking: ANCIENT before S26/27 (S10.127). */
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.ranking().key ?? ''),
+  );
 
   // ---- DUMMY data (see flags)
   protected readonly hot = [

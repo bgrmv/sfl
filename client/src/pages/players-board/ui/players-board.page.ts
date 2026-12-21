@@ -18,7 +18,11 @@ import {
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  seasonHasSystems,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -72,10 +76,14 @@ import { KIT } from '@shared/ui/kit';
           />
         </div>
         <div class="k-row">
+          <sfl-system-switch [season]="seasonKey()" />
           <span class="k-small">
             Scoring:
             <b>{{ system() }}</b>
-            · set in the header ·
+            @if (!hasSystems()) {
+              · the only system before S26/27
+            }
+            ·
             <a
               class="k-link"
               routerLink="/compare/systems"
@@ -279,7 +287,8 @@ import { KIT } from '@shared/ui/kit';
           Arrow next to the place: change since the previous game. OG is own
           goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
           loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
-          Every number follows the rating system chosen in the header.
+          Every number follows the rating system chosen above the table; a
+          season before S26/27 has the ancient system only.
         </p>
         <div class="k-row k-between">
           <span class="k-muted k-small">
@@ -308,7 +317,7 @@ export class PlayersBoardPageComponent {
     'Points:num',
   ];
   protected readonly views = ['Cards', 'Table'];
-  protected readonly system = inject(RatingSystemStore).system;
+  private readonly chosen = inject(RatingSystemStore).system;
   protected readonly view = signal('Table');
   protected readonly q = signal('');
   protected activeOnly = true;
@@ -326,6 +335,14 @@ export class PlayersBoardPageComponent {
   protected pick(label: string) {
     this.picked.set(seasonKeyOf(label));
   }
+  protected readonly seasonKey = computed(() => seasonKeyOf(this.season()));
+  /** Two systems from S26/27 only (S10.127): an older season is ancient. */
+  protected readonly hasSystems = computed(() =>
+    seasonHasSystems(this.seasonKey()),
+  );
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.seasonKey()),
+  );
 
   private readonly ranking = computed(() =>
     rankingRows(

@@ -172,7 +172,6 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- shell (added with the environments)
-  FF_SHELL_RATING_SYSTEM: live('Scoring system select of the header'),
 
   // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
   FF_PAGE_GAMES: live('Games list'),

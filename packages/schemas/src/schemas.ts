@@ -572,7 +572,6 @@ export const GAME_RULE_MESSAGES = {
   captain: 'Each team needs exactly one captain',
   'captain-transfer': 'A captain cannot be a transfer player',
   team: 'A statistic refers to a team that is not in the game',
-  position: 'A published game needs a position for every player',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
   ...HALVES_RULE_MESSAGES,
@@ -660,12 +659,8 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
       // From S26/27 every half is checked (P-01…P-09); P-03 is the missing position
       violations.push(...halvesViolations(halvesGame));
     } else {
-      for (const stat of game.statistics) {
-        if (!startingPosition(halvesOf(stat)).position) {
-          violations.push({ rule: 'position', playerId: stat.playerId });
-        }
-      }
-      // Before S26/27 only a transfer player is checked by halves (S10.118)
+      // Before S26/27 there are no positions (S10.127); only a transfer player is checked
+      // by halves (S10.118)
       violations.push(
         ...transferHalvesViolations(halvesGame).filter(v => v.rule !== 'P-03'),
       );

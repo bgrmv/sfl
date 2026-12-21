@@ -3,17 +3,22 @@ import { RouterLink } from '@angular/router';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
-import { RATING_SYSTEMS } from '@shared/store/rating-system.store';
+import { WizardCaptainsDuelComponent } from './wizard-captains-duel';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
  * Step 6 (board Review): the checks with what they found and a way to fix them, the MVPs,
- * the final table read only and what publishing changes. Publishing itself needs two
+ * the final table read only, the captains duel and what publishing changes. Publishing itself needs two
  * confirmations on the list of games (S10.35).
  */
 @Component({
   selector: 'sfl-wizard-review-step',
-  imports: [RouterLink, WizardStatsTableComponent, ...KIT],
+  imports: [
+    RouterLink,
+    WizardStatsTableComponent,
+    WizardCaptainsDuelComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .wz-medal-icon.m1 {
@@ -363,13 +368,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         </div>
       }
       <div class="k-row k-between wz-system">
-        <span class="k-muted">Points in the scoring system</span>
-        <sfl-segmented
-          label="Scoring system"
-          [options]="systems"
-          [value]="w.rating.system()"
-          (changed)="w.rating.choose($any($event))"
-        />
+        <span class="k-muted">Points · {{ w.system() }} system</span>
+        <sfl-system-switch [season]="w.game().season" />
       </div>
       <sfl-wizard-stats-table [readonly]="true" />
       @if (w.events().length) {
@@ -410,6 +410,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         </ol>
       }
     </section>
+
+    <sfl-wizard-captains-duel />
 
     <section aria-labelledby="wz-effect-h">
       <h3 id="wz-effect-h">What publishing changes</h3>
@@ -497,7 +499,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardReviewStepComponent {
   protected readonly w = inject(WizardState);
-  protected readonly systems = RATING_SYSTEMS;
   protected readonly todos = inject(WizardTodos);
   protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

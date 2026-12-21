@@ -15,7 +15,10 @@ import {
   PlayerHeaderComponent,
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { type MetricKey } from '@shared/config/metric-catalog';
 import { KIT } from '@shared/ui/kit';
 
@@ -54,6 +57,7 @@ import { KIT } from '@shared/ui/kit';
             [value]="season()"
             (changed)="picked.set(seasonKeyOf($event))"
           />
+          <sfl-system-switch [season]="key()" />
         </div>
         <div class="k-grid">
           @for (side of sides(); track side.key) {
@@ -177,7 +181,11 @@ import { KIT } from '@shared/ui/kit';
 export class ComparePeoplePageComponent {
   private readonly store = inject(PlayersStatsStore);
   protected readonly loading = this.store.loading;
-  protected readonly system = inject(RatingSystemStore).system;
+  private readonly chosen = inject(RatingSystemStore).system;
+  /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.key()),
+  );
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly picked = signal<string | null>(null);
   private readonly chosenA = signal<string | null>(null);
@@ -188,7 +196,7 @@ export class ComparePeoplePageComponent {
     'all',
   ]);
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  private readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly rows = computed(() =>

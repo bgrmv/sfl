@@ -1,6 +1,7 @@
 import { confirmationRefusal, openTodos } from '@sfl/domain';
 import {
   gameRuleViolations,
+  hasPositions,
   isHalvesSeason,
   transferPlayerIds,
 } from '@sfl/schemas';
@@ -20,10 +21,15 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
   return [
     { text: 'Both teams are in the game', ok: game.teams.length === 2 },
     { text: 'Each team has exactly one captain', ok: !broken('captain') },
-    {
-      text: 'Every player has a position',
-      ok: !broken('position') && !broken('P-03') && !broken('team'),
-    },
+    // Positions exist from S26/27 only (S10.127)
+    ...(hasPositions(game.season)
+      ? [
+          {
+            text: 'Every player has a position',
+            ok: !broken('P-03') && !broken('team'),
+          },
+        ]
+      : []),
     // From S26/27 (S10.104), and with a transfer in every season (S10.118): the half-time,
     // the goal order and who played which half
     ...(isHalvesSeason(game.season) || transferPlayerIds(game.statistics).size

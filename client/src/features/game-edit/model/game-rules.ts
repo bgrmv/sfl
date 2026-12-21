@@ -72,12 +72,6 @@ export function validateGameRules({
           `${playerName(playerId)} is a captain: a captain cannot be a transfer player`,
         );
         break;
-      case 'position':
-        errors.set(
-          `position:${playerId}`,
-          `${playerName(playerId)} needs a position: a published game requires it`,
-        );
-        break;
       case 'team':
         errors.set(
           `team:${playerId}`,

@@ -92,7 +92,21 @@ describe('API: POST /migrations/recalculate-games', () => {
         metadata: {},
       },
       {
-        ...gameBody([ids[2], ids[3]], { number: 4 }),
+        // From S26/27 a published game needs positions (S10.127)
+        ...gameBody([ids[2], ids[3]], {
+          number: 4,
+          season: 2027,
+          playedAt: '2027-01-09T10:00:00.000Z',
+        }),
+        statistics: [
+          stat(ids[2], TEAM_WHITE.id, { isCaptain: true }),
+          stat(ids[3], TEAM_RED.id, { isCaptain: true }),
+        ],
+        metadata: {},
+      },
+      {
+        // Before S26/27 there are no positions: the game is counted (S10.127)
+        ...gameBody([ids[2], ids[3]], { number: 7 }),
         statistics: [
           stat(ids[2], TEAM_WHITE.id, { isCaptain: true }),
           stat(ids[3], TEAM_RED.id, { isCaptain: true }),
@@ -140,7 +154,7 @@ describe('API: POST /migrations/recalculate-games', () => {
     const report = res.body.data as Report;
 
     expect(report.applied).toBe(false);
-    expect(report.gamesTotal).toBe(6);
+    expect(report.gamesTotal).toBe(7);
     expect(report.gamesChanged).toBeGreaterThanOrEqual(1);
     expect(report.playersChanged).toBeGreaterThanOrEqual(1);
     expect(await gameOf(goodGameId)).toEqual(before);
@@ -191,7 +205,15 @@ describe('API: POST /migrations/recalculate-games', () => {
       (await t.model('Game').find().sort({ number: 1 }).lean()).map(
         (g: any) => g.status,
       ),
-    ).toEqual(['published', 'published', 'new', 'published', 'new', 'new']);
+    ).toEqual([
+      'published',
+      'published',
+      'new',
+      'published',
+      'new',
+      'new',
+      'published',
+    ]);
 
     // The totals of the players equal a calculation from scratch
     const verify = await t

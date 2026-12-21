@@ -15,7 +15,10 @@ import {
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -47,6 +50,7 @@ import { KIT } from '@shared/ui/kit';
           [value]="current()"
           (changed)="picked.set(keyOf($event))"
         />
+        <sfl-system-switch [season]="key()" />
         <ng-container *sflFeature="'FF_SEASONS_PAGE'">
           <sfl-card
             flag="FF_SEASONS_PAGE"
@@ -201,7 +205,11 @@ import { KIT } from '@shared/ui/kit';
 export class SeasonsPageComponent {
   private readonly store = inject(PlayersStatsStore);
   protected readonly loading = this.store.loading;
-  protected readonly system = inject(RatingSystemStore).system;
+  private readonly chosen = inject(RatingSystemStore).system;
+  /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.key()),
+  );
   protected readonly picked = signal<string | null>(null);
   protected readonly keyOf = seasonKeyOf;
 
@@ -248,7 +256,12 @@ export class SeasonsPageComponent {
   });
   protected readonly compared = computed(() =>
     this.years().map(y => {
-      const rows = rankingRows(this.store.playersEntities(), y, this.system());
+      // Each season in its own system: an older one is ancient (S10.127)
+      const rows = rankingRows(
+        this.store.playersEntities(),
+        y,
+        systemOfSeason(this.chosen(), y),
+      );
       const games = Math.max(0, ...rows.map(r => r.days));
       const goals = rows.reduce((a, r) => a + r.goals, 0);
       return {

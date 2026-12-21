@@ -25,7 +25,7 @@ import {
   captainRecord,
   captainsMeetings,
   draftPool,
-  draftStatLine,
+  draftStatChips,
   formOf,
   gamesToActivity,
   initials,
@@ -56,7 +56,10 @@ import {
   type LeagueActivity,
 } from '@sfl/domain';
 import { injectNotifier } from '@shared/store/inject-notifier';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import {
   AUTOSAVE_MS,
   autosaveLabel,
@@ -83,6 +86,7 @@ import {
   transferHalvesViolations,
   HALVES_RULE_MESSAGES,
   HALVES_RULE_STEP,
+  hasPositions,
   isHalvesSeason,
   isValidPosition,
   MVP_MEDAL_NAMES,
@@ -96,6 +100,7 @@ import {
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
+import { defaultHalfTime } from './goal-sequence';
 import { WizardTodos } from './wizard-todos';
 
 export const WIZARD_STEPS = [
@@ -132,6 +137,22 @@ export class WizardState {
   private readonly stats = inject(PlayersStatsStore);
   /** The scoring system, shared with the header of the site; the review switches it. */
   readonly rating = inject(RatingSystemStore);
+  /** The system of this game: the choice from S26/27, ANCIENT before (S10.127). */
+  readonly system = computed(() =>
+    systemOfSeason(
+      this.rating.system(),
+      this.game().season || seasonOf(new Date()),
+    ),
+  );
+  /** The system of the captains in their period: a season or the career (S10.127). */
+  readonly captainSystem = computed(() =>
+    systemOfSeason(
+      this.rating.system(),
+      this.period() === 'Season'
+        ? this.game().season || seasonOf(new Date())
+        : 'all',
+    ),
+  );
   readonly lease = inject(GameLease);
   private readonly gameApi = inject(GameService);
   private readonly router = inject(Router);
@@ -208,7 +229,8 @@ export class WizardState {
     'assist +1',
   ] as const;
   readonly sorts = ['Name', 'Points'] as const;
-  readonly statLine = draftStatLine;
+  /** The season of a player of the draft as chips with the icons of the metrics (S10.127). */
+  readonly statChips = draftStatChips;
 
   readonly step = signal(0);
   readonly periods = ['Season', 'Career'] as const;
@@ -240,7 +262,7 @@ export class WizardState {
    * a row of a player who switched team gets the halves of its own team.
    */
   readonly points = computed(() => {
-    const positional = this.rating.system() === 'Positional';
+    const positional = this.system() === 'Positional';
     const events = this.events();
     const { season, halfTimeAfter } = this.game();
     const input = {
@@ -289,6 +311,8 @@ export class WizardState {
   });
   /** The game is counted by halves: S26/27 and later (docs/specs/halves.md). */
   readonly byHalves = computed(() => isHalvesSeason(this.game().season));
+  /** Positions exist from S26/27 only (S10.127): before it they are not entered nor shown. */
+  readonly hasPositions = computed(() => hasPositions(this.game().season));
   /** A transfer player is in the game: he has two rows (GLOSSARY «Переходящий игрок»). */
   readonly hasTransfer = computed(() => this.rows().some(r => r.isDual));
   /**
@@ -342,13 +366,15 @@ export class WizardState {
   /** The panel of the filters, behind the icon next to the search (owner 2026-12-20). */
   readonly filtersOpen = signal(false);
   /** A filter of the panel narrows the list: the icon carries a dot even when the panel is closed. */
-  readonly panelFilterOn = computed(() => this.pos() !== 'All');
+  readonly panelFilterOn = computed(
+    () => this.hasPositions() && this.pos() !== 'All',
+  );
   toggleSort() {
     this.sortBy.update(s => (s === 'Name' ? 'Points' : 'Name'));
   }
   readonly filtersOn = computed(
     () =>
-      !!this.query().trim() || this.pos() !== 'All' || this.sortBy() !== 'Name',
+      !!this.query().trim() || this.panelFilterOn() || this.sortBy() !== 'Name',
   );
   /** The free players found by the search, before the position filter: the chips count them. */
   private readonly found = computed(() => {
@@ -362,7 +388,7 @@ export class WizardState {
       })),
       {
         active: this.activity().active,
-        system: this.rating.system(),
+        system: this.system(),
         season: String(this.game().season || seasonOf(new Date())),
         status: this.showRare() || !this.hasHistory() ? 'any' : 'active',
         query: this.query(),
@@ -374,7 +400,8 @@ export class WizardState {
   /** The free players with their season (numbers from the statistics of the league). */
   readonly pool = computed(() => {
     const pos = this.pos();
-    if (pos === 'All') return this.found();
+    // No positions before S26/27 (S10.127): the filter of a later season does not narrow
+    if (pos === 'All' || !this.hasPositions()) return this.found();
     const position = pos === 'None' ? 'none' : pos;
     return this.found().filter(r => matchesPosition(r, position));
   });
@@ -497,14 +524,19 @@ export class WizardState {
           : 'A captain leads the team and picks first',
         step: 1,
       },
-      {
-        text: 'Every player has a position',
-        ok: this.rows().length > 0 && this.withoutPosition().length === 0,
-        hint: this.withoutPosition().length
-          ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
-          : 'A published game needs a position for every player',
-        step: 3,
-      },
+      // Positions exist from S26/27 only (S10.127)
+      ...(this.hasPositions()
+        ? [
+            {
+              text: 'Every player has a position',
+              ok: this.rows().length > 0 && this.withoutPosition().length === 0,
+              hint: this.withoutPosition().length
+                ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
+                : 'A published game needs a position for every player',
+              step: 3,
+            },
+          ]
+        : []),
       {
         text: 'A game number and a season',
         ok: !!number && !!season,
@@ -655,7 +687,7 @@ export class WizardState {
   readonly chance = computed(() => {
     const [first, second] = this.teams();
     if (!first || !second) return null;
-    const system = this.rating.system();
+    const system = this.system();
     const season = String(this.game().season);
     const everybody = this.stats.playersEntities();
     const squad = (teamId: string) =>
@@ -752,7 +784,7 @@ export class WizardState {
       const first = place === 0;
       if (!id) return { team, colour, first, captain: null };
       const m = this.captainMeta(id);
-      const rec = m ? captainRecord(m, this.rating.system()) : null;
+      const rec = m ? captainRecord(m, this.captainSystem()) : null;
       return {
         team,
         colour,
@@ -774,7 +806,7 @@ export class WizardState {
     if (!a || !b) return null;
     const ma = this.captainMeta(a.id);
     const mb = this.captainMeta(b.id);
-    const system = this.rating.system();
+    const system = this.captainSystem();
     const num = (
       label: string,
       pick: (m: NonNullable<typeof ma>) => number,
@@ -792,7 +824,7 @@ export class WizardState {
       };
     };
     const rec = (m: typeof ma) =>
-      m ? captainRecord(m, this.rating.system()) : null;
+      m ? captainRecord(m, this.captainSystem()) : null;
     return {
       a: a.name,
       b: b.name,
@@ -808,15 +840,15 @@ export class WizardState {
         },
         {
           label: 'Form',
-          a: ma ? formOf(ma, this.rating.system()) || '—' : '—',
-          b: mb ? formOf(mb, this.rating.system()) || '—' : '—',
+          a: ma ? formOf(ma, this.captainSystem()) || '—' : '—',
+          b: mb ? formOf(mb, this.captainSystem()) || '—' : '—',
           lead: null,
         },
         num('Best win streak', m => m.gamesMaxWinStreak),
       ],
       met:
         ma && mb
-          ? captainsMeetings(ma, mb, this.rating.system())
+          ? captainsMeetings(ma, mb, this.captainSystem())
           : { games: 0, aWins: 0, draws: 0, bWins: 0 },
     };
   });
@@ -1016,11 +1048,39 @@ export class WizardState {
   isHeadAssist(e: GameEvent) {
     return e.kind === 'head';
   }
+  /**
+   * The numbers of every player in the period of the captains (S10.127): they stand under the
+   * names of the select, each behind the icon of its metric.
+   */
+  private readonly captainChips = computed(() => {
+    const byId = new Map(this.stats.playersEntities().map(p => [p.id, p]));
+    const rows = draftPool(
+      this.players().map(p => ({
+        ...p,
+        metadata:
+          (byId.get(p.id) as { metadata?: unknown } | undefined)?.metadata ??
+          (p as { metadata?: unknown }).metadata,
+      })),
+      {
+        active: new Set(),
+        system: this.captainSystem(),
+        season:
+          this.period() === 'Season'
+            ? String(this.game().season || seasonOf(new Date()))
+            : ALL_TIME,
+        status: 'any',
+        query: '',
+      },
+    );
+    return new Map(rows.map(r => [r.id, draftStatChips(r)]));
+  });
   /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
   captainOptions(teamId: string) {
+    const chips = this.captainChips();
     return playerOptions(this.players(), {
       activity: this.activity(),
       recent: 'captains',
+      stats: id => chips.get(id) ?? [],
       disabledReason: id =>
         this.takenByOther(id, teamId) ? 'In the other team' : null,
     });
@@ -1236,21 +1296,20 @@ export class WizardState {
     });
     return halves?.map(h => ids.map(id => h.get(id) ?? 0).join(' : ')) ?? null;
   });
-  /** Moves the divider by a goal; the first press marks it after the first goal or at 0. */
-  moveHalfTime(by: 1 | -1) {
-    if (this.locked()) return;
-    const total = this.events().length;
-    const now = this.halfTimeAfter();
-    const next = now === null ? (by > 0 ? 1 : 0) : now + by;
+  /**
+   * A game with halves has its half-time at once (owner 2026-12-21): in the middle of the goals
+   * placed; the admin drags it where it was.
+   */
+  ensureHalfTime() {
+    if (this.locked() || !this.halvesNeeded() || this.halfTimeAfter() !== null)
+      return;
     this.store.updateGameFields({
-      halfTimeAfter: Math.min(total, Math.max(0, next)),
+      halfTimeAfter: defaultHalfTime(this.events().length),
     });
   }
-  /** A row without a position where it needs one: from S26/27 in every half played. */
+  /** A row without a position where it needs one: from S26/27 in every half played; none before. */
   missesPosition(row: TPlayerStatisticFinal) {
-    return this.byHalves() || row.isDual
-      ? halvesOf(row).some(h => h && !h.position)
-      : !row.position;
+    return this.hasPositions() && halvesOf(row).some(h => h && !h.position);
   }
   /** The injury of a row as the wizard offers it (S10.104). */
   injuryOfRow(row: TPlayerStatisticFinal): InjuryChoice {

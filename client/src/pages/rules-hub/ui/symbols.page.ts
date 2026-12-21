@@ -8,6 +8,7 @@ import {
   PEOPLE_SYMBOLS,
   ROLE_SYMBOLS,
   SIDE_SYMBOLS,
+  STAT_SYMBOLS,
 } from '../model/symbols';
 import { RulesTabsComponent } from './rules-tabs';
 
@@ -192,6 +193,33 @@ import { RulesTabsComponent } from './rules-tabs';
       </sfl-card>
 
       <sfl-card
+        title="Иконки статистики"
+        data-testid="symbols-stats"
+      >
+        <p class="k-small k-muted">
+          Числа игрока в списках выбора и в драфте: значок и число, название — в
+          подсказке.
+        </p>
+        <dl class="symbols">
+          @for (m of stats; track m.key) {
+            <div
+              class="symbol"
+              [attr.data-symbol]="m.key"
+            >
+              <dt>
+                <sfl-icon
+                  [name]="m.icon"
+                  [size]="22"
+                />
+              </dt>
+              <dd class="name">{{ m.name }}</dd>
+              <dd class="meaning">{{ m.meaning }}</dd>
+            </div>
+          }
+        </dl>
+      </sfl-card>
+
+      <sfl-card
         title="События матча"
         data-testid="symbols-events"
       >
@@ -263,6 +291,7 @@ export class SymbolsPageComponent {
   protected readonly sides = SIDE_SYMBOLS;
   protected readonly metrics = METRIC_ORDER;
   protected readonly tiles = METRIC_TILES;
+  protected readonly stats = STAT_SYMBOLS;
   protected readonly events = EVENT_SYMBOLS;
   protected readonly people = PEOPLE_SYMBOLS;
   protected readonly marks = MARK_SYMBOLS;

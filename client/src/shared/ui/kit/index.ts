@@ -20,6 +20,8 @@ export * from './select-options';
 export * from './rule-mark';
 export * from './metric-tile';
 export * from './metric-hint';
+export * from './stat-chips';
+export * from './system-switch';
 
 import { FeatureDirective } from './feature';
 import {
@@ -60,6 +62,8 @@ import { RoleBadgeComponent } from './role-badge';
 import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
 import { MetricTileComponent } from './metric-tile';
 import { MetricHintComponent } from './metric-hint';
+import { StatChipsComponent } from './stat-chips';
+import { SystemSwitchComponent } from './system-switch';
 import { SelectComponent } from './select';
 import { IconSelectComponent } from './icon-select';
 import { SeasonListComponent } from './season-list';
@@ -72,6 +76,8 @@ import {
 /** One import for every page: `imports: [...KIT]`. */
 export const KIT = [
   FeatureDirective,
+  StatChipsComponent,
+  SystemSwitchComponent,
   ButtonDirective,
   CardComponent,
   SectionComponent,

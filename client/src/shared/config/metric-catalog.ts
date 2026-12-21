@@ -42,6 +42,8 @@ export interface MetricInfo {
   name: string;
   /** A glyph for the button of the hint and the tiles; never the only clue. */
   icon: string;
+  /** The `sfl-icon` drawn instead of the glyph where the kit has one (S10.127): no emoji. */
+  svg?: string;
   description: string;
   example: string;
   systems: MetricSystems;
@@ -62,6 +64,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Points',
     name: 'Points',
     icon: '★',
+    svg: 'mvp',
     description:
       'What goes into the rating: +1 an assist (+2 before a header), +1 a goal by foot or a penalty, +2 a header, −1 an own goal.',
     example: 'A header and an assist: 2 + 1 = 3 points.',
@@ -78,6 +81,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: '+/−',
     name: 'Plus-minus',
     icon: '±',
+    svg: 'plus-minus',
     description: `Goals of the team minus goals of the rival: how big the outcome was. ${WHOLE_GAME}`,
     example: 'Won 3:1: +2. Won 1:0: +1, the outcome is W in both.',
     systems: 'per-system',
@@ -98,6 +102,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Balance',
     name: 'Balance',
     icon: '⚖',
+    svg: 'balance',
     description: `The outcome as a number: a win +1, a draw 0, a loss −1; the score does not matter. ${WHOLE_GAME} Formerly LR.`,
     example: 'Won 3:1 and won 1:0: +1 each.',
     systems: 'per-system',
@@ -168,6 +173,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: '✚',
     name: 'Injured',
     icon: '✚',
+    svg: 'injury',
     description:
       'Positional only: injured before he finished a half. He was at the game, but nobody can say whether he won.',
     example: 'Injured in the 1st half of a game Red lost: Injured, not L.',
@@ -213,6 +219,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Streak',
     name: 'Streak',
     icon: '↗',
+    svg: 'chance',
     description:
       'The most games in a row with the same outcome; an injury breaks it.',
     example: 'W W W D: a streak of 3 wins.',
@@ -223,6 +230,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Captain W%',
     name: 'Captain record',
     icon: 'C',
+    svg: 'captain',
     description:
       'The outcomes of the games he captained, in the chosen system. A captain is never a transfer player.',
     example: '6 wins of 8 games as captain: 75%.',
@@ -233,6 +241,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Days',
     name: 'Games played',
     icon: '◷',
+    svg: 'clock',
     description:
       'Published games the player played; an injured or a transfer player counts too.',
     example: '12 Saturdays: 12.',
@@ -243,6 +252,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Goals',
     name: 'Goals',
     icon: '⚽',
+    svg: 'goal',
     description:
       'Goals by foot, by head and from the penalty spot; own goals apart.',
     example: '2 by foot and a header: 3.',
@@ -253,6 +263,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Headers',
     name: 'Headers',
     icon: '⬆',
+    svg: 'goal-head',
     description:
       'Goals by head: +2 points each, and +2 for the assist before it.',
     example: '2 headers: 4 points.',
@@ -263,6 +274,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Assists',
     name: 'Assists',
     icon: '↪',
+    svg: 'assist',
     description:
       'Passes before a goal of his team: +1 point, +2 before a header.',
     example: 'A cross for a header: 1 assist, 2 points.',
@@ -273,6 +285,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'OG',
     name: 'Own goals',
     icon: '⊘',
+    svg: 'own-goal',
     description: 'Goals into his own net: −1 point each.',
     example: '1 own goal: −1.',
     systems: 'both',
@@ -282,6 +295,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'MVP',
     name: 'MVP',
     icon: '♛',
+    svg: 'trophy',
     description: 'Best player of the game, chosen by the organizer.',
     example: 'MVP in 3 games: 3.',
     systems: 'both',
@@ -291,6 +305,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: 'Medals',
     name: 'MVP medals',
     icon: '🥇',
+    svg: 'medal-1',
     description:
       'From S26/27 the MVP of a game has a place: gold, silver, bronze.',
     example: '1 gold, 2 silver.',

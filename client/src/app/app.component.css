@@ -195,11 +195,6 @@ main {
   }
 }
 
-.system .k-select {
-  width: auto;
-  min-height: 40px;
-  font-weight: 600;
-}
 .socials {
   display: flex;
   gap: 8px;

@@ -71,9 +71,10 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
     expect(errors.size).toBe(0);
   });
 
-  it('a published game names every player without a position', () => {
+  it('a published game before S26/27 needs no positions: there were none (S10.127)', () => {
     const errors = validateGameRules({
       status: EnumGameStatus.Published,
+      season: 2026,
       teams,
       statistics: [
         ...good,
@@ -82,10 +83,7 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
       ],
     });
 
-    expect([...errors.values()]).toEqual([
-      'Nick p3 needs a position: a published game requires it',
-      'Nick p4 needs a position: a published game requires it',
-    ]);
+    expect(errors.size).toBe(0);
   });
 
   it('a draft and a new game may have players without a position', () => {
@@ -103,10 +101,15 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
   it('the same game becomes valid when it is turned back into a draft', () => {
     const statistics = [...good, row('p3', 't1', { position: null })];
 
+    // From S26/27 a published game needs the halves and their positions
     expect(
-      validateGameRules({ status: EnumGameStatus.Published, teams, statistics })
-        .size,
-    ).toBe(1);
+      validateGameRules({
+        status: EnumGameStatus.Published,
+        season: 2027,
+        teams,
+        statistics,
+      }).size,
+    ).toBeGreaterThan(0);
     expect(
       validateGameRules({ status: EnumGameStatus.Draft, teams, statistics })
         .size,

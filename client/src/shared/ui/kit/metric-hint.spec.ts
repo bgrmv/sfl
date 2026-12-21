@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { METRICS } from '@shared/config/metric-catalog';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { describe, expect, it } from 'vitest';
+import { ICON_NAMES } from './icon';
 import { MetricHintComponent } from './metric-hint';
 
 const render = (metric: string) => {
@@ -28,6 +29,20 @@ describe('MetricHintComponent (S10.109)', () => {
     expect(tip.textContent).toContain(METRICS.balance.description);
     expect(tip.textContent).toContain(METRICS.balance.example);
     expect(tip.hidden).toBe(true);
+  });
+
+  it('draws an icon of the kit, a glyph only in its text form: no emoji (S10.127)', () => {
+    const goals = render('goals').button;
+    expect(goals.querySelector('sfl-icon')).not.toBeNull();
+    expect(goals.textContent).not.toContain('⚽');
+    const won = render('won').button;
+    expect(won.querySelector('sfl-icon')).toBeNull();
+    expect(won.textContent?.trim()).toBe('W\uFE0E');
+  });
+
+  it('every icon the catalog names is in the kit', () => {
+    for (const m of Object.values(METRICS))
+      if (m.svg) expect(ICON_NAMES, m.key).toContain(m.svg);
   });
 
   it('shows on focus and hover, Escape hides it', () => {

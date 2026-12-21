@@ -1,3 +1,5 @@
+import type { StatChip } from './stat-chips';
+
 /** Contract of `sfl-select`: knows nothing about players (S10.83). `disabled` holds the reason. */
 export interface SelectOption {
   id: string;
@@ -6,6 +8,8 @@ export interface SelectOption {
   icon?: string;
   /** Small text on the right, e.g. `10/5/6`. */
   meta?: string;
+  /** Numbers under the label, each with the icon of its metric (S10.127). */
+  stats?: readonly StatChip[];
   group?: string;
   /** The reason the option cannot be chosen; shown instead of `meta`. */
   disabled?: string;

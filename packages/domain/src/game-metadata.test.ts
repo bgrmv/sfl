@@ -425,3 +425,18 @@ describe('Game: statistics of one player on both sides', () => {
     expect(m.playerIdsOfSecondDraft).toContain('guest');
   });
 });
+
+describe('Game: the positional system from S26/27 only (S10.127)', () => {
+  it('a game before S26/27 has no positional numbers: null, not counted', () => {
+    const g = { ...game(), season: 2026 };
+    const player = resultOf('white-cap', g);
+    expect(player.positional).toBeNull();
+    expect(player.ancient).toBeDefined();
+  });
+
+  it('a game from S26/27 has both systems', () => {
+    const g = { ...game(), season: 2027 };
+    expect(resultOf('white-cap', g).positional).toBeDefined();
+    expect(resultOf('white-cap', g).positional).not.toBeNull();
+  });
+});

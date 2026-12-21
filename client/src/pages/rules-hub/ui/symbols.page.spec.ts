@@ -46,6 +46,20 @@ describe('SymbolsPageComponent', () => {
       'wl',
       'form',
     ]);
+    // The icons of the numbers of a player, as in the selects and the draft (S10.127)
+    expect(symbols(el, 'symbols-stats')).toEqual([
+      'games',
+      'points',
+      'goals',
+      'assists',
+      'plusMinus',
+      'balance',
+    ]);
+    expect(
+      el.querySelector(
+        '[data-testid="symbols-stats"] [data-symbol="balance"] sfl-icon',
+      ),
+    ).not.toBeNull();
     expect(symbols(el, 'symbols-events')).toEqual(
       expect.arrayContaining([
         'goal',
@@ -56,7 +70,13 @@ describe('SymbolsPageComponent', () => {
       ]),
     );
     expect(symbols(el, 'symbols-people')).toEqual(
-      expect.arrayContaining(['captain', 'dual', 'mvp', 'medal-1']),
+      expect.arrayContaining([
+        'captain',
+        'dual',
+        'remove-player',
+        'mvp',
+        'medal-1',
+      ]),
     );
     expect(symbols(el, 'symbols-marks')).toEqual([
       'question',

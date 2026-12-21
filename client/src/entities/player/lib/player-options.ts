@@ -1,5 +1,5 @@
 import type { ActivityGame, LeagueActivity } from '@sfl/domain';
-import type { SelectOption } from '@shared/ui/kit';
+import type { SelectOption, StatChip } from '@shared/ui/kit';
 
 interface GameLike {
   status: string;
@@ -29,23 +29,27 @@ export interface PlayerOptionsConfig {
   recent: 'captains' | 'active';
   /** The reason a player cannot be chosen, `null` when he can. */
   disabledReason?: (playerId: string) => string | null;
+  /** The numbers under the name (S10.127), none when left out. */
+  stats?: (playerId: string) => readonly StatChip[];
 }
 
 /** Player to the option of `sfl-select`: "Recent" group first, an initial as the avatar. */
 export function playerOptions(
   players: readonly PlayerLike[],
-  { activity, recent, disabledReason }: PlayerOptionsConfig,
+  { activity, recent, disabledReason, stats }: PlayerOptionsConfig,
 ): SelectOption[] {
   const recentSet =
     recent === 'captains' ? activity.recentCaptains : activity.active;
   return players.map(p => {
     const reason = disabledReason?.(p.id) ?? null;
+    const chips = stats?.(p.id) ?? [];
     return {
       id: p.id,
       label: p.nickname,
       avatar: p.nickname.trim().charAt(0).toUpperCase(),
       group: recentSet.has(p.id) ? 'Recent' : 'Others',
       ...(reason ? { disabled: reason } : null),
+      ...(chips.length ? { stats: chips } : null),
     };
   });
 }

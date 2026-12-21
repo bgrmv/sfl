@@ -18,7 +18,10 @@ import {
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
 import { TableQuery } from '@shared/lib/table-query';
-import { RatingSystemStore } from '@shared/store/rating-system.store';
+import {
+  RatingSystemStore,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { adminPlayerRows } from '../model/player-profile';
 
@@ -219,10 +222,13 @@ import { adminPlayerRows } from '../model/player-profile';
             </table>
           </div>
         }
-        <p class="k-hint">
-          Points in the {{ system() }} rating system. A dash: no games in this
-          season.
-        </p>
+        <div class="k-row">
+          <sfl-system-switch [season]="season()" />
+          <p class="k-hint">
+            Points in the {{ system() }} rating system. A dash: no games in this
+            season.
+          </p>
+        </div>
       </sfl-card>
     </div>
   `,
@@ -230,8 +236,12 @@ import { adminPlayerRows } from '../model/player-profile';
 export class AdminPlayersPageComponent {
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);
-  private readonly season = inject(SeasonStore).season;
-  protected readonly system = inject(RatingSystemStore).system;
+  protected readonly season = inject(SeasonStore).season;
+  private readonly chosen = inject(RatingSystemStore).system;
+  /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
+  protected readonly system = computed(() =>
+    systemOfSeason(this.chosen(), this.season()),
+  );
   protected readonly loading = steadyLoading(this.store.loading);
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [

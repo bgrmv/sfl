@@ -302,10 +302,12 @@ const OUTCOME_WORDS: Record<string, string> = {
       >
         <colgroup>
           <col class="c-player" />
-          <col
-            span="2"
-            class="c-half"
-          />
+          @if (w.hasPositions()) {
+            <col
+              span="2"
+              class="c-half"
+            />
+          }
           @if (w.byHalves()) {
             <col class="c-injury" />
           }
@@ -329,18 +331,21 @@ const OUTCOME_WORDS: Record<string, string> = {
             >
               Player
             </th>
-            <th
-              scope="colgroup"
-              colspan="2"
-              [attr.rowspan]="w.byHalves() ? null : 2"
-              title="Position"
-            >
-              <sfl-icon
-                name="position"
-                [size]="18"
-              />
-              <span class="wz-col-label">Position</span>
-            </th>
+            <!-- Positions exist from S26/27 only (S10.127) -->
+            @if (w.hasPositions()) {
+              <th
+                scope="colgroup"
+                colspan="2"
+                [attr.rowspan]="w.byHalves() ? null : 2"
+                title="Position"
+              >
+                <sfl-icon
+                  name="position"
+                  [size]="18"
+                />
+                <span class="wz-col-label">Position</span>
+              </th>
+            }
             @if (w.byHalves()) {
               <th
                 rowspan="2"
@@ -483,63 +488,27 @@ const OUTCOME_WORDS: Record<string, string> = {
                     }
                   </div>
                 </td>
-                @if (!w.byHalves() && !r.isDual) {
-                  <td
-                    colspan="2"
-                    class="c-half"
-                  >
-                    @if (readonly()) {
-                      <sfl-position-badge
-                        [role]="r.position"
-                        [detail]="r.positionDetail"
-                        team="var(--team)"
-                      />
-                    } @else {
-                      <sfl-position-select
-                        [fill]="true"
-                        [label]="'Position of ' + r.playerData.nickname"
-                        [value]="r.position ?? ''"
-                        [detail]="r.positionDetail ?? ''"
-                        (picked)="
-                          w.store.changePosition(
-                            r,
-                            $any($event.role),
-                            $any($event.detail) || null
-                          )
-                        "
-                      />
-                    }
-                  </td>
-                } @else {
-                  <!-- From S26/27 a position for each half (S10.107): the 2nd follows the 1st while it has none -->
-                  @let hv = w.halvesOfRow(r);
-                  @for (no of halfNumbers; track no) {
-                    @let h = hv[no - 1];
-                    <td class="c-half">
-                      @if (!h) {
-                        <span class="wz-half-off">Not played</span>
-                      } @else if (readonly()) {
+                @if (w.hasPositions()) {
+                  @if (!w.byHalves() && !r.isDual) {
+                    <td
+                      colspan="2"
+                      class="c-half"
+                    >
+                      @if (readonly()) {
                         <sfl-position-badge
-                          [role]="h.position"
-                          [detail]="h.positionDetail"
+                          [role]="r.position"
+                          [detail]="r.positionDetail"
                           team="var(--team)"
                         />
                       } @else {
                         <sfl-position-select
                           [fill]="true"
-                          [label]="
-                            'Position of ' +
-                            r.playerData.nickname +
-                            ' in the ' +
-                            halfName(no) +
-                            ' half'
-                          "
-                          [value]="h.position ?? ''"
-                          [detail]="h.positionDetail ?? ''"
+                          [label]="'Position of ' + r.playerData.nickname"
+                          [value]="r.position ?? ''"
+                          [detail]="r.positionDetail ?? ''"
                           (picked)="
-                            w.changeHalf(
+                            w.store.changePosition(
                               r,
-                              no,
                               $any($event.role),
                               $any($event.detail) || null
                             )
@@ -547,6 +516,44 @@ const OUTCOME_WORDS: Record<string, string> = {
                         />
                       }
                     </td>
+                  } @else {
+                    <!-- From S26/27 a position for each half (S10.107): the 2nd follows the 1st while it has none -->
+                    @let hv = w.halvesOfRow(r);
+                    @for (no of halfNumbers; track no) {
+                      @let h = hv[no - 1];
+                      <td class="c-half">
+                        @if (!h) {
+                          <span class="wz-half-off">Not played</span>
+                        } @else if (readonly()) {
+                          <sfl-position-badge
+                            [role]="h.position"
+                            [detail]="h.positionDetail"
+                            team="var(--team)"
+                          />
+                        } @else {
+                          <sfl-position-select
+                            [fill]="true"
+                            [label]="
+                              'Position of ' +
+                              r.playerData.nickname +
+                              ' in the ' +
+                              halfName(no) +
+                              ' half'
+                            "
+                            [value]="h.position ?? ''"
+                            [detail]="h.positionDetail ?? ''"
+                            (picked)="
+                              w.changeHalf(
+                                r,
+                                no,
+                                $any($event.role),
+                                $any($event.detail) || null
+                              )
+                            "
+                          />
+                        }
+                      </td>
+                    }
                   }
                 }
                 @if (w.byHalves()) {
@@ -705,7 +712,7 @@ const OUTCOME_WORDS: Record<string, string> = {
               >
                 <th
                   scope="row"
-                  [attr.colspan]="w.byHalves() ? 4 : 3"
+                  [attr.colspan]="w.byHalves() ? 4 : 1"
                 >
                   Team total
                 </th>
@@ -730,7 +737,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                 scope="row"
                 [attr.colspan]="columns() - 1"
               >
-                Game total · {{ w.rating.system() }}
+                Game total · {{ w.system() }}
               </th>
               <td class="c-points">
                 <span class="wz-pts">{{ w.points().game }}</span>
@@ -778,9 +785,13 @@ export class WizardStatsTableComponent {
   protected halfName(no: 1 | 2) {
     return no === 1 ? '1st' : '2nd';
   }
-  /** The columns of the table: the injury from S26/27, the points on the review. */
+  /** The columns of the table: the positions and the injury from S26/27, the points on the review. */
   protected readonly columns = computed(
-    () => 9 + (this.w.byHalves() ? 1 : 0) + (this.readonly() ? 1 : 0),
+    () =>
+      7 +
+      (this.w.hasPositions() ? 2 : 0) +
+      (this.w.byHalves() ? 1 : 0) +
+      (this.readonly() ? 1 : 0),
   );
   /**
    * What the points of the row are made of, line by line (docs/specs/halves.md, «Прозрачность

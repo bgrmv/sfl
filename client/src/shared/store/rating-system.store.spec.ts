@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RATING_SYSTEM_KEY, RatingSystemStore } from './rating-system.store';
+import {
+  RATING_SYSTEM_KEY,
+  RatingSystemStore,
+  systemOfSeason,
+} from './rating-system.store';
 
 describe('RatingSystemStore', () => {
   beforeEach(() => localStorage.clear());
@@ -33,5 +37,13 @@ describe('RatingSystemStore', () => {
     const store = TestBed.inject(RatingSystemStore);
     store.choose('Positional');
     expect(store.system()).toBe('Positional');
+  });
+
+  it('a season before S26/27 has only the ancient system; a later one and the career follow the choice (S10.127)', () => {
+    expect(systemOfSeason('Positional', '2026')).toBe('Ancient');
+    expect(systemOfSeason('Positional', 2026)).toBe('Ancient');
+    expect(systemOfSeason('Positional', '2027')).toBe('Positional');
+    expect(systemOfSeason('Positional', 'all')).toBe('Positional');
+    expect(systemOfSeason('Ancient', '2027')).toBe('Ancient');
   });
 });

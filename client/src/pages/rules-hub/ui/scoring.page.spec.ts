@@ -141,9 +141,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'H-10': '+3,5',
       'H-11': '−0,75',
       'H-12': '+3',
-      'H-13': '+4',
-      'H-14': '+0,5',
-      'H-15': '+1',
+      // No positional system before S26/27 (S10.127): H-13…H-15 are ancient only
       'H-16': '−2,5',
       absent: '0',
     });

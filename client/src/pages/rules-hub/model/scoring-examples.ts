@@ -1,8 +1,4 @@
-import {
-  EnumPlayerPosition,
-  POSITIONAL_DRAW_POINTS,
-  halfBonus,
-} from '@sfl/domain';
+import { EnumPlayerPosition, halfBonus } from '@sfl/domain';
 import { type RuleRef, type ScoringSystem } from './scoring-table';
 
 const {
@@ -289,42 +285,9 @@ function positional(): ExampleCategory[] {
     },
     {
       id: 'before',
-      title: 'До S26/27 · позиция за матч',
-      note: 'Старые матчи: позиция даёт полный бонус за матч, ничья +0,5 и здесь. Переходящий — по таймам, а пока его таймы не внесены — 0.',
+      title: 'До S26/27 · новой системы нет',
+      note: 'Позиций до S26/27 не было, поэтому новая система для старых сезонов не считается: их очки, ± и баланс — только по привычной системе, переключателя у них нет (решение владельца 21.12.2026, S10.127).',
       examples: [
-        done({
-          id: 'H-13',
-          title: 'Защитник, победа (S25/26)',
-          meta: '2:0',
-          lines: [
-            ACTIONS.assist,
-            { label: 'Бонус защитника · победа', value: 3 },
-          ],
-          plusMinus: 2,
-          winLoss: 1,
-        }),
-        done({
-          id: 'H-14',
-          title: 'Вратарь, ничья',
-          meta: '1:1',
-          lines: [
-            ACTIONS.none,
-            { label: 'Ничья · любая роль', value: POSITIONAL_DRAW_POINTS },
-          ],
-          plusMinus: 0,
-          winLoss: 0,
-        }),
-        done({
-          id: 'H-15',
-          title: 'Переходящий, таймы не внесены, гол',
-          meta: '2:2',
-          lines: [
-            ACTIONS.goalFoot,
-            { label: 'Таймы не внесены · бонуса нет', value: 0 },
-          ],
-          plusMinus: 0,
-          winLoss: 0,
-        }),
         done({
           id: 'absent',
           title: 'Не пришёл',

@@ -12,7 +12,7 @@ import {
   calculatePlayerGameResultMetadata,
   GameMetadataError,
 } from '@sfl/domain';
-import { EnumPlayerPositionDetail } from '@sfl/schemas';
+import { EnumPlayerPositionDetail, hasPositions } from '@sfl/schemas';
 import { Model } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
@@ -759,6 +759,8 @@ export class MigrationsService {
         }
         if (
           game.status === EnumGameStatus.Published &&
+          // Positions exist from S26/27 only (S10.127)
+          hasPositions(game.season) &&
           game.statistics.some(stat => !stat.position)
         ) {
           skip(

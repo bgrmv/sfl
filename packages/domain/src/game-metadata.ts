@@ -2,6 +2,7 @@
 // player gets out of it (GLOSSARY.md). Pure: plain objects in, metadata out.
 import {
   halvesOf,
+  hasPositionalSystem,
   isHalvesSeason,
   type HalfPosition,
   type InjuredInHalf,
@@ -518,7 +519,12 @@ export function calculatePlayerGameResultMetadata(
       ...playerMetadataByGame,
       ...playerCommonTotalsMetadata,
       ancient: ratingOf(breakdown.ancient),
-      positional: ratingOf(breakdown.positional),
+      // The positional system exists from S26/27 only (S10.127); a game without a
+      // season (an old record, a test) is counted as before
+      positional:
+        game.season === undefined || hasPositionalSystem(game.season)
+          ? ratingOf(breakdown.positional)
+          : null,
     };
   } catch (error) {
     playerGameResultMetadata = {

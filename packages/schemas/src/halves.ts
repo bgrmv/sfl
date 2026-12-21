@@ -12,6 +12,25 @@ export function isHalvesSeason(season: number | null | undefined): boolean {
   );
 }
 
+/**
+ * A game has positions (a role and a direction) from S26/27 only (owner 2026-12-21,
+ * GLOSSARY: Позиция): before it they are neither entered, nor needed, nor shown.
+ */
+export function hasPositions(season: number | null | undefined): boolean {
+  return isHalvesSeason(season);
+}
+
+/**
+ * Two rating systems, ANCIENT and POSITIONAL, exist from S26/27 only (owner 2026-12-21,
+ * GLOSSARY: Новая система счёта): without positions the positional one is not counted, and
+ * an older season is shown in ANCIENT without a switch.
+ */
+export function hasPositionalSystem(
+  season: number | null | undefined,
+): boolean {
+  return hasPositions(season);
+}
+
 /** The position of a player in one half; `null` in the list: the half was not played for this team. */
 export interface HalfPosition {
   position: EnumPlayerPosition | null;

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { IconComponent } from './icon';
 import { AvatarComponent } from './primitives';
+import { StatChipsComponent } from './stat-chips';
 import {
   filterOptions,
   groupOptions,
@@ -26,7 +27,7 @@ let seq = 0;
  */
 @Component({
   selector: 'sfl-select',
-  imports: [AvatarComponent, IconComponent],
+  imports: [AvatarComponent, IconComponent, StatChipsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocClick($event)',
@@ -113,6 +114,17 @@ let seq = 0;
     .opt[aria-disabled='true'] {
       cursor: not-allowed;
       color: var(--sfl-muted);
+    }
+    .opt.with-stats {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+    .text {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
     .label {
       flex: 1 1 auto;
@@ -207,6 +219,7 @@ let seq = 0;
             <div
               class="opt"
               role="option"
+              [class.with-stats]="!!o.stats?.length"
               tabindex="-1"
               [id]="uid + '-' + indexOf(o)"
               [class.active]="indexOf(o) === cursor()"
@@ -226,7 +239,14 @@ let seq = 0;
                   [size]="20"
                 />
               }
-              <span class="label">{{ o.label }}</span>
+              @if (o.stats?.length) {
+                <span class="text">
+                  <span class="label">{{ o.label }}</span>
+                  <sfl-stat-chips [stats]="o.stats!" />
+                </span>
+              } @else {
+                <span class="label">{{ o.label }}</span>
+              }
               @if (o.disabled) {
                 <span class="meta">{{ o.disabled }}</span>
               } @else if (o.meta) {

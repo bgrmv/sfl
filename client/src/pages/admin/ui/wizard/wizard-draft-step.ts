@@ -178,6 +178,9 @@ import { WizardState } from '../../model/wizard.state';
       color: var(--sfl-muted);
       font-variant-numeric: tabular-nums;
     }
+    .wz-sub sfl-stat-chips {
+      flex: 1 1 100%;
+    }
     .wz-pos {
       display: inline-flex;
       align-items: center;
@@ -320,8 +323,42 @@ import { WizardState } from '../../model/wizard.state';
       transform: translateY(0);
       box-shadow: none;
     }
+    /* The actions of a squad row (S10.127): one square of the kit, the meaning shows on hover */
+    .wz-act {
+      flex: none;
+      display: inline-grid;
+      place-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-muted);
+      cursor: pointer;
+      transition:
+        border-color 0.15s ease,
+        color 0.15s ease,
+        background-color 0.15s ease;
+    }
+    .wz-act:hover,
+    .wz-act:focus-visible {
+      border-color: var(--sfl-accent);
+      color: var(--sfl-accent);
+    }
+    .wz-act.remove:hover,
+    .wz-act.remove:focus-visible {
+      border-color: var(--sfl-neg);
+      color: var(--sfl-neg);
+      background: color-mix(in srgb, var(--sfl-neg) 10%, transparent);
+    }
+    .wz-act:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
     @media (prefers-reduced-motion: reduce) {
       .wz-pick,
+      .wz-act,
       .wz-tool,
       .wz-mark,
       .wz-mark.error,
@@ -424,11 +461,13 @@ import { WizardState } from '../../model/wizard.state';
               id="wz-filters"
               class="wz-filters"
             >
-              <sfl-position-filter
-                [value]="w.pos()"
-                [counts]="w.posCounts()"
-                (changed)="w.pos.set($event)"
-              />
+              @if (w.hasPositions()) {
+                <sfl-position-filter
+                  [value]="w.pos()"
+                  [counts]="w.posCounts()"
+                  (changed)="w.pos.set($event)"
+                />
+              }
               <div class="wz-tools">
                 @if (w.rareCount() > 0) {
                   <label class="k-check">
@@ -460,22 +499,6 @@ import { WizardState } from '../../model/wizard.state';
             </div>
           }
         </div>
-        <p
-          class="k-small k-muted wz-pool-legend"
-          data-pool-legend
-        >
-          Points
-          <sfl-metric-hint metric="points" />
-          · goals
-          <sfl-metric-hint metric="goals" />
-          / assists
-          <sfl-metric-hint metric="assists" />
-          / ±
-          <sfl-metric-hint metric="plusMinus" />
-          / balance
-          <sfl-metric-hint metric="balance" />
-          of the season, in the chosen system
-        </p>
         <ul
           class="wz-pool-list"
           aria-label="Players to pick"
@@ -486,21 +509,21 @@ import { WizardState } from '../../model/wizard.state';
               [class.first]="first && !!w.query()"
             >
               <span class="wz-no">{{ p.number ?? '' }}</span>
-              <span class="wz-tile">
-                <sfl-position-badge
-                  [role]="p.position"
-                  [detail]="p.positionDetail"
-                  empty=""
-                />
-              </span>
+              <!-- Positions exist from S26/27 only (S10.127) -->
+              @if (w.hasPositions()) {
+                <span class="wz-tile">
+                  <sfl-position-badge
+                    [role]="p.position"
+                    [detail]="p.positionDetail"
+                    empty=""
+                  />
+                </span>
+              }
               <span class="wz-who">
                 <b>{{ p.nickname }}</b>
                 <span class="wz-sub">
                   @if (p.games) {
-                    <span>{{ p.games }} games · {{ p.points }} pts</span>
-                    <span [attr.title]="'Goals / assists / ± / balance'">
-                      {{ w.statLine(p.stats) }}
-                    </span>
+                    <sfl-stat-chips [stats]="w.statChips(p)" />
                   } @else {
                     <span>no games this season</span>
                     @if (p.careerPoints) {
@@ -579,24 +602,24 @@ import { WizardState } from '../../model/wizard.state';
                     }
                   </span>
                 </span>
-                <span
-                  class="wz-pos"
-                  [class.none]="!r.position"
-                  [attr.title]="r.position ? null : 'No position'"
-                >
-                  <sfl-position-badge
-                    [role]="r.position"
-                    [detail]="r.positionDetail"
-                    [dense]="true"
-                    team="var(--team)"
-                    empty="no pos."
-                  />
-                </span>
+                @if (w.hasPositions()) {
+                  <span
+                    class="wz-pos"
+                    [class.none]="!r.position"
+                    [attr.title]="r.position ? null : 'No position'"
+                  >
+                    <sfl-position-badge
+                      [role]="r.position"
+                      [detail]="r.positionDetail"
+                      [dense]="true"
+                      team="var(--team)"
+                      empty="no pos."
+                    />
+                  </span>
+                }
                 @if (!r.isCaptain && !r.isDual) {
                   <button
-                    sflBtn
-                    size="sm"
-                    variant="ghost"
+                    class="wz-act"
                     type="button"
                     [attr.aria-label]="
                       'Add ' +
@@ -614,15 +637,13 @@ import { WizardState } from '../../model/wizard.state';
                   >
                     <sfl-icon
                       name="dual"
-                      [size]="14"
+                      [size]="18"
                     />
                   </button>
                 }
                 @if (!r.isCaptain) {
                   <button
-                    sflBtn
-                    size="sm"
-                    variant="ghost"
+                    class="wz-act remove"
                     type="button"
                     [attr.aria-label]="
                       'Remove ' +
@@ -630,9 +651,13 @@ import { WizardState } from '../../model/wizard.state';
                       ' from ' +
                       w.teamName(team.id)
                     "
+                    [attr.title]="'Remove from ' + w.teamName(team.id)"
                     (click)="w.removeFromTeam(r)"
                   >
-                    ×
+                    <sfl-icon
+                      name="remove-player"
+                      [size]="18"
+                    />
                   </button>
                 }
               </li>

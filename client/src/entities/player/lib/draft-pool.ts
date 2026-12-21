@@ -1,4 +1,6 @@
 import { positionCode } from '@sfl/schemas';
+import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
+import type { StatChip } from '@shared/ui/kit';
 import {
   ALL_TIME,
   ratingOf,
@@ -147,4 +149,28 @@ export function draftStatLine(stats: DraftStats | null): string {
   return stats
     ? `${stats.goals}/${stats.assists}/${signed(stats.pm)}/${signed(stats.lr)}`
     : '—';
+}
+
+/**
+ * The season of a player as chips (S10.127): games, points, goals, assists, ± and balance, each
+ * with the icon and the name of its metric; none without a game this season.
+ */
+export function draftStatChips(
+  row: Pick<DraftRow, 'games' | 'points' | 'stats'>,
+): StatChip[] {
+  const { stats } = row;
+  if (!row.games || !stats) return [];
+  const chip = (key: MetricKey, value: string): StatChip => ({
+    icon: METRICS[key].svg ?? METRICS[key].icon,
+    value,
+    label: METRICS[key].name,
+  });
+  return [
+    chip('games', String(row.games)),
+    chip('points', String(row.points)),
+    chip('goals', String(stats.goals)),
+    chip('assists', String(stats.assists)),
+    chip('plusMinus', signed(stats.pm)),
+    chip('balance', signed(stats.lr)),
+  ];
 }

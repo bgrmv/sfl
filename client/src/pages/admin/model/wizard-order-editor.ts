@@ -2,6 +2,11 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { renumber } from '@features/game-edit';
 import type { GameEvent, GameEventKind } from '@sfl/schemas';
 import { freeAssists, goalsToPlace, type GoalToPlace } from './goal-pool';
+import {
+  halfTimeAfterRemoval,
+  moveInSequence,
+  sequenceOf,
+} from './goal-sequence';
 import { type OrderMode, WizardState } from './wizard.state';
 import {
   totalsOfOrder,
@@ -282,9 +287,12 @@ export class WizardOrderEditor {
   removeGoal(i: number) {
     this.closeGoal();
     if (this.live()) this.shiftTotals(this.w.events()[i] ?? null, null);
+    const half = this.w.halfTimeAfter();
     this.w.store.setEvents(
       renumber(this.w.events().filter((_, index) => index !== i)),
     );
+    const next = halfTimeAfterRemoval(half, i);
+    if (next !== half) this.w.store.updateGameFields({ halfTimeAfter: next });
   }
   /** Live: the totals lose what the old goal gave and get what the new one gives. */
   private shiftTotals(old: GameEvent | null, next: GameEvent | null) {
@@ -315,12 +323,23 @@ export class WizardOrderEditor {
       if (row) this.w.stepStat(row, c.key, c.by);
     }
   }
-  move(i: number, by: -1 | 1) {
-    const list = [...this.w.events()];
-    const j = i + by;
-    if (j < 0 || j >= list.length) return;
+  /** The lines of the order: the goals and, when the game has halves, the half-time between them. */
+  readonly sequence = computed(() =>
+    sequenceOf(
+      this.w.events().length,
+      this.w.halvesNeeded() ? this.w.halfTimeAfter() : null,
+    ),
+  );
+  /** A line (a goal or the half-time) moved by a drag or by its buttons (owner 2026-12-21). */
+  moveLine(from: number, to: number) {
+    if (from === to || this.w.locked()) return;
+    const events = this.w.events();
+    const half = this.w.halvesNeeded() ? this.w.halfTimeAfter() : null;
+    const next = moveInSequence(events.length, half, from, to);
     this.closeGoal();
-    [list[i], list[j]] = [list[j], list[i]];
-    this.w.store.setEvents(renumber(list));
+    if (next.order.some((g, at) => g !== at))
+      this.w.store.setEvents(renumber(next.order.map(g => events[g])));
+    if (next.halfTimeAfter !== half)
+      this.w.store.updateGameFields({ halfTimeAfter: next.halfTimeAfter });
   }
 }

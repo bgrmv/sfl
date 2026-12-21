@@ -139,7 +139,10 @@ describe('applyGame and revertGame (additive fields)', () => {
   });
 
   it.each(SEEDS)('apply then revert returns the original (seed %i)', seed => {
-    const [base, extra] = [generateGames(seed, 6), generateGames(seed + 100, 1)];
+    const [base, extra] = [
+      generateGames(seed, 6),
+      generateGames(seed + 100, 1),
+    ];
     const season = incremental(base);
     const [{ input, game }] = extra;
 
@@ -201,12 +204,19 @@ describe('incremental equals the full accumulation', () => {
     const played = generateGames(seed, 10);
     const [replacement] = generateGames(seed + 500, 1);
     const index = seed % played.length;
-    const changed = { ...replacement, game: { ...replacement.game, id: played[index].game.id } };
+    const changed = {
+      ...replacement,
+      game: { ...replacement.game, id: played[index].game.id },
+    };
     const next = played.map((p, i) => (i === index ? changed : p));
 
     const result = rebuildGameSequence(
       applyGame(
-        revertGame(incremental(played), played[index].input, played[index].game),
+        revertGame(
+          incremental(played),
+          played[index].input,
+          played[index].game,
+        ),
         changed.input,
         changed.game,
       ),
@@ -235,5 +245,18 @@ describe('rebuildGameSequence', () => {
     expect({ ...result, gamesIds: [] }).toMatchObject({
       totalGames: additive.totalGames,
     });
+  });
+});
+
+describe('Season rebuilt: the positional system from S26/27 only (S10.127)', () => {
+  it('the games without it give no positional outcome', () => {
+    const played = generateGames(7, 4).map(({ input, game }) => ({
+      input: { ...input, positional: null },
+      game,
+    }));
+    const result = incremental(played);
+    expect(result.positionalRatingSystem.gamesOutcomes).toEqual([]);
+    expect(result.positionalRatingSystem.totalPoints).toBe(0);
+    expect(result.ancientRatingSystem.gamesOutcomes).toHaveLength(4);
   });
 });

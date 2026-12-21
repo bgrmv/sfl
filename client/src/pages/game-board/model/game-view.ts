@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import { goalMoments, halfScores } from '@sfl/domain';
-import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
+import { hasPositions, MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
 
 export interface GoalLine {
   n: number;
@@ -54,6 +54,7 @@ const INJURY: Record<number, string> = {
 export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
   const meta = game.metadata ?? {};
+  const positions = hasPositions(game.season);
   // "Team <captain>" as the league says it, else its colour
   const labels = teamLabels(game, id => names.get(id));
   const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
@@ -131,13 +132,17 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
       .map(s => {
         const halvesOf = (s.halves ?? []) as ({ position?: string } | null)[];
         const played = halvesOf.map(h => h?.position ?? null);
+        // A half here is a half played for this team, with a position or without
+        const here = halvesOf.map(h => h !== null);
         const medalPlace = medalOf(s.playerId);
         return {
           id: s.playerId,
           name: nameOf(s.playerId),
-          pos: s.position,
-          posDetail: s.positionDetail,
+          // Positions exist from S26/27 only (S10.127)
+          pos: positions ? s.position : null,
+          posDetail: positions ? s.positionDetail : null,
           halves:
+            positions &&
             played.length === 2 &&
             played[0] &&
             played[1] &&
@@ -148,7 +153,7 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
           assists: s.assists,
           captain: !!s.isCaptain,
           transfer: transfers.has(s.playerId)
-            ? played[0]
+            ? here[0]
               ? 'Transfer · 1st half here'
               : 'Transfer · 2nd half here'
             : '',
@@ -206,6 +211,7 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
       })
       .sort((a, b) => (a.place ?? 9) - (b.place ?? 9)),
     scorers,
+    positions,
     squads: [
       {
         title: teamName(aTeam),

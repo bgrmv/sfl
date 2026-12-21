@@ -12,17 +12,20 @@ import {
   type MetricKey,
 } from '@shared/config/metric-catalog';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { IconComponent } from './icon';
 
 let next = 0;
 
 /**
- * The hint of a metric (S10.109): a small button with the icon of the metric; hover, focus
- * or a tap shows its name, what it is, the rule of the system chosen in the header and an
+ * The hint of a metric (S10.109): a small button with the icon of the metric (an icon of the
+ * kit, S10.127); hover, focus
+ * or a tap shows its name, what it is, the rule of the chosen system and an
  * example, from the catalog. Escape or a second tap hides it. The button names the metric
  * for a screen reader and points at the text with `aria-describedby`.
  */
 @Component({
   selector: 'sfl-metric-hint',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -33,17 +36,18 @@ let next = 0;
       letter-spacing: 0;
       font-weight: 400;
     }
+    /* A plain icon of the kit, no circle around it (owner 2026-12-21) */
     button {
       all: unset;
       cursor: help;
       box-sizing: border-box;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 3px;
-      border: 1px solid var(--sfl-muted);
-      border-radius: var(--sfl-radius-pill);
+      min-width: 20px;
+      height: 20px;
+      padding: 0 2px;
+      border-radius: var(--sfl-radius);
       color: var(--sfl-muted);
-      font-size: var(--sfl-fs-xs);
+      font: 700 var(--sfl-fs-xs) var(--sfl-font-body);
+      font-variant-emoji: text;
       line-height: 1;
       display: inline-flex;
       align-items: center;
@@ -52,7 +56,6 @@ let next = 0;
     button:hover,
     button[aria-expanded='true'] {
       color: var(--sfl-text);
-      border-color: var(--sfl-text);
     }
     button:focus-visible {
       outline: 2px solid var(--sfl-accent);
@@ -105,7 +108,16 @@ let next = 0;
       (blur)="focused.set(false); pinned.set(false)"
       (keydown.escape)="close()"
     >
-      <span aria-hidden="true">{{ info().icon }}</span>
+      @if (info().svg; as svg) {
+        <sfl-icon
+          aria-hidden="true"
+          [name]="svg"
+          [size]="16"
+        />
+      } @else {
+        <!-- U+FE0E asks for the text form of a glyph, never an emoji -->
+        <span aria-hidden="true">{{ info().icon }}&#xFE0E;</span>
+      }
     </button>
     <span
       class="tip"

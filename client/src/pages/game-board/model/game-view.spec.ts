@@ -134,4 +134,27 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     expect(by(yellow, 'a').halves).toBe('');
     expect(v.mvp).toEqual([{ id: 'x', name: 'Xan', place: 1, medal: 'Gold' }]);
   });
+
+  it('a game before S26/27 shows no positions, the transfer still says his half (S10.127)', () => {
+    const v = gameView(
+      game({
+        season: 2026,
+        statistics: [
+          stat('a', 'Y', { isCaptain: true }),
+          stat('t', 'Y', { halves: [{ position: null }, null] }),
+          stat('t', 'R', { halves: [null, { position: null }] }),
+          stat('x', 'R', { isCaptain: true }),
+        ],
+      }) as never,
+      new Map(),
+    );
+    expect(v.positions).toBe(false);
+    const players = v.squads.flatMap(s => s.players);
+    expect(players.every(p => !p.pos && !p.halves)).toBe(true);
+    expect(players.filter(p => p.transfer).map(p => p.transfer)).toEqual([
+      'Transfer · 1st half here',
+      'Transfer · 2nd half here',
+    ]);
+    expect(gameView(game() as never, new Map()).positions).toBe(true);
+  });
 });

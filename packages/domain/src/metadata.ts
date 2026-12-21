@@ -199,7 +199,11 @@ export interface IGameRating extends IRatingSystem {
  */
 export interface IPlayerGameRatings {
   ancient?: IGameRating;
-  positional?: IGameRating;
+  /**
+   * `null`: the game has no positional system, a season before S26/27 (S10.127); it adds
+   * nothing to the positional numbers of a season, not even an outcome.
+   */
+  positional?: IGameRating | null;
 }
 
 /**

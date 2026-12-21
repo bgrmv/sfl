@@ -21,6 +21,7 @@ export { leagueAverage, strengthInput } from './lib/win-chance-input';
 export { gamesToActivity, playerOptions } from './lib/player-options';
 export {
   draftPool,
+  draftStatChips,
   draftStatLine,
   matchesPosition,
   positionCounts,

@@ -285,3 +285,20 @@ describe('Season: MVP and goals totals', () => {
     });
   });
 });
+
+describe('Season: the positional system from S26/27 only (S10.127)', () => {
+  it('a game without the positional system adds nothing to it, not even an outcome', () => {
+    const season = add({
+      ...won,
+      hasPosition: Goalkeeper,
+      ancient: { totalPoints: 1, plusMinus: 1, lastResult: 1, outcome: 'W' },
+      positional: null,
+    });
+    expect(season.ancientRatingSystem.totalPoints).toBe(1);
+    expect(season.positionalRatingSystem.totalPoints).toBe(0);
+    expect(season.positionalRatingSystem.plusMinus).toBe(0);
+    expect(season.positionalRatingSystem.lastResult).toBe(0);
+    expect(season.positionalRatingSystem.gamesOutcomes).toEqual([]);
+    expect(season.ancientRatingSystem.gamesOutcomes).toEqual(['W']);
+  });
+});

@@ -1,7 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CdkDrag, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import type { GameEventKind } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
+import type { SequenceItem } from '../../model/goal-sequence';
 import { WizardOrderEditor } from '../../model/wizard-order-editor';
 import { WizardState } from '../../model/wizard.state';
 
@@ -12,49 +20,78 @@ import { WizardState } from '../../model/wizard.state';
  */
 @Component({
   selector: 'sfl-wizard-order-step',
-  imports: [NgTemplateOutlet, ...KIT],
+  imports: [NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    /* The half-time divider (S10.104) */
-    .wz-halftime-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    /* A quiet grey frame with slow stripes: seen, but not calling (owner 2026-12-21) */
+    /*
+     * The half-time (S10.104) as a real break of the game (owner 2026-12-21): a torn zigzag line
+     * across the list with the score of the break in the middle; dragged by its grip like a goal.
+     */
     .wz-halftime {
       list-style: none;
       display: flex;
       align-items: center;
       gap: 8px;
-      margin: 6px 0;
-      padding: 6px 8px 6px 14px;
-      border: 1px solid var(--sfl-border);
-      border-radius: var(--sfl-radius);
-      background:
-        repeating-linear-gradient(
-          -45deg,
-          color-mix(in srgb, var(--sfl-muted) 14%, transparent) 0 6px,
-          transparent 6px 12px
-        ),
-        var(--sfl-surface-2);
-      background-size:
-        34px 34px,
-        auto;
-      animation: wz-halftime-drift 6s linear infinite;
-      color: var(--sfl-muted);
-      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      margin: 10px 0;
+      padding: 4px 0;
+      color: var(--sfl-accent);
     }
-    @keyframes wz-halftime-drift {
-      to {
-        background-position:
-          34px 0,
-          0 0;
-      }
+    .wz-tear {
+      flex: 1 1 0;
+      min-width: 16px;
+      height: 10px;
+      background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M0 8.5 6 1.5 12 8.5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")
+        repeat-x left center / 12px 10px;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M0 8.5 6 1.5 12 8.5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")
+        repeat-x left center / 12px 10px;
+    }
+    .wz-ht-label {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 4px 14px;
+      border: 2px solid currentColor;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-bg);
+      font: 700 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .wz-ht-score {
+      color: var(--sfl-text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    /* The grip of a line: a goal and the half-time are dragged by it */
+    .wz-grip {
+      flex: none;
+      display: inline-grid;
+      place-content: center;
+      width: 28px;
+      min-height: var(--sfl-target);
+      color: var(--sfl-muted);
+      cursor: grab;
+      touch-action: none;
+    }
+    .wz-grip:hover {
+      color: var(--sfl-text);
+    }
+    .wz-halftime .wz-grip {
+      color: currentColor;
+    }
+    .cdk-drag-preview {
+      box-sizing: border-box;
+      border-radius: var(--sfl-radius);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+      cursor: grabbing;
+    }
+    .cdk-drag-placeholder {
+      opacity: 0.35;
+    }
+    .cdk-drop-list-dragging .wz-line:not(.cdk-drag-placeholder) {
+      transition: transform 0.2s ease;
     }
     /* A goal still to place waits for a click: a bright piece of the border runs around it */
     .wz-place {
@@ -83,9 +120,11 @@ import { WizardState } from '../../model/wizard.state';
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .wz-halftime,
       .wz-place {
         animation: none;
+      }
+      .cdk-drop-list-dragging .wz-line:not(.cdk-drag-placeholder) {
+        transition: none;
       }
       .wz-place {
         border: 2px dashed var(--sfl-accent);
@@ -203,7 +242,7 @@ import { WizardState } from '../../model/wizard.state';
       flex-wrap: wrap;
       align-items: center;
       gap: 8px var(--sfl-gap);
-      padding: 8px var(--sfl-gap);
+      padding: 8px var(--sfl-gap) 8px 4px;
     }
     .wz-n {
       display: inline-grid;
@@ -526,158 +565,172 @@ import { WizardState } from '../../model/wizard.state';
             Sequence · {{ w.events().length }} of
             {{ w.events().length + ed.goalsLeft() }} placed
           </h3>
-          @if (w.halvesNeeded()) {
-            <!-- The half-time divider (S10.104): required to publish from S26/27 -->
-            <div
-              class="wz-halftime-bar"
-              role="group"
-              aria-label="Half-time"
-            >
-              <b>Half-time</b>
-              @if (w.halfTimeAfter() === null) {
-                <span class="k-muted">not marked</span>
-                <button
-                  sflBtn
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  data-mark-halftime
-                  (click)="w.moveHalfTime(1)"
-                >
-                  Mark the half-time
-                </button>
-              } @else {
-                <span>
-                  after {{ w.halfTimeAfter() }}
-                  {{ w.halfTimeAfter() === 1 ? 'goal' : 'goals' }}
-                </span>
-              }
-              @if (w.halfScores(); as hs) {
-                <span class="k-muted">
-                  1st half {{ hs[0] }} · 2nd half {{ hs[1] }}
-                </span>
-              }
-            </div>
-          }
           <ol
             class="wz-goals"
             aria-label="Goals in order"
             aria-live="polite"
+            cdkDropList
+            [cdkDropListDisabled]="w.locked() || ed.editing() !== null"
+            (cdkDropListDropped)="
+              ed.moveLine($event.previousIndex, $event.currentIndex)
+            "
           >
-            @for (e of w.events(); track e.n; let i = $index) {
-              @if (w.halvesNeeded() && w.halfTimeAfter() === i) {
-                <ng-container *ngTemplateOutlet="halftime" />
-              }
-              <li
-                class="wz-goal"
-                [class.open]="ed.editing() === i"
-                [style.--team]="w.teamColor(e.teamId)"
-              >
-                <div class="wz-goal-row">
-                  <span class="wz-n">{{ e.n }}</span>
-                  <span
-                    class="wz-score"
-                    [attr.aria-label]="
-                      'Score changes from ' +
-                      w.scoreText(i, false) +
-                      ' to ' +
-                      w.scoreText(i, true)
-                    "
-                  >
-                    <span class="before">{{ w.scoreText(i, false) }}</span>
-                    <span aria-hidden="true">→</span>
-                    <span>{{ w.scoreText(i, true) }}</span>
-                  </span>
-                  <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
-                  @if (w.momentOf(i); as moment) {
-                    <span class="wz-moment">{{ moment }}</span>
-                  }
-                  <span class="wz-tools">
-                    <button
-                      sflBtn
-                      size="sm"
-                      variant="ghost"
-                      type="button"
-                      [disabled]="i === 0"
-                      [attr.aria-label]="'Move goal ' + e.n + ' up'"
-                      (click)="ed.move(i, -1)"
-                    >
-                      ▲
-                    </button>
-                    <button
-                      sflBtn
-                      size="sm"
-                      variant="ghost"
-                      type="button"
-                      [disabled]="i === w.events().length - 1"
-                      [attr.aria-label]="'Move goal ' + e.n + ' down'"
-                      (click)="ed.move(i, 1)"
-                    >
-                      ▼
-                    </button>
-                    <button
-                      sflBtn
-                      size="sm"
-                      type="button"
-                      [variant]="ed.editing() === i ? 'primary' : 'ghost'"
-                      [attr.aria-label]="'Edit goal ' + e.n"
-                      [attr.aria-expanded]="ed.editing() === i"
-                      [attr.aria-controls]="
-                        ed.editing() === i ? 'wz-editor-' + e.n : null
-                      "
-                      (click)="ed.openGoal(i)"
-                    >
-                      {{ ed.editing() === i ? 'Editing' : 'Edit' }}
-                    </button>
-                    <button
-                      sflBtn
-                      size="sm"
-                      variant="ghost"
-                      type="button"
-                      [attr.aria-label]="'Return goal ' + e.n + ' to the list'"
-                      (click)="ed.removeGoal(i)"
-                    >
-                      ×
-                    </button>
-                  </span>
-                </div>
-                @if (ed.editing() !== i) {
-                  <div class="wz-who">
-                    <b>{{ w.nick(e.authorId) }}</b>
-                    <span [class.own]="e.kind === 'own'">
-                      {{ w.kindLabel[e.kind].toLowerCase() }}
-                      @if (e.kind === 'head') {
-                        ×2
-                      }
-                    </span>
-                    @if (e.assistIds.length) {
-                      <span class="k-muted">
-                        {{ e.kind === 'own' ? 'involved:' : 'assists:' }}
-                      </span>
-                      @for (id of e.assistIds; track id) {
-                        <span class="wz-assist">
-                          <sfl-icon
-                            name="assist"
-                            [size]="14"
-                          />
-                          {{ w.nick(id) }}
-                        </span>
-                      }
-                    }
-                  </div>
-                } @else {
-                  <ng-container
-                    *ngTemplateOutlet="editor; context: { $implicit: i }"
-                  />
-                }
-              </li>
-            }
-            @if (
-              w.halvesNeeded() &&
-              w.events().length &&
-              w.halfTimeAfter() === w.events().length
+            @for (
+              line of ed.sequence();
+              track trackLine(line);
+              let k = $index
             ) {
-              <ng-container *ngTemplateOutlet="halftime" />
+              @if (line.kind === 'half') {
+                <!-- The half-time (S10.114): a line of the list that moves where it stands -->
+                <li
+                  class="wz-line wz-halftime"
+                  data-halftime
+                  cdkDrag
+                  cdkDragLockAxis="y"
+                >
+                  <span
+                    class="wz-grip"
+                    cdkDragHandle
+                    title="Drag the half-time"
+                  >
+                    <sfl-icon
+                      name="grip"
+                      [size]="18"
+                    />
+                  </span>
+                  <span
+                    class="wz-tear"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="wz-ht-label">
+                    Half-time
+                    @if (w.halfScores(); as hs) {
+                      <span
+                        class="wz-ht-score"
+                        [attr.title]="
+                          '1st half ' + hs[0] + ' · 2nd half ' + hs[1]
+                        "
+                      >
+                        {{ hs[0] }}
+                      </span>
+                    }
+                  </span>
+                  <span
+                    class="wz-tear"
+                    aria-hidden="true"
+                  ></span>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      arrows;
+                      context: { $implicit: k, name: 'the half-time' }
+                    "
+                  />
+                </li>
+              } @else {
+                @let i = line.goal;
+                @let e = w.events()[i];
+                <li
+                  class="wz-line wz-goal"
+                  cdkDrag
+                  cdkDragLockAxis="y"
+                  [class.open]="ed.editing() === i"
+                  [style.--team]="w.teamColor(e.teamId)"
+                >
+                  <div class="wz-goal-row">
+                    <span
+                      class="wz-grip"
+                      cdkDragHandle
+                      [attr.title]="'Drag goal ' + e.n"
+                    >
+                      <sfl-icon
+                        name="grip"
+                        [size]="18"
+                      />
+                    </span>
+                    <span class="wz-n">{{ e.n }}</span>
+                    <span
+                      class="wz-score"
+                      [attr.aria-label]="
+                        'Score changes from ' +
+                        w.scoreText(i, false) +
+                        ' to ' +
+                        w.scoreText(i, true)
+                      "
+                    >
+                      <span class="before">{{ w.scoreText(i, false) }}</span>
+                      <span aria-hidden="true">→</span>
+                      <span>{{ w.scoreText(i, true) }}</span>
+                    </span>
+                    <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
+                    @if (w.momentOf(i); as moment) {
+                      <span class="wz-moment">{{ moment }}</span>
+                    }
+                    <span class="wz-tools">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          arrows;
+                          context: { $implicit: k, name: 'goal ' + e.n }
+                        "
+                      />
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        [variant]="ed.editing() === i ? 'primary' : 'ghost'"
+                        [attr.aria-label]="'Edit goal ' + e.n"
+                        [attr.aria-expanded]="ed.editing() === i"
+                        [attr.aria-controls]="
+                          ed.editing() === i ? 'wz-editor-' + e.n : null
+                        "
+                        (click)="ed.openGoal(i)"
+                      >
+                        {{ ed.editing() === i ? 'Editing' : 'Edit' }}
+                      </button>
+                      <button
+                        sflBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        [attr.aria-label]="
+                          'Return goal ' + e.n + ' to the list'
+                        "
+                        (click)="ed.removeGoal(i)"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </div>
+                  @if (ed.editing() !== i) {
+                    <div class="wz-who">
+                      <b>{{ w.nick(e.authorId) }}</b>
+                      <span [class.own]="e.kind === 'own'">
+                        {{ w.kindLabel[e.kind].toLowerCase() }}
+                        @if (e.kind === 'head') {
+                          ×2
+                        }
+                      </span>
+                      @if (e.assistIds.length) {
+                        <span class="k-muted">
+                          {{ e.kind === 'own' ? 'involved:' : 'assists:' }}
+                        </span>
+                        @for (id of e.assistIds; track id) {
+                          <span class="wz-assist">
+                            <sfl-icon
+                              name="assist"
+                              [size]="14"
+                            />
+                            {{ w.nick(id) }}
+                          </span>
+                        }
+                      }
+                    </div>
+                  } @else {
+                    <ng-container
+                      *ngTemplateOutlet="editor; context: { $implicit: i }"
+                    />
+                  }
+                </li>
+              }
             }
             @if (ed.editing() === w.events().length) {
               <li class="wz-goal open">
@@ -842,36 +895,34 @@ import { WizardState } from '../../model/wizard.state';
       </div>
     }
 
-    <!-- The half-time divider as a line of the list (S10.114): it moves where it stands -->
-    <ng-template #halftime>
-      <li
-        class="wz-halftime"
-        data-halftime
+    <!-- Up and down for every line of the order: the keyboard way of the drag -->
+    <ng-template
+      #arrows
+      let-k
+      let-name="name"
+    >
+      <button
+        sflBtn
+        size="sm"
+        variant="ghost"
+        type="button"
+        [disabled]="k === 0 || w.locked()"
+        [attr.aria-label]="'Move ' + name + ' up'"
+        (click)="ed.moveLine(k, k - 1)"
       >
-        <span class="k-grow">Half-time</span>
-        <button
-          sflBtn
-          size="sm"
-          variant="ghost"
-          type="button"
-          [disabled]="w.halfTimeAfter() === 0"
-          aria-label="Move the half-time one goal up"
-          (click)="w.moveHalfTime(-1)"
-        >
-          ▲
-        </button>
-        <button
-          sflBtn
-          size="sm"
-          variant="ghost"
-          type="button"
-          [disabled]="w.halfTimeAfter() === w.events().length"
-          aria-label="Move the half-time one goal down"
-          (click)="w.moveHalfTime(1)"
-        >
-          ▼
-        </button>
-      </li>
+        ▲
+      </button>
+      <button
+        sflBtn
+        size="sm"
+        variant="ghost"
+        type="button"
+        [disabled]="k === ed.sequence().length - 1 || w.locked()"
+        [attr.aria-label]="'Move ' + name + ' down'"
+        (click)="ed.moveLine(k, k + 1)"
+      >
+        ▼
+      </button>
     </ng-template>
 
     <ng-template
@@ -1087,5 +1138,15 @@ export class WizardOrderStepComponent {
 
   constructor() {
     this.ed.revalidate();
+    // The half-time is there at once, no button to add it (owner 2026-12-21)
+    effect(() => {
+      if (this.w.halvesNeeded() && this.w.halfTimeAfter() === null)
+        untracked(() => this.w.ensureHalfTime());
+    });
+  }
+
+  /** A goal is tracked by its event, so a moved goal keeps its element and its focus. */
+  protected trackLine(line: SequenceItem) {
+    return line.kind === 'half' ? 'half' : this.w.events()[line.goal];
   }
 }

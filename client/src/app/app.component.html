@@ -94,26 +94,6 @@
         />
       </div>
 
-      @if (isOn('FF_SHELL_RATING_SYSTEM')) {
-        <label class="system">
-          <span class="k-visually-hidden">Scoring system</span>
-          <select
-            class="k-select"
-            aria-label="Scoring system"
-            (change)="rating.choose($any($event.target).value)"
-          >
-            @for (s of ratingSystems; track s) {
-              <option
-                [value]="s"
-                [selected]="s === rating.system()"
-              >
-                {{ s }}
-              </option>
-            }
-          </select>
-        </label>
-      }
-
       @if (userSignal()) {
         <sfl-user-menu />
       } @else {

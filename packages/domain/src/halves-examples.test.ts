@@ -101,8 +101,9 @@ describe('Halves: the examples through the metadata and the season (S10.110)', (
       });
       const season = applyGame(METADATA_DEFAULT, input, { id: 'g', metadata });
       expect(numbersOf(season.ancientRatingSystem)).toEqual(example.ancient);
+      // No positional system before S26/27 (S10.127): the season keeps it empty
       expect(numbersOf(season.positionalRatingSystem)).toEqual(
-        example.positional,
+        (example.season ?? 2027) >= 2027 ? example.positional : [0, 0, 0],
       );
       // A revoke returns the season to nothing
       const back = revertGame(season, input, { id: 'g', metadata });

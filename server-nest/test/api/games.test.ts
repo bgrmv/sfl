@@ -4,6 +4,7 @@ import {
   confirmTwice,
   createPlayers,
   gameBody,
+  gameOrder,
   isSuccess,
   lockGame,
   postGame,
@@ -290,8 +291,15 @@ describe('API: games', () => {
       expect(stored.body.data).toHaveLength(0);
     });
 
-    it('a draft with a player without a position is not published: the confirmation answers 400', async () => {
-      const body = gameBody(playerIds, { number: 23, status: 'draft' });
+    it('from S26/27 a draft with a player without a position is not published: the confirmation answers 400', async () => {
+      const body = gameBody(playerIds, {
+        number: 23,
+        status: 'draft',
+        season: 2027,
+        playedAt: '2027-01-09T10:00:00.000Z',
+        halfTimeAfter: 1,
+        events: gameOrder(playerIds),
+      });
       body.statistics[1] = { ...body.statistics[1], position: null };
       const created = await post(body);
 
@@ -302,8 +310,21 @@ describe('API: games', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error.message).toBe(
-        'A published game needs a position for every player',
+        'A half the player played needs a position',
       );
+    });
+
+    it('before S26/27 a game has no positions: a draft without one is confirmed (S10.127)', async () => {
+      const body = gameBody(playerIds, { number: 26, status: 'draft' });
+      body.statistics[1] = { ...body.statistics[1], position: null };
+      const created = await post(body);
+
+      const res = await t
+        .api()
+        .post(`/rest/games/${created.body.data.id}/confirm`)
+        .set('Authorization', bearer(t));
+
+      expect(isSuccess(res.status), JSON.stringify(res.body)).toBe(true);
     });
 
     it('the same game as a draft may have players without a position', async () => {

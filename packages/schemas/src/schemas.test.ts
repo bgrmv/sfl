@@ -257,7 +257,7 @@ describe('gameInputSchema', () => {
     ).toBe(true);
   });
 
-  it('rules: a published game needs a position for every player, a draft does not', () => {
+  it('rules: a published game before S26/27 needs no position: there were none (S10.127)', () => {
     const rows = [
       stat({ isCaptain: true }),
       stat({
@@ -268,13 +268,9 @@ describe('gameInputSchema', () => {
       }),
     ];
 
-    expect(messagesOf(gameInputSchema, game({ statistics: rows }))).toEqual([
-      GAME_RULE_MESSAGES.position,
-    ]);
-    expect(
-      gameInputSchema.safeParse(game({ statistics: rows, status: 'draft' }))
-        .success,
-    ).toBe(true);
+    expect(gameInputSchema.safeParse(game({ statistics: rows })).success).toBe(
+      true,
+    );
   });
 });
 
@@ -391,7 +387,7 @@ describe('gameRuleViolations (the rules the client form uses too)', () => {
     ]);
   });
 
-  it('names every player of a published game who has no position', () => {
+  it('a published game before S26/27 has no positions to check (S10.127)', () => {
     const g = rows({
       statistics: [
         stat({ playerId: 'p1', isCaptain: true, position: null }),
@@ -400,10 +396,7 @@ describe('gameRuleViolations (the rules the client form uses too)', () => {
       ],
     });
 
-    expect(check(g)).toEqual([
-      { rule: 'position', playerId: 'p1' },
-      { rule: 'position', playerId: 'p3' },
-    ]);
+    expect(check(g)).toEqual([]);
   });
 
   it('a draft needs no positions', () => {

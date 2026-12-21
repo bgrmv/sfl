@@ -150,6 +150,9 @@
       link="/players"
       linkLabel="Full table"
     >
+      @if (ranking().key; as key) {
+        <sfl-system-switch [season]="key" />
+      }
       <ul class="k-list">
         @for (p of top(); track p.id) {
           <li>

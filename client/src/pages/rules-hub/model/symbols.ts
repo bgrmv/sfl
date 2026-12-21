@@ -5,6 +5,7 @@ import {
   POSITION_DETAILS,
   type PositionSide,
 } from '@sfl/schemas';
+import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
 import { type RuleMarkKind, type MetricTileKind } from '@shared/ui/kit';
 
 const R = EnumPlayerPosition;
@@ -121,6 +122,35 @@ export const METRIC_ORDER: readonly MetricTileKind[] = [
   'wl',
 ];
 
+/** The numbers of a player behind icons (S10.127): the selects of the wizard and the draft. */
+export const STAT_SYMBOLS: readonly (IconSymbol & { key: MetricKey })[] = (
+  [
+    ['games', 'Игры', 'Сколько матчей сыграно за период.'],
+    ['points', 'Очки', 'Очки рейтинга в выбранной системе счёта.'],
+    ['goals', 'Голы', 'Голы ногой, головой и с пенальти.'],
+    [
+      'assists',
+      'Передачи',
+      'Передачи на гол; на гол головой передача весит 2.',
+    ],
+    [
+      'plusMinus',
+      'Плюс-минус',
+      'Голы команды минус голы соперника, пока игрок на поле.',
+    ],
+    [
+      'balance',
+      'Баланс',
+      'Исход числом: победа +1, ничья 0, поражение −1. Раньше LR.',
+    ],
+  ] as const
+).map(([key, name, meaning]) => ({
+  key,
+  icon: METRICS[key].svg ?? METRICS[key].icon,
+  name,
+  meaning,
+}));
+
 export const EVENT_SYMBOLS: readonly IconSymbol[] = [
   { icon: 'goal', name: 'Гол ногой', meaning: '1 гол в счёт матча, +1 очко.' },
   {
@@ -163,6 +193,12 @@ export const PEOPLE_SYMBOLS: readonly IconSymbol[] = [
     name: 'Переходящий игрок (игрок-трансфер)',
     meaning:
       'В перерыве перешёл в другую команду: 1-й тайм за одну, 2-й за другую; ±, LR и бонус — по таймам.',
+  },
+  {
+    icon: 'remove-player',
+    name: 'Убран из состава',
+    meaning:
+      'Игрок убран из состава команды; в обзоре игры отмечает того, кого в составе больше нет.',
   },
   { icon: 'crest', name: 'Команда', meaning: 'Щит в цвете команды матча.' },
   { icon: 'players', name: 'Игроки', meaning: 'Список игроков, состав.' },

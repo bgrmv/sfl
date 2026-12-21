@@ -92,7 +92,12 @@ describe('API: the examples and the checks of the halves', () => {
         expect(saved.status, JSON.stringify(saved.body)).toBe(201);
         const player = saved.body.data.metadata.players[ids.p];
         expect(numbers(player.ancient)).toEqual(example.ancient);
-        expect(numbers(player.positional)).toEqual(example.positional);
+        // No positional system before S26/27 (S10.127): the game stores none
+        if ((example.season ?? 2027) >= 2027) {
+          expect(numbers(player.positional)).toEqual(example.positional);
+        } else {
+          expect(player.positional).toBeNull();
+        }
 
         const published = await confirmTwice(t, saved.body.data.id);
         if (halvesMissing(example)) {
@@ -122,14 +127,19 @@ describe('API: the examples and the checks of the halves', () => {
         expect(numbers(bySeason[season].ancientRatingSystem)).toEqual(
           sum(e => e.ancient),
         );
+        // No positional system before S26/27 (S10.127): the season keeps it empty
+        const positional = season >= 2027;
         expect(numbers(bySeason[season].positionalRatingSystem)).toEqual(
-          sum(e => e.positional),
+          positional ? sum(e => e.positional) : [0, 0, 0],
         );
         // The outcomes of each system (S10.116): their counts follow the outcome of every game
         for (const system of ['ancient', 'positional'] as const) {
-          const outcomes = examples.map(
-            e => playerPointsBreakdown(gameOf(e), 'p')[system].outcome,
-          );
+          const outcomes =
+            system === 'positional' && !positional
+              ? []
+              : examples.map(
+                  e => playerPointsBreakdown(gameOf(e), 'p')[system].outcome,
+                );
           const count = (o: string) => outcomes.filter(x => x === o).length;
           expect(
             bySeason[season][`${system}RatingSystem`],

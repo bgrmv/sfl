@@ -9,6 +9,7 @@ import {
   startingPosition,
   type HalfPosition,
   type RowWithHalves,
+  hasPositions,
 } from './halves.js';
 import { gameRuleViolations, playerStatisticSchema } from './schemas.js';
 
@@ -204,10 +205,7 @@ describe('Halves: in the rules of a game', () => {
 
   it('before S26/27 a transfer needs his halves, the divider and the order (S10.118)', () => {
     const goals = { goalsByFoot: 1 };
-    const rulesOf = (
-      rows: ReturnType<typeof stat>[],
-      extra: object = {},
-    ) =>
+    const rulesOf = (rows: ReturnType<typeof stat>[], extra: object = {}) =>
       gameRuleViolations({ ...game(2026, rows), ...extra }).map(v => v.rule);
     // As the migration left an old transfer: both halves in each row, no divider, no order
     const old = [
@@ -229,14 +227,22 @@ describe('Halves: in the rules of a game', () => {
     expect(rulesOf(old.slice(0, 2))).toEqual([]);
   });
 
-  it('a game before S26/27 is not: only the position is needed', () => {
+  it('a game before S26/27 is not, and it has no positions to check (S10.127)', () => {
     const rules = gameRuleViolations(
       game(2026, [
         stat('a', 'red', [half(DEF), null]),
         stat('b', 'blue', undefined, { position: null }),
       ]),
     ).map(v => v.rule);
-    expect(rules).toEqual(['position']);
+    expect(rules).toEqual([]);
+  });
+});
+
+describe('Positions by season (S10.127)', () => {
+  it('a game has positions from S26/27 only', () => {
+    expect(hasPositions(2026)).toBe(false);
+    expect(hasPositions(2027)).toBe(true);
+    expect(hasPositions(undefined)).toBe(false);
   });
 });
 

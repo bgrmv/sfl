@@ -23,12 +23,12 @@ import {
   releaseLine,
 } from '@shared/lib/release-notes';
 import { AuthService } from '@shared/auth/auth.service';
-import {
-  RATING_SYSTEMS,
-  RatingSystemStore,
-} from '@shared/store/rating-system.store';
 import { type FeatureKey } from '@shared/config/feature-flags';
-import { FeatureService, KIT } from '@shared/ui/kit';
+// Straight from the files, not the index of the kit: the index would bring every component
+// of the kit into the first bundle (its budget is 900 kB, S12.3)
+import { FeatureDirective, FeatureService } from '@shared/ui/kit/feature';
+import { IconComponent } from '@shared/ui/kit/icon';
+import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { RULES_TABS } from '@shared/config/rules-section';
 import { UserMenuComponent } from './user-menu';
 
@@ -55,7 +55,9 @@ type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
     RouterLink,
     RouterLinkActive,
     UserMenuComponent,
-    ...KIT,
+    ButtonDirective,
+    FeatureDirective,
+    IconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HttpService, CookieService, JwtService],
@@ -67,8 +69,6 @@ export class AppComponent {
   /** The admin is open to a moderator and higher (`staffGuard`), so is its link. */
   readonly isStaff = this.authService.isModerator;
   readonly menuOpen = signal(false);
-  protected readonly rating = inject(RatingSystemStore);
-  protected readonly ratingSystems = RATING_SYSTEMS;
   protected readonly socials = ['Instagram', 'Telegram', 'YouTube', 'Facebook'];
   /** The admin area has its own sidebar shell (board Dashboard): no public header and footer. */
   protected readonly adminArea = toSignal(

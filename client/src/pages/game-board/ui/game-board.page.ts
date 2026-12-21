@@ -332,7 +332,9 @@ import { KIT } from '@shared/ui/kit';
                   <thead>
                     <tr>
                       <th>Player</th>
-                      <th>Pos</th>
+                      @if (v.positions) {
+                        <th>Pos</th>
+                      }
                       <th class="r">
                         G+A
                         <sfl-metric-hint metric="goals" />
@@ -372,16 +374,20 @@ import { KIT } from '@shared/ui/kit';
                             </sfl-badge>
                           }
                         </td>
-                        <td>
-                          <sfl-position-badge
-                            [role]="p.pos"
-                            [detail]="p.posDetail"
-                            empty="–"
-                          />
-                          @if (p.halves) {
-                            <span class="k-small k-muted">{{ p.halves }}</span>
-                          }
-                        </td>
+                        @if (v.positions) {
+                          <td>
+                            <sfl-position-badge
+                              [role]="p.pos"
+                              [detail]="p.posDetail"
+                              empty="–"
+                            />
+                            @if (p.halves) {
+                              <span class="k-small k-muted">
+                                {{ p.halves }}
+                              </span>
+                            }
+                          </td>
+                        }
                         <td class="r">{{ p.goals }}+{{ p.assists }}</td>
                       </tr>
                     }
