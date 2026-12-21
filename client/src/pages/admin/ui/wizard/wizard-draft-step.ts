@@ -19,20 +19,6 @@ import { WizardState } from '../../model/wizard.state';
       flex-direction: column;
       gap: var(--sfl-gap-lg);
     }
-    /* Swapping is about the squads, so it stands under them, apart from the pick banner (owner 2026-12-20) */
-    .wz-swap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px var(--sfl-gap);
-      align-items: center;
-      justify-content: flex-end;
-      padding-top: var(--sfl-gap);
-      border-top: 1px solid var(--sfl-border);
-    }
-    .wz-swap .k-hint {
-      max-width: 52ch;
-      text-align: right;
-    }
     .wz-banner {
       display: flex;
       gap: 10px;
@@ -657,26 +643,6 @@ import { WizardState } from '../../model/wizard.state';
         </section>
       }
     </div>
-    @if (w.store.swapEnabled()) {
-      <div class="wz-swap">
-        <span class="k-hint">
-          The players change sides, the colours stay; the goals follow the
-          players.
-        </span>
-        <button
-          sflBtn
-          type="button"
-          [disabled]="w.locked()"
-          (click)="w.swapSquads()"
-        >
-          <sfl-icon
-            name="dual"
-            [size]="16"
-          />
-          Swap squads
-        </button>
-      </div>
-    }
   `,
 })
 export class WizardDraftStepComponent {

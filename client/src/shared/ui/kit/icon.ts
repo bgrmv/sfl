@@ -23,6 +23,14 @@ const PATHS: Record<string, string> = {
   trophy:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  // The swaps of the match wizard (S10.123): who, which colour, which side
+  'swap-captains':
+    '<circle cx="6" cy="12" r="2.5"/><path d="M1.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><circle cx="18" cy="12" r="2.5"/><path d="M13.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
+  'swap-colours':
+    '<path d="M2.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z" fill="currentColor"/><path d="M13.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
+  'swap-sides':
+    '<rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="M12 4v16M5 9.5h5M8 7.5l2 2-2 2M19 14.5h-5M16 12.5l-2 2 2 2"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',

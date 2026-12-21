@@ -24,14 +24,6 @@ import { WizardState } from '../../model/wizard.state';
       flex: 1 1 100%;
       margin: 0;
     }
-    .wz-caps-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sfl-gap-lg);
-    }
-    .wz-caps-actions button {
-      padding-inline: 20px;
-    }
     .wz-team-head {
       display: flex;
       align-items: center;
@@ -233,39 +225,8 @@ import { WizardState } from '../../model/wizard.state';
     <div class="wz-caps-head">
       <p class="k-muted">
         One captain per team. The captain leads the team and picks in the draft;
-        the left team picks first. Swap captains moves the people, the colours
-        stay; Swap colours changes the colours, the people stay.
+        the left team picks first. The swaps are in the toolbar at the bottom.
       </p>
-      <div
-        class="wz-caps-actions"
-        role="group"
-        aria-label="Swap the sides"
-      >
-        <button
-          sflBtn
-          type="button"
-          [disabled]="w.locked() || !w.store.swapEnabled()"
-          (click)="w.swapSquads()"
-        >
-          <sfl-icon
-            name="players"
-            [size]="18"
-          />
-          Swap captains
-        </button>
-        <button
-          sflBtn
-          type="button"
-          [disabled]="w.locked()"
-          (click)="w.swapColours()"
-        >
-          <sfl-icon
-            name="theme"
-            [size]="18"
-          />
-          Swap colours
-        </button>
-      </div>
       <sfl-segmented
         label="Statistics of the captains"
         [options]="w.periods"

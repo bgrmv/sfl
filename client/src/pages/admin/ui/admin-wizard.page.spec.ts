@@ -1638,7 +1638,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(open()).toEqual([true, true, false, false, false, false]);
 
     w.click('2 · Captains');
-    expect(next().disabled).toBe(true);
+    expect(next().getAttribute('aria-disabled')).toBe('true');
     expect(w.el.querySelector('[data-waits]')?.textContent).toContain(
       'Finish the step 2 · Captains first',
     );
@@ -1650,6 +1650,72 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     fill(w);
     expect(open()).toEqual([true, true, true, true, true, true]);
+  });
+
+  describe('the toolbar of the step (S10.123)', () => {
+    const bar = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('sfl-wizard-actions[role="toolbar"]') as HTMLElement;
+    const acts = (w: ReturnType<typeof setup>) =>
+      [...bar(w).querySelectorAll('button')].map(b =>
+        b.getAttribute('data-action'),
+      );
+
+    it('holds Back, the actions of the step and Next as icons', () => {
+      const w = setup();
+      expect(bar(w).getAttribute('aria-label')).toBe('Step actions');
+      expect(acts(w)).toEqual(['back', 'next']);
+      w.click('2 · Captains');
+      expect(acts(w)).toEqual([
+        'back',
+        'swap-captains',
+        'swap-colours',
+        'next',
+      ]);
+      // The big buttons left the step
+      const card = w.el.querySelector('sfl-wizard-captains-step')!;
+      expect(
+        [...card.querySelectorAll('button')].some(b =>
+          b.textContent?.includes('Swap'),
+        ),
+      ).toBe(false);
+    });
+
+    it('each icon is named and described by a hint shown on focus; Escape hides it', () => {
+      const w = setup();
+      const next = bar(w).querySelector(
+        '[data-action="next"]',
+      ) as HTMLButtonElement;
+      expect(next.textContent?.trim()).toBe('Next: Captains');
+      const tip = w.el.querySelector(
+        '#' + next.getAttribute('aria-describedby'),
+      ) as HTMLElement;
+      expect(tip.getAttribute('role')).toBe('tooltip');
+      expect(tip.hidden).toBe(true);
+
+      next.dispatchEvent(new FocusEvent('focus'));
+      w.fixture.detectChanges();
+      expect(tip.hidden).toBe(false);
+      expect(tip.textContent).toContain('Goes on to the step 2 · Captains');
+
+      bar(w).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      w.fixture.detectChanges();
+      expect(tip.hidden).toBe(true);
+    });
+
+    it('a closed Next stays in the Tab order and does nothing', () => {
+      const w = setup();
+      w.click('2 · Captains');
+      const next = bar(w).querySelector(
+        '[data-action="next"]',
+      ) as HTMLButtonElement;
+      expect(next.disabled).toBe(false);
+      expect(next.getAttribute('aria-disabled')).toBe('true');
+      next.click();
+      w.fixture.detectChanges();
+      expect(
+        w.el.querySelector('[aria-current="step"]')?.textContent,
+      ).toContain('2 · Captains');
+    });
   });
 
   it('a skipped week closes the steps 2 to 5; Next goes to the review', () => {

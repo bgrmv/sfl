@@ -17,6 +17,7 @@ import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
 import { WizardStoryComponent } from './wizard/wizard-story';
 import { WizardTodosComponent } from './wizard/wizard-todos';
 import { WizardDockComponent } from './wizard/wizard-dock';
+import { WizardActionsComponent } from './wizard/wizard-actions';
 import { WizardDock } from '../model/wizard-dock';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
@@ -39,6 +40,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardStoryComponent,
     WizardTodosComponent,
     WizardDockComponent,
+    WizardActionsComponent,
     ...KIT,
   ],
   styles: `
@@ -176,22 +178,13 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         transform: translateX(2px);
       }
     }
-    .wz-ready {
-      animation: wz-glow 1.6s ease-out 1;
-    }
-    @keyframes wz-glow {
-      from {
-        box-shadow: 0 0 0 0
-          color-mix(in srgb, var(--sfl-accent) 70%, transparent);
-      }
-      to {
-        box-shadow: 0 0 0 10px transparent;
-      }
+    /* The toolbar of the step floats at the bottom: the end of the step stays above it */
+    .k-page {
+      padding-bottom: calc(76px + var(--sfl-gap));
     }
     @media (prefers-reduced-motion: reduce) {
       .wz-mark,
       .wz-mark.error,
-      .wz-ready,
       .wz-card,
       .wz-picks li,
       .wz-verify li {
@@ -371,43 +364,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
             {{ w.autosaveLabel() }}
           </p>
         }
-        <div class="k-row k-between">
-          <button
-            sflBtn
-            variant="ghost"
-            type="button"
-            [disabled]="w.step() === 0"
-            (click)="w.step.set(w.step() - 1)"
-          >
-            ← Back
-          </button>
-          @if (w.step() < w.steps.length - 1) {
-            <button
-              sflBtn
-              type="button"
-              [variant]="w.marks()[w.step()] === 'error' ? 'danger' : 'primary'"
-              [class.wz-ready]="w.marks()[w.step()] === 'ok'"
-              [disabled]="!w.open()[w.next()]"
-              (click)="w.go(w.next())"
-            >
-              @if (w.marks()[w.step()] === 'error') {
-                <sfl-icon
-                  name="warn"
-                  [size]="16"
-                />
-              }
-              Next: {{ w.steps[w.next()] }} →
-            </button>
-          }
-        </div>
-        @if (w.waitsFor(); as why) {
-          <p
-            class="k-hint wz-waits"
-            data-waits
-          >
-            {{ why }}
-          </p>
-        }
       </sfl-card>
       <!-- Steps 2 to 5: the story floats over the page, outside the step, so it keeps its size -->
       @if (w.step() >= 1 && w.step() <= 4) {
@@ -417,6 +373,8 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       @if (todosOn) {
         <sfl-wizard-todos />
       }
+      <!-- The actions of the step: icons in the bottom right corner (S10.123) -->
+      <sfl-wizard-actions />
       <!-- The folded panels: icons in the bottom left corner, like the windows of a desktop -->
       <sfl-wizard-dock />
     </div>
