@@ -60,7 +60,7 @@ import { WizardStoryComponent } from './wizard-story';
       flex-direction: column;
       gap: var(--sfl-gap);
     }
-    /* The main field of the step (owner 2026-12-19, S10.103) */
+    /* The main field of the step (owner 2026-12-19, S10.103), at its end (owner 2026-12-21) */
     .wz-description {
       display: flex;
       flex-direction: column;
@@ -154,31 +154,6 @@ import { WizardStoryComponent } from './wizard-story';
     }
   `,
   template: `
-    <section
-      class="wz-block wz-description"
-      aria-labelledby="wz-description-h"
-    >
-      <label
-        id="wz-description-h"
-        for="wz-description"
-      >
-        Description
-      </label>
-      <textarea
-        id="wz-description"
-        class="k-input"
-        rows="5"
-        placeholder="The story of the match: how it went, the moments, the mood"
-        [attr.maxlength]="storyMax"
-        [value]="w.game().description"
-        [disabled]="w.locked()"
-        (change)="w.setText('description', $any($event.target).value)"
-      ></textarea>
-      <span class="k-hint">
-        Public with the game, the first thing people read. Goals and assists go
-        to the statistics.
-      </span>
-    </section>
     <section
       class="wz-block"
       aria-labelledby="wz-from-h"
@@ -304,6 +279,31 @@ import { WizardStoryComponent } from './wizard-story';
         </div>
       </div>
     </div>
+    <section
+      class="wz-block wz-description"
+      aria-labelledby="wz-description-h"
+    >
+      <label
+        id="wz-description-h"
+        for="wz-description"
+      >
+        Description
+      </label>
+      <textarea
+        id="wz-description"
+        class="k-input"
+        rows="5"
+        placeholder="The story of the match: how it went, the moments, the mood"
+        [attr.maxlength]="storyMax"
+        [value]="w.game().description"
+        [disabled]="w.locked()"
+        (change)="w.setText('description', $any($event.target).value)"
+      ></textarea>
+      <span class="k-hint">
+        Public with the game, the first thing people read. Goals and assists go
+        to the statistics.
+      </span>
+    </section>
     <section
       class="wz-rare"
       aria-label="A week without a game"

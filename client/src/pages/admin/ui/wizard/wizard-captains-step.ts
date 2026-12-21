@@ -92,11 +92,15 @@ import { WizardState } from '../../model/wizard.state';
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
     }
+    /* Under the select: one thin line, the card takes its place once a captain is chosen */
     .wz-captain.empty {
+      min-height: 0;
+      padding: 6px var(--sfl-pad-card);
       background: transparent;
       color: var(--sfl-muted);
       border: 1px dashed var(--sfl-chip);
       justify-content: center;
+      font-size: var(--sfl-fs-xs);
     }
     .wz-kicker {
       display: inline-flex;
@@ -293,6 +297,15 @@ import { WizardState } from '../../model/wizard.state';
               {{ c.first ? 'First draft' : 'Second draft' }}
             </span>
           </div>
+          <div class="k-field">
+            <sfl-select
+              [label]="'Captain · ' + c.colour"
+              placeholder="Choose a captain"
+              [options]="w.captainOptions(c.team.id)"
+              [value]="w.captainOf(c.team.id) ?? null"
+              (valueChange)="w.setCaptain(c.team.id, $event ?? '')"
+            />
+          </div>
           @if (c.captain; as cap) {
             <div
               class="wz-captain"
@@ -335,15 +348,6 @@ import { WizardState } from '../../model/wizard.state';
           } @else {
             <div class="wz-captain empty">No captain yet</div>
           }
-          <div class="k-field">
-            <sfl-select
-              [label]="'Captain · ' + c.colour"
-              placeholder="Choose a captain"
-              [options]="w.captainOptions(c.team.id)"
-              [value]="w.captainOf(c.team.id) ?? null"
-              (valueChange)="w.setCaptain(c.team.id, $event ?? '')"
-            />
-          </div>
         </section>
       }
     </div>

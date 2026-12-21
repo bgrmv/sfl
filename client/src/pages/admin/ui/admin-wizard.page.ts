@@ -53,10 +53,18 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       background: var(--sfl-bg);
       border-bottom: 1px solid var(--sfl-border);
     }
+    .wz-where {
+      margin: 0;
+      text-align: center;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
     .wz-steps {
       margin: 0;
       list-style: none;
       padding: 0;
+      justify-content: center;
     }
     .wz-mark {
       display: inline-flex;
@@ -253,6 +261,15 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         class="wz-top"
         data-sticky
       >
+        <!-- The title scrolls away: which game this is stays in sight (owner 2026-12-21) -->
+        @let g = w.game();
+        <p
+          class="wz-where"
+          data-where
+        >
+          Season {{ g.season || '—' }} · Sat {{ w.dayText() }} · Game
+          {{ g.number || '—' }}
+        </p>
         <sfl-wizard-summary-bar
           [sides]="w.summary().sides"
           [score]="w.summary().score"

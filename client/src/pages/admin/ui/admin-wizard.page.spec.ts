@@ -1272,12 +1272,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toContain('Description');
   });
 
-  it('Description is the main field on top; the fields of sport.kornatovsky.lv are framed apart below (S10.103)', () => {
+  it('Description is at the end of the step, after the fields of sport.kornatovsky.lv framed apart (S10.103, S10.122)', () => {
     const w = setup();
-    const fields = [...w.el.querySelectorAll('textarea, input.k-input')].map(
-      f => f.id,
+    const fields = [
+      ...w.el.querySelectorAll(
+        'sfl-wizard-game-step textarea, sfl-wizard-game-step input.k-input',
+      ),
+    ].map(f => f.id);
+    expect(fields.at(-1)).toBe('wz-description');
+    expect(fields.indexOf('wz-review')).toBeLessThan(
+      fields.indexOf('wz-description'),
     );
-    expect(fields[0]).toBe('wz-description');
     const extra = w.el.querySelector('.wz-extra[role="group"]')!;
     expect(extra.querySelector('#wz-extra-h')?.textContent).toContain(
       'sport.kornatovsky.lv',
@@ -1671,6 +1676,18 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(box.closest('label')?.textContent).toContain('outside every rating');
   });
 
+  it('the select of a captain comes first, the thin "No captain yet" line under it', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const team = w.el.querySelector('.wz-team')!;
+    const select = team.querySelector('sfl-select')!;
+    const empty = team.querySelector('.wz-captain.empty')!;
+    expect(empty.textContent?.trim()).toBe('No captain yet');
+    expect(
+      select.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('a chosen captain shows his record as captain: wins, draws, losses', () => {
     const w = setup();
     captains(w);
@@ -1712,6 +1729,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const top = w.el.querySelector('.wz-top[data-sticky]')!;
       expect(top.querySelector('sfl-wizard-summary-bar')).toBeTruthy();
       expect(top.querySelector('ol[aria-label="Steps"]')).toBeTruthy();
+      // Season, day and game are repeated there: the title scrolls away
+      const where = top.querySelector('[data-where]')!;
+      const { season, number } = w.store.game();
+      expect(where.textContent?.replace(/\s+/g, ' ').trim()).toMatch(
+        new RegExp(`^Season ${season} · Sat \\d{1,2} \\w{3} · Game ${number}$`),
+      );
       const head = w.el.querySelector('sfl-page-head')!;
       expect(
         head.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING,
