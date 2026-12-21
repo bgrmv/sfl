@@ -163,6 +163,14 @@ export function personOf(p: PlayerLike): string {
     .join(' ');
 }
 
+/** `Ivan "Vanya" Petrov`; only `Vanya` when the answer has no person (the wizard, owner 2026-12-21). */
+export function nameWithNickname(p: PlayerLike): string {
+  const user = typeof p.user === 'object' ? p.user : undefined;
+  const [name, surname] = [user?.name?.trim(), user?.surname?.trim()];
+  if (!name && !surname) return p.nickname;
+  return [name, `"${p.nickname}"`, surname].filter(Boolean).join(' ');
+}
+
 /** Players who played the season, by points; a tie goes to more goals, then to the name. */
 export function rankingRows(
   players: readonly PlayerLike[],

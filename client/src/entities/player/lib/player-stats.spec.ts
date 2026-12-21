@@ -13,6 +13,7 @@ import {
   playedSeasons,
   pointsPerGame,
   personOf,
+  nameWithNickname,
   rankingRows,
   signed,
   type MetadataView,
@@ -315,5 +316,24 @@ describe('personOf (S10.106)', () => {
     );
     expect(personOf({ id: 'a', nickname: 'A', user: 'u1' })).toBe('');
     expect(personOf({ id: 'a', nickname: 'A' })).toBe('');
+  });
+});
+
+describe('nameWithNickname: the name, the nickname in quotes, the surname', () => {
+  it('Ivan "Vanya" Petrov; only the nickname without a person', () => {
+    expect(
+      nameWithNickname({
+        id: 'a',
+        nickname: 'Vanya',
+        user: { name: 'Ivan', surname: 'Petrov' },
+      }),
+    ).toBe('Ivan "Vanya" Petrov');
+    expect(
+      nameWithNickname({ id: 'a', nickname: 'Vanya', user: { name: 'Ivan' } }),
+    ).toBe('Ivan "Vanya"');
+    expect(nameWithNickname({ id: 'a', nickname: 'Vanya', user: 'u1' })).toBe(
+      'Vanya',
+    );
+    expect(nameWithNickname({ id: 'a', nickname: 'Vanya' })).toBe('Vanya');
   });
 });

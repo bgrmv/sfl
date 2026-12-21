@@ -2,7 +2,11 @@ import { seasonOf } from '@sfl/domain';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { GamesStore, MissingGamesStore } from '@entities/game';
+import {
+  GamesStore,
+  MissingGamesStore,
+  WORKING_SEASON_KEY,
+} from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
@@ -90,6 +94,18 @@ describe('AdminLayoutComponent', () => {
       el.querySelector('main')!.style.getPropertyValue('--sfl-main-left'),
     ).toBe('264px');
     rect.mockRestore();
+  });
+
+  it('the working season kept in this browser stays chosen in the menu after a reload (S10.103)', () => {
+    const today = seasonOf(new Date());
+    localStorage.setItem(
+      WORKING_SEASON_KEY,
+      JSON.stringify({ season: today - 2, chosenIn: today }),
+    );
+    const select = setup().querySelector<HTMLSelectElement>('#admin-season')!;
+
+    expect(select.value).toBe(String(today - 2));
+    expect(select.selectedOptions[0].value).toBe(String(today - 2));
   });
 
   it('the SFL logo in the sidebar is a link to the public home page', () => {

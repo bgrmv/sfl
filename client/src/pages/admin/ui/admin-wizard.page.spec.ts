@@ -654,20 +654,29 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('4 · Statistics');
       const row = () =>
         w.store.statisticsEntities().find(r => r.playerId === 'a')!;
-      const injury = (value: string) => {
-        const select = w.el.querySelector(
-          '[aria-label="Injury of P-a"]',
-        ) as HTMLSelectElement;
-        select.value = value;
-        select.dispatchEvent(new Event('change'));
+      /** The injury select: a crutch with 1 or 2, «—» for none. */
+      const injury = (label: string) => {
+        (
+          w.el.querySelector(
+            'button[aria-label^="Injury of P-a:"]',
+          ) as HTMLButtonElement
+        ).click();
+        w.fixture.detectChanges();
+        (
+          w.el.querySelector(`[role="option"][title="${label}"]`) as HTMLElement
+        ).click();
         w.fixture.detectChanges();
       };
 
-      injury('half-time');
-      expect(row().injuredInHalf).toBe(2);
+      injury('Injured · 1st half');
+      expect(row().injuredInHalf).toBe(1);
       expect(row().halves?.map(h => !!h)).toEqual([true, false]);
 
-      injury('none');
+      injury('Injured · 2nd half');
+      expect(row().injuredInHalf).toBe(2);
+      expect(row().halves?.map(h => !!h)).toEqual([true, true]);
+
+      injury('Not injured');
       expect(row().injuredInHalf ?? null).toBeNull();
       expect(row().halves?.map(h => !!h)).toEqual([true, true]);
     });
@@ -2151,34 +2160,42 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       season: 2027,
       statistics: lineup.map(l => ({ ...l, isMVP: false, mvpPlace: null })),
     };
-    const medal = (w: ReturnType<typeof setup>, name: string) =>
-      w.el.querySelector(`button[aria-label="${name}"]`) as HTMLButtonElement;
+    const select = (w: ReturnType<typeof setup>, nick: string) =>
+      w.el.querySelector(
+        `button[aria-label^="MVP medal of ${nick}:"]`,
+      ) as HTMLButtonElement;
+    /** Opens the MVP select of the player and picks the option. */
+    const medal = (w: ReturnType<typeof setup>, nick: string, name: string) => {
+      select(w, nick).click();
+      w.fixture.detectChanges();
+      (
+        w.el.querySelector(`[role="option"][title="${name}"]`) as HTMLElement
+      ).click();
+      w.fixture.detectChanges();
+    };
     const placeOf = (w: ReturnType<typeof setup>, id: string) =>
       w.store.statisticsEntities().find(r => r.playerId === id)?.mvpPlace;
 
-    it('gives gold, silver and bronze by medal buttons; a medal moves to another player', () => {
+    it('gives gold, silver and bronze by a select with medals; a medal moves to another player', () => {
       const w = setup('held', { season: '2027', number: '3' }, [season27]);
       w.click('4 · Statistics');
       expect(w.el.querySelector('input[aria-label="MVP P-a"]')).toBeNull();
 
-      medal(w, 'Gold MVP: P-a').click();
-      w.fixture.detectChanges();
+      medal(w, 'P-a', 'Gold MVP');
       expect(placeOf(w, 'a')).toBe(1);
-      expect(medal(w, 'Gold MVP: P-a').getAttribute('aria-pressed')).toBe(
-        'true',
+      expect(select(w, 'P-a').getAttribute('aria-label')).toBe(
+        'MVP medal of P-a: Gold MVP',
       );
       expect(
         w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
       ).toBe(true);
 
-      medal(w, 'Gold MVP: P-b').click();
-      medal(w, 'Bronze MVP: P-a').click();
-      w.fixture.detectChanges();
+      medal(w, 'P-b', 'Gold MVP');
+      medal(w, 'P-a', 'Bronze MVP');
       expect([placeOf(w, 'a'), placeOf(w, 'b')]).toEqual([3, 1]);
 
-      // Pressed again, the medal is taken back
-      medal(w, 'Bronze MVP: P-a').click();
-      w.fixture.detectChanges();
+      // «No MVP» takes the medal back
+      medal(w, 'P-a', 'No MVP');
       expect(placeOf(w, 'a')).toBeNull();
       expect(
         w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
@@ -2188,9 +2205,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('the review lists the medals, gold first', () => {
       const w = setup('held', { season: '2027', number: '3' }, [season27]);
       w.click('4 · Statistics');
-      medal(w, 'Silver MVP: P-a').click();
-      medal(w, 'Gold MVP: P-c').click();
-      w.fixture.detectChanges();
+      medal(w, 'P-a', 'Silver MVP');
+      medal(w, 'P-c', 'Gold MVP');
       w.click('6 · Review');
 
       const items = [...w.el.querySelectorAll('.wz-mvps li')];
@@ -2202,7 +2218,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(items[0].textContent).toContain('P-c');
     });
 
-    it('an MVP saved without a medal in S26/27 is shown and taken back by its star', () => {
+    it('an MVP saved without a medal in S26/27 is shown and taken back by «No MVP»', () => {
       const old = {
         ...season27,
         statistics: season27.statistics.map(l =>
@@ -2215,8 +2231,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         'no medal yet',
       );
       w.click('4 · Statistics');
-      medal(w, 'MVP without a medal, take it back: P-a').click();
-      w.fixture.detectChanges();
+      expect(select(w, 'P-a').getAttribute('aria-label')).toBe(
+        'MVP medal of P-a: MVP without a medal',
+      );
+      medal(w, 'P-a', 'No MVP');
       expect(
         w.store.statisticsEntities().find(r => r.playerId === 'a')?.isMVP,
       ).toBe(false);
@@ -2226,7 +2244,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
       w.click('4 · Statistics');
       expect(w.el.querySelector('input[aria-label="MVP P-a"]')).not.toBeNull();
-      expect(w.el.querySelector('button[aria-label^="Gold MVP"]')).toBeNull();
+      expect(
+        w.el.querySelector('button[aria-label^="MVP medal of"]'),
+      ).toBeNull();
     });
   });
 });

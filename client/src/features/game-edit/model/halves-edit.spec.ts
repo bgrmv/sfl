@@ -1,5 +1,11 @@
 import { EnumPlayerPosition, type RowHalves } from '@sfl/schemas';
-import { injuryOf, pickHalf, setInjury, switchedHalves } from './halves-edit';
+import {
+  INJURY_CHOICES,
+  injuryOf,
+  pickHalf,
+  setInjury,
+  switchedHalves,
+} from './halves-edit';
 
 const { Defender: DEF, Midfielder: MID, Forward: FWD } = EnumPlayerPosition;
 const h = (position: EnumPlayerPosition | null) => ({
@@ -19,6 +25,10 @@ describe('Halves in the wizard: positions (S10.107)', () => {
     expect(pickHalf(changed, 1, h(MID))).toEqual([h(MID), h(FWD)]);
   });
 
+  it('a 2nd half without a position takes the pick of the 1st', () => {
+    expect(pickHalf([h(DEF), h(null)], 1, h(MID))).toEqual([h(MID), h(MID)]);
+  });
+
   it('an empty 2nd half (not played) stays empty', () => {
     expect(pickHalf([h(DEF), null], 1, h(MID))).toEqual([h(MID), null]);
     expect(pickHalf([h(DEF), null], 2, h(MID))).toEqual([h(DEF), null]);
@@ -33,10 +43,6 @@ describe('Halves in the wizard: the injury (S10.104)', () => {
       halves: [h(DEF), null],
       injuredInHalf: 1,
     });
-    expect(setInjury(both, 'half-time')).toEqual({
-      halves: [h(DEF), null],
-      injuredInHalf: 2,
-    });
     expect(setInjury(both, '2nd')).toEqual({ halves: both, injuredInHalf: 2 });
   });
 
@@ -47,11 +53,15 @@ describe('Halves in the wizard: the injury (S10.104)', () => {
     });
   });
 
+  it('offers no injury, the 1st or the 2nd half: nobody is injured in the break', () => {
+    expect(INJURY_CHOICES.map(c => c.value)).toEqual(['none', '1st', '2nd']);
+  });
+
   it('reads the choice back from what is stored', () => {
-    expect(injuryOf(both, null)).toBe('none');
-    expect(injuryOf([h(DEF), null], 1)).toBe('1st');
-    expect(injuryOf([h(DEF), null], 2)).toBe('half-time');
-    expect(injuryOf(both, 2)).toBe('2nd');
+    expect(injuryOf(null)).toBe('none');
+    expect(injuryOf(1)).toBe('1st');
+    // An injury at half-time stored before is the 2nd half: he did not come out for it
+    expect(injuryOf(2)).toBe('2nd');
   });
 });
 

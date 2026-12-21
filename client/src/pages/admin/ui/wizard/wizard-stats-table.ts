@@ -1,4 +1,4 @@
-import { MVP_PLACES } from '@sfl/schemas';
+import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,7 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { KIT } from '@shared/ui/kit';
+import { KIT, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
@@ -15,6 +15,13 @@ import { WizardState } from '../../model/wizard.state';
  * The table of the players of the game (board Stats): one block per team, the captain first.
  * On the statistics step every number has − and +; on the review it is read only.
  */
+const OLD_MVP = 'old';
+const MEDAL_COLORS: Record<MvpPlace, string> = {
+  1: 'var(--sfl-gold)',
+  2: 'var(--sfl-silver)',
+  3: 'var(--sfl-bronze)',
+};
+
 /** The outcome of a game for a player in words (GLOSSARY «Исход»). */
 const OUTCOME_WORDS: Record<string, string> = {
   W: 'won',
@@ -41,41 +48,19 @@ const OUTCOME_WORDS: Record<string, string> = {
     }
     .wz-stats {
       table-layout: fixed;
-      min-width: 904px;
+      min-width: 1000px;
     }
     .wz-stats .c-player {
       width: 20%;
     }
-    .wz-stats .c-pos {
-      width: 248px;
+    /* A position for each half in a column of its own (owner 2026-12-21) */
+    .wz-stats .c-half {
+      width: 140px;
     }
-    /* MVP medals from S26/27 (S10.101): a pressed medal in its colour, the others faint */
-    .wz-medals {
-      display: inline-flex;
-      gap: 2px;
+    .wz-stats .c-injury {
+      width: 76px;
     }
-    .wz-medal {
-      display: inline-grid;
-      place-content: center;
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      border: 0;
-      border-radius: var(--sfl-radius-pill);
-      background: transparent;
-      cursor: pointer;
-    }
-    button.wz-medal {
-      opacity: 0.35;
-    }
-    button.wz-medal.on,
-    button.wz-medal:hover,
-    button.wz-medal:focus-visible {
-      opacity: 1;
-    }
-    button.wz-medal.on {
-      background: var(--sfl-chip);
-    }
+    /* MVP medals from S26/27 (S10.101): the medal in its colour */
     .wz-medal.m1 {
       color: var(--sfl-gold);
     }
@@ -86,7 +71,7 @@ const OUTCOME_WORDS: Record<string, string> = {
       color: var(--sfl-bronze);
     }
     .wz-stats .c-mvp {
-      width: 64px;
+      width: 76px;
     }
     .wz-stats th,
     .wz-stats td {
@@ -100,50 +85,23 @@ const OUTCOME_WORDS: Record<string, string> = {
     .wz-stats td {
       padding: 8px 4px;
     }
-    .wz-stats td:nth-child(2) {
-      padding-inline: 8px 12px;
-    }
-    .wz-stats .wz-groups th:nth-child(2) {
-      text-align: right;
-      padding-right: 12px;
-    }
-    /* Two halves stacked in the cell of the position (S10.107) */
-    .wz-halves {
-      display: grid;
-      gap: 4px;
-    }
-    .wz-half {
-      display: grid;
-      grid-template-columns: 32px minmax(0, 1fr);
-      align-items: center;
-      gap: 6px;
-    }
-    .wz-half-no {
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-xs);
-      text-align: left;
+    .wz-stats td.c-half {
+      padding-inline: 4px;
     }
     .wz-half-off {
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-sm);
-      text-align: left;
     }
-    .wz-injury {
-      width: 100%;
-    }
-    .wz-mark {
-      justify-self: start;
-      padding: 0 6px;
-      border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-chip);
-      font-size: var(--sfl-fs-xs);
+    .wz-stats td.c-half sfl-position-badge {
+      display: flex;
+      justify-content: center;
     }
     .wz-injured {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
       color: var(--sfl-neg);
-    }
-    .wz-stats td:nth-child(2) sfl-position-badge {
-      display: flex;
-      justify-content: flex-end;
+      font-weight: 700;
     }
     .wz-stats col.g-goals {
       background:
@@ -241,11 +199,14 @@ const OUTCOME_WORDS: Record<string, string> = {
       text-align: right;
     }
     .wz-nick {
+      flex: 1 1 auto;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .wz-dual {
+      flex: none;
       padding: 0 6px;
       border: 1px solid var(--sfl-chip);
       border-radius: var(--sfl-radius-pill);
@@ -341,17 +302,20 @@ const OUTCOME_WORDS: Record<string, string> = {
       >
         <colgroup>
           <col class="c-player" />
-          <col class="c-pos" />
+          <col
+            span="2"
+            class="c-half"
+          />
+          @if (w.byHalves()) {
+            <col class="c-injury" />
+          }
           <col
             span="3"
             class="g-goals"
           />
           <col class="g-assist" />
           <col class="g-own" />
-          <col
-            class="c-mvp"
-            [style.width.px]="w.medals() ? 94 : null"
-          />
+          <col class="c-mvp" />
           @if (readonly()) {
             <col class="c-points" />
           }
@@ -366,8 +330,9 @@ const OUTCOME_WORDS: Record<string, string> = {
               Player
             </th>
             <th
-              rowspan="2"
-              scope="col"
+              scope="colgroup"
+              colspan="2"
+              [attr.rowspan]="w.byHalves() ? null : 2"
               title="Position"
             >
               <sfl-icon
@@ -376,6 +341,20 @@ const OUTCOME_WORDS: Record<string, string> = {
               />
               <span class="wz-col-label">Position</span>
             </th>
+            @if (w.byHalves()) {
+              <th
+                rowspan="2"
+                scope="col"
+                class="c-injury"
+                title="Injured in a half"
+              >
+                <sfl-icon
+                  name="injury"
+                  [size]="18"
+                />
+                <span class="wz-col-label">Injury</span>
+              </th>
+            }
             <th
               colspan="3"
               scope="colgroup"
@@ -431,6 +410,16 @@ const OUTCOME_WORDS: Record<string, string> = {
             }
           </tr>
           <tr class="wz-kinds">
+            @if (w.byHalves()) {
+              @for (no of halfNumbers; track no) {
+                <th
+                  scope="col"
+                  class="c-half"
+                >
+                  <span class="wz-col-label">{{ halfName(no) }} half</span>
+                </th>
+              }
+            }
             @for (f of w.fields; track f.key) {
               @if (f.group === 'g-goals') {
                 <th
@@ -456,7 +445,7 @@ const OUTCOME_WORDS: Record<string, string> = {
           >
             <tr class="wz-team-row">
               <th
-                [attr.colspan]="readonly() ? 9 : 8"
+                [attr.colspan]="columns()"
                 scope="rowgroup"
               >
                 {{ w.teamName(team.id) }} ·
@@ -475,17 +464,30 @@ const OUTCOME_WORDS: Record<string, string> = {
                         [size]="14"
                       />
                     }
-                    <span class="wz-nick">{{ r.playerData.nickname }}</span>
+                    <span
+                      class="wz-nick"
+                      [title]="w.fullName(r)"
+                    >
+                      {{ w.fullName(r) }}
+                    </span>
                     @if (r.isDual) {
-                      <span class="wz-dual">transfer</span>
+                      <span
+                        class="wz-dual"
+                        title="Transfer · switched at half-time: the 1st half for one team, the 2nd for the other"
+                      >
+                        transfer
+                      </span>
                     }
                     @if (r.isCaptain) {
                       <span class="k-visually-hidden">(captain)</span>
                     }
                   </div>
                 </td>
-                <td>
-                  @if (!w.byHalves() && !r.isDual) {
+                @if (!w.byHalves() && !r.isDual) {
+                  <td
+                    colspan="2"
+                    class="c-half"
+                  >
                     @if (readonly()) {
                       <sfl-position-badge
                         [role]="r.position"
@@ -507,86 +509,75 @@ const OUTCOME_WORDS: Record<string, string> = {
                         "
                       />
                     }
-                  } @else {
-                    <!-- From S26/27 a position for each half (S10.107) and the injury (S10.104) -->
-                    @let hv = w.halvesOfRow(r);
-                    <div class="wz-halves">
-                      @for (no of halfNumbers; track no) {
-                        @let h = hv[no - 1];
-                        <div class="wz-half">
-                          <span
-                            class="wz-half-no"
-                            aria-hidden="true"
-                          >
-                            {{ no === 1 ? '1st' : '2nd' }}
-                          </span>
-                          @if (!h) {
-                            <span class="wz-half-off">Not played</span>
-                          } @else if (readonly()) {
-                            <sfl-position-badge
-                              [role]="h.position"
-                              [detail]="h.positionDetail"
-                              team="var(--team)"
-                            />
-                          } @else {
-                            <sfl-position-select
-                              [fill]="true"
-                              [label]="
-                                'Position of ' +
-                                r.playerData.nickname +
-                                ' in the ' +
-                                (no === 1 ? '1st' : '2nd') +
-                                ' half'
-                              "
-                              [value]="h.position ?? ''"
-                              [detail]="h.positionDetail ?? ''"
-                              (picked)="
-                                w.changeHalf(
-                                  r,
-                                  no,
-                                  $any($event.role),
-                                  $any($event.detail) || null
-                                )
-                              "
-                            />
-                          }
-                        </div>
+                  </td>
+                } @else {
+                  <!-- From S26/27 a position for each half (S10.107): the 2nd follows the 1st while it has none -->
+                  @let hv = w.halvesOfRow(r);
+                  @for (no of halfNumbers; track no) {
+                    @let h = hv[no - 1];
+                    <td class="c-half">
+                      @if (!h) {
+                        <span class="wz-half-off">Not played</span>
+                      } @else if (readonly()) {
+                        <sfl-position-badge
+                          [role]="h.position"
+                          [detail]="h.positionDetail"
+                          team="var(--team)"
+                        />
+                      } @else {
+                        <sfl-position-select
+                          [fill]="true"
+                          [label]="
+                            'Position of ' +
+                            r.playerData.nickname +
+                            ' in the ' +
+                            halfName(no) +
+                            ' half'
+                          "
+                          [value]="h.position ?? ''"
+                          [detail]="h.positionDetail ?? ''"
+                          (picked)="
+                            w.changeHalf(
+                              r,
+                              no,
+                              $any($event.role),
+                              $any($event.detail) || null
+                            )
+                          "
+                        />
                       }
-                      @if (r.isDual) {
+                    </td>
+                  }
+                }
+                @if (w.byHalves()) {
+                  <!-- The injury (S10.104): none, the 1st or the 2nd half -->
+                  <td class="c-injury">
+                    @if (readonly()) {
+                      @if (w.injuryOfRow(r) !== 'none') {
                         <span
-                          class="wz-mark"
-                          title="The 1st half for one team, the 2nd for the other"
+                          class="wz-injured"
+                          [title]="injuryLabel(w.injuryOfRow(r))"
                         >
-                          Transfer · switched at half-time
-                        </span>
-                      }
-                      @if (readonly()) {
-                        @if (w.injuryOfRow(r) !== 'none') {
-                          <span class="wz-mark wz-injured">
+                          <sfl-icon
+                            name="injury"
+                            [size]="18"
+                          />
+                          {{ injuryShort(w.injuryOfRow(r)) }}
+                          <span class="k-visually-hidden">
                             {{ injuryLabel(w.injuryOfRow(r)) }}
                           </span>
-                        }
-                      } @else if (w.byHalves() && !w.isSecondHalfRow(r)) {
-                        <select
-                          class="k-select wz-injury"
-                          [attr.aria-label]="
-                            'Injury of ' + r.playerData.nickname
-                          "
-                          (change)="w.setInjury(r, $any($event.target).value)"
-                        >
-                          @for (c of injuryChoices; track c.value) {
-                            <option
-                              [value]="c.value"
-                              [selected]="c.value === w.injuryOfRow(r)"
-                            >
-                              {{ c.label }}
-                            </option>
-                          }
-                        </select>
+                        </span>
                       }
-                    </div>
-                  }
-                </td>
+                    } @else if (!w.isSecondHalfRow(r)) {
+                      <sfl-icon-select
+                        [options]="injuryOptions"
+                        [value]="w.injuryOfRow(r)"
+                        [label]="'Injury of ' + r.playerData.nickname"
+                        (picked)="w.setInjury(r, $any($event))"
+                      />
+                    }
+                  </td>
+                }
                 @for (f of w.fields; track f.key) {
                   <td [class]="f.group">
                     @if (readonly()) {
@@ -634,82 +625,37 @@ const OUTCOME_WORDS: Record<string, string> = {
                 }
                 <td>
                   @if (w.medals()) {
-                    <span
-                      class="wz-medals"
-                      role="group"
-                      [attr.aria-label]="
-                        'MVP medal of ' + r.playerData.nickname
-                      "
-                    >
-                      <!-- An MVP saved before the medals in a game of S26/27: shown, to be given a medal or taken back -->
-                      @if (r.isMVP && !r.mvpPlace) {
-                        @if (readonly()) {
-                          <sfl-icon
-                            name="mvp"
-                            [size]="16"
-                          />
-                          <span class="k-visually-hidden">
-                            MVP without a medal
-                          </span>
-                        } @else {
-                          <button
-                            type="button"
-                            class="wz-medal wz-medal-old on"
-                            [attr.aria-label]="
-                              'MVP without a medal, take it back: ' +
-                              r.playerData.nickname
-                            "
-                            title="MVP without a medal: give a medal, or press to take it back"
-                            (click)="w.store.setMvpPlace(r, null)"
-                          >
-                            <sfl-icon
-                              name="mvp"
-                              [size]="16"
-                            />
-                          </button>
-                        }
+                    @if (readonly()) {
+                      @if (r.mvpPlace; as place) {
+                        <sfl-icon
+                          [class]="'wz-medal m' + place"
+                          [name]="'medal-' + place"
+                          [size]="20"
+                        />
+                        <span class="k-visually-hidden">
+                          {{ w.medalNames[place] }} MVP
+                        </span>
+                      } @else if (r.isMVP) {
+                        <!-- An MVP saved before the medals in a game of S26/27 -->
+                        <sfl-icon
+                          name="mvp"
+                          [size]="16"
+                        />
+                        <span class="k-visually-hidden">
+                          MVP without a medal
+                        </span>
                       }
-                      @for (place of places; track place) {
-                        @if (readonly()) {
-                          @if (r.mvpPlace === place) {
-                            <sfl-icon
-                              [class]="'wz-medal m' + place"
-                              [name]="'medal-' + place"
-                              [size]="20"
-                            />
-                            <span class="k-visually-hidden">
-                              {{ w.medalNames[place] }} MVP
-                            </span>
-                          }
-                        } @else {
-                          <button
-                            type="button"
-                            [class]="'wz-medal m' + place"
-                            [class.on]="r.mvpPlace === place"
-                            [attr.aria-pressed]="r.mvpPlace === place"
-                            [attr.aria-label]="
-                              w.medalNames[place] +
-                              ' MVP: ' +
-                              r.playerData.nickname
-                            "
-                            [title]="
-                              (r.mvpPlace === place
-                                ? 'Take the ' + w.medalNames[place] + ' back'
-                                : w.medalNames[place] + ' MVP') +
-                              (w.mvpHints().get(r.playerId)
-                                ? ' · ' + w.mvpHints().get(r.playerId)
-                                : '')
-                            "
-                            (click)="w.setMedal(r, place)"
-                          >
-                            <sfl-icon
-                              [name]="'medal-' + place"
-                              [size]="20"
-                            />
-                          </button>
-                        }
-                      }
-                    </span>
+                    } @else {
+                      <sfl-icon-select
+                        [options]="
+                          r.isMVP && !r.mvpPlace ? medalsWithOld : medals
+                        "
+                        [value]="medalOf(r)"
+                        [label]="'MVP medal of ' + r.playerData.nickname"
+                        [hint]="w.mvpHints().get(r.playerId) ?? ''"
+                        (picked)="pickMedal(r, $event)"
+                      />
+                    }
                   } @else if (readonly()) {
                     @if (r.isMVP) {
                       <sfl-icon
@@ -759,7 +705,7 @@ const OUTCOME_WORDS: Record<string, string> = {
               >
                 <th
                   scope="row"
-                  colspan="2"
+                  [attr.colspan]="w.byHalves() ? 4 : 3"
                 >
                   Team total
                 </th>
@@ -782,7 +728,7 @@ const OUTCOME_WORDS: Record<string, string> = {
             >
               <th
                 scope="row"
-                colspan="8"
+                [attr.colspan]="columns() - 1"
               >
                 Game total · {{ w.rating.system() }}
               </th>
@@ -797,9 +743,45 @@ const OUTCOME_WORDS: Record<string, string> = {
   `,
 })
 export class WizardStatsTableComponent {
-  protected readonly places = MVP_PLACES;
   protected readonly halfNumbers = [1, 2] as const;
-  protected readonly injuryChoices = INJURY_CHOICES;
+  protected readonly injuryOptions: IconOption[] = INJURY_CHOICES.map(c => ({
+    value: c.value,
+    label: c.label,
+    short: c.short,
+    icon: c.value === 'none' ? undefined : 'injury',
+    color: c.value === 'none' ? undefined : 'var(--sfl-neg)',
+  }));
+  /** MVP from S26/27: no medal, gold, silver or bronze (S10.101). */
+  protected readonly medals: IconOption[] = [
+    { value: '', label: 'No MVP', short: '—' },
+    ...MVP_PLACES.map(place => ({
+      value: String(place),
+      label: `${MVP_MEDAL_NAMES[place]} MVP`,
+      icon: `medal-${place}`,
+      color: MEDAL_COLORS[place],
+    })),
+  ];
+  /** An MVP saved before the medals: shown, to be given a medal or taken back. */
+  protected readonly medalsWithOld: IconOption[] = [
+    this.medals[0],
+    { value: OLD_MVP, label: 'MVP without a medal', icon: 'mvp' },
+    ...this.medals.slice(1),
+  ];
+  protected medalOf(row: TPlayerStatisticFinal) {
+    if (row.mvpPlace) return String(row.mvpPlace);
+    return row.isMVP ? OLD_MVP : '';
+  }
+  protected pickMedal(row: TPlayerStatisticFinal, value: string) {
+    if (value === OLD_MVP) return;
+    this.w.store.setMvpPlace(row, value ? (Number(value) as MvpPlace) : null);
+  }
+  protected halfName(no: 1 | 2) {
+    return no === 1 ? '1st' : '2nd';
+  }
+  /** The columns of the table: the injury from S26/27, the points on the review. */
+  protected readonly columns = computed(
+    () => 9 + (this.w.byHalves() ? 1 : 0) + (this.readonly() ? 1 : 0),
+  );
   /**
    * What the points of the row are made of, line by line (docs/specs/halves.md, «Прозрачность
    * очков»): the same lines the domain sums, in the chosen system.
@@ -839,6 +821,9 @@ export class WizardStatsTableComponent {
   }
   protected injuryLabel(choice: InjuryChoice) {
     return INJURY_CHOICES.find(c => c.value === choice)?.label ?? '';
+  }
+  protected injuryShort(choice: InjuryChoice) {
+    return INJURY_CHOICES.find(c => c.value === choice)?.short ?? '';
   }
   protected readonly w = inject(WizardState);
   readonly readonly = input(false);

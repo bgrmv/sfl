@@ -148,17 +148,18 @@ describe('openSteps: a step opens when the steps before it are done', () => {
     ]);
   });
 
-  it('the captains open the draft, the squads the statistics, the statistics the order and the review', () => {
+  it('the captains open the draft, the squads the statistics and the rest', () => {
     expect(
       openSteps(marks({ squads: [1, 1], withoutPosition: 1, goals: 0 }), false),
     ).toEqual([true, true, true, false, false, false]);
+    // The draft goes on without every position: only the publication needs them
     expect(openSteps(marks({ withoutPosition: 1, goals: 0 }), false)).toEqual([
       true,
       true,
       true,
       true,
-      false,
-      false,
+      true,
+      true,
     ]);
     // A game without goals has no order: the review opens all the same
     expect(openSteps(marks({ goals: 0 }), false)).toEqual([

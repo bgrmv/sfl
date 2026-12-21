@@ -79,6 +79,9 @@ const PATHS: Record<string, string> = {
     '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">2</text>',
   'medal-3':
     '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">3</text>',
+  // A crutch: the injury of a player in a half (S10.104)
+  injury:
+    '<path d="M8.5 3h7M9.5 3L12 14M14.5 3L12 14M10.4 8.5h3.2M12 14v7M10.5 21h3"/>',
   captain:
     '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
   dual: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',

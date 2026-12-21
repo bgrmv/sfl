@@ -23,18 +23,74 @@ import { WizardState } from '../../model/wizard.state';
       gap: 8px;
       margin-bottom: 8px;
     }
+    /* A quiet grey frame with slow stripes: seen, but not calling (owner 2026-12-21) */
     .wz-halftime {
       list-style: none;
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 0;
-      border-top: 2px dashed var(--sfl-accent);
-      color: var(--sfl-accent);
-      font-size: var(--sfl-fs-xs);
-      font-weight: 700;
+      gap: 8px;
+      margin: 6px 0;
+      padding: 6px 8px 6px 14px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          color-mix(in srgb, var(--sfl-muted) 14%, transparent) 0 6px,
+          transparent 6px 12px
+        ),
+        var(--sfl-surface-2);
+      background-size:
+        34px 34px,
+        auto;
+      animation: wz-halftime-drift 6s linear infinite;
+      color: var(--sfl-muted);
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
+    }
+    @keyframes wz-halftime-drift {
+      to {
+        background-position:
+          34px 0,
+          0 0;
+      }
+    }
+    /* A goal still to place waits for a click: a bright piece of the border runs around it */
+    .wz-place {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(var(--sfl-bg), var(--sfl-bg)) padding-box,
+        conic-gradient(
+            from var(--sfl-run-angle),
+            var(--sfl-accent),
+            transparent 25%,
+            transparent 75%,
+            var(--sfl-accent)
+          )
+          border-box,
+        linear-gradient(var(--sfl-border), var(--sfl-border)) border-box;
+      animation: wz-place-run 3s linear infinite;
+    }
+    @property --sfl-run-angle {
+      syntax: '<angle>';
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @keyframes wz-place-run {
+      to {
+        --sfl-run-angle: 360deg;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wz-halftime,
+      .wz-place {
+        animation: none;
+      }
+      .wz-place {
+        border: 2px dashed var(--sfl-accent);
+        background: var(--sfl-bg);
+      }
     }
 
     :host {
@@ -317,16 +373,11 @@ import { WizardState } from '../../model/wizard.state';
       width: 100%;
       min-height: var(--sfl-target);
       padding: 8px 10px;
-      border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
-      background: var(--sfl-bg);
       color: var(--sfl-text);
       font: inherit;
       text-align: left;
       cursor: pointer;
-    }
-    .wz-place:hover {
-      border-color: var(--sfl-accent);
     }
     .wz-place:focus-visible {
       outline: 2px solid var(--sfl-accent);

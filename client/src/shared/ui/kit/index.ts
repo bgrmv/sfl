@@ -13,6 +13,7 @@ export * from './position-tile';
 export * from './position-filter';
 export * from './role-badge';
 export * from './select';
+export * from './icon-select';
 export * from './season-list';
 export * from './select-options';
 export * from './rule-mark';
@@ -54,6 +55,7 @@ import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
 import { MetricTileComponent } from './metric-tile';
 import { MetricHintComponent } from './metric-hint';
 import { SelectComponent } from './select';
+import { IconSelectComponent } from './icon-select';
 import { SeasonListComponent } from './season-list';
 import {
   FilterBarComponent,
@@ -98,5 +100,6 @@ export const KIT = [
   MetricTileComponent,
   MetricHintComponent,
   SelectComponent,
+  IconSelectComponent,
   SeasonListComponent,
 ] as const;

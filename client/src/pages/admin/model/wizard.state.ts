@@ -31,6 +31,7 @@ import {
   initials,
   leagueAverage,
   matchesPosition,
+  nameWithNickname,
   playerOptions,
   positionCounts,
   PlayersStatsStore,
@@ -91,7 +92,6 @@ import {
   type GameEvent,
   type GameEventKind,
   type HalfPosition,
-  type MvpPlace,
 } from '@sfl/schemas';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
@@ -611,10 +611,6 @@ export class WizardState {
     () => (this.game().season ?? 0) >= MVP_MEDALS_FROM_SEASON,
   );
   readonly medalNames = MVP_MEDAL_NAMES;
-  /** A medal button: gives the medal to the player, or takes it back when he has it. */
-  setMedal(row: TPlayerStatisticFinal, place: MvpPlace) {
-    this.store.setMvpPlace(row, row.mvpPlace === place ? null : place);
-  }
   /** The leaders by goals and by assists: a hint for the organiser, not an MVP (owner 2026-12-18). */
   readonly mvpHints = computed(() => {
     const m = this.metadata();
@@ -975,6 +971,12 @@ export class WizardState {
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';
   }
+  /** `Ivan "Vanya" Petrov` of a row: the list of the players has the person, the row may not. */
+  fullName(row: TPlayerStatisticFinal) {
+    return nameWithNickname(
+      this.players().find(p => p.id === row.playerId) ?? row.playerData,
+    );
+  }
   /** An assist before a goal by head is worth 2 (GLOSSARY: Передача). */
   isHeadAssist(e: GameEvent) {
     return e.kind === 'head';
@@ -1217,7 +1219,7 @@ export class WizardState {
   }
   /** The injury of a row as the wizard offers it (S10.104). */
   injuryOfRow(row: TPlayerStatisticFinal): InjuryChoice {
-    return injuryOf(halvesOf(row), row.injuredInHalf);
+    return injuryOf(row.injuredInHalf);
   }
   setInjury(row: TPlayerStatisticFinal, choice: InjuryChoice) {
     const next = setInjury(halvesOf(row), choice);

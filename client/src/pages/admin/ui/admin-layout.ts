@@ -288,11 +288,16 @@ const GROUP_ICONS: Record<string, string> = {
           id="admin-season"
           class="k-select"
           aria-describedby="admin-season-hint"
-          [value]="seasons.season()"
           (change)="seasons.select(+$any($event.target).value)"
         >
+          <!-- [selected] on the option: a [value] on the select comes before its options and is lost -->
           @for (s of seasons.choices(); track s) {
-            <option [value]="s">{{ seasonName(s) }}</option>
+            <option
+              [value]="s"
+              [selected]="s === seasons.season()"
+            >
+              {{ seasonName(s) }}
+            </option>
           }
         </select>
         <span id="admin-season-hint">

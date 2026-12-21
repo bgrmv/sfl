@@ -59,12 +59,18 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
 
 /**
  * Which of the six steps can be opened: a step opens when every step before it is done, so the
- * captains come before the draft, the draft before the statistics, and so on. The goal order is
- * optional (a game without goals has none), so the review opens once the statistics are done.
+ * captains come before the draft, the draft before the statistics, and so on. The positions are
+ * not waited for (owner 2026-12-21): the draft goes on with some of them empty, without a
+ * question, and only the publication needs them all. The goal order is optional (a game without
+ * goals has none), so the review opens with it.
  * A skipped week has no squads: the steps 2 to 5 stay closed, the review opens with the date.
  */
 export function openSteps(marks: readonly StepMark[], skipped: boolean) {
-  const done = (upTo: number) => marks.slice(0, upTo).every(m => m === 'ok');
+  const STATISTICS = 3;
+  const done = (upTo: number) =>
+    marks
+      .slice(0, upTo)
+      .every((m, i) => m === 'ok' || (i === STATISTICS && m !== 'error'));
   if (skipped) return marks.map((_, i) => i === 0 || (i === 5 && done(1)));
   return marks.map((_, i) => (i === 5 ? done(4) : done(i)));
 }

@@ -179,6 +179,24 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     expect(link(moderator.el, 'Edit')).toBeUndefined();
   });
 
+  it('a moderator reviews a game of an admin: it waits in "To confirm" and his confirmation publishes it', () => {
+    const byAdmin = game({
+      createdBy: 'admin',
+      editors: ['admin'],
+      confirmations: [{ accountId: 'admin', at: 'x' }],
+    });
+    const { el, fixture, service, button } = setup(
+      [byAdmin],
+      ['MODERATOR'],
+      'todo',
+    );
+
+    expect(el.textContent).toContain('Game 7');
+    button('Confirm: the game is correct')!.click();
+    fixture.detectChanges();
+    expect(service.confirm).toHaveBeenCalledWith('g1');
+  });
+
   it('the newest game by the date of the season is on top, whatever the number or the time it was created', () => {
     const { el } = setup([
       game({ id: 'a', number: 9, playedAt: new Date(2026, 11, 5) }),
