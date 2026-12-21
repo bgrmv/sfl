@@ -1,7 +1,13 @@
 import { defineConfig } from 'vitest/config';
+import { testWorkersHere } from './scripts/test-workers.mjs';
 
-// `pnpm check` runs on a shared machine: a cold Angular TestBed can pass 5 s when every core is busy,
-// so fewer workers and a longer timeout instead of flaky first tests.
+// The worker count follows the free memory (S2.10): fixed workers pushed a busy machine into swap,
+// and specs that take under a second alone hit the timeout. SFL_TEST_WORKERS overrides it.
+const maxWorkers = testWorkersHere();
+console.log(
+  `client tests: ${maxWorkers} Vitest worker(s) for the free memory (SFL_TEST_WORKERS overrides)`,
+);
+
 export default defineConfig({
-  test: { testTimeout: 30000, hookTimeout: 30000, maxWorkers: 6 },
+  test: { testTimeout: 30000, hookTimeout: 30000, maxWorkers },
 });

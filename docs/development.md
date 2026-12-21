@@ -203,6 +203,8 @@ pnpm check --include-known      # включить шаги, которые па
 
 Команда не правит исходники и не ходит в базу; в сеть ходят только шаги `audit:*`. Шаги, которые падают по известным причинам, перечислены в `KNOWN` в [scripts/check.mjs](../scripts/check.mjs) и пропускаются с выводом причины. Первым идёт `deps:lockfile`: lockfile каждого пакета совпадает с его `package.json`, иначе `pnpm install --frozen-lockfile` в CI и в `Dockerfile` упадёт.
 
+Клиентские тесты берут столько воркеров Vitest, сколько вмещает свободная память (MemAvailable): ~700 МБ на воркер и 700 МБ запаса, от 1 до 4 ([client/scripts/test-workers.mjs](../client/scripts/test-workers.mjs), [S2.10](backlog/E02-tests-ci/S2.10.md)). Сколько выбрано, печатает строка `client tests: N Vitest worker(s)`. Когда рядом работают `pnpm dev` и VS Code, это 1 воркер, и весь шаг `client:test` занимает ~30 с. Задать число вручную: `SFL_TEST_WORKERS=2 pnpm check --only=client:test`.
+
 Тот же `pnpm check` запускает CI на каждый PR в `main` ([ci.yml](../.github/workflows/ci.yml), [S2.1](backlog/E02-tests-ci/S2.1.md)); там же собирается Docker-образ.
 
 ## pnpm overrides
