@@ -43,7 +43,18 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
   ],
   styles: `
     /* ---- steps and their marks */
+    .wz-top {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 20;
+      display: grid;
+      gap: var(--sfl-gap);
+      padding-block: var(--sfl-gap);
+      background: var(--sfl-bg);
+      border-bottom: 1px solid var(--sfl-border);
+    }
     .wz-steps {
+      margin: 0;
       list-style: none;
       padding: 0;
     }
@@ -219,11 +230,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           {{ w.store.saving() ? 'Saving…' : 'Save and close' }}
         </button>
       </nav>
-      <sfl-wizard-summary-bar
-        [sides]="w.summary().sides"
-        [score]="w.summary().score"
-        [chance]="w.chance()"
-      />
       <sfl-page-head
         [title]="w.title()"
         lead="Six steps: game, captains, draft, statistics, goal order, review. The draft is saved on the server; publishing needs two confirmations."
@@ -242,61 +248,72 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         </p>
       }
 
-      <ol
-        class="k-row wz-steps"
-        aria-label="Steps"
+      <!-- The score and the steps stay on top while the step scrolls (owner 2026-12-21) -->
+      <div
+        class="wz-top"
+        data-sticky
       >
-        @for (s of w.steps; track s; let i = $index) {
-          <li>
-            <button
-              sflBtn
-              size="sm"
-              type="button"
-              [variant]="i === w.step() ? 'primary' : 'ghost'"
-              [attr.aria-current]="i === w.step() ? 'step' : null"
-              [disabled]="!w.open()[i]"
-              [title]="w.open()[i] ? '' : 'Finish the steps before it first'"
-              (click)="w.go(i)"
-            >
-              {{ i + 1 }} · {{ s }}
-              @switch (w.marks()[i]) {
-                @case ('ok') {
+        <sfl-wizard-summary-bar
+          [sides]="w.summary().sides"
+          [score]="w.summary().score"
+          [chance]="w.chance()"
+        />
+        <ol
+          class="k-row wz-steps"
+          aria-label="Steps"
+        >
+          @for (s of w.steps; track s; let i = $index) {
+            <li>
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                [variant]="i === w.step() ? 'primary' : 'ghost'"
+                [attr.aria-current]="i === w.step() ? 'step' : null"
+                [disabled]="!w.open()[i]"
+                [title]="w.open()[i] ? '' : 'Finish the steps before it first'"
+                (click)="w.go(i)"
+              >
+                {{ i + 1 }} · {{ s }}
+                @switch (w.marks()[i]) {
+                  @case ('ok') {
+                    <span
+                      class="wz-mark ok"
+                      data-mark="ok"
+                    >
+                      <sfl-icon
+                        name="check"
+                        [size]="12"
+                      />
+                      <span class="k-visually-hidden">, done</span>
+                    </span>
+                  }
+                  @case ('error') {
+                    <span
+                      class="wz-mark error"
+                      data-mark="error"
+                    >
+                      <span aria-hidden="true">!</span>
+                      <span class="k-visually-hidden">, has a problem</span>
+                    </span>
+                  }
+                }
+                @if (todosOn && todos.openOnStep(i); as open) {
                   <span
-                    class="wz-mark ok"
-                    data-mark="ok"
+                    class="wz-mark todo"
+                    data-mark="todo"
                   >
-                    <sfl-icon
-                      name="check"
-                      [size]="12"
-                    />
-                    <span class="k-visually-hidden">, done</span>
+                    <span aria-hidden="true">{{ open }}</span>
+                    <span class="k-visually-hidden">
+                      , {{ open }} open to check
+                    </span>
                   </span>
                 }
-                @case ('error') {
-                  <span
-                    class="wz-mark error"
-                    data-mark="error"
-                  >
-                    <span aria-hidden="true">!</span>
-                    <span class="k-visually-hidden">, has a problem</span>
-                  </span>
-                }
-              }
-              @if (todosOn && todos.openOnStep(i); as open) {
-                <span
-                  class="wz-mark todo"
-                  data-mark="todo"
-                >
-                  <span aria-hidden="true">{{ open }}</span>
-                  <span class="k-visually-hidden">
-                    , {{ open }} open to check
-                  </span>
-                </span>
-              }
-            </button>
-          </li>
-        }
-      </ol>
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
 
       <sfl-card
         class="wz-card"

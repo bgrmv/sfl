@@ -1707,6 +1707,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(bar.textContent).toMatch(/Team P-a[\s\S]*2\s*players/);
     });
 
+    it('the score and the steps are one block pinned on top, under the title', () => {
+      const w = setup();
+      const top = w.el.querySelector('.wz-top[data-sticky]')!;
+      expect(top.querySelector('sfl-wizard-summary-bar')).toBeTruthy();
+      expect(top.querySelector('ol[aria-label="Steps"]')).toBeTruthy();
+      const head = w.el.querySelector('sfl-page-head')!;
+      expect(
+        head.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('opens a new game on the Saturday given in the address (S10.81)', () => {
       const w = setup('none', {}, [stored], { date: '2026-01-10' });
       expect(w.store.game()).toMatchObject({ season: 2026, number: 6 });
