@@ -22,6 +22,7 @@ import {
   finalize,
   first,
   forkJoin,
+  last,
   map,
   exhaustMap,
   of,
@@ -47,6 +48,16 @@ import { validateTeamsAndStatistics } from './new-game.validation';
 import { withPlayersFeature } from './players.feature';
 import { withPlayerStatisticsFeature } from './statistics.feature';
 import { withTeamsFeature } from './teams.feature';
+
+/** What follows the creation of a game (S10.125, S10.126). */
+export interface SaveGameRequest {
+  /** Where to go then; else the wizard of the new game. */
+  next?: readonly unknown[];
+  /** The query of that address, `{ step: 3 }`. */
+  query?: Record<string, string | number>;
+  /** Runs before the leave, with the created game. */
+  onCreated?: (game: IGameDTO) => Observable<unknown>;
+}
 
 // Read https://offering.solutions/blog/articles/2023/12/03/ngrx-signal-store-getting-started/
 
@@ -201,22 +212,43 @@ export const NewGameStore = signalStore(
           }));
         },
         /**
-         * Create, then leave for the given address, else for the wizard of the new game.
+         * Create, then run `onCreated` (S10.125: the to-do items kept in the page), then leave
+         * for the given address, else for the wizard of the new game. The page of the new game
+         * is another one, so what the old page still holds goes before the leave.
          * `exhaustMap` ignores a second click while a request runs.
          */
-        saveGame: rxMethod<readonly unknown[] | void>(
+        saveGame: rxMethod<SaveGameRequest | readonly unknown[] | void>(
           pipe(
-            exhaustMap(next => {
+            exhaustMap(input => {
+              const req: SaveGameRequest = Array.isArray(input)
+                ? { next: input }
+                : ((input as SaveGameRequest | undefined) ?? {});
               patchState(store, { saving: true });
               return gameService.create(buildGameDTO()).pipe(
+                switchMap(created =>
+                  (req.onCreated?.(created) ?? of(null)).pipe(
+                    last(null, null),
+                    // The game is made: a failed after-step is told, the leave still happens
+                    catchError(e => {
+                      notify.error(e as never);
+                      return of(null);
+                    }),
+                    map(() => created),
+                  ),
+                ),
                 toResult(),
                 tapResult({
                   ok: ({ season, number }) => {
                     notify.success('Game created');
                     games?.initGamesStore({ season: currentSeason() });
-                    router.navigate(
-                      next ? [...next] : ['admin', 'wizard', season, number],
-                    );
+                    const to = req.next
+                      ? [...req.next]
+                      : ['admin', 'wizard', season, number];
+                    if (req.query) {
+                      router.navigate(to, { queryParams: req.query });
+                    } else {
+                      router.navigate(to);
+                    }
                   },
                   err: notify.error,
                 }),

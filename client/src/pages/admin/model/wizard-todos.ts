@@ -11,7 +11,7 @@ import { NewGameStore } from '@features/game-edit';
 import { openTodos } from '@sfl/domain';
 import type { GameTodo } from '@sfl/schemas';
 import { injectNotifier } from '@shared/store/inject-notifier';
-import { concatMap, from, Observable } from 'rxjs';
+import { concatMap, from, Observable, of, tap } from 'rxjs';
 
 /** An item kept in the page until the new game gets its id: then it is sent. */
 const LOCAL = 'local-';
@@ -47,29 +47,35 @@ export class WizardTodos {
         this.list.set([...(fromServer ?? []), ...pending]);
       });
     });
-    // A new game saved: its items go to the server, one by one, in their order
+    // A game saved here gets its id: the items kept in the page go to the server
     effect(() => {
       const id = this.store.gameId();
       if (!id) return;
       untracked(() => {
-        const pending = this.list().filter(t => t.id.startsWith(LOCAL));
-        if (!pending.length) return;
-        from(pending)
-          .pipe(
-            concatMap(t =>
-              this.api.addTodo(id, {
-                text: t.text,
-                ...(t.step === undefined ? {} : { step: t.step }),
-                place: t.place,
-              }),
-            ),
-          )
-          .subscribe({
-            next: game => this.take(game.todos, []),
-            error: e => this.notify.error(e as never),
-          });
+        this.sendPending(id).subscribe({
+          error: e => this.notify.error(e as never),
+        });
       });
     });
+  }
+
+  /**
+   * Sends the items kept in the page to the game, one by one, in their order (S10.125). The
+   * wizard calls it when it creates the game, before it leaves for the page of the new game.
+   */
+  sendPending(gameId: string): Observable<unknown> {
+    const pending = this.list().filter(t => t.id.startsWith(LOCAL));
+    if (!pending.length) return of(null);
+    return from(pending).pipe(
+      concatMap(t =>
+        this.api.addTodo(gameId, {
+          text: t.text,
+          ...(t.step === undefined ? {} : { step: t.step }),
+          place: t.place,
+        }),
+      ),
+      tap(game => this.take(game.todos, [])),
+    );
   }
 
   openOnStep(step: number) {

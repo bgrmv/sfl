@@ -1,33 +1,42 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import {
   wizardActions,
+  wizardMenus,
   type WizardAction,
-  type WizardActionId,
+  type WizardMenuId,
 } from '../../model/wizard-actions';
+import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
+import { WizardStoryComponent } from './wizard-story';
+import { WizardTodosComponent } from './wizard-todos';
 
 /**
- * The toolbar of the step (S10.123): Back, the actions of the step and Next as round icons
- * in the bottom right corner of main (the dock holds the left one). Each icon has a hint
- * above it, on hover and on focus; the pointer can move onto it, Escape hides it (WCAG 1.4.13).
- * An action that cannot run is `aria-disabled`: it stays in the Tab order, so its hint can be
- * read from the keyboard.
+ * The toolbar of the step (S10.123, S10.124), round icons in the bottom right corner of main:
+ * on the left the menus (the to-do list, the note of the staff), then Back, the actions of the
+ * step and Next. Each icon has a hint above it, on hover and on focus; the pointer can move
+ * onto it, Escape hides it (WCAG 1.4.13). An action that cannot run is `aria-disabled`: it
+ * stays in the Tab order, so its hint can be read from the keyboard.
+ *
+ * A menu opens as a panel over the toolbar, one at a time. A click on the page leaves it open,
+ * so the note stays at hand while the step is filled; its button, × or Escape close it. Closed
+ * panels stay in the page, hidden: nothing typed in them is lost.
  */
 @Component({
   selector: 'sfl-wizard-actions',
-  imports: [...KIT],
+  imports: [WizardStoryComponent, WizardTodosComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    role: 'toolbar',
-    'aria-label': 'Step actions',
-    '(keydown.escape)': 'shown.set(null)',
+    '(keydown.escape)': 'escape()',
   },
   styles: `
     :host {
@@ -35,6 +44,8 @@ import { WizardState } from '../../model/wizard.state';
       right: var(--sfl-gap);
       bottom: calc(var(--sfl-gap) + env(safe-area-inset-bottom, 0px));
       z-index: 60;
+    }
+    .bar {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -49,14 +60,15 @@ import { WizardState } from '../../model/wizard.state';
       position: relative;
       display: inline-flex;
     }
-    /* The actions of the step stand apart from the way through the steps */
+    /* Three groups: the menus, the way through the steps, the actions of the step */
+    .slot[data-menu] + .slot:not([data-menu]),
     .slot[data-act='back'] + .slot:not([data-act='next']),
-    .slot:not([data-act='back']) + .slot[data-act='next'] {
+    .slot:not([data-act='back']):not([data-menu]) + .slot[data-act='next'] {
       margin-left: 6px;
       padding-left: 12px;
       border-left: 1px solid var(--sfl-border);
     }
-    button {
+    button.icon {
       position: relative;
       display: inline-grid;
       place-content: center;
@@ -73,44 +85,75 @@ import { WizardState } from '../../model/wizard.state';
         color 0.15s,
         transform 0.1s;
     }
-    button:hover:not([aria-disabled='true']) {
+    button.icon:hover:not([aria-disabled='true']),
+    button.icon[aria-expanded='true'] {
       background: var(--sfl-surface);
       border-color: var(--sfl-border);
       color: var(--sfl-accent);
     }
-    button:active:not([aria-disabled='true']) {
+    button.icon[aria-expanded='true'] {
+      border-color: var(--sfl-accent);
+    }
+    button.icon[data-tone='open'] {
+      color: var(--sfl-note);
+    }
+    button.icon:active:not([aria-disabled='true']) {
       transform: scale(0.94);
     }
     button:focus-visible {
       outline: 2px solid var(--sfl-accent);
       outline-offset: 2px;
     }
-    button[data-tone='primary'],
-    button[data-tone='ready'] {
+    button.icon[data-tone='primary'],
+    button.icon[data-tone='ready'] {
       width: 52px;
       height: 52px;
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
     }
-    button[data-tone='primary']:hover:not([aria-disabled='true']),
-    button[data-tone='ready']:hover:not([aria-disabled='true']) {
+    button.icon[data-tone='primary']:hover:not([aria-disabled='true']),
+    button.icon[data-tone='ready']:hover:not([aria-disabled='true']) {
       background: var(--sfl-accent);
       color: var(--sfl-on-accent);
       box-shadow: 0 0 0 4px
         color-mix(in srgb, var(--sfl-accent) 25%, transparent);
     }
-    button[data-tone='danger'] {
+    button.icon[data-tone='danger'] {
       width: 52px;
       height: 52px;
       background: var(--sfl-neg);
       color: var(--sfl-on-neg);
     }
-    button[data-tone='ready'] {
+    button.icon[data-tone='ready'] {
       animation: wz-glow 1.6s ease-out 1;
     }
-    button[aria-disabled='true'] {
+    button.icon[aria-disabled='true'] {
       opacity: 0.4;
       cursor: not-allowed;
+    }
+    .badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      box-sizing: border-box;
+      border-radius: 9px;
+      background: var(--sfl-note);
+      color: var(--sfl-on-note);
+      font: 700 var(--sfl-fs-label) / 18px var(--sfl-font-body);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--sfl-accent);
     }
     @keyframes wz-glow {
       from {
@@ -121,7 +164,7 @@ import { WizardState } from '../../model/wizard.state';
         box-shadow: 0 0 0 10px transparent;
       }
     }
-    /* ---- the hint: above the icon, kept inside the screen at both ends of the bar */
+    /* ---- the hint: above the icon; the bar stands at the right edge, so it opens to the left */
     .tip {
       position: absolute;
       bottom: calc(100% + 12px);
@@ -137,7 +180,7 @@ import { WizardState } from '../../model/wizard.state';
       font-size: var(--sfl-fs-xs);
       line-height: 1.4;
       text-align: left;
-      animation: tip-in 0.12s ease-out;
+      animation: rise 0.12s ease-out;
     }
     /* A bridge over the gap, so the pointer can move from the icon onto the hint */
     .tip::after {
@@ -145,7 +188,8 @@ import { WizardState } from '../../model/wizard.state';
       position: absolute;
       inset: 100% 0 -12px;
     }
-    .tip[hidden] {
+    .tip[hidden],
+    .menu[hidden] {
       display: none;
     }
     .tip b {
@@ -161,74 +205,243 @@ import { WizardState } from '../../model/wizard.state';
       margin-top: 6px;
       color: var(--sfl-note);
     }
-    @keyframes tip-in {
+    /* ---- the menu: a panel over the toolbar, never wider than the screen */
+    .menu {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 10px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-sizing: border-box;
+      width: min(380px, calc(100vw - 2 * var(--sfl-gap)));
+      max-height: min(62vh, 560px);
+      padding: 12px 14px 14px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      box-shadow: 0 14px 36px rgb(0 0 0 / 55%);
+      animation: rise 0.14s ease-out;
+    }
+    .menu[data-tone='open'] {
+      border-color: var(--sfl-note);
+    }
+    .menu header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .menu h2 {
+      margin: 0;
+      font: 600 var(--sfl-fs-sm) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .menu .close {
+      display: inline-grid;
+      place-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--sfl-muted);
+      cursor: pointer;
+    }
+    .menu .close:hover {
+      color: var(--sfl-text);
+      background: var(--sfl-surface);
+    }
+    .menu .body {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: auto;
+    }
+    @keyframes rise {
       from {
         opacity: 0;
         transform: translateY(4px);
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      button,
-      button[data-tone='ready'],
-      .tip {
+      button.icon,
+      button.icon[data-tone='ready'],
+      .tip,
+      .menu {
         animation: none;
         transition: none;
       }
     }
   `,
   template: `
-    @for (a of actions(); track a.id) {
-      <span
-        class="slot"
-        [attr.data-act]="a.id"
-        (mouseenter)="shown.set(a.id)"
-        (mouseleave)="shown.set(null)"
+    @for (m of menus(); track m.id) {
+      <section
+        class="menu"
+        role="dialog"
+        [id]="'wz-menu-' + m.id"
+        [attr.data-menu-panel]="m.id"
+        [attr.data-tone]="m.tone"
+        [attr.aria-label]="m.label"
+        [hidden]="opened() !== m.id"
       >
-        <button
-          type="button"
-          [attr.data-action]="a.id"
-          [attr.data-tone]="a.tone"
-          [attr.aria-disabled]="a.disabled ? 'true' : null"
-          [attr.aria-describedby]="'wz-act-tip-' + a.id"
-          (focus)="shown.set(a.id)"
-          (blur)="shown.set(null)"
-          (click)="run(a)"
-        >
-          <sfl-icon
-            [name]="a.icon"
-            [size]="a.tone === 'ghost' ? 22 : 24"
-          />
-          <span class="k-visually-hidden">{{ a.label }}</span>
-        </button>
-        <span
-          class="tip"
-          role="tooltip"
-          [id]="'wz-act-tip-' + a.id"
-          [hidden]="shown() !== a.id"
-        >
-          <b>{{ a.label }}</b>
-          {{ a.hint }}
-          @if (a.waits) {
-            <span
-              class="waits"
-              data-waits
-            >
-              <sfl-icon
-                name="info"
-                [size]="14"
-              />
-              {{ a.waits }}
-            </span>
+        <header>
+          <h2>{{ m.label }}</h2>
+          <button
+            type="button"
+            class="close"
+            [attr.aria-label]="'Close ' + m.label"
+            (click)="close()"
+          >
+            <sfl-icon
+              name="close"
+              [size]="16"
+            />
+          </button>
+        </header>
+        <div class="body">
+          @switch (m.id) {
+            @case ('todos') {
+              <sfl-wizard-todos />
+            }
+            @case ('note') {
+              <sfl-wizard-story [inMenu]="true" />
+            }
           }
-        </span>
-      </span>
+        </div>
+      </section>
     }
+    <div
+      class="bar"
+      role="toolbar"
+      aria-label="Step actions"
+    >
+      @for (m of menus(); track m.id) {
+        <span
+          class="slot"
+          [attr.data-menu]="m.id"
+          (mouseenter)="shown.set(m.id)"
+          (mouseleave)="shown.set(null)"
+        >
+          <button
+            type="button"
+            class="icon"
+            aria-haspopup="dialog"
+            [attr.data-menu-button]="m.id"
+            [attr.data-tone]="m.tone"
+            [attr.aria-expanded]="opened() === m.id"
+            [attr.aria-controls]="'wz-menu-' + m.id"
+            [attr.aria-describedby]="'wz-act-tip-' + m.id"
+            (focus)="shown.set(m.id)"
+            (blur)="shown.set(null)"
+            (click)="toggle(m.id)"
+          >
+            <sfl-icon
+              [name]="m.icon"
+              [size]="22"
+            />
+            <span class="k-visually-hidden">{{ m.label }}</span>
+            @if (m.badge) {
+              <span
+                class="badge"
+                aria-hidden="true"
+              >
+                {{ m.badge }}
+              </span>
+            } @else if (m.dot) {
+              <span
+                class="dot"
+                data-dot
+                aria-hidden="true"
+              ></span>
+            }
+          </button>
+          <span
+            class="tip"
+            role="tooltip"
+            [id]="'wz-act-tip-' + m.id"
+            [hidden]="shown() !== m.id || opened() === m.id"
+          >
+            <b>{{ m.label }}</b>
+            {{ m.hint }}
+          </span>
+        </span>
+      }
+      @for (a of actions(); track a.id) {
+        <span
+          class="slot"
+          [attr.data-act]="a.id"
+          (mouseenter)="shown.set(a.id)"
+          (mouseleave)="shown.set(null)"
+        >
+          <button
+            type="button"
+            class="icon"
+            [attr.data-action]="a.id"
+            [attr.data-tone]="a.tone"
+            [attr.aria-disabled]="a.disabled ? 'true' : null"
+            [attr.aria-describedby]="'wz-act-tip-' + a.id"
+            (focus)="shown.set(a.id)"
+            (blur)="shown.set(null)"
+            (click)="run(a)"
+          >
+            <sfl-icon
+              [name]="a.icon"
+              [size]="a.tone === 'ghost' ? 22 : 24"
+            />
+            <span class="k-visually-hidden">{{ a.label }}</span>
+          </button>
+          <span
+            class="tip"
+            role="tooltip"
+            [id]="'wz-act-tip-' + a.id"
+            [hidden]="shown() !== a.id"
+          >
+            <b>{{ a.label }}</b>
+            {{ a.hint }}
+            @if (a.waits) {
+              <span
+                class="waits"
+                data-waits
+              >
+                <sfl-icon
+                  name="info"
+                  [size]="14"
+                />
+                {{ a.waits }}
+              </span>
+            }
+          </span>
+        </span>
+      }
+    </div>
   `,
 })
 export class WizardActionsComponent {
   private readonly w = inject(WizardState);
-  /** The action whose hint is open. */
-  protected readonly shown = signal<WizardActionId | null>(null);
+  private readonly todos = inject(WizardTodos);
+  private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  /** The icon whose hint is open. */
+  protected readonly shown = signal<string | null>(null);
+  /** The menu chosen; it is open while the step has it. */
+  private readonly chosen = signal<WizardMenuId | null>(null);
+
+  protected readonly menus = computed(() =>
+    wizardMenus({
+      step: this.w.step(),
+      todosOn: this.todosOn,
+      open: this.todos.open(),
+      note: this.w.game().staffNote ?? '',
+    }),
+  );
+  protected readonly opened = computed(() => {
+    const id = this.chosen();
+    return this.menus().some(m => m.id === id) ? id : null;
+  });
 
   protected readonly actions = computed(() =>
     wizardActions({
@@ -243,11 +456,39 @@ export class WizardActionsComponent {
     }),
   );
 
+  protected toggle(id: WizardMenuId) {
+    if (this.opened() === id) {
+      this.close();
+      return;
+    }
+    this.chosen.set(id);
+    this.shown.set(null);
+    // The field of the menu takes the cursor once the panel is shown
+    afterNextRender(
+      () =>
+        this.find<HTMLElement>(
+          `#wz-menu-${id} textarea, #wz-menu-${id} input:not([type="checkbox"])`,
+        )?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected close() {
+    const id = this.opened();
+    this.chosen.set(null);
+    if (id) this.find<HTMLElement>(`[data-menu-button="${id}"]`)?.focus();
+  }
+
+  protected escape() {
+    if (this.opened()) this.close();
+    else this.shown.set(null);
+  }
+
   protected run(a: WizardAction) {
     if (a.disabled) return;
     switch (a.id) {
       case 'back':
-        this.w.step.set(this.w.step() - 1);
+        this.w.go(this.w.step() - 1);
         break;
       case 'next':
         this.w.go(this.w.next());
@@ -260,5 +501,9 @@ export class WizardActionsComponent {
         this.w.swapColours();
         break;
     }
+  }
+
+  private find<T extends Element>(selector: string) {
+    return this.host.nativeElement.querySelector<T>(selector);
   }
 }

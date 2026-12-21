@@ -1,7 +1,7 @@
 export { EnumGameMode } from './model/game-mode';
 export { AUTOSAVE_MS, autosaveLabel, canAutosave } from './model/autosave';
 export { GameLease } from './model/game-lease';
-export { NewGameStore } from './model/new-game.store';
+export { NewGameStore, type SaveGameRequest } from './model/new-game.store';
 export {
   DEFAULT_STATISTIC_VALUES,
   generatePlayerStatisticID,

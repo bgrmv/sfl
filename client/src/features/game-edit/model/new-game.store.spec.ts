@@ -101,6 +101,34 @@ describe('NewGameStore', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/admin/confirm']);
   });
 
+  it('a created game runs its after-step first, then leaves; a failed after-step still leaves (S10.125)', () => {
+    gameService.create.mockReturnValue(
+      of({ id: 'g9', season: 2026, number: 3 }),
+    );
+    const store = TestBed.inject(NewGameStore);
+    const after = new Subject<unknown>();
+    const onCreated = vi.fn(() => after);
+
+    store.saveGame({ next: ['/admin/review'], onCreated });
+    expect(onCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'g9' }),
+    );
+    expect(router.navigate).not.toHaveBeenCalled();
+    after.next(null);
+    after.complete();
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/review']);
+
+    router.navigate.mockReset();
+    store.saveGame({
+      onCreated: () => throwError(() => new Error('todo down')),
+      query: { step: 3 },
+    });
+    expect(snackBar.open).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['admin', 'wizard', 2026, 3], {
+      queryParams: { step: 3 },
+    });
+  });
+
   it('a created game refreshes the games of the admin, so the lists show it without a reload', () => {
     const games = { initGamesStore: vi.fn() };
     TestBed.overrideProvider(GamesStore, { useValue: games });

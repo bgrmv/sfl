@@ -14,11 +14,7 @@ import { WizardGameStepComponent } from './wizard/wizard-game-step';
 import { WizardOrderStepComponent } from './wizard/wizard-order-step';
 import { WizardReviewStepComponent } from './wizard/wizard-review-step';
 import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
-import { WizardStoryComponent } from './wizard/wizard-story';
-import { WizardTodosComponent } from './wizard/wizard-todos';
-import { WizardDockComponent } from './wizard/wizard-dock';
 import { WizardActionsComponent } from './wizard/wizard-actions';
-import { WizardDock } from '../model/wizard-dock';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
 /**
@@ -37,9 +33,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardStatsStepComponent,
     WizardOrderStepComponent,
     WizardReviewStepComponent,
-    WizardStoryComponent,
-    WizardTodosComponent,
-    WizardDockComponent,
     WizardActionsComponent,
     ...KIT,
   ],
@@ -202,7 +195,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardState,
     WizardOrderEditor,
     WizardTodos,
-    WizardDock,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -365,18 +357,8 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           </p>
         }
       </sfl-card>
-      <!-- Steps 2 to 5: the story floats over the page, outside the step, so it keeps its size -->
-      @if (w.step() >= 1 && w.step() <= 4) {
-        <sfl-wizard-story [floating]="true" />
-      }
-      <!-- The to-do list floats on every step (S10.99): questions for who checks the game -->
-      @if (todosOn) {
-        <sfl-wizard-todos />
-      }
-      <!-- The actions of the step: icons in the bottom right corner (S10.123) -->
+      <!-- The menus and the actions of the step: icons in the bottom right corner (S10.123, S10.124) -->
       <sfl-wizard-actions />
-      <!-- The folded panels: icons in the bottom left corner, like the windows of a desktop -->
-      <sfl-wizard-dock />
     </div>
   `,
 })

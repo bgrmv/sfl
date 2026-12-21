@@ -95,3 +95,59 @@ export function wizardActions(i: WizardActionsInput): WizardAction[] {
   };
   return [back, ...own, next];
 }
+
+export type WizardMenuId = 'todos' | 'note';
+
+export interface WizardMenu {
+  id: WizardMenuId;
+  icon: string;
+  /** The name of the button and the title of its panel. */
+  label: string;
+  hint: string;
+  /** The open items on the icon; null shows none. */
+  badge: number | null;
+  /** There is text inside (the note). */
+  dot: boolean;
+  /** The frame of the icon: green done, amber open; none for the note. */
+  tone: 'ok' | 'open' | null;
+}
+
+export interface WizardMenusInput {
+  step: number;
+  todosOn: boolean;
+  /** Open items of the to-do list. */
+  open: number;
+  note: string;
+}
+
+/**
+ * The panels of the toolbar (S10.124): the to-do list on every step, the note of the staff on
+ * the steps 2 to 5 (on the first step it is a field of the form). They open as menus over the
+ * toolbar instead of floating windows.
+ */
+export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
+  const menus: WizardMenu[] = [];
+  if (i.todosOn) {
+    menus.push({
+      id: 'todos',
+      icon: 'checklist',
+      label: i.open ? `To check · ${i.open} open` : 'To check · all done',
+      hint: 'Questions and comments for who checks the game; open items stop the confirmation',
+      badge: i.open || null,
+      dot: false,
+      tone: i.open ? 'open' : 'ok',
+    });
+  }
+  if (i.step >= 1 && i.step <= 4) {
+    menus.push({
+      id: 'note',
+      icon: 'notepad',
+      label: 'Note',
+      hint: 'The game as written down on the pitch, at hand while you fill the steps; only the staff sees it',
+      badge: null,
+      dot: !!i.note.trim(),
+      tone: null,
+    });
+  }
+  return menus;
+}

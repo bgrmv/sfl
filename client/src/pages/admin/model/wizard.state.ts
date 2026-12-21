@@ -96,6 +96,7 @@ import {
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
+import { WizardTodos } from './wizard-todos';
 
 export const WIZARD_STEPS = [
   'Game',
@@ -145,6 +146,9 @@ export class WizardState {
     return isGameDay(day) ? day : null;
   }
   private readonly notify = injectNotifier();
+  private readonly todos = inject(WizardTodos);
+  /** `?step=` is read once, when the game is loaded. */
+  private stepAsked = false;
   private readonly closeAfterSave = signal(false);
   private readonly activity = signal<LeagueActivity>(
     leagueActivity([], new Date()),
@@ -703,9 +707,27 @@ export class WizardState {
     const first = this.marks().findIndex(m => m !== 'ok');
     return `Finish the step ${first + 1} · ${this.steps[first]} first`;
   });
-  /** Opens a step if the steps before it are done. */
+  /**
+   * Opens a step if the steps before it are done. A move to another step saves the game when
+   * it can be saved (S10.126): a saved game at once, without the pause of the autosave; a new
+   * game is created and opened on that step.
+   */
   go(step: number) {
-    if (this.open()[step]) this.step.set(step);
+    if (!this.open()[step]) return;
+    if (step !== this.step()) this.saveOnMove(step);
+    this.step.set(step);
+  }
+
+  private saveOnMove(step: number) {
+    if (this.game().id) {
+      if (canAutosave(this.autosaveInput())) this.store.updateGame();
+      return;
+    }
+    if (!this.canSave()) return;
+    this.store.saveGame({
+      query: { step },
+      onCreated: g => this.todos.sendPending(g.id!),
+    });
   }
 
   /** The metadata of a captain in the chosen period; null without his history. */
@@ -885,6 +907,16 @@ export class WizardState {
         });
       }
     });
+    // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
+    effect(() => {
+      if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
+        return;
+      this.stepAsked = true;
+      const asked = Number(this.address()?.get('step'));
+      untracked(() => {
+        if (Number.isInteger(asked) && this.open()[asked]) this.step.set(asked);
+      });
+    });
     // The lease of a saved game is taken when it is loaded and renewed by a pulse
     effect(() => {
       const id = this.store.gameId();
@@ -955,7 +987,10 @@ export class WizardState {
     if (!this.canSave()) return;
     // A new game is created on another route, so the store leaves for the list itself
     if (!this.game().id) {
-      this.store.saveGame(['/admin/review/mine']);
+      this.store.saveGame({
+        next: ['/admin/review/mine'],
+        onCreated: g => this.todos.sendPending(g.id!),
+      });
       return;
     }
     this.closeAfterSave.set(true);
@@ -1314,7 +1349,7 @@ export class WizardState {
 
   save() {
     if (this.game().id) this.store.updateGame();
-    else this.store.saveGame();
+    else this.store.saveGame({ onCreated: g => this.todos.sendPending(g.id!) });
   }
 }
 

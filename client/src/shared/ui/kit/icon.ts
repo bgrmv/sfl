@@ -29,6 +29,11 @@ const PATHS: Record<string, string> = {
     '<circle cx="6" cy="12" r="2.5"/><path d="M1.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><circle cx="18" cy="12" r="2.5"/><path d="M13.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
   'swap-colours':
     '<path d="M2.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z" fill="currentColor"/><path d="M13.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
+  // The menus of the wizard toolbar (S10.124): a clipboard of checks, a page with a pencil
+  checklist:
+    '<rect x="4.5" y="4" width="15" height="17.5" rx="2"/><path d="M9 4V2.5h6V4M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M14.5 10.5H17M14.5 16.5H17"/>',
+  notepad:
+    '<path d="M13 3.5H6a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 6 20.5h11a1.5 1.5 0 0 0 1.5-1.5v-7"/><path d="M8 9.5h3.5M8 13.5h6M8 17h6"/><path d="M17.5 2.5l2.5 2.5-6.5 6.5H11V9z"/>',
   'swap-sides':
     '<rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="M12 4v16M5 9.5h5M8 7.5l2 2-2 2M19 14.5h-5M16 12.5l-2 2 2 2"/>',
   check: '<path d="M5 12l5 5 9-10"/>',

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { wizardActions, type WizardActionsInput } from './wizard-actions';
+import {
+  wizardActions,
+  wizardMenus,
+  type WizardActionsInput,
+  type WizardMenusInput,
+} from './wizard-actions';
 
 const STEPS = [
   'Game',
@@ -103,5 +108,34 @@ describe('wizardActions: the toolbar of the step', () => {
         expect(a.label).not.toBe('');
         expect(a.hint.length).toBeGreaterThan(10);
       }
+  });
+});
+
+describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
+  const menus = (i: Partial<WizardMenusInput>) =>
+    wizardMenus({ step: 0, todosOn: true, open: 0, note: '', ...i });
+
+  it('To check on every step, the note on the steps 2 to 5', () => {
+    expect(menus({ step: 0 }).map(m => m.id)).toEqual(['todos']);
+    for (const step of [1, 2, 3, 4])
+      expect(menus({ step }).map(m => m.id)).toEqual(['todos', 'note']);
+    expect(menus({ step: 5 }).map(m => m.id)).toEqual(['todos']);
+    expect(menus({ step: 2, todosOn: false }).map(m => m.id)).toEqual(['note']);
+  });
+
+  it('To check counts the open items and says so', () => {
+    const [none] = menus({});
+    expect(none).toMatchObject({ badge: null, tone: 'ok' });
+    expect(none.label).toBe('To check · all done');
+    const [two] = menus({ open: 2 });
+    expect(two).toMatchObject({ badge: 2, tone: 'open' });
+    expect(two.label).toBe('To check · 2 open');
+  });
+
+  it('the note has a dot when it holds text', () => {
+    const note = (text: string) => menus({ step: 2, note: text })[1];
+    expect(note('').dot).toBe(false);
+    expect(note('A cold day.').dot).toBe(true);
+    expect(note('').hint.length).toBeGreaterThan(10);
   });
 });
