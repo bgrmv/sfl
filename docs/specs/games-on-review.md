@@ -1,7 +1,7 @@
 # Спецификация: автор игры и раздел Games on review
 
-**Состояние:** частично · **Проверено:** 09.12.2026
-**История:** [S10.89](../backlog/E10-product-features/S10.89.md) · **ADR:** нет
+**Состояние:** частично · **Проверено:** 21.12.2026
+**История:** [S10.89](../backlog/E10-product-features/S10.89.md), [S10.120](../backlog/E10-product-features/S10.120.md) · **ADR:** нет
 
 ## Зачем
 
@@ -11,7 +11,7 @@
 
 - `createdBy` (accountId) в `server-nest/src/entities/games/game.schema.ts`, ставится в `GamesService.create`, правки не меняют; в `gameShape` необязательное, `present()` в `games.controller.ts` прячет его от неадмина (как `editors`).
 - Клиент: `authorOf` = `createdBy ?? editors[0]` (`client/src/pages/admin/model/confirm-queue.ts`). `isOnReview` — статус `draft`; `isMyPending` — на ревью и автор я; `isToConfirm` — на ревью, автор не я, я ещё не подтверждал.
-- Меню `admin-layout.ts`: пункт «Games on review» (счётчик — игры «To confirm») и отдельный «All games». Страница `AdminConfirmPageComponent`, роут `admin/review`: переключатель `All / My pending / To confirm` со счётчиками, фильтр в адресе `?show=mine|confirm` (неизвестное значение — All). Старые адреса `admin/confirm`, `admin/confirm/mine`, `admin/review/mine`, `admin/review/confirm` перенаправляют.
+- С S10.120 меню `admin-layout.ts`: в группе Games только «New game» и «Games» (счётчик — игры на проверке). Страница `AdminGamesPageComponent`, роут `admin/games`: виды `?view=table|calendar|cards` и фильтр `?show=review|mine|confirm|published|missing` со счётчиками (неизвестное значение — All, таблица). Список строит `seasonItems` из `pages/admin/model/games-view.ts`: сохранённые игры рабочего сезона и пропущенные субботы (`MissingGamesStore`), состояние — `markOf` в словах ленты суббот. В календаре ячейка ведёт в мастер (Edit игры или Fill пропущенной субботы, поле `query` у `RibbonCell`), карточку не открывает. Старые адреса `admin/review` (с его `?show=`), `admin/missing`, `admin/confirm`, `admin/confirm/mine`, `admin/review/mine`, `admin/review/confirm` открывают карточки с фильтром.
 
 ## Данные и миграции
 
@@ -25,6 +25,8 @@
 | 2   | Первый из `editors` может быть не создателем, если список правили вручную | Игра в чужом «My pending»                           | низкая      | Проверить сухим прогоном перед `apply`             | владелец   |
 | 4   | Миграция `set-game-author` не выполнена на проде                          | До неё клиент берёт автора из `editors[0]`          | закрыт      | **Закрыт 16.12.2026:** миграция выполнена на проде | владелец   |
 | 3   | Фильтры считаются на клиенте по играм текущего года                       | Игры прошлых сезонов в счётчиках не видны           | низкая      | Серверный фильтр, если понадобится                 | владелец   |
+| 5   | Календарь без фильтров: лента показывает весь сезон                       | «My pending» в календаре не выделить                | низкая      | Приглушать ячейки вне фильтра, если понадобится    | владелец   |
+| 6   | Сортировка общая для таблицы и карточек, по умолчанию по возрастанию      | В таблице новые игры теперь внизу                   | низкая      | Клик по заголовку «Game» переворачивает порядок    | владелец   |
 
 ## Открытые вопросы
 
@@ -37,3 +39,4 @@
 ## История
 
 - 09.12.2026: `createdBy`, миграция, три вида Games on review.
+- 21.12.2026: одна страница Games в видах Table, Calendar, Cards; пропущенные субботы в ней (S10.120).

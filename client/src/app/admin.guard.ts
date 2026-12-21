@@ -59,11 +59,11 @@ export const authGuard: CanActivateFn = roleGuard('ADMIN');
 
 /**
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
- * would be an empty page: it opens Games on review, which every staff member has.
+ * would be an empty page: it opens Games, which every staff member has.
  */
 export const adminHomeGuard: CanActivateFn = () =>
   inject(FEATURE_FLAGS).FF_ADMIN_DASHBOARD.enabled ||
-  inject(Router).parseUrl('/admin/review');
+  inject(Router).parseUrl('/admin/games');
 
 /**
  * The admin area is for the staff: a moderator or higher (S10.35). A page for a

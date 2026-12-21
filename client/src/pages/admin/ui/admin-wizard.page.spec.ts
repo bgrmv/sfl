@@ -1695,7 +1695,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('shows the breadcrumbs and the summary bar with the score', () => {
       const w = setup();
       const crumbs = w.el.querySelector('nav[aria-label="Breadcrumb"]')!;
-      expect(crumbs.textContent).toMatch(/Admin\s*Games\s*New game/);
+      expect(crumbs.textContent).toMatch(/Dashboard\s*Games\s*New game/);
       draft(w);
       w.click('4 · Statistics');
       w.click('Add one goal for P-a');

@@ -108,6 +108,12 @@ describe('AdminLayoutComponent', () => {
     expect(select.selectedOptions[0].value).toBe(String(today - 2));
   });
 
+  it('the sidebar is called SFL Dashboard (S10.120)', () => {
+    expect(
+      setup().querySelector('.brand')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('SFL Dashboard');
+  });
+
   it('the SFL logo in the sidebar is a link to the public home page', () => {
     const logo = setup().querySelector<HTMLAnchorElement>('.brand a');
 
@@ -129,10 +135,10 @@ describe('AdminLayoutComponent', () => {
     );
 
     expect(links).toContain('/admin/wizard');
-    expect(links).not.toContain('/admin/review');
+    expect(links).not.toContain('/admin/games');
   });
 
-  it('the Games on review counter is the number of drafts that wait for me', () => {
+  it('the Games counter is the number of drafts on review', () => {
     const draft = (id: string, over: Record<string, unknown> = {}) => ({
       id,
       status: 'draft',
@@ -160,7 +166,7 @@ describe('AdminLayoutComponent', () => {
       draft('g4', { status: 'new' }),
     ]);
     const review = [...el.querySelectorAll('a')].find(
-      a => a.getAttribute('href') === '/admin/review',
+      a => a.getAttribute('href') === '/admin/games',
     )!;
     // Every draft counts, whoever made it: g1, g2 (mine) and g3; g4 is still being filled in
     expect(review.querySelector('.count')?.textContent?.trim()).toBe('3');
@@ -169,7 +175,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Games is a group: a new game, the lists of games, the schedule', () => {
+  it('Games is a group of two: a new game and the page of the games (S10.120)', () => {
     const el = setup();
     const group = el.querySelector('[role="group"][aria-labelledby]')!;
     const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
@@ -181,11 +187,7 @@ describe('AdminLayoutComponent', () => {
       ]),
     ).toEqual([
       ['New game', '/admin/wizard'],
-      ['Games on review', '/admin/review'],
-      ['Season games', '/admin/games'],
-      ['Missing games', '/admin/missing'],
-      ['Process games', '/admin/process'],
-      ['Schedule', '/admin/schedule'],
+      ['Games', '/admin/games'],
     ]);
   });
 
@@ -242,14 +244,14 @@ describe('AdminLayoutComponent', () => {
     for (const svg of inGroup) expect(weight(svg)).toBeLessThan(regular);
   });
 
-  it('a moderator on prod has Games on review, Season games and Users, nothing for higher roles', () => {
+  it('a moderator on prod has Games and Users, nothing for higher roles', () => {
     const prod = (key: string) =>
       (prodEnvironment.features as Record<string, boolean>)[key] === true;
     const el = setup(prod, [], ['MODERATOR']);
 
     expect(
       [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
-    ).toEqual(['/admin/review', '/admin/games', '/admin/users']);
+    ).toEqual(['/admin/games', '/admin/users']);
   });
 
   it('a moderator with every flag on also has the Overview, Users, Comments and Media', () => {
@@ -259,7 +261,6 @@ describe('AdminLayoutComponent', () => {
       [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
     ).toEqual([
       '/admin',
-      '/admin/review',
       '/admin/games',
       '/admin/users',
       '/admin/comments',
@@ -273,18 +274,18 @@ describe('AdminLayoutComponent', () => {
     ].map(a => a.getAttribute('href'));
 
     expect(hrefs).toContain('/admin/wizard');
-    expect(hrefs).toContain('/admin/missing');
+    expect(hrefs).toContain('/admin/games');
     expect(hrefs).toContain('/admin/users');
     expect(hrefs).not.toContain('/admin/releases');
   });
 
-  it('a moderator has the lists of games, not the wizard', () => {
+  it('a moderator has the page of the games, not the wizard', () => {
     const group = setup(true, [], ['MODERATOR']).querySelector(
       '[role="group"]',
     )!;
     expect(
       [...group.querySelectorAll('a')].map(a => a.getAttribute('href')),
-    ).toEqual(['/admin/review', '/admin/games']);
+    ).toEqual(['/admin/games']);
   });
 
   it('every page of the menu has an icon', () => {
@@ -297,72 +298,24 @@ describe('AdminLayoutComponent', () => {
       ).not.toBe('');
   });
 
-  it('the lists of games count their games, 0 too, muted: empty, not unknown', () => {
-    const count = (el: HTMLElement, href: string) =>
+  it('Games counts the drafts on review, 0 too, muted: empty, not unknown', () => {
+    const count = (el: HTMLElement) =>
       [...el.querySelectorAll('a')]
-        .find(a => a.getAttribute('href') === href)!
+        .find(a => a.getAttribute('href') === '/admin/games')!
         .querySelector('.count');
     const empty = setup();
-    for (const href of ['/admin/review', '/admin/games']) {
-      expect(count(empty, href)?.textContent?.trim(), href).toBe('0');
-      expect(count(empty, href)?.classList, href).toContain('zero');
-    }
-    expect(count(empty, '/admin/review')?.getAttribute('aria-label')).toBe(
-      'nothing on review',
-    );
-
-    const stats = [
-      {
-        playerId: 'a',
-        teamId: 't1',
-        isCaptain: true,
-        position: 'GK',
-        isMVP: true,
-      },
-      { playerId: 'b', teamId: 't2', isCaptain: true, position: 'DEF' },
-    ];
-    const teams = [{ id: 't1' }, { id: 't2' }];
-    const el = setup(true, [
-      {
-        id: 'g1',
-        status: 'draft',
-        teams,
-        statistics: stats,
-        confirmations: [],
-      },
-      {
-        id: 'g2',
-        status: 'published',
-        teams,
-        statistics: stats,
-        confirmations: [{ accountId: 'me', at: 'x' }],
-      },
-      { id: 'g3', status: 'skipped', teams: [], statistics: [] },
-      { id: 'g4', status: 'furture', teams: [], statistics: [] },
-    ]);
-    expect(count(el, '/admin/review')?.textContent?.trim()).toBe('1');
-
-    expect(count(el, '/admin/games')?.textContent?.trim()).toBe('3');
-    expect(count(el, '/admin/games')?.getAttribute('aria-label')).toBe(
-      '3 games',
-    );
+    expect(count(empty)?.textContent?.trim()).toBe('0');
+    expect(count(empty)?.classList).toContain('zero');
+    expect(count(empty)?.getAttribute('aria-label')).toBe('nothing on review');
   });
 
-  it('Missing games counts the past Saturdays without a game of the working season (S10.103) and is counted again when the games change', () => {
-    const el = setup(true, [], ['ADMIN'], 12);
-    const link = [...el.querySelectorAll('a')].find(
-      a => a.getAttribute('href') === '/admin/missing',
-    )!;
-    expect(link.querySelector('.count')?.textContent?.trim()).toBe('12');
-    expect(link.querySelector('.count')?.getAttribute('aria-label')).toBe(
-      '12 missing',
-    );
+  it('the missing Saturdays are asked for the page Games (S10.103)', () => {
+    setup(true, [], ['ADMIN'], 12);
     expect(missingLoad).toHaveBeenCalled();
   });
 
-  it('a moderator has no Missing games: he does not fill the games', () => {
-    const el = setup(true, [], ['MODERATOR'], 12);
-    expect(el.querySelector('a[href="/admin/missing"]')).toBeNull();
+  it('a moderator is not asked the missing Saturdays: he does not fill the games', () => {
+    setup(true, [], ['MODERATOR'], 12);
     expect(missingLoad).not.toHaveBeenCalled();
   });
 });

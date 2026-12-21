@@ -228,6 +228,11 @@ p {
   color: var(--sfl-text);
   border-color: var(--sfl-border);
 }
+.k-btn--secondary {
+  background: color-mix(in srgb, var(--sfl-link) 14%, transparent);
+  color: var(--sfl-link);
+  border-color: color-mix(in srgb, var(--sfl-link) 55%, transparent);
+}
 .k-btn--danger {
   background: var(--sfl-neg);
   color: var(--sfl-on-neg);

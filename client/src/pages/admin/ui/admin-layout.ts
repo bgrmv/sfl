@@ -24,7 +24,7 @@ import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, IconComponent } from '@shared/ui/kit';
-import { isOnReview, isSaved } from '../model/confirm-queue';
+import { isOnReview } from '../model/confirm-queue';
 
 /**
  * Admin shell of the design (boards Dashboard, AdminPlayers, ...): a sidebar with counters and
@@ -40,7 +40,6 @@ import { AdminCommentsQueue } from '../model/comments-queue';
  */
 const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin': 'MODERATOR',
-  '/admin/review': 'MODERATOR',
   '/admin/games': 'MODERATOR',
   '/admin/comments': 'comments.moderate',
   '/admin/media': 'media.manage',
@@ -48,7 +47,6 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/claims': 'claims.answer',
   '/admin/permissions': 'permissions.manage',
   '/admin/wizard': 'games.edit',
-  '/admin/missing': 'games.missing',
   '/admin/process': 'games.missing',
   '/admin/schedule': 'games.missing',
   '/admin/players': 'players.edit',
@@ -280,7 +278,7 @@ const GROUP_ICONS: Record<string, string> = {
         >
           SFL
         </a>
-        <span>Admin</span>
+        <span>Dashboard</span>
       </div>
       <div class="season">
         <label for="admin-season">Working season</label>
@@ -389,12 +387,6 @@ export class AdminLayoutComponent {
   private readonly games = inject(GamesStore);
   protected readonly seasons = inject(SeasonStore);
   private readonly missingGames = inject(MissingGamesStore);
-  /** The badge counts the missing Saturdays of the working season only (S10.103). */
-  private readonly missingOfSeason = computed(
-    () =>
-      this.missingGames.seasons().find(s => s.season === this.seasons.season())
-        ?.numbers.length ?? 0,
-  );
   protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
   private readonly claims = inject(AdminClaimsQueue);
@@ -419,7 +411,7 @@ export class AdminLayoutComponent {
     this.comments.load();
     if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
-    // A game saved or a season changed: the badge of the missing games is counted again
+    // A game saved or a season changed: the missing Saturdays of the page Games are asked again
     effect(() => {
       this.games.gamesEntities();
       if (
@@ -431,13 +423,9 @@ export class AdminLayoutComponent {
   }
 
   private readonly auth = inject(AuthService);
-  /** "Games on review": all the drafts, as the filter All of that page counts them. */
+  /** "Games": the drafts on review, as the filter On review of that page counts them. */
   private readonly onReview = computed(
     () => this.games.gamesEntities().filter(isOnReview).length,
-  );
-  /** The saved games of this season, as "Season games" shows it first. */
-  private readonly saved = computed(
-    () => this.games.gamesEntities().filter(isSaved).length,
   );
 
   private readonly features = inject(FeatureService);
@@ -488,56 +476,16 @@ export class AdminLayoutComponent {
       exact: false,
       group: 'Games',
     },
+    // One page in three views; the states and the missing Saturdays are shown in it (S10.120)
     {
-      label: 'Games on review',
-      icon: 'clock',
-      href: '/admin/review',
+      label: 'Games',
+      icon: 'list',
+      href: '/admin/games',
       flag: 'FF_ADMIN_CONFIRM',
       count: this.onReview(),
       showZero: true,
       countOf: 'on review',
       exact: true,
-      group: 'Games',
-    },
-    {
-      label: 'Season games',
-      icon: 'list',
-      href: '/admin/games',
-      flag: 'FF_ADMIN_CONFIRM',
-      count: this.saved(),
-      showZero: true,
-      countOf: 'games',
-      exact: true,
-      group: 'Games',
-    },
-    {
-      label: 'Missing games',
-      icon: 'missing',
-      href: '/admin/missing',
-      flag: 'FF_ADMIN_MISSING',
-      count: this.missingOfSeason(),
-      showZero: true,
-      countOf: 'missing',
-      exact: true,
-      group: 'Games',
-    },
-    // DUMMY (FF_ADMIN_SIDEBAR_COUNTS): the queue size comes from S10.40
-    {
-      label: 'Process games',
-      icon: 'ball',
-      href: '/admin/process',
-      flag: 'FF_ADMIN_PROCESS',
-      count: this.features.isOn('FF_ADMIN_SIDEBAR_COUNTS') ? 586 : 0,
-      exact: false,
-      group: 'Games',
-    },
-    {
-      label: 'Schedule',
-      icon: 'calendar',
-      href: '/admin/schedule',
-      flag: 'FF_ADMIN_SCHEDULE',
-      count: 0,
-      exact: false,
       group: 'Games',
     },
     // Footballers are not accounts: a group of their own (S10.106)

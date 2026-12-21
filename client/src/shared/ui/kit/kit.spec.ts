@@ -170,6 +170,18 @@ describe('sfl-card state', () => {
       kind="error"
       title="Could not load"
     />
+    <sfl-state
+      id="cards"
+      kind="loading"
+      layout="cards"
+      [rows]="3"
+    />
+    <sfl-state
+      id="grid"
+      kind="loading"
+      layout="grid"
+      [rows]="2"
+    />
   `,
 })
 class StatesHostComponent {}
@@ -221,5 +233,91 @@ describe('sfl-state: loading, empty and error of a block', () => {
 
     expect(box.getAttribute('data-kind')).toBe('error');
     expect(box.querySelector('[role=alert]')).not.toBeNull();
+  });
+
+  it('cards and a calendar grid have skeletons of their own shape (S10.120)', () => {
+    const el = render();
+    const cards = el.querySelector('#cards')!;
+    expect(cards.querySelectorAll('.sk-cards .sk-card')).toHaveLength(3);
+    expect(cards.querySelector('.sk-row')).toBeNull();
+    expect(cards.querySelector('[role=status]')).not.toBeNull();
+
+    const grid = el.querySelector('#grid')!;
+    expect(grid.querySelectorAll('.sk-grid .sk-month')).toHaveLength(2);
+    expect(grid.querySelectorAll('.sk-month .sk-cell')).toHaveLength(8);
+  });
+});
+
+@Component({
+  imports: [...KIT],
+  template: `
+    <sfl-segmented
+      label="View"
+      [options]="['Table', 'Cards']"
+      [icons]="{ Table: 'view-table' }"
+      value="Table"
+    />
+    <button
+      sflBtn
+      variant="secondary"
+      id="secondary"
+    >
+      Edit
+    </button>
+    <sfl-ribbon-mark
+      id="mark"
+      state="confirm"
+    />
+    <sfl-ribbon-mark
+      id="score"
+      state="played"
+      text="4:1"
+      label="Published"
+    />
+    <sfl-ribbon-legend [states]="['missed', 'played', 'confirm']" />
+  `,
+})
+class ViewsHostComponent {}
+
+describe('views of a list: tabs with icons, the button colours, the states (S10.120)', () => {
+  function render() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ViewsHostComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('an option of a segmented control may have an icon before its words', () => {
+    const buttons = [...render().querySelectorAll('sfl-segmented button')];
+    expect(buttons[0].querySelector('sfl-icon')).not.toBeNull();
+    expect(buttons[0].textContent?.trim()).toBe('Table');
+    expect(buttons[1].querySelector('sfl-icon')).toBeNull();
+  });
+
+  it('a secondary button has a class of its own', () => {
+    expect(render().querySelector('#secondary')?.classList).toContain(
+      'k-btn--secondary',
+    );
+  });
+
+  it('a state mark is a small cell of the ribbon and its words; a score replaces the icon', () => {
+    const el = render();
+    const mark = el.querySelector('#mark')!;
+    expect(mark.querySelector('.sw.confirm svg')).not.toBeNull();
+    expect(mark.querySelector('.sw')?.getAttribute('aria-hidden')).toBe('true');
+    expect(mark.textContent?.trim()).toBe('Your turn');
+    const score = el.querySelector('#score')!;
+    expect(score.querySelector('.sw svg')).toBeNull();
+    expect(score.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '4:1 Published',
+    );
+  });
+
+  it('the legend lists the states given in the order of the ribbon', () => {
+    expect(
+      [...render().querySelectorAll('sfl-ribbon-legend li')].map(li =>
+        li.textContent?.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['4:1 Played', 'Your turn', 'No record']);
   });
 });

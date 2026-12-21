@@ -1,0 +1,504 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, provideRouter } from '@angular/router';
+import {
+  GameService,
+  GamesStore,
+  MissingGamesStore,
+  SeasonStore,
+} from '@entities/game';
+import { PlayersStore } from '@entities/player';
+import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
+import { MIN_LOADING_MS } from '@shared/ui/kit';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { AdminGamesPageComponent } from './admin-games.page';
+
+const game = (over: Record<string, unknown>) => ({
+  id: 'g1',
+  number: 7,
+  season: 2026,
+  status: 'draft',
+  playedAt: new Date(2026, 10, 14),
+  metadata: { scoreFirstDraft: 4, scoreSecondDraft: 2 },
+  teams: [{ id: 't1' }, { id: 't2' }],
+  statistics: [
+    { playerId: 'a', teamId: 't1', isCaptain: true, position: 'GK' },
+    { playerId: 'b', teamId: 't2', isCaptain: true, position: 'DEF' },
+  ],
+  confirmations: [],
+  ...over,
+});
+
+interface Options {
+  roles?: string[];
+  view?: string;
+  show?: string;
+  missing?: number[];
+  loading?: boolean;
+}
+
+function setup(games: unknown[], options: Options = {}) {
+  const { roles = ['ADMIN'], view, show, missing = [] } = options;
+  const service = {
+    confirm: vi.fn(() => of({})),
+    unconfirm: vi.fn(() => of({})),
+    revoke: vi.fn(() => of({})),
+  };
+  const store = {
+    loading: signal(options.loading ?? false),
+    gamesEntities: signal(games),
+    initGamesStore: vi.fn(),
+  };
+  const missingStore = {
+    loaded: signal(!options.loading),
+    loading: signal(false),
+    seasons: signal([{ season: 2026, numbers: missing }]),
+  };
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: MatSnackBar, useValue: { open: vi.fn() } },
+      { provide: AuthService, useValue: authStub(roles) },
+      { provide: GameService, useValue: service },
+      { provide: GamesStore, useValue: store },
+      { provide: MissingGamesStore, useValue: missingStore },
+    ],
+  });
+  TestBed.overrideComponent(AdminGamesPageComponent, {
+    set: {
+      providers: [
+        { provide: PlayersStore, useValue: { playersEntities: signal([]) } },
+      ],
+    },
+  });
+  TestBed.inject(SeasonStore).select(2026);
+  const fixture = TestBed.createComponent(AdminGamesPageComponent);
+  // The router binds `view` and `show` from the query, as it does
+  fixture.componentRef.setInput('view', view);
+  fixture.componentRef.setInput('show', show);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const button = (label: string) =>
+    [...el.querySelectorAll('button')].find(b =>
+      b.textContent?.includes(label),
+    ) as HTMLButtonElement | undefined;
+  const link = (label: string) =>
+    [...el.querySelectorAll('a')].find(a => a.textContent?.trim() === label);
+  const checked = (group: string) =>
+    el
+      .querySelector(
+        `sfl-segmented[label="${group}"] button[aria-checked="true"]`,
+      )
+      ?.textContent?.trim();
+  return { fixture, el, service, store, button, link, checked };
+}
+
+const mine = { accountId: 'me', at: 'x' };
+
+describe('AdminGamesPageComponent: one page, three views (S10.120)', () => {
+  it('is called Games; the views are a table, a calendar and cards, each with its icon', () => {
+    const { el, checked } = setup([game({})]);
+    expect(el.querySelector('h1')?.textContent).toContain('Games');
+    const views = [
+      ...el.querySelectorAll('sfl-segmented[label="View"] button'),
+    ];
+    expect(views.map(b => b.textContent?.trim())).toEqual([
+      'Table',
+      'Calendar',
+      'Cards',
+    ]);
+    expect(views.every(b => b.querySelector('sfl-icon'))).toBe(true);
+    expect(checked('View')).toBe('Table');
+  });
+
+  it('a click on a view or a filter puts it in the address; the defaults leave it', () => {
+    const { el } = setup([game({})]);
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const click = (group: string, text: string) =>
+      (
+        [...el.querySelectorAll(`sfl-segmented[label="${group}"] button`)].find(
+          b => b.textContent?.includes(text),
+        ) as HTMLButtonElement
+      ).click();
+
+    click('View', 'Cards');
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { view: 'cards' },
+      queryParamsHandling: 'merge',
+    });
+    click('View', 'Table');
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { view: null },
+      queryParamsHandling: 'merge',
+    });
+    click('Show', 'To confirm');
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { show: 'confirm' },
+      queryParamsHandling: 'merge',
+    });
+    click('Show', 'All');
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { show: null },
+      queryParamsHandling: 'merge',
+    });
+  });
+
+  it('the filters count the games in every view, the missing Saturdays too', () => {
+    const games = [
+      game({ id: 'g1', number: 7, createdBy: 'ann' }),
+      game({ id: 'g2', number: 6, createdBy: 'me' }),
+      game({ id: 'g3', number: 5, status: 'published' }),
+    ];
+    for (const view of [undefined, 'cards']) {
+      const { el } = setup(games, { view, missing: [4] });
+      expect(
+        [...el.querySelectorAll('sfl-segmented[label="Show"] button')].map(b =>
+          b.textContent?.trim(),
+        ),
+      ).toEqual([
+        'All 4',
+        'On review 2',
+        'My pending 1',
+        'To confirm 1',
+        'Published 1',
+        'Missing 1',
+      ]);
+      expect(el.querySelector('sfl-filter-bar')).not.toBeNull();
+    }
+    // The calendar is the whole season: no filter
+    const calendar = setup(games, { view: 'calendar' });
+    expect(calendar.el.querySelector('sfl-segmented[label="Show"]')).toBeNull();
+    expect(calendar.el.querySelector('sfl-filter-bar')).toBeNull();
+  });
+
+  it('an unknown view is the table, an unknown filter is All; Missing is hidden without its right', () => {
+    const { checked } = setup([game({})], { view: 'x', show: 'nonsense' });
+    expect(checked('View')).toBe('Table');
+    expect(checked('Show')).toBe('All 1');
+
+    const moderator = setup([game({})], {
+      roles: ['MODERATOR'],
+      missing: [3],
+    });
+    expect(moderator.el.textContent).not.toContain('Missing 1');
+  });
+
+  it('every view has a skeleton of its own shape while the season loads', () => {
+    vi.useFakeTimers();
+    const table = setup([], { loading: true });
+    expect(
+      table.el.querySelector('sfl-state[kind="loading"] table'),
+    ).not.toBeNull();
+    const calendar = setup([], { loading: true, view: 'calendar' });
+    expect(
+      calendar.el.querySelector('sfl-state[kind="loading"] .sk-grid'),
+    ).not.toBeNull();
+    const cards = setup([], { loading: true, view: 'cards' });
+    expect(
+      cards.el.querySelector('sfl-state[kind="loading"] .sk-cards'),
+    ).not.toBeNull();
+    vi.advanceTimersByTime(MIN_LOADING_MS);
+    vi.useRealTimers();
+  });
+});
+
+describe('the table', () => {
+  const rows = (el: HTMLElement) => [
+    ...el.querySelectorAll('[data-season-table] tbody tr'),
+  ];
+
+  it('lists the games and the missing Saturdays by number, each with the state of the ribbon', () => {
+    const { el } = setup(
+      [
+        game({ id: 'g1', number: 7, status: 'published' }),
+        game({ id: 'g2', number: 5 }),
+        game({ id: 'g3', number: 6, status: 'skipped' }),
+      ],
+      { missing: [4] },
+    );
+    expect(rows(el).map(r => r.getAttribute('data-mark'))).toEqual([
+      'missed',
+      'confirm',
+      'skipped',
+      'played',
+    ]);
+    expect(
+      rows(el).every(r => r.querySelector('sfl-ribbon-mark .sw svg, .sw')),
+    ).toBe(true);
+    // The legend over the table names the states it has
+    const legend = el.querySelector('sfl-ribbon-legend')!.textContent!;
+    expect(legend).toContain('Your turn');
+    expect(legend).toContain('No record');
+    expect(legend).not.toContain('Planned');
+  });
+
+  it('Review, Edit and Confirm in the row, each of its own colour', () => {
+    const { el } = setup([game({ id: 'g1', number: 7 })]);
+    const row = rows(el)[0];
+    const review = row.querySelector('a[aria-label="Review game 7"]')!;
+    const edit = row.querySelector('a[aria-label="Edit game 7"]')!;
+    const confirm = row.querySelector(
+      'button[aria-label^="Confirm game 7"]',
+    ) as HTMLButtonElement;
+    expect(review.getAttribute('href')).toBe('/games/2026/7');
+    expect(edit.getAttribute('href')).toBe('/admin/wizard/2026/7');
+    expect(review.classList).toContain('k-btn--ghost');
+    expect(edit.classList).toContain('k-btn--secondary');
+    expect(confirm.className).not.toMatch(/k-btn--(ghost|secondary|danger)/);
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it('Confirm saves at once and holds the row while it saves', () => {
+    const { fixture, el, service, store } = setup([game({ id: 'g1' })]);
+    (
+      rows(el)[0].querySelector(
+        'button[aria-label^="Confirm game 7"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(service.confirm).toHaveBeenCalledWith('g1');
+    expect(store.initGamesStore).toHaveBeenCalledWith({ season: 2026 });
+  });
+
+  it('Confirm waits for the checklist and is not given twice', () => {
+    const { el } = setup([
+      game({ id: 'g1', number: 7, statistics: [] }),
+      game({ id: 'g2', number: 6, confirmations: [mine] }),
+    ]);
+    const confirm = (n: number) =>
+      el.querySelector(
+        `button[aria-label^="Confirm game ${n}"]`,
+      ) as HTMLButtonElement;
+    expect(confirm(7).disabled).toBe(true);
+    expect(confirm(6).disabled).toBe(true);
+    expect(confirm(6).getAttribute('aria-label')).toContain('You confirmed it');
+  });
+
+  it('a moderator confirms but has no Edit; a missing Saturday is filled from its row', () => {
+    const moderator = setup([game({})], { roles: ['MODERATOR'] });
+    expect(moderator.el.querySelector('a[aria-label^="Edit game"]')).toBeNull();
+    expect(
+      moderator.el.querySelector('button[aria-label^="Confirm game 7"]'),
+    ).not.toBeNull();
+
+    const admin = setup([], { missing: [3] });
+    expect(
+      admin.el
+        .querySelector('a[aria-label="Fill game 3"]')
+        ?.getAttribute('href'),
+    ).toMatch(/^\/admin\/wizard\?date=\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('the filter of the status and the sort by the column header', () => {
+    const { fixture, el } = setup(
+      [
+        game({ id: 'g1', number: 7, status: 'published' }),
+        game({ id: 'g2', number: 6 }),
+      ],
+      { show: 'published' },
+    );
+    expect(rows(el).map(r => r.getAttribute('data-status'))).toEqual([
+      'published',
+    ]);
+    fixture.componentRef.setInput('show', undefined);
+    fixture.detectChanges();
+    const head = [...el.querySelectorAll('th')].find(th =>
+      th.textContent?.includes('Game'),
+    )!;
+    (head.querySelector('button') ?? head).dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+    expect(rows(el).map(r => r.getAttribute('data-status'))).toEqual([
+      'published',
+      'draft',
+    ]);
+  });
+});
+
+describe('the cards', () => {
+  const titles = (el: HTMLElement) =>
+    [...el.querySelectorAll('sfl-card h2, article.missing h2')].map(
+      h => /Game (\d+)/.exec(h.textContent!)?.[1],
+    );
+
+  it('in order of the season, the missing Saturdays in their place as dashed cards', () => {
+    const { el } = setup(
+      [game({ id: 'a', number: 9 }), game({ id: 'b', number: 3 })],
+      { view: 'cards', missing: [5] },
+    );
+    expect(titles(el)).toEqual(['3', '5', '9']);
+    const fill = el.querySelector('article.missing a')!;
+    expect(fill.textContent?.trim()).toBe('Fill this week');
+    expect(fill.getAttribute('href')).toMatch(/^\/admin\/wizard\?date=/);
+  });
+
+  it('a draft shows its score, the confirmations and a button to confirm', () => {
+    const { el, button } = setup(
+      [game({ confirmations: [{ accountId: 'other', at: 'x' }] })],
+      { view: 'cards' },
+    );
+    expect(el.textContent).toContain('4 : 2');
+    expect(el.textContent).toMatch(/1 of 2\s*confirmations/);
+    expect(button('Confirm: the game is correct')).toBeTruthy();
+    expect(el.querySelector('sfl-card sfl-ribbon-mark')).not.toBeNull();
+  });
+
+  it('my own confirmation can be taken back, and cannot be given twice', () => {
+    const { fixture, service, button } = setup(
+      [game({ confirmations: [mine] })],
+      { view: 'cards' },
+    );
+    expect(button('Confirm: the game is correct')).toBeUndefined();
+    button('Take my confirmation back')!.click();
+    fixture.detectChanges();
+    expect(service.unconfirm).toHaveBeenCalledWith('g1');
+  });
+
+  it('two people who both filled the game do not publish it alone', () => {
+    const { el, button } = setup(
+      [
+        game({
+          confirmations: [{ accountId: 'other', at: 'x' }],
+          editors: ['other', 'me'],
+        }),
+      ],
+      { view: 'cards' },
+    );
+    expect(button('Confirm: the game is correct')).toBeUndefined();
+    expect(el.textContent).toContain(
+      'You both filled this game: someone who did not fill it confirms it.',
+    );
+  });
+
+  it('My pending and To confirm', () => {
+    const games = [
+      game({ id: 'g1', number: 7, createdBy: 'ann' }),
+      game({ id: 'g2', number: 6, createdBy: 'me' }),
+    ];
+    expect(titles(setup(games, { view: 'cards', show: 'mine' }).el)).toEqual([
+      '6',
+    ]);
+    expect(titles(setup(games, { view: 'cards', show: 'confirm' }).el)).toEqual(
+      ['7'],
+    );
+  });
+
+  it('a draft says who created it: me, somebody else, or nothing when unknown', () => {
+    const { el } = setup(
+      [
+        game({ id: 'g1', number: 5, createdBy: 'me' }),
+        game({ id: 'g2', number: 6, createdBy: 'ann' }),
+        game({ id: 'g3', number: 7 }),
+      ],
+      { view: 'cards' },
+    );
+    expect(
+      [...el.querySelectorAll('sfl-card')].map(c =>
+        c.querySelector('.pub-by')?.textContent?.trim(),
+      ),
+    ).toEqual(['Created by you', 'Created by another person', undefined]);
+  });
+
+  it('the checklist shows what is missing and holds the confirm button back', () => {
+    const { el, button } = setup(
+      [
+        game({
+          statistics: [
+            { playerId: 'a', teamId: 't1', isCaptain: true, position: null },
+            { playerId: 'b', teamId: 't2', isCaptain: false, position: 'DEF' },
+          ],
+        }),
+      ],
+      { view: 'cards' },
+    );
+    const items = [
+      ...el.querySelectorAll('[aria-label="Checklist before confirming"] li'),
+    ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(items).toContain('✗ Each team has exactly one captain not done');
+    expect(button('Confirm: the game is correct')!.disabled).toBe(true);
+  });
+
+  it('a revoke asks for the number and a reason and sends the reason trimmed', () => {
+    const { fixture, el, service, button } = setup(
+      [game({ status: 'published', confirmations: [mine] })],
+      { view: 'cards' },
+    );
+    button('Revoke publication')!.click();
+    fixture.detectChanges();
+    const submit = () =>
+      el.querySelector(
+        'sfl-card form button[type="submit"]',
+      ) as HTMLButtonElement;
+    expect(submit().disabled).toBe(true);
+    const reason = el.querySelector('textarea') as HTMLTextAreaElement;
+    reason.value = '  The score was wrong ';
+    reason.dispatchEvent(new Event('input'));
+    const typed = el.querySelector(
+      'input[inputmode="numeric"]',
+    ) as HTMLInputElement;
+    typed.value = '7';
+    typed.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(submit().disabled).toBe(false);
+    (el.querySelector('sfl-card form') as HTMLFormElement).dispatchEvent(
+      new Event('submit'),
+    );
+    expect(service.revoke).toHaveBeenCalledWith('g1', 'The score was wrong');
+  });
+
+  it('nothing matches: says so, with the way to a new game', () => {
+    const { el, link } = setup([game({})], { view: 'cards', show: 'mine' });
+    expect(el.textContent).toContain('No games match');
+    expect(link('New game')?.getAttribute('href')).toBe('/admin/wizard');
+  });
+});
+
+describe('the calendar', () => {
+  it('the season as the ribbon of Saturdays; a cell opens Edit or Fill in the wizard, no card', () => {
+    const games = [
+      game({ id: 'g1', number: 2, playedAt: new Date(2026, 0, 17) }),
+      game({
+        id: 'g2',
+        number: 1,
+        playedAt: new Date(2026, 0, 10),
+        status: 'published',
+      }),
+      game({ id: 'g3', number: 3, status: 'new', statistics: [] }),
+      game({ id: 'g4', number: 4, status: 'skipped', statistics: [] }),
+    ];
+    const { el } = setup(games, { view: 'calendar', missing: [8] });
+    const cell = (n: number) =>
+      el.querySelectorAll('sfl-season-ribbon .cell')[n - 1] as HTMLElement;
+    expect(cell(2).classList).toContain('confirm');
+    expect(cell(3).classList).toContain('new');
+    expect(cell(1).classList).toContain('played');
+    expect(el.querySelector('sfl-season-ribbon button')).toBeNull();
+
+    expect(cell(1).getAttribute('href')).toBe('/admin/wizard/2026/1');
+    expect(cell(2).getAttribute('href')).toBe('/admin/wizard/2026/2');
+    expect(cell(3).getAttribute('href')).toBe('/admin/wizard/2026/3');
+    expect(cell(4).tagName).toBe('SPAN');
+    expect(cell(8).getAttribute('href')).toMatch(
+      /^\/admin\/wizard\?date=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(el.querySelector('sfl-card')).toBeNull();
+  });
+
+  it('without the right to edit, a cell keeps the link to the game', () => {
+    const games = [
+      game({ id: 'g2', number: 1, status: 'published' }),
+      game({ id: 'g1', number: 2 }),
+    ];
+    const { el } = setup(games, { view: 'calendar', roles: ['MODERATOR'] });
+    const hrefs = [...el.querySelectorAll('sfl-season-ribbon a.cell')].map(a =>
+      a.getAttribute('href'),
+    );
+    expect(hrefs.some(h => h?.startsWith('/admin/wizard'))).toBe(false);
+    expect(hrefs).toContain('/games/details/2026/1');
+  });
+});

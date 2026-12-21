@@ -1,7 +1,7 @@
 {
   "name": "sfl",
   "private": true,
-  "version": "1.53.0",
+  "version": "1.54.0",
   "description": "SFL — сайт любительской футбольной лиги (Angular, NestJS, MongoDB). Корень pnpm workspace: version — версия продукта (pnpm release), общие команды и pre-commit хуки",
   "packageManager": "pnpm@9.12.3",
   "engines": {

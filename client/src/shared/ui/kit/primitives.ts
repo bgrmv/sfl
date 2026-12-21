@@ -15,18 +15,24 @@ import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
 
-/** `<button sflBtn variant="ghost" size="sm">` */
+/**
+ * `<button sflBtn variant="ghost" size="sm">`. Primary (accent) is the main action, secondary
+ * (the link colour) the next one, ghost a quiet one, danger a loss.
+ */
 @Directive({
   selector: '[sflBtn]',
   host: {
     class: 'k-btn',
     '[class.k-btn--ghost]': 'variant() === "ghost"',
     '[class.k-btn--danger]': 'variant() === "danger"',
+    '[class.k-btn--secondary]': 'variant() === "secondary"',
     '[class.k-btn--sm]': 'size() === "sm"',
   },
 })
 export class ButtonDirective {
-  readonly variant = input<'primary' | 'ghost' | 'danger'>('primary');
+  readonly variant = input<'primary' | 'secondary' | 'ghost' | 'danger'>(
+    'primary',
+  );
   readonly size = input<'md' | 'sm'>('md');
 }
 
@@ -520,9 +526,10 @@ export class StatComponent {
   readonly accent = input(false);
 }
 
-/** Segmented control (season, system, view). */
+/** Segmented control (season, system, view); an option may have an icon before its words. */
 @Component({
   selector: 'sfl-segmented',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -531,6 +538,9 @@ export class StatComponent {
       gap: 4px;
     }
     button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       min-height: 32px;
       padding: 0 12px;
       border-radius: var(--sfl-radius);
@@ -555,6 +565,12 @@ export class StatComponent {
         [attr.aria-checked]="o === value()"
         (click)="changed.emit(o)"
       >
+        @if (icons()[o]; as icon) {
+          <sfl-icon
+            [name]="icon"
+            [size]="16"
+          />
+        }
         {{ o }}
       </button>
     }
@@ -564,6 +580,8 @@ export class SegmentedComponent {
   readonly options = input.required<readonly string[]>();
   readonly value = input.required<string>();
   readonly label = input('Options');
+  /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
+  readonly icons = input<Readonly<Record<string, string>>>({});
   readonly changed = output<string>();
 }
 
@@ -725,6 +743,42 @@ export class PageHeadComponent {
       display: inline-block;
       width: 24px;
     }
+    /* Cards: boxes of the size of a card; grid: months of four Saturdays (S10.120) */
+    .sk-cards,
+    .sk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--sfl-gap);
+    }
+    .sk-card {
+      display: grid;
+      gap: 10px;
+      padding: var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+    }
+    .sk-big {
+      width: 72px;
+      height: 24px;
+    }
+    .sk-btn {
+      width: 120px;
+      height: 32px;
+      border-radius: var(--sfl-radius);
+    }
+    .sk-month {
+      display: grid;
+      gap: 8px;
+    }
+    .sk-cells {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .sk-cell {
+      height: 68px;
+      border-radius: var(--sfl-radius);
+    }
     @keyframes sk-shine {
       from {
         background-position: 100% 0;
@@ -800,6 +854,47 @@ export class PageHeadComponent {
         </table>
         <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
       </div>
+    } @else if (kind() === 'loading' && layout() !== 'list') {
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div
+          [class]="layout() === 'cards' ? 'sk-cards' : 'sk-grid'"
+          aria-hidden="true"
+        >
+          @for (row of skeleton(); track $index) {
+            @if (layout() === 'cards') {
+              <div class="sk-card">
+                <div
+                  class="sk"
+                  [style.width.%]="row.main"
+                ></div>
+                <div class="sk sk-big"></div>
+                <div
+                  class="sk"
+                  [style.width.%]="row.sub"
+                ></div>
+                <div class="sk sk-btn"></div>
+              </div>
+            } @else {
+              <div class="sk-month">
+                <div
+                  class="sk"
+                  [style.width.px]="row.textPx"
+                ></div>
+                <div class="sk-cells">
+                  @for (c of [1, 2, 3, 4]; track c) {
+                    <div class="sk sk-cell"></div>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+        <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
+      </div>
     } @else if (kind() === 'loading') {
       <div
         role="status"
@@ -864,6 +959,8 @@ export class StateComponent {
    * `'#:short'` (a short bar on the left), `'Date'` (a line of text). Empty: rows of a list.
    */
   readonly columns = input<readonly string[]>([]);
+  /** Without columns: rows of a list, boxes of cards, or months of a calendar grid. */
+  readonly layout = input<'list' | 'cards' | 'grid'>('list');
   protected readonly cols = computed(() =>
     this.columns().map(c => {
       const [label, kind = 'text'] = c.split(':');

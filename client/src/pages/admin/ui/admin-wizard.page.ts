@@ -200,8 +200,8 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         aria-label="Breadcrumb"
       >
         <ol>
-          <li><a routerLink="/admin">Admin</a></li>
-          <li><a routerLink="/admin/review">Games</a></li>
+          <li><a routerLink="/admin">Dashboard</a></li>
+          <li><a routerLink="/admin/games">Games</a></li>
           <li aria-current="page">{{ w.crumb() }}</li>
         </ol>
         <button

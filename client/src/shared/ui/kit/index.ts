@@ -6,6 +6,7 @@ export * from './icon';
 export * from './table';
 export * from './flip';
 export * from './ribbon';
+export * from './ribbon-mark';
 export * from './saturday-picker';
 export * from './position-select';
 export * from './position-badge';
@@ -45,6 +46,11 @@ import {
 import { IconComponent } from './icon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
+import {
+  RibbonIconComponent,
+  RibbonLegendComponent,
+  RibbonMarkComponent,
+} from './ribbon-mark';
 import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
 import { PositionBadgeComponent } from './position-badge';
@@ -89,6 +95,9 @@ export const KIT = [
   SortSelectComponent,
   FlipDigitsComponent,
   SeasonRibbonComponent,
+  RibbonIconComponent,
+  RibbonMarkComponent,
+  RibbonLegendComponent,
   SaturdayPickerComponent,
   PositionSelectComponent,
   PositionBadgeComponent,

@@ -38,20 +38,20 @@ function openAdminHome(dashboard: boolean) {
 }
 
 describe('the admin dashboard', () => {
-  it('is called Admin dashboard', () => {
-    expect(admin.title).toBe('Admin dashboard');
+  it('is called Dashboard (S10.120)', () => {
+    expect(admin.title).toBe('Dashboard');
   });
 
-  it('without the Overview (prod) opens Games on review, not an empty page', () => {
-    expect(openAdminHome(false)).toBe('/admin/review');
+  it('without the Overview (prod) opens Games, not an empty page', () => {
+    expect(openAdminHome(false)).toBe('/admin/games');
   });
 
   it('with the Overview stays on it', () => {
     expect(openAdminHome(true)).toBe(true);
   });
 
-  it('Missing games is for those games.missing is open to: the server answers it only to them', () => {
-    expect(child('missing').canActivate ?? []).toContain(
+  it('Process games is for those games.missing is open to: the server answers it only to them', () => {
+    expect(child('process').canActivate ?? []).toContain(
       permissionGuard('games.missing'),
     );
   });

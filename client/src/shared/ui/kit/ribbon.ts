@@ -5,8 +5,8 @@ import {
   input,
   output,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { RibbonIconComponent, RibbonLegendComponent } from './ribbon-mark';
 
 export type RibbonState =
   | 'played'
@@ -32,6 +32,8 @@ export interface RibbonCell {
   /** Full name of the winner for the title and the screen reader, `Team Gromov`. */
   winner?: string;
   link: string | null;
+  /** Query parameters of the link, `{ date: '2026-01-24' }`. */
+  query?: Readonly<Record<string, string>>;
   /** The month of the Saturday, `Jan 2026`: a month is a block of the grid. */
   month?: string;
   /** Played: who won, by the order of the teams (0 is the first team, 1 the second); null is a draw. */
@@ -49,30 +51,13 @@ const STATE_TEXT: Record<RibbonState, string> = {
   confirm: 'your turn: waits for your confirmation',
 };
 
-const LEGEND: [RibbonState, string][] = [
-  ['played', 'Played'],
-  ['confirm', 'Your turn'],
-  ['draft', 'Waits for others'],
-  ['new', 'To finish'],
-  ['next', 'Next game'],
-  ['future', 'Planned'],
-  ['missed', 'No record'],
-  ['skipped', 'Skipped'],
-];
-
-/** What a small cell of the legend shows, as the real one does. */
-const SAMPLE: Partial<Record<RibbonState, string>> = {
-  played: '4:1',
-  future: '12',
-};
-
 /**
  * "Ribbon of Saturdays": the whole season in one strip, a cell per Saturday
  * (docs/design/flip-board-and-ribbon.md). The state is always written, never colour alone.
  */
 @Component({
   selector: 'sfl-season-ribbon',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, RibbonIconComponent, RibbonLegendComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -132,14 +117,6 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
     button.cell:hover {
       border-color: var(--sfl-accent);
       text-decoration: none;
-    }
-    .ico {
-      width: 22px;
-      height: 22px;
-    }
-    .sw .ico {
-      width: 18px;
-      height: 18px;
     }
     .n {
       font-size: 12px;
@@ -260,132 +237,9 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
         border: 2px dashed var(--sfl-accent);
       }
     }
-    .legend {
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 16px;
-      margin: 0 0 8px;
-      padding: 0;
-      font-size: 12px;
-      color: var(--sfl-muted);
-    }
-    .legend li {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    /* A small cell of the same look as the real one: the state classes style both */
-    .sw {
-      flex: none;
-      box-sizing: border-box;
-      min-width: 52px;
-      height: 30px;
-      padding: 0 4px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--sfl-radius);
-      font: 700 11px var(--sfl-font-head);
-      color: var(--sfl-text);
-    }
-    /* No weight of its own: the border of a state (dashed, running) wins */
-    :where(.sw) {
-      border: 1px solid var(--sfl-border);
-    }
-    .sw.confirm {
-      color: var(--sfl-accent);
-    }
-    .sw.draft,
-    .sw.missed {
-      color: var(--sfl-muted);
-    }
-    .sw.played {
-      border-bottom: 4px solid var(--sfl-team-yellow);
-    }
-    .sw.next {
-      color: var(--sfl-on-accent);
-    }
-    .sw.skipped {
-      text-decoration: none;
-      position: relative;
-    }
   `,
   template: `
-    <ng-template
-      #ico
-      let-state
-    >
-      <svg
-        class="ico"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        @switch (state) {
-          @case ('confirm') {
-            <circle
-              cx="12"
-              cy="12"
-              r="9"
-            />
-            <path d="M8 12.5l3 3 5-6" />
-          }
-          @case ('draft') {
-            <path d="M7 4h10M7 20h10M8 4v3l4 5-4 5v3M16 4v3l-4 5 4 5v3" />
-          }
-          @case ('new') {
-            <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
-          }
-          @case ('next') {
-            <path d="M6 21V4M6 5h11l-2 4 2 4H6" />
-          }
-          @case ('missed') {
-            <circle
-              cx="12"
-              cy="12"
-              r="8"
-            />
-          }
-          @case ('skipped') {
-            <circle
-              cx="12"
-              cy="12"
-              r="9"
-            />
-            <path d="M6 6l12 12" />
-          }
-        }
-      </svg>
-    </ng-template>
-    <ul
-      class="legend"
-      aria-label="What the cells look like"
-    >
-      @for (l of legend(); track l.state) {
-        <li>
-          <span
-            class="sw"
-            [class]="'sw ' + l.state"
-            aria-hidden="true"
-          >
-            @if (l.sample) {
-              {{ l.sample }}
-            } @else {
-              <ng-container
-                [ngTemplateOutlet]="ico"
-                [ngTemplateOutletContext]="{ $implicit: l.state }"
-              />
-            }
-          </span>
-          {{ l.text }}
-        </li>
-      }
-    </ul>
+    <sfl-ribbon-legend [states]="states()" />
     <div class="months">
       @for (m of months(); track m.name) {
         <section class="month">
@@ -410,10 +264,7 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
                     @if (c.state === 'played') {
                       <span>{{ c.mark }}</span>
                     } @else {
-                      <ng-container
-                        [ngTemplateOutlet]="ico"
-                        [ngTemplateOutletContext]="{ $implicit: c.state }"
-                      />
+                      <sfl-ribbon-icon [state]="c.state" />
                     }
                   </button>
                 } @else if (c.link) {
@@ -421,6 +272,7 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
                     class="cell"
                     [class]="cls(c)"
                     [routerLink]="c.link"
+                    [queryParams]="c.query ?? null"
                     [attr.aria-label]="text(c)"
                     [title]="text(c)"
                   >
@@ -429,10 +281,7 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
                     @if (c.state === 'played') {
                       <span>{{ c.mark }}</span>
                     } @else {
-                      <ng-container
-                        [ngTemplateOutlet]="ico"
-                        [ngTemplateOutletContext]="{ $implicit: c.state }"
-                      />
+                      <sfl-ribbon-icon [state]="c.state" />
                     }
                   </a>
                 } @else {
@@ -447,10 +296,7 @@ const SAMPLE: Partial<Record<RibbonState, string>> = {
                     @if (c.state === 'played') {
                       <span>{{ c.mark }}</span>
                     } @else {
-                      <ng-container
-                        [ngTemplateOutlet]="ico"
-                        [ngTemplateOutletContext]="{ $implicit: c.state }"
-                      />
+                      <sfl-ribbon-icon [state]="c.state" />
                     }
                   </span>
                 }
@@ -470,14 +316,7 @@ export class SeasonRibbonComponent {
   readonly selected = input<number | null>(null);
   readonly picked = output<number>();
   /** Only the states the season has. */
-  protected readonly legend = computed(() => {
-    const states = new Set(this.cells().map(c => c.state));
-    return LEGEND.filter(([s]) => states.has(s)).map(([state, text]) => ({
-      state,
-      text,
-      sample: SAMPLE[state] ?? '',
-    }));
-  });
+  protected readonly states = computed(() => this.cells().map(c => c.state));
   /** Saturdays cut by month, in the order of the season. */
   protected readonly months = computed(() => {
     const out: { name: string; cells: RibbonCell[] }[] = [];

@@ -104,7 +104,6 @@ describe('authGuard', () => {
       const actions: Record<string, PermissionKey> = {
         wizard: 'games.edit',
         'wizard/:season/:number': 'games.edit',
-        missing: 'games.missing',
         process: 'games.missing',
         schedule: 'games.missing',
         players: 'players.edit',
@@ -119,7 +118,7 @@ describe('authGuard', () => {
       for (const [path, key] of Object.entries(actions)) {
         expect(guardOf(path), path).toContain(permissionGuard(key));
       }
-      for (const path of ['review', 'games']) {
+      for (const path of ['games']) {
         expect(guardOf(path), path).toEqual([]);
       }
       expect(guardOf('releases')).toContain(authGuard);

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { Router, type Params, type Routes } from '@angular/router';
 import {
   adminHomeGuard,
   authGuard,
@@ -245,7 +245,7 @@ export const routes: Routes = [
   // ---- admin
   {
     path: 'admin',
-    title: 'Admin dashboard',
+    title: 'Dashboard',
     canActivate: [staffGuard],
     loadComponent: () =>
       import('@pages/admin').then(c => c.AdminLayoutComponent),
@@ -270,23 +270,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
-      // Games on review: one page, the filter is `?show=mine|confirm` (S10.89)
+      // Games: one page, the view is `?view=calendar|cards`, the filter `?show=` (S10.120)
       {
-        path: 'review',
-        title: 'Games on review',
-        data: { view: 'review' },
+        path: 'games',
+        title: 'Games',
         loadComponent: () =>
-          import('@pages/admin').then(c => c.AdminConfirmPageComponent),
+          import('@pages/admin').then(c => c.AdminGamesPageComponent),
       },
-      {
-        path: 'missing',
-        title: 'Missing games',
-        canActivate: [permissionGuard('games.missing')],
-        loadComponent: () =>
-          import('@pages/admin').then(c => c.AdminMissingPageComponent),
-      },
-      // The old addresses of the lists
+      // The old addresses of Games on review and Missing games open the cards with their filter
       ...[
+        ['review', 'review'],
+        ['missing', 'missing'],
         ['confirm', 'confirm'],
         ['confirm/mine', 'mine'],
         ['review/mine', 'mine'],
@@ -294,15 +288,14 @@ export const routes: Routes = [
       ].map(([path, show]) => ({
         path,
         pathMatch: 'full' as const,
-        redirectTo: () => inject(Router).parseUrl(`/admin/review?show=${show}`),
+        redirectTo: ({ queryParams }: { queryParams: Params }) =>
+          inject(Router).createUrlTree(['/admin/games'], {
+            queryParams: {
+              view: 'cards',
+              show: path === 'review' ? (queryParams['show'] ?? show) : show,
+            },
+          }),
       })),
-      {
-        path: 'games',
-        title: 'Season games',
-        data: { view: 'all' },
-        loadComponent: () =>
-          import('@pages/admin').then(c => c.AdminConfirmPageComponent),
-      },
       {
         path: 'process',
         title: 'Process games',
