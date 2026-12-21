@@ -15,6 +15,8 @@ export interface WizardStepInput {
   /** Players in each of the two teams, captains included. */
   squads: readonly number[];
   withoutPosition: number;
+  /** Teams and halves without exactly one goalkeeper (P-10, S10.130); 0 before S26/27. */
+  goalkeeperProblems: number;
   /** Any goal, own goal or assist is entered: a game that ended 0:0 has none, and needs no MVP or goal order. */
   hasScoring: boolean;
   goals: number;
@@ -42,7 +44,8 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
       : 'none';
   const draft: StepMark = two(i.squads, n => n >= 2) ? 'ok' : 'none';
   const hasPlayers = i.squads.some(n => n > 0);
-  const statistics: StepMark = hasPlayers && !i.withoutPosition ? 'ok' : 'none';
+  const statistics: StepMark =
+    hasPlayers && !i.withoutPosition && !i.goalkeeperProblems ? 'ok' : 'none';
   const order: StepMark =
     i.orderProblems > 0
       ? 'error'

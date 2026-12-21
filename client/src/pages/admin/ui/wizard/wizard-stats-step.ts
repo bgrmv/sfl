@@ -70,6 +70,27 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         </span>
       </p>
     }
+    <!-- Two goalkeepers (P-10, S10.130): one in each team in each half -->
+    @if (w.goalkeeperProblems().length) {
+      <p
+        class="k-callout wz-todo"
+        role="status"
+        data-goalkeepers
+      >
+        <sfl-icon
+          name="info"
+          [size]="16"
+        />
+        <span>
+          <b>
+            @for (v of w.goalkeeperProblems(); track $index; let last = $last) {
+              {{ w.goalkeeperText(v) }}{{ last ? '.' : ' · ' }}
+            }
+          </b>
+          Publishing needs exactly one goalkeeper in each team in each half.
+        </span>
+      </p>
+    }
     <sfl-wizard-stats-table />
   `,
 })

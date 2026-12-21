@@ -56,7 +56,7 @@ export function validateGameRules({
     statistics,
   });
 
-  for (const { rule, teamId, playerId } of violations) {
+  for (const { rule, teamId, playerId, half, count } of violations) {
     switch (rule) {
       case 'captain':
         // A team without players is reported as "must have a player" elsewhere
@@ -105,6 +105,14 @@ export function validateGameRules({
         errors.set(
           `${rule}:${playerId}`,
           `${playerName(playerId)}: ${HALVES_RULE_MESSAGES[rule].toLowerCase()}`,
+        );
+        break;
+      case 'P-10':
+        errors.set(
+          `${rule}:${teamId}:${half}`,
+          `Team ${teamName(teamId)} ${
+            count ? `has ${count} goalkeepers` : 'has no goalkeeper'
+          } in the ${half === 1 ? '1st' : '2nd'} half: one per team in each half`,
         );
         break;
       default: {

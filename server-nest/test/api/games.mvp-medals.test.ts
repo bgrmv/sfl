@@ -8,6 +8,7 @@ import {
   createPlayers,
   gameBody,
   gameOrder,
+  withGoalkeepers,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -28,13 +29,15 @@ describe('API: MVP medals', () => {
     number: number,
   ) => {
     // A game S26/27 is published with the half-time divider (S10.104)
-    const body = gameBody(ids, {
-      number,
-      status: 'draft',
-      season,
-      halfTimeAfter: 1,
-      events: gameOrder(ids),
-    }) as {
+    const body = withGoalkeepers(
+      gameBody(ids, {
+        number,
+        status: 'draft',
+        season,
+        halfTimeAfter: 1,
+        events: gameOrder(ids),
+      }),
+    ) as {
       statistics: Record<string, unknown>[];
       playedAt: string;
     };

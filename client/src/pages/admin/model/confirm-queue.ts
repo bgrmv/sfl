@@ -28,6 +28,11 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
             text: 'Every player has a position',
             ok: !broken('P-03') && !broken('team'),
           },
+          // Two goalkeepers (P-10, S10.130)
+          {
+            text: 'One goalkeeper in each team, each half',
+            ok: !broken('P-10'),
+          },
         ]
       : []),
     // From S26/27 (S10.104), and with a transfer in every season (S10.118): the half-time,
@@ -44,7 +49,8 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
               v =>
                 v.rule.startsWith('P-') &&
                 v.rule !== 'P-03' &&
-                v.rule !== 'P-09',
+                v.rule !== 'P-09' &&
+                v.rule !== 'P-10',
             ),
           },
         ]

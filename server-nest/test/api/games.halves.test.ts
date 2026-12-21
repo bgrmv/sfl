@@ -74,10 +74,11 @@ describe('API: halves of a game S26/27', () => {
           goalsByFoot: 2,
           halves: [half('GK'), half('GK')],
         }),
+        // One goalkeeper in each team in each half (P-10, S10.130)
         stat(c2, R, {
           isCaptain: true,
           goalsByFoot: 1,
-          halves: [half('FWD'), half('FWD')],
+          halves: [half('GK'), half('GK')],
         }),
         stat(p, W, { isDual: true, halves: [half('DEF'), null] }),
         stat(p, R, { isDual: true, assists: 1, halves: [null, half('MID')] }),
@@ -141,10 +142,11 @@ describe('API: halves of a game S26/27', () => {
           goalsByFoot: 3,
           halves: [half('FWD'), half('FWD')],
         }),
+        // One goalkeeper in each team in each half (P-10, S10.130)
         stat(c2, R, {
           isCaptain: true,
           goalsByFoot: 1,
-          halves: [half('FWD'), half('FWD')],
+          halves: [half('GK'), half('GK')],
         }),
         stat(p, W, { halves: [half('GK'), half('GK')], injuredInHalf: 2 }),
       ],

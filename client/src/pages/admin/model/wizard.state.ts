@@ -81,6 +81,7 @@ import {
   EnumGameStatus,
   EnumPlayerPosition,
   gameEventViolations,
+  goalkeeperViolations,
   halvesOf,
   halvesViolations,
   transferHalvesViolations,
@@ -440,6 +441,25 @@ export class WizardState {
       statistics: rows,
     }).filter(v => v.rule !== 'P-03');
   });
+  /**
+   * Two goalkeepers (P-10, S10.130): from S26/27 each team has exactly one in each half.
+   * Before S26/27 there are no positions, so nothing to check.
+   */
+  readonly goalkeeperProblems = computed(() =>
+    this.byHalves()
+      ? goalkeeperViolations(
+          this.teams().map(t => t.id),
+          this.rows(),
+        )
+      : [],
+  );
+  /** "Red: no goalkeeper in the 2nd half", for the step and the review. */
+  goalkeeperText(v: { teamId?: string; half?: 1 | 2; count?: number }) {
+    const half = v.half === 1 ? '1st' : '2nd';
+    return `${this.teamName(v.teamId ?? '')}: ${
+      v.count ? `${v.count} goalkeepers` : 'no goalkeeper'
+    } in the ${half} half`;
+  }
   /** From S26/27 a game with goals needs all of its order (P-09, S10.114): it is missing. */
   readonly orderRequired = computed(() =>
     this.halvesProblems().some(v => v.rule === 'P-09'),
@@ -534,6 +554,18 @@ export class WizardState {
               hint: this.withoutPosition().length
                 ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
                 : 'A published game needs a position for every player',
+              step: 3,
+            },
+            // Two goalkeepers (P-10, S10.130): one in each team in each half
+            {
+              text: 'One goalkeeper in each team, each half',
+              ok: this.goalkeeperProblems().length === 0,
+              hint: this.goalkeeperProblems().length
+                ? this.goalkeeperProblems()
+                    .slice(0, 2)
+                    .map(v => this.goalkeeperText(v))
+                    .join(' · ')
+                : 'Two goalkeepers in the game, in both halves',
               step: 3,
             },
           ]
@@ -734,6 +766,7 @@ export class WizardState {
       ),
       squads: teams.map(t => this.rowsOf(t.id).length),
       withoutPosition: this.withoutPosition().length,
+      goalkeeperProblems: this.goalkeeperProblems().length,
       hasScoring: this.hasScoring(),
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,

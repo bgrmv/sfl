@@ -100,6 +100,21 @@ export function gameBody(
   };
 }
 
+/**
+ * From S26/27 each team has one goalkeeper in each half (P-10, S10.130): the red captain of
+ * `gameBody` plays forward, so he keeps the goal here.
+ */
+export function withGoalkeepers<
+  T extends { statistics: Record<string, unknown>[] },
+>(body: T): T {
+  return {
+    ...body,
+    statistics: body.statistics.map((s, i) =>
+      i === 1 ? { ...s, position: 'GK' } : s,
+    ),
+  };
+}
+
 /** The order of the goals of `gameBody`: from S26/27 a published game needs it (P-09, S10.114). */
 export function gameOrder(playerIds: [string, string]) {
   const goal = (n: number, teamId: string, authorId: string) => ({

@@ -315,6 +315,22 @@ export function gameOf(example: Example): GameInput {
   }
   rowOf('r', 'red');
   rowOf('b', 'blue');
+  // From S26/27 each team has one goalkeeper in each half (P-10, S10.130): the captain keeps
+  // the goal in the halves where `p` does not; the numbers of `p` do not depend on it
+  if (season >= 2027) {
+    for (const [captain, team] of [
+      ['r', 'red'],
+      ['b', 'blue'],
+    ] as const) {
+      const row = rowOf(captain, team);
+      row.halves = [0, 1].map(h => {
+        const pKeeps = example.rows.some(
+          r => r.team === team && r.halves[h] === 'GK',
+        );
+        return { position: pKeeps ? ROLE.MID : ROLE.GK, positionDetail: null };
+      });
+    }
+  }
   const rival = (team: Team): Team => (team === 'red' ? 'blue' : 'red');
   // The row of `p` for a goal: the one of the team he played for in that half
   const teamOfP = (half: 1 | 2, fallback: Team) =>

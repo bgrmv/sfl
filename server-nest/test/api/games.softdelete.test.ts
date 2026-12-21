@@ -9,6 +9,7 @@ import {
   gameBody,
   postGame,
   gameOrder,
+  withGoalkeepers,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -29,13 +30,15 @@ describe('API: soft delete of a game', () => {
     (
       await postGame(
         t,
-        gameBody(ids, {
-          number,
-          season,
-          status,
-          halfTimeAfter: 1,
-          events: gameOrder(ids),
-        }),
+        withGoalkeepers(
+          gameBody(ids, {
+            number,
+            season,
+            status,
+            halfTimeAfter: 1,
+            events: gameOrder(ids),
+          }),
+        ),
       )
     ).body.data.id as string;
   const remove = (id: string) =>
@@ -81,13 +84,15 @@ describe('API: soft delete of a game', () => {
 
     const again = await postGame(
       t,
-      gameBody(ids, {
-        number: 3,
-        season,
-        status: 'draft',
-        halfTimeAfter: 1,
-        events: gameOrder(ids),
-      }),
+      withGoalkeepers(
+        gameBody(ids, {
+          number: 3,
+          season,
+          status: 'draft',
+          halfTimeAfter: 1,
+          events: gameOrder(ids),
+        }),
+      ),
     );
 
     expect(again.status).toBe(201);

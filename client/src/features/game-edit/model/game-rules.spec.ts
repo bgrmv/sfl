@@ -86,6 +86,33 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
     expect(errors.size).toBe(0);
   });
 
+  it('names the team and the half without exactly one goalkeeper from S26/27 (P-10, S10.130)', () => {
+    const half = (position: EnumPlayerPosition) => ({
+      position,
+      positionDetail: null,
+    });
+    const { Goalkeeper: GK, Defender: DEF } = EnumPlayerPosition;
+    const errors = validateGameRules({
+      status: EnumGameStatus.Published,
+      season: 2027,
+      halfTimeAfter: 0,
+      events: [],
+      teams,
+      statistics: [
+        row('p1', 't1', { isCaptain: true, halves: [half(GK), half(DEF)] }),
+        row('p2', 't2', { isCaptain: true, halves: [half(GK), half(GK)] }),
+        row('p3', 't2', { halves: [half(GK), half(DEF)] }),
+      ],
+    });
+    expect(errors.get('P-10:t1:2')).toBe(
+      'Team White has no goalkeeper in the 2nd half: one per team in each half',
+    );
+    expect(errors.get('P-10:t2:1')).toBe(
+      'Team Red has 2 goalkeepers in the 1st half: one per team in each half',
+    );
+    expect(errors.size).toBe(2);
+  });
+
   it('a draft and a new game may have players without a position', () => {
     for (const status of [EnumGameStatus.Draft, EnumGameStatus.New]) {
       expect(

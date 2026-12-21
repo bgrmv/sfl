@@ -100,6 +100,7 @@ export const HALVES_RULE_MESSAGES = {
   'P-08':
     'Two rows of one player are the 1st half for one team and the 2nd for the other',
   'P-09': 'Enter the order of the goals: from S26/27 it is required',
+  'P-10': 'Each team needs exactly one goalkeeper in each half',
 } as const;
 
 export type HalvesRule = keyof typeof HALVES_RULE_MESSAGES;
@@ -115,11 +116,16 @@ export const HALVES_RULE_STEP: Record<HalvesRule, 'order' | 'statistics'> = {
   'P-07': 'statistics',
   'P-08': 'statistics',
   'P-09': 'order',
+  'P-10': 'statistics',
 };
 
 export interface HalvesViolation {
   rule: HalvesRule;
   playerId?: string;
+  /** P-10: the team and the half (1 or 2) without exactly one goalkeeper, and how many it has. */
+  teamId?: string;
+  half?: 1 | 2;
+  count?: number;
 }
 
 export interface GameHalvesToCheck {
@@ -190,6 +196,31 @@ export function halvesViolations(game: GameHalvesToCheck): HalvesViolation[] {
     if (!played(h1) && played(h2)) add('P-05');
     if (played(h1) && !played(h2) && !row.injuredInHalf) add('P-06');
     if (row.injuredInHalf === 1 && played(h2)) add('P-07');
+  }
+  return out;
+}
+
+/**
+ * Two goalkeepers (P-10, GLOSSARY: Позиция, S10.130): from S26/27 each team has exactly one
+ * goalkeeper in each half. A half is counted for the team of its row, so a transfer player
+ * counts for the team he played that half for.
+ */
+export function goalkeeperViolations(
+  teamIds: readonly string[],
+  statistics: readonly RowWithHalves[],
+): HalvesViolation[] {
+  const out: HalvesViolation[] = [];
+  for (const teamId of teamIds) {
+    for (const h of [0, 1] as const) {
+      const count = statistics.filter(
+        row =>
+          row.teamId === teamId &&
+          halvesOf(row)[h]?.position === EnumPlayerPosition.Goalkeeper,
+      ).length;
+      if (count !== 1) {
+        out.push({ rule: 'P-10', teamId, half: h === 0 ? 1 : 2, count });
+      }
+    }
   }
   return out;
 }

@@ -14,6 +14,7 @@ const complete: WizardStepInput = {
   captains: [1, 1],
   squads: [5, 5],
   withoutPosition: 0,
+  goalkeeperProblems: 0,
   hasScoring: true,
   goals: 4,
   orderProblems: 0,
@@ -69,6 +70,12 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
     expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[6]).toBe(
       'none',
     );
+  });
+
+  it('a team without exactly one goalkeeper in a half is not filled yet (P-10, S10.130)', () => {
+    const marks = wizardStepMarks({ ...complete, goalkeeperProblems: 1 });
+    expect(marks[3]).toBe('none');
+    expect(marks[6]).toBe('none');
   });
 
   it('MVP is optional: a game with goals and no MVP is done (owner 2026-12-18)', () => {

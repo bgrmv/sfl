@@ -9,6 +9,7 @@ import {
   lockGame,
   postGame,
   revokeGame,
+  withGoalkeepers,
 } from '../helpers/fixtures';
 
 describe('API: games', () => {
@@ -309,9 +310,46 @@ describe('API: games', () => {
         .set('Authorization', bearer(t));
 
       expect(res.status).toBe(400);
+      // Without a position the red captain is no goalkeeper either (P-10, S10.130)
       expect(res.body.error.message).toBe(
-        'A half the player played needs a position',
+        'A half the player played needs a position; Each team needs exactly one goalkeeper in each half',
       );
+    });
+
+    it('from S26/27 a team without a goalkeeper in a half is not published (P-10, S10.130)', async () => {
+      const body = gameBody(playerIds, {
+        number: 24,
+        status: 'draft',
+        season: 2027,
+        playedAt: '2027-01-16T10:00:00.000Z',
+        halfTimeAfter: 1,
+        events: gameOrder(playerIds),
+      });
+      const confirm = async (b: typeof body) => {
+        const created = await post(b);
+        expect(created.status, JSON.stringify(created.body)).toBe(201);
+        return t
+          .api()
+          .post(`/rest/games/${created.body.data.id}/confirm`)
+          .set('Authorization', bearer(t));
+      };
+
+      // The red captain plays forward: a draft is saved, the confirmation answers 400
+      const res = await confirm(body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toBe(
+        'Each team needs exactly one goalkeeper in each half',
+      );
+
+      // With him in the goal the game passes the rules
+      const fine = await confirm(
+        withGoalkeepers({
+          ...body,
+          number: 25,
+          playedAt: '2027-01-23T10:00:00.000Z',
+        }),
+      );
+      expect(fine.status, JSON.stringify(fine.body)).toBe(201);
     });
 
     it('before S26/27 a game has no positions: a draft without one is confirmed (S10.127)', async () => {

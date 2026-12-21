@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EnumGameStatus, EnumPlayerPosition } from './enums.js';
 import {
   HALVES_RULE_STEP,
+  goalkeeperViolations,
   halvesOf,
   halvesViolations,
   startingPosition,
@@ -152,16 +153,33 @@ describe('Halves: in the rules of a game', () => {
   it('a game S26/27 is checked by halves', () => {
     const rules = gameRuleViolations(
       game(2027, [
-        stat('a', 'red', [half(DEF), half(DEF)]),
+        stat('a', 'red', [half(GK), half(GK)]),
         stat('b', 'blue', [half(GK), null]),
       ]),
     ).map(v => v.rule);
-    expect(rules).toEqual(['P-01', 'P-06']);
+    expect(rules).toEqual(['P-01', 'P-06', 'P-10']);
+  });
+
+  it('a game S26/27 needs one goalkeeper in each team in each half to be published (P-10, S10.130)', () => {
+    const rows = [
+      stat('a', 'red', [half(DEF), half(DEF)]),
+      stat('b', 'blue', [half(GK), half(GK)]),
+    ];
+    const of = (season: number, status = EnumGameStatus.Published) =>
+      gameRuleViolations({
+        ...game(season, rows),
+        halfTimeAfter: 0,
+        status,
+      }).map(v => `${v.rule}:${v.teamId ?? ''}:${v.half ?? ''}`);
+    expect(of(2027)).toEqual(['P-10:red:1', 'P-10:red:2']);
+    // A draft is saved; an older season has no positions to check
+    expect(of(2027, EnumGameStatus.Draft)).toEqual([]);
+    expect(of(2026)).toEqual([]);
   });
 
   it('a game S26/27 with goals and without their order is not published (P-09)', () => {
     const goals = [
-      stat('a', 'red', [half(DEF), half(DEF)], { goalsByFoot: 1 }),
+      stat('a', 'red', [half(GK), half(GK)], { goalsByFoot: 1 }),
       stat('b', 'blue', [half(GK), half(GK)], { goalsByHead: 1 }),
     ];
     const rulesOf = (events?: unknown[] | null) =>
@@ -235,6 +253,50 @@ describe('Halves: in the rules of a game', () => {
       ]),
     ).map(v => v.rule);
     expect(rules).toEqual([]);
+  });
+});
+
+describe('Two goalkeepers (P-10, S10.130)', () => {
+  const check = (statistics: RowWithHalves[]) =>
+    goalkeeperViolations(['red', 'blue'], statistics).map(
+      v => `${v.teamId}:${v.half}:${v.count}`,
+    );
+  const keepers = [
+    row('a', 'red', [half(GK), half(GK)]),
+    row('b', 'blue', [half(GK), half(GK)]),
+  ];
+
+  it('one goalkeeper in each team in each half is fine', () => {
+    expect(
+      check([...keepers, row('c', 'red', [half(DEF), half(MID)])]),
+    ).toEqual([]);
+  });
+
+  it('a team without a goalkeeper, or with two, in a half is a violation', () => {
+    expect(
+      check([
+        row('a', 'red', [half(GK), half(DEF)]),
+        row('b', 'blue', [half(GK), half(GK)]),
+        row('c', 'blue', [half(GK), half(MID)]),
+      ]),
+    ).toEqual(['red:2:0', 'blue:1:2']);
+    expect(check([])).toEqual(['red:1:0', 'red:2:0', 'blue:1:0', 'blue:2:0']);
+  });
+
+  it('counts the half: an injured goalkeeper is replaced, a transfer counts for his team of the half', () => {
+    expect(
+      check([
+        row('a', 'red', [half(GK), null], 1),
+        row('c', 'red', [half(DEF), half(GK)]),
+        row('b', 'blue', [half(GK), null]),
+        row('b', 'red', [null, half(DEF)]),
+        row('d', 'blue', [half(MID), half(GK)]),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('is fixed in the statistics step', () => {
+    expect(HALVES_RULE_STEP['P-10']).toBe('statistics');
   });
 });
 

@@ -16,6 +16,7 @@ import {
   halvesOf,
   isHalvesSeason,
   startingPosition,
+  goalkeeperViolations,
   halvesViolations,
   transferHalvesViolations,
   transferPlayerIds,
@@ -591,6 +592,9 @@ export interface GameRuleViolation {
   rule: GameRule;
   teamId?: string;
   playerId?: string;
+  /** P-10: the half without exactly one goalkeeper, and how many the team has in it. */
+  half?: 1 | 2;
+  count?: number;
 }
 
 /** Every place where a game breaks a rule; empty when the game is fine. */
@@ -661,8 +665,15 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
       statistics: game.statistics,
     };
     if (isHalvesSeason(game.season)) {
-      // From S26/27 every half is checked (P-01…P-09); P-03 is the missing position
+      // From S26/27 every half is checked (P-01…P-10); P-03 is the missing position,
+      // P-10 the goalkeeper of each team in each half (S10.130)
       violations.push(...halvesViolations(halvesGame));
+      violations.push(
+        ...goalkeeperViolations(
+          game.teams.map(team => team.id),
+          game.statistics,
+        ),
+      );
     } else {
       // Before S26/27 there are no positions (S10.127); only a transfer player is checked
       // by halves (S10.118)
