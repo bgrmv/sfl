@@ -17,7 +17,7 @@
 1. Бэкап прода (`pnpm db:backup-prod`, [runbook](mongo-backup.md)).
 2. У администратора должен быть настоящий адрес Google. Если в прод-базе выдуманный, впишите свой: `node .devcontainer/set-admin-email.cjs` ([deploy runbook](deploy-github-mvps.md), «Первый администратор»).
 3. Выкат кода. Вход по паролю пропадает сразу.
-4. Войдите «Continue with Google» под адресом администратора: миграциям нужен токен ADMIN. Откройте `GET /rest/migrations/status`. Если `convert-players-user-to-uuid` не отмечена и в `players.user` есть строки, сначала она: сухой прогон, затем `{"apply": true}` (привязка по адресу и слияние учётных записей ищут игрока по UUID).
+4. Войдите «Continue with Google» под адресом администратора: миграциям нужен токен ADMIN. Откройте `GET /rest/migrations/status`.
 5. `POST /rest/migrations/drop-passwords-and-emails`: `{}` (сухой прогон; `adminsWithAccess` не меньше 1, сверьте `passwords` и `emails`), затем `{"apply": true}`. Без админа с адресом или `sub` сервер ответит 400 и ничего не изменит. Трогает только `users`.
 6. `POST /rest/migrations/rename-football-terms`: `{}`, затем `{"apply": true}`.
 7. `POST /rest/migrations/migrate-positions`: `{}` (сверьте `players`, `games`, `statisticRows`), затем `{"apply": true}`.
@@ -102,7 +102,6 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 - `migrate-positions`: 9 матчей, 46 строк;
 - `set-game-author`: 1 матч;
 - `recalculate-games`: 16 матчей, 58 игроков, `skipped` и `failedBatches` пусты;
-- `convert-players-user-to-uuid` не запускалась: строк `players.user` старого вида на проде нет.
 
 ## Состояние
 
@@ -110,12 +109,11 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 
 | Миграция                       | Вид         | История                                                                                                                                                                        | dev (локально) | prod                                         |
 | ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | -------------------------------------------- |
-| `convert-players-user-to-uuid` | однократная | S3                                                                                                                                                                             | в `db:adapt`   | не нужна: 0 строк (16.12.2026)               |
 | `recalculate-games`            | повторяемая | [S3.14](../backlog/E03-architecture/S3.14.md)                                                                                                                                  | в `db:adapt`   | 16.12.2026, владелец                         |
 | `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7)                                                                                   | в `db:adapt`   | 16.12.2026, владелец                         |
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `positions-sea-dune`           | однократная | [S10.113](../backlog/E10-product-features/S10.113.md) (направления `LB`…`RF` → `SEA`/`HOLD`/`CENTER`/`ATTACK`/`DUNE`, левый фланг условно море; ADR 0032)                      | в `db:adapt`   | 21.12.2026, владелец                         |
-| `split-positions-by-half`      | однократная | [S10.107](../backlog/E10-product-features/S10.107.md) (строки `games.statistics[]` без таймов получают оба тайма в своей позиции; ADR 0031; затем `recalculate-games`)         | в `db:adapt`   | нет                                          |
+| `split-positions-by-half`      | однократная | [S10.107](../backlog/E10-product-features/S10.107.md) (строки `games.statistics[]` без таймов получают оба тайма в своей позиции; ADR 0031; затем `recalculate-games`)         | в `db:adapt`   | 21.12.2026, владелец                         |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |

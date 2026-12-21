@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
-  ApiInternalServerErrorResponse,
   ApiOkResponse,
   ApiBody,
   ApiProperty,
@@ -9,7 +8,6 @@ import {
 } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { z } from 'zod';
-import { Player } from '../players';
 import { MigrationsService } from './migrations.service';
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -43,21 +41,6 @@ export class MigrationsController {
     private readonly migrationsService: MigrationsService,
     private readonly permissions: PermissionsService,
   ) {}
-
-  @ApiOkResponse({ type: Array })
-  @ApiBadRequestResponse({ description: 'Bad Request' })
-  @ApiInternalServerErrorResponse({
-    description: 'Internal Server Error',
-  })
-  // Changes data, so it is a POST (ADMIN only by default)
-  @Post('convert-players-user-to-uuid')
-  async getPlayersSeasonsTotalPoints(): Promise<Player[]> {
-    const players = await this.migrationsService.convertPlayerUserToUUID();
-    await this.migrationsService.record('convert-players-user-to-uuid', {
-      players: players.length,
-    });
-    return players;
-  }
 
   // S3.14. Writes only with `apply: true`; ADMIN only by default
   @Post('recalculate-games')

@@ -28,7 +28,6 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
     );
     const report = await adaptToCurrentModel(ctx.app);
 
-    expect(report.playersUserConverted).toBe(0);
     expect(report.recalculate.gamesChanged).toBe(0);
     expect(report.invalid).toEqual({});
     expect(report.stableAfterRecalculation).toBe(true);
@@ -39,13 +38,7 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
     ).toBe(before);
   });
 
-  it('converts the old form (user as a string) and repairs stale metadata, then is stable', async () => {
-    const players = ctx.model('Player').collection;
-    const some = await players.findOne({});
-    await players.updateOne(
-      { _id: some!._id },
-      { $set: { user: String(some!.user.toString()) } },
-    );
+  it('repairs stale metadata, then is stable', async () => {
     const games = ctx.model('Game').collection;
     const game = await games.findOne({ status: 'published' });
     await games.updateOne(
@@ -55,14 +48,10 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
 
     const report = await adaptToCurrentModel(ctx.app);
 
-    expect(report.playersUserConverted).toBe(1);
     expect(report.recalculate.gamesChanged).toBe(1);
     expect(report.stableAfterRecalculation).toBe(true);
-    const fixed = await players.findOne({ _id: some!._id });
-    expect(typeof fixed!.user).not.toBe('string');
 
     const again = await adaptToCurrentModel(ctx.app);
-    expect(again.playersUserConverted).toBe(0);
     expect(again.recalculate.gamesChanged).toBe(0);
   });
 

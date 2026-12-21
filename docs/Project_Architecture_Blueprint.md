@@ -130,11 +130,11 @@ server-nest/src/
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
 | auth       | `GET /rest/auth/whoami`, `GET /rest/auth/google/start`, `GET /rest/auth/google/callback`, `POST /rest/auth/refresh`, `POST /rest/auth/sign-out`, приглашения | Да (кроме входа, refresh и sign-out) |
 | users      | `GET /rest/users`, `PATCH /rest/users/:id/roles`, `DELETE /rest/users/:id/google`                                                                            | Да                                   |
-| migrations | `GET /rest/migrations/convert-players-user-to-uuid`                                                                                                          | Да                                   |
 | players    | `GET /players` (`?isCaptain=true`), `GET /players/:id`, `POST` (`{ players: [...] }`), `PATCH /:id`, `DELETE /:id`, `POST /players/recalculations`           | **Нет**                              |
 | games      | `GET /games`, `GET /games/:id`, `POST`, `PATCH /:id`, `PUT /:id`, `DELETE /:id`                                                                              | **Нет**                              |
 | teams      | `GET`, `POST`, `PUT /:id`                                                                                                                                    | **Нет**                              |
 | roles      | `POST`                                                                                                                                                       | **Нет**                              |
+| migrations | `GET /rest/migrations/status`, `POST /rest/migrations/*` (сухой прогон без `{"apply": true}`)                                                                | Да                                   |
 | charts     | `GET /charts/top-players?system=total-points\|ancient`                                                                                                       | **Нет**                              |
 
 Точная картина защиты описана в разделе 12.
@@ -186,7 +186,7 @@ flowchart TB
 
 **Ключевые связи:**
 
-- `player.user` → `users._id` (миграция `convert-players-user-to-uuid` переводит ссылки на UUID).
+- `player.user` → `users._id` (UUID).
 - `game.players[]` → `players._id` через `IPlayerStatistic.playerId` и `teamId` → `teams`.
 
 **Вычисляемые данные:**

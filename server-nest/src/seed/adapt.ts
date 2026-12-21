@@ -7,8 +7,6 @@ import {
 } from '../entities/migrations/migrations.service';
 
 export interface AdaptReport {
-  /** Players whose `user` was a string and is now a UUID (the old form). */
-  playersUserConverted: number;
   recalculate: RecalculateGamesReport;
   /** Rows that held the old forward code `FRWD` and now hold `FWD` (S10.88). */
   positionsMigrated: { players: number; games: number };
@@ -26,7 +24,7 @@ export interface AdaptReport {
 
 /**
  * Brings a copy of production to the model of the current code without renaming a
- * collection or a field (ADR 0023): the old `players.user` strings become UUIDs, the
+ * collection or a field (ADR 0023): the migrations of the code are applied, the
  * metadata of the games and the totals of the players are calculated by the current
  * rules (`@sfl/domain`), and every document is checked against the current schemas.
  * The report holds counts and field paths only, never a value (a value may be personal).
@@ -39,11 +37,6 @@ export async function adaptToCurrentModel(
     strict: false,
   });
   const migrations = app.get(MigrationsService, { strict: false });
-
-  const oldUsers = await connection
-    .collection('players')
-    .countDocuments({ user: { $type: 'string' } });
-  if (oldUsers > 0) await migrations.convertPlayerUserToUUID();
 
   // Before the recalculation: the rules of the games know only the new codes
   const positions = await migrations.migratePositions({ apply: true });
@@ -75,7 +68,6 @@ export async function adaptToCurrentModel(
   }
 
   return {
-    playersUserConverted: oldUsers,
     positionsMigrated: {
       players: positions.playersChanged,
       games: positions.gamesChanged,

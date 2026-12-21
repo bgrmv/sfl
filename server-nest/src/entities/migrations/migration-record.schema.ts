@@ -39,12 +39,6 @@ export const KNOWN_MIGRATIONS: readonly {
   description: string;
 }[] = [
   {
-    name: 'convert-players-user-to-uuid',
-    kind: 'once',
-    story: 'S3',
-    description: 'players.user as a string becomes a UUID',
-  },
-  {
     name: 'recalculate-games',
     kind: 'repeatable',
     story: 'S3.14',

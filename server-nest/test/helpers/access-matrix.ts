@@ -301,11 +301,6 @@ export const CLOSED: Case[] = [
     body: () => ({ name: 'TEST' }),
   },
   {
-    name: 'POST /migrations/convert-players-user-to-uuid',
-    method: 'post',
-    path: () => '/migrations/convert-players-user-to-uuid',
-  },
-  {
     name: 'POST /migrations/recalculate-games',
     method: 'post',
     path: () => '/migrations/recalculate-games',

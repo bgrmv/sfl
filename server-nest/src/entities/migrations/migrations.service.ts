@@ -13,7 +13,7 @@ import {
   GameMetadataError,
 } from '@sfl/domain';
 import { EnumPlayerPositionDetail } from '@sfl/schemas';
-import mongoose, { Model } from 'mongoose';
+import { Model } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
   EnumGameStatus,
@@ -894,17 +894,6 @@ export class MigrationsService {
       }
     }
     return { written, failedBatches };
-  }
-
-  async convertPlayerUserToUUID(): Promise<Player[]> {
-    const cursor = this.playerModel.find().cursor();
-
-    await cursor.eachAsync(async doc => {
-      doc.user = new mongoose.Types.UUID(doc.user.toString());
-      return await doc.save();
-    });
-
-    return await this.playerModel.find().exec();
   }
 
   /**

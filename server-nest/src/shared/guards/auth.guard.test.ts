@@ -124,7 +124,7 @@ describe('AuthGuard: access matrix', () => {
         'DELETE /rest/players/:id',
         'POST /rest/roles',
         'POST /rest/players/recalculations',
-        'POST /rest/migrations/convert-players-user-to-uuid',
+        'POST /rest/migrations/recalculate-games',
       ]),
     );
   });
