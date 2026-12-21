@@ -56,7 +56,7 @@ describe('seed:dev', { timeout: 180_000 }, () => {
   it('is a league with enough of everything', () => {
     expect(first.games).toBeGreaterThanOrEqual(60);
     expect(first.players).toBeGreaterThanOrEqual(40);
-    expect(Object.keys(first.seasons)).toHaveLength(3);
+    expect(Object.keys(first.seasons)).toHaveLength(4);
     expect(first.gamesByStatus).toMatchObject({
       published: expect.any(Number),
       draft: 2,
@@ -65,6 +65,55 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     });
     expect(first.comments).toBeGreaterThan(0);
     expect(first.media).toBeGreaterThan(0);
+  });
+
+  it('has S26/27 with everything the halves can hold (S10.131)', async () => {
+    const games = (await ctx
+      .model('Game')
+      .find({ season: 2027, status: { $in: ['published', 'draft'] } })
+      .lean()
+      .exec()) as any[];
+    const rows = games.flatMap(g => g.statistics) as any[];
+    const halves = rows.map(r => r.halves ?? []);
+    const role = (h: any) => h?.position ?? null;
+
+    expect(games.length).toBeGreaterThanOrEqual(10);
+    // The half-time and the order of the goals in every game (P-01, P-09)
+    for (const g of games) {
+      expect(g.halfTimeAfter, `#${g.number}`).not.toBeNull();
+      expect(g.events, `#${g.number}`).toBeDefined();
+    }
+    // Positions with directions, another position after the break
+    expect(halves.some(h => h[0]?.positionDetail)).toBe(true);
+    expect(
+      halves.some(
+        h =>
+          h[0] &&
+          h[1] &&
+          (role(h[0]) !== role(h[1]) ||
+            h[0].positionDetail !== h[1].positionDetail),
+      ),
+    ).toBe(true);
+    // A new goalkeeper for the 2nd half
+    expect(
+      halves.some(h => role(h[0]) === 'GK' && h[1] && role(h[1]) !== 'GK'),
+    ).toBe(true);
+    // Injuries in the 1st half and in the 2nd, a transfer
+    expect(rows.some(r => r.injuredInHalf === 1)).toBe(true);
+    expect(rows.some(r => r.injuredInHalf === 2)).toBe(true);
+    expect(rows.some(r => r.isDual)).toBe(true);
+    // Medals of MVP, gold to bronze, and a game without any (MVP is optional)
+    for (const place of [1, 2, 3]) {
+      expect(rows.some(r => r.mvpPlace === place)).toBe(true);
+    }
+    expect(games.some(g => g.statistics.every((r: any) => !r.mvpPlace))).toBe(
+      true,
+    );
+    // The story with its author, the note of the staff and the to-do list of the draft
+    expect(games.some(g => g.description && g.storyAuthor)).toBe(true);
+    const draft = games.find(g => g.status === 'draft' && g.todos?.length);
+    expect(draft?.staffNote).toBeTruthy();
+    expect(draft?.todos.some((t: any) => !t.doneAt)).toBe(true);
   });
 
   it('has drafts of two authors: Games on review shows my pending and to confirm', async () => {

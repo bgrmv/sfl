@@ -8,7 +8,10 @@ import {
   EnumPlayerStatus,
   EnumTeamColor,
   type GameEvent,
+  type HalfPosition,
   detailsOf,
+  isHalvesSeason,
+  startingPosition,
   wholeGameHalves,
 } from '@sfl/schemas';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -25,17 +28,19 @@ import {
 import { makePng } from './png';
 
 /**
- * The seed never reads the clock: the league "today" is this day (a Friday,
- * the day before the last game of the season is played), so two runs on any day
- * give the same database.
+ * The seed never reads the clock: the league "today" is this day (a Friday, the day before
+ * the 13th game of S26/27), so two runs on any day give the same database. S26/27 is the
+ * first season with positions by halves, two goalkeepers, medals of MVP and the stories.
  */
-export const SEED_ANCHOR = new Date(Date.UTC(2026, 10, 20));
-export const SEED_SEASONS = [2024, 2025, 2026];
+export const SEED_ANCHOR = new Date(Date.UTC(2027, 1, 26));
+export const SEED_SEASONS = [2024, 2025, 2026, 2027];
+/** The season being played: its players are active, the next game is in it. */
+const CURRENT_SEASON = SEED_SEASONS[SEED_SEASONS.length - 1];
 
 const PRNG_SEED = 20261120;
 const SKIPPED_WEEK = { season: 2025, number: 17 };
-const DRAFT_GAME = { season: 2026, number: 50 };
-const REVOKED_GAME = { season: 2026, number: 49 };
+const DRAFT_GAME = { season: 2027, number: 12 };
+const REVOKED_GAME = { season: 2027, number: 11 };
 /** Games of the oldest season have no order of the goals: the way old games are stored. */
 const NO_EVENTS = (season: number, number: number) =>
   season === 2024 && number % 4 === 0;
@@ -142,11 +147,21 @@ type Stat = {
   goalsByOwn: number;
   assists: number;
   isMVP: boolean;
+  mvpPlace: 1 | 2 | 3 | null;
   isDual: boolean;
   isCaptain: boolean;
-  position: EnumPlayerPosition;
+  position: EnumPlayerPosition | null;
   positionDetail: EnumPlayerPositionDetail | null;
+  halves: (HalfPosition | null)[];
+  injuredInHalf: 1 | 2 | null;
 };
+
+/** What happens to a slot at half-time in a game S26/27 (GLOSSARY: Тайм, Травма). */
+interface HalfPlan {
+  /** The position of the 2nd half, when it differs from the 1st. */
+  second?: HalfPosition;
+  injured?: 1 | 2;
+}
 
 const { Goalkeeper, Defender, Midfielder, Forward } = EnumPlayerPosition;
 const ATTACK: Record<EnumPlayerPosition, number> = {
@@ -214,6 +229,82 @@ function assignPositions(rng: Rng, members: Person[]): Slot[] {
   return slots;
 }
 
+const fieldRoles = [Defender, Midfielder, Forward];
+
+/** A direction of the role, or none; random, as an organizer enters it at half-time. */
+function anyDetail(
+  rng: Rng,
+  role: EnumPlayerPosition,
+): EnumPlayerPositionDetail | null {
+  const details = detailsOf(role);
+  const i = Math.floor(rng() * (details.length + 1));
+  return details[i]?.code ?? null;
+}
+
+/**
+ * The half-time of a game S26/27: some players change the role or the side, a team may
+ * change its goalkeeper (the keeper goes out to the field), a player is injured in the 1st
+ * half (he plays no more) or in the 2nd. Each team keeps exactly one goalkeeper in each half
+ * (P-10, S10.130); a captain and a transfer are not touched.
+ */
+function planHalves(
+  rng: Rng,
+  roster: [Slot[], Slot[]],
+  captains: Person[],
+  dual: Slot | null,
+  plans: Map<Slot, HalfPlan>,
+  number: number,
+) {
+  // Some weeks always have the case, so a short season shows each of them
+  roster.forEach((slots, t) => {
+    const free = (s: Slot) =>
+      s.person !== captains[t] &&
+      s.person !== dual?.person &&
+      s.position !== Goalkeeper &&
+      !plans.has(s);
+    const keeper = slots.find(s => s.position === Goalkeeper);
+
+    // A new goalkeeper for the 2nd half
+    const swap = rng();
+    if (keeper && (swap < 0.25 || (t === 1 && number % 3 === 0))) {
+      const candidates = slots.filter(free);
+      if (candidates.length) {
+        const next = pick(rng, candidates);
+        const role = pick(rng, fieldRoles);
+        plans.set(keeper, {
+          second: { position: role, positionDetail: anyDetail(rng, role) },
+        });
+        plans.set(next, {
+          second: { position: Goalkeeper, positionDetail: null },
+        });
+      }
+    }
+
+    // Another role or side after the break
+    for (const slot of slots) {
+      const roll = rng();
+      if (!free(slot) || roll >= 0.15) continue;
+      const role = rng() < 0.5 ? slot.position : pick(rng, fieldRoles);
+      plans.set(slot, {
+        second: { position: role, positionDetail: anyDetail(rng, role) },
+      });
+    }
+
+    // Injuries: in the 1st half only in the first team, so his goals stay before the
+    // half-time together with the 1st half of a transfer; in the 2nd half in any team
+    const first = rng();
+    if (t === 0 && (first < 0.2 || number % 4 === 1)) {
+      const candidates = slots.filter(free);
+      if (candidates.length) plans.set(pick(rng, candidates), { injured: 1 });
+    }
+    const second = rng();
+    if (second < 0.15 || (t === 1 && number % 5 === 2)) {
+      const candidates = slots.filter(free);
+      if (candidates.length) plans.set(pick(rng, candidates), { injured: 2 });
+    }
+  });
+}
+
 /** Players, squads, goals in order and totals of one Saturday. */
 function playGame(
   rng: Rng,
@@ -266,10 +357,19 @@ function playGame(
     s => s.person !== captains[1] && s.position !== Goalkeeper,
   );
   const dual =
-    dualChance < 0.12 && size >= 12 && dualCandidates.length
+    (dualChance < 0.12 || (isHalvesSeason(season) && number % 4 === 2)) &&
+    size >= 12 &&
+    dualCandidates.length
       ? pick(rng, dualCandidates)
       : null;
   if (dual) roster[0].push({ ...dual });
+
+  // S26/27: the halves have their own positions (S10.107), one goalkeeper in each team in
+  // each half (S10.130), injuries in a half; older seasons play one position the whole game
+  const plans = new Map<Slot, HalfPlan>();
+  if (isHalvesSeason(season))
+    planHalves(rng, roster, captains, dual, plans, number);
+  const injuredFirst = (slot: Slot) => plans.get(slot)?.injured === 1;
 
   // Goals in the order they were scored
   const events: GameEvent[] = [];
@@ -325,14 +425,24 @@ function playGame(
   goalsOf(0);
   goalsOf(1);
   // A transfer plays the 1st half for the first team and the 2nd for the other (S10.118):
-  // his goals for the first team go before the half-time, for the other after it
+  // his goals for the first team go before the half-time, for the other after it. A player
+  // injured in the 1st half (S26/27) plays only it: his goals go before the half-time too
   const shuffled = shuffle(rng, events);
-  const withDual = (t: 0 | 1) => (e: GameEvent) =>
-    !!dual &&
-    e.teamId === teams[t].id &&
-    (e.authorId === dual.person.id || e.assistIds.includes(dual.person.id));
-  const before = shuffled.filter(withDual(0));
-  const after = shuffled.filter(withDual(1));
+  const rival = (teamId: string) =>
+    teams[0].id === teamId ? teams[1].id : teams[0].id;
+  const firstOnly = new Set(
+    roster[0].filter(injuredFirst).map(s => `${s.person.id}|${teams[0].id}`),
+  );
+  if (dual) firstOnly.add(`${dual.person.id}|${teams[0].id}`);
+  const secondOnly = new Set(dual ? [`${dual.person.id}|${teams[1].id}`] : []);
+  const rowsOf = (e: GameEvent) => [
+    `${e.authorId}|${e.kind === 'own' ? rival(e.teamId) : e.teamId}`,
+    ...e.assistIds.map(id => `${id}|${e.teamId}`),
+  ];
+  const before = shuffled.filter(e => rowsOf(e).some(r => firstOnly.has(r)));
+  const after = shuffled.filter(
+    e => !before.includes(e) && rowsOf(e).some(r => secondOnly.has(r)),
+  );
   const middle = shuffled.filter(
     e => !before.includes(e) && !after.includes(e),
   );
@@ -340,35 +450,53 @@ function playGame(
     ...event,
     n: i + 1,
   }));
-  const halfTimeAfter = dual
-    ? before.length + Math.floor(middle.length / 2)
-    : null;
+  // From S26/27 the half-time is always marked (P-01)
+  const halfTimeAfter =
+    dual || isHalvesSeason(season)
+      ? before.length + Math.floor(middle.length / 2)
+      : null;
 
   // The totals of the players come from the goals in order, so they always agree
   const statistics: Stat[] = ([0, 1] as const).flatMap(t =>
-    roster[t].map(({ person, position, positionDetail }) => ({
-      playerId: person.id,
-      teamId: teams[t].id,
-      goalsByFoot: 0,
-      goalsByHead: 0,
-      goalsByPenalty: 0,
-      goalsByOwn: 0,
-      assists: 0,
-      isMVP: false,
-      isDual: person === dual?.person,
-      isCaptain: person === captains[t],
-      position,
-      positionDetail: positionDetail ?? null,
-      // The seasons of the seed are before S26/27: both halves in one position (ADR 0031),
-      // a transfer plays one half for each team
-      halves:
+    roster[t].map(slot => {
+      const { person, position, positionDetail } = slot;
+      const plan = plans.get(slot) ?? {};
+      const first: HalfPosition = {
+        position,
+        positionDetail: positionDetail ?? null,
+      };
+      // Both halves in one position before S26/27 (ADR 0031); a transfer plays one half
+      // for each team; an injury in the 1st half ends the game
+      const halves: (HalfPosition | null)[] =
         person === dual?.person
           ? t === 0
-            ? [{ position, positionDetail: positionDetail ?? null }, null]
-            : [null, { position, positionDetail: positionDetail ?? null }]
-          : [...wholeGameHalves(position, positionDetail)],
-      injuredInHalf: null,
-    })),
+            ? [first, null]
+            : [null, first]
+          : plan.injured === 1
+            ? [first, null]
+            : plan.second
+              ? [first, plan.second]
+              : [...wholeGameHalves(position, positionDetail)];
+      // The server writes the starting position from the halves; the seed writes the database
+      const start = startingPosition(halves);
+      return {
+        playerId: person.id,
+        teamId: teams[t].id,
+        goalsByFoot: 0,
+        goalsByHead: 0,
+        goalsByPenalty: 0,
+        goalsByOwn: 0,
+        assists: 0,
+        isMVP: false,
+        mvpPlace: null,
+        isDual: person === dual?.person,
+        isCaptain: person === captains[t],
+        position: start.position,
+        positionDetail: start.positionDetail,
+        halves,
+        injuredInHalf: plan.injured ?? null,
+      };
+    }),
   );
   const rowOf = (playerId: string, teamId: string) =>
     statistics.find(s => s.playerId === playerId && s.teamId === teamId)!;
@@ -392,7 +520,34 @@ function playGame(
     teams: [{ id: teams[0].id }, { id: teams[1].id }],
     statistics,
     events: ordered,
+    season,
+    halfTimeAfter,
   });
+  if (isHalvesSeason(season)) {
+    // From S26/27 MVP is a medal given by hand (S10.101), optional (S10.97): gold, silver and
+    // bronze to the best by goals and assists, sometimes only gold, sometimes nobody
+    const roll = rng();
+    const medals = roll < 0.15 ? 0 : roll < 0.4 ? 1 : 3;
+    const transfers = new Set(
+      statistics.filter(s => s.isDual).map(s => s.playerId),
+    );
+    const best = statistics
+      .filter(s => !transfers.has(s.playerId))
+      .map(s => ({
+        s,
+        key:
+          2 * (s.goalsByFoot + s.goalsByHead + s.goalsByPenalty) +
+          s.assists +
+          rng(),
+      }))
+      .sort((a, b) => b.key - a.key)
+      .slice(0, medals);
+    best.forEach(({ s }, i) => {
+      s.mvpPlace = (i + 1) as 1 | 2 | 3;
+      s.isMVP = true;
+    });
+    return { statistics, events: ordered, halfTimeAfter, hasDual: !!dual };
+  }
   const leaders = calc.mvpByGoalsIds.length
     ? calc.mvpByGoalsIds
     : calc.mvpByAssistsIds;
@@ -525,9 +680,9 @@ export async function seedDev(
       status:
         p.injuredAfterWeek !== undefined
           ? EnumPlayerStatus.Injured
-          : p.to === 2026
+          : p.to === CURRENT_SEASON
             ? EnumPlayerStatus.Active
-            : p.to === 2025
+            : p.to === CURRENT_SEASON - 1
               ? EnumPlayerStatus.Inactive
               : EnumPlayerStatus.Retired,
       user: uuid(100 + i),
@@ -615,8 +770,8 @@ export async function seedDev(
       games.push({
         ...base,
         statistics,
-        // a transfer needs the goal order and the half-time (S10.118)
-        ...(NO_EVENTS(season, number) && !hasDual
+        // a transfer needs the goal order and the half-time (S10.118), S26/27 too (P-09)
+        ...(NO_EVENTS(season, number) && !hasDual && !isHalvesSeason(season)
           ? {}
           : { events, halfTimeAfter }),
         kornatovskyLink:
@@ -626,6 +781,44 @@ export async function seedDev(
         kornatovskyNote:
           number % 10 === 0 ? `${number} ТУР | BMW — HONDA\n\nWet pitch.` : '',
         confirmations,
+        // S26/27: the story of the game with its author (S10.128) on some games; the draft
+        // has a note of the staff and a to-do list with one item done (S10.99)
+        ...(isHalvesSeason(season) && number % 3 === 1
+          ? {
+              description: `Game ${number}: rain at the start, sun after the break. Both keepers kept the score close until the last minutes.`,
+              storyAuthor: number % 2 ? 'Coach' : '',
+            }
+          : {}),
+        ...(isDraft
+          ? {
+              staffNote: 'Check the injury of the second half with the captain',
+              todos: [
+                {
+                  id: 'seed-todo-1',
+                  text: 'Ask the captains who kept the goal in the 2nd half',
+                  step: 3,
+                  place: 'Statistics · goalkeepers',
+                  createdBy: ADMIN_UUID.toString(),
+                  createdByName: 'Admin Dev',
+                  createdAt: at,
+                  doneBy: null,
+                  doneByName: null,
+                  doneAt: null,
+                },
+                {
+                  id: 'seed-todo-2',
+                  text: 'Add the photo of the team',
+                  place: '',
+                  createdBy: ADMIN_UUID.toString(),
+                  createdByName: 'Admin Dev',
+                  createdAt: at,
+                  doneBy: MODERATOR_UUID.toString(),
+                  doneByName: 'Moderator Dev',
+                  doneAt: hours(at, 1),
+                },
+              ],
+            }
+          : {}),
         // The admin fills every game: the moderator is the one who did not
         // The moderator filled the revoked draft: it is "To confirm" for the admin
         ...(status === EnumGameStatus.New
@@ -653,7 +846,7 @@ export async function seedDev(
 
   // ---- Comments of visitors and the moderation queue ----
   const commentRng = createRng(PRNG_SEED + 1);
-  const commented = played.filter(g => g.season === 2026).slice(-12);
+  const commented = played.filter(g => g.season === CURRENT_SEASON).slice(-12);
   const comments = Array.from({ length: 24 }, (_, i) => {
     const game = commented[i % commented.length];
     const createdAt = hours(game.playedAt, 8 + i);
