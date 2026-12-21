@@ -242,6 +242,7 @@ function setup(
     fixture,
     el,
     store,
+    state: fixture.debugElement.injector.get(WizardState),
     games,
     lease,
     navigate,
@@ -298,10 +299,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('shows six steps and moves between them', () => {
+  it('shows seven steps and moves between them', () => {
     const w = setup();
 
-    expect(w.el.querySelectorAll('ol[aria-label="Steps"] li').length).toBe(6);
+    expect(w.el.querySelectorAll('ol[aria-label="Steps"] li').length).toBe(7);
     w.click('Next:');
     expect(w.el.textContent).toContain('Captain');
     expect(w.el.querySelector('[aria-current="step"]')?.textContent).toContain(
@@ -517,7 +518,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       totals(w);
       w.click('Place P-c · goal');
       w.click('Save goal 1');
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(
         w.el.querySelector('[aria-label="Checks"]')!.textContent,
       ).toContain('The goal order is not complete');
@@ -693,7 +694,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Place P-a · header');
       w.click('Move the half-time down');
       TestBed.inject(RatingSystemStore).choose('Positional');
-      w.click('6 · Review');
+      w.click('7 · Review');
       const state = w.fixture.debugElement.injector.get(WizardState);
       const b = state.breakdownOf('a').positional;
       const cells = [...w.el.querySelectorAll('[data-points]')];
@@ -716,7 +717,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.fixture.detectChanges();
       const state = w.fixture.debugElement.injector.get(WizardState);
       expect(state.halvesProblems().map(v => v.rule)).toContain('P-09');
-      w.click('6 · Review');
+      w.click('7 · Review');
       const checks = w.el.querySelector('[aria-label="Checks"]')!.textContent;
       expect(checks).toContain(
         'Required from S26/27 and with a transfer: the score of each half comes from the goal order',
@@ -730,7 +731,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   it('the review lists the checks before the final table; the draft is saved from it', () => {
     const w = setup();
     fill(w);
-    w.click('6 · Review');
+    w.click('7 · Review');
     const text = () => w.el.querySelector('[aria-label="Checks"]')!.textContent;
 
     expect(text()).toContain('✓ Every player has a position');
@@ -749,7 +750,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     w.click('1 · Game');
     w.saturday('2027-01-02');
-    w.click('6 · Review');
+    w.click('7 · Review');
     w.games.create.mockClear();
     save().click();
 
@@ -972,7 +973,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     it('a saved game is deleted after a confirmation, then the list of games opens', () => {
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
-      w.click('6 · Review');
+      w.click('7 · Review');
       w.click('Delete game');
       expect(w.games.delete).not.toHaveBeenCalled();
       expect(w.el.textContent).toContain('can be restored');
@@ -984,7 +985,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('a new game has nothing to delete', () => {
       const w = setup();
       fill(w);
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
       expect(
         [...w.el.querySelectorAll('button')].some(b =>
@@ -998,14 +999,14 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const link = w.el.querySelector('#wz-link') as HTMLInputElement;
       expect(link.closest('fieldset')?.disabled).toBe(true);
       // The steps can still be looked through
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
     });
 
     it('the review of a game with every step done lists no problems', () => {
       const w = setup();
       fill(w);
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(
         w.el.querySelector('[aria-label="Problems that block saving"]'),
       ).toBeNull();
@@ -1023,7 +1024,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.store.setEvents([
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
-      w.click('6 · Review');
+      w.click('7 · Review');
       const checks = w.el.querySelector('[aria-label="Checks"]')!;
       // The captains are named under their check
       expect(checks.textContent).toContain('P-a and P-c');
@@ -1051,7 +1052,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           ) as HTMLInputElement
         ).click();
       w.fixture.detectChanges();
-      w.click('6 · Review');
+      w.click('7 · Review');
 
       const mvp = w.el.querySelector(
         '[aria-labelledby="wz-mvp-h"]',
@@ -1064,7 +1065,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
     it('a saved draft links to the confirmation', () => {
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
-      w.click('6 · Review');
+      w.click('7 · Review');
       const link = [...w.el.querySelectorAll('a')].find(x =>
         x.textContent?.includes('Go to confirmation'),
       )!;
@@ -1081,7 +1082,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.el.querySelector('input[aria-label="MVP P-a"]') as HTMLInputElement
       ).click();
       w.fixture.detectChanges();
-      w.click('6 · Review');
+      w.click('7 · Review');
 
       const effect = w.el.querySelector(
         '[aria-labelledby="wz-effect-h"]',
@@ -1107,7 +1108,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
   it('does not save while somebody else holds the lease, and tells who', () => {
     const w = setup('busy');
-    w.click('6 · Review');
+    w.click('7 · Review');
 
     expect(w.el.querySelector('[role="alert"]')?.textContent).toContain('Anna');
     const save = [...w.el.querySelectorAll('button')].find(b =>
@@ -1123,13 +1124,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       JSON.stringify({ season: 2026, chosenIn: 2027 }),
     );
     const w = setup();
-    w.click('6 · Review');
+    w.click('7 · Review');
     expect(w.el.querySelector('[aria-label="Win chance estimate"]')).toBeNull();
 
     fill(w);
     w.click('1 · Game');
     w.saturday('2026-01-03');
-    w.click('6 · Review');
+    w.click('7 · Review');
 
     const text = w.el.querySelector(
       '[aria-label="Win chance estimate"]',
@@ -1267,29 +1268,27 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(g.kornatovskyNote).toBe('A cold day, a late winner.');
   });
 
-  it('keeps the story of the game apart from the review: emotions, not the page (S10.98)', () => {
-    const w = setup();
-    w.type('wz-review', '48 ТУР | BMW — HONDA 4:1');
+  it('the story has its own step before the review, with the author; the review stays on the first step (S10.128)', () => {
+    const w = setup('held', { season: '2026', number: '3' }, [complete]);
+    expect(
+      w.el.querySelector('sfl-wizard-game-step #wz-description'),
+    ).toBeNull();
+    expect(w.state.steps.at(-2)).toBe('Story');
+    w.state.go(w.state.steps.length - 2);
+    w.fixture.detectChanges();
     w.type('wz-description', 'A cold day, a late winner.');
+    w.type('wz-story-author', 'Ivo');
     const g = w.store.game();
-    expect(g.kornatovskyNote).toBe('48 ТУР | BMW — HONDA 4:1');
     expect(g.description).toBe('A cold day, a late winner.');
+    expect(g.storyAuthor).toBe('Ivo');
     expect(
       w.el.querySelector('label[for="wz-description"]')?.textContent,
-    ).toContain('Description');
+    ).toContain('Story of the game');
+    expect(w.state.marks().at(-2)).toBe('ok');
   });
 
-  it('Description is at the end of the step, after the fields of sport.kornatovsky.lv framed apart (S10.103, S10.122)', () => {
+  it('the fields of sport.kornatovsky.lv are framed apart from the note (S10.103, S10.122)', () => {
     const w = setup();
-    const fields = [
-      ...w.el.querySelectorAll(
-        'sfl-wizard-game-step textarea, sfl-wizard-game-step input.k-input',
-      ),
-    ].map(f => f.id);
-    expect(fields.at(-1)).toBe('wz-description');
-    expect(fields.indexOf('wz-review')).toBeLessThan(
-      fields.indexOf('wz-description'),
-    );
     const extra = w.el.querySelector('.wz-extra[role="group"]')!;
     expect(extra.querySelector('#wz-extra-h')?.textContent).toContain(
       'sport.kornatovsky.lv',
@@ -1318,7 +1317,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       TestBed.tick();
     };
 
-    it('the note is a menu of the steps 2 to 5; the text is kept with the game', () => {
+    it('the note is a menu of the steps 2 to 6; the text is kept with the game', () => {
       const w = setup();
       w.type('wz-note', 'A cold day.');
       expect(button(w, 'note')).toBeNull();
@@ -1329,6 +1328,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         '3 · Draft',
         '4 · Statistics',
         '5 · Goal order',
+        '6 · Story',
       ]) {
         w.click(step);
         expect(button(w, 'note'), step).not.toBeNull();
@@ -1349,7 +1349,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.store.game().staffNote).toBe('A cold day, a late winner.');
       expect(menu(w, 'note').textContent).toContain('26 / 20000');
 
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(button(w, 'note')).toBeNull();
       w.click('1 · Game');
       expect(
@@ -1392,7 +1392,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       press(w, 'note');
       w.click('4 · Statistics');
       expect(menu(w, 'note').hidden).toBe(false);
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(menu(w, 'note')).toBeNull();
     });
 
@@ -1449,13 +1449,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(back.disabled).toBe(true);
   });
 
-  it('another season chosen in the menu moves a new game into it (S10.103)', () => {
+  it('another season chosen in the menu leaves the new game for the games of that season (S10.128)', () => {
     const w = setup();
+    const season = w.store.game().season;
     TestBed.inject(SeasonStore).select(2020);
     TestBed.tick();
     w.fixture.detectChanges();
 
-    expect(w.store.game()).toMatchObject({ season: 2020, number: 1 });
+    expect(w.navigate).toHaveBeenCalledWith(['/admin/games']);
+    expect(w.store.game().season).toBe(season);
+  });
+
+  it('a saved game of another season does not leave the wizard when it opens (S10.128)', () => {
+    const w = setup('held', { season: '2026', number: '3' }, [complete]);
+    expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
   });
 
   it('a link outside sport.kornatovsky.lv or without https is shown as a problem and blocks the save', () => {
@@ -1507,7 +1514,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       [...w.el.querySelectorAll<HTMLButtonElement>('button')].find(b =>
         b.textContent?.includes('Next:'),
       )!;
-    expect(open()).toEqual([true, true, false, false, false, false]);
+    expect(open()).toEqual([true, true, false, false, false, false, false]);
 
     w.click('2 · Captains');
     expect(next().getAttribute('aria-disabled')).toBe('true');
@@ -1517,11 +1524,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.pick('wz-cap-t1', 'a');
     expect(open()[2]).toBe(false);
     w.pick('wz-cap-t2', 'c');
-    expect(open()).toEqual([true, true, true, false, false, false]);
+    expect(open()).toEqual([true, true, true, false, false, false, false]);
     expect(w.el.querySelector('[data-waits]')).toBeNull();
 
     fill(w);
-    expect(open()).toEqual([true, true, true, true, true, true]);
+    expect(open()).toEqual([true, true, true, true, true, true, true]);
   });
 
   describe('a move between the steps saves the game (S10.126)', () => {
@@ -1651,7 +1658,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
-  it('a skipped week closes the steps 2 to 5; Next goes to the review', () => {
+  it('a skipped week closes the steps 2 to 6; Next goes to the review', () => {
     const w = setup();
     (w.el.querySelector('#wz-skipped') as HTMLInputElement).click();
     w.fixture.detectChanges();
@@ -1660,7 +1667,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         'ol[aria-label="Steps"] button',
       ),
     ].map(b => !b.disabled);
-    expect(open).toEqual([true, false, false, false, false, true]);
+    expect(open).toEqual([true, false, false, false, false, false, true]);
 
     w.click('Next: Review');
     expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
@@ -1669,7 +1676,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   it('the skipped week is a big switch that says what it does (S10.81)', () => {
     const w = setup();
     const box = w.el.querySelector('#wz-skipped') as HTMLInputElement;
-    expect(box.closest('label')?.classList).toContain('wz-skip');
+    expect(box.closest('label')?.classList).toContain('g-skip');
     box.click();
     w.fixture.detectChanges();
     expect(box.closest('label')?.textContent).toContain('outside every rating');
@@ -1752,7 +1759,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // Not on the choice of the captains
     expect(w.el.querySelector('#wz-duel')).toBeNull();
     fill(w);
-    w.click('6 · Review');
+    w.click('7 · Review');
     const duel = w.el.querySelector('#wz-duel')!;
     expect(duel.querySelector('table')).not.toBeNull();
     expect(duel.textContent).toContain('When they met · 2 games');
@@ -2065,7 +2072,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   it('the review shows the final statistics read only', () => {
     const w = setup();
     fill(w);
-    w.click('6 · Review');
+    w.click('7 · Review');
     const table = w.el.querySelector(
       'table[aria-label="Final statistics of the players"]',
     )!;
@@ -2098,7 +2105,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.pick('wz-kind', 'head');
       w.pick('wz-assist-0', 'b');
       w.click('Save goal 1');
-      w.click('6 · Review');
+      w.click('7 · Review');
       return w;
     };
     const pointsOf = (w: ReturnType<typeof setup>, nick: string) =>
@@ -2175,7 +2182,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(
         (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
       ).toBe('Add a question or comment…');
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(icon(w)).not.toBeNull();
     });
 
@@ -2207,7 +2214,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         '1',
       );
 
-      w.click('6 · Review');
+      w.click('7 · Review');
       const check = w.el.querySelector('[data-check="todos"]')!;
       expect(check.classList).toContain('todo');
       expect(check.textContent).toContain('1 open');
@@ -2309,7 +2316,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('4 · Statistics');
       medal(w, 'P-a', 'Silver MVP');
       medal(w, 'P-c', 'Gold MVP');
-      w.click('6 · Review');
+      w.click('7 · Review');
 
       const items = [...w.el.querySelectorAll('.wz-mvps li')];
       expect(items.map(li => li.getAttribute('data-medal'))).toEqual([
@@ -2328,7 +2335,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         ),
       };
       const w = setup('held', { season: '2027', number: '3' }, [old]);
-      w.click('6 · Review');
+      w.click('7 · Review');
       expect(w.el.querySelector('.wz-mvps')!.textContent).toContain(
         'no medal yet',
       );

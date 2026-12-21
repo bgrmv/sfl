@@ -122,7 +122,7 @@ export interface WizardMenusInput {
 
 /**
  * The panels of the toolbar (S10.124): the to-do list on every step, the note of the staff on
- * the steps 2 to 5 (on the first step it is a field of the form). They open as menus over the
+ * the steps 2 to 6 (on the first step it is a field of the form). They open as menus over the
  * toolbar instead of floating windows.
  */
 export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
@@ -138,7 +138,7 @@ export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
       tone: i.open ? 'open' : 'ok',
     });
   }
-  if (i.step >= 1 && i.step <= 4) {
+  if (i.step >= 1 && i.step <= 5) {
     menus.push({
       id: 'note',
       icon: 'notepad',

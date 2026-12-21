@@ -434,7 +434,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       <button
         sflBtn
         type="button"
-        [class.wz-ready]="w.canSave() && w.marks()[5] === 'ok'"
+        [class.wz-ready]="w.canSave() && w.marks()[w.steps.length - 1] === 'ok'"
         [disabled]="!w.canSave()"
         title="Saves the draft and stays on this page"
         (click)="w.save()"

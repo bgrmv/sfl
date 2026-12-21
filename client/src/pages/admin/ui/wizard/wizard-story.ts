@@ -49,7 +49,7 @@ import { WizardState } from '../../model/wizard.state';
       [class.in-menu]="inMenu()"
       [attr.maxlength]="max"
       [id]="boxId()"
-      [rows]="inMenu() ? 8 : 3"
+      [rows]="inMenu() ? 8 : 5"
       [value]="w.game().staffNote ?? ''"
       [disabled]="w.locked()"
       (input)="typed.set($any($event.target).value.length)"

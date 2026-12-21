@@ -17,11 +17,13 @@ const complete: WizardStepInput = {
   hasScoring: true,
   goals: 4,
   orderProblems: 0,
+  story: true,
 };
 
 describe('wizardStepMarks: a mark per step, ok, error or none', () => {
   it('a complete game is ok on every step', () => {
     expect(wizardStepMarks(complete)).toEqual([
+      'ok',
       'ok',
       'ok',
       'ok',
@@ -39,8 +41,9 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
         captains: [0, 0],
         squads: [0, 0],
         goals: 0,
+        story: false,
       }),
-    ).toEqual(['none', 'none', 'none', 'none', 'none', 'none']);
+    ).toEqual(['none', 'none', 'none', 'none', 'none', 'none', 'none']);
   });
 
   it('a bad link or a date that is not a Saturday is an error of the first step', () => {
@@ -63,7 +66,7 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
     expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[3]).toBe(
       'none',
     );
-    expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[5]).toBe(
+    expect(wizardStepMarks({ ...complete, withoutPosition: 1 })[6]).toBe(
       'none',
     );
   });
@@ -76,12 +79,21 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
       'ok',
       'ok',
       'ok',
+      'ok',
     ]);
   });
 
   it('a game that ended 0:0 needs no MVP and no goal order', () => {
     const nil = { ...complete, hasScoring: false, goals: 0 };
-    expect(wizardStepMarks(nil)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'ok']);
+    expect(wizardStepMarks(nil)).toEqual([
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+    ]);
     // nobody has a position yet: the statistics are not done, so the order is not either
     expect(wizardStepMarks({ ...nil, withoutPosition: 1 })[4]).toBe('none');
   });
@@ -92,7 +104,7 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
   });
 
   it('the review is an error while any step has one, no mark while a step is not done', () => {
-    expect(wizardStepMarks({ ...complete, orderProblems: 1 })[5]).toBe('error');
+    expect(wizardStepMarks({ ...complete, orderProblems: 1 })[6]).toBe('error');
   });
 
   it('a skipped week needs only the date: the squads steps carry no marks', () => {
@@ -104,7 +116,29 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
         squads: [0, 0],
         goals: 0,
       }),
-    ).toEqual(['ok', 'none', 'none', 'none', 'none', 'ok']);
+    ).toEqual(['ok', 'none', 'none', 'none', 'none', 'none', 'ok']);
+  });
+});
+
+describe('the story step (S10.128): optional, before the review', () => {
+  it('a written story is done, an empty one is no mark and leaves the review done', () => {
+    expect(wizardStepMarks(complete)[5]).toBe('ok');
+    const silent = wizardStepMarks({ ...complete, story: false });
+    expect(silent[5]).toBe('none');
+    expect(silent[6]).toBe('ok');
+  });
+
+  it('it opens with the review, a skipped week keeps it closed', () => {
+    const open = openSteps(
+      wizardStepMarks({ ...complete, story: false }),
+      false,
+    );
+    expect([open[5], open[6]]).toEqual([true, true]);
+    const skipped = openSteps(
+      wizardStepMarks({ ...complete, skipped: true, squads: [0, 0] }),
+      true,
+    );
+    expect([skipped[5], skipped[6]]).toEqual([false, true]);
   });
 });
 
@@ -114,6 +148,7 @@ describe('openSteps: a step opens when the steps before it are done', () => {
 
   it('a complete game opens every step', () => {
     expect(openSteps(marks({}), false)).toEqual([
+      true,
       true,
       true,
       true,
@@ -137,10 +172,12 @@ describe('openSteps: a step opens when the steps before it are done', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(openSteps(marks({ ...empty, dated: true }), false)).toEqual([
       true,
       true,
+      false,
       false,
       false,
       false,
@@ -151,9 +188,10 @@ describe('openSteps: a step opens when the steps before it are done', () => {
   it('the captains open the draft, the squads the statistics and the rest', () => {
     expect(
       openSteps(marks({ squads: [1, 1], withoutPosition: 1, goals: 0 }), false),
-    ).toEqual([true, true, true, false, false, false]);
+    ).toEqual([true, true, true, false, false, false, false]);
     // The draft goes on without every position: only the publication needs them
     expect(openSteps(marks({ withoutPosition: 1, goals: 0 }), false)).toEqual([
+      true,
       true,
       true,
       true,
@@ -163,6 +201,7 @@ describe('openSteps: a step opens when the steps before it are done', () => {
     ]);
     // A game without goals has no order: the review opens all the same
     expect(openSteps(marks({ goals: 0 }), false)).toEqual([
+      true,
       true,
       true,
       true,
@@ -180,13 +219,15 @@ describe('openSteps: a step opens when the steps before it are done', () => {
       false,
       false,
       false,
+      false,
     ]);
   });
 
-  it('a skipped week closes the steps 2 to 5; the review opens with the date', () => {
+  it('a skipped week closes the steps 2 to 6; the review opens with the date', () => {
     const skipped = marks({ skipped: true, squads: [0, 0] });
     expect(openSteps(skipped, true)).toEqual([
       true,
+      false,
       false,
       false,
       false,
@@ -195,6 +236,7 @@ describe('openSteps: a step opens when the steps before it are done', () => {
     ]);
     expect(openSteps(marks({ skipped: true, dated: false }), true)).toEqual([
       true,
+      false,
       false,
       false,
       false,

@@ -163,9 +163,16 @@ describe('API: publishing a game by two confirmations', () => {
         ...gameBody(ids, { number: created.number, status: 'draft' }),
         id,
         kornatovskyNote: 'The first review',
+        description: 'A cold day, a late winner.',
+        storyAuthor: 'Ivo',
       });
     expect(edit.status, JSON.stringify(edit.body)).toBe(200);
     const after = await gameOf(id);
+    // The story keeps who wrote it (S10.128)
+    expect([after.description, after.storyAuthor]).toEqual([
+      'A cold day, a late winner.',
+      'Ivo',
+    ]);
     expect(after.editors).toEqual(['somebody-else', adminId]);
     expect(after.createdBy).toBe(adminId);
 

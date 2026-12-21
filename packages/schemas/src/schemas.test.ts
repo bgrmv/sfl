@@ -221,6 +221,16 @@ describe('gameInputSchema', () => {
     ).toBe(false);
   });
 
+  it('keeps who wrote the story, trimmed; empty by default, at most 100 characters (S10.128)', () => {
+    expect(gameInputSchema.parse(game({})).storyAuthor).toBe('');
+    expect(
+      gameInputSchema.parse(game({ storyAuthor: ' Ivo ' })).storyAuthor,
+    ).toBe('Ivo');
+    expect(
+      gameInputSchema.safeParse(game({ storyAuthor: 'x'.repeat(101) })).success,
+    ).toBe(false);
+  });
+
   it('rules: exactly one captain per team', () => {
     const noCaptain = game({
       statistics: [

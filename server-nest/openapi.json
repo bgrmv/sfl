@@ -3564,6 +3564,10 @@
             "default": "",
             "type": "string"
           },
+          "storyAuthor": {
+            "default": "",
+            "type": "string"
+          },
           "staffNote": {
             "type": "string"
           },
@@ -3579,7 +3583,8 @@
           "statistics",
           "kornatovskyLink",
           "kornatovskyNote",
-          "description"
+          "description",
+          "storyAuthor"
         ],
         "additionalProperties": {}
       },
@@ -3866,6 +3871,11 @@
             "default": "",
             "type": "string",
             "maxLength": 5000
+          },
+          "storyAuthor": {
+            "default": "",
+            "type": "string",
+            "maxLength": 100
           },
           "staffNote": {
             "default": "",
@@ -4182,6 +4192,11 @@
             "default": "",
             "type": "string",
             "maxLength": 5000
+          },
+          "storyAuthor": {
+            "default": "",
+            "type": "string",
+            "maxLength": 100
           },
           "staffNote": {
             "default": "",

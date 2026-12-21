@@ -35,6 +35,8 @@ export interface IGame {
   kornatovskyNote: string;
   /** The story of the game (S10.39). */
   description: string;
+  /** Who wrote the story (S10.128). */
+  storyAuthor: string;
   /** The note of the staff (S10.103): not published. */
   staffNote?: string;
   metadata: IGameMetadata;
@@ -236,6 +238,11 @@ export class Game implements IGame {
   @ApiProperty({ type: String })
   @Prop({ type: String, default: '' })
   description: string;
+
+  /** Who wrote the story (S10.128): shown under it. */
+  @ApiProperty({ type: String })
+  @Prop({ type: String, default: '' })
+  storyAuthor: string;
 
   /** The note of the staff while the game is filled (S10.103): never published. */
   @ApiProperty({ type: String, required: false })

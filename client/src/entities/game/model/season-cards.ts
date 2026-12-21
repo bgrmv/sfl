@@ -19,6 +19,7 @@ export function placeholderCard({
     kornatovskyLink: '',
     kornatovskyNote: '',
     description: '',
+    storyAuthor: '',
   };
 }
 

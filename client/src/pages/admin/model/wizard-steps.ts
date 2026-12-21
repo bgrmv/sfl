@@ -19,17 +19,19 @@ export interface WizardStepInput {
   hasScoring: boolean;
   goals: number;
   orderProblems: number;
+  /** The story of the game is written (S10.128): the optional step before the review. */
+  story: boolean;
 }
 
 /**
- * The mark of each of the six steps of the wizard: `ok` when the step is done, `error` when it holds
+ * The mark of each of the seven steps of the wizard: `ok` when the step is done, `error` when it holds
  * a problem that blocks the game, `none` while it is not done yet. Nothing is an error only because
- * it is still empty.
+ * it is still empty. The story (S10.128) is optional: the review does not wait for it.
  */
 export function wizardStepMarks(i: WizardStepInput): StepMark[] {
   const game: StepMark =
     i.badDate || i.linkProblem ? 'error' : i.dated ? 'ok' : 'none';
-  if (i.skipped) return [game, 'none', 'none', 'none', 'none', game];
+  if (i.skipped) return [game, 'none', 'none', 'none', 'none', 'none', game];
 
   const two = (xs: readonly number[], ok: (n: number) => boolean) =>
     xs.length === 2 && xs.every(ok);
@@ -54,16 +56,17 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
     : steps.every(m => m === 'ok')
       ? 'ok'
       : 'none';
-  return [...steps, review];
+  const story: StepMark = i.story ? 'ok' : 'none';
+  return [...steps, story, review];
 }
 
 /**
- * Which of the six steps can be opened: a step opens when every step before it is done, so the
+ * Which of the seven steps can be opened: a step opens when every step before it is done, so the
  * captains come before the draft, the draft before the statistics, and so on. The positions are
  * not waited for (owner 2026-12-21): the draft goes on with some of them empty, without a
  * question, and only the publication needs them all. The goal order is optional (a game without
- * goals has none), so the review opens with it.
- * A skipped week has no squads: the steps 2 to 5 stay closed, the review opens with the date.
+ * goals has none), so the story and the review open with it.
+ * A skipped week has no squads: the steps 2 to 6 stay closed, the review opens with the date.
  */
 export function openSteps(marks: readonly StepMark[], skipped: boolean) {
   const STATISTICS = 3;
@@ -71,8 +74,9 @@ export function openSteps(marks: readonly StepMark[], skipped: boolean) {
     marks
       .slice(0, upTo)
       .every((m, i) => m === 'ok' || (i === STATISTICS && m !== 'error'));
-  if (skipped) return marks.map((_, i) => i === 0 || (i === 5 && done(1)));
-  return marks.map((_, i) => (i === 5 ? done(4) : done(i)));
+  const review = marks.length - 1;
+  if (skipped) return marks.map((_, i) => i === 0 || (i === review && done(1)));
+  return marks.map((_, i) => (i >= 5 ? done(4) : done(i)));
 }
 
 const WEEK_MS = 7 * 86_400_000;

@@ -225,6 +225,7 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
       },
     ],
     story: game.description,
+    storyAuthor: game.storyAuthor ?? '',
   };
 }
 

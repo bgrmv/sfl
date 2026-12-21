@@ -14,6 +14,7 @@ import { WizardGameStepComponent } from './wizard/wizard-game-step';
 import { WizardOrderStepComponent } from './wizard/wizard-order-step';
 import { WizardReviewStepComponent } from './wizard/wizard-review-step';
 import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
+import { WizardStoryStepComponent } from './wizard/wizard-story-step';
 import { WizardActionsComponent } from './wizard/wizard-actions';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
@@ -31,6 +32,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardCaptainsStepComponent,
     WizardDraftStepComponent,
     WizardStatsStepComponent,
+    WizardStoryStepComponent,
     WizardOrderStepComponent,
     WizardReviewStepComponent,
     WizardActionsComponent,
@@ -342,6 +344,9 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
             }
             @case (4) {
               <sfl-wizard-order-step />
+            }
+            @case (5) {
+              <sfl-wizard-story-step />
             }
             @default {
               <sfl-wizard-review-step />

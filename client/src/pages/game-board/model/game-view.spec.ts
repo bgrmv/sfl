@@ -33,6 +33,7 @@ const game = (over: Record<string, unknown> = {}) =>
     status: 'published',
     playedAt: new Date(2026, 10, 14),
     description: 'A windy day',
+    storyAuthor: 'Ivo',
     teams: [
       { id: 'Y', name: 'BMW', color: 'YELLOW' },
       { id: 'R', name: 'HONDA', color: 'RED' },
@@ -92,6 +93,7 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     expect(v.a.color).toBe('var(--sfl-team-yellow)');
     expect(v.b.color).toBe('var(--sfl-team-red)');
     expect(v.story).toBe('A windy day');
+    expect(v.storyAuthor).toBe('Ivo');
   });
 
   it('the goals go in order with the score after each, split by the half-time', () => {

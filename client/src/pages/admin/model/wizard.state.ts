@@ -109,6 +109,7 @@ export const WIZARD_STEPS = [
   'Draft',
   'Statistics',
   'Goal order',
+  'Story',
   'Review',
 ] as const;
 
@@ -569,6 +570,16 @@ export class WizardState {
               : 'No goal order: the game page lists the goals without numbers',
         step: 4,
       },
+      {
+        text: 'The story',
+        ok: true,
+        hint: this.game().description?.trim()
+          ? this.game().storyAuthor?.trim()
+            ? `Written by ${this.game().storyAuthor?.trim()}`
+            : 'Written, not signed'
+          : 'Optional: the game page shows no story',
+        step: 5,
+      },
       // From S26/27 (S10.104): the half-time and who played which half
       ...(this.halvesNeeded()
         ? [
@@ -726,6 +737,7 @@ export class WizardState {
       hasScoring: this.hasScoring(),
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,
+      story: !!this.game().description?.trim(),
     });
   });
 
@@ -911,14 +923,23 @@ export class WizardState {
         this.leaveTakenDefault();
       });
     });
-    // Another working season chosen in the menu moves a new game into it
+    // Another working season chosen in the menu leaves the wizard for the games of that season
+    // (owner 2026-12-22, S10.128): a game stays in its own season, a new one is not carried over
+    // Only a change counts: the season the page opened with is not a choice of the menu
+    let seenSeason: number | null = null;
     effect(() => {
       const season = this.working.season();
       untracked(() => {
-        if (!started || this.store.mode() !== EnumGameMode.Create) return;
-        if (this.game().id || this.game().season === season) return;
-        this.setDay(defaultGameDay(new Date(), season));
-        this.leaveTakenDefault();
+        const before = seenSeason;
+        seenSeason = season;
+        if (before === null || before === season) return;
+        const game = this.game();
+        if (!game.season || game.season === season) return;
+        if (this.store.mode() === EnumGameMode.Create && !started) return;
+        this.notify.success(
+          `Working season: ${seasonLabel(season)}. The game of ${seasonLabel(game.season)} is left`,
+        );
+        void this.router.navigate(['/admin/games']);
       });
     });
     // A saved game of another season (a link, the list) makes its season the working one
@@ -1178,7 +1199,12 @@ export class WizardState {
     );
   }
   setText(
-    key: 'kornatovskyLink' | 'kornatovskyNote' | 'description' | 'staffNote',
+    key:
+      | 'kornatovskyLink'
+      | 'kornatovskyNote'
+      | 'description'
+      | 'storyAuthor'
+      | 'staffNote',
     value: string,
   ) {
     this.store.updateGameFields({ [key]: value });

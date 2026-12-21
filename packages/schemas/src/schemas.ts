@@ -457,6 +457,8 @@ export const gameShape = z.object({
   kornatovskyNote: z._default(z.string(), ''),
   /** The story of the game: emotions, a text commentary (S10.39); not the review. */
   description: z._default(z.string(), ''),
+  /** Who wrote the story (S10.128): a name shown under it; empty when nobody signed it. */
+  storyAuthor: z._default(z.string(), ''),
   /**
    * A note of the staff while the game is filled (S10.103): never published, sent only to who
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
@@ -490,6 +492,8 @@ export const REVIEW_HOST = 'sport.kornatovsky.lv';
 export const REVIEW_NOTE_MAX = 20000;
 /** The longest story of a game (S10.39). */
 export const STORY_MAX = 5000;
+/** The longest name of the author of a story (S10.128). */
+export const STORY_AUTHOR_MAX = 100;
 /** The longest note of the staff on a game (S10.103): a pasted page fits. */
 export const STAFF_NOTE_MAX = 20000;
 
@@ -526,6 +530,7 @@ const gameInputFields = {
   ),
   kornatovskyNote: z._default(text.check(z.maxLength(REVIEW_NOTE_MAX)), ''),
   description: z._default(text.check(z.maxLength(STORY_MAX)), ''),
+  storyAuthor: z._default(text.check(z.maxLength(STORY_AUTHOR_MAX)), ''),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { REVIEW_NOTE_MAX, STORY_MAX } from '@sfl/schemas';
+import { REVIEW_NOTE_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStoryComponent } from './wizard-story';
@@ -10,191 +10,173 @@ import { WizardStoryComponent } from './wizard-story';
   imports: [RouterLink, WizardStoryComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    /* ---- step 1: game */
-    .wz-block {
+    /* ---- step 1: game. Two columns on the whole width: the date on the left, the texts on the
+       right; one column on a narrow screen (S10.128) */
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap-lg);
+      container-type: inline-size;
+    }
+    .g-grid {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: var(--sfl-gap-lg);
+      align-items: start;
+    }
+    @container (max-width: 760px) {
+      .g-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .g-col {
       display: flex;
       flex-direction: column;
       gap: var(--sfl-gap);
-      margin-bottom: var(--sfl-gap);
+      min-width: 0;
     }
-    .wz-from {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .g-h {
+      margin: 0;
+      font-size: var(--sfl-fs-label);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    /* What the date gives: the number of the game and the day, in one line */
+    .g-sum {
+      display: flex;
       gap: var(--sfl-gap);
-      max-width: 430px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--sfl-surface);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
     }
-    .wz-tile {
-      box-sizing: border-box;
-      min-height: 72px;
+    .g-no {
+      min-width: 1.6em;
+      font: 600 var(--sfl-fs-h2) / 1 var(--sfl-font-head);
+      font-variant-numeric: tabular-nums;
+      color: var(--sfl-accent);
+      text-align: center;
+    }
+    .g-sum-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .g-sum-text b {
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+    }
+    .g-sum-text span {
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    /* A problem of the date: one block, the text and the link flow as a sentence */
+    .g-alert {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 0;
+      padding: 10px 12px;
+      font-size: var(--sfl-fs-sm);
+      line-height: 1.45;
+      color: var(--sfl-text);
+      background: color-mix(in srgb, var(--sfl-neg) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--sfl-neg) 45%, transparent);
+      border-radius: var(--sfl-radius);
+    }
+    .g-alert sfl-icon {
+      flex: none;
+      margin-top: 2px;
+      color: var(--sfl-neg);
+    }
+    .g-alert a {
+      color: var(--sfl-accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    /* A block of the right column: a light frame with a small heading */
+    .g-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
       padding: var(--sfl-gap);
       background: var(--sfl-surface);
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
     }
-    .wz-big {
-      font: 600 var(--sfl-fs-h2) / 1.1 var(--sfl-font-head);
-      font-variant-numeric: tabular-nums;
-    }
-    .wz-big.accent {
-      color: var(--sfl-accent);
-    }
-    .wz-cap {
-      font-size: var(--sfl-fs-label);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--sfl-muted);
-    }
-    .wz-game {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sfl-gap-lg);
-      align-items: flex-start;
-    }
-    .wz-game > * {
-      flex: 1 1 300px;
-      min-width: 0;
-      max-width: 420px;
-    }
-    .wz-side {
-      display: flex;
-      flex-direction: column;
-      gap: var(--sfl-gap);
-    }
-    /* The main field of the step (owner 2026-12-19, S10.103), at its end (owner 2026-12-21) */
-    .wz-description {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-width: 860px;
-    }
-    .wz-description label {
-      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .wz-description textarea {
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 7.5em;
-      font-size: var(--sfl-fs-body);
-    }
-    /* The fields of sport.kornatovsky.lv: extra, framed apart from the game */
-    .wz-extra {
-      display: flex;
-      flex-direction: column;
-      gap: var(--sfl-gap);
-      padding: var(--sfl-gap);
-      border: 1px dashed var(--sfl-border);
-      border-radius: var(--sfl-radius);
-    }
-    .wz-extra-h {
-      font-size: var(--sfl-fs-label);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--sfl-muted);
-    }
-    .wz-extra textarea {
+    .g-card textarea {
       box-sizing: border-box;
       width: 100%;
     }
-    .wz-error {
-      display: inline-flex;
+    .g-error {
+      display: flex;
       gap: 6px;
       align-items: center;
       color: var(--sfl-neg);
     }
-    .wz-skip {
+    /* A week without a game: rare, a quiet line at the end */
+    .g-skip {
       display: flex;
       gap: var(--sfl-gap);
-      align-items: flex-start;
-      padding: var(--sfl-gap);
+      align-items: center;
+      padding: 10px 12px;
       border: 1px dashed var(--sfl-chip);
       border-radius: var(--sfl-radius);
       cursor: pointer;
     }
-    .wz-skip:hover {
+    .g-skip:hover {
       border-color: var(--sfl-muted);
     }
-    .wz-rare .wz-skip.on {
-      border: 2px solid var(--sfl-accent);
+    .g-skip.on {
+      border: 1px solid var(--sfl-accent);
       background: var(--sfl-dune);
     }
-    .wz-rare {
-      margin-top: var(--sfl-gap-lg);
-      padding-top: var(--sfl-gap-lg);
-      border-top: 1px solid var(--sfl-border);
-    }
-    .wz-rare .wz-skip {
-      max-width: 860px;
-      border: 2px dashed var(--sfl-chip);
-    }
-    .wz-skip b {
-      display: block;
-      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+    .g-skip b {
+      font: 600 var(--sfl-fs-body) var(--sfl-font-head);
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .wz-skip span {
+    .g-skip.on b {
+      color: var(--sfl-accent);
+    }
+    .g-skip span {
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);
     }
-    .wz-skip.on b {
-      color: var(--sfl-accent);
-    }
-    @keyframes wz-pop {
-      from {
-        transform: scale(0);
-      }
-      70% {
-        transform: scale(1.25);
-      }
-      to {
-        transform: scale(1);
-      }
-    }
   `,
   template: `
-    <section
-      class="wz-block"
-      aria-labelledby="wz-from-h"
-    >
-      <h3
-        id="wz-from-h"
-        class="k-visually-hidden"
+    <div class="g-grid">
+      <section
+        class="g-col"
+        aria-labelledby="wz-date-h"
       >
-        From the date
-      </h3>
-      <div
-        class="wz-from"
-        aria-live="polite"
-      >
-        <div class="wz-tile">
-          <div
-            id="wz-number"
-            class="wz-big accent"
-          >
-            {{ w.game().number || '—' }}
-          </div>
-          <div class="wz-cap">Game of {{ w.weeks() }}</div>
-        </div>
-        <div class="wz-tile">
-          <div class="wz-big">{{ w.dayText() }}</div>
-          <div class="wz-cap">Saturday</div>
-        </div>
-      </div>
-      <p class="k-hint">
-        The calendar offers the Saturdays of the working season of the menu
-        only; the number of the game comes from the date.
-      </p>
-    </section>
-    <div class="wz-game">
-      <section aria-labelledby="wz-date-h">
         <h3
           id="wz-date-h"
-          class="k-visually-hidden"
+          class="g-h"
         >
-          Date · Saturdays only
+          Date · {{ w.seasonName(w.game().season || w.working.season()) }}
         </h3>
+        <div
+          class="g-sum"
+          aria-live="polite"
+        >
+          <span
+            id="wz-number"
+            class="g-no"
+          >
+            {{ w.game().number || '—' }}
+          </span>
+          <span class="g-sum-text">
+            <b>{{ w.dayText() }}</b>
+            <span>
+              Game of {{ w.weeks() }} · the number comes from the date
+            </span>
+          </span>
+        </div>
         <sfl-saturday-picker
           [season]="w.game().season || w.working.season()"
           [value]="w.pickedDay()"
@@ -203,40 +185,57 @@ import { WizardStoryComponent } from './wizard-story';
         />
         @if (w.takenGame(); as t) {
           <p
-            class="k-hint wz-error"
+            class="g-alert"
             role="alert"
             data-taken-day
           >
-            Game {{ t.number }} of {{ w.seasonName(t.season) }} is already saved
-            on this Saturday. Pick another day or
-            <a [routerLink]="['/admin/wizard', t.season, t.number]">open it</a>
-            .
+            <sfl-icon
+              name="warn"
+              [size]="16"
+            />
+            <span>
+              Game {{ t.number }} of {{ w.seasonName(t.season) }} is already
+              saved on this Saturday. Pick another day or
+              <a [routerLink]="['/admin/wizard', t.season, t.number]">
+                open it
+              </a>
+              .
+            </span>
           </p>
         }
         @if (w.badDate()) {
           <p
-            class="k-hint wz-error"
+            class="g-alert"
             role="alert"
           >
-            The saved date is not a Saturday. Pick a game day.
+            <sfl-icon
+              name="warn"
+              [size]="16"
+            />
+            <span>The saved date is not a Saturday. Pick a game day.</span>
           </p>
         }
       </section>
-      <div class="wz-side">
-        <sfl-wizard-story class="k-field" />
-        <div
-          class="wz-extra"
+      <div class="g-col">
+        <section
+          class="g-card"
+          aria-label="Note for the staff"
+        >
+          <sfl-wizard-story class="k-field" />
+        </section>
+        <section
+          class="g-card wz-extra"
           role="group"
           aria-labelledby="wz-extra-h"
         >
-          <span
+          <h3
             id="wz-extra-h"
-            class="wz-extra-h"
+            class="g-h"
           >
-            Additional attributes · sport.kornatovsky.lv
-          </span>
+            Round review · sport.kornatovsky.lv
+          </h3>
           <div class="k-field">
-            <label for="wz-link">Review: link (optional)</label>
+            <label for="wz-link">Link (optional)</label>
             <input
               id="wz-link"
               class="k-input"
@@ -250,7 +249,7 @@ import { WizardStoryComponent } from './wizard-story';
             @if (w.linkProblem(); as problem) {
               <span
                 id="wz-link-error"
-                class="k-hint wz-error"
+                class="k-hint g-error"
                 role="alert"
               >
                 <sfl-icon
@@ -262,11 +261,11 @@ import { WizardStoryComponent } from './wizard-story';
             }
           </div>
           <div class="k-field">
-            <label for="wz-review">Review: the whole text (optional)</label>
+            <label for="wz-review">The whole text (optional)</label>
             <textarea
               id="wz-review"
               class="k-input"
-              rows="3"
+              rows="4"
               [attr.maxlength]="reviewMax"
               [value]="w.game().kornatovskyNote"
               [disabled]="w.locked()"
@@ -276,59 +275,28 @@ import { WizardStoryComponent } from './wizard-story';
               Paste the page as it is; public with the game.
             </span>
           </div>
-        </div>
+        </section>
       </div>
     </div>
-    <section
-      class="wz-block wz-description"
-      aria-labelledby="wz-description-h"
+    <label
+      class="g-skip"
+      [class.on]="w.skipped()"
     >
-      <label
-        id="wz-description-h"
-        for="wz-description"
-      >
-        Description
-      </label>
-      <textarea
-        id="wz-description"
-        class="k-input"
-        rows="5"
-        placeholder="The story of the match: how it went, the moments, the mood"
-        [attr.maxlength]="storyMax"
-        [value]="w.game().description"
-        [disabled]="w.locked()"
-        (change)="w.setText('description', $any($event.target).value)"
-      ></textarea>
-      <span class="k-hint">
-        Public with the game, the first thing people read. Goals and assists go
-        to the statistics.
+      <input
+        id="wz-skipped"
+        class="k-box"
+        type="checkbox"
+        [checked]="w.skipped()"
+        (change)="w.setSkipped($any($event.target).checked)"
+      />
+      <b>No game this week</b>
+      <span>
+        Skipped: no squads, outside every rating. The week keeps its number.
       </span>
-    </section>
-    <section
-      class="wz-rare"
-      aria-label="A week without a game"
-    >
-      <label
-        class="wz-skip"
-        [class.on]="w.skipped()"
-      >
-        <input
-          id="wz-skipped"
-          class="k-box"
-          type="checkbox"
-          [checked]="w.skipped()"
-          (change)="w.setSkipped($any($event.target).checked)"
-        />
-        <span>
-          <b>No game this week</b>
-          Skipped: no squads, outside every rating. The week keeps its number.
-        </span>
-      </label>
-    </section>
+    </label>
   `,
 })
 export class WizardGameStepComponent {
   protected readonly w = inject(WizardState);
-  protected readonly storyMax = STORY_MAX;
   protected readonly reviewMax = REVIEW_NOTE_MAX;
 }

@@ -410,6 +410,14 @@ import { KIT } from '@shared/ui/kit';
             >
               {{ v.story }}
             </p>
+            @if (v.storyAuthor) {
+              <p
+                class="k-hint"
+                data-story-author
+              >
+                — {{ v.storyAuthor }}
+              </p>
+            }
           </sfl-section>
         }
 

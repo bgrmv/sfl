@@ -115,11 +115,11 @@ describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
   const menus = (i: Partial<WizardMenusInput>) =>
     wizardMenus({ step: 0, todosOn: true, open: 0, note: '', ...i });
 
-  it('To check on every step, the note on the steps 2 to 5', () => {
+  it('To check on every step, the note on the steps 2 to 6 (the story included, S10.128)', () => {
     expect(menus({ step: 0 }).map(m => m.id)).toEqual(['todos']);
-    for (const step of [1, 2, 3, 4])
+    for (const step of [1, 2, 3, 4, 5])
       expect(menus({ step }).map(m => m.id)).toEqual(['todos', 'note']);
-    expect(menus({ step: 5 }).map(m => m.id)).toEqual(['todos']);
+    expect(menus({ step: 6 }).map(m => m.id)).toEqual(['todos']);
     expect(menus({ step: 2, todosOn: false }).map(m => m.id)).toEqual(['note']);
   });
 
