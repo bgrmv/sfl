@@ -616,6 +616,102 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('From totals');
       expect(pool(w)).toContain('Goals to place · 3');
     });
+
+    it('from S26/27 the order cannot be skipped; the half-time is a line of the list that moves (S10.114)', () => {
+      const w = setup();
+      totals(w);
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      const buttons = () =>
+        [...w.el.querySelectorAll('button')].map(b => b.textContent?.trim());
+      expect(buttons()).toContain('From totals');
+      expect(buttons()).not.toContain('Skip, order unknown');
+
+      w.click('Place P-a · header');
+      w.click('Mark the half-time');
+      expect(w.store.game().halfTimeAfter).toBe(1);
+      const line = () => w.el.querySelector('[data-halftime]') as HTMLElement;
+      // After the only goal: the line closes the list
+      expect(line().previousElementSibling?.classList).toContain('wz-goal');
+
+      w.click('Move the half-time one goal up');
+      expect(w.store.game().halfTimeAfter).toBe(0);
+      expect(line().nextElementSibling?.classList).toContain('wz-goal');
+      expect(
+        (
+          line().querySelector(
+            '[aria-label="Move the half-time one goal up"]',
+          ) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    });
+
+    it('the injury of a row writes the half of the injury and empties a half not played (S10.112)', () => {
+      const w = setup();
+      fill(w);
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      w.click('4 · Statistics');
+      const row = () =>
+        w.store.statisticsEntities().find(r => r.playerId === 'a')!;
+      const injury = (value: string) => {
+        const select = w.el.querySelector(
+          '[aria-label="Injury of P-a"]',
+        ) as HTMLSelectElement;
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+        w.fixture.detectChanges();
+      };
+
+      injury('half-time');
+      expect(row().injuredInHalf).toBe(2);
+      expect(row().halves?.map(h => !!h)).toEqual([true, false]);
+
+      injury('none');
+      expect(row().injuredInHalf ?? null).toBeNull();
+      expect(row().halves?.map(h => !!h)).toEqual([true, true]);
+    });
+
+    it('the review shows the points of a player with the lines the domain sums (S10.112)', () => {
+      const w = setup();
+      totals(w);
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      w.click('Place P-a · header');
+      w.click('Mark the half-time');
+      TestBed.inject(RatingSystemStore).choose('Positional');
+      w.click('6 · Review');
+      const state = w.fixture.debugElement.injector.get(WizardState);
+      const b = state.breakdownOf('a').positional;
+      const cells = [...w.el.querySelectorAll('[data-points]')];
+      const title = cells
+        .map(c => c.getAttribute('title') ?? '')
+        .find(t => t.includes('Goals and assists'))!;
+      const halves = b.lines.filter(l => l.kind === 'half');
+      expect(halves.length).toBe(2);
+      for (const l of halves) {
+        expect(title).toContain(`${l.half === 1 ? '1st' : '2nd'} half`);
+      }
+      expect(title).toContain(`Plus-minus`);
+      expect(title).toContain(`Balance`);
+    });
+
+    it('from S26/27 the review sends to the goal order while it is not complete (P-09, S10.114)', () => {
+      const w = setup();
+      totals(w);
+      w.store.updateGameFields({ season: 2027, halfTimeAfter: 0 });
+      w.fixture.detectChanges();
+      const state = w.fixture.debugElement.injector.get(WizardState);
+      expect(state.halvesProblems().map(v => v.rule)).toContain('P-09');
+      w.click('6 · Review');
+      const checks = w.el.querySelector('[aria-label="Checks"]')!.textContent;
+      expect(checks).toContain(
+        'Required from S26/27 and with a transfer: the score of each half comes from the goal order',
+      );
+      expect(checks).toContain(
+        'Enter the order of the goals: from S26/27 it is required',
+      );
+    });
   });
 
   it('the review lists the checks before the final table; the draft is saved from it', () => {
@@ -653,7 +749,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
   });
 
   describe('what the classic form had (S10.81)', () => {
-    it('a player can also play for the other team (dual): a second row from zero, undone by its ×', () => {
+    it('a player can move to the other team at half-time (transfer): a second row from zero, undone by its ×', () => {
       const w = setup();
       draft(w);
       w.click('4 · Statistics');
@@ -677,10 +773,31 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(
         w.el.querySelector('[aria-labelledby="wz-squad-t2"] .wz-picks')
           ?.textContent,
-      ).toMatch(/P-b[\s\S]*dual/);
+      ).toMatch(/P-b[\s\S]*transfer/);
 
       w.click('Remove P-b from Team P-c');
       expect(rows()).toEqual([{ team: 't1', dual: false, goals: 1 }]);
+    });
+
+    it('before S26/27 a transfer has his halves too, and the game needs the half-time and the order (S10.118)', () => {
+      const w = setup();
+      draft(w);
+      beforeMedals(w);
+      const state = w.fixture.debugElement.injector.get(WizardState);
+      expect(state.halvesNeeded()).toBe(false);
+
+      w.click('Add P-b to Team P-c too');
+      const halves = w.store
+        .statisticsEntities()
+        .filter(r => r.playerId === 'b')
+        .map(r => r.halves?.map(h => !!h));
+      expect(halves).toEqual([
+        [true, false],
+        [false, true],
+      ]);
+      expect(state.halvesNeeded()).toBe(true);
+      expect(state.orderModes()).not.toContain('Skip, order unknown');
+      expect(state.halvesProblems().map(v => v.rule)).toContain('P-01');
     });
 
     const squad = (w: ReturnType<typeof setup>, team: string) =>
@@ -1857,7 +1974,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       'table[aria-label="Final statistics of the players"]',
     )!;
     expect(table.textContent).toContain('P-a');
-    expect(table.querySelector('input, button')).toBeNull();
+    // Only the hints of the metrics are buttons in the read-only table (S10.109)
+    expect(table.querySelector('input')).toBeNull();
+    expect(
+      [...table.querySelectorAll('button')].every(b =>
+        b.closest('sfl-metric-hint'),
+      ),
+    ).toBe(true);
     // The same table as on the statistics step, without the controls
     expect(table.closest('sfl-wizard-stats-table')).not.toBeNull();
     expect(w.el.querySelector('sfl-scoreboard')).not.toBeNull();

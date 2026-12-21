@@ -16,6 +16,7 @@ import {
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { type MetricKey } from '@shared/config/metric-catalog';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -108,6 +109,7 @@ import { KIT } from '@shared/ui/kit';
                       class="k-muted"
                     >
                       {{ r.t }}
+                      <sfl-metric-hint [metric]="r.metric" />
                     </td>
                     <td>
                       <b [style.color]="r.b > r.a ? 'var(--sfl-accent)' : ''">
@@ -215,23 +217,25 @@ export class ComparePeoplePageComponent {
     }
     const row = (
       t: string,
+      metric: MetricKey,
       pick: (r: RankingRow) => number,
       fmt: (n: number) => string = String,
     ) => ({
       t,
+      metric,
       a: pick(a),
       b: pick(b),
       fa: fmt(pick(a)),
       fb: fmt(pick(b)),
     });
     return [
-      row('Points', r => r.pts),
-      row('Days', r => r.days),
-      row('Goals', r => r.goals),
-      row('Assists', r => r.assists),
-      row('MVP', r => r.mvp),
-      row('+/−', r => r.pm, signed),
-      row('LR', r => r.lr, signed),
+      row('Points', 'points', r => r.pts),
+      row('Days', 'games', r => r.days),
+      row('Goals', 'goals', r => r.goals),
+      row('Assists', 'assists', r => r.assists),
+      row('MVP', 'mvp', r => r.mvp),
+      row('+/−', 'plusMinus', r => r.pm, signed),
+      row('Balance', 'balance', r => r.lr, signed),
     ];
   });
 

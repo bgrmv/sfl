@@ -100,6 +100,22 @@ export function gameBody(
   };
 }
 
+/** The order of the goals of `gameBody`: from S26/27 a published game needs it (P-09, S10.114). */
+export function gameOrder(playerIds: [string, string]) {
+  const goal = (n: number, teamId: string, authorId: string) => ({
+    n,
+    kind: 'goal',
+    teamId,
+    authorId,
+    assistIds: [],
+  });
+  return [
+    goal(1, TEAM_WHITE.id, playerIds[0]),
+    goal(2, TEAM_WHITE.id, playerIds[0]),
+    goal(3, TEAM_RED.id, playerIds[1]),
+  ];
+}
+
 /**
  * A game as a league does it (S10.35): the body is saved as a draft and published
  * by two confirmations of two people. A body with another status is saved as it is.

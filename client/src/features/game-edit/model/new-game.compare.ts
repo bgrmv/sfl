@@ -19,6 +19,8 @@ const STATISTIC_FIELDS = [
   'assists',
   'position',
   'positionDetail',
+  'halves',
+  'injuredInHalf',
   'isMVP',
   'isCaptain',
   'isDual',
@@ -41,6 +43,7 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   kornatovskyNote: game.kornatovskyNote?.trim() ?? '',
   description: game.description?.trim() ?? '',
   staffNote: game.staffNote?.trim() ?? '',
+  halfTimeAfter: game.halfTimeAfter ?? null,
   teamIds: teams.map(team => team.id),
 });
 

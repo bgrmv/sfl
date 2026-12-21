@@ -7,3 +7,12 @@ export {
   generatePlayerStatisticID,
 } from './model/statistics.feature';
 export { renumber, scoreAfter } from './model/goal-order';
+export {
+  INJURY_CHOICES,
+  injuryOf,
+  pickHalf,
+  setInjury,
+  switchedHalves,
+  bothHalves,
+  type InjuryChoice,
+} from './model/halves-edit';

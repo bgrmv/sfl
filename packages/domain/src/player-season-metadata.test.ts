@@ -54,10 +54,11 @@ describe('getPointsByPosition: bonus of the New rating system', () => {
     expect(getPointsByPosition(played({ hasPosition, ...lost }))).toBe(-weight);
   });
 
-  it('a draw gives no bonus', () => {
+  // M-02 fixed (S10.107): the draw of the positional system is +0.5, whatever the role
+  it('a draw gives +0.5', () => {
     expect(
       getPointsByPosition(played({ hasPosition: Goalkeeper, ...draw })),
-    ).toBe(0);
+    ).toBe(0.5);
   });
 
   it('a player without a position gets no bonus', () => {

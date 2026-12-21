@@ -31,7 +31,7 @@ const totals = (el: HTMLElement) =>
 describe('ScoringPageComponent (docs/specs/halves.md)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('every group has the same columns: action, W, D, L, points, ±, W−L, description', () => {
+  it('every group has the same columns: action, W, D, L, points, ±, balance, description', () => {
     const { el } = render('Positional');
     const groups = [
       ...el.querySelectorAll('[data-testid="rules"] [data-group]'),
@@ -50,7 +50,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'Поражение',
       'Очки',
       'Плюс-минус',
-      'Баланс побед',
+      'Баланс',
       'Описание',
     ];
     const head = (g: Element) =>
@@ -60,7 +60,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     const tiles = [
       ...groups[0].querySelectorAll('thead sfl-metric-tile [aria-hidden]'),
     ].map(text);
-    expect(tiles).toEqual(['W', 'D', 'L', '±', 'W−L']);
+    expect(tiles).toEqual(['W', 'D', 'L', '±', 'Баланс']);
     expect(text(el.querySelector('[data-testid="legend"]'))).toContain(
       'бывший LR',
     );
@@ -144,6 +144,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'H-13': '+4',
       'H-14': '+0,5',
       'H-15': '+1',
+      'H-16': '−2,5',
       absent: '0',
     });
     const ancient = render('Ancient').el;
@@ -159,18 +160,22 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'H-09': '0',
       'H-10': '+1',
       'H-11': '0',
+      'H-16': '0',
+      'H-15': '+1',
       'H-12': '+2',
       'H-13': '+1',
       'H-14': '0',
-      'H-15': '+1',
       absent: '0',
     });
+    // A transfer by his halves in ANCIENT too (owner 2026-12-21): no question any more
     const h10 = ancient.querySelector('[data-case="H-10"]');
     expect(text(h10?.querySelector('[data-testid="case-pm"]') ?? null)).toBe(
-      '+1',
+      '+3',
     );
-    expect(text(h10?.querySelector('sfl-rule-mark') ?? null)).toContain(
-      '????!!!!!',
+    expect(h10?.querySelector('sfl-rule-mark')).toBeNull();
+    const h16 = ancient.querySelector('[data-case="H-16"]');
+    expect(text(h16?.querySelector('[data-testid="case-pm"]') ?? null)).toBe(
+      '−2',
     );
   });
 
@@ -179,29 +184,24 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     const cards = [...el.querySelectorAll('sfl-card')].map(
       c => c.getAttribute('data-testid') ?? '',
     );
-    expect(cards).toEqual(['known-issues', 'rules', 'halves']);
+    expect(cards).toEqual(['qp-02', 'known-issues', 'rules', 'halves']);
     expect(el.textContent).not.toContain('Откуда берутся числа');
   });
 
-  it('marks the rules the code does not follow yet', () => {
+  it('the draw of the new system has no mark: the code follows it (M-02, S10.107)', () => {
     const { el } = render('Positional');
-    // A plate of its own above the table, not a row of it
-    const note = el.querySelector(
-      '[data-group="positions"] > sfl-rule-note.group-note',
-    );
-    expect(note?.getAttribute('role')).toBe('note');
-    expect(note?.closest('table')).toBeNull();
-    expect(text(note)).toContain('M-02');
-    expect(text(note?.querySelector('sfl-rule-mark') ?? null)).toContain(
-      'WARNING',
-    );
+    expect(
+      el.querySelector('[data-group="positions"] > sfl-rule-note'),
+    ).toBeNull();
+    expect(
+      el.querySelector('[data-group="positions"] > p.group-note')?.textContent,
+    ).toContain('Ничья');
   });
 
-  it('groups the known issues by mark: questions, warnings, notes', () => {
+  it('groups the known issues by mark, no empty group: nothing waits for the owner (QP-02 decided)', () => {
     const { el } = render('Ancient');
     const groups = [...el.querySelectorAll('[data-issue-group]')];
     expect(groups.map(g => g.getAttribute('data-issue-group'))).toEqual([
-      'question',
       'warning',
       'note',
     ]);
@@ -209,14 +209,21 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       [...g.querySelectorAll('[data-issue]')].map(r =>
         r.getAttribute('data-issue'),
       );
-    expect(ids(groups[0])).toEqual(['M-04', 'M-08']);
-    expect(ids(groups[1])).toEqual(['M-02', 'M-03', 'M-05']);
-    expect(ids(groups[2])).toEqual(['M-01', 'M-06', 'M-07', 'M-09']);
+    expect(ids(groups[0])).toEqual(['M-03']);
+    expect(ids(groups[1])).toEqual([
+      'M-01',
+      'M-02',
+      'M-04',
+      'M-05',
+      'M-06',
+      'M-07',
+      'M-08',
+      'M-09',
+      'M-10',
+      'M-11',
+    ]);
     expect(groups.flatMap(ids).sort()).toEqual(
       KNOWN_ISSUES.map(i => i.id).sort(),
-    );
-    expect(text(groups[0].querySelector('h3 sfl-rule-mark'))).toContain(
-      '????!!!!!',
     );
   });
 
@@ -230,6 +237,62 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     const { el } = render('Ancient');
     expect(el.querySelector('[lang="ru"] h1')?.textContent).toContain(
       'Как начисляются очки',
+    );
+  });
+
+  it('each question to the owner names its rating system (owner 2026-12-21)', () => {
+    const { el } = render('Ancient');
+    for (const issue of KNOWN_ISSUES) {
+      const row = el.querySelector(`[data-issue="${issue.id}"]`);
+      expect(text(row?.querySelector('[data-issue-system]') ?? null)).not.toBe(
+        '',
+      );
+      if (issue.mark === 'question') {
+        const questions = [
+          ...(row?.querySelectorAll('[data-issue-questions] li') ?? []),
+        ].map(li => text(li));
+        expect(questions.length).toBeGreaterThan(0);
+        expect(questions.every(q => q.startsWith('????!!!!!'))).toBe(true);
+        expect(questions.every(q => /ANCIENT|POSITIONAL/.test(q))).toBe(true);
+      }
+    }
+  });
+
+  it('puts the decision QP-02 first: the outcome of a game by case, per system (owner 2026-12-21)', () => {
+    const { el } = render('Ancient');
+    const card = el.querySelector('[data-testid="qp-02"]')!;
+    expect(card.getAttribute('state')).toBeNull();
+    expect(text(card.querySelector('sfl-rule-note'))).not.toContain(
+      '????!!!!!',
+    );
+    const head = [...card.querySelectorAll('[data-qp-matrix] thead th')].map(
+      text,
+    );
+    expect(head).toEqual(['Случай', 'Пример', 'ANCIENT', 'POSITIONAL']);
+    const row = (id: string) =>
+      [...card.querySelectorAll(`[data-qp-case="${id}"] td`)].map(text);
+    expect(row('К-2')).toEqual(['H-07', 'L', 'Травма']);
+    expect(row('К-4')).toEqual(['H-08', 'D', 'W']);
+    // The same cases are checked against the domain: halves-examples.test.ts, «QP-02 H-xx»
+  });
+
+  it('lists the decisions of the owner by system, the question of the transfer closed', () => {
+    const { el } = render('Ancient');
+    const ids = [...el.querySelectorAll('[data-decision]')].map(r =>
+      r.getAttribute('data-decision'),
+    );
+    expect(ids).toEqual([
+      'QA-01',
+      'QA-02',
+      'QA-03',
+      'QP-01',
+      'QP-03',
+      'QP-02',
+      '—',
+      '—',
+    ]);
+    expect(text(el.querySelector('[data-decision="QA-01"]'))).toContain(
+      '−1 − 1 = −2',
     );
   });
 });

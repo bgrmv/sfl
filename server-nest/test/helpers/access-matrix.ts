@@ -329,6 +329,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/split-positions-by-half',
+    method: 'post',
+    path: () => '/migrations/split-positions-by-half',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/set-game-author',
     method: 'post',
     path: () => '/migrations/set-game-author',

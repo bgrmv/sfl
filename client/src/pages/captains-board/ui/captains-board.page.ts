@@ -12,7 +12,7 @@ import {
   PlayersStatsStore,
   allSeasons,
   captainRecord,
-  formLetters,
+  formOf,
   initials,
   ratingOf,
   seasonMetadata,
@@ -149,6 +149,7 @@ import { KIT } from '@shared/ui/kit';
                     [query]="tq"
                   >
                     #
+                    <sfl-metric-hint metric="place" />
                   </th>
                   <th
                     sflSortKey="name"
@@ -162,6 +163,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Games
+                    <sfl-metric-hint metric="games" />
                   </th>
                   <th
                     sflSortKey="w"
@@ -169,6 +171,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     W
+                    <sfl-metric-hint metric="won" />
                   </th>
                   <th
                     sflSortKey="d"
@@ -176,6 +179,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     D
+                    <sfl-metric-hint metric="draw" />
                   </th>
                   <th
                     sflSortKey="l"
@@ -183,6 +187,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     L
+                    <sfl-metric-hint metric="lost" />
                   </th>
                   <th
                     sflSortKey="rate"
@@ -190,6 +195,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Win rate
+                    <sfl-metric-hint metric="captainRecord" />
                   </th>
                   <th
                     sflSortKey="first"
@@ -197,6 +203,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     1st draft
+                    <sfl-metric-hint metric="firstDraft" />
                   </th>
                   <th
                     sflSortKey="second"
@@ -204,6 +211,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     2nd draft
+                    <sfl-metric-hint metric="secondDraft" />
                   </th>
                   <th
                     sflSortKey="pm"
@@ -211,6 +219,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     +/−
+                    <sfl-metric-hint metric="plusMinus" />
                   </th>
                   <th
                     sflSortKey="streak"
@@ -218,6 +227,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Best streak
+                    <sfl-metric-hint metric="streak" />
                   </th>
                 </tr>
               </thead>
@@ -353,7 +363,7 @@ export class CaptainsBoardPageComponent {
       .captains()
       .flatMap(p => {
         const m = seasonMetadata(p, this.key());
-        const rec = m ? captainRecord(m) : null;
+        const rec = m ? captainRecord(m, this.system()) : null;
         if (!m || !rec || rec.games === 0) {
           return [];
         }
@@ -367,8 +377,10 @@ export class CaptainsBoardPageComponent {
             first: m.totalPlayedAsFirstDraft,
             second: m.totalPlayedAsSecondDraft,
             pm: ratingOf(m, this.system()).plusMinus,
-            streak: m.gamesMaxWinStreak,
-            form: formLetters(m.gamesResults),
+            streak:
+              ratingOf(m, this.system()).gamesMaxWinStreak ??
+              m.gamesMaxWinStreak,
+            form: formOf(m, this.system()),
           },
         ];
       })

@@ -2682,6 +2682,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/split-positions-by-half": {
+      "post": {
+        "operationId": "MigrationsController_splitPositionsByHalf",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many games and statistic rows have no halves yet, and how many games got both halves in the position of the row"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/set-game-author": {
       "post": {
         "operationId": "MigrationsController_setGameAuthor",
@@ -3452,7 +3493,22 @@
                   "type": "boolean"
                 },
                 "position": {},
-                "positionDetail": {}
+                "positionDetail": {},
+                "halves": {
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "position": {},
+                      "positionDetail": {}
+                    },
+                    "required": ["position", "positionDetail"],
+                    "additionalProperties": false
+                  }
+                },
+                "injuredInHalf": {}
               },
               "required": [
                 "playerId",
@@ -3467,7 +3523,8 @@
                 "isDual",
                 "isCaptain",
                 "position",
-                "positionDetail"
+                "positionDetail",
+                "injuredInHalf"
               ],
               "additionalProperties": {}
             }
@@ -3503,6 +3560,12 @@
               "required": ["n", "kind", "teamId", "authorId", "assistIds"],
               "additionalProperties": false
             }
+          },
+          "halfTimeAfter": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "kornatovskyLink": {
             "default": "",
@@ -3896,6 +3959,39 @@
                   "nullable": true,
                   "type": "string",
                   "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
+                },
+                "halves": {
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": ["GK", "DEF", "MID", "FWD"]
+                      },
+                      "positionDetail": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
+                      }
+                    }
+                  }
+                },
+                "injuredInHalf": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "enum": [1]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [2]
+                    }
+                  ]
                 }
               },
               "required": [
@@ -3941,6 +4037,12 @@
               },
               "required": ["n", "kind", "teamId", "authorId", "assistIds"]
             }
+          },
+          "halfTimeAfter": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "metadata": {}
         },
@@ -4173,6 +4275,39 @@
                   "nullable": true,
                   "type": "string",
                   "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
+                },
+                "halves": {
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": ["GK", "DEF", "MID", "FWD"]
+                      },
+                      "positionDetail": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
+                      }
+                    }
+                  }
+                },
+                "injuredInHalf": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "enum": [1]
+                    },
+                    {
+                      "type": "number",
+                      "enum": [2]
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4218,6 +4353,12 @@
               },
               "required": ["n", "kind", "teamId", "authorId", "assistIds"]
             }
+          },
+          "halfTimeAfter": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "metadata": {}
         },

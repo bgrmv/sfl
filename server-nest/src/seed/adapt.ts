@@ -48,6 +48,8 @@ export async function adaptToCurrentModel(
   // Before the recalculation: the rules of the games know only the new codes
   const positions = await migrations.migratePositions({ apply: true });
   await migrations.positionsSeaDune({ apply: true });
+  // After the codes: the halves take the position of the row as it is now
+  await migrations.splitPositionsByHalf({ apply: true });
 
   await migrations.renameFootballTerms({ apply: true });
 

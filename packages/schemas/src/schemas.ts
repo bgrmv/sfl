@@ -12,6 +12,18 @@ import {
   EnumPlayerPositionDetail,
   EnumTeamColor,
 } from './enums.js';
+import {
+  halvesOf,
+  isHalvesSeason,
+  startingPosition,
+  halvesViolations,
+  transferHalvesViolations,
+  transferPlayerIds,
+  HALVES_RULE_MESSAGES,
+  type HalvesRule,
+  type InjuredInHalf,
+  type HalfPosition,
+} from './halves.js';
 import { isValidPosition } from './positions.js';
 
 const text = z.string().check(z.trim());
@@ -42,6 +54,25 @@ export const MVP_MEDAL_NAMES: Record<MvpPlace, string> = {
   3: 'Bronze',
 };
 
+/** The position of a player in one half: the role and the direction inside it. */
+export const halfPositionSchema = z
+  .object({
+    position: z.pipe(
+      z.nullish(z.enum(EnumPlayerPosition)),
+      z.transform(value => value ?? null),
+    ),
+    positionDetail: z.pipe(
+      z.nullish(z.enum(EnumPlayerPositionDetail)),
+      z.transform(value => value ?? null),
+    ),
+  })
+  .check(
+    z.refine(half => isValidPosition(half.position, half.positionDetail), {
+      message: 'The direction does not belong to the role',
+      path: ['positionDetail'],
+    }),
+  );
+
 export const playerStatisticSchema = z
   .object({
     playerId: text,
@@ -71,6 +102,20 @@ export const playerStatisticSchema = z
       z.nullish(z.enum(EnumPlayerPositionDetail)),
       z.transform(value => value ?? null),
     ),
+    /**
+     * The 1st and the 2nd half (ADR 0031, docs/specs/halves.md): the position in each, `null`
+     * when the half was not played for this team. A row saved before the halves has none:
+     * both halves are its `position`. `position` / `positionDetail` are the starting
+     * position, derived from the halves when the row is read.
+     */
+    halves: z.optional(
+      z.array(z.nullable(halfPositionSchema)).check(z.maxLength(2)),
+    ),
+    /** The half of the injury: 1, 2 (with an empty 2nd half: at half-time) or none. */
+    injuredInHalf: z.pipe(
+      z.nullish(z.union([z.literal(1), z.literal(2)])),
+      z.transform(value => value ?? null),
+    ),
   })
   .check(
     // A medal is an MVP: the counts of MVP stay right without a look at the medals
@@ -78,6 +123,11 @@ export const playerStatisticSchema = z
     z.refine(stat => isValidPosition(stat.position, stat.positionDetail), {
       message: 'The direction does not belong to the role',
       path: ['positionDetail'],
+    }),
+    // Both halves are always stored; the starting position comes from them (ADR 0031)
+    z.overwrite(stat => {
+      const halves = halvesOf(stat);
+      return { ...stat, halves: [...halves], ...startingPosition(halves) };
     }),
   );
 
@@ -399,6 +449,8 @@ export const gameShape = z.object({
   statistics: z.array(playerStatisticSchema),
   /** The order of the goals; absent in a game whose order is not known. */
   events: z.optional(z.array(gameEventSchema)),
+  /** The half-time divider (S10.104): how many goals of the order were before the break. */
+  halfTimeAfter: z.nullish(z.int()),
   /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   kornatovskyLink: z._default(z.string(), ''),
   /** The whole text of the review, plain text. */
@@ -477,6 +529,11 @@ const gameInputFields = {
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
+  /** The half-time divider (S10.104): goals before the break; required to publish from S26/27. */
+  halfTimeAfter: z.pipe(
+    z.nullish(z.int().check(z.gte(0))),
+    z.transform(value => value ?? null),
+  ),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: z.optional(z.any()),
 };
@@ -486,6 +543,10 @@ export type GameToCheck = {
   /** The medals of MVP are checked only when the season is known. */
   season?: number;
   teams: { id: string }[];
+  /** The half-time divider: goals before the break (S10.104); checked from S26/27. */
+  halfTimeAfter?: number | null;
+  /** The order of the goals; from S26/27 a published game with goals needs all of it (P-09). */
+  events?: readonly unknown[] | null;
   statistics: {
     playerId: string;
     teamId: string;
@@ -493,6 +554,12 @@ export type GameToCheck = {
     mvpPlace?: MvpPlace | null;
     position?: EnumPlayerPosition | null;
     positionDetail?: EnumPlayerPositionDetail | null;
+    halves?: readonly (HalfPosition | null)[] | null;
+    injuredInHalf?: InjuredInHalf | null;
+    goalsByFoot?: number;
+    goalsByHead?: number;
+    goalsByPenalty?: number;
+    goalsByOwn?: number;
   }[];
 };
 
@@ -503,13 +570,17 @@ export type GameToCheck = {
  */
 export const GAME_RULE_MESSAGES = {
   captain: 'Each team needs exactly one captain',
+  'captain-transfer': 'A captain cannot be a transfer player',
   team: 'A statistic refers to a team that is not in the game',
   position: 'A published game needs a position for every player',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
+  ...HALVES_RULE_MESSAGES,
 } as const;
 
 export type GameRule = keyof typeof GAME_RULE_MESSAGES;
+/** The checks of the halves are game rules too (docs/specs/halves.md, P-01…P-09). */
+export type { HalvesRule };
 
 /** One broken rule and what it is about: the team or the player. */
 export interface GameRuleViolation {
@@ -544,6 +615,14 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
     }
   }
 
+  // A captain plays the whole game for his team: he is never a transfer (owner 2026-12-21, S10.117)
+  const transfers = transferPlayerIds(game.statistics);
+  for (const stat of game.statistics) {
+    if (stat.isCaptain && transfers.has(stat.playerId)) {
+      violations.push({ rule: 'captain-transfer', playerId: stat.playerId });
+    }
+  }
+
   // MVP medals (S10.101): from the season S26/27, one player for each
   const medals = game.statistics.filter(stat => stat.mvpPlace);
   if (
@@ -563,10 +642,33 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
   }
 
   if (game.status === EnumGameStatus.Published) {
-    for (const stat of game.statistics) {
-      if (!stat.position) {
-        violations.push({ rule: 'position', playerId: stat.playerId });
+    const halvesGame = {
+      halfTimeAfter: game.halfTimeAfter,
+      goals: game.statistics.reduce(
+        (sum, s) =>
+          sum +
+          (s.goalsByFoot ?? 0) +
+          (s.goalsByHead ?? 0) +
+          (s.goalsByPenalty ?? 0) +
+          (s.goalsByOwn ?? 0),
+        0,
+      ),
+      orderedGoals: game.events?.length ?? 0,
+      statistics: game.statistics,
+    };
+    if (isHalvesSeason(game.season)) {
+      // From S26/27 every half is checked (P-01…P-09); P-03 is the missing position
+      violations.push(...halvesViolations(halvesGame));
+    } else {
+      for (const stat of game.statistics) {
+        if (!startingPosition(halvesOf(stat)).position) {
+          violations.push({ rule: 'position', playerId: stat.playerId });
+        }
       }
+      // Before S26/27 only a transfer player is checked by halves (S10.118)
+      violations.push(
+        ...transferHalvesViolations(halvesGame).filter(v => v.rule !== 'P-03'),
+      );
     }
   }
 

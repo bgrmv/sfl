@@ -104,8 +104,32 @@ describe('game rules checked by the DTO', () => {
     ).toContain('Each team needs exactly one captain');
   });
 
-  it('a dual player (rows in both teams) does not break the captain rule', () => {
-    const dual = { position: 'DEF' };
+  it('a transfer player (rows in both teams) does not break the captain rule', () => {
+    const half = { position: 'DEF', positionDetail: null };
+
+    expect(
+      messagesOf({
+        ...stats(
+          captain1,
+          captain2,
+          playerStat('p3', 'team1', {
+            position: 'DEF',
+            isDual: true,
+            halves: [half, null],
+          }),
+          playerStat('p3', 'team2', {
+            position: 'DEF',
+            isDual: true,
+            halves: [null, half],
+          }),
+        ),
+        halfTimeAfter: 0,
+      }),
+    ).toEqual([]);
+  });
+
+  it('a transfer before S26/27 is published only with its halves entered (S10.118)', () => {
+    const dual = { position: 'DEF', isDual: true };
 
     expect(
       messagesOf(
@@ -116,7 +140,23 @@ describe('game rules checked by the DTO', () => {
           playerStat('p3', 'team2', dual),
         ),
       ),
-    ).toEqual([]);
+    ).toEqual(
+      expect.arrayContaining(['Mark the half-time in the order of the goals']),
+    );
+  });
+
+  it('a captain cannot be a transfer player (S10.117)', () => {
+    const dual = { position: 'GK', isDual: true, isCaptain: true };
+
+    expect(
+      messagesOf({
+        ...stats(
+          playerStat('p1', 'team1', dual),
+          playerStat('p1', 'team2', dual),
+        ),
+        status: EnumGameStatus.Draft,
+      }),
+    ).toContain('A captain cannot be a transfer player');
   });
 
   it('a statistic of a team that is not in the game is rejected', () => {

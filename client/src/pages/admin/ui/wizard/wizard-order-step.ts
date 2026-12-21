@@ -15,6 +15,28 @@ import { WizardState } from '../../model/wizard.state';
   imports: [NgTemplateOutlet, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* The half-time divider (S10.104) */
+    .wz-halftime-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .wz-halftime {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      border-top: 2px dashed var(--sfl-accent);
+      color: var(--sfl-accent);
+      font-size: var(--sfl-fs-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
     :host {
       display: flex;
       flex-direction: column;
@@ -409,13 +431,13 @@ import { WizardState } from '../../model/wizard.state';
       </p>
       <sfl-segmented
         label="How to enter"
-        [options]="w.orderModes"
+        [options]="w.orderModes()"
         [value]="w.orderMode()"
         (changed)="ed.setOrderMode($any($event))"
       />
     </div>
 
-    @if (w.orderMode() === 'Skip, order unknown') {
+    @if (w.orderMode() === 'Skip, order unknown' && !w.halvesNeeded()) {
       <p class="k-callout">
         The order is unknown: the game page lists the goals without numbers.
         Choose "From totals" to place them.
@@ -453,12 +475,48 @@ import { WizardState } from '../../model/wizard.state';
             Sequence · {{ w.events().length }} of
             {{ w.events().length + ed.goalsLeft() }} placed
           </h3>
+          @if (w.halvesNeeded()) {
+            <!-- The half-time divider (S10.104): required to publish from S26/27 -->
+            <div
+              class="wz-halftime-bar"
+              role="group"
+              aria-label="Half-time"
+            >
+              <b>Half-time</b>
+              @if (w.halfTimeAfter() === null) {
+                <span class="k-muted">not marked</span>
+                <button
+                  sflBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  data-mark-halftime
+                  (click)="w.moveHalfTime(1)"
+                >
+                  Mark the half-time
+                </button>
+              } @else {
+                <span>
+                  after {{ w.halfTimeAfter() }}
+                  {{ w.halfTimeAfter() === 1 ? 'goal' : 'goals' }}
+                </span>
+              }
+              @if (w.halfScores(); as hs) {
+                <span class="k-muted">
+                  1st half {{ hs[0] }} · 2nd half {{ hs[1] }}
+                </span>
+              }
+            </div>
+          }
           <ol
             class="wz-goals"
             aria-label="Goals in order"
             aria-live="polite"
           >
             @for (e of w.events(); track e.n; let i = $index) {
+              @if (w.halvesNeeded() && w.halfTimeAfter() === i) {
+                <ng-container *ngTemplateOutlet="halftime" />
+              }
               <li
                 class="wz-goal"
                 [class.open]="ed.editing() === i"
@@ -562,6 +620,13 @@ import { WizardState } from '../../model/wizard.state';
                   />
                 }
               </li>
+            }
+            @if (
+              w.halvesNeeded() &&
+              w.events().length &&
+              w.halfTimeAfter() === w.events().length
+            ) {
+              <ng-container *ngTemplateOutlet="halftime" />
             }
             @if (ed.editing() === w.events().length) {
               <li class="wz-goal open">
@@ -725,6 +790,38 @@ import { WizardState } from '../../model/wizard.state';
         </aside>
       </div>
     }
+
+    <!-- The half-time divider as a line of the list (S10.114): it moves where it stands -->
+    <ng-template #halftime>
+      <li
+        class="wz-halftime"
+        data-halftime
+      >
+        <span class="k-grow">Half-time</span>
+        <button
+          sflBtn
+          size="sm"
+          variant="ghost"
+          type="button"
+          [disabled]="w.halfTimeAfter() === 0"
+          aria-label="Move the half-time one goal up"
+          (click)="w.moveHalfTime(-1)"
+        >
+          ▲
+        </button>
+        <button
+          sflBtn
+          size="sm"
+          variant="ghost"
+          type="button"
+          [disabled]="w.halfTimeAfter() === w.events().length"
+          aria-label="Move the half-time one goal down"
+          (click)="w.moveHalfTime(1)"
+        >
+          ▼
+        </button>
+      </li>
+    </ng-template>
 
     <ng-template
       #editor

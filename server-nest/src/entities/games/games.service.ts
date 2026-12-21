@@ -519,11 +519,16 @@ export class GamesService {
         );
       }
 
-      // The rules of a published game: one captain per team, a position for everybody
+      // The rules of a published game: one captain per team, a position for everybody,
+      // from S26/27 the checks of the halves and the order of the goals (P-01…P-09,
+      // docs/specs/halves.md)
       // Plain JSON: the ids of the teams and of the players are strings, as the rules expect
       const plain = JSON.parse(JSON.stringify(game.toJSON()));
       const violations = gameRuleViolations({
         status: EnumGameStatus.Published,
+        season: plain.season,
+        halfTimeAfter: plain.halfTimeAfter,
+        events: plain.events,
         teams: plain.teams,
         statistics: plain.statistics,
       });

@@ -7,12 +7,23 @@ import {
   input,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
+import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
+import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
 
 /**
  * The table of the players of the game (board Stats): one block per team, the captain first.
  * On the statistics step every number has − and +; on the review it is read only.
  */
+/** The outcome of a game for a player in words (GLOSSARY «Исход»). */
+const OUTCOME_WORDS: Record<string, string> = {
+  W: 'won',
+  D: 'draw',
+  L: 'lost',
+  I: 'injured',
+  '?': 'unknown',
+};
+
 @Component({
   selector: 'sfl-wizard-stats-table',
   imports: [...KIT],
@@ -95,6 +106,40 @@ import { WizardState } from '../../model/wizard.state';
     .wz-stats .wz-groups th:nth-child(2) {
       text-align: right;
       padding-right: 12px;
+    }
+    /* Two halves stacked in the cell of the position (S10.107) */
+    .wz-halves {
+      display: grid;
+      gap: 4px;
+    }
+    .wz-half {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+    }
+    .wz-half-no {
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+      text-align: left;
+    }
+    .wz-half-off {
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+      text-align: left;
+    }
+    .wz-injury {
+      width: 100%;
+    }
+    .wz-mark {
+      justify-self: start;
+      padding: 0 6px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-chip);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-injured {
+      color: var(--sfl-neg);
     }
     .wz-stats td:nth-child(2) sfl-position-badge {
       display: flex;
@@ -381,6 +426,7 @@ import { WizardState } from '../../model/wizard.state';
                 [title]="pointsTip()"
               >
                 <span class="wz-col-label">Points</span>
+                <sfl-metric-hint metric="points" />
               </th>
             }
           </tr>
@@ -419,7 +465,7 @@ import { WizardState } from '../../model/wizard.state';
               </th>
             </tr>
             @for (r of w.orderedRowsOf(team.id); track r.id) {
-              <tr [class.wz-bad]="!r.position">
+              <tr [class.wz-bad]="w.missesPosition(r)">
                 <td>
                   <div class="wz-name">
                     <span class="wz-no">{{ r.playerData.number ?? '' }}</span>
@@ -431,7 +477,7 @@ import { WizardState } from '../../model/wizard.state';
                     }
                     <span class="wz-nick">{{ r.playerData.nickname }}</span>
                     @if (r.isDual) {
-                      <span class="wz-dual">dual</span>
+                      <span class="wz-dual">transfer</span>
                     }
                     @if (r.isCaptain) {
                       <span class="k-visually-hidden">(captain)</span>
@@ -439,26 +485,106 @@ import { WizardState } from '../../model/wizard.state';
                   </div>
                 </td>
                 <td>
-                  @if (readonly()) {
-                    <sfl-position-badge
-                      [role]="r.position"
-                      [detail]="r.positionDetail"
-                      team="var(--team)"
-                    />
+                  @if (!w.byHalves() && !r.isDual) {
+                    @if (readonly()) {
+                      <sfl-position-badge
+                        [role]="r.position"
+                        [detail]="r.positionDetail"
+                        team="var(--team)"
+                      />
+                    } @else {
+                      <sfl-position-select
+                        [fill]="true"
+                        [label]="'Position of ' + r.playerData.nickname"
+                        [value]="r.position ?? ''"
+                        [detail]="r.positionDetail ?? ''"
+                        (picked)="
+                          w.store.changePosition(
+                            r,
+                            $any($event.role),
+                            $any($event.detail) || null
+                          )
+                        "
+                      />
+                    }
                   } @else {
-                    <sfl-position-select
-                      [fill]="true"
-                      [label]="'Position of ' + r.playerData.nickname"
-                      [value]="r.position ?? ''"
-                      [detail]="r.positionDetail ?? ''"
-                      (picked)="
-                        w.store.changePosition(
-                          r,
-                          $any($event.role),
-                          $any($event.detail) || null
-                        )
-                      "
-                    />
+                    <!-- From S26/27 a position for each half (S10.107) and the injury (S10.104) -->
+                    @let hv = w.halvesOfRow(r);
+                    <div class="wz-halves">
+                      @for (no of halfNumbers; track no) {
+                        @let h = hv[no - 1];
+                        <div class="wz-half">
+                          <span
+                            class="wz-half-no"
+                            aria-hidden="true"
+                          >
+                            {{ no === 1 ? '1st' : '2nd' }}
+                          </span>
+                          @if (!h) {
+                            <span class="wz-half-off">Not played</span>
+                          } @else if (readonly()) {
+                            <sfl-position-badge
+                              [role]="h.position"
+                              [detail]="h.positionDetail"
+                              team="var(--team)"
+                            />
+                          } @else {
+                            <sfl-position-select
+                              [fill]="true"
+                              [label]="
+                                'Position of ' +
+                                r.playerData.nickname +
+                                ' in the ' +
+                                (no === 1 ? '1st' : '2nd') +
+                                ' half'
+                              "
+                              [value]="h.position ?? ''"
+                              [detail]="h.positionDetail ?? ''"
+                              (picked)="
+                                w.changeHalf(
+                                  r,
+                                  no,
+                                  $any($event.role),
+                                  $any($event.detail) || null
+                                )
+                              "
+                            />
+                          }
+                        </div>
+                      }
+                      @if (r.isDual) {
+                        <span
+                          class="wz-mark"
+                          title="The 1st half for one team, the 2nd for the other"
+                        >
+                          Transfer · switched at half-time
+                        </span>
+                      }
+                      @if (readonly()) {
+                        @if (w.injuryOfRow(r) !== 'none') {
+                          <span class="wz-mark wz-injured">
+                            {{ injuryLabel(w.injuryOfRow(r)) }}
+                          </span>
+                        }
+                      } @else if (w.byHalves() && !w.isSecondHalfRow(r)) {
+                        <select
+                          class="k-select wz-injury"
+                          [attr.aria-label]="
+                            'Injury of ' + r.playerData.nickname
+                          "
+                          (change)="w.setInjury(r, $any($event.target).value)"
+                        >
+                          @for (c of injuryChoices; track c.value) {
+                            <option
+                              [value]="c.value"
+                              [selected]="c.value === w.injuryOfRow(r)"
+                            >
+                              {{ c.label }}
+                            </option>
+                          }
+                        </select>
+                      }
+                    </div>
                   }
                 </td>
                 @for (f of w.fields; track f.key) {
@@ -610,6 +736,7 @@ import { WizardState } from '../../model/wizard.state';
                   <td
                     class="c-points"
                     data-points
+                    [attr.title]="breakdownText(r)"
                   >
                     <span class="wz-pts">{{ p?.points ?? 0 }}</span>
                     @if (w.points().positional) {
@@ -617,6 +744,9 @@ import { WizardState } from '../../model/wizard.state';
                         {{ p?.base ?? 0 }} · {{ signed(p?.bonus ?? 0) }}
                       </span>
                     }
+                    <span class="k-visually-hidden">
+                      {{ breakdownText(r) }}
+                    </span>
                   </td>
                 }
               </tr>
@@ -668,14 +798,58 @@ import { WizardState } from '../../model/wizard.state';
 })
 export class WizardStatsTableComponent {
   protected readonly places = MVP_PLACES;
+  protected readonly halfNumbers = [1, 2] as const;
+  protected readonly injuryChoices = INJURY_CHOICES;
+  /**
+   * What the points of the row are made of, line by line (docs/specs/halves.md, «Прозрачность
+   * очков»): the same lines the domain sums, in the chosen system.
+   */
+  protected breakdownText(row: TPlayerStatisticFinal) {
+    const b = this.w.breakdownOf(row.playerId);
+    const system = this.w.points().positional ? b.positional : b.ancient;
+    const parts = system.lines
+      .filter(
+        l => l.kind === 'goals' || l.kind === 'game' || l.teamId === row.teamId,
+      )
+      .map(l => {
+        if (l.kind === 'goals')
+          return `Goals and assists ${this.signed(l.points)}`;
+        if (l.kind === 'game')
+          return `${l.role ?? 'No position'} · ${l.result ?? 'no result'} ${this.signed(l.points)}`;
+        const result =
+          l.outcome === 'injured'
+            ? 'injured'
+            : `${l.outcome}${l.score ? ` ${l.score.join(':')}` : ''}`;
+        return `${l.half === 1 ? '1st' : '2nd'} half · ${l.role ?? 'no position'} · ${result} ${this.signed(l.points)}`;
+      });
+    return [
+      ...parts,
+      `Plus-minus ${this.signed(system.plusMinus)}`,
+      `Balance ${this.signed(system.lastResult)}`,
+      `Outcome ${OUTCOME_WORDS[system.outcome] ?? system.outcome}`,
+      // A half without its score counts 0, it is not guessed (S10.114)
+      ...(b.unknownHalves
+        ? [
+            this.w.byHalves()
+              ? 'Some half has no score yet: place the goal order and the half-time'
+              : 'The halves of this transfer are not entered: 0 for them',
+          ]
+        : []),
+    ].join(' · ');
+  }
+  protected injuryLabel(choice: InjuryChoice) {
+    return INJURY_CHOICES.find(c => c.value === choice)?.label ?? '';
+  }
   protected readonly w = inject(WizardState);
   readonly readonly = input(false);
   protected readonly pointsTip = computed(
     () =>
       'Points: goals (head ×2), assists (before a head goal ×2), minus own goals' +
-      (this.w.points().positional
-        ? ', and the bonus of the position for the result: GK ±4, DEF ±3, MID ±2, FWD ±1; none in a draw or for a dual player'
-        : ''),
+      (!this.w.points().positional
+        ? ''
+        : this.w.byHalves()
+          ? ', and for each half played half the bonus of its position by the result: GK ±2, DEF ±1.5, MID ±1, FWD ±0.5, +0.25 in a draw; nothing for the half of an injury'
+          : ', and the bonus of the position for the result: GK ±4, DEF ±3, MID ±2, FWD ±1, +0.5 in a draw; a transfer by his halves, 0 while they are not entered'),
   );
   protected signed(n: number) {
     return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';

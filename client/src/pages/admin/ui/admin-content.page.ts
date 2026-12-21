@@ -126,7 +126,7 @@ export class AdminReleasesPageComponent {
   protected readonly draft = signal(false);
 }
 
-/** DUMMY (FF_ADMIN_SCHEDULE): statuses of Saturdays, skipped weeks, dual players (S10.18). */
+/** DUMMY (FF_ADMIN_SCHEDULE): statuses of Saturdays, skipped weeks, transfer players (S10.18). */
 @Component({
   selector: 'sfl-admin-schedule-page',
   imports: [...KIT],
@@ -199,11 +199,12 @@ export class AdminReleasesPageComponent {
       }
       <sfl-card
         flag="FF_ADMIN_SCHEDULE"
-        title="Dual players in game 46"
+        title="Transfer players in game 46"
       >
         <p class="k-small k-muted">
-          A dual player played for both teams. His goals and assists count for
-          the team where they were made; win and loss are not counted.
+          A transfer player moved to the other team at half-time. His goals and
+          assists count for the team where they were made; plus-minus and
+          balance are counted by his halves.
         </p>
         <div class="k-row">
           <sfl-avatar text="RA" />
@@ -211,7 +212,7 @@ export class AdminReleasesPageComponent {
           <span class="k-muted k-small k-grow">
             Yellow, then Red from the 2nd half
           </span>
-          <sfl-badge>Dual</sfl-badge>
+          <sfl-badge>Transfer</sfl-badge>
         </div>
         <button
           sflBtn
@@ -219,7 +220,7 @@ export class AdminReleasesPageComponent {
           size="sm"
           type="button"
         >
-          + Add dual player
+          + Add transfer player
         </button>
       </sfl-card>
     </div>

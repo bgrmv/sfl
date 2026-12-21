@@ -19,7 +19,7 @@ export interface ExampleLine {
 
 /** One worked game of a player: the points are the sum of the lines, never typed by hand. */
 export interface ScoringExample {
-  /** The example of docs/specs/halves.md (H-01…H-15), or a plain id. */
+  /** The example of docs/specs/halves.md (H-01…H-18), or a plain id. */
   id: string;
   title: string;
   /** The score of the game and of its halves. */
@@ -150,7 +150,7 @@ function positional(): ExampleCategory[] {
     {
       id: 'injury',
       title: 'Травмы',
-      note: 'Тайм с травмой — 0, в ± и W−L не идёт. Голы и передачи до травмы засчитываются.',
+      note: 'Тайм с травмой — 0, в ± и баланс не идёт. Голы и передачи до травмы засчитываются.',
       examples: [
         done({
           id: 'H-06',
@@ -202,8 +202,8 @@ function positional(): ExampleCategory[] {
     },
     {
       id: 'switched',
-      title: 'Смена команды в перерыве · особый случай',
-      note: 'Каждый тайм — по счёту этого тайма для своей команды. ± и W−L — тоже по таймам.',
+      title: 'Переходящий игрок (игрок-трансфер) · особый случай',
+      note: 'Каждый тайм — по счёту этого тайма для своей команды. ± и баланс — тоже по таймам.',
       examples: [
         done({
           id: 'H-10',
@@ -244,6 +244,28 @@ function positional(): ExampleCategory[] {
           plusMinus: -1,
           winLoss: -0.5,
         }),
+        done({
+          id: 'H-16',
+          title: 'Red защитник → Blue полузащитник, оба тайма проиграны',
+          meta: 'Red 6:6 Blue (таймы 2:3, 4:3)',
+          lines: [
+            ACTIONS.none,
+            half(
+              1,
+              'Red · защитник · тайм 2:3',
+              'lost',
+              halfBonus(DEF, 'lost'),
+            ),
+            half(
+              2,
+              'Blue · полузащитник · тайм 3:4',
+              'lost',
+              halfBonus(MID, 'lost'),
+            ),
+          ],
+          plusMinus: -2,
+          winLoss: -1,
+        }),
       ],
     },
     {
@@ -267,8 +289,8 @@ function positional(): ExampleCategory[] {
     },
     {
       id: 'before',
-      title: 'До S26/27 · без таймов',
-      note: 'Старые матчи: позиция даёт полный бонус за матч, ничья +0,5 и здесь.',
+      title: 'До S26/27 · позиция за матч',
+      note: 'Старые матчи: позиция даёт полный бонус за матч, ничья +0,5 и здесь. Переходящий — по таймам, а пока его таймы не внесены — 0.',
       examples: [
         done({
           id: 'H-13',
@@ -294,11 +316,11 @@ function positional(): ExampleCategory[] {
         }),
         done({
           id: 'H-15',
-          title: 'Двойной игрок, гол',
+          title: 'Переходящий, таймы не внесены, гол',
           meta: '2:2',
           lines: [
             ACTIONS.goalFoot,
-            { label: 'Бонус двойного игрока', value: 0 },
+            { label: 'Таймы не внесены · бонуса нет', value: 0 },
           ],
           plusMinus: 0,
           winLoss: 0,
@@ -316,7 +338,7 @@ function positional(): ExampleCategory[] {
   ];
 }
 
-/** ANCIENT: the points are the actions; ± and W−L by the whole game, the halves change nothing. */
+/** ANCIENT: the points are the actions; ± and the balance by the whole game, by the halves for a transfer. */
 function ancient(): ExampleCategory[] {
   const only = (
     id: string,
@@ -332,7 +354,7 @@ function ancient(): ExampleCategory[] {
     {
       id: 'whole',
       title: 'Весь матч',
-      note: 'Результат в очки не идёт: только в ± и W−L.',
+      note: 'Результат в очки не идёт: только в ± и баланс.',
       examples: [
         only('H-01', 'Защитник, победа', '3:1', ACTIONS.assist, 2, 1),
         only('H-02', 'Защитник, поражение', '1:2', ACTIONS.none, -1, -1),
@@ -342,7 +364,7 @@ function ancient(): ExampleCategory[] {
     {
       id: 'halves',
       title: 'Смена позиции и травмы',
-      note: 'Таймы ничего не меняют: ± и W−L — по всему матчу, как будто сыграл весь.',
+      note: 'Таймы ничего не меняют: ± и баланс — по всему матчу, как будто сыграл весь.',
       examples: [
         only(
           'H-04',
@@ -382,20 +404,36 @@ function ancient(): ExampleCategory[] {
     },
     {
       id: 'switched',
-      title: 'Смена команды · двойной игрок',
-      note: 'W−L — 0. ± сейчас берётся у команды первого драфта: ждёт решения (M-04).',
+      title: 'Переходящий игрок · игрок-трансфер',
+      note: 'Бонуса нет и здесь. ± и баланс — по таймам, каждый за свою команду; таймы не внесены (старые матчи) — 0.',
       examples: [
-        only('H-10', 'Red → Blue', 'Red 2:1 Blue', ACTIONS.assist, 1, 0, {
-          kind: 'question',
-          code: 'M-04',
-        }),
-        only('H-11', 'Red → Blue', 'Red 1:2 Blue', ACTIONS.none, -1, 0, {
-          kind: 'question',
-          code: 'M-04',
-        }),
+        only(
+          'H-10',
+          'Red → Blue, выиграл оба тайма',
+          'Red 2:1 Blue (таймы 2:0, 0:1)',
+          { label: 'Действия · 1 передача за Blue', value: 1 },
+          3,
+          1,
+        ),
+        only(
+          'H-11',
+          'Red → Blue',
+          'Red 1:2 Blue (таймы 0:1, 1:1)',
+          ACTIONS.none,
+          -1,
+          -0.5,
+        ),
+        only(
+          'H-16',
+          'Red → Blue, оба тайма проиграл',
+          'Red 6:6 Blue (таймы 2:3, 4:3)',
+          ACTIONS.none,
+          -2,
+          -1,
+        ),
         only(
           'H-15',
-          'Двойной игрок, гол (до S26/27)',
+          'Переходящий, таймы не внесены, гол (до S26/27)',
           '2:2',
           ACTIONS.goalFoot,
           0,

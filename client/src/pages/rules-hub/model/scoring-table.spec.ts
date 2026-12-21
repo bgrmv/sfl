@@ -92,10 +92,13 @@ describe('scoring table (docs/specs/halves.md)', () => {
     const positions = scoringTable('Positional').find(
       g => g.id === 'positions',
     );
-    expect(positions?.mark).toEqual({ kind: 'warning', code: 'M-02' });
+    // M-02 is fixed (S10.107): the draw of the new system has no mark
+    expect(positions?.mark).toBeUndefined();
+    // M-04 is decided (owner 2026-12-21): a transfer by his halves, in ANCIENT too
     const switched = scoringTable('Ancient')
       .flatMap(g => g.rows)
       .find(r => r.id === 'switched');
-    expect(switched?.mark).toEqual({ kind: 'question', code: 'M-04' });
+    expect(switched?.mark).toBeUndefined();
+    expect(switched?.plusMinus).toBe('сумма по таймам');
   });
 });

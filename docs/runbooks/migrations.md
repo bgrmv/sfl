@@ -27,6 +27,17 @@
 
 Шаги 5, 6–7 и 8 трогают разные данные, их взаимный порядок не важен; важно, что шаг 9 идёт после 6 и 7. Отказ на любом шаге: остановитесь, данные следующих шагов не тронуты; при порче — восстановление из бэкапа шага 1.
 
+## Позиция на каждый тайм (S10.107)
+
+Запускать **сразу после выката** кода S10.104 / S10.107 / S10.110. Новый код читает старую строку без таймов как «оба тайма в её позиции», поэтому до миграции ничего не ломается, но индексы `statistics.halves.*` пусты, а сохранённые метаданные матчей посчитаны старыми правилами. Пересчёт меняет рейтинги новой системы (POSITIONAL): ничья теперь даёт +0,5 во всех матчах, включая прошлые сезоны (решение владельца 20.12.2026, [спецификация таймов](../specs/halves.md)). Старая система (ANCIENT) не меняется.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. Репетиция на копии: `pnpm db:pull-prod`, затем отчёт `db:adapt` (`invalid` и `skipped` пусты, пересчёт стабилен).
+3. `POST /rest/migrations/split-positions-by-half`: `{}` — сухой прогон. `games` — сколько матчей затронет, `statisticRows` — строк без таймов.
+4. `{"apply": true}`; повторный запуск даёт нули.
+5. `POST /rest/migrations/recalculate-games`: `{}`, затем `{"apply": true}`. **После шага 4**: пересчёт пишет каждой системе свои очки, ± и W−L за матч (S10.110) и ничью +0,5.
+6. `GET /rest/migrations/status`: `split-positions-by-half` — `applied: true`. Заполните колонку prod в таблице ниже.
+
 ## Направления «море / дюна» (S10.113)
 
 Запускать **сразу после выката** кода S10.113: новый код принимает только `SEA`, `HOLD`, `CENTER`, `ATTACK`, `DUNE`, и до миграции матч или игрок со старым направлением (`LB`…`RF`) не сохранится (ответ 400), а значок покажет только роль. Очки и рейтинги не меняются: направление в расчёте не участвует.
@@ -104,6 +115,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `drop-passwords-and-emails`    | однократная | [S8.19](../backlog/E08-security-privacy/S8.19.md) (заменила `revoke-legacy-passwords`, S8.7)                                                                                   | в `db:adapt`   | 16.12.2026, владелец                         |
 | `migrate-positions`            | однократная | [S10.88](../backlog/E10-product-features/S10.88.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `positions-sea-dune`           | однократная | [S10.113](../backlog/E10-product-features/S10.113.md) (направления `LB`…`RF` → `SEA`/`HOLD`/`CENTER`/`ATTACK`/`DUNE`, левый фланг условно море; ADR 0032)                      | в `db:adapt`   | 21.12.2026, владелец                         |
+| `split-positions-by-half`      | однократная | [S10.107](../backlog/E10-product-features/S10.107.md) (строки `games.statistics[]` без таймов получают оба тайма в своей позиции; ADR 0031; затем `recalculate-games`)         | в `db:adapt`   | нет                                          |
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |

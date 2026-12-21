@@ -1,36 +1,35 @@
 import {
+  outcomeOf,
+  systemOutcomesOf,
+  type RatingSystemKey,
+} from './outcomes.js';
+import {
   IGameMetadata,
   IPlayerCommonTotalsMetadata,
   IPlayerMetadata,
+  IPlayerGameRatings,
   IPlayerMetadataByGame,
 } from './metadata.js';
 import { getMaxRepeatedCountHelper } from './player-common-metadata.js';
+import { POSITIONAL_DRAW_POINTS, ROLE_BONUS } from './halves.js';
 
+/**
+ * The bonus of the positional system for a whole game (before S26/27, GLOSSARY: Новая
+ * система счёта): the scale of the role by the result, +0.5 for a draw whatever the role.
+ * A dual player has no result and gets nothing; a row without a role gets no win or loss.
+ */
 export function getPointsByPosition({
   hasPosition,
   hasDraw,
   hasWon,
   hasLose,
-}: IPlayerMetadataByGame): -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 {
-  // No bonus without a position, in a draw, or without a result (a dual player)
-  if (hasDraw || !hasPosition || (!hasWon && !hasLose)) {
-    return 0;
-  }
-
-  const positiveOrNegative = hasWon ? 1 : -1;
-
-  switch (true) {
-    case hasPosition.startsWith('GK'):
-      return (positiveOrNegative * 4) as -4 | 4;
-    case hasPosition.startsWith('DEF'):
-      return (positiveOrNegative * 3) as -3 | 3;
-    case hasPosition.startsWith('MID'):
-      return (positiveOrNegative * 2) as -2 | 2;
-    case hasPosition.startsWith('FWD'):
-      return (positiveOrNegative * 1) as -1 | 1;
-    default:
-      return 0;
-  }
+}: Pick<
+  IPlayerMetadataByGame,
+  'hasPosition' | 'hasDraw' | 'hasWon' | 'hasLose'
+>): number {
+  if (hasDraw) return POSITIONAL_DRAW_POINTS;
+  if (!hasPosition || (!hasWon && !hasLose)) return 0;
+  return (hasWon ? 1 : -1) * (ROLE_BONUS[hasPosition] ?? 0);
 }
 
 /** What a season needs to know about a game: its id and the metadata of the game. */
@@ -45,16 +44,22 @@ export interface SeasonGameInput {
   >;
 }
 
-type GameInput = IPlayerMetadataByGame & IPlayerCommonTotalsMetadata;
+type GameInput = IPlayerMetadataByGame &
+  IPlayerCommonTotalsMetadata &
+  IPlayerGameRatings;
 
 /** What one game adds to the additive fields of a season (ADR 0017, group a). */
 function contributionOf(input: GameInput, game: SeasonGameInput) {
   const gameMetadata = game.metadata;
-  const plusMinus = input.asFirstDraft
-    ? gameMetadata.scoreFirstDraft - gameMetadata.scoreSecondDraft
-    : gameMetadata.scoreSecondDraft - gameMetadata.scoreFirstDraft;
+  // A transfer player (both drafts) is counted by halves, unknown in the old metadata: 0
+  const isTransfer = input.asFirstDraft && input.asSecondDraft;
+  const plusMinus = isTransfer
+    ? 0
+    : input.asFirstDraft
+      ? gameMetadata.scoreFirstDraft - gameMetadata.scoreSecondDraft
+      : gameMetadata.scoreSecondDraft - gameMetadata.scoreFirstDraft;
 
-  // A draw and a dual player (no result) give 0
+  // A draw and a transfer player (no result) give 0
   const lastResult = input.hasWon ? 1 : input.hasLose ? -1 : 0;
 
   // Old rating system: an assist 1, a foot goal 1, a penalty 1, a head goal 2,
@@ -67,6 +72,18 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     // An assist before a goal by head is worth 2: one more point (S10.27)
     (input.totalAssistsForHead ?? 0) -
     input.totalGoalsByOwn;
+
+  // A game calculated with the systems apart (S10.110) brings its own numbers
+  const ancient = input.ancient ?? {
+    totalPoints: ancientTotalPoints,
+    plusMinus,
+    lastResult,
+  };
+  const positional = input.positional ?? {
+    totalPoints: ancientTotalPoints + getPointsByPosition(input),
+    plusMinus,
+    lastResult,
+  };
 
   return {
     totalAssists: input.totalAssists,
@@ -95,11 +112,8 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     totalPlayedAsFirstDraft: +input.asFirstDraft,
     totalPlayedAsSecondDraft: +input.asSecondDraft,
 
-    plusMinus,
-    lastResult,
-    ancientTotalPoints,
-    // New rating system: the same points plus the bonus of the position
-    positionalTotalPoints: ancientTotalPoints + getPointsByPosition(input),
+    ancient,
+    positional,
   };
 }
 
@@ -161,20 +175,35 @@ function shiftGame(
       c.totalPlayedAsSecondDraft,
     ),
 
+    // The outcomes of each system (S10.116) depend on the order: `rebuildGameSequence`
     ancientRatingSystem: {
-      plusMinus: add(original.ancientRatingSystem.plusMinus, c.plusMinus),
-      lastResult: add(original.ancientRatingSystem.lastResult, c.lastResult),
+      ...original.ancientRatingSystem,
+      plusMinus: add(
+        original.ancientRatingSystem.plusMinus,
+        c.ancient.plusMinus,
+      ),
+      lastResult: add(
+        original.ancientRatingSystem.lastResult,
+        c.ancient.lastResult,
+      ),
       totalPoints: add(
         original.ancientRatingSystem.totalPoints,
-        c.ancientTotalPoints,
+        c.ancient.totalPoints,
       ),
     },
     positionalRatingSystem: {
-      plusMinus: add(original.positionalRatingSystem.plusMinus, c.plusMinus),
-      lastResult: add(original.positionalRatingSystem.lastResult, c.lastResult),
+      ...original.positionalRatingSystem,
+      plusMinus: add(
+        original.positionalRatingSystem.plusMinus,
+        c.positional.plusMinus,
+      ),
+      lastResult: add(
+        original.positionalRatingSystem.lastResult,
+        c.positional.lastResult,
+      ),
       totalPoints: add(
         original.positionalRatingSystem.totalPoints,
-        c.positionalTotalPoints,
+        c.positional.totalPoints,
       ),
     },
   };
@@ -209,7 +238,9 @@ export interface SeasonSequenceGameInput {
   player: Pick<
     IPlayerMetadataByGame,
     'hasWon' | 'hasLose' | 'asCaptain' | 'asFirstDraft'
-  >;
+  > &
+    Partial<Pick<IPlayerMetadataByGame, 'hasDraw'>> &
+    IPlayerGameRatings;
 }
 
 /**
@@ -225,8 +256,29 @@ export function rebuildGameSequence(
     player.hasWon ? 1 : player.hasLose ? -1 : 0,
   );
 
+  const outcomes = (system: RatingSystemKey) =>
+    systemOutcomesOf(
+      games.map(({ player }) =>
+        outcomeOf({ hasDraw: false, ...player }, system),
+      ),
+    );
+
   return {
     ...original,
+
+    // A season without games stays the default
+    ...(games.length
+      ? {
+          ancientRatingSystem: {
+            ...original.ancientRatingSystem,
+            ...outcomes('ancient'),
+          },
+          positionalRatingSystem: {
+            ...original.positionalRatingSystem,
+            ...outcomes('positional'),
+          },
+        }
+      : {}),
 
     gamesResults,
     gamesIds: games.map(({ id }) => id.toString()),
@@ -258,8 +310,23 @@ export function accumulatePlayerSeasonMetadata(
   const gamesResults: (1 | 0 | -1)[] = [...original.gamesResults, lr];
   const gameId = game.id.toString();
 
+  const outcomes = (system: RatingSystemKey) =>
+    systemOutcomesOf([
+      ...(original[`${system}RatingSystem`].gamesOutcomes ?? []),
+      outcomeOf(input, system),
+    ]);
+
   return {
     ...added,
+
+    ancientRatingSystem: {
+      ...added.ancientRatingSystem,
+      ...outcomes('ancient'),
+    },
+    positionalRatingSystem: {
+      ...added.positionalRatingSystem,
+      ...outcomes('positional'),
+    },
 
     gamesResults,
     gamesIds: original.gamesIds.concat([gameId]),

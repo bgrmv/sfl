@@ -4,31 +4,25 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
 
 export type MetricTileKind = 'W' | 'D' | 'L' | 'pm' | 'wl';
 
-/** What a tile says and what it means: the text of the tile is never the only clue. */
+const fromCatalog = (key: MetricKey) => {
+  const ru = METRICS[key].ru!;
+  return { text: ru.short, name: ru.name, hint: ru.hint };
+};
+
+/** What a tile says and what it means, from the catalog of the metrics (S10.109). */
 export const METRIC_TILES: Record<
   MetricTileKind,
   { text: string; name: string; hint: string }
 > = {
-  W: {
-    text: 'W',
-    name: 'Победа',
-    hint: 'Команда игрока выиграла матч или тайм.',
-  },
-  D: { text: 'D', name: 'Ничья', hint: 'Счёт равный.' },
-  L: { text: 'L', name: 'Поражение', hint: 'Команда игрока проиграла.' },
-  pm: {
-    text: '±',
-    name: 'Плюс-минус',
-    hint: 'Разница голов, пока игрок на поле: голы его команды минус голы соперника.',
-  },
-  wl: {
-    text: 'W−L',
-    name: 'Баланс побед',
-    hint: 'Победы минус поражения: победа +1, ничья 0, поражение −1. Счёт не важен. Раньше назывался LR.',
-  },
+  W: fromCatalog('won'),
+  D: fromCatalog('draw'),
+  L: fromCatalog('lost'),
+  pm: fromCatalog('plusMinus'),
+  wl: fromCatalog('balance'),
 };
 
 /**

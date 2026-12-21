@@ -27,11 +27,11 @@ const render = (kind: MetricTileKind) => {
 describe('MetricTileComponent', () => {
   it('shows the short text, names it for screen readers and in a tooltip', () => {
     const el = render('wl');
-    expect(el.querySelector('[aria-hidden="true"]')?.textContent).toBe('W−L');
-    expect(el.querySelector('.k-visually-hidden')?.textContent).toBe(
-      'Баланс побед',
+    expect(el.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+      'Баланс',
     );
-    expect(el.getAttribute('title')).toBe('Баланс побед');
+    expect(el.querySelector('.k-visually-hidden')?.textContent).toBe('Баланс');
+    expect(el.getAttribute('title')).toBe('Баланс');
   });
 
   it('colours a tile by its meaning through its class', () => {
@@ -39,14 +39,14 @@ describe('MetricTileComponent', () => {
     expect(render('L').classList).toContain('L');
   });
 
-  it('LR is renamed W−L and says so', () => {
+  it('LR is renamed «Баланс» and says so (owner 2026-12-21)', () => {
     expect(METRIC_TILES.wl.hint).toContain('LR');
     expect(Object.values(METRIC_TILES).map(t => t.text)).toEqual([
       'W',
       'D',
       'L',
       '±',
-      'W−L',
+      'Баланс',
     ]);
   });
 });

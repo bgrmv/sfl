@@ -118,8 +118,11 @@ describe('seed:dev', { timeout: 180_000 }, () => {
       expect(
         gameRuleViolations({
           status: 'published' as never,
+          season: game.season,
           teams,
           statistics: stats,
+          halfTimeAfter: game.halfTimeAfter,
+          events: game.events,
         }),
         label,
       ).toEqual([]);

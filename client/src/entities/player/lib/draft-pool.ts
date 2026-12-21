@@ -142,7 +142,7 @@ export function positionCounts(
   return counts;
 }
 
-/** `goals/assists/±/LP`; a player without a game this season has a dash. */
+/** `goals/assists/±/balance`; a player without a game this season has a dash. */
 export function draftStatLine(stats: DraftStats | null): string {
   return stats
     ? `${stats.goals}/${stats.assists}/${signed(stats.pm)}/${signed(stats.lr)}`

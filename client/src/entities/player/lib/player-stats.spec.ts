@@ -1,3 +1,4 @@
+import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import {
   captainRecord,
@@ -5,6 +6,8 @@ import {
   lastPlayedGame,
   seasonSaturdays,
   formLetters,
+  formOf,
+  outcomesOf,
   mvpMedals,
   numberCards,
   playedSeasons,
@@ -147,6 +150,44 @@ describe('player page helpers', () => {
       { v: 3, win: true, label: '1' },
       { v: 1, win: false, label: '2' },
     ]);
+  });
+
+  it('reads the outcomes of the chosen system, the results of the games for an old record (S10.116)', () => {
+    const m = meta({
+      positionalRatingSystem: {
+        plusMinus: 3,
+        lastResult: 1,
+        totalPoints: 14,
+        totalWonGames: 1,
+        totalDraws: 0,
+        totalLostGames: 1,
+        totalInjuries: 1,
+        gamesOutcomes: ['W', 'L', 'I'],
+      },
+    });
+    expect(outcomesOf(m, 'Positional')).toEqual({
+      won: 1,
+      draws: 0,
+      lost: 1,
+      injuries: 1,
+      outcomes: ['W', 'L', 'I'],
+    });
+    expect(outcomesOf(m, 'Ancient').outcomes).toEqual(['W', 'L', 'W']);
+    expect(formOf(m, 'Positional')).toBe('WLI');
+    expect(numberCards(m, 'Positional', null)[0].sub).toBe(
+      '1 W · 0 D · 1 L · 1 injured',
+    );
+    expect(
+      captainRecord({ ...m, captainedGamesIds: ['a', 'c'] }, 'Positional'),
+    ).toEqual({ games: 2, w: 1, d: 0, l: 0, rate: 50 });
+  });
+
+  it('every card of the player page explains a metric of the catalog (S10.109)', () => {
+    const cards = numberCards(meta(), 'Ancient', 3);
+    for (const c of cards)
+      expect(Object.keys(METRICS), c.label).toContain(c.metric);
+    expect(cards.map(c => c.label)).toContain('Balance');
+    expect(cards.map(c => c.label)).not.toContain('LR');
   });
 
   it('counts the record of a captain from the games he captained', () => {

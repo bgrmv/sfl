@@ -7,6 +7,7 @@ import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
   type GameEvent,
+  type HalfPosition,
   type PlayerStatisticDTO,
 } from '@sfl/schemas';
 import { ITeam, Team } from '../teams/team.schema';
@@ -39,6 +40,8 @@ export interface IGame {
   metadata: IGameMetadata;
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
+  /** The half-time divider (S10.104): goals of the order before the break. */
+  halfTimeAfter?: number | null;
   /** Who confirmed the draft (S10.35). */
   confirmations?: { accountId: string; name?: string; at: Date }[];
   /** Who saved the game (S10.35): they alone do not publish it. */
@@ -145,6 +148,19 @@ export class PlayerStatistic implements IPlayerStatistic {
   })
   @Prop({ type: String, default: null, isEnum: true })
   positionDetail: EnumPlayerPositionDetail | null;
+
+  /**
+   * The 1st and the 2nd half (ADR 0031): the position in each, `null` when not played for
+   * this team. `position` / `positionDetail` above are the starting position, derived.
+   */
+  @ApiProperty({ type: Object, isArray: true, required: false })
+  @Prop({ type: [Object], default: undefined })
+  halves?: (HalfPosition | null)[];
+
+  /** The half of the injury (S10.104): 1, 2 or none. */
+  @ApiProperty({ type: Number, required: false, nullable: true, enum: [1, 2] })
+  @Prop({ type: Number, default: null })
+  injuredInHalf?: 1 | 2 | null;
 }
 
 export const PlayerStatisticSchema =
@@ -233,6 +249,10 @@ export class Game implements IGame {
   @Prop({ type: [Object], required: false, default: undefined })
   events?: GameEvent[];
 
+  /** The half-time divider (S10.104): goals of the order before the break; null when unknown. */
+  @Prop({ type: Number, required: false, default: null })
+  halfTimeAfter?: number | null;
+
   /**
    * Who confirmed the draft (S10.35): two different people publish it. Any change
    * of the content clears them. `accountId` is the id of the user.
@@ -311,5 +331,6 @@ export const GameSchema = SchemaFactory.createForClass(Game);
 GameSchema.index({ number: 1, season: 1, deletedAt: 1 }, { unique: true });
 // `DELETE /players/:id` asks whether the player has games (S12.4)
 GameSchema.index({ 'statistics.playerId': 1 });
-GameSchema.index({ 'statistics.position': 1 });
-GameSchema.index({ 'statistics.positionDetail': 1 });
+// The positions of every half (ADR 0031): «played LB» is one query on the list of halves
+GameSchema.index({ 'statistics.halves.position': 1 });
+GameSchema.index({ 'statistics.halves.positionDetail': 1 });

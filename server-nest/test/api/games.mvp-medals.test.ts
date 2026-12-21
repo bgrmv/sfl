@@ -7,6 +7,7 @@ import {
   confirmTwice,
   createPlayers,
   gameBody,
+  gameOrder,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -26,7 +27,14 @@ describe('API: MVP medals', () => {
     places: (number | null)[],
     number: number,
   ) => {
-    const body = gameBody(ids, { number, status: 'draft', season }) as {
+    // A game S26/27 is published with the half-time divider (S10.104)
+    const body = gameBody(ids, {
+      number,
+      status: 'draft',
+      season,
+      halfTimeAfter: 1,
+      events: gameOrder(ids),
+    }) as {
       statistics: Record<string, unknown>[];
       playedAt: string;
     };

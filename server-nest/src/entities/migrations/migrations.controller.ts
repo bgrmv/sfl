@@ -157,6 +157,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.107. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('split-positions-by-half')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many games and statistic rows have no halves yet, and how many games got both halves in the position of the row',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async splitPositionsByHalf(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.splitPositionsByHalf(body);
+    if (body.apply)
+      await this.migrationsService.record('split-positions-by-half', report);
+    return report;
+  }
+
   // S10.89. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('set-game-author')
   @ApiBody({

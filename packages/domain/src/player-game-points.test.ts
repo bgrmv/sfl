@@ -92,8 +92,10 @@ describe('Player in a Game: bonus of the position', () => {
     expect(positionBonus(EnumPlayerPosition.Forward, 'lost')).toBe(-1);
   });
 
-  it('nothing in a draw, without a position or without a result (dual)', () => {
-    expect(positionBonus(EnumPlayerPosition.Goalkeeper, 'draw')).toBe(0);
+  // M-02 fixed (S10.107): +0.5 for a draw to whoever played, whatever the role
+  it('+0.5 in a draw; nothing without a position or without a result (dual)', () => {
+    expect(positionBonus(EnumPlayerPosition.Goalkeeper, 'draw')).toBe(0.5);
+    expect(positionBonus(null, 'draw')).toBe(0.5);
     expect(positionBonus(null, 'won')).toBe(0);
     expect(positionBonus(EnumPlayerPosition.Defender, null)).toBe(0);
   });

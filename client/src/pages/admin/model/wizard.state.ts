@@ -26,7 +26,7 @@ import {
   captainsMeetings,
   draftPool,
   draftStatLine,
-  formLetters,
+  formOf,
   gamesToActivity,
   initials,
   leagueAverage,
@@ -44,7 +44,8 @@ import {
   headAssistsOf,
   isGameDay,
   playerGamePoints,
-  positionBonus,
+  playerPointsBreakdown,
+  halfScores,
   leagueActivity,
   seasonLabel,
   goalMoments,
@@ -65,11 +66,23 @@ import {
   generatePlayerStatisticID,
   NewGameStore,
   scoreAfter,
+  bothHalves,
+  injuryOf,
+  pickHalf,
+  setInjury,
+  switchedHalves,
+  type InjuryChoice,
 } from '@features/game-edit';
 import {
   EnumGameStatus,
   EnumPlayerPosition,
   gameEventViolations,
+  halvesOf,
+  halvesViolations,
+  transferHalvesViolations,
+  HALVES_RULE_MESSAGES,
+  HALVES_RULE_STEP,
+  isHalvesSeason,
   isValidPosition,
   MVP_MEDAL_NAMES,
   MVP_MEDALS_FROM_SEASON,
@@ -77,6 +90,7 @@ import {
   type EnumPlayerPositionDetail,
   type GameEvent,
   type GameEventKind,
+  type HalfPosition,
   type MvpPlace,
 } from '@sfl/schemas';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
@@ -217,19 +231,25 @@ export class WizardState {
   /**
    * Points of each row, of each team and of the game in the chosen scoring system
    * (GLOSSARY: Очки игрока, Новая система счёта): Ancient — the points of the player,
-   * Positional — plus the bonus of the position for the result of his team.
+   * Positional — plus the bonus of the position: for the whole game before S26/27, for each
+   * half from S26/27 (docs/specs/halves.md). The domain counts it (`playerPointsBreakdown`);
+   * a row of a player who switched team gets the halves of its own team.
    */
   readonly points = computed(() => {
     const positional = this.rating.system() === 'Positional';
     const events = this.events();
-    const [a, b] = this.summary().score;
-    const resultOf = (teamId: string) => {
-      const at = this.teams().findIndex(t => t.id === teamId);
-      if (at < 0 || a === b) return a === b ? ('draw' as const) : null;
-      const mine = at === 0 ? a : b;
-      const theirs = at === 0 ? b : a;
-      return mine > theirs ? ('won' as const) : ('lost' as const);
+    const { season, halfTimeAfter } = this.game();
+    const input = {
+      season,
+      halfTimeAfter,
+      events,
+      teams: this.teams(),
+      statistics: this.rows(),
     };
+    const breakdowns = new Map<
+      string,
+      ReturnType<typeof playerPointsBreakdown>
+    >();
     const rows = new Map<
       string,
       { base: number; bonus: number; points: number }
@@ -241,9 +261,17 @@ export class WizardState {
         r,
         headAssistsOf(r.playerId, events, r.teamId),
       );
-      const bonus = positional
-        ? positionBonus(r.position, r.isDual ? null : resultOf(r.teamId))
-        : 0;
+      let bonus = 0;
+      if (positional) {
+        if (!breakdowns.has(r.playerId)) {
+          breakdowns.set(r.playerId, playerPointsBreakdown(input, r.playerId));
+        }
+        for (const line of breakdowns.get(r.playerId)!.positional.lines) {
+          if (line.kind === 'half' && line.teamId === r.teamId)
+            bonus += line.points;
+          if (line.kind === 'game' && !r.isDual) bonus += line.points;
+        }
+      }
       const points = base + bonus;
       rows.set(r.id, { base, bonus, points });
       const total = teams.get(r.teamId) ?? { points: 0 };
@@ -255,6 +283,29 @@ export class WizardState {
     }
     return { positional, rows, teams, game };
   });
+  /** The game is counted by halves: S26/27 and later (docs/specs/halves.md). */
+  readonly byHalves = computed(() => isHalvesSeason(this.game().season));
+  /** A transfer player is in the game: he has two rows (GLOSSARY «Переходящий игрок»). */
+  readonly hasTransfer = computed(() => this.rows().some(r => r.isDual));
+  /**
+   * The halves, the half-time and the whole goal order are needed: from S26/27, and in every
+   * season for a game with a transfer player, the halves were always there (S10.118).
+   */
+  readonly halvesNeeded = computed(() => this.byHalves() || this.hasTransfer());
+  /** The breakdown of the points of a player, line by line, for the Review (S10.107). */
+  breakdownOf(playerId: string) {
+    const { season, halfTimeAfter } = this.game();
+    return playerPointsBreakdown(
+      {
+        season,
+        halfTimeAfter,
+        events: this.events(),
+        teams: this.teams(),
+        statistics: this.rows(),
+      },
+      playerId,
+    );
+  }
   readonly crumb = computed(() => {
     const { id, number, season } = this.game();
     return id && number && season
@@ -330,7 +381,36 @@ export class WizardState {
     return this.rowsOf(b.id).length < this.rowsOf(a.id).length ? b : a;
   });
   readonly withoutPosition = computed(() =>
-    this.rows().filter(r => !r.position),
+    this.rows().filter(r => this.missesPosition(r)),
+  );
+  /**
+   * The checks of the halves before the publication (P-01…P-09, docs/specs/halves.md);
+   * empty before S26/27. A missing position (P-03) has its own line.
+   */
+  readonly halvesProblems = computed(() => {
+    if (!this.halvesNeeded()) return [];
+    const rows = this.rows();
+    // Before S26/27 only the game and the transfer players (S10.118)
+    const check = this.byHalves() ? halvesViolations : transferHalvesViolations;
+    return check({
+      halfTimeAfter: this.game().halfTimeAfter,
+      goals: rows.reduce(
+        (n, r) =>
+          n +
+          r.goalsByFoot +
+          r.goalsByHead +
+          r.goalsByPenalty +
+          (r.goalsByOwn ?? 0),
+        0,
+      ),
+      // Only a complete order is saved (S10.27), so only it counts (P-09, S10.114)
+      orderedGoals: this.orderDone() ? this.events().length : 0,
+      statistics: rows,
+    }).filter(v => v.rule !== 'P-03');
+  });
+  /** From S26/27 a game with goals needs all of its order (P-09, S10.114): it is missing. */
+  readonly orderRequired = computed(() =>
+    this.halvesProblems().some(v => v.rule === 'P-09'),
   );
   readonly scores = computed(() => scoreAfter(this.events(), this.teamIds()));
   /** "1 : 0" before goal i (after = false) or after it. */
@@ -368,11 +448,12 @@ export class WizardState {
    * "From totals" places the goals of the statistics; "Live scorer" adds each goal as it
    * happens and the totals follow; "Skip" leaves the order unknown.
    */
-  readonly orderModes = [
-    'From totals',
-    'Live scorer',
-    'Skip, order unknown',
-  ] as const;
+  readonly orderModes = computed<readonly OrderMode[]>(() =>
+    // From S26/27, and with a transfer, the order is required (P-09, S10.114): no skipping
+    this.halvesNeeded()
+      ? ['From totals', 'Live scorer']
+      : ['From totals', 'Live scorer', 'Skip, order unknown'],
+  );
   readonly orderMode = signal<OrderMode>('From totals');
   readonly toPlace = computed(() =>
     goalsToPlace(this.rows(), this.events(), this.teamIds()),
@@ -439,14 +520,43 @@ export class WizardState {
       },
       {
         text: 'The goal order',
-        ok: this.orderDone() && this.orderErrors().length === 0,
-        hint: !this.orderDone()
-          ? 'The goal order is not complete: it is saved once every goal and assist is placed'
-          : this.events().length
-            ? `All ${this.events().length} goals placed`
-            : 'No goal order: the game page lists the goals without numbers',
+        ok:
+          this.orderDone() &&
+          this.orderErrors().length === 0 &&
+          !this.orderRequired(),
+        hint: this.orderRequired()
+          ? 'Required from S26/27 and with a transfer: the score of each half comes from the goal order'
+          : !this.orderDone()
+            ? 'The goal order is not complete: it is saved once every goal and assist is placed'
+            : this.events().length
+              ? `All ${this.events().length} goals placed`
+              : 'No goal order: the game page lists the goals without numbers',
         step: 4,
       },
+      // From S26/27 (S10.104): the half-time and who played which half
+      ...(this.halvesNeeded()
+        ? [
+            {
+              text: 'The halves',
+              ok: this.halvesProblems().length === 0,
+              hint: this.halvesProblems().length
+                ? this.halvesProblems()
+                    .slice(0, 2)
+                    .map(
+                      v =>
+                        (v.playerId ? `${this.nick(v.playerId)}: ` : '') +
+                        HALVES_RULE_MESSAGES[v.rule],
+                    )
+                    .join(' · ')
+                : 'The half-time is marked, every half has its players',
+              step: this.halvesProblems().some(
+                v => HALVES_RULE_STEP[v.rule] === 'order',
+              )
+                ? 4
+                : 3,
+            },
+          ]
+        : []),
     ];
   });
   /** The numbers of the game as publishing will count them; null while the squads are incomplete. */
@@ -456,6 +566,8 @@ export class WizardState {
         teams: this.teams(),
         statistics: this.rows() as never,
         events: this.orderDone() ? this.events() : undefined,
+        season: this.game().season,
+        halfTimeAfter: this.game().halfTimeAfter,
       });
     } catch {
       return null;
@@ -622,7 +734,7 @@ export class WizardState {
       const first = place === 0;
       if (!id) return { team, colour, first, captain: null };
       const m = this.captainMeta(id);
-      const rec = m ? captainRecord(m) : null;
+      const rec = m ? captainRecord(m, this.rating.system()) : null;
       return {
         team,
         colour,
@@ -661,7 +773,8 @@ export class WizardState {
         lead,
       };
     };
-    const rec = (m: typeof ma) => (m ? captainRecord(m) : null);
+    const rec = (m: typeof ma) =>
+      m ? captainRecord(m, this.rating.system()) : null;
     return {
       a: a.name,
       b: b.name,
@@ -677,15 +790,15 @@ export class WizardState {
         },
         {
           label: 'Form',
-          a: ma ? formLetters(ma.gamesResults) || '—' : '—',
-          b: mb ? formLetters(mb.gamesResults) || '—' : '—',
+          a: ma ? formOf(ma, this.rating.system()) || '—' : '—',
+          b: mb ? formOf(mb, this.rating.system()) || '—' : '—',
           lead: null,
         },
         num('Best win streak', m => m.gamesMaxWinStreak),
       ],
       met:
         ma && mb
-          ? captainsMeetings(ma, mb)
+          ? captainsMeetings(ma, mb, this.rating.system())
           : { games: 0, aWins: 0, draws: 0, bWins: 0 },
     };
   });
@@ -1019,8 +1132,15 @@ export class WizardState {
         events.map(e => ({ ...e, teamId: this.rivalOf(e.teamId) })),
       );
   }
-  /** Dual (GLOSSARY): the player also plays for the other team, there from zero. */
+  /**
+   * Dual (GLOSSARY): the player also plays for the other team, there from zero. From S26/27
+   * it is the switch of team at half-time: the 1st half for this team, the 2nd for the other.
+   */
   setDual(row: TPlayerStatisticFinal) {
+    const halves = halvesOf(row);
+    // The halves were always there: a transfer is the switch at half-time in every season
+    const { first, second } = switchedHalves(halves);
+    this.store.changeHalves(row, first, null);
     this.store.toggleDual({
       ...row,
       goalsByFoot: 0,
@@ -1030,12 +1150,83 @@ export class WizardState {
       assists: 0,
       isMVP: false,
       isDual: true,
+      halves: [...second],
+      injuredInHalf: null,
     } as never);
   }
-  /** A row leaves its team; the other row of a dual player stops being one. */
+  /** A row leaves its team; the other row of a dual player stops being one and plays the whole game. */
   removeFromTeam(row: TPlayerStatisticFinal) {
-    if (row.isDual) this.store.toggleDual({ ...row, isDual: false } as never);
-    else this.store.removeStatisticPlayer(row.id);
+    if (!row.isDual) return this.store.removeStatisticPlayer(row.id);
+    this.store.toggleDual({ ...row, isDual: false } as never);
+    const other = this.rows().find(
+      r => r.playerId === row.playerId && r.id !== row.id,
+    );
+    if (other) {
+      const start = halvesOf(other).find(h => h) ?? null;
+      this.store.changeHalves(
+        other,
+        bothHalves(start?.position ?? null, start?.positionDetail ?? null),
+        null,
+      );
+    }
+  }
+  /** The halves of a row: an old row has only its position. */
+  halvesOfRow(row: TPlayerStatisticFinal) {
+    return halvesOf(row);
+  }
+  /** A new position of one half (S10.107): a pick in the 1st sets the 2nd until it is changed. */
+  changeHalf(
+    row: TPlayerStatisticFinal,
+    half: 1 | 2,
+    position: EnumPlayerPosition,
+    positionDetail: EnumPlayerPositionDetail | null,
+  ) {
+    const value: HalfPosition = { position, positionDetail };
+    this.store.changeHalves(row, pickHalf(halvesOf(row), half, value));
+  }
+  /** The half-time divider (S10.104): how many goals of the order were before the break. */
+  readonly halfTimeAfter = computed(() => this.game().halfTimeAfter ?? null);
+  /** The score of each half, "1 : 0"; null until the divider is marked. */
+  readonly halfScores = computed(() => {
+    const after = this.halfTimeAfter();
+    if (after === null) return null;
+    const ids = this.teamIds();
+    const halves = halfScores({
+      teams: ids.map(id => ({ id })),
+      statistics: [],
+      events: this.events(),
+      halfTimeAfter: after,
+    });
+    return halves?.map(h => ids.map(id => h.get(id) ?? 0).join(' : ')) ?? null;
+  });
+  /** Moves the divider by a goal; the first press marks it after the first goal or at 0. */
+  moveHalfTime(by: 1 | -1) {
+    if (this.locked()) return;
+    const total = this.events().length;
+    const now = this.halfTimeAfter();
+    const next = now === null ? (by > 0 ? 1 : 0) : now + by;
+    this.store.updateGameFields({
+      halfTimeAfter: Math.min(total, Math.max(0, next)),
+    });
+  }
+  /** A row without a position where it needs one: from S26/27 in every half played. */
+  missesPosition(row: TPlayerStatisticFinal) {
+    return this.byHalves() || row.isDual
+      ? halvesOf(row).some(h => h && !h.position)
+      : !row.position;
+  }
+  /** The injury of a row as the wizard offers it (S10.104). */
+  injuryOfRow(row: TPlayerStatisticFinal): InjuryChoice {
+    return injuryOf(halvesOf(row), row.injuredInHalf);
+  }
+  setInjury(row: TPlayerStatisticFinal, choice: InjuryChoice) {
+    const next = setInjury(halvesOf(row), choice);
+    this.store.changeHalves(row, next.halves, next.injuredInHalf);
+  }
+  /** The row of a player who switched team at half-time: no injury menu in the row of the 2nd half. */
+  isSecondHalfRow(row: TPlayerStatisticFinal) {
+    const [h1, h2] = halvesOf(row);
+    return row.isDual && !h1 && !!h2;
   }
   /** The name of the other team of a row: where its player would dual to. */
   otherTeamName(teamId: string) {
@@ -1074,25 +1265,28 @@ export class WizardState {
     const preferred = (playerData as { position?: string | null }).position;
     const preferredDetail = (playerData as { positionDetail?: string | null })
       .positionDetail;
+    const position =
+      preferred && POSITION_CODES.has(preferred)
+        ? (preferred as EnumPlayerPosition)
+        : null;
+    const positionDetail =
+      position &&
+      isValidPosition(
+        position,
+        preferredDetail as EnumPlayerPositionDetail | undefined,
+      )
+        ? ((preferredDetail as EnumPlayerPositionDetail | undefined) ?? null)
+        : null;
     this.store.addStatisticPlayer({
       ...DEFAULT_STATISTIC_VALUES,
-      position:
-        preferred && POSITION_CODES.has(preferred)
-          ? (preferred as EnumPlayerPosition)
-          : null,
-      positionDetail:
-        preferred &&
-        POSITION_CODES.has(preferred) &&
-        isValidPosition(
-          preferred as EnumPlayerPosition,
-          preferredDetail as EnumPlayerPositionDetail | undefined,
-        )
-          ? ((preferredDetail as EnumPlayerPositionDetail | undefined) ?? null)
-          : null,
+      position,
+      positionDetail,
+      // Both halves start in the preferred position (S10.107)
+      halves: [...bothHalves(position, positionDetail)],
       playerId,
       teamId,
       playerData,
-    } as TPlayerStatisticFinal);
+    } as unknown as TPlayerStatisticFinal);
   }
   /** One more or one less of a number of a player, never below zero. */
   stepStat(row: TPlayerStatisticFinal, key: StatKey, by: 1 | -1) {

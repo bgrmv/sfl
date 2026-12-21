@@ -1,11 +1,18 @@
 import { confirmationRefusal, openTodos } from '@sfl/domain';
-import { gameRuleViolations } from '@sfl/schemas';
+import {
+  gameRuleViolations,
+  isHalvesSeason,
+  transferPlayerIds,
+} from '@sfl/schemas';
 import { EnumGameStatus, type IGameDTO } from '@entities/game';
 
 /** What the confirming person looks at: the rules of a published game (GLOSSARY, S3.13). */
 export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
   const violations = gameRuleViolations({
     status: EnumGameStatus.Published,
+    season: game.season,
+    halfTimeAfter: game.halfTimeAfter,
+    events: game.events,
     teams: game.teams,
     statistics: game.statistics,
   });
@@ -15,8 +22,27 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
     { text: 'Each team has exactly one captain', ok: !broken('captain') },
     {
       text: 'Every player has a position',
-      ok: !broken('position') && !broken('team'),
+      ok: !broken('position') && !broken('P-03') && !broken('team'),
     },
+    // From S26/27 (S10.104), and with a transfer in every season (S10.118): the half-time,
+    // the goal order and who played which half
+    ...(isHalvesSeason(game.season) || transferPlayerIds(game.statistics).size
+      ? [
+          {
+            text: 'The goal order is complete',
+            ok: !broken('P-09'),
+          },
+          {
+            text: 'The half-time is marked, every half has its players',
+            ok: !violations.some(
+              v =>
+                v.rule.startsWith('P-') &&
+                v.rule !== 'P-03' &&
+                v.rule !== 'P-09',
+            ),
+          },
+        ]
+      : []),
     { text: 'The game has players', ok: game.statistics.length > 0 },
     // MVP is optional (S10.97): nobody may be MVP, so it is no check here
     {

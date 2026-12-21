@@ -19,7 +19,7 @@ import {
   lastPlayedGame,
   mvpMedals,
   seasonSaturdays,
-  formLetters,
+  formOf,
   numberCards,
   playedSeasons,
   pointsPerGame,
@@ -173,11 +173,13 @@ import { KIT } from '@shared/ui/kit';
               [label]="'Points · ' + season()"
               [value]="points()"
               [accent]="true"
+              metric="points"
             />
             @if (rank()) {
               <sfl-stat
                 label="Rank"
                 [value]="'#' + rank()"
+                metric="place"
               />
             }
           </div>
@@ -234,7 +236,7 @@ import { KIT } from '@shared/ui/kit';
                     [label]="n.label"
                     [value]="n.value"
                     [sub]="n.sub"
-                    [tip]="n.tip"
+                    [metric]="n.metric"
                   />
                 }
               </div>
@@ -258,9 +260,10 @@ import { KIT } from '@shared/ui/kit';
                 </ul>
               }
               <p class="k-hint">
-                +/− is team goals minus rival goals per game, summed. LR is +1
-                for a win, −1 for a loss, 0 for a draw. A header goal counts
-                double.
+                +/− is team goals minus rival goals per game, summed. Balance is
+                the outcome as a number: +1 a win, 0 a draw, −1 a loss. A header
+                goal counts double. Every number follows the rating system
+                chosen in the header.
               </p>
             </sfl-section>
 
@@ -461,6 +464,7 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       Days
+                      <sfl-metric-hint metric="games" />
                     </th>
                     <th
                       sflSortKey="goals"
@@ -468,6 +472,7 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       Goals
+                      <sfl-metric-hint metric="goals" />
                     </th>
                     <th
                       sflSortKey="assists"
@@ -475,6 +480,7 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       Assists
+                      <sfl-metric-hint metric="assists" />
                     </th>
                     <th
                       sflSortKey="points"
@@ -482,6 +488,7 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       Points
+                      <sfl-metric-hint metric="points" />
                     </th>
                     <th
                       sflSortKey="pm"
@@ -489,6 +496,7 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       +/−
+                      <sfl-metric-hint metric="plusMinus" />
                     </th>
                     <th
                       sflSortKey="mvp"
@@ -496,13 +504,15 @@ import { KIT } from '@shared/ui/kit';
                       class="r"
                     >
                       MVP
+                      <sfl-metric-hint metric="mvp" />
                     </th>
                     <th
                       sflSortKey="lr"
                       [query]="tq"
                       class="r"
                     >
-                      LR
+                      Balance
+                      <sfl-metric-hint metric="balance" />
                     </th>
                   </tr>
                 </thead>
@@ -711,7 +721,7 @@ export class PlayerBoardPageComponent {
       : [];
   });
   protected readonly form = computed(() =>
-    formLetters(this.meta()?.gamesResults ?? []),
+    this.meta() ? formOf(this.meta()!, this.system()) : '',
   );
   protected readonly sources = computed(() => {
     const m = this.meta();
@@ -763,7 +773,7 @@ export class PlayerBoardPageComponent {
     return playedSeasons(p)
       .map(y => ({
         y: seasonLabel(y),
-        ...captainRecord(seasonMetadata(p, y)!),
+        ...captainRecord(seasonMetadata(p, y)!, this.system()),
       }))
       .filter(r => r.games > 0);
   });

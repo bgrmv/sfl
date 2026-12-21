@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService } from './feature';
 import { IconComponent } from './icon';
+import { MetricHintComponent } from './metric-hint';
+import { type MetricKey } from '@shared/config/metric-catalog';
 
 /** `<button sflBtn variant="ghost" size="sm">` */
 @Directive({
@@ -388,22 +390,48 @@ export class AvatarComponent {
       border: 1px solid var(--sfl-neg);
       color: var(--sfl-neg);
     }
+    /* Injured (GLOSSARY «Исход»): he was there, nobody can say whether he won */
+    .I {
+      background: transparent;
+      border: 1px dashed var(--sfl-muted);
+      color: var(--sfl-muted);
+    }
   `,
   template: `
     @for (c of letters(); track $index) {
-      <span [class]="c">{{ c }}</span>
+      <span
+        [class]="c === '?' ? 'U' : c"
+        [attr.title]="TITLE[c] ?? null"
+      >
+        {{ c === 'I' ? '✚' : c }}
+      </span>
     }
   `,
-  host: { role: 'img', '[attr.aria-label]': '"Form: " + form()' },
+  host: { role: 'img', '[attr.aria-label]': 'label()' },
 })
 export class FormDotsComponent {
   readonly form = input.required<string>();
   readonly letters = computed(() => this.form().split(''));
+  protected readonly TITLE: Record<string, string> = {
+    W: 'Won',
+    D: 'Draw',
+    L: 'Lost',
+    I: 'Injured: no half finished',
+    '?': 'Unknown: the halves of the transfer are not entered',
+  };
+  protected readonly label = computed(
+    () =>
+      'Form: ' +
+      this.letters()
+        .map(c => this.TITLE[c]?.split(':')[0] ?? c)
+        .join(', '),
+  );
 }
 
 /** Number card with an "i" tooltip (title attribute: keyboard and touch friendly via details). */
 @Component({
   selector: 'sfl-stat',
+  imports: [MetricHintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -456,7 +484,9 @@ export class FormDotsComponent {
     <div class="stat">
       <div class="label">
         {{ label() }}
-        @if (tip()) {
+        @if (metric(); as m) {
+          <sfl-metric-hint [metric]="m" />
+        } @else if (tip()) {
           <span
             class="i"
             tabindex="0"
@@ -485,6 +515,8 @@ export class StatComponent {
   readonly value = input.required<string | number>();
   readonly sub = input('');
   readonly tip = input('');
+  /** A metric of the catalog: its hint replaces the plain tip (S10.109). */
+  readonly metric = input<MetricKey | null>(null);
   readonly accent = input(false);
 }
 

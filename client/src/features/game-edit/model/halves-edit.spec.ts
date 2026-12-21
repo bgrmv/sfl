@@ -1,0 +1,65 @@
+import { EnumPlayerPosition, type RowHalves } from '@sfl/schemas';
+import { injuryOf, pickHalf, setInjury, switchedHalves } from './halves-edit';
+
+const { Defender: DEF, Midfielder: MID, Forward: FWD } = EnumPlayerPosition;
+const h = (position: EnumPlayerPosition | null) => ({
+  position,
+  positionDetail: null,
+});
+
+describe('Halves in the wizard: positions (S10.107)', () => {
+  it('a pick in the 1st half sets the 2nd too', () => {
+    expect(pickHalf([h(null), h(null)], 1, h(DEF))).toEqual([h(DEF), h(DEF)]);
+    expect(pickHalf([h(DEF), h(DEF)], 1, h(MID))).toEqual([h(MID), h(MID)]);
+  });
+
+  it('the 2nd half changed by hand no longer follows the 1st', () => {
+    const changed = pickHalf([h(DEF), h(DEF)], 2, h(FWD));
+    expect(changed).toEqual([h(DEF), h(FWD)]);
+    expect(pickHalf(changed, 1, h(MID))).toEqual([h(MID), h(FWD)]);
+  });
+
+  it('an empty 2nd half (not played) stays empty', () => {
+    expect(pickHalf([h(DEF), null], 1, h(MID))).toEqual([h(MID), null]);
+    expect(pickHalf([h(DEF), null], 2, h(MID))).toEqual([h(DEF), null]);
+  });
+});
+
+describe('Halves in the wizard: the injury (S10.104)', () => {
+  const both: RowHalves = [h(DEF), h(DEF)];
+
+  it('writes the half of the injury and empties the 2nd half when it was not played', () => {
+    expect(setInjury(both, '1st')).toEqual({
+      halves: [h(DEF), null],
+      injuredInHalf: 1,
+    });
+    expect(setInjury(both, 'half-time')).toEqual({
+      halves: [h(DEF), null],
+      injuredInHalf: 2,
+    });
+    expect(setInjury(both, '2nd')).toEqual({ halves: both, injuredInHalf: 2 });
+  });
+
+  it('no injury plays the 2nd half again, in the position of the 1st', () => {
+    expect(setInjury([h(DEF), null], 'none')).toEqual({
+      halves: both,
+      injuredInHalf: null,
+    });
+  });
+
+  it('reads the choice back from what is stored', () => {
+    expect(injuryOf(both, null)).toBe('none');
+    expect(injuryOf([h(DEF), null], 1)).toBe('1st');
+    expect(injuryOf([h(DEF), null], 2)).toBe('half-time');
+    expect(injuryOf(both, 2)).toBe('2nd');
+  });
+});
+
+describe('Halves in the wizard: a switch of team', () => {
+  it('the 1st half stays with the team, the other team gets the 2nd', () => {
+    expect(switchedHalves([h(DEF), h(MID)])).toEqual({
+      first: [h(DEF), null],
+      second: [null, h(DEF)],
+    });
+  });
+});

@@ -23,6 +23,7 @@
     "test": "vitest",
     "pretest:coverage": "pnpm --dir .. build:packages",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:domain": "vitest run --root ../packages/domain --coverage.enabled --coverage.provider=v8 --coverage.include=src/**/*.ts --coverage.exclude=src/**/*.test.ts --coverage.exclude=src/**/*.fixtures.ts --coverage.reporter=text --coverage.reportsDirectory=../coverage/domain --coverage.thresholds.lines=80 --coverage.thresholds.branches=80",
     "preseed:dev": "pnpm --dir .. build:packages",
     "seed:dev": "nest build --path tsconfig.seed.json && NODE_ENV=development node dist-seed/seed/cli.js",
     "predb:adapt": "pnpm --dir .. build:packages",

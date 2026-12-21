@@ -14,7 +14,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { tapResult } from '@shared/store/tap-result';
 import { toResult } from '@shared/api/to-result';
-import { cloneDeep } from 'lodash-es';
+import { cloneDeep, omit } from 'lodash-es';
 import {
   EMPTY,
   Observable,
@@ -78,6 +78,8 @@ export const NewGameStore = signalStore(
             ...validateGameRules({
               status: game().status,
               season: game().season,
+              halfTimeAfter: game().halfTimeAfter,
+              events: game().events,
               teams: teamsEntities(),
               statistics: statisticsEntities(),
             }),
@@ -151,6 +153,7 @@ export const NewGameStore = signalStore(
           description,
           staffNote,
           events,
+          halfTimeAfter,
         } = store.game() as IGameDTO;
 
         return {
@@ -165,8 +168,13 @@ export const NewGameStore = signalStore(
           staffNote: staffNote ?? '',
           // All or none (S10.27): an order still being placed stays in the wizard
           ...(events?.length && orderSendable(events) ? { events } : null),
+          // The half-time divider (S10.104): goals of the order before the break
+          halfTimeAfter: halfTimeAfter ?? null,
           teams: store.teamsEntities(),
-          statistics: store.getStatististicsDTOs(),
+          // The starting position is derived by the server from the halves (ADR 0031)
+          statistics: store
+            .getStatististicsDTOs()
+            .map(row => omit(row, 'position', 'positionDetail')),
         } as IGameDTO;
       };
 

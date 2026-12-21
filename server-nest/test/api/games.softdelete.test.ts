@@ -8,6 +8,7 @@ import {
   createPlayers,
   gameBody,
   postGame,
+  gameOrder,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -25,8 +26,18 @@ describe('API: soft delete of a game', () => {
   const admin = () => ({ Authorization: bearer(t) });
   const season = 2031;
   const create = async (number: number, status = 'draft') =>
-    (await postGame(t, gameBody(ids, { number, season, status }))).body.data
-      .id as string;
+    (
+      await postGame(
+        t,
+        gameBody(ids, {
+          number,
+          season,
+          status,
+          halfTimeAfter: 1,
+          events: gameOrder(ids),
+        }),
+      )
+    ).body.data.id as string;
   const remove = (id: string) =>
     t.api().delete(`/rest/games/${id}`).set(admin());
   const totalGames = async () => {
@@ -70,7 +81,13 @@ describe('API: soft delete of a game', () => {
 
     const again = await postGame(
       t,
-      gameBody(ids, { number: 3, season, status: 'draft' }),
+      gameBody(ids, {
+        number: 3,
+        season,
+        status: 'draft',
+        halfTimeAfter: 1,
+        events: gameOrder(ids),
+      }),
     );
 
     expect(again.status).toBe(201);

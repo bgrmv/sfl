@@ -776,6 +776,8 @@ describe('MVP medals from the season S26/27 (S10.101)', () => {
   const medalGame = (places: (number | null)[], season = 2027) =>
     game({
       season,
+      // A game S26/27 is published with the half-time divider (S10.104)
+      halfTimeAfter: 0,
       statistics: [
         stat({
           playerId: 'p1',

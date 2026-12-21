@@ -474,6 +474,22 @@ import { WizardState } from '../../model/wizard.state';
             </div>
           }
         </div>
+        <p
+          class="k-small k-muted wz-pool-legend"
+          data-pool-legend
+        >
+          Points
+          <sfl-metric-hint metric="points" />
+          · goals
+          <sfl-metric-hint metric="goals" />
+          / assists
+          <sfl-metric-hint metric="assists" />
+          / ±
+          <sfl-metric-hint metric="plusMinus" />
+          / balance
+          <sfl-metric-hint metric="balance" />
+          of the season, in the chosen system
+        </p>
         <ul
           class="wz-pool-list"
           aria-label="Players to pick"
@@ -496,7 +512,7 @@ import { WizardState } from '../../model/wizard.state';
                 <span class="wz-sub">
                   @if (p.games) {
                     <span>{{ p.games }} games · {{ p.points }} pts</span>
-                    <span [attr.title]="'Goals / assists / ± / last result'">
+                    <span [attr.title]="'Goals / assists / ± / balance'">
                       {{ w.statLine(p.stats) }}
                     </span>
                   } @else {
@@ -573,7 +589,7 @@ import { WizardState } from '../../model/wizard.state';
                   <span>
                     {{ r.playerData.nickname }}
                     @if (r.isDual) {
-                      <span class="wz-dual">dual</span>
+                      <span class="wz-dual">transfer</span>
                     }
                   </span>
                 </span>
@@ -604,7 +620,9 @@ import { WizardState } from '../../model/wizard.state';
                       ' too'
                     "
                     [title]="
-                      'Also plays for ' + w.otherTeamName(team.id) + ' (dual)'
+                      'Moves to ' +
+                      w.otherTeamName(team.id) +
+                      ' at half-time (transfer)'
                     "
                     (click)="w.setDual(r)"
                   >

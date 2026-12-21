@@ -1,4 +1,5 @@
 import {
+  HALVES_RULE_MESSAGES,
   gameRuleViolations,
   type EnumGameStatus,
   type GameToCheck,
@@ -26,11 +27,16 @@ type StatisticToCheck = GameToCheck['statistics'][number] & {
 export function validateGameRules({
   status,
   season,
+  halfTimeAfter,
+  events,
   teams,
   statistics,
 }: {
   status: string;
   season?: number;
+  halfTimeAfter?: number | null;
+  /** The order of the goals: required to publish a game S26/27 with goals (P-09). */
+  events?: readonly unknown[] | null;
   teams: TeamToCheck[];
   statistics: StatisticToCheck[];
 }): Map<string, string> {
@@ -44,6 +50,8 @@ export function validateGameRules({
   const violations = gameRuleViolations({
     status: status as EnumGameStatus,
     season,
+    halfTimeAfter,
+    events,
     teams,
     statistics,
   });
@@ -56,6 +64,12 @@ export function validateGameRules({
         errors.set(
           `captain:${teamId}`,
           `Team ${teamName(teamId)} needs exactly one captain`,
+        );
+        break;
+      case 'captain-transfer':
+        errors.set(
+          `captain-transfer:${playerId}`,
+          `${playerName(playerId)} is a captain: a captain cannot be a transfer player`,
         );
         break;
       case 'position':
@@ -80,6 +94,23 @@ export function validateGameRules({
         errors.set(
           `mvp-place:${playerId}`,
           `${playerName(playerId)} has a medal of MVP that another player has too`,
+        );
+        break;
+      // The checks of the halves of a game S26/27 (docs/specs/halves.md)
+      case 'P-01':
+      case 'P-02':
+      case 'P-09':
+        errors.set(rule, HALVES_RULE_MESSAGES[rule]);
+        break;
+      case 'P-03':
+      case 'P-04':
+      case 'P-05':
+      case 'P-06':
+      case 'P-07':
+      case 'P-08':
+        errors.set(
+          `${rule}:${playerId}`,
+          `${playerName(playerId)}: ${HALVES_RULE_MESSAGES[rule].toLowerCase()}`,
         );
         break;
       default: {

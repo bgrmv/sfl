@@ -242,7 +242,7 @@ import { KIT } from '@shared/ui/kit';
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
                           @if (p.dual) {
-                            <sfl-badge>Dual</sfl-badge>
+                            <sfl-badge>Transfer</sfl-badge>
                           }
                         </td>
                         <td>

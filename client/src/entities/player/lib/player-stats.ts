@@ -3,12 +3,21 @@
  * The numbers are calculated by the server (@sfl/domain); here nothing is recalculated,
  * only picked, ordered and formatted.
  */
+import { type MetricKey } from '@shared/config/metric-catalog';
 import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
 
 export interface RatingView {
   plusMinus: number;
   lastResult: number;
   totalPoints: number;
+  /** The outcomes of the system (S10.116); absent in records stored before. */
+  totalWonGames?: number;
+  totalDraws?: number;
+  totalLostGames?: number;
+  totalInjuries?: number;
+  /** W, D, L, I (injured), ? (unknown), one per game of `gamesIds`. */
+  gamesOutcomes?: string[];
+  gamesMaxWinStreak?: number;
 }
 
 export interface MetadataView {
@@ -105,6 +114,37 @@ export const formLetters = (results: readonly number[], n = 5): string =>
     .map(r => LETTER[String(r) as keyof typeof LETTER] ?? 'D')
     .join('');
 
+/**
+ * The outcomes of a season in a system (GLOSSARY «Исход», «Исходы сезона», S10.116): W, D, L
+ * and I (injured, no half finished). A record stored before has them only for both systems
+ * together, from the results of the games.
+ */
+export function outcomesOf(m: MetadataView, system: RatingSystem) {
+  const r = ratingOf(m, system);
+  if (r.gamesOutcomes) {
+    return {
+      won: r.totalWonGames ?? 0,
+      draws: r.totalDraws ?? 0,
+      lost: r.totalLostGames ?? 0,
+      injuries: r.totalInjuries ?? 0,
+      outcomes: r.gamesOutcomes,
+    };
+  }
+  return {
+    won: m.totalWonGames,
+    draws: m.totalDraws,
+    lost: m.totalLostGames,
+    injuries: 0,
+    outcomes: m.gamesResults.map(
+      x => LETTER[String(x) as keyof typeof LETTER] ?? 'D',
+    ),
+  };
+}
+
+/** The form (GLOSSARY «Форма»): the outcomes of the last `n` games, the newest on the right. */
+export const formOf = (m: MetadataView, system: RatingSystem, n = 5): string =>
+  outcomesOf(m, system).outcomes.slice(-n).join('');
+
 export const initials = (name: string): string =>
   name
     .replace(/[^\p{L}\p{N}]/gu, '')
@@ -151,7 +191,7 @@ export function rankingRows(
           lr: r.lastResult,
           mvp: m.totalMvp,
           pts: r.totalPoints,
-          form: formLetters(m.gamesResults),
+          form: formOf(m, system),
           isCaptain: Boolean(p.isCaptain),
         },
       ];
@@ -179,7 +219,8 @@ export interface NumberCard {
   label: string;
   value: string;
   sub: string;
-  tip: string;
+  /** The entry of the catalog the hint of the card explains (S10.109). */
+  metric: MetricKey;
 }
 
 export interface MvpMedalCount {
@@ -216,15 +257,16 @@ export function numberCards(
   rank: number | null,
 ): NumberCard[] {
   const r = ratingOf(m, system);
-  const rate = m.totalGames
-    ? Math.round((m.totalWonGames / m.totalGames) * 100)
-    : 0;
+  const o = outcomesOf(m, system);
+  const rate = m.totalGames ? Math.round((o.won / m.totalGames) * 100) : 0;
   return [
     {
       label: 'Days',
       value: String(m.totalGames),
-      sub: `${m.totalWonGames} W · ${m.totalDraws} D · ${m.totalLostGames} L`,
-      tip: 'Saturdays the player took part in.',
+      sub:
+        `${o.won} W · ${o.draws} D · ${o.lost} L` +
+        (o.injuries ? ` · ${o.injuries} injured` : ''),
+      metric: 'games',
     },
     {
       label: 'Goals',
@@ -240,19 +282,19 @@ export function numberCards(
       ]
         .filter(Boolean)
         .join(' · '),
-      tip: 'A header counts double in points. The first and the winning goal come from the order of the goals.',
+      metric: 'goals',
     },
     {
       label: 'Assists',
       value: String(m.totalAssists),
       sub: perDay(m.totalAssists, m.totalGames),
-      tip: '+1 point for the assister.',
+      metric: 'assists',
     },
     {
       label: 'Own goals',
       value: String(m.totalGoalsByOwn),
       sub: '',
-      tip: '−1 point for the author.',
+      metric: 'ownGoals',
     },
     {
       label: 'Headers',
@@ -260,15 +302,15 @@ export function numberCards(
       sub: m.totalGoals
         ? `${Math.round((m.totalGoalsByHead / m.totalGoals) * 100)}% of goals`
         : '',
-      tip: '',
+      metric: 'headers',
     },
     ...(rank
       ? [
-          {
+          <NumberCard>{
             label: 'Place',
             value: `#${rank}`,
             sub: 'in the ranking',
-            tip: 'Place in the ranking of the chosen system.',
+            metric: 'place',
           },
         ]
       : []),
@@ -276,13 +318,13 @@ export function numberCards(
       label: '+/−',
       value: signed(r.plusMinus),
       sub: '',
-      tip: 'Team goals minus rival goals per game, summed.',
+      metric: 'plusMinus',
     },
     {
-      label: 'LR',
+      label: 'Balance',
       value: signed(r.lastResult),
       sub: '',
-      tip: '+1 for a win, −1 for a loss, 0 for a draw.',
+      metric: 'balance',
     },
     {
       label: 'MVP',
@@ -290,19 +332,19 @@ export function numberCards(
       sub: mvpMedals(m)
         .map(x => `${x.name} ${x.count}`)
         .join(' · '),
-      tip: 'From S26/27 an MVP gets a medal: gold, silver or bronze; each counts as an MVP.',
+      metric: 'mvp',
     },
     {
       label: 'Win rate',
       value: `${rate}%`,
-      sub: `best streak ${m.gamesMaxWinStreak}`,
-      tip: '',
+      sub: `best streak ${r.gamesMaxWinStreak ?? m.gamesMaxWinStreak}`,
+      metric: 'winRate',
     },
     {
       label: 'Points',
       value: String(r.totalPoints),
       sub: perDay(r.totalPoints, m.totalGames),
-      tip: '',
+      metric: 'points',
     },
   ];
 }
@@ -328,15 +370,19 @@ export function pointsPerGame(p: PlayerLike, season: string): PointsBar[] {
     }));
 }
 
-/** Win rate of a captain: results of the games he captained, from `gamesIds` and `gamesResults`. */
-export function captainRecord(m: MetadataView) {
+/** Win rate of a captain (GLOSSARY «Счёт капитана»): the outcomes of the games he captained. */
+export function captainRecord(
+  m: MetadataView,
+  system: RatingSystem = 'Ancient',
+) {
+  const outcomes = outcomesOf(m, system).outcomes;
   const results = m.captainedGamesIds
     .map(id => m.gamesIds.indexOf(id))
     .filter(i => i >= 0)
-    .map(i => m.gamesResults[i]);
-  const w = results.filter(r => r === 1).length;
-  const d = results.filter(r => r === 0).length;
-  const l = results.filter(r => r === -1).length;
+    .map(i => outcomes[i]);
+  const w = results.filter(r => r === 'W').length;
+  const d = results.filter(r => r === 'D').length;
+  const l = results.filter(r => r === 'L').length;
   const games = results.length;
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
@@ -345,17 +391,22 @@ export function captainRecord(m: MetadataView) {
  * Meetings of two captains: the games both of them captained (they lead the two teams of a game),
  * counted from the side of the first one.
  */
-export function captainsMeetings(a: MetadataView, b: MetadataView) {
+export function captainsMeetings(
+  a: MetadataView,
+  b: MetadataView,
+  system: RatingSystem = 'Ancient',
+) {
   const theirs = new Set(b.captainedGamesIds);
+  const outcomes = outcomesOf(a, system).outcomes;
   const results = a.captainedGamesIds
     .filter(id => theirs.has(id))
-    .map(id => a.gamesResults[a.gamesIds.indexOf(id)])
+    .map(id => outcomes[a.gamesIds.indexOf(id)])
     .filter(r => r !== undefined);
   return {
     games: results.length,
-    aWins: results.filter(r => r === 1).length,
-    draws: results.filter(r => r === 0).length,
-    bWins: results.filter(r => r === -1).length,
+    aWins: results.filter(r => r === 'W').length,
+    draws: results.filter(r => r === 'D').length,
+    bWins: results.filter(r => r === 'L').length,
   };
 }
 

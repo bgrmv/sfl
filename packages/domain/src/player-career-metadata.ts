@@ -1,4 +1,18 @@
 import { IPlayerMetadata } from './metadata.js';
+import { systemOutcomesOf } from './outcomes.js';
+
+/** The outcomes of a career: the games of the seasons one after another (S10.116). */
+function careerOutcomes(
+  original: IPlayerMetadata['ancientRatingSystem'],
+  input: IPlayerMetadata['ancientRatingSystem'],
+) {
+  // A season stored before S10.116 has no outcomes of its own
+  if (!original.gamesOutcomes && !input.gamesOutcomes) return {};
+  return systemOutcomesOf([
+    ...(original.gamesOutcomes ?? []),
+    ...(input.gamesOutcomes ?? []),
+  ]);
+}
 import { getMaxRepeatedCountHelper, sum } from './player-common-metadata.js';
 
 export function calculateCareerAncientRatingSystem(
@@ -6,6 +20,7 @@ export function calculateCareerAncientRatingSystem(
   input: IPlayerMetadata['ancientRatingSystem'],
 ): IPlayerMetadata['ancientRatingSystem'] {
   return {
+    ...careerOutcomes(original, input),
     plusMinus: sum(original.plusMinus, input.plusMinus),
     lastResult: sum(original.lastResult, input.lastResult),
     totalPoints: sum(original.totalPoints, input.totalPoints),
@@ -17,6 +32,7 @@ export function calculateCareerPositionalRatingSystem(
   input: IPlayerMetadata['positionalRatingSystem'],
 ): IPlayerMetadata['positionalRatingSystem'] {
   return {
+    ...careerOutcomes(original, input),
     plusMinus: sum(original.plusMinus, input.plusMinus),
     lastResult: sum(original.lastResult, input.lastResult),
     totalPoints: sum(original.totalPoints, input.totalPoints),

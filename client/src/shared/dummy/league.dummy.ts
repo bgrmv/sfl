@@ -353,10 +353,10 @@ export const NUMBERS_SEASON = [
     tip: 'Team goals minus rival goals per game, summed.',
   },
   {
-    label: 'LR',
+    label: 'Balance',
     value: '+7',
     sub: '',
-    tip: '+1 for a win, −1 for a loss, 0 for a draw.',
+    tip: 'The outcome as a number: +1 a win, 0 a draw, −1 a loss.',
   },
   { label: 'MVP', value: '4', sub: '', tip: '' },
   { label: 'Points', value: '32', sub: '2.7 per day', tip: '' },

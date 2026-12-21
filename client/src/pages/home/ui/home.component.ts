@@ -235,7 +235,7 @@ export class HomeComponent {
           .captains()
           .flatMap(p => {
             const m = seasonMetadata(p, key);
-            const r = m ? captainRecord(m) : null;
+            const r = m ? captainRecord(m, this.system()) : null;
             return r && r.games > 0
               ? [
                   {

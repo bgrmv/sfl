@@ -72,6 +72,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'directions become sides of the pitch in players and games.statistics[]: LB/LM/LF → SEA, RB/RM/RF → DUNE, CB/CM/CF → CENTER, DM → HOLD, AM → ATTACK',
   },
   {
+    name: 'split-positions-by-half',
+    kind: 'once',
+    story: 'S10.107',
+    description:
+      'every row of games.statistics[] without halves gets both halves in its position (ADR 0031)',
+  },
+  {
     name: 'set-game-author',
     kind: 'once',
     story: 'S10.89',

@@ -9,6 +9,7 @@ import {
   EnumTeamColor,
   type GameEvent,
   detailsOf,
+  wholeGameHalves,
 } from '@sfl/schemas';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -323,10 +324,25 @@ function playGame(
   };
   goalsOf(0);
   goalsOf(1);
-  const ordered = shuffle(rng, events).map((event, i) => ({
+  // A transfer plays the 1st half for the first team and the 2nd for the other (S10.118):
+  // his goals for the first team go before the half-time, for the other after it
+  const shuffled = shuffle(rng, events);
+  const withDual = (t: 0 | 1) => (e: GameEvent) =>
+    !!dual &&
+    e.teamId === teams[t].id &&
+    (e.authorId === dual.person.id || e.assistIds.includes(dual.person.id));
+  const before = shuffled.filter(withDual(0));
+  const after = shuffled.filter(withDual(1));
+  const middle = shuffled.filter(
+    e => !before.includes(e) && !after.includes(e),
+  );
+  const ordered = [...before, ...middle, ...after].map((event, i) => ({
     ...event,
     n: i + 1,
   }));
+  const halfTimeAfter = dual
+    ? before.length + Math.floor(middle.length / 2)
+    : null;
 
   // The totals of the players come from the goals in order, so they always agree
   const statistics: Stat[] = ([0, 1] as const).flatMap(t =>
@@ -343,6 +359,15 @@ function playGame(
       isCaptain: person === captains[t],
       position,
       positionDetail: positionDetail ?? null,
+      // The seasons of the seed are before S26/27: both halves in one position (ADR 0031),
+      // a transfer plays one half for each team
+      halves:
+        person === dual?.person
+          ? t === 0
+            ? [{ position, positionDetail: positionDetail ?? null }, null]
+            : [null, { position, positionDetail: positionDetail ?? null }]
+          : [...wholeGameHalves(position, positionDetail)],
+      injuredInHalf: null,
     })),
   );
   const rowOf = (playerId: string, teamId: string) =>
@@ -382,7 +407,7 @@ function playGame(
     if (keeper) keeper.isMVP = true;
   }
 
-  return { statistics, events: ordered };
+  return { statistics, events: ordered, halfTimeAfter, hasDual: !!dual };
 }
 
 // ---- The league --------------------------------------------------------------------
@@ -570,7 +595,7 @@ export async function seedDev(
       }
 
       const rng = createRng(PRNG_SEED + season * 100 + number);
-      const { statistics, events } = playGame(
+      const { statistics, events, halfTimeAfter, hasDual } = playGame(
         rng,
         people,
         teams,
@@ -590,7 +615,10 @@ export async function seedDev(
       games.push({
         ...base,
         statistics,
-        ...(NO_EVENTS(season, number) ? {} : { events }),
+        // a transfer needs the goal order and the half-time (S10.118)
+        ...(NO_EVENTS(season, number) && !hasDual
+          ? {}
+          : { events, halfTimeAfter }),
         kornatovskyLink:
           number % 3 === 0
             ? `https://sport.kornatovsky.lv/seed-${season}-${number}`

@@ -61,6 +61,8 @@ import {
         {{ arrow() }}
       </span>
     </button>
+    <!-- The hint of the metric stays out of the sort button: a button in a button is invalid -->
+    <ng-content select="sfl-metric-hint" />
   `,
 })
 export class SortHeaderComponent {

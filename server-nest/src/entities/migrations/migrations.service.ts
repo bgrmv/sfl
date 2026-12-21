@@ -225,6 +225,73 @@ export class MigrationsService {
   }
 
   /**
+   * S10.107, ADR 0031: the position is stored for every half. Every row of
+   * `games.statistics` without `halves` gets both halves in its position (a dual player of
+   * the seasons before S26/27 too: their rule does not count by halves). Rows that have
+   * `halves` are skipped. Raw collection writes; idempotent; dry run unless `apply`. The
+   * metadata of the games is rebuilt by `recalculate-games` after it.
+   */
+  async splitPositionsByHalf({ apply }: { apply: boolean }) {
+    const games = this.gameModel.collection;
+    const withoutHalves = { 'statistics.halves': { $exists: false } };
+    const gamesFound = await games.countDocuments({
+      statistics: { $elemMatch: { halves: { $exists: false } } },
+    });
+    const [{ rows = 0 } = {}] = await games
+      .aggregate<{ rows: number }>([
+        { $unwind: '$statistics' },
+        { $match: withoutHalves },
+        { $count: 'rows' },
+      ])
+      .toArray();
+
+    let gamesChanged = 0;
+    if (apply) {
+      const half = {
+        position: { $ifNull: ['$$row.position', null] },
+        positionDetail: { $ifNull: ['$$row.positionDetail', null] },
+      };
+      gamesChanged = (
+        await games.updateMany(
+          { statistics: { $elemMatch: { halves: { $exists: false } } } },
+          [
+            {
+              $set: {
+                statistics: {
+                  $map: {
+                    input: '$statistics',
+                    as: 'row',
+                    in: {
+                      $cond: [
+                        { $eq: [{ $type: '$$row.halves' }, 'missing'] },
+                        {
+                          $mergeObjects: [
+                            '$$row',
+                            { halves: [half, half], injuredInHalf: null },
+                          ],
+                        },
+                        '$$row',
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        )
+      ).modifiedCount;
+      this.logger.info('Positions split by half', { gamesChanged });
+    }
+
+    return {
+      applied: apply,
+      games: gamesFound,
+      statisticRows: rows,
+      gamesChanged,
+    };
+  }
+
+  /**
    * S10.113, ADR 0032: directions are sides of the pitch now. Renames the old codes in
    * `players.positionDetail` and in every row of `games.statistics`: the left flank becomes
    * the sea (by convention: nobody wrote down the ends), the right one the dune, `DM` holds,

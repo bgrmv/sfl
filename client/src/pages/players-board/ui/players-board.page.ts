@@ -139,6 +139,7 @@ import { KIT } from '@shared/ui/kit';
                     [query]="tq"
                   >
                     #
+                    <sfl-metric-hint metric="place" />
                   </th>
                   <th
                     sflSortKey="name"
@@ -151,6 +152,7 @@ import { KIT } from '@shared/ui/kit';
                     [query]="tq"
                   >
                     Form
+                    <sfl-metric-hint metric="form" />
                   </th>
                   <th
                     sflSortKey="days"
@@ -158,6 +160,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Days
+                    <sfl-metric-hint metric="games" />
                   </th>
                   <th
                     sflSortKey="goals"
@@ -165,6 +168,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Goals
+                    <sfl-metric-hint metric="goals" />
                   </th>
                   <th
                     sflSortKey="assists"
@@ -172,6 +176,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Assists
+                    <sfl-metric-hint metric="assists" />
                   </th>
                   <th
                     sflSortKey="og"
@@ -179,6 +184,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     OG
+                    <sfl-metric-hint metric="ownGoals" />
                   </th>
                   <th
                     sflSortKey="pm"
@@ -186,13 +192,15 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     +/−
+                    <sfl-metric-hint metric="plusMinus" />
                   </th>
                   <th
                     sflSortKey="lr"
                     [query]="tq"
                     class="r"
                   >
-                    LR
+                    Balance
+                    <sfl-metric-hint metric="balance" />
                   </th>
                   <th
                     sflSortKey="mvp"
@@ -200,6 +208,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     MVP
+                    <sfl-metric-hint metric="mvp" />
                   </th>
                   <th
                     sflSortKey="pts"
@@ -207,6 +216,7 @@ import { KIT } from '@shared/ui/kit';
                     class="r"
                   >
                     Points
+                    <sfl-metric-hint metric="points" />
                   </th>
                 </tr>
               </thead>
@@ -259,7 +269,7 @@ import { KIT } from '@shared/ui/kit';
                 <sfl-form-dots [form]="r.form" />
                 <div class="k-small">
                   Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
-                  {{ signed(r.pm) }} · LR {{ signed(r.lr) }}
+                  {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
                 </div>
               </sfl-rating-card>
             }
@@ -267,8 +277,9 @@ import { KIT } from '@shared/ui/kit';
         }
         <p class="k-hint">
           Arrow next to the place: change since the previous game. OG is own
-          goals. LR is the balance of results: +1 for a win, −1 for a loss.
-          Form: last five games, W win, D draw, L loss.
+          goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
+          loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
+          Every number follows the rating system chosen in the header.
         </p>
         <div class="k-row k-between">
           <span class="k-muted k-small">
@@ -292,7 +303,7 @@ export class PlayersBoardPageComponent {
     'Assists:num',
     'OG:num',
     '+/−:num',
-    'LR:num',
+    'Balance:num',
     'MVP:num',
     'Points:num',
   ];
@@ -335,7 +346,7 @@ export class PlayersBoardPageComponent {
     { key: 'assists', label: 'Assists', type: 'number' },
     { key: 'og', label: 'Own goals', type: 'number' },
     { key: 'pm', label: '+/−', type: 'number' },
-    { key: 'lr', label: 'LR', type: 'number' },
+    { key: 'lr', label: 'Balance', type: 'number' },
     { key: 'mvp', label: 'MVP', type: 'number' },
     { key: 'pts', label: 'Points', type: 'number' },
     { key: 'rank', label: 'Place', type: 'number' },

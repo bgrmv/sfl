@@ -19,7 +19,13 @@ import {
 import { omit } from 'lodash-es';
 import { GamePlayerStatistic } from '@entities/game';
 import { EnumPlayerPosition } from '@entities/player';
-import type { EnumPlayerPositionDetail } from '@sfl/schemas';
+import {
+  startingPosition,
+  type EnumPlayerPositionDetail,
+  type InjuredInHalf,
+  type RowHalves,
+} from '@sfl/schemas';
+import { bothHalves } from './halves-edit';
 import {
   IPlayerStatisticDTO,
   IPlayerStatisticSettings,
@@ -66,10 +72,14 @@ export const DEFAULT_STATISTIC_VALUES: Required<
   > & {
     position: EnumPlayerPosition | null;
     positionDetail: EnumPlayerPositionDetail | null;
+    halves: RowHalves;
+    injuredInHalf: InjuredInHalf | null;
   }
 > = {
   position: null,
   positionDetail: null,
+  halves: bothHalves(null, null),
+  injuredInHalf: null,
   ...DEFAULT_STATISTIC_IDS_VALUES,
   ...DEFAULT_STATISTIC_BOOLEAN_VALUES,
   ...DEFAULT_STATISTIC_NUMBER_VALUES,
@@ -143,6 +153,7 @@ export function withPlayerStatisticsFeature() {
       ),
     })),
     withMethods(store => ({
+      /** One position for the whole game: a season before S26/27 has no halves. */
       changePosition(
         { id }: TPlayerStatisticFinal,
         position: EnumPlayerPosition,
@@ -151,7 +162,38 @@ export function withPlayerStatisticsFeature() {
         patchState(
           store,
           updateEntity(
-            { id, changes: { position, positionDetail } },
+            {
+              id,
+              changes: {
+                position,
+                positionDetail,
+                halves: [...bothHalves(position, positionDetail)],
+              },
+            },
+            STATISTIC_ENTITY_CONFIG,
+          ),
+        );
+      },
+      /**
+       * The halves of a row (S10.107) and, when given, its injury (S10.104). The starting
+       * position follows: the server derives it the same way (ADR 0031).
+       */
+      changeHalves(
+        { id }: TPlayerStatisticFinal,
+        halves: RowHalves,
+        injuredInHalf?: InjuredInHalf | null,
+      ): void {
+        patchState(
+          store,
+          updateEntity(
+            {
+              id,
+              changes: {
+                halves: [...halves],
+                ...startingPosition(halves),
+                ...(injuredInHalf === undefined ? {} : { injuredInHalf }),
+              },
+            },
             STATISTIC_ENTITY_CONFIG,
           ),
         );

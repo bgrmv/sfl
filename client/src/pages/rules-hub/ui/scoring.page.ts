@@ -17,10 +17,14 @@ import { scoringTable, signed } from '../model/scoring-table';
 
 export { signed } from '../model/scoring-table';
 
-/** Table «Как считается сейчас в коде» of docs/specs/halves.md (M-01…M-09). */
+/** Table «Как считается сейчас в коде» of docs/specs/halves.md (M-01…M-11). */
 export const KNOWN_ISSUES: {
   id: string;
   mark: RuleMarkKind;
+  /** Which rating system it is about: the answer may differ for each (owner 2026-12-21). */
+  system: 'ANCIENT' | 'POSITIONAL' | 'обе';
+  /** The questions to the owner, one per system (docs/specs/halves.md, «Открытые вопросы»). */
+  questions?: string[];
   metric: string;
   now: string;
   why: string;
@@ -28,65 +32,224 @@ export const KNOWN_ISSUES: {
   {
     id: 'M-01',
     mark: 'note',
+    system: 'обе',
     metric: 'Передача перед голом головой',
     now: '+2, только если внесён порядок голов; без него +1.',
     why: 'В старых матчах без порядка голов такие передачи недосчитаны на 1 очко.',
   },
   {
     id: 'M-02',
-    mark: 'warning',
+    mark: 'note',
+    system: 'POSITIONAL',
     metric: 'Ничья в новой системе',
-    now: 'Код даёт за ничью 0.',
-    why: 'Правило — +0,5 каждому сыгравшему во всех матчах: пока код не исправлен, рейтинги новой системы занижены.',
+    now: '+0,5 каждому сыгравшему, с S26/27 +0,25 за тайм (исправлено в S10.107).',
+    why: 'Действует и в прошлых сезонах: после пересчёта рейтинги новой системы у игравших вничью выросли.',
   },
   {
     id: 'M-03',
     mark: 'warning',
+    system: 'POSITIONAL',
     metric: 'Бонус без позиции',
     now: 'Строка без роли молча получает бонус 0.',
     why: 'В старых матчах без позиций победа и поражение не влияют на очки игрока.',
   },
   {
     id: 'M-04',
-    mark: 'question',
-    metric: 'Плюс-минус двойного игрока',
-    now: 'Разница счёта первого драфта, за какую бы команду он ни играл.',
-    why: 'Число зависит от того, какая команда выбирала первой. Ничья это скрывает, победа или поражение — нет.',
+    mark: 'note',
+    system: 'обе',
+    metric: 'Плюс-минус и баланс переходящего игрока',
+    now: 'Сумма по таймам: каждый тайм — за команду, где он в нём играл, во всех сезонах (решение владельца 21.12.2026, S10.114). Таймы не внесены — 0.',
+    why: 'Таймы были всегда: переходящий без таймов не публикуется, пока их не внесут (S10.118). В уже опубликованных старых матчах у него 0, а не число первого драфта, как было раньше.',
   },
   {
     id: 'M-05',
-    mark: 'warning',
-    metric: '± и W−L в двух системах',
-    now: 'В обе системы пишется одно и то же число.',
-    why: 'С S26/27 системы считают их по-разному, а получат одно число (S10.110).',
+    mark: 'note',
+    system: 'обе',
+    metric: '± и баланс в двух системах',
+    now: 'Каждая система хранит свои ± и баланс за матч (исправлено в S10.110).',
+    why: 'До S26/27 числа систем совпадают; с S26/27 новая считает их по таймам.',
   },
   {
     id: 'M-06',
     mark: 'note',
+    system: 'обе',
     metric: 'Плюс-минус и время на поле',
-    now: 'По всему матчу, таймы пока не учитываются.',
-    why: 'Травмированный получает голы, забитые без него, пока не появятся таймы (только новая система).',
+    now: 'В старой системе — по всему матчу; в новой с S26/27 — только по доигранным таймам (S10.104).',
+    why: 'В старой системе травмированный по-прежнему получает голы, забитые без него: так решено, таймы её не меняют.',
   },
   {
     id: 'M-07',
     mark: 'note',
-    metric: 'W−L (баланс побед, бывший LR)',
-    now: '+1 / 0 / −1 по результату команды; двойному — 0.',
-    why: 'Прежнее название LR (last result) путало: это сумма, а не последний результат. В разделе Rules уже W−L, на остальных страницах — после S10.109.',
+    system: 'обе',
+    metric: 'Баланс (бывший LR)',
+    now: '+1 / 0 / −1 по результату команды; переходящему и в новой системе травмированному — ±0,5 за тайм.',
+    why: 'Прежнее название LR (last result) путало: это сумма, а не последний результат. В разделе Rules уже «Баланс», на остальных страницах — после S10.109.',
   },
   {
     id: 'M-08',
-    mark: 'question',
-    metric: 'Победы, ничьи и поражения двойного игрока',
-    now: 'Матч считается сыгранным, но не попадает ни в победы, ни в ничьи, ни в поражения.',
-    why: 'Доля побед двойного игрока занижена; победы + ничьи + поражения ≠ числу матчей.',
+    mark: 'note',
+    system: 'обе',
+    metric: 'Исход переходящего игрока',
+    now: 'По знаку баланса его таймов в обеих системах: больше выигранных таймов — W, поровну — D, меньше — L (решение QP-02, S10.116).',
+    why: 'Исход всегда совпадает с балансом. Таймы не внесены (старый опубликованный матч) — исход неизвестен, в W, D и L матч не идёт.',
   },
   {
     id: 'M-09',
     mark: 'note',
+    system: 'обе',
     metric: 'Первый и победный гол',
     now: 'Считаются, очков не дают.',
     why: 'Очки за них заблокированы до отдельного решения (S10.97).',
+  },
+  {
+    id: 'M-10',
+    mark: 'note',
+    system: 'обе',
+    metric: 'Исходы сезона, форма, серии, счёт капитана',
+    now: 'У каждой системы свои (решение QP-02, S10.116): переключатель системы меняет и их.',
+    why: 'Травмированный в 1-м тайме проигранного матча: в ANCIENT — L, в POSITIONAL — «Травма» (он был на матче, но победил ли — сказать нельзя). Матч в любом случае идёт в число сыгранных.',
+  },
+  {
+    id: 'M-11',
+    mark: 'note',
+    system: 'POSITIONAL',
+    metric: 'Матч S26/27 без порядка голов',
+    now: 'Не публикуется: порядок голов обязателен (P-09, S10.114). В черновике тайм без счёта даёт 0 и не угадывается.',
+    why: 'Из порядка голов и черты Half-time получается счёт каждого тайма: от него зависят ± и всё у переходящего игрока.',
+  },
+];
+
+/** The answers of the owner for each system (docs/specs/halves.md, «Решения по системам»). */
+export const SYSTEM_DECISIONS: {
+  id: string;
+  system: 'ANCIENT' | 'POSITIONAL' | 'обе';
+  question: string;
+  decision: string;
+}[] = [
+  {
+    id: 'QA-01',
+    system: 'ANCIENT',
+    question: '± переходящего игрока',
+    decision:
+      'Сумма по таймам за свою команду: 2:3 за А, затем 4:3 против Б — −1 − 1 = −2.',
+  },
+  {
+    id: 'QA-02',
+    system: 'ANCIENT',
+    question: 'Победа, ничья, поражение',
+    decision: 'Бонуса нет: очки — только голы и передачи.',
+  },
+  {
+    id: 'QA-03',
+    system: 'ANCIENT',
+    question: 'Сменил команду в перерыве',
+    decision: 'Это переходящий игрок (игрок-трансфер), не «двойной».',
+  },
+  {
+    id: 'QP-01',
+    system: 'POSITIONAL',
+    question: '± переходящего игрока',
+    decision: 'Как в ANCIENT: по таймам, а не за матч; бонус тоже по таймам.',
+  },
+  {
+    id: 'QP-03',
+    system: 'POSITIONAL',
+    question: 'Порядок голов с S26/27',
+    decision: 'Обязателен: без него матч не публикуется (P-09, S10.114).',
+  },
+  {
+    id: 'QP-02',
+    system: 'обе',
+    question: 'Исход матча: W, D, L или Травма',
+    decision:
+      'У каждой системы свой. ANCIENT — по матчу своей команды. POSITIONAL — по доигранным таймам, без доигранного тайма — «Травма». Переходящему в обеих — по знаку баланса таймов.',
+  },
+  {
+    id: '—',
+    system: 'обе',
+    question: 'Переходящий до S26/27',
+    decision:
+      'Таймы были всегда: правило одно; матч с переходящим публикуется, только когда таймы внесены (S10.118).',
+  },
+  {
+    id: '—',
+    system: 'обе',
+    question: 'Капитан — переходящий игрок?',
+    decision:
+      'Нельзя: код не сохраняет такой матч ни в одном сезоне (S10.117).',
+  },
+];
+
+/** The decision QP-02 (owner 2026-12-21): the outcome of a game for a player, case by case. */
+export const OUTCOME_CASES: {
+  id: string;
+  case: string;
+  example: string;
+  ancient: string;
+  positional: string;
+}[] = [
+  {
+    id: 'К-1',
+    case: 'Весь матч за Red, Red выиграла 3:1',
+    example: 'H-01',
+    ancient: 'W',
+    positional: 'W',
+  },
+  {
+    id: 'К-2',
+    case: 'Травма в 1-м тайме, Red проиграла 1:2',
+    example: 'H-07',
+    ancient: 'L',
+    positional: 'Травма',
+  },
+  {
+    id: 'К-3',
+    case: 'Травма во 2-м тайме, Red выиграла 3:1',
+    example: 'H-06',
+    ancient: 'W',
+    positional: 'W',
+  },
+  {
+    id: 'К-4',
+    case: 'Травма в перерыве, свой 1-й тайм выиграл, матч 1:1',
+    example: 'H-08',
+    ancient: 'D',
+    positional: 'W',
+  },
+  {
+    id: 'К-5',
+    case: 'Переходящий выиграл оба тайма, матч Red 2:1',
+    example: 'H-10',
+    ancient: 'W',
+    positional: 'W',
+  },
+  {
+    id: 'К-6',
+    case: 'Переходящий проиграл оба тайма',
+    example: 'H-16',
+    ancient: 'L',
+    positional: 'L',
+  },
+  {
+    id: 'К-7',
+    case: 'Переходящий: 1-й тайм проиграл, 2-й вничью',
+    example: 'H-11',
+    ancient: 'L',
+    positional: 'L',
+  },
+  {
+    id: 'К-8',
+    case: 'Переходящий: 1-й тайм выиграл, 2-й проиграл',
+    example: '—',
+    ancient: 'D',
+    positional: 'D',
+  },
+  {
+    id: 'К-9',
+    case: 'Переходящий, таймы не внесены',
+    example: 'H-17',
+    ancient: 'не публикуется',
+    positional: 'не публикуется',
   },
 ];
 
@@ -109,7 +272,9 @@ export const ISSUE_GROUPS = (
       lead: 'Так задумано или так сложилось: число верное, но его надо понимать.',
     },
   ] satisfies { kind: RuleMarkKind; title: string; lead: string }[]
-).map(g => ({ ...g, items: KNOWN_ISSUES.filter(i => i.mark === g.kind) }));
+)
+  .map(g => ({ ...g, items: KNOWN_ISSUES.filter(i => i.mark === g.kind) }))
+  .filter(g => g.items.length);
 
 /** DUMMY (FF_SCORING_PAGE): texts mirror GLOSSARY.md and docs/specs/halves.md; numbers come from @sfl/domain. */
 @Component({
@@ -117,6 +282,27 @@ export const ISSUE_GROUPS = (
   imports: [RouterLink, RulesTabsComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .issue-system {
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-chip);
+      font-size: var(--sfl-fs-xs);
+      font-weight: 400;
+    }
+    .qp-options {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .issue-questions {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      font-weight: 400;
+    }
+
     .switch {
       display: flex;
       flex-wrap: wrap;
@@ -494,7 +680,7 @@ export const ISSUE_GROUPS = (
             Новая система: те же действия плюс бонус за результат по позиции.
           } @else {
             Привычная система: очки — только голы и передачи; результат идёт в ±
-            и W−L.
+            и баланс.
           }
           Выбор общий с шапкой сайта.
         </span>
@@ -502,12 +688,116 @@ export const ISSUE_GROUPS = (
 
       <sfl-card
         flag="FF_SCORING_PAGE"
+        title="Исход матча · решено 21.12.2026 (QP-02)"
+        data-testid="qp-02"
+      >
+        <sfl-rule-note
+          kind="note"
+          code="QP-02"
+        >
+          Исход — что матч значит для игрока: W, D, L или «Травма». Каждый матч
+          идёт в число сыгранных; исход у каждой системы свой, и переключатель
+          системы меняет его.
+        </sfl-rule-note>
+        <ul class="k-small qp-options">
+          <li>
+            <b>ANCIENT</b>
+            — исход по матчу своей команды; травма ничего не меняет.
+            Переходящему — по знаку баланса его таймов.
+          </li>
+          <li>
+            <b>POSITIONAL</b>
+            — весь матч за одну команду — исход матча. Травмированному и
+            переходящему — по доигранным таймам: знак баланса. Ни одного
+            доигранного тайма — «Травма».
+          </li>
+          <li>
+            <b>Капитан</b>
+            не может быть переходящим игроком.
+          </li>
+        </ul>
+        <div class="k-scroll">
+          <table
+            class="k-table qp-matrix"
+            data-qp-matrix
+          >
+            <caption class="k-visually-hidden">Исход матча по случаям</caption>
+            <thead>
+              <tr>
+                <th scope="col">Случай</th>
+                <th scope="col">Пример</th>
+                <th scope="col">ANCIENT</th>
+                <th scope="col">POSITIONAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of outcomeCases; track r.id) {
+                <tr [attr.data-qp-case]="r.id">
+                  <th scope="row">
+                    <span class="case-id">{{ r.id }}</span>
+                    {{ r.case }}
+                  </th>
+                  <td class="k-small k-muted">{{ r.example }}</td>
+                  <td class="k-small">{{ r.ancient }}</td>
+                  <td class="k-small">{{ r.positional }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="k-small k-muted">
+          Из исходов строятся исходы сезона («7 W · 2 D · 1 L · 1 травма», Win
+          %), форма (последние 5 исходов), серии и счёт капитана.
+        </p>
+      </sfl-card>
+
+      <sfl-card
+        flag="FF_SCORING_PAGE"
         title="Как считается сейчас · известные проблемы"
         data-testid="known-issues"
       >
+        <section
+          class="issue-group"
+          data-decisions
+          aria-labelledby="decisions-h"
+        >
+          <h3
+            class="issue-title"
+            id="decisions-h"
+          >
+            Решено 21.12.2026
+          </h3>
+          <div class="k-scroll">
+            <table class="k-table issues">
+              <caption class="k-visually-hidden">
+                Решения владельца по системам
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Вопрос</th>
+                  <th scope="col">Решение</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of decisions; track d.id + d.question) {
+                  <tr [attr.data-decision]="d.id">
+                    <th scope="row">
+                      <span class="case-id">{{ d.id }}</span>
+                      <span class="issue-system">
+                        {{ d.system === 'обе' ? 'обе системы' : d.system }}
+                      </span>
+                      <div>{{ d.question }}</div>
+                    </th>
+                    <td class="k-small">{{ d.decision }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
         <p class="k-small k-muted">
           Каждое число на сайте — честно, как его сейчас считает код. Проблемы
-          собраны по меткам: сначала то, что ждёт решения.
+          собраны по меткам: сначала расхождения с правилом.
         </p>
         @for (grp of issueGroups; track grp.kind) {
           <section
@@ -546,7 +836,23 @@ export const ISSUE_GROUPS = (
                     <tr [attr.data-issue]="i.id">
                       <th scope="row">
                         <span class="case-id">{{ i.id }}</span>
+                        <span
+                          class="issue-system"
+                          data-issue-system
+                        >
+                          {{ i.system === 'обе' ? 'обе системы' : i.system }}
+                        </span>
                         <div>{{ i.metric }}</div>
+                        @if (i.questions?.length) {
+                          <ul
+                            class="issue-questions k-small"
+                            data-issue-questions
+                          >
+                            @for (q of i.questions; track q) {
+                              <li>????!!!!! {{ q }}</li>
+                            }
+                          </ul>
+                        }
                       </th>
                       <td class="k-small">{{ i.now }}</td>
                       <td class="k-small k-muted">{{ i.why }}</td>
@@ -600,7 +906,7 @@ export const ISSUE_GROUPS = (
               Бонус — по результату и роли (блоки ниже), голы и передачи — в
               блоке «Действия игрока».
             } @else {
-              Результат в очки не идёт: только в ± и W−L.
+              Результат в очки не идёт: только в ± и баланс.
             }
           </span>
         </p>
@@ -626,15 +932,19 @@ export const ISSUE_GROUPS = (
           </span>
           <span>
             <sfl-metric-tile kind="wl" />
-            баланс побед (бывший LR)
+            баланс (бывший LR)
           </span>
         </p>
         <p class="k-small k-muted">
-          Очки — то, что идёт в рейтинг. ± — разница счёта, W−L — победы минус
-          поражения (+1 победа, 0 ничья, −1 поражение); это отдельные
-          показатели, не очки.
+          Очки — то, что идёт в рейтинг. Для того, кто весь матч сыграл за одну
+          команду, всё из результата матча: исход (W, D, L) — знак разницы
+          счёта, ± — сама разница (насколько крупно), баланс — исход числом (+1,
+          0, −1). Переходящий, а в новой системе и травмированный, считаются по
+          своим таймам: баланс ±0,5 за тайм. ± и баланс — отдельные показатели,
+          не очки.
           @if (isPositional()) {
-            До S26/27 таймов нет: позиция даёт полный бонус за матч.
+            До S26/27 позиции по таймам не записывали: позиция даёт полный бонус
+            за матч.
           }
         </p>
         @for (g of table(); track g.id) {
@@ -915,15 +1225,6 @@ export const ISSUE_GROUPS = (
             </ul>
           </section>
         }
-        @if (isPositional()) {
-          <sfl-rule-note
-            kind="warning"
-            code="M-05"
-          >
-            Плюс-минус и W−L сейчас одно число на обе системы; правилам таймов
-            новой системы нужны раздельные (S10.110).
-          </sfl-rule-note>
-        }
       </sfl-card>
     </div>
   `,
@@ -938,6 +1239,8 @@ export class ScoringPageComponent {
   protected readonly table = computed(() => scoringTable(this.system()));
   protected readonly examples = computed(() => scoringExamples(this.system()));
   protected readonly issueGroups = ISSUE_GROUPS;
+  protected readonly decisions = SYSTEM_DECISIONS;
+  protected readonly outcomeCases = OUTCOME_CASES;
   protected readonly signed = signed;
 
   protected choose(system: string) {

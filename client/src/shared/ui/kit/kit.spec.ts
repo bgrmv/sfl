@@ -8,7 +8,7 @@ import {
   SHOW_DUMMY_MARKERS,
   type FeatureKey,
 } from '@shared/config/feature-flags';
-import { KIT } from './index';
+import { FormDotsComponent, KIT } from './index';
 
 @Component({
   imports: [...KIT],
@@ -99,7 +99,19 @@ describe('sflFeature and kit', () => {
     const el = render(flags);
     const dots = el.querySelector('sfl-form-dots') as HTMLElement;
     expect(dots.textContent?.replace(/\s/g, '')).toBe('WDL');
-    expect(dots.getAttribute('aria-label')).toBe('Form: WDL');
+    expect(dots.getAttribute('aria-label')).toBe('Form: Won, Draw, Lost');
+  });
+
+  it('marks an injury in the form with its own sign and words (S10.116)', () => {
+    const fixture = TestBed.createComponent(FormDotsComponent);
+    fixture.componentRef.setInput('form', 'WI');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent?.replace(/\s/g, '')).toBe('W✚');
+    expect(el.querySelector('.I')?.getAttribute('title')).toBe(
+      'Injured: no half finished',
+    );
+    expect(el.getAttribute('aria-label')).toBe('Form: Won, Injured');
   });
 
   it('gives a chart a text alternative', () => {

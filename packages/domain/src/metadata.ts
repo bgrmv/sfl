@@ -174,14 +174,54 @@ export interface IPlayerMetadata extends Omit<
    */
   captainedByPlayersIds: string[];
 
-  ancientRatingSystem: IAncientRatingSystem;
-  positionalRatingSystem: IPositionalRatingSystem;
+  /** The outcomes of each system are in it from S10.116; the counters above are those of ANCIENT. */
+  ancientRatingSystem: IAncientRatingSystem & Partial<ISystemOutcomes>;
+  positionalRatingSystem: IPositionalRatingSystem & Partial<ISystemOutcomes>;
+}
+
+/**
+ * The outcome of a game for a player in a rating system (GLOSSARY «Исход», S10.116):
+ * W won, D draw, L lost, I injured (no half finished: nobody can say whether he won),
+ * ? unknown (a transfer whose halves are not entered).
+ */
+export type GameOutcome = 'W' | 'D' | 'L' | 'I' | '?';
+
+/** One game in one rating system: the numbers and the outcome. */
+export interface IGameRating extends IRatingSystem {
+  /** Absent in a game calculated before S10.116: then the flags `hasWon`… give it. */
+  outcome?: GameOutcome;
+}
+
+/**
+ * The points, plus-minus and LR of one game in each rating system (S10.110): the systems
+ * count differently from S26/27. A game calculated before has none; its season
+ * contribution is then calculated from the flags of the game, as before.
+ */
+export interface IPlayerGameRatings {
+  ancient?: IGameRating;
+  positional?: IGameRating;
+}
+
+/**
+ * The outcomes of a season in one rating system (GLOSSARY «Исходы сезона», «Форма»,
+ * «Серия», S10.116): each system has its own. A season stored before has none.
+ */
+export interface ISystemOutcomes {
+  totalWonGames: number;
+  totalDraws: number;
+  totalLostGames: number;
+  totalInjuries: number;
+  /** The outcome of each game of `gamesIds`, in the same order. */
+  gamesOutcomes: GameOutcome[];
+  gamesMaxWinStreak: number;
+  gamesMaxDraftStreak: number;
+  gamesMaxLostStreak: number;
 }
 
 export type TPlayerMetadata = {
   byGame: Record<
     `${number}:${number}`,
-    IPlayerMetadataByGame & IPlayerCommonTotalsMetadata
+    IPlayerMetadataByGame & IPlayerCommonTotalsMetadata & IPlayerGameRatings
   >;
   bySeason: Record<number, IPlayerMetadata>;
   byCareer: IPlayerMetadata;
@@ -279,7 +319,10 @@ export const METADATA_DEFAULT: IPlayerMetadata = Object.freeze({
 });
 
 export interface IPlayerGameResultMetadata
-  extends IPlayerMetadataByGame, IPlayerCommonTotalsMetadata {
+  extends
+    IPlayerMetadataByGame,
+    IPlayerCommonTotalsMetadata,
+    IPlayerGameRatings {
   errors: { name: string; message: string; date: Date }[];
 }
 

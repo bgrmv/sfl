@@ -1,6 +1,12 @@
 // Rules of the league for one Game: score, result, captains, MVP and what a
 // player gets out of it (GLOSSARY.md). Pure: plain objects in, metadata out.
-import type { MvpPlace } from '@sfl/schemas';
+import {
+  halvesOf,
+  isHalvesSeason,
+  type HalfPosition,
+  type InjuredInHalf,
+  type MvpPlace,
+} from '@sfl/schemas';
 import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
@@ -8,11 +14,13 @@ import {
   IPlayerCommonTotalsMetadata,
   IPlayerGameResultMetadata,
   IPlayerMetadataByGame,
+  type GameOutcome,
   METADATA_BY_GAME_DEFAULT,
   METADATA_COMMON_TOTALS_GAME_DEFAULT,
 } from './metadata.js';
 import { goalMoments } from './goal-moments.js';
 import { getPointsByPosition } from './player-season-metadata.js';
+import { HALF_SHARE, halfBonus, type HalfOutcome } from './halves.js';
 
 type IdLike = string | { toString(): string };
 
@@ -32,6 +40,10 @@ export interface GamePlayerStatistic {
   isCaptain?: boolean;
   position?: EnumPlayerPosition | null;
   positionDetail?: EnumPlayerPositionDetail | null;
+  /** The 1st and the 2nd half (S10.104, S10.107); an old row has none: both are its position. */
+  halves?: readonly (HalfPosition | null)[] | null;
+  /** The half of the injury (S10.104): 1, 2 or none. */
+  injuredInHalf?: InjuredInHalf | null;
 }
 
 /**
@@ -50,6 +62,10 @@ export interface GameInput {
   statistics: GamePlayerStatistic[];
   /** Optional: the order of the goals; a game without it has assists of 1. */
   events?: GameEvent[];
+  /** From S26/27 the positional system counts by halves (docs/specs/halves.md). */
+  season?: number;
+  /** The half-time divider: goals of the order before the break. */
+  halfTimeAfter?: number | null;
 }
 
 /**
@@ -422,6 +438,8 @@ export function calculatePlayerGameResultMetadata(
   );
 
   try {
+    // Each rating system on its own (S10.110): they differ from S26/27
+    const breakdown = playerPointsBreakdown(game, playerId);
     const asFirstDraft = isPlayerInBothTeams
       ? true
       : gameMetadata.playerIdsOfFirstDraft.includes(playerId);
@@ -450,18 +468,11 @@ export function calculatePlayerGameResultMetadata(
       asDual: statistic.isDual,
       hasPosition: statistic.position,
       hasPositionDetail: statistic.positionDetail,
-      // The result is the result of the draft; a dual player has none
-      hasWon: isPlayerInBothTeams
-        ? false
-        : asFirstDraft
-          ? gameMetadata.scoreFirstDraft > gameMetadata.scoreSecondDraft
-          : gameMetadata.scoreSecondDraft > gameMetadata.scoreFirstDraft,
-      hasLose: isPlayerInBothTeams
-        ? false
-        : asFirstDraft
-          ? gameMetadata.scoreFirstDraft < gameMetadata.scoreSecondDraft
-          : gameMetadata.scoreSecondDraft < gameMetadata.scoreFirstDraft,
-      hasDraw: isPlayerInBothTeams ? false : gameMetadata.scoreIsDraw,
+      // The outcome of ANCIENT (S10.116): the game of his team, a transfer by his halves;
+      // the outcome of each system is in `ancient` / `positional`
+      hasWon: breakdown.ancient.outcome === 'W',
+      hasLose: breakdown.ancient.outcome === 'L',
+      hasDraw: breakdown.ancient.outcome === 'D',
     };
 
     const totalAssists = statistic.assists;
@@ -490,10 +501,24 @@ export function calculatePlayerGameResultMetadata(
       ...(winningGoals ? { totalWinningGoals: winningGoals } : {}),
     };
 
+    const ratingOf = ({
+      totalPoints,
+      plusMinus,
+      lastResult,
+      outcome,
+    }: SystemBreakdown) => ({
+      totalPoints,
+      plusMinus,
+      lastResult,
+      outcome,
+    });
+
     playerGameResultMetadata = {
       ...playerGameResultMetadata,
       ...playerMetadataByGame,
       ...playerCommonTotalsMetadata,
+      ancient: ratingOf(breakdown.ancient),
+      positional: ratingOf(breakdown.positional),
     };
   } catch (error) {
     playerGameResultMetadata = {
@@ -511,4 +536,356 @@ export function calculatePlayerGameResultMetadata(
   }
 
   return playerGameResultMetadata;
+}
+
+// ---- Breakdown of the points (docs/specs/halves.md, «Прозрачность очков») ----------
+
+/** The result of a game or a half for a team. */
+export type TeamResult = 'won' | 'draw' | 'lost';
+
+/** One line of the points of a player: what gave how much. The total is the sum of the lines. */
+export type PointsLine =
+  /** Goals and assists, both systems. */
+  | {
+      kind: 'goals';
+      points: number;
+      goalsByFoot: number;
+      goalsByHead: number;
+      goalsByPenalty: number;
+      goalsByOwn: number;
+      assists: number;
+      assistsForHead: number;
+    }
+  /** The bonus of the role for the whole game: positional, before S26/27. */
+  | {
+      kind: 'game';
+      points: number;
+      role: EnumPlayerPosition | null;
+      /** Null: a transfer player whose halves are not known, no result. */
+      result: TeamResult | null;
+    }
+  /** The bonus of one half: positional, from S26/27. */
+  | {
+      kind: 'half';
+      points: number;
+      half: 1 | 2;
+      teamId: string;
+      role: EnumPlayerPosition | null;
+      outcome: HalfOutcome;
+      /** The score of the half for the team of the player; null when the order is not known. */
+      score: [number, number] | null;
+    };
+
+/** One rating system of one game for a player: points (as lines), plus-minus and LR. */
+export interface SystemBreakdown {
+  lines: PointsLine[];
+  totalPoints: number;
+  plusMinus: number;
+  lastResult: number;
+  /** The outcome of the game for the player in this system (GLOSSARY «Исход», S10.116). */
+  outcome: GameOutcome;
+}
+
+export interface PlayerPointsBreakdown {
+  /** The game is counted by halves (S26/27 and later). */
+  byHalves: boolean;
+  /** A transfer player: the 1st half for one team and the 2nd for the other, both known. */
+  switchedTeam: boolean;
+  /**
+   * Some half needed its score (from the order of the goals and the divider) or the
+   * halves of a transfer, and they are not known: it counts 0. A published game S26/27
+   * never has it (P-01, P-09); an old game with a transfer has it until its halves are entered.
+   */
+  unknownHalves: boolean;
+  ancient: SystemBreakdown;
+  positional: SystemBreakdown;
+}
+
+const weightOf = (event: GameEvent) => (event.kind === 'head' ? 2 : 1);
+
+/** The score of the game by team, from the statistics (an own goal counts for the rivals). */
+function scoreByTeam(game: GameInput): Map<string, number> {
+  const ids = game.teams.map(t => String(t.id));
+  const score = new Map(ids.map(id => [id, 0]));
+  for (const stat of game.statistics) {
+    const team = String(stat.teamId);
+    const rival = ids.find(id => id !== team);
+    const own =
+      (stat.goalsByFoot ?? 0) +
+      (stat.goalsByHead ?? 0) * 2 +
+      (stat.goalsByPenalty ?? 0);
+    score.set(team, (score.get(team) ?? 0) + own);
+    if (rival)
+      score.set(rival, (score.get(rival) ?? 0) + (stat.goalsByOwn ?? 0));
+  }
+  return score;
+}
+
+/** The score of each half by team; null when the order of the goals or the divider is unknown. */
+export function halfScores(
+  game: GameInput,
+): [Map<string, number>, Map<string, number>] | null {
+  if (
+    !game.events ||
+    game.halfTimeAfter === null ||
+    game.halfTimeAfter === undefined
+  ) {
+    return null;
+  }
+  const ids = game.teams.map(t => String(t.id));
+  const halves: [Map<string, number>, Map<string, number>] = [
+    new Map(ids.map(id => [id, 0])),
+    new Map(ids.map(id => [id, 0])),
+  ];
+  game.events.forEach((event, index) => {
+    const half = halves[index < game.halfTimeAfter! ? 0 : 1];
+    const team = String(event.teamId);
+    if (half.has(team)) half.set(team, half.get(team)! + weightOf(event));
+  });
+  return halves;
+}
+
+const resultOf = (own: number, rival: number): TeamResult =>
+  own > rival ? 'won' : own < rival ? 'lost' : 'draw';
+const signOf = (result: TeamResult | null) =>
+  result === 'won' ? 1 : result === 'lost' ? -1 : 0;
+const LETTER: Record<TeamResult, GameOutcome> = {
+  won: 'W',
+  draw: 'D',
+  lost: 'L',
+};
+/** The outcome by the sign of the balance of the halves (GLOSSARY «Исход»). */
+const outcomeOfBalance = (balance: number): GameOutcome =>
+  balance > 0 ? 'W' : balance < 0 ? 'L' : 'D';
+
+/**
+ * What a player got out of a game in both rating systems, line by line (docs/specs/halves.md).
+ * One function for the wizard, the page of the game and the ratings: the total is the sum of
+ * the lines. ANCIENT looks at the halves only for a transfer player; POSITIONAL does from
+ * S26/27, and for a transfer player in every season.
+ */
+export function playerPointsBreakdown(
+  game: GameInput,
+  playerId: string,
+): PlayerPointsBreakdown {
+  const ids = game.teams.map(t => String(t.id));
+  const rows = game.statistics.filter(s => String(s.playerId) === playerId);
+  const score = scoreByTeam(game);
+  const diffOf = (team: string, by = score) => {
+    const rival = ids.find(id => id !== team) ?? team;
+    return (by.get(team) ?? 0) - (by.get(rival) ?? 0);
+  };
+  const matchResultOf = (team: string) => {
+    const diff = diffOf(team);
+    return resultOf(diff, 0);
+  };
+
+  const sum = (pick: (s: GamePlayerStatistic) => number | undefined) =>
+    rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
+  const assistsForHead = headAssistsOf(playerId, game.events);
+  const goalsLine: PointsLine = {
+    kind: 'goals',
+    goalsByFoot: sum(s => s.goalsByFoot),
+    goalsByHead: sum(s => s.goalsByHead),
+    goalsByPenalty: sum(s => s.goalsByPenalty),
+    goalsByOwn: sum(s => s.goalsByOwn),
+    assists: sum(s => s.assists),
+    assistsForHead,
+    points: rows.reduce(
+      (total, row) => total + playerGamePoints(row, 0),
+      assistsForHead,
+    ),
+  };
+
+  // A transfer player (two rows, GLOSSARY «Переходящий игрок») plays the 1st half for one
+  // team and the 2nd for the other, in every season: both systems count him by halves
+  // (decision of the owner 2026-12-21). An ordinary player is counted by the whole game in
+  // ANCIENT, and in POSITIONAL before S26/27.
+  const isTransfer = rows.length > 1;
+  const byHalves = isHalvesSeason(game.season);
+  const switchedTeam = isTransfer && isSwitch(rows);
+  const scores = halfScores(game);
+  // Some half needed its score, or the halves of a transfer, and they are not known: it counts 0
+  let unknownHalves = false;
+
+  // The rows of the halves: the row of the player in the half, and the score of the half for him
+  const halfOf = (half: 1 | 2) => {
+    const row = rows.find(r => halvesOf(rowOf(r))[half - 1]);
+    if (!row) return null;
+    const team = String(row.teamId);
+    const halfScore = scores?.[half - 1];
+    return {
+      row,
+      team,
+      role: halvesOf(rowOf(row))[half - 1]?.position ?? null,
+      injured: row.injuredInHalf === half,
+      score: halfScore
+        ? ([
+            halfScore.get(team) ?? 0,
+            halfScore.get(ids.find(id => id !== team) ?? team) ?? 0,
+          ] as [number, number])
+        : null,
+    };
+  };
+  const halvesOfPlayer = [halfOf(1), halfOf(2)] as const;
+
+  // ANCIENT: no bonus; plus-minus and LR by the whole game, by the halves for a transfer
+  // (injuries change nothing in ANCIENT)
+  const ancient: SystemBreakdown = {
+    lines: [goalsLine],
+    totalPoints: goalsLine.points,
+    plusMinus: 0,
+    lastResult: 0,
+    outcome: '?',
+  };
+  if (!isTransfer && rows.length) {
+    const team = String(rows[0].teamId);
+    ancient.plusMinus = diffOf(team);
+    ancient.lastResult = signOf(matchResultOf(team));
+    ancient.outcome = LETTER[matchResultOf(team)];
+  } else if (switchedTeam && scores) {
+    for (const half of halvesOfPlayer) {
+      if (!half?.score) continue;
+      const [own, rival] = half.score;
+      ancient.plusMinus += own - rival;
+      ancient.lastResult += signOf(resultOf(own, rival)) * HALF_SHARE;
+    }
+    ancient.outcome = outcomeOfBalance(ancient.lastResult);
+  } else if (isTransfer) {
+    unknownHalves = true;
+  }
+
+  // POSITIONAL of an ordinary player before S26/27: the whole game, the full bonus of the role
+  if (!isTransfer && (!byHalves || !rows.length)) {
+    const role = rows.length
+      ? (halvesOf(rowOf(rows[0])).find(h => h)?.position ?? null)
+      : null;
+    const result = rows.length ? matchResultOf(String(rows[0].teamId)) : null;
+    const bonus = getPointsByPosition({
+      hasPosition: role,
+      hasWon: result === 'won',
+      hasLose: result === 'lost',
+      hasDraw: result === 'draw',
+    });
+    const gameLine: PointsLine = { kind: 'game', role, result, points: bonus };
+    return {
+      byHalves,
+      switchedTeam: false,
+      unknownHalves,
+      ancient,
+      positional: {
+        lines: [goalsLine, gameLine],
+        totalPoints: goalsLine.points + bonus,
+        plusMinus: ancient.plusMinus,
+        lastResult: ancient.lastResult,
+        outcome: ancient.outcome,
+      },
+    };
+  }
+
+  // A transfer whose halves are not known (an old game without the halves, a game without
+  // the order of the goals): no result, no bonus, no plus-minus, rather than a guess
+  if (isTransfer && !(switchedTeam && scores)) {
+    unknownHalves = true;
+    const gameLine: PointsLine = {
+      kind: 'game',
+      role: null,
+      result: null,
+      points: 0,
+    };
+    return {
+      byHalves,
+      switchedTeam,
+      unknownHalves,
+      ancient,
+      positional: {
+        lines: [goalsLine, gameLine],
+        totalPoints: goalsLine.points,
+        plusMinus: 0,
+        lastResult: 0,
+        outcome: '?',
+      },
+    };
+  }
+
+  // POSITIONAL by halves: an ordinary player from S26/27, a transfer in every season
+  const halfLines: PointsLine[] = [];
+  let plusMinus = 0;
+  let lastResult = 0;
+  const playedWhole =
+    !isTransfer &&
+    halvesOfPlayer.every(h => h && !h.injured) &&
+    halvesOfPlayer[0]?.team === halvesOfPlayer[1]?.team;
+  // Who did not play the whole game for one team (an injury, a transfer) is counted by the
+  // score of each half he finished; the others by the game (owner 2026-12-21, S10.115)
+  const byOwnHalves = isTransfer || !playedWhole;
+  let finishedHalves = 0;
+  for (const [index, half] of halvesOfPlayer.entries()) {
+    if (!half) continue;
+    const result: TeamResult =
+      byOwnHalves && half.score
+        ? resultOf(half.score[0], half.score[1])
+        : matchResultOf(half.team);
+    const outcome: HalfOutcome = half.injured ? 'injured' : result;
+    const points = halfBonus(half.role, outcome);
+    halfLines.push({
+      kind: 'half',
+      half: (index + 1) as 1 | 2,
+      teamId: half.team,
+      role: half.role,
+      outcome,
+      score: half.score,
+      points,
+    });
+    if (half.injured) continue;
+    finishedHalves += 1;
+    lastResult += signOf(result) * HALF_SHARE;
+    if (half.score) {
+      plusMinus += half.score[0] - half.score[1];
+    } else if (playedWhole) {
+      // Both halves for one team: their sum is the score of the game, known without the order
+      plusMinus += diffOf(half.team) * HALF_SHARE;
+    } else {
+      unknownHalves = true;
+    }
+  }
+  return {
+    byHalves,
+    switchedTeam,
+    unknownHalves,
+    ancient,
+    positional: {
+      lines: [goalsLine, ...halfLines],
+      totalPoints: halfLines.reduce((t, l) => t + l.points, goalsLine.points),
+      plusMinus,
+      lastResult,
+      // No half finished: injured, nobody can say whether he won
+      outcome: !finishedHalves
+        ? 'I'
+        : playedWhole
+          ? LETTER[matchResultOf(halvesOfPlayer[0]!.team)]
+          : outcomeOfBalance(lastResult),
+    },
+  };
+}
+
+/** Two rows of one player: the 1st half for one team, the 2nd for the other (P-08). */
+function isSwitch(rows: GamePlayerStatistic[]): boolean {
+  if (rows.length !== 2 || String(rows[0].teamId) === String(rows[1].teamId)) {
+    return false;
+  }
+  const [a, b] = rows.map(r => halvesOf(rowOf(r)));
+  return (
+    (!!a[0] && !a[1] && !b[0] && !!b[1]) || (!!b[0] && !b[1] && !a[0] && !!a[1])
+  );
+}
+
+function rowOf(row: GamePlayerStatistic) {
+  return {
+    playerId: String(row.playerId),
+    teamId: String(row.teamId),
+    halves: row.halves,
+    position: row.position,
+    positionDetail: row.positionDetail,
+  };
 }
