@@ -5,6 +5,7 @@ import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { seasonOf } from '@sfl/domain';
+import { NEVER, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GamesBoardPageComponent } from './games-board.page';
 
@@ -23,7 +24,13 @@ const game = (number: number, status: string) => ({
   metadata: { scoreFirstDraft: 3, scoreSecondDraft: 1, mvpListIds: [] },
 });
 
-function render(games: unknown[], loading = false) {
+function render(
+  games: unknown[],
+  loading = false,
+  findPublished = vi.fn((_: number, offset: number) =>
+    loading ? NEVER : of(games.slice(offset, offset + 10)),
+  ),
+) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -35,7 +42,7 @@ function render(games: unknown[], loading = false) {
   TestBed.overrideComponent(GamesBoardPageComponent, {
     set: {
       providers: [
-        { provide: GameService, useValue: {} },
+        { provide: GameService, useValue: { findPublished } },
         {
           provide: GamesStore,
           useValue: {
@@ -54,7 +61,8 @@ function render(games: unknown[], loading = false) {
   });
   const fixture = TestBed.createComponent(GamesBoardPageComponent);
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  const el = fixture.nativeElement as HTMLElement;
+  return Object.assign(el, { fixture, findPublished });
 }
 
 describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
@@ -100,5 +108,45 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
 
     expect(el.querySelector('sfl-state[kind="loading"]')).not.toBeNull();
     expect(el.querySelector('[role=status]')).not.toBeNull();
+  });
+
+  it('brings the games in portions of 10, newest first; the end of the list asks the next one', () => {
+    const games = Array.from({ length: 12 }, (_, i) =>
+      game(12 - i, 'published'),
+    );
+    const el = render(games);
+    const numbers = () =>
+      [...el.querySelectorAll('tbody tr td:first-child')].map(td =>
+        td.textContent?.trim(),
+      );
+    expect(el.findPublished).toHaveBeenCalledWith(season, 0);
+    expect(numbers()).toHaveLength(10);
+    expect(numbers()[0]).toBe('Game 12');
+
+    (el.querySelector('[data-more]') as HTMLButtonElement).click();
+    el.fixture.detectChanges();
+    expect(el.findPublished).toHaveBeenLastCalledWith(season, 10);
+    expect(numbers()).toHaveLength(12);
+    expect(el.querySelector('[data-more]')).toBeNull();
+    expect(el.textContent).toContain('All games of the season are here.');
+  });
+
+  it('filters by an MVP of the loaded games, a choice and not a word (S10.102)', () => {
+    const el = render([game(1, 'published')]);
+    const fields = [
+      ...el.querySelectorAll('[aria-label="Filter column"] option'),
+    ].map(o => o.textContent?.trim());
+    expect(fields).toContain('MVP');
+    // Medals exist from S26/27 (S10.101)
+    expect(fields.includes('Medal')).toBe(season >= 2027);
+    const pick = el.querySelector(
+      '[aria-label="Filter column"]',
+    ) as HTMLSelectElement;
+    pick.value = 'mvp';
+    pick.dispatchEvent(new Event('change'));
+    el.fixture.detectChanges();
+    expect(
+      el.querySelector('select[aria-label="Filter value"]'),
+    ).not.toBeNull();
   });
 });

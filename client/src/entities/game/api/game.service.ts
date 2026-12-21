@@ -29,6 +29,9 @@ const withDates = (game: unknown): IGameDTO => {
 const asGame = map(withDates);
 const asGames = map((games: unknown) => (games as unknown[]).map(withDates));
 
+/** How many games one portion of the public list brings (S10.102). */
+export const GAMES_PORTION = 10;
+
 @Service({ autoProvided: false })
 export class GameService {
   private readonly httpService = inject(HttpService);
@@ -42,6 +45,26 @@ export class GameService {
   public find(filter: Partial<IGameDTO> = {}): Observable<IGameDTO[]> {
     return this.httpService
       .get<unknown>('games', filter)
+      .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
+  }
+
+  /**
+   * A portion of the public list of a season, newest first (S10.102): only published games,
+   * for the staff too.
+   */
+  public findPublished(
+    season: number,
+    offset: number,
+    limit = GAMES_PORTION,
+  ): Observable<IGameDTO[]> {
+    return this.httpService
+      .get<unknown>('games', {
+        season,
+        status: 'published',
+        order: 'desc',
+        limit,
+        offset,
+      })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
   }
 

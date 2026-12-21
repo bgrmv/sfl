@@ -104,14 +104,20 @@ export class GamesService {
    */
   async find(
     game: Partial<IGame>,
-    { limit, offset }: { limit?: number; offset?: number } = {},
+    {
+      limit,
+      offset,
+      order,
+    }: { limit?: number; offset?: number; order?: 'asc' | 'desc' } = {},
   ) {
-    this.logger.info('Find games with', { ...game, limit, offset });
+    this.logger.info('Find games with', { ...game, limit, offset, order });
     const cap = limit ?? (game.season ? undefined : DEFAULT_GAMES_LIMIT);
+    // A season reads in the order of its Saturdays, the whole list newest first;
+    // `order` turns it (the public list scrolls newest first, S10.102)
+    const dir = (order ?? (game.season ? 'asc' : 'desc')) === 'asc' ? 1 : -1;
     const query = this.gameModel
       .find({ ...game, deletedAt: null })
-      // A season reads in the order of its Saturdays, the whole list newest first
-      .sort(game.season ? { number: 1 } : { season: -1, number: -1 })
+      .sort(game.season ? { number: dir } : { season: dir, number: dir })
       .skip(offset ?? 0);
     return await (cap ? query.limit(cap) : query).exec();
   }

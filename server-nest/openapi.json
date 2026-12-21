@@ -1391,6 +1391,26 @@
         "operationId": "GamesController_find",
         "parameters": [
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Only the published games, for the staff too: the public list of games (S10.102)",
+            "schema": {
+              "enum": ["published"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "By number: a season is oldest first by default, the whole list newest first",
+            "schema": {
+              "enum": ["asc", "desc"],
+              "type": "string"
+            }
+          },
+          {
             "name": "offset",
             "required": false,
             "in": "query",

@@ -47,6 +47,19 @@ describe('GameService', () => {
     expect((result[0] as { id: string }).id).toBe('g1');
   });
 
+  it('findPublished asks a portion of 10 published games, newest first (S10.102)', () => {
+    let result: unknown[] = [];
+    service.findPublished(2025, 20).subscribe(games => (result = games));
+
+    const request = http.expectOne(r => r.url === `${API}/games`);
+    const params = request.request.params;
+    expect(
+      ['season', 'status', 'order', 'limit', 'offset'].map(k => params.get(k)),
+    ).toEqual(['2025', 'published', 'desc', '10', '20']);
+    request.flush(ok([game]));
+    expect(result).toHaveLength(1);
+  });
+
   it('the dates of a game are Date, not the strings of the wire', () => {
     let list: { playedAt: unknown }[] = [];
     let one: { playedAt: unknown } | undefined;

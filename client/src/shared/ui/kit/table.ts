@@ -10,6 +10,7 @@ import {
   OPS,
   OP_LABEL,
   TableQuery,
+  optionsOf,
   type FilterOp,
 } from '@shared/lib/table-query';
 
@@ -159,15 +160,39 @@ export class SortHeaderComponent {
           </option>
         }
       </select>
-      <input
-        class="k-input"
-        style="width: 160px"
-        aria-label="Filter value"
-        [type]="type() === 'number' ? 'number' : 'text'"
-        placeholder="value"
-        [value]="value()"
-        (input)="value.set($any($event.target).value)"
-      />
+      @if (type() === 'choice') {
+        <select
+          class="k-select"
+          style="width: auto"
+          aria-label="Filter value"
+          (change)="value.set($any($event.target).value)"
+        >
+          <option
+            value=""
+            [selected]="value() === ''"
+          >
+            Choose…
+          </option>
+          @for (o of options(); track o) {
+            <option
+              [value]="o"
+              [selected]="o === value()"
+            >
+              {{ o }}
+            </option>
+          }
+        </select>
+      } @else {
+        <input
+          class="k-input"
+          style="width: 160px"
+          aria-label="Filter value"
+          [type]="type() === 'number' ? 'number' : 'text'"
+          placeholder="value"
+          [value]="value()"
+          (input)="value.set($any($event.target).value)"
+        />
+      }
       <button
         sflBtn
         size="sm"
@@ -227,6 +252,7 @@ export class FilterBarComponent {
   );
   protected readonly type = computed(() => this.current().type);
   protected readonly ops = computed(() => OPS[this.type()]);
+  protected readonly options = computed(() => optionsOf(this.current()));
   protected readonly label = (o: FilterOp) => OP_LABEL[o];
   protected readonly isNegative = (o: FilterOp) =>
     o === 'isNot' || o === 'notContains' || o === 'lt' || o === 'gt';
@@ -236,6 +262,7 @@ export class FilterBarComponent {
   protected pickField(key: string) {
     this.field.set(key);
     this.op.set('');
+    this.value.set('');
   }
 
   protected add(event: Event) {

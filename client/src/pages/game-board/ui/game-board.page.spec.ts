@@ -54,7 +54,7 @@ const game = (events?: unknown[]) => ({
   ...(events ? { events } : {}),
 });
 
-function render(g: ReturnType<typeof game>) {
+function render(g: ReturnType<typeof game>, staff = false) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -62,7 +62,7 @@ function render(g: ReturnType<typeof game>) {
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       {
         provide: AuthService,
-        useValue: { can: () => false, user: () => null },
+        useValue: { can: () => staff, user: () => null },
       },
     ],
   });
@@ -162,5 +162,41 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
     expect(items.map(li => li.getAttribute('data-medal'))).toEqual(['1', '2']);
     expect(items[0].textContent).toContain('Gold MVP');
     expect(el.textContent).not.toContain('leader by assists. A tie');
+  });
+});
+
+describe('GameBoardPageComponent: only published games, the halves (S10.102, S10.104)', () => {
+  it('a draft is not shown outside the admin area, even to the staff: the staff gets the wizard', () => {
+    const draft = { ...game(), status: 'draft' };
+    const el = render(draft as never, true);
+    expect(el.querySelector('sfl-scoreboard')).toBeNull();
+    expect(el.textContent).toContain('This game is not published yet');
+    expect(
+      [...el.querySelectorAll('a')].some(a =>
+        a.textContent?.includes('Open in the wizard'),
+      ),
+    ).toBe(true);
+    expect(el.textContent).not.toContain('Draft');
+  });
+
+  it('with the half-time the goals stand in two columns with the score of each half', () => {
+    const g = {
+      ...game([
+        { n: 1, kind: 'goal', teamId: 'T1', authorId: 'a', assistIds: [] },
+        { n: 2, kind: 'penalty', teamId: 'T2', authorId: 'x', assistIds: [] },
+        { n: 3, kind: 'head', teamId: 'T1', authorId: 'a', assistIds: ['b'] },
+      ]),
+      halfTimeAfter: 1,
+    };
+    const el = render(g as never);
+    const halves = [...el.querySelectorAll('[data-halves] section')];
+    expect(halves.map(h => h.getAttribute('aria-label'))).toEqual([
+      '1st half',
+      '2nd half',
+    ]);
+    expect(halves.map(h => h.querySelectorAll('li').length)).toEqual([1, 2]);
+    expect(
+      el.querySelector('[data-halves-score]')?.textContent?.replace(/\s+/g, ''),
+    ).toBe('1sthalf1:02ndhalf2:1');
   });
 });

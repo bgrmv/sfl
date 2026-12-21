@@ -9,17 +9,14 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { format } from 'date-fns';
-import { GameService, GamesStore, teamLabels } from '@entities/game';
-import { goalMoments } from '@sfl/domain';
-import { MVP_MEDAL_NAMES } from '@sfl/schemas';
+import { GameService, GamesStore } from '@entities/game';
+import { gameView } from '../model/game-view';
 import { GameCommentsComponent } from '@entities/comment';
 import { MediaService, PhotoGridComponent } from '@entities/media';
 import {
   PlayerChipComponent,
   PlayersService,
   PlayersStore,
-  initials,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
@@ -50,6 +47,37 @@ import { KIT } from '@shared/ui/kit';
     .medal-3 {
       color: var(--sfl-bronze);
     }
+    .halves-score {
+      gap: var(--sfl-gap);
+      justify-content: center;
+      margin: 0;
+    }
+    .halves-score > span {
+      display: inline-flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+    .halves {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--sfl-gap);
+    }
+    .half-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--sfl-fs-sm);
+      margin: 0 0 6px;
+    }
+    .team-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex: none;
+    }
+    .squad {
+      border-top: 4px solid var(--sfl-border);
+      padding-top: 6px;
+    }
   `,
   providers: [
     GameService,
@@ -74,7 +102,11 @@ import { KIT } from '@shared/ui/kit';
       } @else if (!view()) {
         <sfl-state
           title="Game not found"
-          text="This Saturday has no game yet."
+          [text]="
+            unpublished()
+              ? 'This game is not published yet: it appears here once two people confirm it.'
+              : 'This Saturday has no game yet.'
+          "
         >
           <a
             sflBtn
@@ -82,6 +114,15 @@ import { KIT } from '@shared/ui/kit';
           >
             All games
           </a>
+          @if (unpublished() && canEdit()) {
+            <a
+              sflBtn
+              variant="ghost"
+              [routerLink]="['/admin/wizard', season(), number()]"
+            >
+              Open in the wizard
+            </a>
+          }
         </sfl-state>
       } @else {
         @let v = view()!;
@@ -89,9 +130,6 @@ import { KIT } from '@shared/ui/kit';
           [title]="'Game ' + number()"
           [lead]="v.date + ' · Season ' + season()"
         >
-          <sfl-badge [tone]="v.published ? 'accent' : 'outline'">
-            {{ v.published ? 'Published' : 'Draft' }}
-          </sfl-badge>
           @if (canEdit()) {
             <a
               sflBtn
@@ -112,6 +150,20 @@ import { KIT } from '@shared/ui/kit';
           [aSub]="'1st draft · captain ' + v.a.captain"
           [bSub]="'2nd draft · captain ' + v.b.captain"
         />
+        @if (v.halves) {
+          <!-- The score of each half from the goal order and the half-time (S10.104) -->
+          <p
+            class="k-row halves-score"
+            data-halves-score
+          >
+            @for (h of v.halves; track h.title) {
+              <span>
+                <span class="k-muted">{{ h.title }}</span>
+                <b class="k-num">{{ h.a }} : {{ h.b }}</b>
+              </span>
+            }
+          </p>
+        }
 
         <div class="k-grid">
           <sfl-section
@@ -154,7 +206,54 @@ import { KIT } from '@shared/ui/kit';
             flag="FF_GAME_EVENTS"
             title="Goals"
           >
-            @if (v.timeline.length) {
+            @if (v.halves && v.timeline.length) {
+              <div
+                class="halves"
+                data-halves
+              >
+                @for (h of v.halves; track h.title) {
+                  <section [attr.aria-label]="h.title">
+                    <h3 class="half-title">
+                      {{ h.title }}
+                      <b class="k-num">{{ h.a }} : {{ h.b }}</b>
+                    </h3>
+                    <ol
+                      class="k-list"
+                      [attr.aria-label]="'Goals of the ' + h.title"
+                    >
+                      @for (e of h.goals; track e.n) {
+                        <li>
+                          <b class="k-num">{{ e.score }}</b>
+                          <span
+                            class="team-dot"
+                            [style.background]="e.color"
+                            aria-hidden="true"
+                          ></span>
+                          <span class="k-grow">
+                            {{ e.text }}
+                            <span class="k-visually-hidden">
+                              · {{ e.team }}
+                            </span>
+                            @if (e.assisters) {
+                              <span class="k-muted">· {{ e.assisters }}</span>
+                            }
+                          </span>
+                          @for (m of e.moments; track m) {
+                            <sfl-badge tone="accent">{{ m }}</sfl-badge>
+                          }
+                        </li>
+                      } @empty {
+                        <li class="k-muted">No goals in this half.</li>
+                      }
+                    </ol>
+                  </section>
+                }
+              </div>
+              <p class="k-hint">
+                Header ×2 · Penalty +1 · Assist +1 for the assister, +2 before a
+                header · Own goal counts for the opponent, −1 for the author.
+              </p>
+            } @else if (v.timeline.length) {
               <ol
                 class="k-list"
                 aria-label="Goals in the order they were scored"
@@ -220,7 +319,11 @@ import { KIT } from '@shared/ui/kit';
         >
           <div class="k-grid">
             @for (s of v.squads; track s.title) {
-              <div class="k-scroll">
+              <div
+                class="k-scroll squad"
+                [style.border-top-color]="s.color"
+                data-squad
+              >
                 <h3>{{ s.title }}</h3>
                 <table class="k-table">
                   <caption class="k-visually-hidden">
@@ -230,7 +333,10 @@ import { KIT } from '@shared/ui/kit';
                     <tr>
                       <th>Player</th>
                       <th>Pos</th>
-                      <th class="r">G+P</th>
+                      <th class="r">
+                        G+A
+                        <sfl-metric-hint metric="goals" />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -241,8 +347,29 @@ import { KIT } from '@shared/ui/kit';
                           @if (p.captain) {
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
-                          @if (p.dual) {
-                            <sfl-badge>Transfer</sfl-badge>
+                          @if (p.medalPlace) {
+                            <sfl-icon
+                              [class]="'medal-' + p.medalPlace"
+                              [name]="'medal-' + p.medalPlace"
+                              [size]="18"
+                              [title]="p.medal + ' MVP'"
+                            />
+                            <span class="k-visually-hidden">
+                              {{ p.medal }} MVP
+                            </span>
+                          }
+                          @if (p.transfer) {
+                            <sfl-badge data-transfer>
+                              {{ p.transfer }}
+                            </sfl-badge>
+                          }
+                          @if (p.injured) {
+                            <sfl-badge
+                              tone="outline"
+                              data-injured
+                            >
+                              ✚ {{ p.injured }}
+                            </sfl-badge>
                           }
                         </td>
                         <td>
@@ -251,6 +378,9 @@ import { KIT } from '@shared/ui/kit';
                             [detail]="p.posDetail"
                             empty="–"
                           />
+                          @if (p.halves) {
+                            <span class="k-small k-muted">{{ p.halves }}</span>
+                          }
                         </td>
                         <td class="r">{{ p.goals }}+{{ p.assists }}</td>
                       </tr>
@@ -362,128 +492,23 @@ export class GameBoardPageComponent {
     { initialValue: [] },
   );
 
-  protected readonly view = computed(() => {
-    const game = this.games
+  /** The game of the address; outside the admin area only a published one (S10.102). */
+  private readonly game = computed(() =>
+    this.games
       .gamesEntities()
-      .find(g => g.number === Number(this.number()) && g.status !== 'furture');
-    if (!game) {
+      .find(g => g.number === Number(this.number()) && g.status !== 'furture'),
+  );
+  protected readonly unpublished = computed(
+    () => !!this.game() && this.game()!.status !== 'published',
+  );
+  protected readonly view = computed(() => {
+    const game = this.game();
+    if (!game || game.status !== 'published') {
       return null;
     }
     const names = new Map(
       this.players.playersEntities().map(p => [p.id, p.nickname]),
     );
-    const nameOf = (id: string) => names.get(id) ?? 'Unknown';
-    const meta = game.metadata ?? {};
-    // "Team <captain>" as the league says it, else its colour
-    const labels = teamLabels(game, id => names.get(id));
-    const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
-    const teamOfCaptain = (captainId: string) =>
-      game.statistics.find(s => s.playerId === captainId)?.teamId;
-
-    const squadOf = (teamId: string | undefined) =>
-      game.statistics
-        .filter(s => s.teamId === teamId)
-        .map(s => ({
-          id: s.playerId,
-          name: nameOf(s.playerId),
-          pos: s.position,
-          posDetail: s.positionDetail,
-          goals: s.goalsByFoot + s.goalsByHead + s.goalsByPenalty,
-          assists: s.assists,
-          captain: s.isCaptain,
-          dual: s.isDual,
-        }));
-    const aTeam = teamOfCaptain(meta.captainFirstDraft) ?? game.teams[0]?.id;
-    const bTeam =
-      teamOfCaptain(meta.captainSecondDraft) ??
-      game.teams.find(t => t.id !== aTeam)?.id;
-
-    const scorers = game.statistics
-      .filter(
-        s =>
-          s.goalsByFoot + s.goalsByHead + s.goalsByPenalty + s.goalsByOwn > 0,
-      )
-      .map(s => ({
-        id: s.playerId,
-        name: nameOf(s.playerId),
-        team: teamName(s.teamId),
-        text: [
-          s.goalsByFoot && `${s.goalsByFoot} goal`,
-          s.goalsByHead && `${s.goalsByHead} header`,
-          s.goalsByPenalty && `${s.goalsByPenalty} penalty`,
-          s.goalsByOwn && `${s.goalsByOwn} own goal`,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      }));
-
-    // The goals in the order they were scored, with the score after each (S10.27):
-    // a header weighs 2, an own goal counts for the team of the event
-    let scoreA = 0;
-    let scoreB = 0;
-    // The first and the winning goal come from the order (GLOSSARY, S10.97)
-    const moments = goalMoments(game.events ?? [], [aTeam ?? '', bTeam ?? '']);
-    const timeline = (game.events ?? []).map((event, index) => {
-      const weight = event.kind === 'head' ? 2 : 1;
-      if (event.teamId === aTeam) scoreA += weight;
-      else scoreB += weight;
-      const kind = {
-        goal: 'goal',
-        head: 'header',
-        penalty: 'penalty',
-        own: 'own goal',
-      }[event.kind];
-      const assisters = event.assistIds.map(nameOf).join(', ');
-      return {
-        n: event.n,
-        score: `${scoreA} : ${scoreB}`,
-        team: teamName(event.teamId),
-        text: `${nameOf(event.authorId)} · ${kind}`,
-        moments: [
-          ...(moments.first === index ? ['First goal'] : []),
-          ...(moments.winning === index ? ['Winning goal'] : []),
-        ],
-        assisters: assisters
-          ? `${event.kind === 'own' ? 'with' : 'assist'} ${assisters}${event.kind === 'head' ? ' (+2)' : ''}`
-          : '',
-      };
-    });
-
-    return {
-      date: format(game.playedAt, 'EEEE, d MMMM yyyy'),
-      timeline,
-      published: game.status === 'published',
-      a: {
-        name: teamName(aTeam),
-        score: meta.scoreFirstDraft ?? 0,
-        captain: nameOf(meta.captainFirstDraft),
-      },
-      b: {
-        name: teamName(bTeam),
-        score: meta.scoreSecondDraft ?? 0,
-        captain: nameOf(meta.captainSecondDraft),
-      },
-      // Gold, silver, bronze first (from S26/27, S10.101), then the MVPs without a medal
-      mvp: ((meta.mvpListIds ?? []) as string[])
-        .map(id => {
-          const place =
-            game.statistics.find(s => s.playerId === id && s.mvpPlace)
-              ?.mvpPlace ?? null;
-          return {
-            id,
-            name: nameOf(id),
-            ini: initials(nameOf(id)),
-            place,
-            medal: place ? MVP_MEDAL_NAMES[place] : '',
-          };
-        })
-        .sort((a, b) => (a.place ?? 9) - (b.place ?? 9)),
-      scorers,
-      squads: [
-        { title: teamName(aTeam), players: squadOf(aTeam) },
-        { title: teamName(bTeam), players: squadOf(bTeam) },
-      ],
-      story: game.description,
-    };
+    return gameView(game, names);
   });
 }

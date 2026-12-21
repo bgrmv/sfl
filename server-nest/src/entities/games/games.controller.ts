@@ -114,6 +114,20 @@ export class GamesController {
     description: `The newest first: 1 to ${MAX_GAMES_LIMIT}, ${DEFAULT_GAMES_LIMIT} when no season is given`,
   })
   @ApiQuery({ name: 'offset', type: Number, required: false })
+  @ApiQuery({
+    name: 'status',
+    enum: [EnumGameStatus.Published],
+    required: false,
+    description:
+      'Only the published games, for the staff too: the public list of games (S10.102)',
+  })
+  @ApiQuery({
+    name: 'order',
+    enum: ['asc', 'desc'],
+    required: false,
+    description:
+      'By number: a season is oldest first by default, the whole list newest first',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Get all games records',
@@ -128,6 +142,8 @@ export class GamesController {
     @Query('offset', new ParseIntPipe({ optional: true }))
     offset?: number | undefined,
     @Req() req?: Request,
+    @Query('status') status?: string,
+    @Query('order') order?: string,
   ) {
     if (
       (limit !== undefined && (limit < 1 || limit > MAX_GAMES_LIMIT)) ||
@@ -137,16 +153,24 @@ export class GamesController {
         `limit is from 1 to ${MAX_GAMES_LIMIT}, offset is not negative`,
       );
     }
+    if (status !== undefined && status !== EnumGameStatus.Published) {
+      throw new BadRequestException('status can only be published');
+    }
+    if (order !== undefined && order !== 'asc' && order !== 'desc') {
+      throw new BadRequestException('order is asc or desc');
+    }
 
     const privileged = await this.canSeeDrafts(req!);
     const games = await this.gamesService.find(
       {
         ...(number ? { number } : null),
         ...(season ? { season } : null),
-        // The public list is the published games (S10.35)
-        ...(privileged ? null : { status: EnumGameStatus.Published }),
+        // The public list is the published games (S10.35), for the staff too when asked
+        ...(privileged && !status
+          ? null
+          : { status: EnumGameStatus.Published }),
       },
-      { limit, offset },
+      { limit, offset, order: order as 'asc' | 'desc' | undefined },
     );
     return games.map(game => present(game, privileged));
   }

@@ -3,32 +3,49 @@ import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
+import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
+import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { boardQuery, parseBoardQuery } from '../model/board-query';
-import { TableQuery } from '@shared/lib/table-query';
+import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import { format } from 'date-fns';
 import {
   EnumGameStatus,
+  GAMES_PORTION,
   GameService,
   GamesStore,
   seasonRibbon,
+  type IGameDTO,
 } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 
 /**
- * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season from
- * GamesStore. No status and no editing here: drafts live in the admin area (S10.102).
+ * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season, newest first,
+ * in portions of 10 as the reader scrolls (`GamesFeed`, S10.102); the ribbon of the season
+ * reads the whole season (GamesStore). No status and no editing here: drafts live in the
+ * admin area. The filters work on the games loaded so far.
  */
 @Component({
   selector: 'sfl-games-board-page',
   imports: [RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .feed-end {
+      justify-content: center;
+      min-height: 40px;
+      margin-top: var(--sfl-gap);
+    }
+  `,
   providers: [GameService, GamesStore, PlayersService, PlayersStore],
   template: `
     <div class="k-page k-page--narrow k-compact">
@@ -55,7 +72,7 @@ import { KIT } from '@shared/ui/kit';
           [cells]="ribbon()"
           [label]="'Saturdays of season ' + season()"
         />
-        <sfl-filter-bar [query]="tq" />
+        <sfl-filter-bar [query]="tq()" />
         @if (loading()) {
           <sfl-state
             kind="loading"
@@ -84,7 +101,7 @@ import { KIT } from '@shared/ui/kit';
               size="sm"
               variant="ghost"
               type="button"
-              (click)="tq.clear()"
+              (click)="tq().clear()"
             >
               Clear filters
             </button>
@@ -97,26 +114,26 @@ import { KIT } from '@shared/ui/kit';
                 <tr>
                   <th
                     sflSortKey="number"
-                    [query]="tq"
+                    [query]="tq()"
                   >
                     Game
                   </th>
                   <th
                     sflSortKey="ts"
-                    [query]="tq"
+                    [query]="tq()"
                   >
                     Date
                   </th>
                   <th
                     sflSortKey="goals"
-                    [query]="tq"
+                    [query]="tq()"
                     class="r"
                   >
                     Score
                   </th>
                   <th
                     sflSortKey="mvp"
-                    [query]="tq"
+                    [query]="tq()"
                   >
                     MVP
                   </th>
@@ -137,13 +154,51 @@ import { KIT } from '@shared/ui/kit';
                     <td class="r">
                       <b class="k-num">{{ g.a }} : {{ g.b }}</b>
                     </td>
-                    <td>{{ g.mvp }}</td>
+                    <td>
+                      {{ g.mvpText }}
+                      @for (m of g.medals; track m) {
+                        <sfl-badge tone="outline">{{ m }}</sfl-badge>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
         }
+        <!-- The end of the list: in sight, it asks the next portion; the button does the same by hand -->
+        <div
+          #end
+          class="k-row feed-end"
+          data-feed-end
+        >
+          @if (feed.error()) {
+            <span class="k-small k-muted">The games did not load.</span>
+          }
+          @if (!feed.done() && !feed.first()) {
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              data-more
+              [disabled]="feed.loading()"
+              (click)="feed.more()"
+            >
+              {{
+                feed.loading()
+                  ? 'Loading…'
+                  : feed.error()
+                    ? 'Try again'
+                    : 'Show more games'
+              }}
+            </button>
+          } @else if (feed.done() && published().length > portion) {
+            <span class="k-small k-muted">
+              All games of the season are here.
+            </span>
+          }
+        </div>
       </sfl-card>
     </div>
   `,
@@ -172,13 +227,40 @@ export class GamesBoardPageComponent {
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
-  protected readonly loading = steadyLoading(this.store.loading);
+  private readonly service = inject(GameService);
+  protected readonly portion = GAMES_PORTION;
+  protected readonly feed = new GamesFeed<IGameDTO>(
+    (season, offset) => this.service.findPublished(season, offset),
+    GAMES_PORTION,
+  );
+  protected readonly loading = steadyLoading(this.feed.first);
+  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = ['Game', 'Date', 'Score:num', 'MVP'];
 
   constructor() {
     effect(() => {
-      this.store.initGamesStore({ season: Number(this.season()) });
+      const season = Number(this.season());
+      // The ribbon wants the whole season; the list comes in portions
+      this.store.initGamesStore({ season });
+      this.feed.open(season);
+    });
+    // Scrolling to the end asks the next portion (a browser without the observer has the button)
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof IntersectionObserver === 'undefined') return;
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) this.feed.more();
+      });
+      const watch = effect(() => {
+        observer.disconnect();
+        const el = this.end()?.nativeElement;
+        if (el) observer.observe(el);
+      });
+      destroy.onDestroy(() => {
+        watch.destroy();
+        observer.disconnect();
+      });
     });
     // The choice is in the address: a link and the back button keep it
     effect(() => {
@@ -206,25 +288,52 @@ export class GamesBoardPageComponent {
     ),
   );
 
-  protected readonly tq = new TableQuery(
+  /** The filters offer choices: an MVP of the loaded games, a medal from S26/27 (S10.102). */
+  private readonly baseFields: FilterField[] = [
+    { key: 'number', label: 'Game', type: 'number' },
+    { key: 'goals', label: 'Total goals', type: 'number' },
+    {
+      key: 'mvp',
+      label: 'MVP',
+      type: 'choice',
+      options: () => this.mvpOptions(),
+    },
+  ];
+  private readonly withoutMedals = new TableQuery(this.baseFields, {
+    key: 'number',
+    dir: 'desc',
+  });
+  private readonly withMedals = new TableQuery(
     [
-      { key: 'number', label: 'Game', type: 'number' },
-      { key: 'goals', label: 'Total goals', type: 'number' },
-      { key: 'mvp', label: 'MVP', type: 'text' },
+      ...this.baseFields,
+      {
+        key: 'medals',
+        label: 'Medal',
+        type: 'choice',
+        options: Object.values(MVP_MEDAL_NAMES),
+      },
     ],
     { key: 'number', dir: 'desc' },
+  );
+  protected readonly tq = computed(() =>
+    Number(this.season()) >= MEDALS_SINCE
+      ? this.withMedals
+      : this.withoutMedals,
   );
 
   /** Only published games leave the admin area: a draft is the staff's work in progress. */
   protected readonly published = computed(() =>
-    this.store
-      .gamesEntities()
-      .filter(g => g.status === EnumGameStatus.Published),
+    this.feed.items().filter(g => g.status === EnumGameStatus.Published),
+  );
+  private readonly mvpOptions = computed(() =>
+    [...new Set(this.list().flatMap(g => g.mvp))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
   );
 
-  protected readonly rows = computed(() => {
+  private readonly list = computed(() => {
     const names = this.nicks();
-    const list = this.published().map(g => ({
+    return this.published().map(g => ({
       number: g.number,
       season: g.season,
       date: format(g.playedAt, 'd MMM yyyy'),
@@ -234,15 +343,28 @@ export class GamesBoardPageComponent {
       goals:
         (g.metadata?.scoreFirstDraft ?? 0) +
         (g.metadata?.scoreSecondDraft ?? 0),
-      mvp: mvpNames(g.metadata?.mvpListIds, names) || '–',
+      mvp: mvpNames(g.metadata?.mvpListIds, names),
+      mvpText: mvpNames(g.metadata?.mvpListIds, names).join(', ') || '–',
+      medals: medalsOf(g),
     }));
-    return this.tq.apply(list);
   });
+  protected readonly rows = computed(() => this.tq().apply(this.list()));
 }
 
-function mvpNames(ids: unknown, names: Map<string, string>): string {
+/** MVP medals are given from the season S26/27 (S10.101). */
+const MEDALS_SINCE = 2027;
+
+function mvpNames(ids: unknown, names: Map<string, string>): string[] {
   return ((ids ?? []) as string[])
     .map(id => names.get(id))
-    .filter(Boolean)
-    .join(', ');
+    .filter((n): n is string => !!n);
+}
+
+/** The medals of the MVPs of a game, gold first. */
+function medalsOf(g: IGameDTO): string[] {
+  return (g.statistics ?? [])
+    .map(s => s.mvpPlace as MvpPlace | null | undefined)
+    .filter((p): p is MvpPlace => !!p)
+    .sort()
+    .map(p => MVP_MEDAL_NAMES[p]);
 }

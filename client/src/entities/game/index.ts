@@ -1,4 +1,4 @@
-export { GameService } from './api/game.service';
+export { GAMES_PORTION, GameService } from './api/game.service';
 export { GameListStatisticsPipe } from './lib/game-list-statistics.pipe';
 export { EnumGameStatus } from './model/game-status';
 export { GamesStore } from './model/games.store';

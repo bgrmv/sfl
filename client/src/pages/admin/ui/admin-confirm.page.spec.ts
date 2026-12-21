@@ -437,8 +437,11 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     button('Revoke publication')!.click();
     fixture.detectChanges();
     expect(
-      (el.querySelector('form button[type="submit"]') as HTMLButtonElement)
-        .disabled,
+      (
+        el.querySelector(
+          'sfl-card form button[type="submit"]',
+        ) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
 
     const reason = el.querySelector('textarea') as HTMLTextAreaElement;
@@ -447,8 +450,11 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     fixture.detectChanges();
     // The reason alone is not enough: the number of the game is typed too
     expect(
-      (el.querySelector('form button[type="submit"]') as HTMLButtonElement)
-        .disabled,
+      (
+        el.querySelector(
+          'sfl-card form button[type="submit"]',
+        ) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
     const typed = el.querySelector(
       'input[inputmode="numeric"]',
@@ -456,7 +462,7 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     typed.value = '7';
     typed.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    (el.querySelector('form') as HTMLFormElement).dispatchEvent(
+    (el.querySelector('sfl-card form') as HTMLFormElement).dispatchEvent(
       new Event('submit'),
     );
     fixture.detectChanges();
@@ -559,5 +565,64 @@ describe('AdminConfirmPageComponent (S10.35)', () => {
     fixture.detectChanges();
     expect(el.querySelector('sfl-season-ribbon')).not.toBeNull();
     vi.useRealTimers();
+  });
+
+  it('"Season games": every game of the season in a table with its status, a status filter and Edit (S10.102)', () => {
+    const games = [
+      game({ id: 'g1', number: 7, status: 'published' }),
+      game({ id: 'g2', number: 6, status: 'draft' }),
+      game({ id: 'g3', number: 5, status: 'skipped' }),
+    ];
+    const { fixture, el } = setup(games, ['ADMIN'], 'all');
+    const table = () => el.querySelector('[data-season-table]')!;
+    const statuses = () =>
+      [...table().querySelectorAll('tbody tr')].map(r =>
+        r.getAttribute('data-status'),
+      );
+    expect(statuses()).toEqual(['published', 'draft', 'skipped']);
+    // Edit for every game but a skipped Saturday
+    expect(
+      [...table().querySelectorAll('a[aria-label^="Edit game"]')].map(a =>
+        a.getAttribute('href'),
+      ),
+    ).toEqual(['/admin/wizard/2026/7', '/admin/wizard/2026/6']);
+
+    const field = table().querySelector(
+      '[aria-label="Filter column"]',
+    ) as HTMLSelectElement;
+    field.value = 'status';
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const value = table().querySelector(
+      'select[aria-label="Filter value"]',
+    ) as HTMLSelectElement;
+    expect([...value.options].map(o => o.value)).toEqual([
+      '',
+      'New',
+      'Draft',
+      'Published',
+      'Skipped',
+    ]);
+    value.value = 'Draft';
+    value.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    (
+      table().querySelector(
+        'form[role="search"] button[type="submit"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(statuses()).toEqual(['draft']);
+  });
+
+  it('"Season games": no Edit without the right to edit games', () => {
+    const { el } = setup(
+      [game({ id: 'g1', number: 7, status: 'published' })],
+      ['MODERATOR'],
+      'all',
+    );
+    expect(
+      el.querySelector('[data-season-table] a[aria-label^="Edit game"]'),
+    ).toBeNull();
   });
 });

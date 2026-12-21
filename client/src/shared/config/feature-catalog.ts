@@ -55,14 +55,20 @@ export const FEATURE_CATALOG = {
   FF_HOME_JOIN: live(),
 
   // ---- games
-  FF_GAMES_LIST: live('GamesStore is wired; left: MVP names and pagination'),
-  FF_GAME_SCOREBOARD: live('GamesStore: score and captains'),
+  FF_GAMES_LIST: live(
+    'GameService.findPublished: portions of 10 newest first, MVP and medal filters (S10.102)',
+  ),
+  FF_GAME_SCOREBOARD: live(
+    'GamesStore: score, captains and the score of each half (S10.104)',
+  ),
   FF_GAME_MVP: live('GamesStore: metadata.mvpListIds'),
   FF_GAME_EVENTS: live(
-    'Scorers from the statistics; left: order of goals (S10.27)',
+    'The goals in order, by halves when the half-time is known (S10.27, S10.104)',
   ),
   FF_GAME_MAP: dummy('Positions on the pitch (S10.38)'),
-  FF_GAME_SQUADS: live('GamesStore + PlayersStore'),
+  FF_GAME_SQUADS: live(
+    'GamesStore + PlayersStore: team colours, G+A, medals, transfers, injuries',
+  ),
   FF_GAME_STORY: live('GamesStore: description'),
   FF_GAME_MEDIA: live('MediaService: photos of the game (S10.19)'),
   FF_GAME_COMMENTS: live(

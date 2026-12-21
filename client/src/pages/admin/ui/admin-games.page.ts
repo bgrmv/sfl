@@ -32,6 +32,7 @@ import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { KIT } from '@shared/ui/kit';
+import { TableQuery } from '@shared/lib/table-query';
 import {
   authorOf,
   checklistOf,
@@ -248,6 +249,92 @@ const FILTERS = [
             }
           </p>
         }
+        <!-- Every game of the season with its status, here and not on the public list (S10.102) -->
+        <sfl-section
+          title="All games of the season"
+          data-season-table
+        >
+          <sfl-filter-bar [query]="seasonQuery" />
+          @if (!seasonRows().length) {
+            <sfl-state
+              icon="games"
+              [title]="
+                seasonGames().length ? 'No games match' : 'No games saved yet'
+              "
+            />
+          } @else {
+            <div class="k-scroll">
+              <table class="k-table">
+                <caption class="k-visually-hidden">
+                  Games of {{ seasonName(season()) }} with their status
+                </caption>
+                <thead>
+                  <tr>
+                    <th
+                      sflSortKey="number"
+                      [query]="seasonQuery"
+                    >
+                      Game
+                    </th>
+                    <th
+                      sflSortKey="ts"
+                      [query]="seasonQuery"
+                    >
+                      Date
+                    </th>
+                    <th>Score</th>
+                    <th
+                      sflSortKey="status"
+                      [query]="seasonQuery"
+                    >
+                      Status
+                    </th>
+                    @if (canEdit()) {
+                      <th><span class="k-visually-hidden">Edit</span></th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of seasonRows(); track g.id) {
+                    <tr [attr.data-status]="g.statusKey">
+                      <td>Game {{ g.number }}</td>
+                      <td class="k-muted">{{ g.date }}</td>
+                      <td>{{ g.score }}</td>
+                      <td>
+                        <sfl-badge
+                          [tone]="
+                            g.statusKey === 'published' ? 'accent' : 'outline'
+                          "
+                        >
+                          {{ g.status }}
+                        </sfl-badge>
+                      </td>
+                      @if (canEdit()) {
+                        <td class="r">
+                          @if (g.statusKey !== 'skipped') {
+                            <a
+                              sflBtn
+                              size="sm"
+                              variant="ghost"
+                              [routerLink]="[
+                                '/admin/wizard',
+                                g.season,
+                                g.number,
+                              ]"
+                              [attr.aria-label]="'Edit game ' + g.number"
+                            >
+                              Edit
+                            </a>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </sfl-section>
       } @else if (loading()) {
         <sfl-state kind="loading" />
       } @else if (!rows().length) {
@@ -538,7 +625,7 @@ export class AdminConfirmPageComponent {
   private readonly seasonStore = inject(SeasonStore);
   protected readonly season = this.seasonStore.season;
   protected readonly picked = signal<number | null>(null);
-  private readonly seasonGames = signal<readonly IGameDTO[]>([]);
+  protected readonly seasonGames = signal<readonly IGameDTO[]>([]);
   protected readonly cells = computed((): RibbonCell[] => {
     const me = this.auth.user()?.id;
     const byNumber = new Map(this.seasonGames().map(g => [g.number, g]));
@@ -559,6 +646,34 @@ export class AdminConfirmPageComponent {
       return c;
     });
   });
+
+  /** Every game of the season in one table, filtered by its status (S10.102). */
+  protected readonly seasonQuery = new TableQuery(
+    [
+      { key: 'number', label: 'Game', type: 'number' },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'choice',
+        options: Object.values(STATUS_LABEL),
+      },
+    ],
+    { key: 'number', dir: 'desc' },
+  );
+  protected readonly seasonRows = computed(() =>
+    this.seasonQuery.apply(
+      this.seasonGames().map(g => ({
+        id: g.id,
+        number: g.number,
+        season: g.season,
+        ts: new Date(g.playedAt).getTime(),
+        date: format(g.playedAt, 'EEE d MMM'),
+        score: scoreLine(g, this.nickOf()),
+        status: STATUS_LABEL[g.status] ?? g.status,
+        statusKey: g.status,
+      })),
+    ),
+  );
 
   /** The wizard is for an editor or the admin; a moderator revokes (ADR 0030). */
   protected readonly canEdit = computed(() => this.auth.can('games.edit'));

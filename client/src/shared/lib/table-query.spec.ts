@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OPS,
   TableQuery,
+  optionsOf,
   applyFilters,
   sortRows,
   type FilterField,
@@ -107,5 +109,41 @@ describe('TableQuery', () => {
     expect(q.apply(rows).map(r => r.name)).toEqual(['Anna', 'boris']);
     q.remove(0);
     expect(q.apply(rows)).toHaveLength(4);
+  });
+});
+
+describe('a field with choices (S10.102)', () => {
+  const games = [
+    { n: 1, mvp: ['Anna', 'Boris'], medal: ['Gold'] },
+    { n: 2, mvp: ['Boris'], medal: [] },
+    { n: 3, mvp: [], medal: [] },
+  ];
+  const choiceFields = [
+    {
+      key: 'mvp',
+      label: 'MVP',
+      type: 'choice' as const,
+      options: () => ['Anna', 'Boris'],
+    },
+    {
+      key: 'medal',
+      label: 'Medal',
+      type: 'choice' as const,
+      options: ['Gold', 'Silver', 'Bronze'],
+    },
+  ];
+  const ns = (field: string, op: 'is' | 'isNot', value: string) =>
+    applyFilters(games, [{ field, op, value }], choiceFields).map(g => g.n);
+
+  it('is: the list of the row has the value; is not: it has not', () => {
+    expect(ns('mvp', 'is', 'Boris')).toEqual([1, 2]);
+    expect(ns('mvp', 'isNot', 'boris')).toEqual([3]);
+    expect(ns('medal', 'is', 'Gold')).toEqual([1]);
+  });
+
+  it('offers the values from a list or from the data, with is and is not only', () => {
+    expect(optionsOf(choiceFields[0])).toEqual(['Anna', 'Boris']);
+    expect(optionsOf(choiceFields[1])).toEqual(['Gold', 'Silver', 'Bronze']);
+    expect(OPS.choice).toEqual(['is', 'isNot']);
   });
 });

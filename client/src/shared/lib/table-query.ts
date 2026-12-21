@@ -6,12 +6,21 @@ export interface Sort {
   dir: SortDir;
 }
 
-export type FieldType = 'text' | 'number';
+export type FieldType = 'text' | 'number' | 'choice';
 export interface FilterField {
   key: string;
   label: string;
   type: FieldType;
+  /**
+   * The values to pick from (`choice`), as the rows have them; a function when they come
+   * from the data. A row value may be a list: `is` means it has the value (S10.102).
+   */
+  options?: readonly string[] | (() => readonly string[]);
 }
+
+/** The values a `choice` field offers. */
+export const optionsOf = (field: FilterField): readonly string[] =>
+  typeof field.options === 'function' ? field.options() : (field.options ?? []);
 
 /** Positive: is, contains, ≥, ≤. Negative: is not, does not contain, <, >. */
 export type FilterOp =
@@ -37,6 +46,7 @@ export const OP_LABEL: Record<FilterOp, string> = {
 export const OPS: Record<FieldType, FilterOp[]> = {
   text: ['contains', 'notContains', 'is', 'isNot'],
   number: ['is', 'isNot', 'gte', 'lte', 'gt', 'lt'],
+  choice: ['is', 'isNot'],
 };
 
 type Row = Record<string, unknown>;
@@ -49,6 +59,11 @@ const norm = (v: unknown) =>
 export function matches(row: Row, f: Filter, fields: readonly FilterField[]) {
   const type = fields.find(x => x.key === f.field)?.type ?? 'text';
   const raw = row[f.field];
+  if (type === 'choice') {
+    const values = (Array.isArray(raw) ? raw : [raw]).map(norm);
+    const has = values.includes(norm(f.value));
+    return f.value === '' || (f.op === 'isNot' ? !has : has);
+  }
   if (type === 'number') {
     const missing = raw === null || raw === undefined || raw === '';
     if (missing && !Number.isNaN(Number(f.value)) && f.value !== '') {
