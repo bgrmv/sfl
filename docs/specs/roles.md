@@ -31,7 +31,7 @@
 
 ## Как проверить
 
-- `pnpm --filter @sfl/domain test`, в `server-nest/`: `pnpm vitest run test/api/user-roles.test.ts test/api/access.test.ts test/api/migrations.ensure-roles.test.ts src/shared/guards`.
+- `pnpm --filter @sfl/domain test`, в `server-nest/`: `pnpm vitest run test/api/user-roles.test.ts test/api/access. test/api/migrations.ensure-roles.test.ts src/shared/guards`.
 - Вручную: удалить `MODERATOR` из локальной `roles`, выдать роль в «Users and access» — ошибка; `POST /rest/migrations/ensure-roles` с `{"apply": true}` — выдача работает.
 
 ## История

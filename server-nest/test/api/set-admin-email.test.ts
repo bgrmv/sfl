@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
-import { MongoMemoryServer } from 'mongodb-memory-server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { ownDatabase } from '../helpers/test-app';
 
 // .devcontainer/set-admin-email.cjs gives the seeded administrator the Google
 // address he signs in with (S8.19; it replaced rotate-admin.cjs of S7.10)
@@ -8,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const req = createRequire(import.meta.url);
 
 describe('set-admin-email.cjs', { timeout: 60_000 }, () => {
-  let mongo: MongoMemoryServer;
   let conn: any;
   const load = () => req('../../../.devcontainer/set-admin-email.cjs');
   const users = () => conn.db.collection('users');
@@ -19,10 +19,11 @@ describe('set-admin-email.cjs', { timeout: 60_000 }, () => {
 
   beforeAll(async () => {
     delete process.env.SEED_ADMIN_EMAIL;
-    mongo = await MongoMemoryServer.create();
     const { mongoose } = req('../../../.devcontainer/db.cjs');
     conn = await mongoose
-      .createConnection(mongo.getUri(), { dbName: 'set-admin' })
+      .createConnection(inject('mongoUri'), {
+        dbName: ownDatabase('set-admin'),
+      })
       .asPromise();
     await req('../../../.devcontainer/seed.cjs').seed(conn.db, {
       log: () => {},
@@ -56,8 +57,8 @@ describe('set-admin-email.cjs', { timeout: 60_000 }, () => {
     ]);
   });
   afterAll(async () => {
+    await conn.dropDatabase();
     await conn.close();
-    await mongo.stop();
   });
 
   it('refuses a broken address and changes nothing', async () => {

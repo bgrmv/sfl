@@ -8,7 +8,7 @@
 - Идемпотентны: повторный запуск ничего не меняет.
 - После **применённого** запуска сервер записывает строку в коллекцию `migrations`. Состояние окружения читается из неё: `GET /rest/migrations/status` (ADMIN).
 - Таблица ниже — копия для людей и git; если она расходится с `GET /migrations/status`, прав статус.
-- Добавляешь миграцию: строка в `KNOWN_MIGRATIONS` ([migration-record.schema.ts](../../server-nest/src/entities/migrations/migration-record.schema.ts)), строка в таблицу ниже, тест (сухой прогон, применение, идемпотентность, права в `test/api/access.test.ts`), спецификация области в [docs/specs](../specs/README.md).
+- Добавляешь миграцию: строка в `KNOWN_MIGRATIONS` ([migration-record.schema.ts](../../server-nest/src/entities/migrations/migration-record.schema.ts)), строка в таблицу ниже, тест (сухой прогон, применение, идемпотентность, права в матрице `test/helpers/access-matrix.ts`), спецификация области в [docs/specs](../specs/README.md).
 
 ## Порядок выката
 

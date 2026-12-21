@@ -1,6 +1,6 @@
 # Роли и права
 
-Источник истины по коду: [roles.guard.ts](../server-nest/src/shared/guards/roles.guard.ts), набор ролей — [EnumRole](../server-nest/src/entities/roles/constants.ts), матрица «роль × маршрут» проверяется тестом [access.test.ts](../server-nest/test/api/access.test.ts). Сводная таблица «роль × страница и действие» с целями владельца: [access-matrix.md](access-matrix.md). Решение «закрыто по умолчанию» — [ADR 0006](adr/0006-server-roles-closed-by-default.md), маршруты — [PROJECT.md, раздел 5.1](PROJECT.md). Сервер проверяет права всегда; интерфейс только прячет то, чего человеку всё равно не выполнить.
+Источник истины по коду: [roles.guard.ts](../server-nest/src/shared/guards/roles.guard.ts), набор ролей — [EnumRole](../server-nest/src/entities/roles/constants.ts), матрица «роль × маршрут» записана в [access-matrix.ts](../server-nest/test/helpers/access-matrix.ts) и проверяется тестами `server-nest/test/api/access*.test.ts`. Сводная таблица «роль × страница и действие» с целями владельца: [access-matrix.md](access-matrix.md). Решение «закрыто по умолчанию» — [ADR 0006](adr/0006-server-roles-closed-by-default.md), маршруты — [PROJECT.md, раздел 5.1](PROJECT.md). Сервер проверяет права всегда; интерфейс только прячет то, чего человеку всё равно не выполнить.
 
 ## Роли
 

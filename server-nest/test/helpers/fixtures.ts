@@ -16,7 +16,8 @@ export async function createPlayers(t: TestApp, count: number) {
     counter += 1;
     return {
       nickname: `player-${counter}`,
-      number: counter,
+      // The counter lives on through the files of a worker (no isolation, S2.9)
+      number: ((counter - 1) % 999) + 1,
       user: {
         email: `player-${counter}@sfl.test`,
         name: 'Test',

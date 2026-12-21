@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import { Model } from 'mongoose';
+import { Connection, Model } from 'mongoose';
 import request from 'supertest';
+import { inject } from 'vitest';
 
 import { configureApp } from '../../src/app.setup';
 import { AuthService } from '../../src/entities/auth/auth.service';
@@ -16,9 +16,16 @@ export const USER_EMAIL = 'user@sfl.test';
 export const TEST_ACCESS_SECRET = 'test-access-secret-at-least-32-characters';
 export const TEST_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters';
 
+/**
+ * A database of its own in the MongoDB of the run (test/helpers/mongo.global.ts):
+ * the workers share the server, never a database.
+ */
+let databases = 0;
+export const ownDatabase = (prefix = 'sfl-test') =>
+  `${prefix}-${process.pid}-${++databases}`;
+
 export interface TestApp {
   app: INestApplication;
-  mongo: MongoMemoryReplSet;
   /** Access token of the ADMIN, from a real session (as after Google). */
   token: string;
   /** Access token of a MODERATOR: confirms games, changes nothing else. */
@@ -49,17 +56,10 @@ export interface TestApp {
 export async function createTestApp(
   env: Record<string, string> = {},
 ): Promise<TestApp> {
-  // A one-node replica set, as in dev and prod (ADR 0014): transactions need it.
-  // A small cache: the default one is half of the memory of the machine, per mongod
-  const mongo = await MongoMemoryReplSet.create({
-    replSet: { count: 1 },
-    instanceOpts: [{ args: ['--wiredTigerCacheSizeGB', '0.25'] }],
-  });
-
   Object.assign(process.env, {
     STAGE: 'test',
-    DATABASE_URL: mongo.getUri(),
-    DATABASE_DB: 'sfl-test',
+    DATABASE_URL: inject('mongoUri'),
+    DATABASE_DB: ownDatabase(),
     PORT: '0',
     CLIENT_HOSTNAME: 'http://localhost',
     CLIENT_PORT: '4200',
@@ -133,7 +133,6 @@ export async function createTestApp(
 
   return {
     app,
-    mongo,
     token: (await signIn(ADMIN_EMAIL)).accessToken,
     moderatorToken: (await signIn(MODERATOR_EMAIL)).accessToken,
     editorToken: (await signIn(EDITOR_EMAIL)).accessToken,
@@ -142,8 +141,9 @@ export async function createTestApp(
     api: () => request(app.getHttpServer()),
     signIn,
     close: async () => {
+      // The server lives on for the other files: its memory goes back now
+      await app.get<Connection>(getConnectionToken()).dropDatabase();
       await app.close();
-      await mongo.stop();
     },
   };
 }

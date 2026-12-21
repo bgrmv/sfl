@@ -1,26 +1,25 @@
 import { createRequire } from 'node:module';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { ownDatabase } from '../helpers/test-app';
 
 // .devcontainer/seed.cjs fills a local database, and an empty remote one with SFL_ALLOW_REMOTE_DB=1 (ADR 0023)
 
 describe('seed.cjs', { timeout: 60_000 }, () => {
-  let mongo: MongoMemoryServer;
   let conn: any;
 
   beforeAll(async () => {
     process.env.SEED_ADMIN_EMAIL = 'Owner@Example.test';
-    mongo = await MongoMemoryServer.create();
     const { mongoose } = createRequire(import.meta.url)(
       '../../../.devcontainer/db.cjs',
     );
     conn = await mongoose
-      .createConnection(mongo.getUri(), { dbName: 'seed' })
+      .createConnection(inject('mongoUri'), { dbName: ownDatabase('seed') })
       .asPromise();
   });
   afterAll(async () => {
+    await conn.dropDatabase();
     await conn.close();
-    await mongo.stop();
   });
 
   const load = () =>

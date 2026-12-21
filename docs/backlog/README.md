@@ -169,6 +169,7 @@ flowchart LR
 |   ❌   | [S2.6](E02-tests-ci/S2.6.md) | E2E-тесты основных сценариев                    |    P4     |   M    | [S2.1](E02-tests-ci/S2.1.md), [S7.2](E07-vps-hosting/S7.2.md)         |
 |   ❌   | [S2.7](E02-tests-ci/S2.7.md) | Отчёт о покрытии и пороги                       |    P4     |   S    | [S2.1](E02-tests-ci/S2.1.md)                                          |
 |   ✅   | [S2.8](E02-tests-ci/S2.8.md) | Единая локальная команда проверки               |    P1     |   S    | [S1.2](E01-dependency-upgrades/S1.2.md)                               |
+|   ✅   | [S2.9](E02-tests-ci/S2.9.md) | Серверные тесты вдвое быстрее                   |    P1     |   S    | [S2.8](E02-tests-ci/S2.8.md), [S2.4](E02-tests-ci/S2.4.md)            |
 
 ## Эпик 3 — Улучшение архитектуры
 

@@ -58,7 +58,7 @@
 
 ## Как проверить
 
-- В `server-nest/`: `pnpm vitest run test/api/access.test.ts test/api/permissions.test.ts src/shared/guards`. В клиенте тесты меню и маршрутов: `pnpm exec ng test --watch=false`.
+- В `server-nest/`: `pnpm vitest run test/api/access. test/api/permissions.test.ts src/shared/guards`. В клиенте тесты меню и маршрутов: `pnpm exec ng test --watch=false`.
 - Защита учётных записей: `pnpm vitest run test/api/users.account-guard.test.ts` в `server-nest/`, `pnpm --filter @sfl/domain test`.
 - Вручную: поднять в «Roles and permissions» порог `games.create` до `ADMIN`. Под Редактором пункт «New game» исчезает, а `POST /rest/games` отвечает 403. Вернуть порог — снова работает без перезахода.
 - Порог закреплённого действия (страница прав, роли, миграции) не меняется: выбор неактивен, `PATCH` отвечает 400.

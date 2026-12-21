@@ -17,9 +17,15 @@ export default defineConfig({
     silent: 'passed-only', // logs of passed tests (Nest, winston) only add noise
     testTimeout: 20_000, // a cold Nest app on a busy machine passes the default 5 s
     hookTimeout: 120_000, // the first run downloads the mongod binary
-    // Every API test file starts its own mongod and a whole Nest app: 16 files at once
-    // took 3.4 GB. Three at a time keep the peak low, and the run only a little slower.
+    // Every API test file starts a whole Nest app: three at a time keep the peak of
+    // memory low (with a mongod per file, six brought a 7.5 GB machine down)
     maxWorkers: 3,
+    // A new process per file imported Nest, Mongoose and the app again: half of the
+    // run (S2.9). The files of a worker share the import; each one leaves the process
+    // as it found it (env, spies, globals), and every app has its own database.
+    isolate: false,
+    setupFiles: ['test/helpers/isolation.ts'],
+    globalSetup: ['test/helpers/mongo.global.ts'],
 
     exclude: [...configDefaults.exclude, 'e2e/**/*'], // Exclude e2e tests from this config
     coverage: {
