@@ -307,6 +307,7 @@ flowchart LR
 |   ✅   | [S8.27](E08-security-privacy/S8.27.md) | Критическая уязвимость vite в dev-сервере клиента                      |    P1     |   S    | [S8.23](E08-security-privacy/S8.23.md)                                                                                   |
 |   ✅   | [S8.28](E08-security-privacy/S8.28.md) | Права ролей в базе: порог «доступно с роли» и страница прав            |    P1     |   L    | [S8.25](E08-security-privacy/S8.25.md), [S10.96](E10-product-features/S10.96.md)                                         |
 |   ❌   | [S8.29](E08-security-privacy/S8.29.md) | Флаги функций по ролям без деплоя                                      |    P2     |   L    | [S8.28](E08-security-privacy/S8.28.md)                                                                                   |
+|   ✅   | [S8.30](E08-security-privacy/S8.30.md) | Просроченный токен на публичном маршруте: 401, а не урезанный ответ    |    P1     |   S    | [S8.10](E08-security-privacy/S8.10.md), [S8.12](E08-security-privacy/S8.12.md)                                           |
 
 ## Эпик 9 — Наблюдаемость
 

@@ -288,14 +288,14 @@ describe('API: players', () => {
       expect(body.user).not.toHaveProperty('id');
     });
 
-    it('a garbage token does not break a public route and gives no personal data', async () => {
+    it('a garbage token on a public route is 401 and gives no data (S8.30)', async () => {
       const res = await t
         .api()
         .get('/rest/players?includeMetadata=false')
         .set('Authorization', 'Bearer garbage');
 
-      expect(res.status).toBe(200);
-      expectNoPersonalData(res.body.data);
+      expect(res.status).toBe(401);
+      expect(res.body.data).toBeUndefined();
     });
 
     it('a plain USER gets no personal data either', async () => {

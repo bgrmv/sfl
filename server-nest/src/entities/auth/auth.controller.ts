@@ -47,7 +47,7 @@ export class AuthController {
    * user or as the first administrator. In any other environment the route
    * answers 404, as if it did not exist.
    */
-  @Public()
+  @Public({ ignoreAccessToken: true })
   @Post('dev-sign-in')
   async devSignIn(
     @Res({ passthrough: true }) res: Response,
@@ -71,7 +71,7 @@ export class AuthController {
    * the cookie opens, with `POST /auth/sign-out`: the cookie is limited to
    * their path, and the client keeps the access token in memory only.
    */
-  @Public()
+  @Public({ ignoreAccessToken: true })
   @Post('refresh')
   async refresh(
     @Req() req: Request,
@@ -96,7 +96,7 @@ export class AuthController {
     return { accessToken: session.accessToken, user: session.user };
   }
 
-  @Public()
+  @Public({ ignoreAccessToken: true })
   @Post('sign-out')
   @ApiResponse({
     status: 200,

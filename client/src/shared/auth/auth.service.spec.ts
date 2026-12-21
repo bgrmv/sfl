@@ -179,7 +179,27 @@ describe('session in memory (S8.12)', () => {
       http.expectOne(`${API}/players`).flush(ok([]));
     });
 
-    it('passes the original error on when the session is gone too', () => {
+    it('asks again as a guest when the session is gone too: a public route still answers (S8.30)', () => {
+      token.set('expired');
+      const result = vi.fn();
+      api.get('games').subscribe(result);
+
+      http
+        .expectOne(`${API}/games`)
+        .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+
+      const retried = http.expectOne(`${API}/games`);
+      expect(retried.request.headers.has('Authorization')).toBe(false);
+      retried.flush(ok([{ id: 'g1' }]));
+
+      expect(result).toHaveBeenCalledWith([{ id: 'g1' }]);
+      expect(token.get()).toBeNull();
+    });
+
+    it('does not ask as a guest when the refresh worked and the repeated request failed', () => {
       token.set('expired');
       const error = vi.fn();
       api.get('games').subscribe({ error });
@@ -189,6 +209,29 @@ describe('session in memory (S8.12)', () => {
         .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
       http
         .expectOne(`${API}/auth/refresh`)
+        .flush(ok({ accessToken: 'fresh', user }));
+      http.expectOne(`${API}/games`).flush(failure(403, 'FORBIDDEN'), {
+        status: 403,
+        statusText: 'Forbidden',
+      });
+
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0][0].status).toBe(403);
+    });
+
+    it('passes the error of the guest request on when the session is gone and the route is closed', () => {
+      token.set('expired');
+      const error = vi.fn();
+      api.get('games').subscribe({ error });
+
+      http
+        .expectOne(`${API}/games`)
+        .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+      http
+        .expectOne(`${API}/games`)
         .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
 
       expect(error).toHaveBeenCalledTimes(1);
@@ -230,6 +273,114 @@ describe('session in memory (S8.12)', () => {
 
     expect(token.get()).toBeNull();
     expect(auth.user()).toBeNull();
+  });
+
+  describe('a token about to expire is renewed in advance (S8.30)', () => {
+    /** A token of the shape of the API: only `exp` is read by the client. */
+    const tokenFor = (seconds: number) => {
+      const part = (value: object) =>
+        btoa(JSON.stringify(value))
+          .replace(/=+$/, '')
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_');
+      const exp = Math.floor(Date.now() / 1000) + seconds;
+      return `${part({ alg: 'HS512' })}.${part({ _id: 'u1', exp })}.sig`;
+    };
+
+    const setVisibility = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => state,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    afterEach(() => {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    });
+
+    it('a request with a token that ends within a minute waits for a new one', () => {
+      token.set(tokenFor(20));
+      const result = vi.fn();
+      api.get('games').subscribe(result);
+
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(ok({ accessToken: 'fresh', user }));
+      const req = http.expectOne(`${API}/games`);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer fresh');
+      req.flush(ok([{ id: 'g1' }]));
+
+      expect(result).toHaveBeenCalledWith([{ id: 'g1' }]);
+    });
+
+    it('a token with time left goes as it is', () => {
+      const fresh = tokenFor(10 * 60);
+      token.set(fresh);
+      api.get('games').subscribe();
+
+      http.expectNone(`${API}/auth/refresh`);
+      const req = http.expectOne(`${API}/games`);
+      expect(req.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
+      req.flush(ok([]));
+    });
+
+    it('parallel requests share one refresh', () => {
+      token.set(tokenFor(5));
+      api.get('games').subscribe();
+      api.get('players').subscribe();
+
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(ok({ accessToken: 'fresh', user }));
+      http.expectOne(`${API}/games`).flush(ok([]));
+      http.expectOne(`${API}/players`).flush(ok([]));
+    });
+
+    it('without a session the request goes as a guest', () => {
+      token.set(tokenFor(5));
+      const result = vi.fn();
+      api.get('games').subscribe(result);
+
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(failure(401, 'UNAUTHORIZED'), {
+          status: 401,
+          statusText: 'Unauthorized',
+        });
+      const req = http.expectOne(`${API}/games`);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(ok([]));
+
+      expect(result).toHaveBeenCalledWith([]);
+      expect(auth.user()).toBeNull();
+    });
+
+    it('coming back to the tab renews a token that is about to expire', () => {
+      token.set(tokenFor(30));
+      auth.setUser(user);
+
+      setVisibility('visible');
+
+      http
+        .expectOne(`${API}/auth/refresh`)
+        .flush(ok({ accessToken: 'fresh', user }));
+      expect(token.get()).toBe('fresh');
+    });
+
+    it('coming back with time left, leaving the tab or a guest renew nothing', () => {
+      token.set(tokenFor(10 * 60));
+      auth.setUser(user);
+      setVisibility('visible');
+
+      token.set(tokenFor(30));
+      setVisibility('hidden');
+
+      token.set(null);
+      auth.setUser(null);
+      setVisibility('visible');
+
+      http.expectNone(`${API}/auth/refresh`);
+    });
   });
 
   describe('tabs of one browser', () => {

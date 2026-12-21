@@ -6,10 +6,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import { AuthService } from '../../entities/auth/auth.service';
-import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import {
+  IGNORES_ACCESS_TOKEN_KEY,
+  IS_PUBLIC_KEY,
+} from '../decorators/public.decorator';
 
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -28,19 +31,35 @@ export class AuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
 
     if (isPublic) {
-      // Public routes stay open, but a valid token still identifies the caller,
-      // so that an ADMIN gets full data (S8.10). A bad token is not an error here.
-      if (await this.authenticate(req).catch(() => false)) {
-        await this.refuseBlocked(req);
-      }
+      const ignoresToken = this.reflector.getAllAndOverride<boolean>(
+        IGNORES_ACCESS_TOKEN_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (ignoresToken) return true;
+      // Public routes stay open without a token, and a valid token identifies the
+      // caller, so that the staff get full data (S8.10). A bad token is 401: else
+      // the answer is quietly cut and the client never renews it (S8.30).
+      const auth = await this.authenticate(req);
+      if (auth === 'invalid') this.refuseInvalid(context);
+      if (auth === 'valid') await this.refuseBlocked(req);
       return true;
     }
 
-    if (await this.authenticate(req)) {
+    const auth = await this.authenticate(req);
+    if (auth === 'valid') {
       await this.refuseBlocked(req);
       return true;
     }
+    if (auth === 'invalid') this.refuseInvalid(context);
+    throw new UnauthorizedException();
+  }
 
+  /** RFC 6750: a token that does not open anything is `invalid_token`. */
+  private refuseInvalid(context: ExecutionContext): never {
+    context
+      .switchToHttp()
+      .getResponse<Response>()
+      .setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
     throw new UnauthorizedException();
   }
 
@@ -63,19 +82,23 @@ export class AuthGuard implements CanActivate {
    * but `POST /auth/refresh` and `POST /auth/sign-out`, so a foreign site
    * cannot act with it (CSRF) and a stolen cookie alone is not a session.
    */
-  private async authenticate(req: Request): Promise<boolean> {
+  private async authenticate(
+    req: Request,
+  ): Promise<'none' | 'valid' | 'invalid'> {
     const authHeader = req.headers.authorization;
     const accessToken = authHeader && authHeader.split(' ')[1];
     if (!accessToken) {
-      return false;
+      return 'none';
     }
 
-    const claims = await this.authService.verifyAccessToken(accessToken);
+    const claims = await this.authService
+      .verifyAccessToken(accessToken)
+      .catch(() => null);
     if (!claims) {
-      return false;
+      return 'invalid';
     }
 
     (req as any).user = claims;
-    return true;
+    return 'valid';
   }
 }

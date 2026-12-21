@@ -1,6 +1,13 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
 import type { MyPermissions, PermissionKey } from '@sfl/schemas';
-import { computed, DestroyRef, inject, signal, Service } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  inject,
+  signal,
+  Service,
+} from '@angular/core';
 import {
   catchError,
   EMPTY,
@@ -124,6 +131,24 @@ export class AuthService {
       };
       inject(DestroyRef).onDestroy(() => this.#channel?.close());
     }
+
+    // Back to the tab after a pause: the token is renewed before the first click
+    // needs it (S8.30). A tab in the background renews nothing, so an idle
+    // session still ends with its refresh cookie.
+    const document = inject(DOCUMENT);
+    const onVisible = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        this.user() &&
+        this.accessToken.isAboutToExpire()
+      ) {
+        this.refresh().subscribe({ error: () => undefined });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() =>
+      document.removeEventListener('visibilitychange', onVisible),
+    );
   }
 
   /** One refresh at a time: parallel 401s wait for the same request. */
