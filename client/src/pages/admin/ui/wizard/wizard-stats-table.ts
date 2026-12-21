@@ -39,8 +39,8 @@ const OUTCOME_WORDS: Record<string, string> = {
     :host {
       display: block;
     }
-    /* The table grows down with the page: a scroll box would also clip the position menu.
-       Only where the table cannot fit beside the admin menu does it scroll sideways. */
+    /* The table grows down with the page. Only where it cannot fit beside the admin menu does it
+       scroll sideways; the position menu is in an overlay, so the scroll box does not clip it. */
     @media (max-width: 1199px) {
       .wz-scroll {
         overflow-x: auto;
@@ -503,6 +503,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       } @else {
                         <sfl-position-select
                           [fill]="true"
+                          [bottomInset]="overToolbar"
                           [label]="'Position of ' + r.playerData.nickname"
                           [value]="r.position ?? ''"
                           [detail]="r.positionDetail ?? ''"
@@ -533,6 +534,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         } @else {
                           <sfl-position-select
                             [fill]="true"
+                            [bottomInset]="overToolbar"
                             [label]="
                               'Position of ' +
                               r.playerData.nickname +
@@ -837,6 +839,8 @@ export class WizardStatsTableComponent {
     return INJURY_CHOICES.find(c => c.value === choice)?.short ?? '';
   }
   protected readonly w = inject(WizardState);
+  /** The toolbar of the step floats at the bottom (~78px with its gap): the position menu turns up above it, with a little air. */
+  protected readonly overToolbar = 96;
   readonly readonly = input(false);
   protected readonly pointsTip = computed(
     () =>

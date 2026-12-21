@@ -12,6 +12,8 @@ export * from './position-select';
 export * from './position-badge';
 export * from './position-tile';
 export * from './position-filter';
+export * from './position-grid';
+export * from './beach-pitch';
 export * from './role-badge';
 export * from './select';
 export * from './icon-select';

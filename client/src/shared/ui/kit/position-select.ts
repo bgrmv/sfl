@@ -1,4 +1,10 @@
 import {
+  CdkConnectedOverlay,
+  CdkOverlayOrigin,
+  type ConnectedPosition,
+  type ViewportMargin,
+} from '@angular/cdk/overlay';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -8,15 +14,24 @@ import {
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   detailsOf,
   EnumPlayerPosition,
   isValidPosition,
   positionName,
+  roleInfo,
   POSITION_ROLES,
   type EnumPlayerPositionDetail,
 } from '@sfl/schemas';
+import { BeachPitchComponent } from './beach-pitch';
+import {
+  moveCursor,
+  positionGrid,
+  sectorLines,
+  type PositionCell,
+} from './position-grid';
 import { PositionTileComponent } from './position-tile';
 
 export interface PositionOption {
@@ -32,28 +47,59 @@ export const POSITIONS: readonly PositionOption[] = POSITION_ROLES.map(r => ({
   icon: r.icon,
 }));
 
-/** A row of the dropdown: a role (a sector) or a direction under it (a sub-option). */
-export interface PositionRow {
-  role: string;
-  detail: string;
-  code: string;
-  name: string;
-  /** Tooltip: the full name with the role. */
-  title: string;
-  icon: string;
-  level: 0 | 1;
-}
+/** The pitch is drawn under the rows of the sides: the row of roles stays above it. */
+const PITCH_LINE = 2;
+
+/** Below the button when it fits, else above it; then aligned to the right edge. */
+const AROUND: ConnectedPosition[] = [
+  {
+    originX: 'start',
+    originY: 'bottom',
+    overlayX: 'start',
+    overlayY: 'top',
+    offsetY: 4,
+  },
+  {
+    originX: 'start',
+    originY: 'top',
+    overlayX: 'start',
+    overlayY: 'bottom',
+    offsetY: -4,
+  },
+  {
+    originX: 'end',
+    originY: 'bottom',
+    overlayX: 'end',
+    overlayY: 'top',
+    offsetY: 4,
+  },
+  {
+    originX: 'end',
+    originY: 'top',
+    overlayX: 'end',
+    overlayY: 'bottom',
+    offsetY: -4,
+  },
+];
 
 let seq = 0;
 
 /**
- * Position picker: a button with a listbox (WAI-ARIA), so the list can show icons, which a native
- * `<select>` cannot. On a phone the list is replaced with a row of large buttons (S10.28).
- * The icon never carries the meaning alone: the code and the name are always next to it.
+ * Position picker: a button with a grid popup (WAI-ARIA combobox), so the choice can show the tiles,
+ * which a native `<select>` cannot. The popup is the beach pitch (S10.129): the dunes on top, the
+ * sea below, from the own goal to the attack, with the roles alone above their tinted columns. It
+ * opens in an overlay, so no scroll box clips it, and turns up when the space below is short.
+ * On a phone it is replaced with a row of large buttons (S10.28). The tile never carries the
+ * meaning alone: the name is in the label of the cell and in its tooltip.
  */
 @Component({
   selector: 'sfl-position-select',
-  imports: [PositionTileComponent],
+  imports: [
+    BeachPitchComponent,
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    PositionTileComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.fill]': 'fill()',
@@ -93,7 +139,6 @@ let seq = 0;
       text-align: left;
     }
     .trigger:focus-visible,
-    .opt:focus-visible,
     .big:focus-visible {
       outline: 2px solid var(--sfl-accent);
       outline-offset: 2px;
@@ -115,45 +160,82 @@ let seq = 0;
       color: var(--sfl-neg);
       font-size: var(--sfl-fs-xs);
     }
-    .list {
-      position: absolute;
-      z-index: 10;
-      top: calc(100% + 4px);
-      left: 0;
-      min-width: 100%;
-      margin: 0;
-      padding: 4px;
-      list-style: none;
+    .field {
+      display: grid;
+      grid-template-rows: auto 18px repeat(3, 48px) 18px;
+      gap: 6px;
+      padding: 10px;
       background: var(--sfl-surface);
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
+      box-shadow: 0 12px 28px rgb(0 0 0 / 50%);
     }
-    .opt {
+    .field [role='row'] {
+      display: contents;
+    }
+    .pitch {
+      grid-column: 1 / -1;
+    }
+    /* The sectors of the roles: a light tint of each column on the pitch */
+    .zone {
+      pointer-events: none;
+      border-radius: var(--sfl-radius);
+    }
+    .zone[data-role='DEF'] {
+      background: color-mix(in srgb, var(--sfl-sector-def) 9%, transparent);
+    }
+    .zone[data-role='MID'] {
+      background: color-mix(in srgb, var(--sfl-sector-mid) 7%, transparent);
+    }
+    .zone[data-role='FWD'] {
+      background: color-mix(in srgb, var(--sfl-sector-fwd) 9%, transparent);
+    }
+    /* Fine dashed lines between the cells, drawn in the middle of the gap */
+    .sector {
+      --line: color-mix(in srgb, var(--sfl-text) 16%, transparent);
+      pointer-events: none;
+    }
+    .sector.v {
+      justify-self: start;
+      width: 1px;
+      transform: translateX(-3.5px);
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--line) 0 3px,
+        transparent 3px 7px
+      );
+    }
+    .sector.h {
+      align-self: start;
+      height: 1px;
+      margin-left: -3.5px;
+      transform: translateY(-3.5px);
+      background: repeating-linear-gradient(
+        to right,
+        var(--line) 0 3px,
+        transparent 3px 7px
+      );
+    }
+    .cell {
+      z-index: 1;
       display: flex;
       align-items: center;
-      gap: 8px;
-      min-height: 40px;
-      padding: 0 10px;
+      justify-content: center;
+      min-width: 48px;
+      padding: 4px;
       border-radius: var(--sfl-radius);
+      color: var(--sfl-muted);
       cursor: pointer;
     }
-    .opt.sub {
-      padding-left: 28px;
-      min-height: 36px;
+    .cell sfl-position-tile {
+      font-size: var(--sfl-fs-body);
     }
-    .opt.head {
-      margin-top: 2px;
-      font-weight: 700;
+    .cell.active,
+    .cell:hover {
+      background: color-mix(in srgb, var(--sfl-text) 14%, transparent);
     }
-    .opt.sub .code {
-      font-weight: 600;
-    }
-    .opt.active,
-    .opt:hover {
-      background: var(--sfl-surface-2);
-    }
-    .opt[aria-selected='true'] .code {
-      color: var(--sfl-accent);
+    .cell[aria-selected='true'] {
+      box-shadow: inset 0 0 0 2px var(--sfl-accent);
     }
     .row {
       display: none;
@@ -208,8 +290,7 @@ let seq = 0;
       color: var(--sfl-on-accent);
     }
     @media (max-width: 640px) {
-      .trigger,
-      .list {
+      .trigger {
         display: none;
       }
       .row {
@@ -226,7 +307,9 @@ let seq = 0;
       class="trigger"
       [class.bad]="invalid()"
       role="combobox"
-      aria-haspopup="listbox"
+      aria-haspopup="grid"
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
       [attr.aria-controls]="open() ? uid + '-list' : null"
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-expanded]="open()"
@@ -249,42 +332,85 @@ let seq = 0;
         <span class="name">—</span>
       }
     </button>
-    @if (open()) {
-      <ul
-        class="list"
-        role="listbox"
+    <ng-template
+      cdkConnectedOverlay
+      cdkConnectedOverlayUsePopover="inline"
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="open()"
+      [cdkConnectedOverlayPositions]="around"
+      [cdkConnectedOverlayViewportMargin]="margin()"
+      (detach)="open.set(false)"
+    >
+      <div
+        #panel
+        class="field"
+        role="grid"
         [id]="uid + '-list'"
-        (mousedown)="$event.preventDefault()"
         [attr.aria-label]="label()"
+        [style.grid-template-columns]="columns"
+        (mousedown)="$event.preventDefault()"
       >
-        @for (o of items(); track o.role + o.detail; let i = $index) {
-          <li
-            class="opt"
-            role="option"
-            tabindex="-1"
-            [id]="uid + '-' + i"
-            [class.active]="i === active()"
-            [class.sub]="o.level === 1"
-            [class.head]="o.level === 0 && !!o.role"
-            [attr.title]="o.title || null"
-            [attr.aria-selected]="isChosen(o)"
-            (click)="pickRow(o)"
-            (keydown.enter)="pickRow(o)"
-          >
-            @if (o.role) {
-              <sfl-position-tile
-                class="code"
-                [role]="o.role"
-                [detail]="o.detail"
-              />
-            } @else {
-              <span class="code">—</span>
-            }
-            <span class="name">{{ o.name }}</span>
-          </li>
+        <sfl-beach-pitch
+          class="pitch"
+          seaAt="bottom"
+          [style.grid-row]="pitchRows"
+        />
+        @for (z of zones; track z.role) {
+          <span
+            class="zone"
+            [attr.data-role]="z.role"
+            [style.grid-column]="z.gridColumn"
+            [style.grid-row]="sideRows"
+          ></span>
         }
-      </ul>
-    }
+        @for (l of sectors.cols; track l) {
+          <span
+            class="sector v"
+            data-sector
+            [style.grid-column]="l"
+            [style.grid-row]="sideRows"
+          ></span>
+        }
+        @for (l of sectors.rows; track l) {
+          <span
+            class="sector h"
+            data-sector
+            [style.grid-row]="l"
+            [style.grid-column]="sectors.across"
+          ></span>
+        }
+        @for (r of rows; track r.row) {
+          <div role="row">
+            @for (c of r.cells; track c.index) {
+              <div
+                class="cell"
+                role="gridcell"
+                tabindex="-1"
+                [id]="uid + '-' + c.index"
+                [style.grid-row]="c.gridRow"
+                [style.grid-column]="c.gridColumn"
+                [class.active]="c.index === active()"
+                [attr.aria-selected]="isChosen(c)"
+                [attr.aria-label]="c.name"
+                [attr.title]="c.name"
+                [attr.data-code]="c.role ? c.role + ':' + c.detail : ''"
+                (click)="pickCell(c)"
+                (keydown.enter)="pickCell(c)"
+              >
+                @if (c.role) {
+                  <sfl-position-tile
+                    [role]="c.role"
+                    [detail]="c.detail"
+                  />
+                } @else {
+                  <span aria-hidden="true">—</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
     <div
       class="row"
       role="radiogroup"
@@ -367,57 +493,77 @@ export class PositionSelectComponent {
   readonly requireDetail = input(false);
   readonly disabled = input(false);
 
+  /**
+   * Room kept free at the bottom of the screen, in px, for a bar fixed there (the toolbar of the
+   * wizard): the popup turns up before it would slip under it.
+   */
+  readonly bottomInset = input(8);
+
   protected readonly uid = `sfl-pos-${++seq}`;
   protected readonly positions = POSITIONS;
   protected readonly open = signal(false);
   protected readonly active = signal(0);
   readonly picked = output<{ role: string; detail: string }>();
 
-  /** The first row clears the value; then every role with its directions under it. */
-  protected readonly items = computed<PositionRow[]>(() => [
-    {
-      role: '',
-      detail: '',
-      code: '',
-      name: 'No position',
-      title: '',
-      icon: '',
-      level: 0,
-    },
-    ...POSITION_ROLES.flatMap((r): PositionRow[] => [
-      {
-        role: r.code,
-        detail: '',
-        code: r.code,
-        name: r.name,
-        title: positionName(r.code),
-        icon: r.icon,
-        level: 0,
-      },
-      ...detailsOf(r.code).map((d): PositionRow => ({
-        role: r.code,
-        detail: d.code,
-        code: d.short,
-        name: d.name,
-        title: positionName(r.code, d.code),
-        icon: '',
-        level: 1,
-      })),
-    ]),
-  ]);
+  protected readonly around = AROUND;
+  protected readonly margin = computed<ViewportMargin>(() => ({
+    top: 8,
+    start: 8,
+    end: 8,
+    bottom: this.bottomInset(),
+  }));
+  private readonly grid = positionGrid();
+  /** The cells with their place in the CSS grid: a padding column on each side of the pitch. */
+  protected readonly rows = [0, 1, 2, 3].map(row => ({
+    row,
+    cells: this.grid
+      .map((c, index) => ({
+        ...c,
+        index,
+        name: positionName(
+          (c.role || null) as EnumPlayerPosition | null,
+          (c.detail || null) as EnumPlayerPositionDetail | null,
+        ),
+        gridRow: `${c.row === 0 ? 1 : c.row + PITCH_LINE} / span ${c.rowSpan}`,
+        gridColumn: `${c.col + 2} / span ${c.colSpan}`,
+      }))
+      .filter(c => c.row === row),
+  }));
+  protected readonly columns = `8px repeat(${Math.max(
+    ...this.grid.map(c => c.col + c.colSpan),
+  )}, minmax(52px, auto)) 8px`;
+  protected readonly pitchRows = `${PITCH_LINE} / span 5`;
+  /** The rows of the sides (sea, centre, dune) without the strips of the waves and the dune. */
+  protected readonly sideRows = `${PITCH_LINE + 1} / span 3`;
+  /** Grid lines of the sectors, counted as the cells: the padding column and the row of roles first. */
+  protected readonly sectors = (() => {
+    const { cols, rows } = sectorLines(this.grid);
+    return {
+      cols: cols.map(c => `${c + 2} / span 1`),
+      rows: rows.map(r => `${r + PITCH_LINE} / span 1`),
+      // The goalkeeper stands on all three sides: the lines of the sides start after him
+      across: `${(cols[0] ?? 0) + 2} / -1`,
+    };
+  })();
+  /** The roles with directions: each tints its columns on the pitch, under its tile alone. */
+  protected readonly zones = this.rows[0].cells
+    .filter(c => c.role)
+    .map(c => ({ role: c.role, gridColumn: c.gridColumn }));
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+
   protected readonly detailOptions = computed(() =>
     detailsOf(this.value() as EnumPlayerPosition),
   );
   /** What the button shows: the direction when there is one, else the role. */
   protected readonly current = computed(() => {
-    const row = this.items().find(
-      o => o.role === this.value() && o.detail === this.detail(),
-    );
-    return row?.role
-      ? row
-      : (this.items().find(
-          o => o.role === this.value() && !o.detail && o.role,
-        ) ?? null);
+    const role = roleInfo(this.value());
+    if (!role) return null;
+    const detail = detailsOf(role.code).find(d => d.code === this.detail());
+    return {
+      role: role.code as string,
+      detail: detail?.code ?? '',
+      name: detail?.name ?? role.name,
+    };
   });
   protected readonly missingDetail = computed(
     () =>
@@ -436,12 +582,19 @@ export class PositionSelectComponent {
 
   protected onFocusOut(e: FocusEvent) {
     const next = e.relatedTarget as Node | null;
-    if (next && !this.host.nativeElement.contains(next)) this.open.set(false);
+    if (next && !this.inside(next)) this.open.set(false);
   }
 
   protected onDocClick(e: Event) {
-    if (!this.host.nativeElement.contains(e.target as Node))
-      this.open.set(false);
+    if (!this.inside(e.target as Node)) this.open.set(false);
+  }
+
+  /** The popup is in an overlay: outside the host when the browser has no popover. */
+  private inside(node: Node) {
+    return (
+      this.host.nativeElement.contains(node) ||
+      !!this.panel()?.nativeElement.contains(node)
+    );
   }
 
   protected toggle() {
@@ -449,12 +602,12 @@ export class PositionSelectComponent {
     else this.show();
   }
 
-  protected isChosen(o: PositionRow) {
-    return o.role === this.value() && o.detail === this.detail();
+  protected isChosen(c: PositionCell) {
+    return c.role === this.value() && c.detail === this.detail();
   }
 
-  protected pickRow(o: PositionRow) {
-    this.pick(o.role, o.detail);
+  protected pickCell(c: PositionCell) {
+    this.pick(c.role, c.detail);
   }
 
   /** Without `detail` the direction stays when it still belongs to the new role, else it goes. */
@@ -481,7 +634,6 @@ export class PositionSelectComponent {
   }
 
   protected onKey(e: KeyboardEvent) {
-    const last = this.items().length - 1;
     if (!this.open()) {
       if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
         e.preventDefault();
@@ -491,25 +643,18 @@ export class PositionSelectComponent {
     }
     switch (e.key) {
       case 'ArrowDown':
-        e.preventDefault();
-        this.active.update(i => Math.min(i + 1, last));
-        break;
       case 'ArrowUp':
-        e.preventDefault();
-        this.active.update(i => Math.max(i - 1, 0));
-        break;
+      case 'ArrowLeft':
+      case 'ArrowRight':
       case 'Home':
-        e.preventDefault();
-        this.active.set(0);
-        break;
       case 'End':
         e.preventDefault();
-        this.active.set(last);
+        this.active.update(i => moveCursor(this.grid, i, e.key));
         break;
       case 'Enter':
       case ' ':
         e.preventDefault();
-        this.pickRow(this.items()[this.active()]);
+        this.pickCell(this.grid[this.active()]);
         break;
       case 'Escape':
       case 'Tab':
@@ -519,7 +664,7 @@ export class PositionSelectComponent {
   }
 
   private show() {
-    const at = this.items().findIndex(o => this.isChosen(o));
+    const at = this.grid.findIndex(c => this.isChosen(c));
     this.active.set(Math.max(at, 0));
     this.open.set(true);
   }

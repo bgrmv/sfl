@@ -16,11 +16,20 @@ function setup(value = '', invalid = false) {
     );
     fixture.detectChanges();
   };
-  const listbox = () => el.querySelector('[role="listbox"]');
-  const options = () => [
-    ...el.querySelectorAll<HTMLElement>('[role="option"]'),
+  // The popup lives in an overlay: in the popover next to the button, or under body without it
+  const grid = () => document.querySelector<HTMLElement>('[role="grid"]');
+  const cells = () => [
+    ...document.querySelectorAll<HTMLElement>('[role="gridcell"]'),
   ];
-  return { fixture, el, button, key, listbox, options };
+  const cell = (code: string) =>
+    document.querySelector<HTMLElement>(
+      `[role="gridcell"][data-code="${code}"]`,
+    )!;
+  const open = () => {
+    button().click();
+    fixture.detectChanges();
+  };
+  return { fixture, el, button, key, grid, cells, cell, open };
 }
 
 describe('sfl-position-select (S10.28)', () => {
@@ -40,46 +49,49 @@ describe('sfl-position-select (S10.28)', () => {
     expect(button().querySelector('sfl-position-tile')).not.toBeNull();
   });
 
-  it('is a listbox button for screen readers', () => {
-    const { button, listbox } = setup();
-    expect(button().getAttribute('aria-haspopup')).toBe('listbox');
+  it('is a combobox with a grid popup for screen readers (S10.129)', () => {
+    const { button, grid } = setup();
+    expect(button().getAttribute('aria-haspopup')).toBe('grid');
     expect(button().getAttribute('aria-expanded')).toBe('false');
     expect(button().getAttribute('aria-label')).toContain('Position of Max');
-    expect(listbox()).toBeNull();
+    expect(grid()).toBeNull();
   });
 
-  it('opens with Enter or ArrowDown, moves with arrows, picks with Enter', () => {
-    const { key, listbox, options, fixture, button } = setup();
+  it('opens with Enter or ArrowDown, moves over the pitch with arrows, picks with Enter', () => {
+    const { key, grid, cells, fixture, button } = setup();
     key('ArrowDown');
-    expect(listbox()).not.toBeNull();
+    expect(grid()).not.toBeNull();
     expect(button().getAttribute('aria-expanded')).toBe('true');
     key('ArrowDown');
-    key('ArrowDown');
+    expect(button().getAttribute('aria-activedescendant')).toBe(
+      cells().find(c => c.dataset['code'] === 'GK:')!.id,
+    );
+    key('ArrowRight');
+    key('ArrowUp');
     key('Enter');
-    expect(listbox()).toBeNull();
+    expect(grid()).toBeNull();
     expect(fixture.componentInstance.value()).toBe('DEF');
-    expect(options()).toHaveLength(0);
+    expect(fixture.componentInstance.detail()).toBe('DUNE');
+    expect(cells()).toHaveLength(0);
   });
 
   it('closes with Escape without changing the value', () => {
-    const { key, listbox, fixture } = setup('GK');
+    const { key, grid, fixture } = setup('GK');
     key('Enter');
-    key('ArrowDown');
+    key('ArrowRight');
     key('Escape');
-    expect(listbox()).toBeNull();
+    expect(grid()).toBeNull();
     expect(fixture.componentInstance.value()).toBe('GK');
   });
 
   it('picks with the mouse and can clear the value', () => {
-    const { button, options, fixture } = setup('GK');
-    button().click();
-    fixture.detectChanges();
-    options()[6].click();
+    const { cell, open, fixture } = setup('GK');
+    open();
+    cell('MID:').click();
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('MID');
-    button().click();
-    fixture.detectChanges();
-    options()[0].click();
+    open();
+    cell('').click();
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('');
   });
@@ -100,14 +112,15 @@ describe('sfl-position-select (S10.28)', () => {
     expect(fixture.componentInstance.value()).toBe('GK');
   });
 
-  it('closes when the user clicks outside', () => {
-    const { button, listbox, fixture } = setup();
-    button().click();
+  it('closes when the user clicks outside, not on a click inside the pitch', () => {
+    const { grid, open, fixture } = setup();
+    open();
+    grid()!.click();
     fixture.detectChanges();
-    expect(listbox()).not.toBeNull();
+    expect(grid()).not.toBeNull();
     document.body.click();
     fixture.detectChanges();
-    expect(listbox()).toBeNull();
+    expect(grid()).toBeNull();
   });
 
   it('links the list and the error to the control', () => {
@@ -118,51 +131,79 @@ describe('sfl-position-select (S10.28)', () => {
     );
     button().click();
     fixture.detectChanges();
-    expect(el.querySelector('[role="listbox"]')!.id).toBe(
+    expect(document.querySelector('[role="grid"]')!.id).toBe(
       button().getAttribute('aria-controls'),
     );
   });
 
-  describe('grouped list: a role and its directions under it', () => {
-    it('lists each role followed by its directions, with icon, code and a tooltip', () => {
-      const { button, options, fixture } = setup();
-      button().click();
-      fixture.detectChanges();
-      const codes = options().map(o =>
-        o.querySelector('.code')!.textContent!.trim(),
+  describe('the beach pitch (S10.129)', () => {
+    it('lays the directions out by side: dune, centre, sea rows, roles alone above', () => {
+      const { open } = setup();
+      open();
+      const rows = [
+        ...document.querySelectorAll<HTMLElement>('[role="grid"] [role="row"]'),
+      ].map(r =>
+        [...r.querySelectorAll<HTMLElement>('[role="gridcell"]')].map(
+          c => c.dataset['code'],
+        ),
       );
-      expect(codes).toEqual([
-        '—',
-        'GK',
-        'DEF',
-        'DS',
-        'DC',
-        'DD',
-        'MID',
-        'MS',
-        'MH',
-        'MC',
-        'MA',
-        'MD',
-        'FWD',
-        'FS',
-        'FC',
-        'FD',
+      expect(rows).toEqual([
+        ['', 'DEF:', 'MID:', 'FWD:'],
+        ['GK:', 'DEF:DUNE', 'MID:DUNE', 'FWD:DUNE'],
+        ['DEF:CENTER', 'MID:HOLD', 'MID:CENTER', 'MID:ATTACK', 'FWD:CENTER'],
+        ['DEF:SEA', 'MID:SEA', 'FWD:SEA'],
       ]);
-      const dd = options()[5];
-      expect(dd.classList).toContain('sub');
+      expect(
+        document.querySelector('[role="grid"] sfl-beach-pitch'),
+      ).not.toBeNull();
+      // Dashed lines part every column (5, inside MID too) and the sides (2)
+      expect(
+        document.querySelectorAll('[role="grid"] .sector.v[data-sector]'),
+      ).toHaveLength(5);
+      expect(
+        document.querySelectorAll('[role="grid"] .sector.h[data-sector]'),
+      ).toHaveLength(2);
+      expect(
+        [...document.querySelectorAll<HTMLElement>('[role="grid"] .zone')].map(
+          z => z.dataset['role'],
+        ),
+      ).toEqual(['DEF', 'MID', 'FWD']);
+      expect(
+        document
+          .querySelector('[role="grid"] sfl-beach-pitch')!
+          .getAttribute('data-sea'),
+      ).toBe('bottom');
+    });
+
+    it('names every cell for a tooltip and a screen reader; the tile itself is hidden', () => {
+      const { cell, open } = setup();
+      open();
+      const dd = cell('DEF:DUNE');
       expect(dd.getAttribute('title')).toBe('Dune defender');
+      expect(dd.getAttribute('aria-label')).toBe('Dune defender');
       expect(dd.querySelector('sfl-position-tile')).not.toBeNull();
-      expect(options()[2].getAttribute('title')).toBe('Defender');
+      expect(cell('DEF:').getAttribute('aria-label')).toBe('Defender');
+      expect(cell('').getAttribute('aria-label')).toBe('No position');
+    });
+
+    it('marks the chosen cell and starts the cursor on it', () => {
+      const { fixture, cell, open, button } = setup('MID');
+      fixture.componentRef.setInput('detail', 'ATTACK');
+      fixture.detectChanges();
+      open();
+      expect(cell('MID:ATTACK').getAttribute('aria-selected')).toBe('true');
+      expect(cell('MID:').getAttribute('aria-selected')).toBe('false');
+      expect(button().getAttribute('aria-activedescendant')).toBe(
+        cell('MID:ATTACK').id,
+      );
     });
 
     it('picks a direction of another role in one step', () => {
-      const { button, options, fixture } = setup('DEF');
+      const { button, cell, open, fixture } = setup('DEF');
       const picked: unknown[] = [];
       fixture.componentInstance.picked.subscribe(v => picked.push(v));
-      button().click();
-      fixture.detectChanges();
-      options()[9].click();
+      open();
+      cell('MID:CENTER').click();
       fixture.detectChanges();
       expect(fixture.componentInstance.value()).toBe('MID');
       expect(fixture.componentInstance.detail()).toBe('CENTER');
@@ -172,11 +213,10 @@ describe('sfl-position-select (S10.28)', () => {
     });
 
     it('picks a role alone, which clears the direction', () => {
-      const { button, options, fixture } = setup('DEF');
+      const { cell, open, fixture } = setup('DEF');
       fixture.componentRef.setInput('detail', 'DUNE');
-      button().click();
-      fixture.detectChanges();
-      options()[2].click();
+      open();
+      cell('DEF:').click();
       fixture.detectChanges();
       expect(fixture.componentInstance.detail()).toBe('');
     });
@@ -217,7 +257,6 @@ describe('sfl-position-select (S10.28)', () => {
       expect(fixture.componentInstance.detail()).toBe('DUNE');
       key('ArrowDown');
       key('Home');
-      key('ArrowDown');
       key('Enter');
       expect(fixture.componentInstance.value()).toBe('GK');
       expect(fixture.componentInstance.detail()).toBe('');
