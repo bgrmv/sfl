@@ -52,14 +52,29 @@ for (const required of ['users', 'players', 'games', 'roles']) {
 }
 
 // Everything that identifies a person: collected from the input, searched for in the output
-const secrets = new Set();
+// value -> the field it came from: a leak names the field, never the value
+const secrets = new Map();
 // Words that stay in the output on purpose (dev admin, role names)
 const ALLOWED = new Set(['admin', 'user']);
-const remember = value => {
+const remember = (value, source) => {
   if (typeof value !== 'string') return;
   const text = value.trim().toLowerCase();
-  if (text.length >= 4 && !ALLOWED.has(text)) secrets.add(text);
+  if (text.length >= 4 && !ALLOWED.has(text) && !secrets.has(text))
+    secrets.set(text, source);
 };
+// The place of a to-do is the name of a step of the wizard (WIZARD_STEPS in
+// client/src/pages/admin/model/wizard.state.ts), maybe with a detail after it.
+// The bare name is not personal and is a common word ("game"): it stays.
+const WIZARD_STEPS = new Set([
+  'game',
+  'captains',
+  'draft',
+  'statistics',
+  'goal order',
+  'review',
+]);
+const isStepName = value =>
+  typeof value === 'string' && WIZARD_STEPS.has(value.trim().toLowerCase());
 
 const keepEmail = (process.env.SFL_SITE_ADMIN_EMAIL || '').trim().toLowerCase();
 const keptUser = keepEmail
@@ -115,7 +130,7 @@ const users = collections.users.docs.map(user => {
     'password',
     'googleSub',
   ])
-    remember(user[key]);
+    remember(user[key], `users.${key}`);
   // What Google said about the person (S8.19): every value is personal
   for (const identity of user.identities ?? [])
     for (const key of [
@@ -126,8 +141,9 @@ const users = collections.users.docs.map(user => {
       'familyName',
       'picture',
     ])
-      remember(identity[key]);
-  if (typeof user.email === 'string') remember(user.email.split('@')[0]);
+      remember(identity[key], `users.identities.${key}`);
+  if (typeof user.email === 'string')
+    remember(user.email.split('@')[0], 'users.email');
 
   const isAdmin = (user.roles ?? []).some(id => adminRoleIds.has(String(id)));
   const result = {
@@ -147,12 +163,17 @@ const users = collections.users.docs.map(user => {
 });
 
 const droppedUserFields = new Set(users.flatMap(u => u.dropped));
+// The name of an account copied into a game (confirmations, lock) becomes the
+// name the account got here, so the copy stays consistent
+const nameOfAccount = new Map(
+  users.map(u => [String(u.result._id), u.result.name]),
+);
 
 let playerNo = 0;
 const players = collections.players.docs.map(player => {
   playerNo += 1;
   if (keptId && String(player.user) === keptId) return player;
-  remember(player.nickname);
+  remember(player.nickname, 'players.nickname');
   return { ...player, nickname: `Player${playerNo}` };
 });
 
@@ -184,7 +205,7 @@ const games = collections.games.docs.map(game => {
       continue;
     }
     if (typeof value === 'string' && !GAME_STRINGS_KEPT.has(key)) {
-      remember(value);
+      remember(value, `games.${key}`);
       copy[key] = '';
       blankedGameFields.add(key);
     }
@@ -193,16 +214,43 @@ const games = collections.games.docs.map(game => {
   if (Array.isArray(game.todos)) {
     copy.todos = game.todos.map(todo => {
       const item = { ...todo };
-      for (const key of ['text', 'place', 'createdByName', 'doneByName'])
+      for (const key of ['text', 'place', 'createdByName', 'doneByName']) {
+        if (key === 'place' && isStepName(todo.place)) continue;
         if (typeof todo[key] === 'string') {
-          remember(todo[key]);
+          remember(todo[key], `games.todos.${key}`);
           item[key] = '';
         }
+      }
       return item;
     });
     if (game.todos.length) blankedGameFields.add('todos');
   }
-  for (const note of game.notes ?? []) remember(note);
+  // Who confirmed the draft (S10.35) and who holds the lease (S10.54): the
+  // account id stays, the copied name follows the account
+  const accountName = (holder, source) => {
+    remember(holder.name, source);
+    return nameOfAccount.get(String(holder.accountId)) ?? '';
+  };
+  if (Array.isArray(game.confirmations)) {
+    copy.confirmations = game.confirmations.map(c =>
+      typeof c.name === 'string'
+        ? { ...c, name: accountName(c, 'games.confirmations.name') }
+        : c,
+    );
+  }
+  if (game.lock && typeof game.lock.name === 'string') {
+    copy.lock = {
+      ...game.lock,
+      name: accountName(game.lock, 'games.lock.name'),
+    };
+  }
+  // Why a confirmation was revoked: free text
+  if (game.revoked && typeof game.revoked.reason === 'string') {
+    remember(game.revoked.reason, 'games.revoked.reason');
+    copy.revoked = { ...game.revoked, reason: '' };
+    blankedGameFields.add('revoked.reason');
+  }
+  for (const note of game.notes ?? []) remember(note, 'games.notes');
   if ('notes' in game) {
     copy.notes = ['', ''];
     blankedGameFields.add('notes');
@@ -242,14 +290,32 @@ for (const doc of [
     if (typeof value === 'string') secrets.delete(value.trim().toLowerCase());
 }
 
+// Where in the output a value is: field paths with [] for arrays, never values
+const pathsOf = (value, secret, path, found) => {
+  if (typeof value === 'string') {
+    if (value.toLowerCase().includes(secret)) found.add(path || '(value)');
+  } else if (Array.isArray(value)) {
+    for (const item of value) pathsOf(item, secret, `${path}[]`, found);
+  } else if (value && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      const at = path ? `${path}.${key}` : key;
+      if (key.toLowerCase().includes(secret)) found.add(`${at} (field name)`);
+      pathsOf(item, secret, at, found);
+    }
+  }
+  return found;
+};
+
 // Leak check: not one collected value may be left in the output
 let leaks = 0;
-for (const secret of secrets) {
+for (const [secret, source] of secrets) {
   for (const [name, { text }] of Object.entries(written)) {
     if (text.includes(secret)) {
       leaks += 1;
+      const plain = EJSON.serialize(output[name], { relaxed: true });
+      const where = [...pathsOf(plain, secret, '', new Set())].join(', ');
       console.error(
-        `LEAK: a value of length ${secret.length} from the input is still in "${name}"`,
+        `LEAK: a value of length ${secret.length} from ${source} is still in "${name}"${where ? ` at ${where}` : ''}`,
       );
     }
   }

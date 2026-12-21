@@ -214,4 +214,70 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     ]);
     expect(log).toContain('leaks: 0');
   });
+
+  it('keeps a bare step of the wizard as the place of a to-do: a common word, not a false leak', () => {
+    const dir = fixture();
+    const games = JSON.parse(
+      readFileSync(join(dir, 'prod.games.json'), 'utf8'),
+    );
+    games[1].todos.push(
+      { id: 't2', text: 'Check the date', place: 'Game' },
+      { id: 't3', text: 'Ask OtherNick', place: 'Review' },
+    );
+    writeFileSync(join(dir, 'prod.games.json'), JSON.stringify(games));
+    // "game" is in the names of the routes of the audits too
+    const { games: out, log } = run(dir, {});
+    expect(out[1].todos[1]).toMatchObject({ text: '', place: 'Game' });
+    expect(out[1].todos[2]).toMatchObject({ text: '', place: 'Review' });
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('gives the confirmations and the lock of a game the names the accounts got, blanks a revoke reason', () => {
+    const dir = fixture();
+    const games = JSON.parse(
+      readFileSync(join(dir, 'prod.games.json'), 'utf8'),
+    );
+    games[1].confirmations = [
+      { accountId: OTHER, name: 'Otherfirst Otherlast', at: '2026-12-01' },
+      { accountId: OWNER, name: 'Ownerfirst', at: '2026-12-01' },
+    ];
+    games[1].lock = { accountId: OTHER, name: 'Otherfirst', expiresAt: 1 };
+    games[1].revoked = { reason: 'Otherfirst asked', accountId: OWNER };
+    writeFileSync(join(dir, 'prod.games.json'), JSON.stringify(games));
+    const {
+      users,
+      games: out,
+      log,
+    } = run(dir, {
+      SFL_SITE_ADMIN_EMAIL: 'owner.real@mail.example',
+    });
+    const other = users.find((u: any) => u._id === OTHER);
+    expect(out[1].confirmations).toMatchObject([
+      { accountId: OTHER, name: other.name },
+      { accountId: OWNER, name: 'Ownerfirst' },
+    ]);
+    expect(out[1].lock).toMatchObject({ accountId: OTHER, name: other.name });
+    expect(out[1].revoked).toMatchObject({ reason: '', accountId: OWNER });
+    expect(JSON.stringify(out)).not.toMatch(/Otherfirst/);
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('names the field of a leak, never its value', () => {
+    const dir = fixture();
+    const games = JSON.parse(
+      readFileSync(join(dir, 'prod.games.json'), 'utf8'),
+    );
+    games[0].staffNote = 'games';
+    writeFileSync(join(dir, 'prod.games.json'), JSON.stringify(games));
+    let stderr = '';
+    try {
+      run(dir, {});
+    } catch (error) {
+      stderr = String((error as { stderr?: string }).stderr);
+    }
+    expect(stderr).toMatch(
+      /from games\.staffNote is still in "audits" at \[\]\.route/,
+    );
+    expect(stderr).not.toMatch(/\/games/);
+  });
 });
