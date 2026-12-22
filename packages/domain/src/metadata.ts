@@ -176,7 +176,11 @@ export interface IPlayerMetadata extends Omit<
 
   /** The outcomes of each system are in it from S10.116; the counters above are those of ANCIENT. */
   ancientRatingSystem: IAncientRatingSystem & Partial<ISystemOutcomes>;
-  positionalRatingSystem: IPositionalRatingSystem & Partial<ISystemOutcomes>;
+  /**
+   * Only with a game of the positional system (from S26/27, S10.127): a season before it and a
+   * career without such games have none, not a block of zeros (S10.133).
+   */
+  positionalRatingSystem?: IPositionalRatingSystem & Partial<ISystemOutcomes>;
 }
 
 /**
@@ -319,7 +323,7 @@ export const METADATA_DEFAULT: IPlayerMetadata = Object.freeze({
    */
   captainedByPlayersIds: [],
   ancientRatingSystem: { ...RATING_SYSTEM_DEFAULT },
-  positionalRatingSystem: { ...RATING_SYSTEM_DEFAULT },
+  // No positional block: it comes with the first game of the system, from S26/27 (S10.133)
 });
 
 export interface IPlayerGameResultMetadata

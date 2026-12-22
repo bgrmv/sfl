@@ -44,6 +44,13 @@ const meta = (over: Partial<MetadataView> = {}): MetadataView => ({
   ...over,
 });
 
+/** A season before S26/27: no positional block at all (S10.133). */
+const withoutPositional = (): MetadataView => {
+  const m = meta();
+  delete m.positionalRatingSystem;
+  return m;
+};
+
 const player = (
   id: string,
   nickname: string,
@@ -92,10 +99,34 @@ describe('rankingRows', () => {
     ]);
   });
 
+  it('a player without the positional block is not in the positional ranking (S10.133)', () => {
+    const old = withoutPositional();
+    const a = player('a', 'Anna', meta());
+    const b = player('b', 'Old', old);
+    expect(rankingRows([a, b], 'all', 'Positional').map(r => r.name)).toEqual([
+      'Anna',
+    ]);
+    expect(rankingRows([a, b], 'all', 'Ancient')).toHaveLength(2);
+  });
+
   it('reads the career with `all`', () => {
     expect(
       rankingRows([player('a', 'Anna', meta())], 'all', 'Ancient'),
     ).toHaveLength(1);
+  });
+});
+
+describe('a season without the positional system (S10.133)', () => {
+  it('has no outcomes and no numbers in it, not those of the old system', () => {
+    const old = withoutPositional();
+    expect(outcomesOf(old, 'Positional')).toEqual({
+      won: 0,
+      draws: 0,
+      lost: 0,
+      injuries: 0,
+      outcomes: [],
+    });
+    expect(formOf(old, 'Positional')).toBe('');
   });
 });
 

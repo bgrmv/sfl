@@ -176,7 +176,14 @@ describe('applyGame and revertGame (additive fields)', () => {
 
     // A season with games has no `totalPoints` (the shape of the stored seasons)
     const { totalPoints: _legacy, ...zeros } = METADATA_DEFAULT as any;
-    expect(result).toEqual(zeros);
+    // The additive layer leaves the positional block at zero; `rebuildGameSequence` drops it (S10.133)
+    const { positionalRatingSystem, ...rest } = result;
+    expect(rest).toEqual(zeros);
+    expect(positionalRatingSystem).toMatchObject({
+      plusMinus: 0,
+      lastResult: 0,
+      totalPoints: 0,
+    });
   });
 });
 
@@ -255,8 +262,7 @@ describe('Season rebuilt: the positional system from S26/27 only (S10.127)', () 
       game,
     }));
     const result = incremental(played);
-    expect(result.positionalRatingSystem.gamesOutcomes).toEqual([]);
-    expect(result.positionalRatingSystem.totalPoints).toBe(0);
+    expect(result).not.toHaveProperty('positionalRatingSystem');
     expect(result.ancientRatingSystem.gamesOutcomes).toHaveLength(4);
   });
 });

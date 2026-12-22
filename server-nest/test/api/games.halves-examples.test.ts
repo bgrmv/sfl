@@ -127,19 +127,22 @@ describe('API: the examples and the checks of the halves', () => {
         expect(numbers(bySeason[season].ancientRatingSystem)).toEqual(
           sum(e => e.ancient),
         );
-        // No positional system before S26/27 (S10.127): the season keeps it empty
+        // No positional system before S26/27 (S10.127): the season has no block at all (S10.133)
         const positional = season >= 2027;
-        expect(numbers(bySeason[season].positionalRatingSystem)).toEqual(
-          positional ? sum(e => e.positional) : [0, 0, 0],
-        );
+        if (positional)
+          expect(numbers(bySeason[season].positionalRatingSystem)).toEqual(
+            sum(e => e.positional),
+          );
+        else
+          expect(bySeason[season]).not.toHaveProperty('positionalRatingSystem');
         // The outcomes of each system (S10.116): their counts follow the outcome of every game
-        for (const system of ['ancient', 'positional'] as const) {
-          const outcomes =
-            system === 'positional' && !positional
-              ? []
-              : examples.map(
-                  e => playerPointsBreakdown(gameOf(e), 'p')[system].outcome,
-                );
+        const systems = positional
+          ? (['ancient', 'positional'] as const)
+          : (['ancient'] as const);
+        for (const system of systems) {
+          const outcomes = examples.map(
+            e => playerPointsBreakdown(gameOf(e), 'p')[system].outcome,
+          );
           const count = (o: string) => outcomes.filter(x => x === o).length;
           expect(
             bySeason[season][`${system}RatingSystem`],

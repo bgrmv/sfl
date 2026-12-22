@@ -14,6 +14,7 @@ import {
   IPlayerMetadata,
   MetadataDifference,
   METADATA_DEFAULT,
+  RATING_SYSTEM_DEFAULT,
   rebuildGameSequence,
   revertGame,
   SeasonGameInput,
@@ -65,10 +66,15 @@ const freshSeason = (stored?: Partial<IPlayerMetadata>): IPlayerMetadata => {
       ...base.ancientRatingSystem,
       ...stored?.ancientRatingSystem,
     },
-    positionalRatingSystem: {
-      ...base.positionalRatingSystem,
-      ...stored?.positionalRatingSystem,
-    },
+    // Only a season with a game of the positional system has its block (S10.133)
+    ...(stored?.positionalRatingSystem
+      ? {
+          positionalRatingSystem: {
+            ...RATING_SYSTEM_DEFAULT,
+            ...stored.positionalRatingSystem,
+          },
+        }
+      : {}),
   };
 };
 

@@ -28,9 +28,9 @@ export function calculateCareerAncientRatingSystem(
 }
 
 export function calculateCareerPositionalRatingSystem(
-  original: IPlayerMetadata['positionalRatingSystem'],
-  input: IPlayerMetadata['positionalRatingSystem'],
-): IPlayerMetadata['positionalRatingSystem'] {
+  original: NonNullable<IPlayerMetadata['positionalRatingSystem']>,
+  input: NonNullable<IPlayerMetadata['positionalRatingSystem']>,
+): NonNullable<IPlayerMetadata['positionalRatingSystem']> {
   return {
     ...careerOutcomes(original, input),
     plusMinus: sum(original.plusMinus, input.plusMinus),
@@ -46,6 +46,15 @@ export function accumulatePlayerCareerMetadata(
   const gamesResults = original.gamesResults.concat(input.gamesResults) as (
     1 | 0 | -1
   )[];
+  // Only the seasons with the positional system make it up: none, no block (S10.133)
+  const [mine, theirs] = [
+    original.positionalRatingSystem,
+    input.positionalRatingSystem,
+  ];
+  const positional =
+    mine && theirs
+      ? calculateCareerPositionalRatingSystem(mine, theirs)
+      : (mine ?? theirs);
 
   return {
     totalAssists: sum(original.totalAssists, input.totalAssists),
@@ -116,9 +125,6 @@ export function accumulatePlayerCareerMetadata(
       original.ancientRatingSystem,
       input.ancientRatingSystem,
     ),
-    positionalRatingSystem: calculateCareerPositionalRatingSystem(
-      original.positionalRatingSystem,
-      input.positionalRatingSystem,
-    ),
+    ...(positional ? { positionalRatingSystem: { ...positional } } : {}),
   };
 }

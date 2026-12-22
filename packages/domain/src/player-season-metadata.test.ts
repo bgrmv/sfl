@@ -8,7 +8,10 @@ import {
 } from './metadata.js';
 import {
   accumulatePlayerSeasonMetadata,
+  applyGame,
   getPointsByPosition,
+  rebuildGameSequence,
+  revertGame,
 } from './player-season-metadata.js';
 
 const { Goalkeeper, Defender, Midfielder, Forward } = EnumPlayerPosition;
@@ -295,10 +298,60 @@ describe('Season: the positional system from S26/27 only (S10.127)', () => {
       positional: null,
     });
     expect(season.ancientRatingSystem.totalPoints).toBe(1);
-    expect(season.positionalRatingSystem.totalPoints).toBe(0);
-    expect(season.positionalRatingSystem.plusMinus).toBe(0);
-    expect(season.positionalRatingSystem.lastResult).toBe(0);
-    expect(season.positionalRatingSystem.gamesOutcomes).toEqual([]);
     expect(season.ancientRatingSystem.gamesOutcomes).toEqual(['W']);
+  });
+});
+
+describe('Season: no positional numbers are kept before S26/27 (S10.133)', () => {
+  const before = {
+    ...won,
+    ancient: { totalPoints: 1, plusMinus: 1, lastResult: 1, outcome: 'W' },
+    positional: null,
+  };
+  const after = {
+    ...won,
+    hasPosition: Goalkeeper,
+    ancient: { totalPoints: 1, plusMinus: 1, lastResult: 1, outcome: 'W' },
+    positional: { totalPoints: 5, plusMinus: 1, lastResult: 1, outcome: 'W' },
+  };
+
+  it('a season of games before S26/27 has no positional block at all', () => {
+    const season = add(before, gameOf(1, 0, 'g2'), add(before));
+    expect(season).not.toHaveProperty('positionalRatingSystem');
+  });
+
+  it('the block appears with the first game of the positional system', () => {
+    const season = add(after, gameOf(1, 0, 'g2'), add(before));
+    expect(season.positionalRatingSystem).toMatchObject({
+      totalPoints: 5,
+      plusMinus: 1,
+      lastResult: 1,
+      gamesOutcomes: ['W'],
+    });
+  });
+
+  it('the incremental way keeps no block either, and drops it when its last game goes', () => {
+    const game = gameOf(1, 0);
+    const sequence = (input: Record<string, unknown>) => ({
+      id: 'game-1',
+      metadata: game.metadata,
+      player: played(input),
+    });
+    const old = rebuildGameSequence(
+      applyGame(METADATA_DEFAULT, played(before), game),
+      [sequence(before)],
+    );
+    expect(old).not.toHaveProperty('positionalRatingSystem');
+
+    const added = rebuildGameSequence(
+      applyGame(METADATA_DEFAULT, played(after), game),
+      [sequence(after)],
+    );
+    expect(added.positionalRatingSystem?.totalPoints).toBe(5);
+    const reverted = rebuildGameSequence(
+      revertGame(added, played(after), game),
+      [],
+    );
+    expect(reverted).not.toHaveProperty('positionalRatingSystem');
   });
 });

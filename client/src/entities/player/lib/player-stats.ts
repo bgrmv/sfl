@@ -47,7 +47,8 @@ export interface MetadataView {
   gamesMaxWinStreak: number;
   captainedGamesIds: string[];
   ancientRatingSystem: RatingView;
-  positionalRatingSystem: RatingView;
+  /** Only with games of the positional system, from S26/27 (S10.133). */
+  positionalRatingSystem?: RatingView;
 }
 
 export interface PlayerMetadataView {
@@ -102,8 +103,27 @@ export function seasonMetadata(
   return (season === ALL_TIME ? m.byCareer : m.bySeason?.[season]) ?? null;
 }
 
+/** A season or career without the positional system: no numbers and no outcomes in it. */
+const NO_SYSTEM: RatingView = {
+  plusMinus: 0,
+  lastResult: 0,
+  totalPoints: 0,
+  totalWonGames: 0,
+  totalDraws: 0,
+  totalLostGames: 0,
+  totalInjuries: 0,
+  gamesOutcomes: [],
+  gamesMaxWinStreak: 0,
+};
+
+/** Whether the numbers have the system: the positional one only from S26/27 (S10.133). */
+export const hasSystem = (m: MetadataView, system: RatingSystem): boolean =>
+  system === 'Ancient' || Boolean(m.positionalRatingSystem);
+
 export const ratingOf = (m: MetadataView, system: RatingSystem): RatingView =>
-  system === 'Ancient' ? m.ancientRatingSystem : m.positionalRatingSystem;
+  system === 'Ancient'
+    ? m.ancientRatingSystem
+    : (m.positionalRatingSystem ?? NO_SYSTEM);
 
 const LETTER = { 1: 'W', 0: 'D', '-1': 'L' } as const;
 
@@ -180,7 +200,7 @@ export function rankingRows(
   return players
     .flatMap(p => {
       const m = seasonMetadata(p, season);
-      if (!m || m.totalGames === 0) {
+      if (!m || m.totalGames === 0 || !hasSystem(m, system)) {
         return [];
       }
       const r = ratingOf(m, system);

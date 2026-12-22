@@ -10,6 +10,7 @@ import {
   IPlayerGameRatings,
   IPlayerMetadataByGame,
 } from './metadata.js';
+import { RATING_SYSTEM_DEFAULT } from './metadata.js';
 import { getMaxRepeatedCountHelper } from './player-common-metadata.js';
 import { POSITIONAL_DRAW_POINTS, ROLE_BONUS } from './halves.js';
 
@@ -79,10 +80,10 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
     plusMinus,
     lastResult,
   };
-  // No positional system before S26/27 (S10.127): the game adds nothing to it
+  // No positional system before S26/27 (S10.127): the game adds nothing to it, not even a block
   const positional =
     input.positional === null
-      ? { totalPoints: 0, plusMinus: 0, lastResult: 0 }
+      ? null
       : (input.positional ?? {
           totalPoints: ancientTotalPoints + getPointsByPosition(input),
           plusMinus,
@@ -133,9 +134,24 @@ function shiftGame(
   const rest: IPlayerMetadata & { totalPoints?: number } = { ...original };
   delete rest.totalPoints;
   const add = (value: number, delta: number) => value + sign * delta;
+  const positional = c.positional;
+  const base = original.positionalRatingSystem;
+  // The block exists only with a game of the positional system (S10.133)
+  const positionalRatingSystem = positional
+    ? {
+        positionalRatingSystem: {
+          ...RATING_SYSTEM_DEFAULT,
+          ...base,
+          plusMinus: add(base?.plusMinus ?? 0, positional.plusMinus),
+          lastResult: add(base?.lastResult ?? 0, positional.lastResult),
+          totalPoints: add(base?.totalPoints ?? 0, positional.totalPoints),
+        },
+      }
+    : {};
 
   return {
     ...rest,
+    ...positionalRatingSystem,
 
     totalAssists: add(original.totalAssists, c.totalAssists),
     totalGoalsByFoot: add(original.totalGoalsByFoot, c.totalGoalsByFoot),
@@ -193,21 +209,6 @@ function shiftGame(
       totalPoints: add(
         original.ancientRatingSystem.totalPoints,
         c.ancient.totalPoints,
-      ),
-    },
-    positionalRatingSystem: {
-      ...original.positionalRatingSystem,
-      plusMinus: add(
-        original.positionalRatingSystem.plusMinus,
-        c.positional.plusMinus,
-      ),
-      lastResult: add(
-        original.positionalRatingSystem.lastResult,
-        c.positional.lastResult,
-      ),
-      totalPoints: add(
-        original.positionalRatingSystem.totalPoints,
-        c.positional.totalPoints,
       ),
     },
   };
@@ -268,8 +269,12 @@ export function rebuildGameSequence(
         .map(({ player }) => outcomeOf({ hasDraw: false, ...player }, system)),
     );
 
+  // A season keeps the positional block only while it has a game of that system (S10.133)
+  const { positionalRatingSystem, ...rest } = original;
+  const hasPositional = games.some(({ player }) => player.positional !== null);
+
   return {
-    ...original,
+    ...rest,
 
     // A season without games stays the default
     ...(games.length
@@ -278,8 +283,13 @@ export function rebuildGameSequence(
             ...original.ancientRatingSystem,
             ...outcomes('ancient'),
           },
+        }
+      : {}),
+    ...(hasPositional
+      ? {
           positionalRatingSystem: {
-            ...original.positionalRatingSystem,
+            ...RATING_SYSTEM_DEFAULT,
+            ...positionalRatingSystem,
             ...outcomes('positional'),
           },
         }
@@ -318,7 +328,7 @@ export function accumulatePlayerSeasonMetadata(
   // A game without the positional system (S10.127) has no positional outcome
   const outcomes = (system: RatingSystemKey) =>
     systemOutcomesOf([
-      ...(original[`${system}RatingSystem`].gamesOutcomes ?? []),
+      ...(original[`${system}RatingSystem`]?.gamesOutcomes ?? []),
       ...(input[system] === null ? [] : [outcomeOf(input, system)]),
     ]);
 
@@ -329,10 +339,14 @@ export function accumulatePlayerSeasonMetadata(
       ...added.ancientRatingSystem,
       ...outcomes('ancient'),
     },
-    positionalRatingSystem: {
-      ...added.positionalRatingSystem,
-      ...outcomes('positional'),
-    },
+    ...(added.positionalRatingSystem
+      ? {
+          positionalRatingSystem: {
+            ...added.positionalRatingSystem,
+            ...outcomes('positional'),
+          },
+        }
+      : {}),
 
     gamesResults,
     gamesIds: original.gamesIds.concat([gameId]),

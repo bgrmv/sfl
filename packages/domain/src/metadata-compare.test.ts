@@ -19,10 +19,10 @@ describe('compareMetadata', () => {
 
   it('goes into the rating systems', () => {
     const stored = clone();
-    stored.positionalRatingSystem.totalPoints = 7;
+    stored.ancientRatingSystem.totalPoints = 7;
 
     expect(compareMetadata(stored, clone())).toEqual([
-      { field: 'positionalRatingSystem.totalPoints', stored: 7, calculated: 0 },
+      { field: 'ancientRatingSystem.totalPoints', stored: 7, calculated: 0 },
     ]);
   });
 

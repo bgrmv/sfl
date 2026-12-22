@@ -101,13 +101,18 @@ describe('Halves: the examples through the metadata and the season (S10.110)', (
       });
       const season = applyGame(METADATA_DEFAULT, input, { id: 'g', metadata });
       expect(numbersOf(season.ancientRatingSystem)).toEqual(example.ancient);
-      // No positional system before S26/27 (S10.127): the season keeps it empty
-      expect(numbersOf(season.positionalRatingSystem)).toEqual(
-        (example.season ?? 2027) >= 2027 ? example.positional : [0, 0, 0],
-      );
+      // No positional system before S26/27 (S10.127): the season has no block at all (S10.133)
+      const hasPositional = (example.season ?? 2027) >= 2027;
+      if (hasPositional)
+        expect(numbersOf(season.positionalRatingSystem!)).toEqual(
+          example.positional,
+        );
+      else expect(season).not.toHaveProperty('positionalRatingSystem');
       // A revoke returns the season to nothing
       const back = revertGame(season, input, { id: 'g', metadata });
-      expect(numbersOf(back.positionalRatingSystem)).toEqual([0, 0, 0]);
+      if (hasPositional)
+        expect(numbersOf(back.positionalRatingSystem!)).toEqual([0, 0, 0]);
+      else expect(back).not.toHaveProperty('positionalRatingSystem');
       expect(numbersOf(back.ancientRatingSystem)).toEqual([0, 0, 0]);
     });
   }
