@@ -1,3 +1,4 @@
+import { AuthService } from '@shared/auth/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { PlayersService } from '@entities/player';
@@ -61,6 +62,7 @@ const answer = (
   to: null,
   previous,
   games: 10,
+  drafts: 0,
   positionalGames: 0,
   rounds: ROUNDS,
   players,
@@ -254,6 +256,34 @@ describe('StatsBoardPageComponent (S10.30)', () => {
         s.classList.contains('hurt'),
       ),
     ).toEqual([false, true, false]);
+  });
+
+  it('a guest has no choice of drafts and never asks for them', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?drafts=1');
+    expect(
+      h.routeNativeElement!.querySelector('[data-testid="drafts"]'),
+    ).toBeNull();
+    expect(range.mock.calls.at(-1)![0]).not.toHaveProperty('drafts');
+  });
+
+  it('who confirms games may count the drafts; the table says it is not the ranking', async () => {
+    TestBed.overrideProvider(AuthService, {
+      useValue: { can: (k: string) => k === 'games.confirm', user: () => null },
+    });
+    range.mockReturnValue(
+      of({ ...answer([player('a', 'Anna', 5)]), drafts: 2 }),
+    );
+    const h = await open('/stats?drafts=1');
+    const el = h.routeNativeElement!;
+    const box = el.querySelector<HTMLInputElement>(
+      '[data-testid="drafts"] input',
+    )!;
+    expect(box.checked).toBe(true);
+    expect(range.mock.calls.at(-1)![0]).toMatchObject({ drafts: '1' });
+    expect(
+      el.querySelector('[data-testid="drafts-note"]')?.textContent,
+    ).toContain('2 unpublished games');
   });
 
   it('an empty answer has its own state', async () => {

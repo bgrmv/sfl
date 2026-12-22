@@ -39,6 +39,7 @@ describe('the defaults: the current season, the old system, the table', () => {
       role: null,
       active: true,
       captains: false,
+      drafts: false,
       q: '',
       sort: null,
       view: 'table',
@@ -57,6 +58,7 @@ describe('the defaults: the current season, the old system, the table', () => {
       role: null,
       active: null,
       captains: null,
+      drafts: null,
       q: null,
       sort: null,
       view: null,
@@ -241,6 +243,32 @@ describe('per game asks for a threshold of games', () => {
       values: 'total',
       min: 5,
     });
+  });
+});
+
+describe('drafts: a preview for those who confirm games', () => {
+  it('the address keeps the choice', () => {
+    const q = parseQuery({ drafts: '1' }, TODAY);
+    expect(q.drafts).toBe(true);
+    expect(toParams(q, TODAY).drafts).toBe('1');
+  });
+
+  it('the server is asked for drafts only by someone allowed to see them', () => {
+    const q = base({ drafts: true });
+    expect(apiRange(q, true)).toMatchObject({ drafts: '1' });
+    expect(apiRange(q, false)).not.toHaveProperty('drafts');
+    expect(apiRange(base(), true)).not.toHaveProperty('drafts');
+  });
+
+  it('a draft game says so in the pickers', () => {
+    expect(
+      roundLabel({
+        season: 2027,
+        number: 12,
+        date: '2027-03-06T10:00:00Z',
+        draft: true,
+      }),
+    ).toBe('Game 12 · 6 Mar · draft');
   });
 });
 

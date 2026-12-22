@@ -21,7 +21,7 @@ import { presentPlayer } from '../players/utils/present-player';
 
 const roundText = ({ season, number }: Round) => `${season}-${number}`;
 
-/** The statistics of a period: the published games from round to round (S10.30). */
+/** The statistics of a period: the published games from round to round (S10.30), drafts for the staff. */
 @Injectable()
 export class StatsService {
   constructor(
@@ -29,7 +29,11 @@ export class StatsService {
     @InjectModel(Player.name) private readonly players: Model<Player>,
   ) {}
 
-  async range(query: StatsRangeQuery) {
+  /** `drafts`: the staff asked for a preview with the drafts (never stored, never the ranking). */
+  async range(query: StatsRangeQuery, drafts = false) {
+    const statuses = drafts
+      ? [EnumGameStatus.Published, EnumGameStatus.Draft]
+      : [EnumGameStatus.Published];
     const from = query.from ? parseRound(query.from) : null;
     const to = query.to ? parseRound(query.to) : null;
     if ((query.from && !from) || (query.to && !to))
@@ -45,16 +49,25 @@ export class StatsService {
     };
     const found = await this.games
       .find({
-        status: EnumGameStatus.Published,
+        status: { $in: statuses },
         deletedAt: null,
         ...(from || to ? { season: seasons } : {}),
       })
-      .select('season number metadata')
+      .select('season number status metadata')
       .lean()
       .exec();
     const first = { season: 0, number: 0 };
     const last = { season: 9999, number: 99 };
-    const games: RangeGameInput[] = found
+    // A draft that could not be calculated has no metadata: it is left out
+    const counted = found.filter(
+      g => g.status !== EnumGameStatus.Draft || g.metadata?.players,
+    );
+    const draftIds = new Set(
+      counted
+        .filter(g => g.status === EnumGameStatus.Draft)
+        .map(g => String(g._id)),
+    );
+    const games: RangeGameInput[] = counted
       .map(g => ({
         id: String(g._id),
         season: g.season,
@@ -85,7 +98,8 @@ export class StatsService {
       to: to ? roundText(to) : games.at(-1) ? roundText(games.at(-1)!) : null,
       previous: before.length ? roundText(before.at(-1)!) : null,
       games: games.length,
-      rounds: await this.rounds(),
+      drafts: games.filter(g => draftIds.has(String(g.id))).length,
+      rounds: await this.rounds(statuses),
       // A game before S26/27 stores `positional: null` for every player (S10.127)
       positionalGames: games.filter(g =>
         Object.values(g.metadata.players ?? {}).some(
@@ -109,11 +123,11 @@ export class StatsService {
     };
   }
 
-  /** Every published game of the league, oldest first: the pickers of the period. */
-  private async rounds() {
+  /** Every counted game of the league, oldest first: the pickers of the period. */
+  private async rounds(statuses: EnumGameStatus[]) {
     const all = await this.games
-      .find({ status: EnumGameStatus.Published, deletedAt: null })
-      .select('season number playedAt')
+      .find({ status: { $in: statuses }, deletedAt: null })
+      .select('season number playedAt status')
       .sort({ season: 1, number: 1 })
       .lean()
       .exec();
@@ -121,6 +135,7 @@ export class StatsService {
       season: g.season,
       number: g.number,
       date: new Date(g.playedAt).toISOString(),
+      ...(g.status === EnumGameStatus.Draft ? { draft: true } : {}),
     }));
   }
 

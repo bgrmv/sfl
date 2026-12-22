@@ -39,9 +39,16 @@ export class PlayersService {
   }
 
   /** The statistics of a period, round to round; no ends is the whole career (S10.30). */
-  range(query: { from?: string; to?: string }): Observable<StatsRangeDTO> {
+  range(query: {
+    from?: string;
+    to?: string;
+    drafts?: '1';
+  }): Observable<StatsRangeDTO> {
     return this.#httpService
-      .get<unknown, { from?: string; to?: string }>('stats/players', query)
+      .get<unknown, { from?: string; to?: string; drafts?: '1' }>(
+        'stats/players',
+        query,
+      )
       .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
   }
 

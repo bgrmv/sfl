@@ -212,6 +212,8 @@ const roundText = z
 export const statsRangeQuerySchema = z.object({
   from: z.optional(roundText),
   to: z.optional(roundText),
+  /** `1`: count the drafts too, for those who confirm games; ignored for anyone else. */
+  drafts: z.optional(z.literal('1')),
 });
 
 /**
@@ -225,9 +227,16 @@ export const statsRangeSchema = z.object({
   /** The round before the last game of the period; `metadata.byPrevious` is the table up to it. */
   previous: z.nullable(z.string()),
   games: z.number(),
-  /** Every published game of the league, oldest first: the pickers «from game … to game». */
+  /** How many of `games` are drafts: a preview for the staff, never the ranking; 0 for anyone else. */
+  drafts: z.number(),
+  /** Every published game of the league, oldest first: the pickers «from game … to game»; a draft is marked. */
   rounds: z.array(
-    z.object({ season: z.number(), number: z.number(), date: z.string() }),
+    z.object({
+      season: z.number(),
+      number: z.number(),
+      date: z.string(),
+      draft: z.optional(z.boolean()),
+    }),
   ),
   positionalGames: z.number(),
   players: z.array(
@@ -1318,7 +1327,7 @@ export type PermissionArea = (typeof PERMISSION_AREAS)[number];
 export const PERMISSIONS = {
   'games.confirm': {
     label:
-      'Confirm games, take the own confirmation back, revoke a publication',
+      'Confirm games, take the own confirmation back, revoke a publication; see drafts in the games and in Statistics',
     area: 'Games',
     min: 'MODERATOR',
   },

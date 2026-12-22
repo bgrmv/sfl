@@ -132,6 +132,45 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
       );
   });
 
+  describe('drafts for the staff: a preview, never the ranking', () => {
+    const season = { from: '2027-1', to: '2027-53' };
+    const asked = (token?: string, drafts = true) => {
+      const req = range({ ...season, ...(drafts ? { drafts: '1' } : {}) });
+      return token ? req.set('Authorization', `Bearer ${token}`) : req;
+    };
+    const draftRounds = (body: any) =>
+      body.data.rounds.filter((r: any) => r.draft).length;
+
+    it('a guest and a plain user get the published games only, drafts or not', async () => {
+      const plain = (await asked(undefined, false)).body.data;
+      for (const token of [undefined, t.userToken]) {
+        const res = await asked(token);
+        expect(res.status).toBe(200);
+        expect(res.body.data.drafts).toBe(0);
+        expect(res.body.data.games).toBe(plain.games);
+        expect(draftRounds(res.body)).toBe(0);
+      }
+    });
+
+    it('a moderator who asks gets the drafts too, counted and marked in the pickers', async () => {
+      const plain = (await asked(t.moderatorToken, false)).body.data;
+      expect(plain.drafts).toBe(0);
+      const res = await asked(t.moderatorToken);
+      expect(res.status).toBe(200);
+      const data = res.body.data;
+      expect(data.drafts).toBeGreaterThan(0);
+      expect(data.games).toBe(plain.games + data.drafts);
+      expect(draftRounds(res.body)).toBe(data.drafts);
+    });
+
+    it('the drafts change nothing stored: the seasons of the players stay', async () => {
+      await asked(t.token);
+      const players = await t.model('Player').find().lean().exec();
+      for (const p of players as any[])
+        expect(p.metadata).toEqual(stored.get(String(p._id)));
+    });
+  });
+
   it('refuses a period that ends before it starts, or a round that is not one', async () => {
     expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
     expect((await range({ from: '27-5' })).status).toBe(400);

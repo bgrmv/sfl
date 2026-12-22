@@ -2501,6 +2501,16 @@
         "operationId": "StatsController_players",
         "parameters": [
           {
+            "name": "drafts",
+            "required": false,
+            "in": "query",
+            "description": "Count the drafts too: only for those who confirm games",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          },
+          {
             "name": "to",
             "required": false,
             "in": "query",
@@ -2542,6 +2552,59 @@
           }
         },
         "tags": ["stats"]
+      }
+    },
+    "/rest/permissions": {
+      "get": {
+        "operationId": "PermissionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["permissions"]
+      }
+    },
+    "/rest/permissions/{key}": {
+      "patch": {
+        "operationId": "PermissionsController_set",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["permissions"]
       }
     },
     "/rest/version": {
@@ -3126,59 +3189,6 @@
           }
         },
         "tags": ["migrations"]
-      }
-    },
-    "/rest/permissions": {
-      "get": {
-        "operationId": "PermissionsController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["permissions"]
-      }
-    },
-    "/rest/permissions/{key}": {
-      "patch": {
-        "operationId": "PermissionsController_set",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["permissions"]
       }
     }
   },
@@ -3872,6 +3882,9 @@
           "games": {
             "type": "number"
           },
+          "drafts": {
+            "type": "number"
+          },
           "rounds": {
             "type": "array",
             "items": {
@@ -3885,6 +3898,9 @@
                 },
                 "date": {
                   "type": "string"
+                },
+                "draft": {
+                  "type": "boolean"
                 }
               },
               "required": ["season", "number", "date"],
@@ -3978,6 +3994,7 @@
           "to",
           "previous",
           "games",
+          "drafts",
           "rounds",
           "positionalGames",
           "players"

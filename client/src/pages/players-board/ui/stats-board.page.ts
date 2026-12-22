@@ -25,6 +25,7 @@ import type { StatsRangeDTO } from '@sfl/schemas';
 import { seasonLabel } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
@@ -157,6 +158,18 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       gap: 4px 12px;
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);
+    }
+    /* Drafts counted: a plain warning above the table, never mistaken for the ranking */
+    .drafts-note {
+      margin: 0;
+      padding: 8px 12px;
+      border: 1px dashed var(--sfl-accent);
+      border-radius: var(--sfl-radius);
+      font-size: var(--sfl-fs-sm);
+      color: var(--sfl-text);
+    }
+    .drafts-note b {
+      color: var(--sfl-accent);
     }
     /* The links to the rules: quiet, above the filters, out of the sticky deck */
     .rules-links {
@@ -587,6 +600,23 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   </button>
                 }
               }
+              @if (canDrafts()) {
+                <label
+                  class="k-check"
+                  data-testid="drafts"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="q().drafts"
+                    (change)="set({ drafts: $any($event.target).checked })"
+                  />
+                  Drafts
+                  <sfl-info-tip label="About drafts">
+                    Count the unpublished games too: a preview for the staff.
+                    The ranking of the league stays the published games.
+                  </sfl-info-tip>
+                </label>
+              }
               <span class="count">
                 <sfl-segmented
                   label="Numbers"
@@ -698,6 +728,18 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
           </div>
         </section>
       </div>
+
+      @if (draftGames(); as n) {
+        <p
+          class="drafts-note"
+          role="status"
+          data-testid="drafts-note"
+        >
+          <b>Preview.</b>
+          Includes {{ n }} unpublished {{ n === 1 ? 'game' : 'games' }}: not the
+          official ranking.
+        </p>
+      }
 
       @if (failed()) {
         <sfl-state
@@ -1003,6 +1045,9 @@ export class StatsBoardPageComponent {
   private readonly service = inject(PlayersService);
   private readonly ratingSystem = inject(RatingSystemStore);
   private readonly features = inject(FeatureService);
+  private readonly auth = inject(AuthService);
+  /** Drafts are a preview for those who confirm games, as in the list of games. */
+  protected readonly canDrafts = computed(() => this.auth.can('games.confirm'));
   private readonly today = new Date();
 
   protected readonly signed = signed;
@@ -1073,7 +1118,11 @@ export class StatsBoardPageComponent {
   protected readonly pick = computed(() => filterToPick(this.q().role));
   protected readonly toFilter = pickToFilter;
 
-  private readonly range = computed(() => JSON.stringify(apiRange(this.q())));
+  private readonly range = computed(() =>
+    JSON.stringify(apiRange(this.q(), this.canDrafts())),
+  );
+  /** How many unpublished games the table counts: a preview, never the ranking. */
+  protected readonly draftGames = computed(() => this.data()?.drafts ?? 0);
   private readonly load = toSignal(
     toObservable(this.range).pipe(
       switchMap(range =>

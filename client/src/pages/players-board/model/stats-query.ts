@@ -27,6 +27,8 @@ export interface Round {
 /** A published game of the league, as the answer lists them for the pickers. */
 export interface RoundOption extends Round {
   date: string;
+  /** A draft, listed only for those who confirm games. */
+  draft?: boolean;
 }
 
 export interface StatsQuery {
@@ -46,6 +48,8 @@ export interface StatsQuery {
   active: boolean;
   /** Only the captains of the league. */
   captains: boolean;
+  /** Count the drafts too: a preview for those who confirm games, never the ranking. */
+  drafts: boolean;
   q: string;
   sort: Sort | null;
   view: View;
@@ -73,6 +77,7 @@ export function defaults(today: Date): StatsQuery {
     role: null,
     active: true,
     captains: false,
+    drafts: false,
     q: '',
     sort: null,
     view: 'table',
@@ -143,6 +148,7 @@ export function parseQuery(
     role: POSITIONS.includes(params['role'] ?? '') ? params['role']! : null,
     active: params['active'] !== '0',
     captains: params['captains'] === '1',
+    drafts: params['drafts'] === '1',
     q: params['q']?.trim() ?? '',
     sort: sort ? { key: sort[2], dir: sort[1] ? 'desc' : 'asc' } : null,
     view: params['view'] === 'cards' ? 'cards' : 'table',
@@ -169,6 +175,7 @@ export function toParams(
     role: q.role,
     active: q.active ? null : '0',
     captains: q.captains ? '1' : null,
+    drafts: q.drafts ? '1' : null,
     q: q.q || null,
     sort: q.sort ? `${q.sort.dir === 'desc' ? '-' : ''}${q.sort.key}` : null,
     view: q.view === 'cards' ? 'cards' : null,
@@ -176,7 +183,10 @@ export function toParams(
 }
 
 /** What `GET /stats/players` is asked: the ends of the games, open ends of the career left out. */
-export function apiRange(q: StatsQuery): { from?: string; to?: string } {
+export function apiRange(
+  q: StatsQuery,
+  canDrafts = false,
+): { from?: string; to?: string; drafts?: '1' } {
   const text = (r: Round) => `${r.season}-${r.number}`;
   const from =
     q.from ?? (q.scope === 'season' ? { season: q.season, number: 1 } : null);
@@ -186,6 +196,7 @@ export function apiRange(q: StatsQuery): { from?: string; to?: string } {
   return {
     ...(from ? { from: text(from) } : {}),
     ...(to ? { to: text(to) } : {}),
+    ...(q.drafts && canDrafts ? { drafts: '1' as const } : {}),
   };
 }
 
@@ -284,7 +295,7 @@ export const roundLabel = (r: RoundOption) =>
   `Game ${r.number} · ${new Date(r.date).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
-  })}`;
+  })}${r.draft ? ' · draft' : ''}`;
 
 /** The games of the pickers grouped by season, in the order of the games. */
 export function roundGroups(
