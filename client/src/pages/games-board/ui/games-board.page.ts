@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  Injector,
   computed,
   effect,
   inject,
@@ -27,13 +28,14 @@ import {
   type IGameDTO,
 } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
+import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 
 /**
  * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season, newest first,
  * in portions of 10 as the reader scrolls (`GamesFeed`, S10.102); the ribbon of the season
  * reads the whole season (GamesStore). No status and no editing here: drafts live in the
- * admin area. The filters work on the games loaded so far.
+ * admin area, and the staff may tick Drafts to see them here too (S10.30). The filters work on the games loaded so far.
  */
 @Component({
   selector: 'sfl-games-board-page',
@@ -66,6 +68,19 @@ import { KIT } from '@shared/ui/kit';
             [value]="season()"
             (changed)="season.set($event)"
           />
+          @if (canDrafts()) {
+            <label
+              class="k-check"
+              data-testid="drafts"
+            >
+              <input
+                type="checkbox"
+                [checked]="drafts()"
+                (change)="drafts.set($any($event.target).checked)"
+              />
+              Drafts
+            </label>
+          }
         </div>
         <sfl-season-ribbon
           *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
@@ -149,6 +164,9 @@ import { KIT } from '@shared/ui/kit';
                       >
                         Game {{ g.number }}
                       </a>
+                      @if (g.draft) {
+                        <sfl-badge tone="outline">Draft</sfl-badge>
+                      }
                     </td>
                     <td class="k-muted">{{ g.date }}</td>
                     <td class="r">
@@ -220,6 +238,7 @@ export class GamesBoardPageComponent {
   private readonly initial = parseBoardQuery(
     {
       season: this.route.snapshot.queryParamMap.get('season'),
+      drafts: this.route.snapshot.queryParamMap.get('drafts'),
     },
     this.seasons,
   );
@@ -228,9 +247,19 @@ export class GamesBoardPageComponent {
     seasonLabel(Number(this.season())),
   );
   private readonly service = inject(GameService);
+  private readonly auth = inject(AuthService);
+  /** The drafts are for those who confirm games: a preview of the list (S10.30). */
+  protected readonly canDrafts = computed(() => this.auth.can('games.confirm'));
+  protected readonly drafts = signal(this.initial.drafts);
+  protected readonly showDrafts = computed(
+    () => this.canDrafts() && this.drafts(),
+  );
   protected readonly portion = GAMES_PORTION;
   protected readonly feed = new GamesFeed<IGameDTO>(
-    (season, offset) => this.service.findPublished(season, offset),
+    (season, offset) =>
+      this.showDrafts()
+        ? this.service.findPublished(season, offset, GAMES_PORTION, true)
+        : this.service.findPublished(season, offset),
     GAMES_PORTION,
   );
   protected readonly loading = steadyLoading(this.feed.first);
@@ -243,20 +272,25 @@ export class GamesBoardPageComponent {
       const season = Number(this.season());
       // The ribbon wants the whole season; the list comes in portions
       this.store.initGamesStore({ season });
-      this.feed.open(season);
+      this.feed.open(season, this.showDrafts() ? 'drafts' : '');
     });
     // Scrolling to the end asks the next portion (a browser without the observer has the button)
     const destroy = inject(DestroyRef);
+    // A render hook runs outside the injection context: the effect gets the injector (NG0203)
+    const injector = inject(Injector);
     afterNextRender(() => {
       if (typeof IntersectionObserver === 'undefined') return;
       const observer = new IntersectionObserver(entries => {
         if (entries.some(e => e.isIntersecting)) this.feed.more();
       });
-      const watch = effect(() => {
-        observer.disconnect();
-        const el = this.end()?.nativeElement;
-        if (el) observer.observe(el);
-      });
+      const watch = effect(
+        () => {
+          observer.disconnect();
+          const el = this.end()?.nativeElement;
+          if (el) observer.observe(el);
+        },
+        { injector },
+      );
       destroy.onDestroy(() => {
         watch.destroy();
         observer.disconnect();
@@ -265,7 +299,11 @@ export class GamesBoardPageComponent {
     // The choice is in the address: a link and the back button keep it
     effect(() => {
       void this.router.navigate([], {
-        queryParams: boardQuery(this.season(), this.seasons[0]),
+        queryParams: boardQuery(
+          this.season(),
+          this.seasons[0],
+          this.showDrafts(),
+        ),
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -280,7 +318,8 @@ export class GamesBoardPageComponent {
         .filter(
           g =>
             g.status === EnumGameStatus.Published ||
-            g.status === EnumGameStatus.Skipped,
+            g.status === EnumGameStatus.Skipped ||
+            (this.showDrafts() && g.status === EnumGameStatus.Draft),
         ),
       Number(this.season()),
       new Date(),
@@ -321,9 +360,18 @@ export class GamesBoardPageComponent {
       : this.withoutMedals,
   );
 
-  /** Only published games leave the admin area: a draft is the staff's work in progress. */
+  /**
+   * Only published games leave the admin area: a draft is the staff's work in progress,
+   * shown only to them when they tick Drafts (S10.30).
+   */
   protected readonly published = computed(() =>
-    this.feed.items().filter(g => g.status === EnumGameStatus.Published),
+    this.feed
+      .items()
+      .filter(
+        g =>
+          g.status === EnumGameStatus.Published ||
+          (this.showDrafts() && g.status === EnumGameStatus.Draft),
+      ),
   );
   private readonly mvpOptions = computed(() =>
     [...new Set(this.list().flatMap(g => g.mvp))].sort((a, b) =>
@@ -346,6 +394,7 @@ export class GamesBoardPageComponent {
       mvp: mvpNames(g.metadata?.mvpListIds, names),
       mvpText: mvpNames(g.metadata?.mvpListIds, names).join(', ') || '–',
       medals: medalsOf(g),
+      draft: g.status === EnumGameStatus.Draft,
     }));
   });
   protected readonly rows = computed(() => this.tq().apply(this.list()));

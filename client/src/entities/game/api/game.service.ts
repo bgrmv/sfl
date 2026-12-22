@@ -51,13 +51,14 @@ export class GameService {
   }
 
   /**
-   * A portion of the public list of a season, newest first (S10.102): only published games,
-   * for the staff too.
+   * A portion of the public list of a season, newest first (S10.102): only published games;
+   * `drafts` adds the drafts for the staff (S10.30).
    */
   public findPublished(
     season: number,
     offset: number,
     limit = GAMES_PORTION,
+    drafts = false,
   ): Observable<IGameDTO[]> {
     return this.httpService
       .get<unknown>('games', {
@@ -66,6 +67,8 @@ export class GameService {
         order: 'desc',
         limit,
         offset,
+        // The drafts too, for the staff: the server ignores it for anyone else (S10.30)
+        ...(drafts ? { drafts: '1' } : {}),
       })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
   }

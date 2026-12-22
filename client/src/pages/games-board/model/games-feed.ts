@@ -13,6 +13,7 @@ export class GamesFeed<T> {
   private readonly ended = signal(false);
   private readonly failed = signal(false);
   private season: number | null = null;
+  private kind = '';
   private pending?: Subscription;
 
   readonly items = this.loaded.asReadonly();
@@ -27,10 +28,14 @@ export class GamesFeed<T> {
     readonly size: number,
   ) {}
 
-  /** Opens a season: the list starts over with its newest portion. */
-  open(season: number) {
-    if (season === this.season) return;
+  /**
+   * Opens a season: the list starts over with its newest portion. Another `kind` of the
+   * same season (the drafts of the staff too) starts over as well.
+   */
+  open(season: number, kind = '') {
+    if (season === this.season && kind === this.kind) return;
     this.season = season;
+    this.kind = kind;
     this.pending?.unsubscribe();
     this.loaded.set([]);
     this.ended.set(false);

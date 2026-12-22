@@ -347,6 +347,35 @@ describe('API: publishing a game by two confirmations', () => {
     expect(asUser.status).toBe(404);
   });
 
+  it('drafts=1: the staff get the published games and the drafts, anyone else the published (S10.30)', async () => {
+    const hidden = await draft();
+    const shown = await draft();
+    await confirmTwice(t, shown);
+    const listed = async (headers?: Record<string, string>) => {
+      const req = t
+        .api()
+        .get('/rest/games')
+        .query({ season: 2024, status: 'published', drafts: '1' });
+      const res = headers ? await req.set(headers) : await req;
+      expect(res.status).toBe(200);
+      return res.body.data as { id: string; status: string }[];
+    };
+    for (const headers of [undefined, user()]) {
+      const games = await listed(headers);
+      expect(games.map(g => g.id)).not.toContain(hidden);
+      expect(games.every(g => g.status === 'published')).toBe(true);
+    }
+    for (const headers of [admin(), mod()]) {
+      const games = await listed(headers);
+      expect(games.map(g => g.id)).toEqual(
+        expect.arrayContaining([hidden, shown]),
+      );
+      expect(
+        games.every(g => g.status === 'published' || g.status === 'draft'),
+      ).toBe(true);
+    }
+  });
+
   it('the public answer has no accounts of the confirmers', async () => {
     const id = await draft();
     await confirmTwice(t, id);

@@ -123,6 +123,12 @@ export class GamesController {
   })
   @ApiQuery({ name: 'offset', type: Number, required: false })
   @ApiQuery({
+    name: 'drafts',
+    type: String,
+    required: false,
+    description: '`1`: the drafts too, for those who confirm games (S10.30)',
+  })
+  @ApiQuery({
     name: 'status',
     enum: [EnumGameStatus.Published],
     required: false,
@@ -152,6 +158,7 @@ export class GamesController {
     @Req() req?: Request,
     @Query('status') status?: string,
     @Query('order') order?: string,
+    @Query('drafts') drafts?: string,
   ) {
     if (
       (limit !== undefined && (limit < 1 || limit > MAX_GAMES_LIMIT)) ||
@@ -173,10 +180,17 @@ export class GamesController {
       {
         ...(number ? { number } : null),
         ...(season ? { season } : null),
-        // The public list is the published games (S10.35), for the staff too when asked
+        // The public list is the published games (S10.35), for the staff too when asked;
+        // `drafts=1` adds the drafts for the staff, a preview of the list (S10.30)
         ...(privileged && !status
           ? null
-          : { status: EnumGameStatus.Published }),
+          : privileged && drafts === '1'
+            ? {
+                status: {
+                  $in: [EnumGameStatus.Published, EnumGameStatus.Draft],
+                } as unknown as EnumGameStatus,
+              }
+            : { status: EnumGameStatus.Published }),
       },
       { limit, offset, order: order as 'asc' | 'desc' | undefined },
     );

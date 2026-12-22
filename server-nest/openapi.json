@@ -1433,6 +1433,15 @@
             }
           },
           {
+            "name": "drafts",
+            "required": false,
+            "in": "query",
+            "description": "`1`: the drafts too, for those who confirm games (S10.30)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "offset",
             "required": false,
             "in": "query",

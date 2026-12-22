@@ -86,6 +86,23 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(el.textContent).not.toContain('Create game');
   });
 
+  it('the staff may tick Drafts: the drafts join the list, each marked Draft (S10.30)', () => {
+    const el = render([game(2, 'draft'), game(1, 'published')]);
+    const box = el.querySelector<HTMLInputElement>(
+      '[data-testid="drafts"] input',
+    )!;
+    box.click();
+    el.fixture.detectChanges();
+    expect(el.findPublished).toHaveBeenLastCalledWith(season, 0, 10, true);
+    const rows = [...el.querySelectorAll('tbody tr')].map(r =>
+      r.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Game 2');
+    expect(rows[0]).toContain('Draft');
+    expect(rows[1]).not.toContain('Draft');
+  });
+
   it('the filters do not offer the goals of a draft', () => {
     const el = render([game(1, 'published')]);
 
@@ -129,6 +146,34 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(numbers()).toHaveLength(12);
     expect(el.querySelector('[data-more]')).toBeNull();
     expect(el.textContent).toContain('All games of the season are here.');
+  });
+
+  it('the end of the list coming into view asks the next portion, without NG0203', () => {
+    const seen: Element[] = [];
+    let fire: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    class Observer {
+      constructor(cb: typeof fire) {
+        fire = cb;
+      }
+      observe(el: Element) {
+        seen.push(el);
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', Observer);
+    try {
+      const games = Array.from({ length: 12 }, (_, i) =>
+        game(12 - i, 'published'),
+      );
+      const el = render(games);
+      TestBed.tick();
+      expect(seen.length).toBeGreaterThan(0);
+      fire([{ isIntersecting: true }]);
+      el.fixture.detectChanges();
+      expect(el.findPublished).toHaveBeenLastCalledWith(season, 10);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('filters by an MVP of the loaded games, a choice and not a word (S10.102)', () => {

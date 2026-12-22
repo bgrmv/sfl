@@ -5,26 +5,39 @@ const seasons = ['2026', '2025', '2024'];
 
 describe('games list in the URL (S10.1)', () => {
   it('takes the season from the address', () => {
-    expect(parseBoardQuery({ season: '2025' }, seasons)).toEqual({
+    expect(parseBoardQuery({ season: '2025' }, seasons)).toMatchObject({
       season: '2025',
     });
   });
 
   it('garbage and missing values fall back to the newest season', () => {
-    expect(parseBoardQuery({ season: '1999' }, seasons)).toEqual({
+    expect(parseBoardQuery({ season: '1999' }, seasons)).toMatchObject({
       season: '2026',
     });
-    expect(parseBoardQuery({}, seasons)).toEqual({ season: '2026' });
+    expect(parseBoardQuery({}, seasons)).toMatchObject({ season: '2026' });
   });
 
   it('the default season leaves the address clean, an old status is dropped (S10.102)', () => {
-    expect(boardQuery('2026', seasons[0])).toEqual({
+    expect(boardQuery('2026', seasons[0])).toMatchObject({
       season: null,
       status: null,
+      drafts: null,
     });
     expect(boardQuery('2025', seasons[0])).toEqual({
       season: '2025',
       status: null,
+      drafts: null,
     });
+  });
+
+  it('keeps the drafts of the staff in the address, nothing else for the default', () => {
+    expect(boardQuery('2026', seasons[0], true)).toEqual({
+      season: null,
+      status: null,
+      drafts: '1',
+    });
+    expect(boardQuery('2026', seasons[0]).drafts).toBeNull();
+    expect(parseBoardQuery({ drafts: '1' }, seasons).drafts).toBe(true);
+    expect(parseBoardQuery({}, seasons).drafts).toBe(false);
   });
 });

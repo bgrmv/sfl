@@ -25,6 +25,23 @@ describe('GamesFeed (S10.102)', () => {
     expect(feed.items()).toHaveLength(12);
   });
 
+  it('the same season of another kind (drafts too) starts over', () => {
+    const asked: [number, number][] = [];
+    const feed = new GamesFeed((s, offset) => {
+      asked.push([s, offset]);
+      return season(12)(s, offset);
+    }, 10);
+    feed.open(2026);
+    feed.open(2026);
+    expect(asked).toHaveLength(1);
+    feed.open(2026, 'drafts');
+    expect(asked).toEqual([
+      [2026, 0],
+      [2026, 0],
+    ]);
+    expect(feed.items()).toHaveLength(10);
+  });
+
   it('a portion of exactly 10 asks once more and then ends on an empty one', () => {
     const asked: number[] = [];
     const feed = new GamesFeed((s, offset) => {
