@@ -142,6 +142,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_SIDEBAR_COUNTS: dummy(
     'Counters of the queue, links, comments, releases',
   ),
+  FF_ADMIN_SIDEBAR_COLLAPSE: live(
+    'The admin menu narrows to a rail of icons, kept in the browser (S10.134)',
+  ),
   FF_ADMIN_DASHBOARD_FEED: live(
     'Comments, votes and the action log (S10.22, S10.35)',
   ),

@@ -34,6 +34,9 @@ import { isOnReview } from '../model/confirm-queue';
 import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
 
+/** The narrow menu is kept in this browser (S10.134): `collapsed` or nothing. */
+export const ADMIN_SIDEBAR_KEY = 'sfl.adminSidebar';
+
 /**
  * What opens a page of the admin: the action it serves (S8.28, the threshold set on
  * Roles and permissions) or, for a page without one, a role. Not listed: ADMIN.
@@ -115,10 +118,86 @@ const GROUP_ICONS: Record<string, string> = {
       height: 100vh;
       overflow-y: auto;
     }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
+    }
+    .collapse {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--sfl-radius);
+      background: transparent;
+      color: var(--sfl-muted);
+      cursor: pointer;
+    }
+    .collapse:hover {
+      background: var(--sfl-surface-2);
+      color: var(--sfl-text);
+    }
+    .collapse:focus-visible {
+      outline: 2px solid var(--sfl-text);
+      outline-offset: 2px;
+    }
+    /* The rail of icons (S10.134): the names stay for the reader and in the tooltip */
+    aside.collapsed {
+      flex: 0 0 72px;
+      flex-grow: 0;
+      padding: 16px 12px;
+      align-items: center;
+    }
+    aside.collapsed .top {
+      flex-direction: column;
+    }
+    aside.collapsed .brand > span,
+    aside.collapsed .label,
+    aside.collapsed .group-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    aside.collapsed nav {
+      width: 100%;
+    }
+    aside.collapsed .group-label {
+      justify-content: center;
+      padding: 10px 0 2px;
+      border-top: 1px solid var(--sfl-border);
+      margin-top: 6px;
+    }
+    aside.collapsed nav a,
+    aside.collapsed .group a {
+      position: relative;
+      justify-content: center;
+      padding: 0;
+    }
+    aside.collapsed .count {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 16px;
+      padding: 0 4px;
+      font-size: 10px;
+      line-height: 16px;
+    }
+    aside.collapsed .count.zero {
+      display: none;
     }
     .logo {
       display: inline-flex;
@@ -266,43 +345,69 @@ const GROUP_ICONS: Record<string, string> = {
         flex-direction: row;
         flex-wrap: wrap;
       }
+      .collapse {
+        display: none;
+      }
     }
   `,
   template: `
-    <aside>
-      <div class="brand">
-        <a
-          class="logo"
-          routerLink="/home"
-          aria-label="SFL, home"
-        >
-          SFL
-        </a>
-        <span>Dashboard</span>
+    <aside [class.collapsed]="collapsed()">
+      <div class="top">
+        <div class="brand">
+          <a
+            class="logo"
+            routerLink="/home"
+            aria-label="SFL, home"
+          >
+            SFL
+          </a>
+          <span>Dashboard</span>
+        </div>
+        @if (canCollapse) {
+          <button
+            type="button"
+            class="collapse"
+            aria-controls="admin-nav"
+            [attr.aria-expanded]="!collapsed()"
+            [attr.aria-label]="collapsed() ? 'Expand menu' : 'Collapse menu'"
+            [title]="collapsed() ? 'Expand menu' : 'Collapse menu'"
+            (click)="toggleCollapsed()"
+          >
+            <sfl-icon
+              name="menu"
+              [size]="20"
+            />
+          </button>
+        }
       </div>
-      <div class="season">
-        <label for="admin-season">Working season</label>
-        <select
-          id="admin-season"
-          class="k-select"
-          aria-describedby="admin-season-hint"
-          (change)="seasons.select(+$any($event.target).value)"
-        >
-          <!-- [selected] on the option: a [value] on the select comes before its options and is lost -->
-          @for (s of seasons.choices(); track s) {
-            <option
-              [value]="s"
-              [selected]="s === seasons.season()"
-            >
-              {{ seasonName(s) }}
-            </option>
-          }
-        </select>
-        <span id="admin-season-hint">
-          Games are made and shown in it; kept until a new season starts.
-        </span>
-      </div>
-      <nav aria-label="Admin">
+      @if (!collapsed()) {
+        <div class="season">
+          <label for="admin-season">Working season</label>
+          <select
+            id="admin-season"
+            class="k-select"
+            aria-describedby="admin-season-hint"
+            (change)="seasons.select(+$any($event.target).value)"
+          >
+            <!-- [selected] on the option: a [value] on the select comes before its options and is lost -->
+            @for (s of seasons.choices(); track s) {
+              <option
+                [value]="s"
+                [selected]="s === seasons.season()"
+              >
+                {{ seasonName(s) }}
+              </option>
+            }
+          </select>
+          <span id="admin-season-hint">
+            Games are made and shown in it; kept until a new season starts.
+          </span>
+        </div>
+      }
+      <nav
+        id="admin-nav"
+        aria-label="Admin"
+      >
         @for (s of sections(); track s.key) {
           @if (s.group) {
             <div
@@ -319,7 +424,7 @@ const GROUP_ICONS: Record<string, string> = {
                   [size]="18"
                   weight="bold"
                 />
-                {{ s.group }}
+                <span class="group-text">{{ s.group }}</span>
               </span>
               @for (l of s.links; track l.href) {
                 <ng-container
@@ -345,6 +450,7 @@ const GROUP_ICONS: Record<string, string> = {
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: l.exact }"
             ariaCurrentWhenActive="page"
+            [attr.title]="collapsed() ? l.label : null"
           >
             <sfl-icon
               [name]="l.icon"
@@ -368,11 +474,13 @@ const GROUP_ICONS: Record<string, string> = {
           </a>
         </ng-template>
       </nav>
-      <div class="foot">
-        Signed in as {{ user()?.name || user()?.email || 'admin' }}
-        <br />
-        <a routerLink="/home">Open public site</a>
-      </div>
+      @if (!collapsed()) {
+        <div class="foot">
+          Signed in as {{ user()?.name || user()?.email || 'admin' }}
+          <br />
+          <a routerLink="/home">Open public site</a>
+        </div>
+      }
     </aside>
     <main
       #main
@@ -391,6 +499,21 @@ export class AdminLayoutComponent {
   private readonly comments = inject(AdminCommentsQueue);
   private readonly claims = inject(AdminClaimsQueue);
   protected readonly user = inject(AuthService).user;
+
+  private readonly features = inject(FeatureService);
+  protected readonly canCollapse = this.features.isOn(
+    'FF_ADMIN_SIDEBAR_COLLAPSE',
+  );
+  /** The rail of icons instead of the wide menu (S10.134), as left in this browser. */
+  protected readonly collapsed = signal(
+    this.canCollapse && localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
+  );
+  protected toggleCollapsed(): void {
+    const next = !this.collapsed();
+    this.collapsed.set(next);
+    if (next) localStorage.setItem(ADMIN_SIDEBAR_KEY, 'collapsed');
+    else localStorage.removeItem(ADMIN_SIDEBAR_KEY);
+  }
 
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   /** The left edge of main on the screen: the floating panels of a page stand in its corner, not over the menu (owner 2026-12-20). */
@@ -427,8 +550,6 @@ export class AdminLayoutComponent {
   private readonly onReview = computed(
     () => this.games.gamesEntities().filter(isOnReview).length,
   );
-
-  private readonly features = inject(FeatureService);
 
   private opens(access: PermissionKey | RankedRole): boolean {
     return access in PERMISSIONS

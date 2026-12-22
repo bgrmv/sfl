@@ -12,7 +12,7 @@ import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsQueue } from '../model/comments-queue';
-import { AdminLayoutComponent } from './admin-layout';
+import { ADMIN_SIDEBAR_KEY, AdminLayoutComponent } from './admin-layout';
 import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
 const missingLoad = vi.fn();
@@ -317,5 +317,68 @@ describe('AdminLayoutComponent', () => {
   it('a moderator is not asked the missing Saturdays: he does not fill the games', () => {
     setup(true, [], ['MODERATOR'], 12);
     expect(missingLoad).not.toHaveBeenCalled();
+  });
+  describe('the sidebar narrows to a rail of icons (S10.134)', () => {
+    const toggle = (el: HTMLElement) =>
+      el.querySelector<HTMLButtonElement>('button.collapse');
+    const click = (el: HTMLElement) => {
+      toggle(el)!.click();
+      lastFixture.detectChanges();
+    };
+
+    it('the button narrows the menu: the icons stay, each link keeps its name for the reader and the tooltip', () => {
+      const el = setup();
+      expect(toggle(el)?.getAttribute('aria-label')).toBe('Collapse menu');
+      expect(toggle(el)?.getAttribute('aria-expanded')).toBe('true');
+      expect(toggle(el)?.getAttribute('aria-controls')).toBe('admin-nav');
+      expect(el.querySelector('aside')?.classList).not.toContain('collapsed');
+
+      click(el);
+
+      expect(el.querySelector('aside')?.classList).toContain('collapsed');
+      expect(toggle(el)?.getAttribute('aria-label')).toBe('Expand menu');
+      expect(toggle(el)?.getAttribute('aria-expanded')).toBe('false');
+      const games = [...el.querySelectorAll('nav a')].find(
+        a => a.getAttribute('href') === '/admin/games',
+      )!;
+      expect(games.querySelector('.label')?.textContent?.trim()).toBe('Games');
+      expect(games.getAttribute('title')).toBe('Games');
+      expect(games.querySelector('sfl-icon')).not.toBeNull();
+      // The counter stays as a badge on the icon
+      expect(games.querySelector('.count')).not.toBeNull();
+      // The working season and the footer wait for the wide menu
+      expect(el.querySelector('#admin-season')).toBeNull();
+      expect(el.querySelector('.foot')).toBeNull();
+
+      click(el);
+      expect(el.querySelector('aside')?.classList).not.toContain('collapsed');
+      expect(el.querySelector('#admin-season')).not.toBeNull();
+    });
+
+    it('the narrow menu is kept in this browser after a reload', () => {
+      const first = setup();
+      click(first);
+      expect(localStorage.getItem(ADMIN_SIDEBAR_KEY)).toBe('collapsed');
+
+      const again = setup();
+      expect(again.querySelector('aside')?.classList).toContain('collapsed');
+
+      click(again);
+      expect(localStorage.getItem(ADMIN_SIDEBAR_KEY)).toBeNull();
+    });
+
+    it('without FF_ADMIN_SIDEBAR_COLLAPSE there is no button and the menu stays wide', () => {
+      localStorage.setItem(ADMIN_SIDEBAR_KEY, 'collapsed');
+      const el = setup(key => key !== 'FF_ADMIN_SIDEBAR_COLLAPSE');
+      expect(toggle(el)).toBeNull();
+      expect(el.querySelector('aside')?.classList).not.toContain('collapsed');
+    });
+
+    it('a wide link has no tooltip: its name is on the screen', () => {
+      const games = [...setup().querySelectorAll('nav a')].find(
+        a => a.getAttribute('href') === '/admin/games',
+      )!;
+      expect(games.hasAttribute('title')).toBe(false);
+    });
   });
 });

@@ -82,6 +82,7 @@ export const DEV_FEATURES = {
   // ---- admin
   FF_ADMIN_DASHBOARD: false,
   FF_ADMIN_SIDEBAR_COUNTS: false,
+  FF_ADMIN_SIDEBAR_COLLAPSE: true,
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
   FF_ADMIN_MISSING: true,
