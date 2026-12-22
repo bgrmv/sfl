@@ -83,7 +83,9 @@ export class StatsService {
     const byPrevious = before.length ? rangePlayersMetadata(before) : {};
     const roles = mainRoles(games);
     const sides = mainSides(games, roles);
-    const { active } = await this.activity();
+    // A preview with the drafts counts them in the activity too: else, with every game a
+    // draft, «Active only» hides everyone
+    const { active } = await this.activity(statuses);
     const ids = Object.keys(byPlayer).map(id => new Types.ObjectId(id));
     const players = ids.length
       ? await this.players
@@ -140,11 +142,11 @@ export class StatsService {
   }
 
   /** Who played lately, by the same rule as the wizard (GLOSSARY «Активный игрок»). */
-  private async activity() {
+  private async activity(statuses: EnumGameStatus[]) {
     const today = new Date();
     const recent = await this.games
       .find({
-        status: EnumGameStatus.Published,
+        status: { $in: statuses },
         deletedAt: null,
         playedAt: { $gte: monthsBefore(today, ACTIVITY_MONTHS) },
       })

@@ -163,6 +163,26 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
       expect(draftRounds(res.body)).toBe(data.drafts);
     });
 
+    it('every game a draft, as on prod: the staff preview still has its active players', async () => {
+      const games = t.model('Game');
+      const published = await games
+        .find({ status: 'published' }, { _id: 1 })
+        .lean()
+        .exec();
+      const ids = published.map((g: any) => g._id);
+      await games.updateMany({ _id: { $in: ids } }, { status: 'draft' });
+      try {
+        const guest = (await asked()).body.data;
+        expect(guest.players).toHaveLength(0);
+        const staff = (await asked(t.moderatorToken)).body.data;
+        expect(staff.drafts).toBe(staff.games);
+        expect(staff.players.length).toBeGreaterThan(0);
+        expect(staff.players.some((p: any) => p.active)).toBe(true);
+      } finally {
+        await games.updateMany({ _id: { $in: ids } }, { status: 'published' });
+      }
+    });
+
     it('the drafts change nothing stored: the seasons of the players stay', async () => {
       await asked(t.token);
       const players = await t.model('Player').find().lean().exec();
