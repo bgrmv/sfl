@@ -8,10 +8,15 @@ function careerOutcomes(
 ) {
   // A season stored before S10.116 has no outcomes of its own
   if (!original.gamesOutcomes && !input.gamesOutcomes) return {};
-  return systemOutcomesOf([
-    ...(original.gamesOutcomes ?? []),
-    ...(input.gamesOutcomes ?? []),
-  ]);
+  const before = original.gamesOutcomes ?? [];
+  // The marks of the later season move by the games before it
+  return systemOutcomesOf(
+    [...before, ...(input.gamesOutcomes ?? [])],
+    [
+      ...(original.gamesInjured ?? []),
+      ...(input.gamesInjured ?? []).map(i => i + before.length),
+    ],
+  );
 }
 import { getMaxRepeatedCountHelper, sum } from './player-common-metadata.js';
 

@@ -92,6 +92,9 @@ export interface IPlayerMetadataByGame {
   /** The medal of the MVP from the season S26/27 (S10.101): 1 gold, 2 silver, 3 bronze. */
   mvpPlace: MvpPlace | null;
 
+  /** The half he was injured in (from S26/27); absent when he was not. */
+  injuredInHalf?: 1 | 2;
+
   asCaptain: boolean;
   asDual: boolean;
   asFirstDraft: boolean;
@@ -221,6 +224,11 @@ export interface ISystemOutcomes {
   totalInjuries: number;
   /** The outcome of each game of `gamesIds`, in the same order. */
   gamesOutcomes: GameOutcome[];
+  /**
+   * The places in `gamesOutcomes` of the games he was injured in, whatever the outcome
+   * (positional only, owner 2026-12-22); absent when none.
+   */
+  gamesInjured?: number[];
   gamesMaxWinStreak: number;
   gamesMaxDraftStreak: number;
   gamesMaxLostStreak: number;

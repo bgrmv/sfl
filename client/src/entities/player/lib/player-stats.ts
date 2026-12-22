@@ -17,6 +17,8 @@ export interface RatingView {
   totalInjuries?: number;
   /** W, D, L, I (injured), ? (unknown), one per game of `gamesIds`. */
   gamesOutcomes?: string[];
+  /** The places in `gamesOutcomes` of the games of an injury (positional only). */
+  gamesInjured?: number[];
   gamesMaxWinStreak?: number;
 }
 
@@ -108,6 +110,8 @@ export interface RankingRow {
   mvp: number;
   pts: number;
   form: string;
+  /** The places in `form` of the games of an injury. */
+  formInjured: number[];
   isCaptain: boolean;
   /** The picture of the person, or the Gravatar link of the email; `null`: initials. */
   avatar: string | null;
@@ -192,6 +196,18 @@ export function outcomesOf(m: MetadataView, system: RatingSystem) {
 export const formOf = (m: MetadataView, system: RatingSystem, n = 5): string =>
   outcomesOf(m, system).outcomes.slice(-n).join('');
 
+/** The places in the form of the games he was injured in (positional only, owner 2026-12-22). */
+export function formInjuredOf(
+  m: MetadataView,
+  system: RatingSystem,
+  n = 5,
+): number[] {
+  if (system !== 'Positional') return [];
+  const r = ratingOf(m, system);
+  const start = Math.max(0, (r.gamesOutcomes?.length ?? 0) - n);
+  return (r.gamesInjured ?? []).filter(i => i >= start).map(i => i - start);
+}
+
 export const initials = (name: string): string =>
   name
     .replace(/[^\p{L}\p{N}]/gu, '')
@@ -256,6 +272,7 @@ export function rankingRows(
           mvp: m.totalMvp,
           pts: r.totalPoints,
           form: formOf(m, system),
+          formInjured: formInjuredOf(m, system),
           isCaptain: Boolean(p.isCaptain),
           avatar: pictureOf(p),
           role: p.mainRole ?? null,

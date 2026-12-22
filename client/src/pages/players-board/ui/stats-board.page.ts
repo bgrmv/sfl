@@ -834,7 +834,12 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                         <span class="k-visually-hidden">, captain</span>
                       }
                     </td>
-                    <td class="c"><sfl-form-dots [form]="r.form" /></td>
+                    <td class="c">
+                      <sfl-form-dots
+                        [form]="r.form"
+                        [injured]="r.formInjured"
+                      />
+                    </td>
                     <td class="c">{{ r.days }}</td>
                     @for (c of goalColumns(); track c.key) {
                       <td
@@ -893,7 +898,10 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   "
                 />
               </div>
-              <sfl-form-dots [form]="r.form" />
+              <sfl-form-dots
+                [form]="r.form"
+                [injured]="r.formInjured"
+              />
               <div class="k-small">
                 Goals {{ r.goals }} · Assists {{ r.assists }} · +/−
                 {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}

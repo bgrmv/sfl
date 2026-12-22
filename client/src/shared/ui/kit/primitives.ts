@@ -396,6 +396,26 @@ export class AvatarComponent {
       border: 1px solid var(--sfl-neg);
       color: var(--sfl-neg);
     }
+    /* A game of an injury, whatever its outcome: a small cross in the corner */
+    .hurt {
+      position: relative;
+    }
+    .hurt::after {
+      content: '✚';
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 11px;
+      height: 11px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 7px;
+      line-height: 1;
+      background: var(--sfl-surface);
+      color: var(--sfl-neg);
+      box-shadow: 0 0 0 1px var(--sfl-neg);
+    }
     /* Injured (GLOSSARY «Исход»): he was there, nobody can say whether he won */
     .I {
       background: transparent;
@@ -406,8 +426,12 @@ export class AvatarComponent {
   template: `
     @for (c of letters(); track $index) {
       <span
-        [class]="c === '?' ? 'U' : c"
-        [attr.title]="TITLE[c] ?? null"
+        [class]="(c === '?' ? 'U' : c) + (hurt($index, c) ? ' hurt' : '')"
+        [attr.title]="
+          hurt($index, c)
+            ? TITLE[c] + ' · injured in a half'
+            : (TITLE[c] ?? null)
+        "
       >
         {{ c === 'I' ? '✚' : c }}
       </span>
@@ -417,7 +441,12 @@ export class AvatarComponent {
 })
 export class FormDotsComponent {
   readonly form = input.required<string>();
+  /** The places in the form of the games of an injury; an `I` has its own sign already. */
+  readonly injured = input<readonly number[]>([]);
   readonly letters = computed(() => this.form().split(''));
+  protected hurt(index: number, letter: string): boolean {
+    return letter !== 'I' && this.injured().includes(index);
+  }
   protected readonly TITLE: Record<string, string> = {
     W: 'Won',
     D: 'Draw',
@@ -429,7 +458,11 @@ export class FormDotsComponent {
     () =>
       'Form: ' +
       this.letters()
-        .map(c => this.TITLE[c]?.split(':')[0] ?? c)
+        .map(
+          (c, i) =>
+            (this.TITLE[c]?.split(':')[0] ?? c) +
+            (this.hurt(i, c) ? ' (injured)' : ''),
+        )
         .join(', '),
   );
 }

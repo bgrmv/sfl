@@ -12,6 +12,7 @@ import {
   PlayersStatsStore,
   allSeasons,
   captainRecord,
+  formInjuredOf,
   formOf,
   initials,
   ratingOf,
@@ -138,7 +139,10 @@ import { KIT } from '@shared/ui/kit';
                   1st draft {{ r.first }} · 2nd draft {{ r.second }} · +/−
                   {{ signed(r.pm) }} · Best streak {{ r.streak }}
                 </div>
-                <sfl-form-dots [form]="r.form" />
+                <sfl-form-dots
+                  [form]="r.form"
+                  [injured]="r.formInjured"
+                />
               </sfl-rating-card>
             }
           </div>
@@ -389,6 +393,7 @@ export class CaptainsBoardPageComponent {
               ratingOf(m, this.system()).gamesMaxWinStreak ??
               m.gamesMaxWinStreak,
             form: formOf(m, this.system()),
+            formInjured: formInjuredOf(m, this.system()),
           },
         ];
       })

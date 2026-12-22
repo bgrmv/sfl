@@ -243,7 +243,7 @@ export interface SeasonSequenceGameInput {
     IPlayerMetadataByGame,
     'hasWon' | 'hasLose' | 'asCaptain' | 'asFirstDraft'
   > &
-    Partial<Pick<IPlayerMetadataByGame, 'hasDraw'>> &
+    Partial<Pick<IPlayerMetadataByGame, 'hasDraw' | 'injuredInHalf'>> &
     IPlayerGameRatings;
 }
 
@@ -261,15 +261,23 @@ export function rebuildGameSequence(
   );
 
   // A game without the positional system (S10.127) has no positional outcome
-  const outcomes = (system: RatingSystemKey) =>
-    systemOutcomesOf(
-      games
-        .filter(({ player }) => player[system] !== null)
-        .map(({ player }) => outcomeOf({ hasDraw: false, ...player }, system)),
+  const outcomes = (system: RatingSystemKey) => {
+    const counted = games.filter(({ player }) => player[system] !== null);
+    return systemOutcomesOf(
+      counted.map(({ player }) =>
+        outcomeOf({ hasDraw: false, ...player }, system),
+      ),
+      // An injury is a mark of the positional system only
+      system === 'positional'
+        ? counted.flatMap(({ player }, i) => (player.injuredInHalf ? [i] : []))
+        : [],
     );
+  };
 
-  // A season keeps the positional block only while it has a game of that system (S10.133)
-  const { positionalRatingSystem, ...rest } = original;
+  // A season keeps the positional block only while it has a game of that system (S10.133);
+  // its marks of injuries come from the games again, never from before
+  const { positionalRatingSystem: stored, ...rest } = original;
+  const { gamesInjured: _stale, ...positionalRatingSystem } = stored ?? {};
   const hasPositional = games.some(({ player }) => player.positional !== null);
 
   return {
@@ -325,11 +333,20 @@ export function accumulatePlayerSeasonMetadata(
   const gameId = game.id.toString();
 
   // A game without the positional system (S10.127) has no positional outcome
-  const outcomes = (system: RatingSystemKey) =>
-    systemOutcomesOf([
-      ...(original[`${system}RatingSystem`]?.gamesOutcomes ?? []),
-      ...(input[system] === null ? [] : [outcomeOf(input, system)]),
-    ]);
+  const outcomes = (system: RatingSystemKey) => {
+    const before = original[`${system}RatingSystem`];
+    const counted = input[system] !== null;
+    const games = before?.gamesOutcomes ?? [];
+    // An injury is a mark of the positional system only: ANCIENT knows none
+    const injured =
+      system === 'positional' && counted && input.injuredInHalf
+        ? [...(before?.gamesInjured ?? []), games.length]
+        : (before?.gamesInjured ?? []);
+    return systemOutcomesOf(
+      [...games, ...(counted ? [outcomeOf(input, system)] : [])],
+      injured,
+    );
+  };
 
   return {
     ...added,

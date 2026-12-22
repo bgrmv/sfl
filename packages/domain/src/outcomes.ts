@@ -37,6 +37,7 @@ function longestRun(outcomes: readonly GameOutcome[], of: GameOutcome) {
 /** The outcomes of a season from the outcome of each of its games, in the order played. */
 export function systemOutcomesOf(
   outcomes: readonly GameOutcome[],
+  injured: readonly number[] = [],
 ): ISystemOutcomes {
   const count = (of: GameOutcome) => outcomes.filter(o => o === of).length;
   return {
@@ -45,6 +46,7 @@ export function systemOutcomesOf(
     totalLostGames: count('L'),
     totalInjuries: count('I'),
     gamesOutcomes: [...outcomes],
+    ...(injured.length ? { gamesInjured: [...injured] } : {}),
     gamesMaxWinStreak: longestRun(outcomes, 'W'),
     gamesMaxDraftStreak: longestRun(outcomes, 'D'),
     gamesMaxLostStreak: longestRun(outcomes, 'L'),

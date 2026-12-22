@@ -229,6 +229,33 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     );
   });
 
+  it('the form marks the games of an injury in the positional system', async () => {
+    const anna = player('a', 'Anna', 5);
+    const byRange = {
+      ...anna.metadata.byRange,
+      positionalRatingSystem: {
+        plusMinus: 1,
+        lastResult: 0,
+        totalPoints: 7,
+        gamesOutcomes: ['W', 'L', 'W'],
+        gamesInjured: [1],
+      },
+    };
+    range.mockReturnValue(
+      of({
+        ...answer([{ ...anna, metadata: { ...anna.metadata, byRange } }]),
+        positionalGames: 10,
+      }),
+    );
+    const h = await open('/stats?system=positional');
+    const dots = h.routeNativeElement!.querySelector('tbody sfl-form-dots')!;
+    expect(
+      [...dots.querySelectorAll(':scope > span')].map(s =>
+        s.classList.contains('hurt'),
+      ),
+    ).toEqual([false, true, false]);
+  });
+
   it('an empty answer has its own state', async () => {
     range.mockReturnValue(of(answer([])));
     const h = await open('/stats?scope=career');

@@ -114,6 +114,19 @@ describe('sflFeature and kit', () => {
     expect(el.getAttribute('aria-label')).toBe('Form: Won, Injured');
   });
 
+  it('marks a game of an injury with a corner cross, whatever the outcome (owner 2026-12-22)', () => {
+    const fixture = TestBed.createComponent(FormDotsComponent);
+    fixture.componentRef.setInput('form', 'WD');
+    fixture.componentRef.setInput('injured', [0]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const [won, draw] = [...el.querySelectorAll<HTMLElement>(':scope > span')];
+    expect(won.classList).toContain('hurt');
+    expect(won.getAttribute('title')).toBe('Won · injured in a half');
+    expect(draw.classList).not.toContain('hurt');
+    expect(el.getAttribute('aria-label')).toBe('Form: Won (injured), Draw');
+  });
+
   it('gives a chart a text alternative', () => {
     const el = render(flags);
     expect(

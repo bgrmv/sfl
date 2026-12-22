@@ -6,6 +6,7 @@ import {
   lastPlayedGame,
   seasonSaturdays,
   formLetters,
+  formInjuredOf,
   formOf,
   outcomesOf,
   mvpMedals,
@@ -103,6 +104,22 @@ describe('rankingRows', () => {
       pen: 1,
       og: 1,
     });
+  });
+
+  it('the form marks the games of an injury, by their place in the form (owner 2026-12-22)', () => {
+    const m = meta({
+      positionalRatingSystem: {
+        plusMinus: 0,
+        lastResult: 0,
+        totalPoints: 0,
+        gamesOutcomes: ['W', 'W', 'L', 'W', 'D', 'W', 'L'],
+        gamesInjured: [1, 3, 6],
+      },
+    });
+    expect(formInjuredOf(m, 'Positional')).toEqual([1, 4]);
+    expect(formInjuredOf(m, 'Ancient')).toEqual([]);
+    const row = rankingRows([player('a', 'Anna', m)], '2026', 'Positional')[0];
+    expect(row.formInjured).toEqual([1, 4]);
   });
 
   it('skips players without games in the season', () => {

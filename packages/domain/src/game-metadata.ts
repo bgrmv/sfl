@@ -127,6 +127,17 @@ export function positionBonus(
   });
 }
 
+/** The half the player was injured in, as a field; nothing when he was not. */
+function injuryOf(
+  game: GameInput,
+  playerId: string,
+): { injuredInHalf?: 1 | 2 } {
+  const half = game.statistics.find(
+    s => String(s.playerId) === playerId && s.injuredInHalf,
+  )?.injuredInHalf;
+  return half === 1 || half === 2 ? { injuredInHalf: half } : {};
+}
+
 /** Who scored the first and the winning goal; an own goal is nobody's (S10.97). */
 function goalCredits(game: GameInput) {
   const events = game.events ?? [];
@@ -471,6 +482,8 @@ export function calculatePlayerGameResultMetadata(
             : null,
       isMvpByGoals: gameMetadata.mvpByGoalsIds.includes(playerId),
 
+      // The half of the injury (from S26/27): a transfer has it in one of his rows
+      ...injuryOf(game, playerId),
       asCaptain: statistic.isCaptain,
       asFirstDraft,
       asSecondDraft,

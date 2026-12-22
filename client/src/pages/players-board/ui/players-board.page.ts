@@ -245,7 +245,12 @@ import { KIT } from '@shared/ui/kit';
                         <div class="k-muted k-small">{{ r.person }}</div>
                       }
                     </td>
-                    <td><sfl-form-dots [form]="r.form" /></td>
+                    <td>
+                      <sfl-form-dots
+                        [form]="r.form"
+                        [injured]="r.formInjured"
+                      />
+                    </td>
                     <td class="r">{{ r.days }}</td>
                     <td class="r">{{ r.goals }}</td>
                     <td class="r">{{ r.assists }}</td>
@@ -274,7 +279,10 @@ import { KIT } from '@shared/ui/kit';
                   {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
                   {{ r.mvp }}
                 </div>
-                <sfl-form-dots [form]="r.form" />
+                <sfl-form-dots
+                  [form]="r.form"
+                  [injured]="r.formInjured"
+                />
                 <div class="k-small">
                   Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
                   {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
