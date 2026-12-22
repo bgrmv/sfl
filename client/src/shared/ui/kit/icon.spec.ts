@@ -59,6 +59,15 @@ describe('sfl-icon sprite (S10.26)', () => {
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
   });
 
+  it('the podium of Statistics (S10.30) writes the places 1, 2 and 3 on its steps', () => {
+    const svg = render('podium').querySelector('svg')!;
+    expect([...svg.querySelectorAll('text')].map(t => t.textContent)).toEqual([
+      '2',
+      '1',
+      '3',
+    ]);
+  });
+
   it('a weight: a main item is drawn bolder, a sub item thinner', () => {
     const width = (weight?: string) => {
       const fixture = TestBed.createComponent(IconComponent);

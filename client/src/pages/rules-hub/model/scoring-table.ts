@@ -145,22 +145,10 @@ function positionalActions(): ScoringGroup {
         'Обычный гол.',
       ),
       actionRow(
-        'goal-penalty',
-        'Пенальти',
-        playerGamePoints({ goalsByPenalty: 1 }, 0),
-        'Как гол ногой.',
-      ),
-      actionRow(
         'goal-head',
         'Гол головой',
         playerGamePoints({ goalsByHead: 1 }, 0),
         'Весит вдвое: в очках и в счёте матча.',
-      ),
-      actionRow(
-        'own-goal',
-        'Автогол',
-        playerGamePoints({ goalsByOwn: 1 }, 0),
-        'Гол в свои ворота: идёт в счёт соперника.',
       ),
       actionRow(
         'first-goal',
@@ -177,7 +165,7 @@ function ancientActions(): ScoringGroup {
   return {
     id: 'actions',
     title: 'Действия игрока · ANCIENT',
-    note: 'Единственный источник очков: результат матча в очки не идёт. Таймы ничего не меняют.',
+    note: 'Единственный источник очков: результат матча в очки не идёт. Таймы ничего не меняют. Пенальти, автоголов и травм в привычной системе нет: их отмечают с S26/27, см. блок NEW в POSITIONAL.',
     rows: [
       actionRow(
         'assist',
@@ -199,22 +187,10 @@ function ancientActions(): ScoringGroup {
         'Обычный гол.',
       ),
       actionRow(
-        'goal-penalty',
-        'Пенальти',
-        playerGamePoints({ goalsByPenalty: 1 }, 0),
-        'Как гол ногой.',
-      ),
-      actionRow(
         'goal-head',
         'Гол головой',
         playerGamePoints({ goalsByHead: 1 }, 0),
         'Весит вдвое: в очках и в счёте матча.',
-      ),
-      actionRow(
-        'own-goal',
-        'Автогол',
-        playerGamePoints({ goalsByOwn: 1 }, 0),
-        'Гол в свои ворота: идёт в счёт соперника.',
       ),
       actionRow(
         'first-goal',
@@ -223,6 +199,43 @@ function ancientActions(): ScoringGroup {
         'Считаются отдельно, очков пока не дают.',
         { kind: 'note', code: 'M-09' },
       ),
+    ],
+  };
+}
+
+/** What the league records only from S26/27 (owner 2026-12-22): the old seasons have none of it. */
+function positionalNew(): ScoringGroup {
+  return {
+    id: 'new',
+    title: 'Новое с S26/27',
+    special: 'NEW',
+    note: 'До S26/27 этого не отмечали: в привычной системе и в старых сезонах автоголов, пенальти и травм нет.',
+    rows: [
+      actionRow(
+        'own-goal',
+        'Гол в свои ворота',
+        playerGamePoints({ goalsByOwn: 1 }, 0),
+        'Автогол: идёт в счёт соперника, автору минус очко.',
+      ),
+      actionRow(
+        'goal-penalty',
+        'Пенальти',
+        playerGamePoints({ goalsByPenalty: 1 }, 0),
+        'Весит как гол ногой, отмечается отдельно.',
+      ),
+      {
+        id: 'injury',
+        action: 'Травмирован',
+        win: null,
+        draw: null,
+        loss: null,
+        span: 'Тайм с травмой не даёт бонуса и результата.',
+        points: 'только доигранные таймы',
+        plusMinus: 'без тайма травмы',
+        lr: '±0,5 за доигранный тайм',
+        description:
+          'Голы и передачи до травмы засчитываются. Случаи — в блоке «Смена позиции и травмы».',
+      },
     ],
   };
 }
@@ -440,15 +453,16 @@ function ancientGroups(): ScoringGroup[] {
           description: 'Защитникам и вратарям почти не даёт очков.',
         },
         {
-          id: 'injured',
-          action: 'Травма, смена позиции, один тайм',
+          id: 'one-half',
+          action: 'Смена позиции, один тайм',
           win: 0,
           draw: 0,
           loss: 0,
           points: 'только действия',
           plusMinus: MATCH_PM,
           lr: MATCH_LR,
-          description: 'Таймы не учитываются: как будто сыграл весь матч.',
+          description:
+            'Таймы не учитываются: как будто сыграл весь матч. Травм в привычной системе нет.',
         },
         {
           id: 'switched',
@@ -481,6 +495,6 @@ function ancientGroups(): ScoringGroup[] {
 /** The whole table of the chosen system: each system alone, nothing shared. */
 export function scoringTable(system: ScoringSystem): ScoringGroup[] {
   return system === 'Positional'
-    ? [...positionalGroups(), positionalActions()]
+    ? [positionalNew(), ...positionalGroups(), positionalActions()]
     : [...ancientGroups(), ancientActions()];
 }

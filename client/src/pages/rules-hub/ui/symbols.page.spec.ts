@@ -48,6 +48,7 @@ describe('SymbolsPageComponent', () => {
     ]);
     // The icons of the numbers of a player, as in the selects and the draft (S10.127)
     expect(symbols(el, 'symbols-stats')).toEqual([
+      'place',
       'games',
       'points',
       'goals',
@@ -60,6 +61,13 @@ describe('SymbolsPageComponent', () => {
         '[data-testid="symbols-stats"] [data-symbol="balance"] sfl-icon',
       ),
     ).not.toBeNull();
+    // The place is the podium of Statistics (S10.30), not the star of MVP
+    const place = el.querySelector(
+      '[data-testid="symbols-stats"] [data-symbol="place"] sfl-icon svg',
+    )!;
+    expect([...place.querySelectorAll('text')].map(t => t.textContent)).toEqual(
+      ['2', '1', '3'],
+    );
     expect(symbols(el, 'symbols-events')).toEqual(
       expect.arrayContaining([
         'goal',

@@ -14,6 +14,8 @@ import {
   pointsPerGame,
   personOf,
   nameWithNickname,
+  RANGE,
+  PREVIOUS,
   rankingRows,
   signed,
   type MetadataView,
@@ -82,6 +84,27 @@ describe('rankingRows', () => {
     expect(rankingRows([a, b], '2026', 'Positional')[0].name).toBe('Anna');
   });
 
+  it('a row has the goals by kind: foot, head, penalty, own (S10.30)', () => {
+    const a = player(
+      'a',
+      'Anna',
+      meta({
+        totalGoals: 6,
+        totalGoalsByFoot: 2,
+        totalGoalsByHead: 3,
+        totalGoalsByPenalty: 1,
+        totalGoalsByOwn: 1,
+      }),
+    );
+    expect(rankingRows([a], '2026', 'Ancient')[0]).toMatchObject({
+      goals: 6,
+      foot: 2,
+      head: 3,
+      pen: 1,
+      og: 1,
+    });
+  });
+
   it('skips players without games in the season', () => {
     const none = player('n', 'None', meta({ totalGames: 0 }));
     const without = player('w', 'Without', null);
@@ -107,6 +130,52 @@ describe('rankingRows', () => {
       'Anna',
     ]);
     expect(rankingRows([a, b], 'all', 'Ancient')).toHaveLength(2);
+  });
+
+  it('reads a period of `GET /stats/players` with `range`, with the picture, the role and the activity (S10.30)', () => {
+    const p: PlayerLike = {
+      id: 'a',
+      nickname: 'Anna',
+      metadata: { byRange: meta() },
+      active: true,
+      mainRole: 'DEF',
+      mainSide: 'SEA',
+      user: { name: 'Anna', gravatar: 'https://gravatar.com/avatar/x' },
+    };
+    expect(rankingRows([p], RANGE, 'Ancient')[0]).toMatchObject({
+      days: 3,
+      avatar: 'https://gravatar.com/avatar/x',
+      role: 'DEF',
+      side: 'SEA',
+      active: true,
+    });
+  });
+
+  it('reads the table before the last game of the period with `previous` (S10.30)', () => {
+    const p: PlayerLike = {
+      id: 'a',
+      nickname: 'Anna',
+      metadata: { byRange: meta(), byPrevious: null },
+    };
+    const q: PlayerLike = {
+      id: 'b',
+      nickname: 'Bob',
+      metadata: { byRange: meta(), byPrevious: meta() },
+    };
+    expect(rankingRows([p, q], PREVIOUS, 'Ancient').map(r => r.id)).toEqual([
+      'b',
+    ]);
+  });
+
+  it('a picture of the person wins over the Gravatar link', () => {
+    const p: PlayerLike = {
+      ...player('a', 'Anna', meta()),
+      user: {
+        avatar: 'https://own',
+        gravatar: 'https://gravatar.com/avatar/x',
+      },
+    };
+    expect(rankingRows([p], '2026', 'Ancient')[0].avatar).toBe('https://own');
   });
 
   it('reads the career with `all`', () => {

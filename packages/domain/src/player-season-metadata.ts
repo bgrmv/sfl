@@ -63,16 +63,15 @@ function contributionOf(input: GameInput, game: SeasonGameInput) {
   // A draw and a transfer player (no result) give 0
   const lastResult = input.hasWon ? 1 : input.hasLose ? -1 : 0;
 
-  // Old rating system: an assist 1, a foot goal 1, a penalty 1, a head goal 2,
-  // an own goal -1
+  // Old rating system: an assist 1, a foot goal 1, a penalty 1, a head goal 2; it knows
+  // no own goals (owner 2026-12-22)
   const ancientTotalPoints =
     input.totalAssists +
     input.totalGoalsByFoot +
     input.totalGoalsByPenalty +
     input.totalGoalsByHead * 2 +
     // An assist before a goal by head is worth 2: one more point (S10.27)
-    (input.totalAssistsForHead ?? 0) -
-    input.totalGoalsByOwn;
+    (input.totalAssistsForHead ?? 0);
 
   // A game calculated with the systems apart (S10.110) brings its own numbers
   const ancient = input.ancient ?? {

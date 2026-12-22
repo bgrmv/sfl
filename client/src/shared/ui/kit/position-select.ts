@@ -314,7 +314,7 @@ let seq = 0;
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-activedescendant]="open() ? uid + '-' + active() : null"
-      [attr.aria-label]="label() + ': ' + (title() || 'none')"
+      [attr.aria-label]="label() + ': ' + (title() || empty())"
       [attr.title]="title() || null"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [disabled]="disabled()"
@@ -329,7 +329,7 @@ let seq = 0;
         />
         <span class="name">{{ c.name }}</span>
       } @else {
-        <span class="name">—</span>
+        <span class="name">{{ placeholder() }}</span>
       }
     </button>
     <ng-template
@@ -483,6 +483,8 @@ export class PositionSelectComponent {
   /** Direction inside the role (SEA, HOLD, CENTER, ATTACK, DUNE), empty string when none. */
   readonly detail = model('');
   readonly label = input('Position');
+  /** Text of the button with no position: a filter tells «no filter» from «players without one». */
+  readonly placeholder = input('—');
   readonly invalid = input(false);
   /** Takes the whole width of its cell: a column of pickers has one width and one edge. */
   readonly fill = input(false);
@@ -576,6 +578,10 @@ export class PositionSelectComponent {
           (this.detail() || null) as EnumPlayerPositionDetail | null,
         )
       : '',
+  );
+  /** Read out when empty: the placeholder, or «none» when it is only a dash. */
+  protected readonly empty = computed(() =>
+    this.placeholder() === '—' ? 'none' : this.placeholder(),
   );
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

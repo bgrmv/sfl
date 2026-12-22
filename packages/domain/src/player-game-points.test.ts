@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ancientGamePoints,
   calculateGameMetadata,
   headAssistsOf,
   playerGamePoints,
+  playerPointsBreakdown,
   positionBonus,
   type GameEvent,
   type GameInput,
@@ -81,6 +83,33 @@ describe('Player in a Game: points', () => {
       0,
     );
     expect(sum).toBe(calculateGameMetadata(game).totalPoints);
+  });
+});
+
+describe('Player in a Game: ANCIENT knows no own goals (owner 2026-12-22)', () => {
+  it('an own goal takes nothing in the old system, −1 in the new one', () => {
+    expect(ancientGamePoints({ assists: 1, goalsByOwn: 1 }, 0)).toBe(1);
+    expect(ancientGamePoints({ goalsByHead: 1, goalsByOwn: 2 }, 1)).toBe(3);
+    expect(playerGamePoints({ assists: 1, goalsByOwn: 1 }, 0)).toBe(0);
+  });
+
+  it('the breakdown of a game: ANCIENT without the own goal, POSITIONAL with it', () => {
+    const game: GameInput = {
+      season: 2027,
+      teams: [{ id: 'T1' }, { id: 'T2' }],
+      statistics: [
+        { playerId: 'c', teamId: 'T1', assists: 1, goalsByOwn: 1 },
+        { playerId: 'x', teamId: 'T2', goalsByFoot: 1 },
+      ],
+    };
+    const b = playerPointsBreakdown(game, 'c');
+    expect(b.ancient.totalPoints).toBe(1);
+    expect(b.ancient.lines[0]).toMatchObject({ kind: 'goals', goalsByOwn: 0 });
+    expect(b.positional.lines[0]).toMatchObject({
+      kind: 'goals',
+      goalsByOwn: 1,
+      points: 0,
+    });
   });
 });
 

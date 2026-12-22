@@ -44,4 +44,14 @@ describe('the catalog of the metrics (S10.109)', () => {
       since: 2027,
     });
   });
+
+  it('goals by foot are counted always; penalties and own goals only from S26/27 (owner 2026-12-22)', () => {
+    expect(METRICS.footGoals.systems).toBe('both');
+    expect(METRICS.headers.systems).toBe('both');
+    for (const key of ['penalties', 'ownGoals'] as const)
+      expect(METRICS[key], key).toMatchObject({
+        systems: 'Positional',
+        since: 2027,
+      });
+  });
 });

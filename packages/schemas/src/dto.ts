@@ -6,6 +6,8 @@ import type {
   COMMENT_STAGES,
   commentInQueueSchema,
   commentInputSchema,
+  statsRangeQuerySchema,
+  statsRangeSchema,
   commentShape,
   commentModerationSchema,
   mediaInputSchema,
@@ -49,6 +51,9 @@ export type MediaInput = z.input<typeof mediaInputSchema>;
 export type CommentDTO = z.infer<typeof commentShape>;
 export type CommentInput = z.input<typeof commentInputSchema>;
 export type CommentModeration = z.input<typeof commentModerationSchema>;
+
+export type StatsRangeQuery = z.infer<typeof statsRangeQuerySchema>;
+export type StatsRangeDTO = z.infer<typeof statsRangeSchema>;
 export type CommentInQueueDTO = z.infer<typeof commentInQueueSchema>;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 export type CommentStage = (typeof COMMENT_STAGES)[number];

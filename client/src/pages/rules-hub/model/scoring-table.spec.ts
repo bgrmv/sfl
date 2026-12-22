@@ -53,6 +53,7 @@ describe('scoring table (docs/specs/halves.md)', () => {
       [0.25, -1, -0.75],
     ]);
     expect(groups.map(g => g.id)).toEqual([
+      'new',
       'half',
       'positions',
       'states',
@@ -64,7 +65,7 @@ describe('scoring table (docs/specs/halves.md)', () => {
 
   it('ancient: the result gives no points, halves change nothing', () => {
     expect(row('Ancient', 'any-position')).toEqual([0, 0, 0]);
-    expect(row('Ancient', 'injured')).toEqual([0, 0, 0]);
+    expect(row('Ancient', 'one-half')).toEqual([0, 0, 0]);
     const groups = scoringTable('Ancient').map(g => g.id);
     expect(groups).toEqual(['result', 'actions']);
   });
@@ -81,11 +82,27 @@ describe('scoring table (docs/specs/halves.md)', () => {
       expect(row(system, 'assist')).toEqual([1, 1, 1]);
       expect(row(system, 'assist-head')).toEqual([2, 2, 2]);
       expect(row(system, 'goal-foot')).toEqual([1, 1, 1]);
-      expect(row(system, 'goal-penalty')).toEqual([1, 1, 1]);
       expect(row(system, 'goal-head')).toEqual([2, 2, 2]);
-      expect(row(system, 'own-goal')).toEqual([-1, -1, -1]);
       expect(row(system, 'first-goal')).toEqual([0, 0, 0]);
     }
+  });
+
+  it('a penalty, an own goal and an injury are new in S26/27: a NEW block of the positional system only (owner 2026-12-22)', () => {
+    const fresh = scoringTable('Positional').find(g => g.id === 'new')!;
+    expect(fresh.special).toBe('NEW');
+    expect(fresh.rows.map(r => r.id)).toEqual([
+      'own-goal',
+      'goal-penalty',
+      'injury',
+    ]);
+    expect(row('Positional', 'own-goal')).toEqual([-1, -1, -1]);
+    expect(row('Positional', 'goal-penalty')).toEqual([1, 1, 1]);
+    const ancient = scoringTable('Ancient').flatMap(g => g.rows.map(r => r.id));
+    expect(ancient).not.toContain('own-goal');
+    expect(ancient).not.toContain('goal-penalty');
+    expect(ancient.filter(id => id.startsWith('injur'))).toEqual([]);
+    const actions = scoringTable('Positional').find(g => g.id === 'actions')!;
+    expect(actions.rows.map(r => r.id)).not.toContain('own-goal');
   });
 
   it('marks what the code does not follow yet', () => {

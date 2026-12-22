@@ -188,6 +188,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_RELEASES: live('Release notes'),
   FF_PAGE_STATES: live('States of the interface'),
   FF_PAGE_MEDIA: live('Photo and video'),
+  FF_PAGE_STATS: live(
+    'Statistics: season, career and a period, both systems (S10.30)',
+  ),
   FF_PAGE_RULES: live('Codex: the rules of the game'),
   FF_PAGE_VOTE: live('Votes'),
   FF_PAGE_SUGGEST: live('Proposal or complaint'),

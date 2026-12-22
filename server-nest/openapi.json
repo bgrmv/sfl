@@ -2496,6 +2496,54 @@
         "tags": ["charts"]
       }
     },
+    "/rest/stats/players": {
+      "get": {
+        "operationId": "StatsController_players",
+        "parameters": [
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-4",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsRange"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"]
+      }
+    },
     "/rest/version": {
       "get": {
         "operationId": "VersionController_get",
@@ -3229,6 +3277,9 @@
               "avatar": {
                 "type": "string"
               },
+              "gravatar": {
+                "type": "string"
+              },
               "birthDate": {
                 "type": "string"
               }
@@ -3802,6 +3853,136 @@
             "pattern": "^[0-9a-f]{24}$"
           }
         }
+      },
+      "StatsRange": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string"
+          },
+          "previous": {
+            "nullable": true,
+            "type": "string"
+          },
+          "games": {
+            "type": "number"
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "number"
+                },
+                "number": {
+                  "type": "number"
+                },
+                "date": {
+                  "type": "string"
+                }
+              },
+              "required": ["season", "number", "date"],
+              "additionalProperties": false
+            }
+          },
+          "positionalGames": {
+            "type": "number"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nickname": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "number"
+                },
+                "avatar": {
+                  "type": "string"
+                },
+                "isCaptain": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "user": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "hasGoogle": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "surname": {
+                      "type": "string"
+                    },
+                    "avatar": {
+                      "type": "string"
+                    },
+                    "gravatar": {
+                      "type": "string"
+                    },
+                    "birthDate": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": {}
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "mainRole": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "mainSide": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "nickname",
+                "isCaptain",
+                "user",
+                "active",
+                "mainRole",
+                "mainSide"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "previous",
+          "games",
+          "rounds",
+          "positionalGames",
+          "players"
+        ],
+        "additionalProperties": false
       },
       "GameInput": {
         "type": "object",

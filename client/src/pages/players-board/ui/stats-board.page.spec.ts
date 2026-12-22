@@ -1,0 +1,442 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { PlayersService } from '@entities/player';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of, throwError } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { MIN_LOADING_MS, PositionSelectComponent } from '@shared/ui/kit';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SEARCH_DELAY_MS, StatsBoardPageComponent } from './stats-board.page';
+
+const season = (points: number, games = 3, goals = 1) => ({
+  totalGames: games,
+  totalWonGames: 1,
+  totalDraws: 1,
+  totalLostGames: games - 2,
+  totalGoals: goals,
+  totalGoalsByFoot: goals,
+  totalGoalsByHead: 0,
+  totalGoalsByPenalty: 0,
+  totalGoalsByOwn: 0,
+  totalAssists: 0,
+  totalMvp: 0,
+  totalPlayedAsCaptain: 0,
+  totalPlayedAsFirstDraft: 0,
+  totalPlayedAsSecondDraft: 0,
+  gamesIds: [],
+  gamesResults: [1, 0, -1],
+  gamesMaxWinStreak: 1,
+  captainedGamesIds: [],
+  ancientRatingSystem: { plusMinus: 1, lastResult: 0, totalPoints: points },
+});
+
+const player = (
+  id: string,
+  nickname: string,
+  points: number,
+  games = 3,
+  before: number | null = null,
+) => ({
+  id,
+  nickname,
+  active: true,
+  mainRole: null,
+  metadata: {
+    byRange: season(points, games),
+    byPrevious: before === null ? null : season(before, games - 1),
+  },
+});
+
+const ROUNDS = [
+  { season: 2027, number: 1, date: '2026-12-05T10:00:00Z' },
+  { season: 2027, number: 2, date: '2026-12-12T10:00:00Z' },
+  { season: 2027, number: 3, date: '2026-12-19T10:00:00Z' },
+];
+
+const answer = (
+  players: ReturnType<typeof player>[],
+  previous: string | null = null,
+) => ({
+  from: null,
+  to: null,
+  previous,
+  games: 10,
+  positionalGames: 0,
+  rounds: ROUNDS,
+  players,
+});
+
+describe('StatsBoardPageComponent (S10.30)', () => {
+  let range: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    range = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'stats', component: StatsBoardPageComponent }]),
+      ],
+    });
+    TestBed.overrideComponent(StatsBoardPageComponent, {
+      set: { providers: [{ provide: PlayersService, useValue: { range } }] },
+    });
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  const head = (el: HTMLElement, label: string) =>
+    [...el.querySelectorAll('thead th')].find(th =>
+      th.querySelector('button.sort')?.textContent?.trim().startsWith(label),
+    );
+
+  // A quick answer keeps the skeleton its second (steadyLoading)
+  async function open(url: string) {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    TestBed.tick();
+    vi.advanceTimersByTime(MIN_LOADING_MS);
+    harness.detectChanges();
+    return harness;
+  }
+
+  it('a season from the address asks the server for its rounds and ranks by points', async () => {
+    range.mockReturnValue(
+      of(answer([player('a', 'Anna', 5), player('b', 'Bob', 9)])),
+    );
+    const h = await open('/stats?season=24-25');
+    expect(range).toHaveBeenCalledWith({ from: '2025-1', to: '2025-53' });
+    const el = h.routeNativeElement!;
+    const names = [...el.querySelectorAll('tbody sfl-player-chip')].map(c =>
+      c.textContent?.trim(),
+    );
+    expect(names[0]).toContain('Bob');
+    expect(names[1]).toContain('Anna');
+    expect(head(el, 'Total')?.getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('the sort comes from the address and says itself in aria-sort', async () => {
+    range.mockReturnValue(
+      of(answer([player('a', 'Anna', 5, 4), player('b', 'Bob', 9, 2)])),
+    );
+    const h = await open('/stats?scope=career&sort=-days');
+    const el = h.routeNativeElement!;
+    expect(head(el, 'Games')?.getAttribute('aria-sort')).toBe('descending');
+    expect(el.querySelector('tbody tr')?.textContent).toContain('Anna');
+    // The place stays the place of the points
+    expect(el.querySelector('tbody td')?.textContent?.trim()).toBe('2');
+  });
+
+  it('the career asks for every game, a choice goes to the address', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?scope=career');
+    expect(range).toHaveBeenCalledWith({});
+    const router = TestBed.inject(Router);
+    const cards = [...h.routeNativeElement!.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Cards',
+    )!;
+    cards.click();
+    await vi.runAllTimersAsync();
+    expect(router.url).toContain('view=cards');
+    expect(router.url).toContain('scope=career');
+  });
+
+  it('shows 50 rows and the next 50 on "Show more"', async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      player(`p${i}`, `P${i}`, i),
+    );
+    range.mockReturnValue(of(answer(many)));
+    const h = await open('/stats?scope=career');
+    const el = h.routeNativeElement!;
+    expect(el.querySelectorAll('tbody tr').length).toBe(50);
+    const more = [...el.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Show more',
+    )!;
+    more.click();
+    h.detectChanges();
+    expect(el.querySelectorAll('tbody tr').length).toBe(60);
+  });
+
+  it('per game hides a player under the threshold of games', async () => {
+    range.mockReturnValue(
+      of(answer([player('a', 'Anna', 9, 2), player('b', 'Bob', 9, 6)])),
+    );
+    const h = await open('/stats?scope=career&values=game&min=5');
+    const rows = h.routeNativeElement!.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('Bob');
+  });
+
+  it('no positional games: no switch of the system', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?season=24-25');
+    const el = h.routeNativeElement!;
+    expect(el.querySelector('[aria-label="Scoring system"]')).toBeNull();
+    expect(
+      el.querySelector('[data-testid="stats-rules"]')?.textContent,
+    ).toContain('exists from S26/27');
+  });
+
+  /** The labels of the two header rows: the group Goals over its kinds. */
+  const heads = (el: HTMLElement) => {
+    const [top, sub] = [...el.querySelectorAll('thead tr')];
+    const label = (th: Element) =>
+      (th.querySelector('button.sort') ?? th).textContent
+        ?.replace(/[↑↓]/g, '')
+        .trim();
+    return {
+      group: top.querySelector('th[colspan]'),
+      kinds: [...(sub?.querySelectorAll('th') ?? [])].map(label),
+    };
+  };
+  const leaves = (el: HTMLElement) =>
+    [...el.querySelectorAll('thead th')].filter(
+      th => th.getAttribute('colspan') === null,
+    ).length;
+
+  it('Goals is a group over the kinds; Ancient knows foot and head only', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?season=24-25');
+    const el = h.routeNativeElement!;
+    const { group, kinds } = heads(el);
+    expect(group?.textContent?.trim()).toBe('Goals');
+    expect(group?.getAttribute('colspan')).toBe('3');
+    expect(kinds).toEqual(['Total', 'Foot', 'Head']);
+    expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(
+      leaves(el),
+    );
+    expect(head(el, 'Total')?.getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('the positional system adds penalties and own goals to the group', async () => {
+    const anna = player('a', 'Anna', 5);
+    const byRange = {
+      ...anna.metadata.byRange,
+      positionalRatingSystem: { plusMinus: 1, lastResult: 0, totalPoints: 7 },
+    };
+    range.mockReturnValue(
+      of({
+        ...answer([{ ...anna, metadata: { ...anna.metadata, byRange } }]),
+        positionalGames: 10,
+      }),
+    );
+    const h = await open('/stats?system=positional');
+    const el = h.routeNativeElement!;
+    const { group, kinds } = heads(el);
+    expect(group?.getAttribute('colspan')).toBe('5');
+    expect(kinds).toEqual(['Total', 'Foot', 'Head', 'Pen', 'OG']);
+    expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(
+      leaves(el),
+    );
+  });
+
+  it('an empty answer has its own state', async () => {
+    range.mockReturnValue(of(answer([])));
+    const h = await open('/stats?scope=career');
+    expect(h.routeNativeElement!.textContent).toContain('No players');
+  });
+
+  it('a failed answer has its own state', async () => {
+    range.mockReturnValue(throwError(() => new Error('down')));
+    const h = await open('/stats?scope=career');
+    expect(h.routeNativeElement!.textContent).toContain(
+      'Statistics are not available',
+    );
+  });
+
+  it('the trend compares the place with the table before the last game', async () => {
+    range.mockReturnValue(
+      of(
+        answer(
+          [
+            player('a', 'Anna', 9, 3, 2),
+            player('b', 'Bob', 5, 3, 4),
+            player('c', 'Cleo', 3, 1),
+          ],
+          '2027-2',
+        ),
+      ),
+    );
+    const h = await open('/stats?scope=career');
+    const trend = [...h.routeNativeElement!.querySelectorAll('tbody tr')].map(
+      tr => tr.querySelector('td.pts sup')?.textContent?.trim(),
+    );
+    expect(trend).toEqual(['▲1', '▼1', 'NEW']);
+  });
+
+  it('the games «from … to …» are a filter of the season: the choice goes to the address', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const from = el.querySelector<HTMLSelectElement>(
+      '[data-testid="stats-from"]',
+    )!;
+    expect([...from.options].map(o => o.textContent?.trim())).toEqual([
+      'First game',
+      'Game 1 · 5 Dec',
+      'Game 2 · 12 Dec',
+      'Game 3 · 19 Dec',
+    ]);
+    from.value = '2027-2';
+    from.dispatchEvent(new Event('change'));
+    await vi.runAllTimersAsync();
+    expect(TestBed.inject(Router).url).toContain('from=26-27.2');
+    expect(range).toHaveBeenLastCalledWith({ from: '2027-2', to: '2027-53' });
+    h.detectChanges();
+    // The picked game stays shown; the open end reads «Last game»
+    expect(from.value).toBe('2027-2');
+    const to = el.querySelector<HTMLSelectElement>('[data-testid="stats-to"]')!;
+    expect(to.selectedOptions[0].textContent?.trim()).toBe('Last game');
+  });
+
+  it('offers the rules of the numbers by a link above the filters, not in them', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const rules = el.querySelector('nav[aria-label="Rules"]')!;
+    expect(
+      [...rules.querySelectorAll('a')].map(a => a.getAttribute('href')),
+    ).toEqual(['/scoring', '/rules']);
+    expect(el.querySelector('.deck a[href="/scoring"]')).toBeNull();
+    expect(
+      rules.compareDocumentPosition(el.querySelector('.deck')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  const names = (el: HTMLElement) =>
+    [...el.querySelectorAll('tbody tr')].map(tr =>
+      tr.textContent?.includes('Bob') ? 'Bob' : 'Anna',
+    );
+
+  it('shows the active players by default', async () => {
+    const away = { ...player('b', 'Bob', 9), active: false };
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5), away])));
+    const h = await open('/stats');
+    expect(names(h.routeNativeElement!)).toEqual(['Anna']);
+  });
+
+  it('active=0 shows everyone', async () => {
+    const away = { ...player('b', 'Bob', 9), active: false };
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5), away])));
+    const h = await open('/stats?active=0');
+    expect(names(h.routeNativeElement!)).toEqual(['Bob', 'Anna']);
+  });
+
+  it('the players row starts with the search, then the activity', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const zone = h.routeNativeElement!.querySelector(
+      '[aria-labelledby="zone-players"]',
+    )!;
+    const order = [...zone.querySelectorAll('input')].map(i => i.type);
+    expect(order.slice(0, 3)).toEqual(['search', 'checkbox', 'checkbox']);
+  });
+
+  it('the table scrolls in a region of its own, which a keyboard can reach', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const box = h.routeNativeElement!.querySelector('.board-box')!;
+    expect(box.getAttribute('role')).toBe('region');
+    expect(box.getAttribute('tabindex')).toBe('0');
+    expect(box.getAttribute('aria-label')).toContain('Player ranking');
+  });
+
+  it('marks the captains and filters them with a box of their own', async () => {
+    const cap = { ...player('b', 'Bob', 3), isCaptain: true };
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5), cap])));
+    const h = await open('/stats?captains=1');
+    const rows = h.routeNativeElement!.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(1);
+    // The strip with the C closes the player cell
+    const cell = rows[0].querySelector('td.player')!;
+    expect(cell.querySelector('.cap')?.textContent?.trim()).toBe('C');
+    expect(cell.textContent).toContain('captain');
+    expect(rows[0].querySelector('td.rank .cap')).toBeNull();
+    // The captains are placed among themselves
+    expect(rows[0].querySelector('td.rank')?.textContent?.trim()).toBe('1');
+  });
+
+  it('the role filter is there only in the positional system', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const roles = () =>
+      h.routeNativeElement!.querySelector('sfl-position-select');
+    expect(roles()).toBeNull();
+    await h.navigateByUrl('/stats?system=positional');
+    TestBed.tick();
+    vi.advanceTimersByTime(MIN_LOADING_MS);
+    h.detectChanges();
+    expect(roles()).not.toBeNull();
+  });
+
+  it('the search waits for a pause in typing', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const input =
+      h.routeNativeElement!.querySelector<HTMLInputElement>('#stats-q')!;
+    const router = TestBed.inject(Router);
+    input.value = 'an';
+    input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_DELAY_MS - 50);
+    expect(router.url).not.toContain('q=');
+    input.value = 'ann';
+    input.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MS);
+    expect(router.url).toContain('q=ann');
+  });
+
+  it('the modes go from the whole to the part; min. games only with per game', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const mode = el.querySelector('sfl-segmented[aria-label="Mode"]')!;
+    expect(
+      [...mode.querySelectorAll('button')].map(b => b.textContent?.trim()),
+    ).toEqual(['Career', 'Season']);
+    expect(el.querySelector('input.min')).toBeNull();
+    const perGame = [
+      ...el.querySelectorAll<HTMLButtonElement>(
+        'sfl-segmented[aria-label="Numbers"] button',
+      ),
+    ].find(b => b.textContent?.trim() === 'Per game')!;
+    perGame.click();
+    await vi.runAllTimersAsync();
+    h.detectChanges();
+    expect(TestBed.inject(Router).url).toContain('min=5');
+    expect(el.querySelector<HTMLInputElement>('input.min')?.value).toBe('5');
+  });
+
+  it('a cell of the beach pitch filters by that position; All clears it', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?system=positional');
+    const select = h.fixture.debugElement.query(
+      By.directive(PositionSelectComponent),
+    ).componentInstance as PositionSelectComponent;
+    select.picked.emit({ role: 'DEF', detail: 'SEA' });
+    await vi.runAllTimersAsync();
+    const router = TestBed.inject(Router);
+    expect(router.url).toContain('role=DS');
+    h.detectChanges();
+    const all = h.routeNativeElement!.querySelector<HTMLButtonElement>(
+      '[aria-label="Main position"] button[aria-pressed]',
+    )!;
+    expect(all.getAttribute('aria-pressed')).toBe('false');
+    all.click();
+    await vi.runAllTimersAsync();
+    expect(router.url).not.toContain('role=');
+  });
+
+  it('the empty pitch reads «Position» with no filter and «No position» for players without one', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats?system=positional&role=None');
+    const trigger = () =>
+      h.routeNativeElement!.querySelector('sfl-position-select button.trigger')!
+        .textContent;
+    expect(trigger()).toContain('No position');
+    TestBed.inject(Router).navigateByUrl('/stats?system=positional');
+    await vi.runAllTimersAsync();
+    h.detectChanges();
+    expect(trigger()).toContain('Position');
+    expect(trigger()).not.toContain('No position');
+  });
+});

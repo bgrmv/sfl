@@ -20,7 +20,9 @@ export type MetricKey =
   | 'captainRecord'
   | 'games'
   | 'goals'
+  | 'footGoals'
   | 'headers'
+  | 'penalties'
   | 'assists'
   | 'ownGoals'
   | 'mvp'
@@ -66,14 +68,14 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     icon: '★',
     svg: 'mvp',
     description:
-      'What goes into the rating: +1 an assist (+2 before a header), +1 a goal by foot or a penalty, +2 a header, −1 an own goal.',
+      'What goes into the rating: +1 an assist (+2 before a header), +1 a goal by foot or a penalty, +2 a header; −1 an own goal in Positional.',
     example: 'A header and an assist: 2 + 1 = 3 points.',
     systems: 'per-system',
     bySystem: {
       Ancient:
-        'Ancient: goals and assists only; a win, a draw or a loss gives nothing.',
+        'Ancient: goals and assists only; a win, a draw or a loss gives nothing. It knows no own goals.',
       Positional:
-        'Positional: plus the bonus of the position for the result: GK ±4, DEF ±3, MID ±2, FWD ±1, a draw +0.5. From S26/27 each half gives half the bonus of its position.',
+        'Positional: −1 an own goal, plus the bonus of the position for the result: GK ±4, DEF ±3, MID ±2, FWD ±1, a draw +0.5. From S26/27 each half gives half the bonus of its position.',
     },
   },
   plusMinus: {
@@ -258,6 +260,16 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     example: '2 by foot and a header: 3.',
     systems: 'both',
   },
+  footGoals: {
+    key: 'footGoals',
+    short: 'Foot',
+    name: 'Goals by foot',
+    icon: '⚽',
+    svg: 'goal',
+    description: 'Ordinary goals: +1 point each.',
+    example: '3 goals by foot: 3 points.',
+    systems: 'both',
+  },
   headers: {
     key: 'headers',
     short: 'Headers',
@@ -268,6 +280,17 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
       'Goals by head: +2 points each, and +2 for the assist before it.',
     example: '2 headers: 4 points.',
     systems: 'both',
+  },
+  penalties: {
+    key: 'penalties',
+    short: 'Pen',
+    name: 'Penalties',
+    icon: '◎',
+    description:
+      'Goals from the penalty spot: +1 point each, like a goal by foot. Recorded from S26/27.',
+    example: '2 penalties: 2 points.',
+    systems: 'Positional',
+    since: 2027,
   },
   assists: {
     key: 'assists',
@@ -286,9 +309,10 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     name: 'Own goals',
     icon: '⊘',
     svg: 'own-goal',
-    description: 'Goals into his own net: −1 point each.',
+    description: 'Goals into his own net: −1 point each. Recorded from S26/27.',
     example: '1 own goal: −1.',
-    systems: 'both',
+    systems: 'Positional',
+    since: 2027,
   },
   mvp: {
     key: 'mvp',
@@ -337,6 +361,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     short: '#',
     name: 'Place',
     icon: '#',
+    svg: 'podium',
     description:
       'Place in the table by points of the chosen system; the arrow is the change since the previous game.',
     example: '▲2: two places up.',

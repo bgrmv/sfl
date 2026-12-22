@@ -22,6 +22,9 @@ const PATHS: Record<string, string> = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>',
   trophy:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',
+  // The places of a ranking (Statistics, S10.30): the steps 2, 1, 3; the star is MVP
+  podium:
+    '<path d="M1.5 21.5h21M2 21.5V14h6v7.5M8 21.5V9h8v12.5M16 21.5V16h6v5.5"/><text x="5" y="19.6" text-anchor="middle" font-size="6" font-weight="700" font-family="sans-serif" fill="currentColor" stroke="none">2</text><text x="12" y="15.6" text-anchor="middle" font-size="6" font-weight="700" font-family="sans-serif" fill="currentColor" stroke="none">1</text><text x="19" y="20.4" text-anchor="middle" font-size="6" font-weight="700" font-family="sans-serif" fill="currentColor" stroke="none">3</text>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   // The swaps of the match wizard (S10.123): who, which colour, which side

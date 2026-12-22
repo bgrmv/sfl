@@ -27,6 +27,7 @@ import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
 // of the kit into the first bundle (its budget is 900 kB, S12.3)
 import { FeatureDirective, FeatureService } from '@shared/ui/kit/feature';
+import { HeightVarDirective } from '@shared/ui/kit/layout';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { RULES_TABS } from '@shared/config/rules-section';
@@ -58,6 +59,7 @@ type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
     ButtonDirective,
     FeatureDirective,
     IconComponent,
+    HeightVarDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HttpService, CookieService, JwtService],
@@ -107,6 +109,12 @@ export class AppComponent {
       href: '/players',
       icon: 'players',
       flag: 'FF_PAGE_PLAYERS',
+    },
+    {
+      name: 'Statistics',
+      href: '/stats',
+      icon: 'podium',
+      flag: 'FF_PAGE_STATS',
     },
     {
       name: 'Captains',
@@ -169,6 +177,7 @@ export class AppComponent {
   private readonly allFooterLeague: readonly FooterLink[] = [
     ['Games', '/games', 'FF_PAGE_GAMES'],
     ['Players', '/players', 'FF_PAGE_PLAYERS'],
+    ['Statistics', '/stats', 'FF_PAGE_STATS'],
     ['Captains', '/captains', 'FF_PAGE_CAPTAINS'],
     ['Seasons', '/seasons', 'FF_PAGE_SEASONS'],
     ['History', '/history', 'FF_PAGE_HISTORY'],

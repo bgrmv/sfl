@@ -52,7 +52,7 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     const heads = [...el.querySelectorAll('thead th[sflsortkey]')];
     expect(heads.length).toBeGreaterThan(5);
     for (const th of heads) {
-      const label = th.querySelector('button')?.textContent?.trim() ?? '';
+      const label = th.querySelector('button.sort')?.textContent?.trim() ?? '';
       if (label === 'Player') continue;
       expect(
         th.querySelector('sfl-metric-hint'),
@@ -68,10 +68,10 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     for (const n of names) expect(known).toContain(n);
     expect(el.textContent).toContain('Balance');
     expect(
-      heads.map(th => th.querySelector('button')?.textContent?.trim()),
+      heads.map(th => th.querySelector('button.sort')?.textContent?.trim()),
     ).toContain('Balance');
     expect(
-      heads.map(th => th.querySelector('button')?.textContent?.trim()),
+      heads.map(th => th.querySelector('button.sort')?.textContent?.trim()),
     ).not.toContain('LR');
   });
 });

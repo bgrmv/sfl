@@ -105,6 +105,14 @@ export function playerGamePoints(stat: PointsStatistic, headAssists: number) {
   );
 }
 
+/**
+ * Points of the old system: the same actions without own goals. ANCIENT has no such notion,
+ * own goals are recorded from S26/27 for the new system only (owner 2026-12-22).
+ */
+export function ancientGamePoints(stat: PointsStatistic, headAssists: number) {
+  return playerGamePoints({ ...stat, goalsByOwn: 0 }, headAssists);
+}
+
 /** The bonus of the positional rating system for the result of the team; none for a dual player (null). */
 export function positionBonus(
   position: EnumPlayerPosition | null | undefined,
@@ -737,9 +745,15 @@ export function playerPointsBreakdown(
 
   // ANCIENT: no bonus; plus-minus and LR by the whole game, by the halves for a transfer
   // (injuries change nothing in ANCIENT)
+  // ANCIENT knows no own goals (owner 2026-12-22): its line drops them and their −1
+  const ancientGoals: PointsLine = {
+    ...goalsLine,
+    goalsByOwn: 0,
+    points: goalsLine.points + goalsLine.goalsByOwn,
+  };
   const ancient: SystemBreakdown = {
-    lines: [goalsLine],
-    totalPoints: goalsLine.points,
+    lines: [ancientGoals],
+    totalPoints: ancientGoals.points,
     plusMinus: 0,
     lastResult: 0,
     outcome: '?',

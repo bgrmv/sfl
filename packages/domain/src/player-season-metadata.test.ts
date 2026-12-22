@@ -135,6 +135,11 @@ describe('Season: Old rating system', () => {
     expect(season.ancientRatingSystem.totalPoints).toBe(5);
   });
 
+  it('knows no own goals: they take nothing from its points (owner 2026-12-22)', () => {
+    const season = add({ totalAssists: 2, totalGoalsByOwn: 1 });
+    expect(season.ancientRatingSystem.totalPoints).toBe(2);
+  });
+
   it('plus-minus is the goal difference of the team of the player', () => {
     expect(add(won, gameOf(5, 2)).ancientRatingSystem.plusMinus).toBe(3);
     expect(

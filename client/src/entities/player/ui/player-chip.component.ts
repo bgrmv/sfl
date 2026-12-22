@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AvatarComponent } from '@shared/ui/kit';
+import { AvatarComponent, FeatureService } from '@shared/ui/kit';
 import { initials } from '../lib/player-stats';
 
 /**
@@ -25,10 +26,18 @@ import { initials } from '../lib/player-stats';
     }
     .who {
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
     }
+    .who > a,
+    .who > b {
+      white-space: nowrap;
+    }
+    /* The number and the person: a line of their own under the name, as on the board */
     .sub {
-      min-height: 1.5em;
-      line-height: 1.5;
+      min-height: 1.3em;
+      white-space: nowrap;
     }
   `,
   template: `
@@ -36,9 +45,10 @@ import { initials } from '../lib/player-stats';
       [text]="ini()"
       [size]="size()"
       [accent]="accent()"
+      [src]="src() ?? null"
     />
     <span class="who">
-      @if (playerId(); as id) {
+      @if (link(); as id) {
         <a [routerLink]="['/players', id]">
           @if (bold()) {
             <b>{{ name() }}</b>
@@ -67,6 +77,13 @@ export class PlayerChipComponent {
   readonly size = input(32);
   readonly accent = input(false);
   readonly bold = input(false);
+  /** The picture of the person or the Gravatar link; without one, the initials. */
+  readonly src = input<string | null | undefined>(null);
 
+  private readonly playerPage = inject(FeatureService).isOn('FF_PAGE_PLAYER');
+  /** A link only while the page of a player is on: no link into a closed page. */
+  protected readonly link = computed(() =>
+    this.playerPage ? this.playerId() : null,
+  );
   protected readonly ini = computed(() => initials(this.name()));
 }

@@ -1,0 +1,140 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { seedDev } from '../../src/seed/dev-seed';
+import { createTestApp, type TestApp } from '../helpers/test-app';
+
+// `GET /stats/players`: a period of the statistics from round to round (S10.30)
+
+describe('GET /stats/players', { timeout: 180_000 }, () => {
+  let t: TestApp;
+  let mediaDir: string;
+  let stored: Map<string, any>;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    mediaDir = mkdtempSync(join(tmpdir(), 'sfl-stats-media-'));
+    await seedDev(t.app, { mediaDir });
+    const players = await t.model('Player').find().lean().exec();
+    stored = new Map(players.map((p: any) => [String(p._id), p.metadata]));
+  });
+  afterAll(async () => {
+    await t.close();
+    rmSync(mediaDir, { recursive: true, force: true });
+  });
+
+  const range = (query: Record<string, string> = {}) =>
+    t.api().get('/rest/stats/players').query(query);
+
+  it('is open to everyone and gives the public player, never the email', async () => {
+    const res = await range({ from: '2027-1', to: '2027-53' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.players.length).toBeGreaterThan(0);
+    for (const p of res.body.data.players) {
+      expect(p.user).not.toHaveProperty('email');
+      expect(p.metadata).toHaveProperty('byRange');
+    }
+  });
+
+  it('a period of one whole season equals the stored season of every player', async () => {
+    const res = await range({ from: '2026-1', to: '2026-53' });
+    expect(res.body.data.games).toBeGreaterThan(0);
+    for (const p of res.body.data.players) {
+      expect(p.metadata.byRange, p.nickname).toEqual(
+        stored.get(p.id).bySeason['2026'],
+      );
+    }
+  });
+
+  it('a period of all the games equals the stored career', async () => {
+    const res = await range();
+    for (const p of res.body.data.players) {
+      expect(p.metadata.byRange, p.nickname).toEqual(stored.get(p.id).byCareer);
+    }
+  });
+
+  it('counts the positional system by the games of S26/27 only (S10.133)', async () => {
+    const before = await range({ from: '2026-1', to: '2026-53' });
+    expect(before.body.data.positionalGames).toBe(0);
+    for (const p of before.body.data.players)
+      expect(p.metadata.byRange).not.toHaveProperty('positionalRatingSystem');
+
+    const mixed = await range({ from: '2026-40', to: '2027-53' });
+    expect(mixed.body.data.positionalGames).toBeGreaterThan(0);
+    expect(mixed.body.data.positionalGames).toBeLessThan(mixed.body.data.games);
+  });
+
+  it('tells who is active and the main role in the period, roles only from S26/27', async () => {
+    const before = await range({ from: '2026-1', to: '2026-53' });
+    for (const p of before.body.data.players) {
+      expect(typeof p.active).toBe('boolean');
+      expect(p.mainRole).toBeNull();
+    }
+    const after = await range({ from: '2027-1', to: '2027-53' });
+    expect(
+      after.body.data.players.some((p: any) =>
+        ['GK', 'DEF', 'MID', 'FWD'].includes(p.mainRole),
+      ),
+    ).toBe(true);
+    // The side of the main role, for the filter of the wizard (S10.113)
+    for (const p of before.body.data.players) expect(p.mainSide).toBeNull();
+    expect(
+      after.body.data.players.some(
+        (p: any) => p.mainRole !== 'GK' && typeof p.mainSide === 'string',
+      ),
+    ).toBe(true);
+    for (const p of after.body.data.players)
+      if (!p.mainRole) expect(p.mainSide).toBeNull();
+  });
+
+  it('names the rounds it covers, and an empty period has no players', async () => {
+    const res = await range({ from: '2027-2', to: '2027-3' });
+    expect(res.body.data.from).toBe('2027-2');
+    expect(res.body.data.to).toBe('2027-3');
+
+    const empty = await range({ from: '2030-1', to: '2030-2' });
+    expect(empty.status).toBe(200);
+    expect(empty.body.data).toMatchObject({
+      games: 0,
+      positionalGames: 0,
+      players: [],
+    });
+  });
+
+  it('lists every published game of the league for the pickers, oldest first', async () => {
+    const res = await range({ from: '2027-1', to: '2027-3' });
+    const rounds = res.body.data.rounds;
+    const published = await t
+      .model('Game')
+      .countDocuments({ status: 'published', deletedAt: null });
+    expect(rounds).toHaveLength(published);
+    expect(rounds[0]).toEqual({
+      season: expect.any(Number),
+      number: expect.any(Number),
+      date: expect.any(String),
+    });
+    const keys = rounds.map((r: any) => r.season * 100 + r.number);
+    expect(keys).toEqual([...keys].sort((a, b) => a - b));
+  });
+
+  it('the period without its last game gives the previous table, for the trend of the place', async () => {
+    const res = await range({ from: '2026-1', to: '2026-53' });
+    const prev = await range({ from: '2026-1', to: res.body.data.to });
+    expect(res.body.data.previous).toMatch(/^2026-\d+$/);
+    const before = await range({ from: '2026-1', to: res.body.data.previous });
+    const byId = new Map(
+      before.body.data.players.map((p: any) => [p.id, p.metadata.byRange]),
+    );
+    for (const p of prev.body.data.players)
+      expect(p.metadata.byPrevious ?? null, p.nickname).toEqual(
+        byId.get(p.id) ?? null,
+      );
+  });
+
+  it('refuses a period that ends before it starts, or a round that is not one', async () => {
+    expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
+    expect((await range({ from: '27-5' })).status).toBe(400);
+    expect((await range({ to: '2027-54' })).status).toBe(400);
+  });
+});

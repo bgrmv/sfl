@@ -24,8 +24,12 @@ export * from './metric-tile';
 export * from './metric-hint';
 export * from './stat-chips';
 export * from './system-switch';
+export * from './layout';
+export * from './info-tip';
 
 import { FeatureDirective } from './feature';
+import { HeightVarDirective, ScrollEdgesDirective } from './layout';
+import { InfoTipComponent } from './info-tip';
 import {
   AvatarComponent,
   BadgeComponent,
@@ -78,6 +82,9 @@ import {
 /** One import for every page: `imports: [...KIT]`. */
 export const KIT = [
   FeatureDirective,
+  ScrollEdgesDirective,
+  HeightVarDirective,
+  InfoTipComponent,
   StatChipsComponent,
   SystemSwitchComponent,
   ButtonDirective,

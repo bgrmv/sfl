@@ -12,6 +12,7 @@ import { AuditInterceptor } from './entities/audit/audit.interceptor';
 import { AuditModule } from './entities/audit/audit.module';
 import { AuthModule } from './entities/auth';
 import { ChartsModule } from './entities/charts/charts.module';
+import { StatsModule } from './entities/stats/stats.module';
 import { GamesModule } from './entities/games/games.module';
 import { CommentsModule } from './entities/comments/comments.module';
 import { MediaModule } from './entities/media/media.module';
@@ -129,6 +130,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     CommentsModule,
     AuditModule,
     ChartsModule,
+    StatsModule,
     VersionModule,
     MigrationsModule,
     PermissionsModule,

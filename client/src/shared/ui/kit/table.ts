@@ -2,10 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   signal,
 } from '@angular/core';
+import {
+  METRICS,
+  metricRule,
+  type MetricKey,
+} from '@shared/config/metric-catalog';
+import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { ButtonDirective } from './primitives';
+
+let nextTip = 0;
 import {
   OPS,
   OP_LABEL,
@@ -24,7 +33,14 @@ import {
   selector: 'th[sflSortKey]',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    button {
+    /* The icon of the metric, the name and the arrow read as one label (owner 2026-12-22) */
+    .head {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      vertical-align: middle;
+    }
+    .sort {
       all: unset;
       cursor: pointer;
       display: inline-flex;
@@ -35,38 +51,113 @@ import {
       text-transform: inherit;
       color: inherit;
     }
-    button:hover {
+    .sort:hover {
       color: var(--sfl-text);
     }
-    button:focus-visible {
+    .sort:focus-visible {
       outline: 2px solid var(--sfl-accent);
       outline-offset: 2px;
     }
     .arrow {
       font-size: 10px;
-      width: 10px;
       color: var(--sfl-accent);
+    }
+    .arrow:empty {
+      display: none;
+    }
+    /* The words of the metric, shown while the header is hovered or focused (owner 2026-12-22) */
+    .head {
+      position: relative;
+    }
+    .tip {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: min(280px, 80vw);
+      padding: 10px 12px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      border: 1px solid var(--sfl-border);
+      color: var(--sfl-text);
+      font: 400 var(--sfl-fs-xs) / 1.4 var(--sfl-font-body);
+      letter-spacing: 0;
+      text-transform: none;
+      text-align: left;
+      white-space: normal;
+    }
+    .tip[hidden] {
+      display: none;
+    }
+    .tip b,
+    .tip span {
+      display: block;
+    }
+    .tip span {
+      margin-top: 4px;
+    }
+    .tip .example {
+      color: var(--sfl-muted);
     }
   `,
   host: { '[attr.aria-sort]': 'ariaSort()' },
   template: `
-    <button
-      type="button"
-      (click)="query().toggle(sflSortKey())"
-    >
-      <ng-content />
-      <span
-        class="arrow"
-        aria-hidden="true"
+    <span class="head">
+      <!-- The hint of the metric stays out of the sort button: a button in a button is invalid -->
+      <ng-content select="sfl-metric-hint" />
+      <button
+        type="button"
+        class="sort"
+        [attr.aria-describedby]="info() ? tipId : null"
+        (click)="query().toggle(sflSortKey())"
+        (mouseenter)="tip.set(true)"
+        (mouseleave)="tip.set(false)"
+        (focus)="tip.set(true)"
+        (blur)="tip.set(false)"
+        (keydown.escape)="tip.set(false)"
       >
-        {{ arrow() }}
-      </span>
-    </button>
-    <!-- The hint of the metric stays out of the sort button: a button in a button is invalid -->
-    <ng-content select="sfl-metric-hint" />
+        <ng-content />
+        <span
+          class="arrow"
+          aria-hidden="true"
+        >
+          {{ arrow() }}
+        </span>
+      </button>
+      @if (info(); as m) {
+        <span
+          class="tip"
+          role="tooltip"
+          [id]="tipId"
+          [hidden]="!tip()"
+        >
+          <b>{{ m.name }}</b>
+          <span>{{ m.description }}</span>
+          @if (rule(); as r) {
+            <span>{{ r }}</span>
+          }
+          <span class="example">Example: {{ m.example }}</span>
+        </span>
+      }
+    </span>
   `,
 })
 export class SortHeaderComponent {
+  /** The metric of the column: its words show on hover or focus, no icon beside the name. */
+  readonly metric = input<MetricKey | null>(null);
+  private readonly system = inject(RatingSystemStore).system;
+  protected readonly tipId = `sfl-sort-tip-${++nextTip}`;
+  protected readonly tip = signal(false);
+  protected readonly info = computed(() => {
+    const key = this.metric();
+    return key ? METRICS[key] : null;
+  });
+  protected readonly rule = computed(() => {
+    const key = this.metric();
+    return key ? metricRule(key, this.system()) : null;
+  });
   readonly sflSortKey = input.required<string>();
   readonly query = input.required<TableQuery>();
   private readonly dir = computed(() => {

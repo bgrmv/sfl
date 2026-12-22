@@ -1,9 +1,23 @@
+import { createHash } from 'node:crypto';
+
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
+
+/**
+ * The picture of a person without one of their own (S10.30): Gravatar by the SHA-256 of the
+ * trimmed lower-case email, as Gravatar asks; `d=404` lets the client fall back to initials.
+ * The email itself never leaves the server.
+ */
+function gravatarOf(user: { avatar?: string; email?: string }) {
+  const email = user.email?.trim().toLowerCase();
+  if (user.avatar || !email) return {};
+  const hash = createHash('sha256').update(email).digest('hex');
+  return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
+}
 
 /** What anyone may see about the person behind a player (S8.10). */
 const publicUser = (user: any) =>
   user && typeof user === 'object'
-    ? { name: user.name, avatar: user.avatar }
+    ? { name: user.name, avatar: user.avatar, ...gravatarOf(user) }
     : user;
 
 /**
@@ -24,7 +38,13 @@ export function presentPlayer<T extends PlayerLike>(
     delete rest.note;
     return { ...rest, user: publicUser(json.user) };
   }
-  return birthDate && json.user && typeof json.user === 'object'
-    ? { ...json, user: { ...json.user, birthDate } }
-    : json;
+  if (!json.user || typeof json.user !== 'object') return json;
+  return {
+    ...json,
+    user: {
+      ...json.user,
+      ...gravatarOf(json.user),
+      ...(birthDate ? { birthDate } : {}),
+    },
+  };
 }

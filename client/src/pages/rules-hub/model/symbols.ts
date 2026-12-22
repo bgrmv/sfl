@@ -125,6 +125,11 @@ export const METRIC_ORDER: readonly MetricTileKind[] = [
 /** The numbers of a player behind icons (S10.127): the selects of the wizard and the draft. */
 export const STAT_SYMBOLS: readonly (IconSymbol & { key: MetricKey })[] = (
   [
+    [
+      'place',
+      'Место',
+      'Место в рейтинге: по очкам выбранной системы, при равенстве — по голам.',
+    ],
     ['games', 'Игры', 'Сколько матчей сыграно за период.'],
     ['points', 'Очки', 'Очки рейтинга в выбранной системе счёта.'],
     ['goals', 'Голы', 'Голы ногой, головой и с пенальти.'],

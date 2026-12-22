@@ -1,0 +1,1261 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  PlayerChipComponent,
+  PlayersService,
+  PREVIOUS,
+  RANGE,
+  RatingCardComponent,
+  rankingRows,
+  signed,
+  type RatingSystem,
+} from '@entities/player';
+import type { StatsRangeDTO } from '@sfl/schemas';
+import { seasonLabel } from '@sfl/domain';
+import { TableQuery, type Sort } from '@shared/lib/table-query';
+import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  apiRange,
+  effectiveRole,
+  filterToPick,
+  pickToFilter,
+  hasRoleFilter,
+  effectiveSystem,
+  hasPositionalScope,
+  parseQuery,
+  roundGroups,
+  roundKey,
+  roundLabel,
+  roundOptions,
+  seasonsUntil,
+  toParams,
+  withFrom,
+  withScope,
+  withSeason,
+  withTo,
+  withValues,
+  type RoundOption,
+  type Scope,
+  type StatsQuery,
+} from '../model/stats-query';
+import { placeTrends, statsRows, type Trend } from '../model/stats-rows';
+
+type Load =
+  | { state: 'loading' }
+  | { state: 'ok'; data: StatsRangeDTO }
+  | { state: 'error' };
+
+/** From the whole to the part: the career, then a season (owner 2026-12-22). */
+const SCOPES: Record<string, Scope> = { Career: 'career', Season: 'season' };
+const PAGE = 50;
+/** A pause in typing before the search runs. */
+export const SEARCH_DELAY_MS = 300;
+
+const sameSort = (a: Sort | null, b: Sort | null) =>
+  a?.key === b?.key && a?.dir === b?.dir;
+
+/**
+ * Statistics (S10.30, docs/specs/statistics.md, board «Players»): the ranking of a season or
+ * the career, narrowed to the games «from … to …», in the old or the positional system.
+ * Every choice is in the address; the numbers come from `GET /stats/players`.
+ */
+@Component({
+  selector: 'sfl-stats-board-page',
+  imports: [
+    NgTemplateOutlet,
+    PlayerChipComponent,
+    RatingCardComponent,
+    RouterLink,
+    ...KIT,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [PlayersService],
+  styles: `
+    /* The filters: three rows with a title each — which games, how they count, whom to show */
+    .filters {
+      display: grid;
+      background: var(--sfl-surface);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+    }
+    .zone {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      align-items: center;
+      gap: var(--sfl-gap);
+      padding: 8px var(--sfl-pad-card);
+    }
+    .zone + .zone {
+      border-top: 1px solid var(--sfl-border);
+    }
+    .zone-title {
+      font-size: var(--sfl-fs-label);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sfl-gap) var(--sfl-gap-lg);
+    }
+    .inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--sfl-fs-xs);
+      font-weight: 600;
+      color: var(--sfl-muted);
+    }
+    .filters .k-select,
+    .filters .k-input {
+      min-height: 32px;
+      padding-block: 4px;
+    }
+    .games .k-select {
+      max-width: 200px;
+    }
+    .min {
+      width: 4.5em;
+    }
+    .search {
+      flex: 1 1 220px;
+    }
+    .search .k-input {
+      width: 100%;
+    }
+    .fixed {
+      font-size: var(--sfl-fs-sm);
+    }
+    @media (max-width: 640px) {
+      .zone {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    /* The rule of the system and the links to the rules, beside the switch */
+    .rule {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    /* The links to the rules: quiet, above the filters, out of the sticky deck */
+    .rules-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px 16px;
+      margin-top: -8px;
+      font-size: var(--sfl-fs-xs);
+    }
+    .rules-links a {
+      color: var(--sfl-muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .rules-links a:hover,
+    .rules-links a:focus-visible {
+      color: var(--sfl-link);
+    }
+    .count {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px var(--sfl-gap);
+    }
+    /* The captain: a yellow strip with a bold C along the right edge of the player cell */
+    .board td.player.captain {
+      padding-right: 28px;
+    }
+    .position {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cap {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 16px;
+      display: grid;
+      place-items: center;
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+      font: 800 var(--sfl-fs-label) / 1 var(--sfl-font-body);
+      pointer-events: none;
+    }
+    .pts sup {
+      margin-left: 3px;
+      font-family: var(--sfl-font-body);
+      vertical-align: super;
+      line-height: 0;
+    }
+
+    /* The table: the place and the points read first, every number in the middle of its column */
+    .board th.c,
+    .board td.c {
+      text-align: center;
+    }
+    .board td {
+      padding-block: 10px;
+    }
+    .board .player {
+      min-width: 220px;
+      text-align: left;
+    }
+    .rank {
+      font: 700 18px var(--sfl-font-head);
+    }
+    .pts {
+      font: 700 20px var(--sfl-font-head);
+    }
+    .top .pts {
+      color: var(--sfl-accent);
+    }
+    .board tbody tr.first td {
+      background: color-mix(in srgb, var(--sfl-accent) 7%, transparent);
+    }
+    .trend {
+      font-size: var(--sfl-fs-xs);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .trend.up {
+      color: var(--sfl-pos);
+    }
+    .trend.down {
+      color: var(--sfl-neg);
+    }
+    .trend.same {
+      color: var(--sfl-muted);
+    }
+    .trend.new {
+      padding: 1px 6px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius-pill);
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-label);
+      letter-spacing: 0.06em;
+    }
+    /* The deck: the filters and the rules stay under the header of the site while the table scrolls */
+    .deck {
+      position: sticky;
+      top: var(--sfl-shell-top, 0px);
+      z-index: 5;
+      display: grid;
+      gap: 8px;
+      padding-block: 8px;
+      margin-block: -8px;
+      background: var(--sfl-bg);
+    }
+
+    /*
+     * The table fits the screen under the deck: its own scrollbars are always in sight, the
+     * header row and the columns of the place and the player stay while it scrolls.
+     */
+    .board-wrap {
+      position: relative;
+    }
+    .board-box {
+      max-height: calc(
+        100dvh - var(--sfl-shell-top, 0px) - var(--sfl-stats-deck, 0px) - 16px
+      );
+      min-height: 320px;
+      overflow: auto;
+      overscroll-behavior-x: contain;
+    }
+    .board-box:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
+    }
+    /* The whole head sticks: its two rows (Goals over the kinds) move as one */
+    .board thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .board thead th {
+      background: var(--sfl-surface);
+    }
+    .board thead th.group {
+      padding-block: 6px 2px;
+      border-bottom: 1px solid var(--sfl-border);
+      letter-spacing: 0.08em;
+    }
+    .board thead tr.kinds th {
+      padding-top: 4px;
+      font-size: var(--sfl-fs-xs);
+      color: var(--sfl-muted);
+    }
+    .board thead tr.kinds th.kind-total {
+      color: var(--sfl-text);
+    }
+    /* The kinds are the details of the total: quieter, the total keeps its weight */
+    .board td.goal {
+      color: var(--sfl-muted);
+    }
+    .board td.goal.kind-total {
+      color: var(--sfl-text);
+      font-weight: 700;
+    }
+    .board .pin {
+      position: sticky;
+      z-index: 1;
+      background: var(--sfl-surface);
+    }
+    .board thead .pin {
+      z-index: 3;
+    }
+    .board .pin-rank {
+      left: 0;
+      width: 56px;
+      min-width: 56px;
+    }
+    .board .pin-player {
+      left: 56px;
+      box-shadow: inset -1px 0 0 var(--sfl-border);
+    }
+    .board tbody tr:hover .pin {
+      background: var(--sfl-surface-2);
+    }
+    .board tbody tr.first .pin {
+      background: color-mix(in srgb, var(--sfl-accent) 7%, var(--sfl-surface));
+    }
+
+    /* The shadows tell there is more to the side; the right one nudges a few times */
+    .shade {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 40px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .shade-right {
+      right: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      border-radius: 0 var(--sfl-radius) var(--sfl-radius) 0;
+      background: linear-gradient(to left, rgb(0 0 0 / 0.55), transparent);
+    }
+    .board-box.edge-right ~ .shade-right {
+      opacity: 1;
+    }
+    /* Scrolled: the pinned player casts a shadow over the numbers going under it */
+    .board-box.edge-left .pin-player {
+      box-shadow:
+        inset -1px 0 0 var(--sfl-border),
+        10px 0 12px -8px rgb(0 0 0 / 0.6);
+    }
+    .nudge {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      margin-right: 6px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+      font: 700 var(--sfl-fs-body) var(--sfl-font-body);
+      line-height: 1;
+    }
+    .board-box.edge-right ~ .shade-right .nudge {
+      animation: nudge 1.2s cubic-bezier(0.77, 0, 0.175, 1) 3;
+    }
+    @keyframes nudge {
+      50% {
+        transform: translateX(4px);
+        opacity: 0.6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .board-box.edge-right ~ .shade-right .nudge {
+        animation: none;
+      }
+    }
+
+    /* A phone or a short screen: the deck scrolls away, the table still fits the screen */
+    @media (max-width: 640px), (max-height: 720px) {
+      .deck {
+        position: static;
+        margin-block: 0;
+        padding-block: 0;
+      }
+      .board-box {
+        max-height: calc(100dvh - var(--sfl-shell-top, 0px) - 16px);
+      }
+    }
+    @media (max-width: 640px) {
+      .board .pin-player {
+        left: 56px;
+        min-width: 168px;
+      }
+    }
+
+    .more {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sfl-gap);
+    }
+  `,
+  template: `
+    <div class="k-page k-page--tight">
+      <sfl-page-head
+        title="Statistics"
+        [lead]="lead()"
+      >
+        <sfl-segmented
+          label="View"
+          [options]="viewOptions"
+          [icons]="viewIcons"
+          [value]="q().view === 'cards' ? 'Cards' : 'Table'"
+          (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
+        />
+      </sfl-page-head>
+
+      @if (scoringLink || codexLink) {
+        <nav
+          class="rules-links"
+          aria-label="Rules"
+        >
+          @if (scoringLink) {
+            <a routerLink="/scoring">How points work →</a>
+          }
+          @if (codexLink) {
+            <a routerLink="/rules">Codex →</a>
+          }
+        </nav>
+      }
+
+      <div
+        class="deck"
+        sflHeightVar="--sfl-stats-deck"
+      >
+        <section
+          class="filters"
+          aria-label="Filters"
+        >
+          <div class="zone">
+            <span
+              class="zone-title"
+              id="zone-system"
+            >
+              System
+            </span>
+            <div
+              class="controls"
+              role="group"
+              aria-labelledby="zone-system"
+            >
+              @if (positional()) {
+                <sfl-segmented
+                  label="Scoring system"
+                  [options]="systemOptions"
+                  [value]="system()"
+                  (changed)="set({ system: $any($event) })"
+                />
+              } @else {
+                <span class="fixed"><b>Ancient</b></span>
+              }
+              <span
+                class="rule"
+                data-testid="stats-rules"
+              >
+                <sfl-info-tip [label]="'About the ' + system() + ' system'">
+                  {{ systemRule() }}
+                  @if (!positional()) {
+                    The positional system exists from S26/27.
+                  }
+                  @if (mixed(); as m) {
+                    Here it counts {{ m.positional }} of {{ m.games }} games,
+                    those from S26/27.
+                  }
+                </sfl-info-tip>
+              </span>
+            </div>
+          </div>
+
+          <div class="zone games">
+            <span
+              class="zone-title"
+              id="zone-games"
+            >
+              Games
+            </span>
+            <div
+              class="controls"
+              role="group"
+              aria-labelledby="zone-games"
+            >
+              <sfl-segmented
+                label="Mode"
+                [options]="scopeOptions"
+                [value]="q().scope === 'career' ? 'Career' : 'Season'"
+                (changed)="go(withScope(q(), scopes[$event]))"
+              />
+              @if (q().scope === 'season') {
+                <label class="inline">
+                  Season
+                  <select
+                    class="k-select"
+                    (change)="go(withSeason(q(), +$any($event.target).value))"
+                  >
+                    @for (s of seasons; track s) {
+                      <option
+                        [value]="s"
+                        [selected]="s === q().season"
+                      >
+                        {{ label(s) }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (options().length) {
+                <label class="inline">
+                  From
+                  <select
+                    class="k-select"
+                    data-testid="stats-from"
+                    (change)="pickFrom($any($event.target).value)"
+                  >
+                    <option
+                      value=""
+                      [selected]="!q().from"
+                    >
+                      First game
+                    </option>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        games;
+                        context: { $implicit: fromKey() }
+                      "
+                    />
+                  </select>
+                </label>
+                <label class="inline">
+                  to
+                  <select
+                    class="k-select"
+                    data-testid="stats-to"
+                    (change)="pickTo($any($event.target).value)"
+                  >
+                    <option
+                      value=""
+                      [selected]="!q().to"
+                    >
+                      Last game
+                    </option>
+                    <ng-container
+                      *ngTemplateOutlet="games; context: { $implicit: toKey() }"
+                    />
+                  </select>
+                </label>
+                @if (q().from || q().to) {
+                  <button
+                    sflBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    (click)="set({ from: null, to: null })"
+                  >
+                    All games
+                  </button>
+                }
+              }
+              <span class="count">
+                <sfl-segmented
+                  label="Numbers"
+                  [options]="valueOptions"
+                  [value]="q().values === 'game' ? 'Per game' : 'Total'"
+                  (changed)="
+                    go(
+                      withValues(q(), $event === 'Per game' ? 'game' : 'total')
+                    )
+                  "
+                />
+                <sfl-info-tip label="About total and per game">
+                  Total: the sums of the chosen games. Per game: every number
+                  divided by the games played, the place by points per game.
+                </sfl-info-tip>
+                @if (q().values === 'game') {
+                  <label class="inline">
+                    Min. games
+                    <input
+                      class="k-input min"
+                      type="number"
+                      min="0"
+                      inputmode="numeric"
+                      [value]="q().min"
+                      (change)="pickMin($any($event.target).value)"
+                    />
+                    <sfl-info-tip label="About min. games">
+                      {{ countHelp() }}
+                    </sfl-info-tip>
+                  </label>
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="zone">
+            <span
+              class="zone-title"
+              id="zone-players"
+            >
+              Players
+            </span>
+            <div
+              class="controls"
+              role="group"
+              aria-labelledby="zone-players"
+            >
+              <div class="search">
+                <label
+                  class="k-visually-hidden"
+                  for="stats-q"
+                >
+                  Search
+                </label>
+                <input
+                  id="stats-q"
+                  class="k-input"
+                  type="search"
+                  placeholder="Search by name or number"
+                  [value]="q().q"
+                  (input)="search($any($event.target).value)"
+                  (keydown.enter)="search($any($event.target).value, true)"
+                />
+              </div>
+              <label class="k-check">
+                <input
+                  type="checkbox"
+                  [checked]="q().active"
+                  (change)="set({ active: $any($event.target).checked })"
+                />
+                Active only
+              </label>
+              <label class="k-check">
+                <input
+                  type="checkbox"
+                  [checked]="q().captains"
+                  (change)="set({ captains: $any($event.target).checked })"
+                />
+                Captains
+              </label>
+              @if (roleFilter()) {
+                <span
+                  class="position"
+                  role="group"
+                  aria-label="Main position"
+                >
+                  <button
+                    sflBtn
+                    size="sm"
+                    type="button"
+                    [variant]="q().role ? 'ghost' : 'primary'"
+                    [attr.aria-pressed]="!q().role"
+                    (click)="set({ role: null })"
+                  >
+                    All
+                  </button>
+                  <sfl-position-select
+                    label="Main position"
+                    [placeholder]="
+                      q().role === 'None' ? 'No position' : 'Position'
+                    "
+                    [value]="pick().role"
+                    [detail]="pick().detail"
+                    (picked)="set({ role: toFilter($event) })"
+                  />
+                </span>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+
+      @if (failed()) {
+        <sfl-state
+          kind="error"
+          title="Statistics are not available"
+          text="The server did not answer. Try again in a minute."
+        />
+      } @else if (loading()) {
+        <sfl-state
+          kind="loading"
+          title="Loading statistics…"
+          [rows]="8"
+          [columns]="q().view === 'table' ? skeletonColumns : []"
+        />
+      } @else if (!rows().length) {
+        <sfl-state
+          title="No players"
+          text="Nobody has published games in these games or matches the filters."
+        />
+      } @else if (q().view === 'table') {
+        <div class="board-wrap">
+          <div
+            class="k-scroll board-box"
+            sflScrollEdges
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="caption()"
+          >
+            <table class="k-table board">
+              <caption class="k-visually-hidden">
+                {{ caption() }}
+              </caption>
+              <thead>
+                <tr>
+                  <th
+                    sflSortKey="rank"
+                    [query]="tq"
+                    rowspan="2"
+                    class="c pin pin-rank"
+                    title="Place: by the points of the chosen system, then the goals"
+                  >
+                    <sfl-icon
+                      name="podium"
+                      [size]="18"
+                    />
+                    <span class="k-visually-hidden">Place</span>
+                  </th>
+                  <th
+                    sflSortKey="name"
+                    [query]="tq"
+                    rowspan="2"
+                    class="player pin pin-player"
+                  >
+                    Player
+                  </th>
+                  <th
+                    class="c"
+                    rowspan="2"
+                  >
+                    Form
+                  </th>
+                  <th
+                    sflSortKey="days"
+                    [query]="tq"
+                    metric="games"
+                    rowspan="2"
+                    class="c"
+                  >
+                    Games
+                  </th>
+                  <th
+                    scope="colgroup"
+                    class="c group"
+                    [attr.colspan]="goalColumns().length"
+                  >
+                    Goals
+                  </th>
+                  @for (c of columns; track c.key) {
+                    <th
+                      [sflSortKey]="c.key"
+                      [query]="tq"
+                      [metric]="c.hint"
+                      rowspan="2"
+                      class="c"
+                    >
+                      {{ c.label }}
+                    </th>
+                  }
+                </tr>
+                <tr class="kinds">
+                  @for (c of goalColumns(); track c.key) {
+                    <th
+                      [sflSortKey]="c.key"
+                      [query]="tq"
+                      [metric]="c.hint"
+                      class="c"
+                      [class.kind-total]="c.key === 'goals'"
+                    >
+                      {{ c.label }}
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of shown(); track r.id) {
+                  <tr
+                    [class.first]="r.rank === 1"
+                    [class.top]="r.rank <= 3"
+                  >
+                    <td class="c rank pin pin-rank">{{ r.rank }}</td>
+                    <td
+                      class="player pin pin-player"
+                      [class.captain]="r.isCaptain"
+                    >
+                      <sfl-player-chip
+                        [playerId]="r.id"
+                        [name]="r.name"
+                        [number]="r.no"
+                        [src]="r.avatar"
+                        [bold]="true"
+                        [size]="36"
+                      >
+                        @if (r.person) {
+                          {{ r.no ? ' · ' : '' }}{{ r.person }}
+                        }
+                      </sfl-player-chip>
+                      @if (r.isCaptain) {
+                        <span
+                          class="cap"
+                          aria-hidden="true"
+                        >
+                          C
+                        </span>
+                        <span class="k-visually-hidden">, captain</span>
+                      }
+                    </td>
+                    <td class="c"><sfl-form-dots [form]="r.form" /></td>
+                    <td class="c">{{ r.days }}</td>
+                    @for (c of goalColumns(); track c.key) {
+                      <td
+                        class="c goal"
+                        [class.kind-total]="c.key === 'goals'"
+                      >
+                        {{ r[c.key] }}
+                      </td>
+                    }
+                    <td class="c">{{ r.assists }}</td>
+                    <td class="c">{{ signed(r.pm) }}</td>
+                    <td class="c">{{ signed(r.lr) }}</td>
+                    <td class="c">{{ r.mvp }}</td>
+                    <td class="c pts">
+                      {{ r.pts }}
+                      <sup>
+                        <ng-container
+                          *ngTemplateOutlet="
+                            trendMark;
+                            context: { $implicit: trends().get(r.id) }
+                          "
+                        />
+                      </sup>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <span
+            class="shade shade-right"
+            aria-hidden="true"
+          >
+            <span class="nudge">›</span>
+          </span>
+        </div>
+      } @else {
+        <div class="k-grid">
+          @for (r of shown(); track r.id) {
+            <sfl-rating-card
+              [rank]="r.rank"
+              [playerId]="r.id"
+              [name]="r.name"
+              [value]="r.pts"
+            >
+              <div class="k-muted k-small">
+                {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} games
+                @if (r.role) {
+                  · {{ r.role }}
+                }
+                ·
+                <ng-container
+                  *ngTemplateOutlet="
+                    trendMark;
+                    context: { $implicit: trends().get(r.id) }
+                  "
+                />
+              </div>
+              <sfl-form-dots [form]="r.form" />
+              <div class="k-small">
+                Goals {{ r.goals }} · Assists {{ r.assists }} · +/−
+                {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
+              </div>
+            </sfl-rating-card>
+          }
+        </div>
+      }
+
+      @if (!loading() && !failed() && rows().length) {
+        <div class="more">
+          <span class="k-muted k-small">
+            Showing {{ shown().length }} of {{ rows().length }}
+          </span>
+          @if (shown().length < rows().length) {
+            <button
+              sflBtn
+              variant="ghost"
+              type="button"
+              (click)="more()"
+            >
+              Show more
+            </button>
+          }
+        </div>
+      }
+      <p class="k-hint">
+        Only published games count. The small mark at the points is the move of
+        the place since the previous game: ▲ up, ▼ down, NEW without a place
+        before it. Form: the last five outcomes, W win, D draw, L loss, ✚
+        injured. The place follows the points, then the goals; the search and
+        the filters keep it.
+      </p>
+    </div>
+
+    <ng-template
+      #games
+      let-selected
+    >
+      @for (g of groups(); track g.season) {
+        @if (q().scope === 'career') {
+          <optgroup [label]="label(g.season)">
+            @for (r of g.rounds; track key(r)) {
+              <option
+                [value]="key(r)"
+                [selected]="key(r) === selected"
+              >
+                {{ gameLabel(r) }}
+              </option>
+            }
+          </optgroup>
+        } @else {
+          @for (r of g.rounds; track key(r)) {
+            <option
+              [value]="key(r)"
+              [selected]="key(r) === selected"
+            >
+              {{ gameLabel(r) }}
+            </option>
+          }
+        }
+      }
+    </ng-template>
+
+    <ng-template
+      #trendMark
+      let-t
+    >
+      @if (t === 'new') {
+        <span class="trend new">NEW</span>
+      } @else if (t > 0) {
+        <span
+          class="trend up"
+          [attr.aria-label]="'Up ' + t"
+        >
+          ▲{{ t }}
+        </span>
+      } @else if (t < 0) {
+        <span
+          class="trend down"
+          [attr.aria-label]="'Down ' + -t"
+        >
+          ▼{{ -t }}
+        </span>
+      } @else if (t === 0) {
+        <span
+          class="trend same"
+          aria-label="Same place"
+        >
+          –
+        </span>
+      }
+    </ng-template>
+  `,
+})
+export class StatsBoardPageComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly service = inject(PlayersService);
+  private readonly ratingSystem = inject(RatingSystemStore);
+  private readonly features = inject(FeatureService);
+  private readonly today = new Date();
+
+  protected readonly signed = signed;
+  protected readonly label = seasonLabel;
+  protected readonly key = roundKey;
+  protected readonly gameLabel = roundLabel;
+  protected readonly withScope = withScope;
+  protected readonly withSeason = withSeason;
+  protected readonly withValues = withValues;
+  protected readonly scopes = SCOPES;
+  protected readonly seasons = seasonsUntil(this.today);
+  protected readonly scopeOptions = Object.keys(SCOPES);
+  protected readonly viewOptions = ['Table', 'Cards'];
+  protected readonly viewIcons = { Table: 'view-table', Cards: 'view-cards' };
+  protected readonly systemOptions: RatingSystem[] = ['Ancient', 'Positional'];
+  protected readonly valueOptions = ['Total', 'Per game'];
+  protected readonly scoringLink = this.features.isOn('FF_PAGE_SCORING');
+  protected readonly codexLink = this.features.isOn('FF_PAGE_RULES');
+  protected readonly skeletonColumns = [
+    '#:short',
+    'Player:person',
+    'Form',
+    'Games:num',
+    'Goals:num',
+    'Foot:num',
+    'Head:num',
+    'Assists:num',
+    '+/−:num',
+    'Balance:num',
+    'MVP:num',
+    'Points:num',
+  ];
+  /** The goals by kind under the group Goals: penalties and own goals from S26/27 only. */
+  private readonly allGoalColumns = [
+    { key: 'goals', label: 'Total', hint: 'goals' },
+    { key: 'foot', label: 'Foot', hint: 'footGoals' },
+    { key: 'head', label: 'Head', hint: 'headers' },
+    { key: 'pen', label: 'Pen', hint: 'penalties' },
+    { key: 'og', label: 'OG', hint: 'ownGoals' },
+  ] as const;
+  protected readonly goalColumns = computed(() =>
+    this.system() === 'Positional'
+      ? this.allGoalColumns
+      : this.allGoalColumns.filter(c => c.key !== 'pen' && c.key !== 'og'),
+  );
+  protected readonly columns = [
+    { key: 'assists', label: 'Assists', hint: 'assists' },
+    { key: 'pm', label: '+/−', hint: 'plusMinus' },
+    { key: 'lr', label: 'Balance', hint: 'balance' },
+    { key: 'mvp', label: 'MVP', hint: 'mvp' },
+    { key: 'pts', label: 'Points', hint: 'points' },
+  ] as const;
+
+  private readonly params = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  protected readonly q = computed(() => {
+    const p = this.params();
+    return parseQuery(
+      Object.fromEntries(p.keys.map(k => [k, p.get(k) ?? undefined])),
+      this.today,
+    );
+  });
+  protected readonly positional = computed(() => hasPositionalScope(this.q()));
+  protected readonly system = computed(() => effectiveSystem(this.q()));
+  protected readonly roleFilter = computed(() => hasRoleFilter(this.q()));
+  /** The position filter on the beach pitch of the wizard. */
+  protected readonly pick = computed(() => filterToPick(this.q().role));
+  protected readonly toFilter = pickToFilter;
+
+  private readonly range = computed(() => JSON.stringify(apiRange(this.q())));
+  private readonly load = toSignal(
+    toObservable(this.range).pipe(
+      switchMap(range =>
+        this.service.range(JSON.parse(range)).pipe(
+          map((data): Load => ({ state: 'ok', data })),
+          catchError(() => of<Load>({ state: 'error' })),
+          startWith<Load>({ state: 'loading' }),
+        ),
+      ),
+    ),
+    { initialValue: { state: 'loading' } as Load },
+  );
+  protected readonly loading = steadyLoading(
+    computed(() => this.load().state === 'loading'),
+  );
+  protected readonly failed = computed(() => this.load().state === 'error');
+  private readonly data = computed(() => {
+    const l = this.load();
+    return l.state === 'ok' ? l.data : null;
+  });
+
+  /** The games of the league stay while the next answer loads: the pickers do not blink. */
+  private readonly rounds = signal<RoundOption[]>([]);
+  protected readonly options = computed(() =>
+    roundOptions(this.rounds(), this.q()),
+  );
+  protected readonly groups = computed(() => roundGroups(this.options()));
+  protected readonly fromKey = computed(() => {
+    const r = this.q().from;
+    return r ? roundKey(r) : '';
+  });
+  protected readonly toKey = computed(() => {
+    const r = this.q().to;
+    return r ? roundKey(r) : '';
+  });
+
+  protected readonly tq = new TableQuery([
+    { key: 'name', label: 'Player', type: 'text' },
+    { key: 'days', label: 'Games', type: 'number' },
+    { key: 'goals', label: 'Goals', type: 'number' },
+    { key: 'foot', label: 'Goals by foot', type: 'number' },
+    { key: 'head', label: 'Goals by head', type: 'number' },
+    { key: 'pen', label: 'Penalties', type: 'number' },
+    { key: 'og', label: 'Own goals', type: 'number' },
+    { key: 'assists', label: 'Assists', type: 'number' },
+    { key: 'pm', label: '+/−', type: 'number' },
+    { key: 'lr', label: 'Balance', type: 'number' },
+    { key: 'mvp', label: 'MVP', type: 'number' },
+    { key: 'pts', label: 'Points', type: 'number' },
+    { key: 'rank', label: 'Place', type: 'number' },
+  ]);
+
+  private readonly ranking = computed(() =>
+    rankingRows(this.data()?.players ?? [], RANGE, this.system()),
+  );
+  /** How many players the filters leave, the search aside: the last place of the table. */
+  protected readonly ranked = computed(
+    () => statsRows(this.ranking(), { ...this.q(), q: '' }).length,
+  );
+  protected readonly rows = computed(() =>
+    this.tq.apply(statsRows(this.ranking(), this.q())),
+  );
+  protected readonly trends = computed((): Map<string, Trend> => {
+    const d = this.data();
+    const before = d?.previous
+      ? rankingRows(d.players, PREVIOUS, this.system())
+      : null;
+    return placeTrends(this.ranking(), before, this.q());
+  });
+  private readonly limit = signal(PAGE);
+  protected readonly shown = computed(() => this.rows().slice(0, this.limit()));
+
+  protected readonly mixed = computed(() => {
+    const d = this.data();
+    return this.system() === 'Positional' &&
+      d &&
+      d.positionalGames > 0 &&
+      d.positionalGames < d.games
+      ? { positional: d.positionalGames, games: d.games }
+      : null;
+  });
+  protected readonly countHelp = computed(() =>
+    this.q().min > 0
+      ? `Players with fewer than ${this.q().min} games are left out of the table.`
+      : 'Players with fewer games are left out of the table; 0 counts everyone.',
+  );
+  protected readonly systemRule = computed(() =>
+    this.system() === 'Positional'
+      ? 'Positional: goals and assists plus a bonus or a fine for the result, by the role.'
+      : 'Ancient: goals and assists; +/− and balance stand apart.',
+  );
+  protected readonly lead = computed(() => {
+    const d = this.data();
+    const scope = this.describe();
+    return d ? `${this.ranked()} players · ${d.games} games · ${scope}` : scope;
+  });
+  protected readonly caption = computed(
+    () => `Player ranking, ${this.system()} system, ${this.describe()}`,
+  );
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+    effect(() => {
+      const d = this.data();
+      if (d) untracked(() => this.rounds.set(d.rounds));
+    });
+    // The sort of the table lives in the address too
+    effect(() => {
+      const sort = this.q().sort;
+      untracked(() => {
+        if (!sameSort(this.tq.sort(), sort)) this.tq.sort.set(sort);
+      });
+    });
+    effect(() => {
+      const sort = this.tq.sort();
+      untracked(() => {
+        if (!sameSort(sort, this.q().sort)) this.go({ ...this.q(), sort });
+      });
+    });
+    // Another choice starts from the first page; the system is the same on other pages
+    effect(() => {
+      this.q();
+      untracked(() => this.limit.set(PAGE));
+    });
+    effect(() => {
+      const system = this.system();
+      untracked(() => {
+        if (this.positional() && this.ratingSystem.system() !== system)
+          this.ratingSystem.choose(system);
+      });
+    });
+  }
+
+  protected set(patch: Partial<StatsQuery>) {
+    this.go({ ...this.q(), ...patch });
+  }
+
+  protected pickFrom(value: string) {
+    const r = this.options().find(o => roundKey(o) === value);
+    if (!value) this.set({ from: null });
+    else if (r) this.go(withFrom(this.q(), r, this.options()));
+  }
+
+  protected pickTo(value: string) {
+    const r = this.options().find(o => roundKey(o) === value);
+    if (!value) this.set({ to: null });
+    else if (r) this.go(withTo(this.q(), r, this.options()));
+  }
+
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The search waits for a pause in typing: one address and one table per word, not per letter. */
+  protected search(value: string, now = false) {
+    clearTimeout(this.searchTimer);
+    const apply = () => {
+      if (value.trim() !== this.q().q) this.set({ q: value });
+    };
+    if (now) apply();
+    else this.searchTimer = setTimeout(apply, SEARCH_DELAY_MS);
+  }
+
+  protected pickMin(value: string) {
+    this.set({ min: Math.max(0, Math.floor(Number(value)) || 0) });
+  }
+
+  protected more() {
+    this.limit.update(n => n + PAGE);
+  }
+
+  protected go(next: StatsQuery) {
+    const role = effectiveRole(next);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: toParams({ ...next, role }, this.today),
+    });
+  }
+
+  private describe(): string {
+    const q = this.q();
+    const name = q.scope === 'career' ? 'all time' : seasonLabel(q.season);
+    if (!q.from && !q.to) return name;
+    const find = (key: string) => this.options().find(o => roundKey(o) === key);
+    const from = q.from ? find(roundKey(q.from)) : this.options()[0];
+    const to = q.to ? find(roundKey(q.to)) : this.options().at(-1);
+    const game = (r: RoundOption | undefined) =>
+      r
+        ? q.scope === 'career'
+          ? `${seasonLabel(r.season)} game ${r.number}`
+          : `game ${r.number}`
+        : '…';
+    return `${name}, ${game(from)} – ${game(to)}`;
+  }
+}

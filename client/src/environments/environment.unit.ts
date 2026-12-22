@@ -116,6 +116,7 @@ export const environment = {
     FF_PAGE_RELEASES: true,
     FF_PAGE_STATES: true,
     FF_PAGE_MEDIA: true,
+    FF_PAGE_STATS: true,
     FF_PAGE_RULES: true,
     FF_PAGE_VOTE: true,
     FF_PAGE_SUGGEST: true,

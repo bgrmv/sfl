@@ -175,6 +175,8 @@ export const playerUserShape = z.object({
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
   avatar: z.optional(z.string()),
+  /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
+  gravatar: z.optional(z.string()),
   /** `1991-03-02`: only in the card of a player, for who keeps players (S10.106). */
   birthDate: z.optional(z.string()),
 });
@@ -196,6 +198,51 @@ export const playerSchema = z.looseObject({
   user: playerUserSchema,
 });
 export const playersSchema = z.array(playerSchema);
+
+// ---- Statistics of a period (S10.30) -----------------------------------------
+
+/** A round: the season as its end year and the week, `2027-4` is S26/27, week 4. */
+const roundText = z
+  .string()
+  .check(
+    z.regex(/^\d{4}-\d{1,2}$/, 'A round is the season and the week: 2027-4'),
+  );
+
+/** `GET /stats/players`: from one round to another; an end left out is the first or the last game. */
+export const statsRangeQuerySchema = z.object({
+  from: z.optional(roundText),
+  to: z.optional(roundText),
+});
+
+/**
+ * The answer of a period: the rounds it covers (`null` without games), the number of games
+ * and of those with the positional system (from S26/27), the players with `metadata.byRange`
+ * and `metadata.byPrevious` (`null`: no game before the last one).
+ */
+export const statsRangeSchema = z.object({
+  from: z.nullable(z.string()),
+  to: z.nullable(z.string()),
+  /** The round before the last game of the period; `metadata.byPrevious` is the table up to it. */
+  previous: z.nullable(z.string()),
+  games: z.number(),
+  /** Every published game of the league, oldest first: the pickers «from game … to game». */
+  rounds: z.array(
+    z.object({ season: z.number(), number: z.number(), date: z.string() }),
+  ),
+  positionalGames: z.number(),
+  players: z.array(
+    z.looseObject({
+      ...playerShape.shape,
+      user: playerUserSchema,
+      /** Played a published game in the last six months, whatever the period (GLOSSARY «Активный игрок»). */
+      active: z.boolean(),
+      /** The role he started with most often in the period; `null` without games of S26/27. */
+      mainRole: z.nullable(z.string()),
+      /** The side of that role he started on most often (`SEA`…); `null` without one. */
+      mainSide: z.nullable(z.string()),
+    }),
+  ),
+});
 
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with

@@ -1,6 +1,11 @@
 import { inject, Service } from '@angular/core';
 import { IPlayerDTO, TPlayerFinal } from '../model/player';
-import { playerSchema, playersSchema } from '@sfl/schemas';
+import {
+  playerSchema,
+  playersSchema,
+  statsRangeSchema,
+  type StatsRangeDTO,
+} from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { Observable, map } from 'rxjs';
@@ -31,6 +36,13 @@ export class PlayersService {
         checkedResponse(playersSchema, 'GET players'),
         map(players => players as TPlayerFinal[]),
       );
+  }
+
+  /** The statistics of a period, round to round; no ends is the whole career (S10.30). */
+  range(query: { from?: string; to?: string }): Observable<StatsRangeDTO> {
+    return this.#httpService
+      .get<unknown, { from?: string; to?: string }>('stats/players', query)
+      .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
   }
 
   create(player: IPlayerDTO): Observable<IPlayerDTO[]> {

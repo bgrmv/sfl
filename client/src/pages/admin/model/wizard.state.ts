@@ -41,6 +41,7 @@ import {
 } from '@entities/player';
 import {
   calculateGameMetadata,
+  ancientGamePoints,
   gameWeek,
   headAssistsOf,
   isGameDay,
@@ -318,7 +319,8 @@ export class WizardState {
     const teams = new Map<string, Record<string, number>>();
     let game = 0;
     for (const r of this.rows()) {
-      const base = playerGamePoints(
+      // ANCIENT knows no own goals (owner 2026-12-22)
+      const base = (positional ? playerGamePoints : ancientGamePoints)(
         r,
         headAssistsOf(r.playerId, events, r.teamId),
       );

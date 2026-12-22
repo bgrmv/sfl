@@ -37,6 +37,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       ...el.querySelectorAll('[data-testid="rules"] [data-group]'),
     ];
     expect(groups.map(g => g.getAttribute('data-group'))).toEqual([
+      'new',
       'half',
       'positions',
       'states',
@@ -64,7 +65,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     expect(text(el.querySelector('[data-testid="legend"]'))).toContain(
       'бывший LR',
     );
-    expect(groups.map(head)).toEqual([HEAD, HEAD, HEAD, HEAD, HEAD]);
+    expect(groups.map(head)).toEqual(groups.map(() => HEAD));
     expect(cells(el, 'pos-DEF')).toEqual(['+3', '+0,5', '−3']);
     expect(cells(el, 'goal-head')).toEqual(['+2', '+2', '+2']);
   });

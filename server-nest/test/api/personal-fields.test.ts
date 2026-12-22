@@ -99,3 +99,39 @@ describe('API: birth date and country of a user are stored and hidden (S3.33)', 
     expect(res.status).toBe(400);
   });
 });
+
+describe('API: the picture of a person by the hash of the email (S10.30)', () => {
+  let t: TestApp;
+  let playerId: string;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    const res = await t
+      .api()
+      .post('/rest/players')
+      .set('Authorization', bearer(t))
+      .send({
+        players: [
+          {
+            nickname: 'Pic',
+            number: 42,
+            user: { email: 'pic@sfl.test', name: 'Pic', surname: 'Ture' },
+          },
+        ],
+      });
+    playerId = res.body.data[0].id;
+  });
+
+  afterAll(() => t.close());
+
+  it('a guest gets the Gravatar link of the player, never the email', async () => {
+    for (const res of [
+      await t.api().get(`/rest/players/${playerId}`),
+      await t.api().get('/rest/players'),
+    ]) {
+      const body = JSON.stringify(res.body);
+      expect(body).toContain('https://gravatar.com/avatar/');
+      expect(body).not.toContain('pic@sfl.test');
+    }
+  });
+});

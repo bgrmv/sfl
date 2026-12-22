@@ -8,6 +8,7 @@ import {
   PERMISSIONS,
   GAME_RULE_MESSAGES,
   gameInputSchema,
+  statsRangeQuerySchema,
   gameRevokeSchema,
   gameRuleViolations,
   gameSchema,
@@ -614,6 +615,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'Media',
       'MediaInput',
       'Player',
+      'StatsRange',
       'Team',
       'TeamInput',
     ]);
@@ -838,5 +840,25 @@ describe('PERMISSIONS (S8.28, S10.105)', () => {
   it('every action belongs to an area of the page of permissions', () => {
     for (const key of PERMISSION_KEYS)
       expect(PERMISSION_AREAS).toContain(PERMISSIONS[key].area);
+  });
+});
+
+describe('statsRangeQuerySchema: a period of the statistics (S10.30)', () => {
+  it('takes two rounds as the season and the week, or none', () => {
+    expect(
+      statsRangeQuerySchema.parse({ from: '2026-30', to: '2027-4' }),
+    ).toEqual({ from: '2026-30', to: '2027-4' });
+    expect(statsRangeQuerySchema.parse({})).toEqual({});
+  });
+
+  it('refuses a round that is not the season and the week', () => {
+    expect(statsRangeQuerySchema.safeParse({ from: '26-30' }).success).toBe(
+      false,
+    );
+    expect(statsRangeQuerySchema.safeParse({ to: '2027' }).success).toBe(false);
+  });
+
+  it('is described in OpenAPI as the answer of the period', () => {
+    expect(openApiSchemas()).toHaveProperty('StatsRange');
   });
 });

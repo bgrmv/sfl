@@ -218,7 +218,8 @@ describe('Halves: the metrics as the code counts them now', () => {
   it('M-01 without the order of the goals an assist before a goal by head is worth 1', () => {
     const game = gameOf(EXAMPLES['H-12']);
     const without = playerPointsBreakdown({ ...game, events: undefined }, 'p');
-    expect(without.ancient.totalPoints).toBe(1);
+    // an assist 1 and a penalty 1; ANCIENT has no own goals
+    expect(without.ancient.totalPoints).toBe(2);
   });
 
   it('M-02 fixed: a draw gives +0.5 in POSITIONAL in every game (S10.107)', () => {

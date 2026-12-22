@@ -55,6 +55,10 @@ export interface PlayerMetadataView {
   byGame?: Record<string, { totalPoints?: number; hasWon?: boolean }>;
   bySeason?: Record<string, MetadataView>;
   byCareer?: MetadataView;
+  /** A period of `GET /stats/players` (S10.30). */
+  byRange?: MetadataView;
+  /** The same period without its last game; `null`: he had no game before it. */
+  byPrevious?: MetadataView | null;
 }
 
 export interface PlayerLike {
@@ -64,13 +68,24 @@ export interface PlayerLike {
   isCaptain?: boolean;
   metadata?: unknown;
   /** The person: a guest gets the name, the staff the surname too (S8.10). */
-  user?: { name?: string; surname?: string } | string;
+  user?:
+    | { name?: string; surname?: string; avatar?: string; gravatar?: string }
+    | string;
+  /** From `GET /stats/players`: played lately, and the role he started with most (S10.30). */
+  active?: boolean;
+  mainRole?: string | null;
+  /** The side of that role he started on most often (`SEA`…), from the same answer. */
+  mainSide?: string | null;
 }
 
 export type RatingSystem = 'Ancient' | 'Positional';
 /** A season year as a string, or `all` for the career. */
 export type SeasonKey = string;
 export const ALL_TIME = 'all';
+/** The period of `GET /stats/players`, read from `metadata.byRange`. */
+export const RANGE = 'range';
+/** The period without its last game, read from `metadata.byPrevious`: the trend of the place. */
+export const PREVIOUS = 'previous';
 
 export interface RankingRow {
   id: string;
@@ -82,6 +97,10 @@ export interface RankingRow {
   no: number | null;
   days: number;
   goals: number;
+  /** Goals by kind: foot, head, penalty; own goals in `og`. */
+  foot: number;
+  head: number;
+  pen: number;
   assists: number;
   og: number;
   pm: number;
@@ -90,6 +109,12 @@ export interface RankingRow {
   pts: number;
   form: string;
   isCaptain: boolean;
+  /** The picture of the person, or the Gravatar link of the email; `null`: initials. */
+  avatar: string | null;
+  role: string | null;
+  /** The side of the role: with it, the position code of the wizard filter (`DS`). */
+  side: string | null;
+  active: boolean;
 }
 
 export const metadataOf = (p: PlayerLike): PlayerMetadataView =>
@@ -100,6 +125,8 @@ export function seasonMetadata(
   season: SeasonKey,
 ): MetadataView | null {
   const m = metadataOf(p);
+  if (season === RANGE) return m.byRange ?? null;
+  if (season === PREVIOUS) return m.byPrevious ?? null;
   return (season === ALL_TIME ? m.byCareer : m.bySeason?.[season]) ?? null;
 }
 
@@ -191,6 +218,12 @@ export function nameWithNickname(p: PlayerLike): string {
   return [name, `"${p.nickname}"`, surname].filter(Boolean).join(' ');
 }
 
+/** The picture of the person, else the Gravatar link made of the email by the server (S10.30). */
+export function pictureOf(p: PlayerLike): string | null {
+  const user = typeof p.user === 'object' ? p.user : undefined;
+  return user?.avatar || user?.gravatar || null;
+}
+
 /** Players who played the season, by points; a tie goes to more goals, then to the name. */
 export function rankingRows(
   players: readonly PlayerLike[],
@@ -213,6 +246,9 @@ export function rankingRows(
           no: p.number ?? null,
           days: m.totalGames,
           goals: m.totalGoals,
+          foot: m.totalGoalsByFoot,
+          head: m.totalGoalsByHead,
+          pen: m.totalGoalsByPenalty,
           assists: m.totalAssists,
           og: m.totalGoalsByOwn,
           pm: r.plusMinus,
@@ -221,6 +257,10 @@ export function rankingRows(
           pts: r.totalPoints,
           form: formOf(m, system),
           isCaptain: Boolean(p.isCaptain),
+          avatar: pictureOf(p),
+          role: p.mainRole ?? null,
+          side: p.mainSide ?? null,
+          active: Boolean(p.active),
         },
       ];
     })

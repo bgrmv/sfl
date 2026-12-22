@@ -19,6 +19,7 @@ import {
   mediaSchema,
   playerSchema,
   devSignInSchema,
+  statsRangeSchema,
   teamInputSchema,
   teamSchema,
 } from './schemas.js';
@@ -40,6 +41,7 @@ const COMPONENTS = {
   Media: { schema: mediaSchema, io: 'output' },
   MediaInput: { schema: mediaInputSchema, io: 'input' },
   Team: { schema: teamSchema, io: 'output' },
+  StatsRange: { schema: statsRangeSchema, io: 'output' },
   GameInput: { schema: gameInputSchema, io: 'input' },
   GameRevoke: { schema: gameRevokeSchema, io: 'input' },
   GameTodoInput: { schema: gameTodoInputSchema, io: 'input' },

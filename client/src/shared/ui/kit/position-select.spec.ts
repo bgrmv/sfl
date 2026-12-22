@@ -49,6 +49,16 @@ describe('sfl-position-select (S10.28)', () => {
     expect(button().querySelector('sfl-position-tile')).not.toBeNull();
   });
 
+  it('shows the placeholder it is given when empty (S10.30)', () => {
+    const { fixture, button } = setup();
+    fixture.componentRef.setInput('placeholder', 'No position');
+    fixture.detectChanges();
+    expect(button().textContent).toContain('No position');
+    expect(button().getAttribute('aria-label')).toBe(
+      'Position of Max: No position',
+    );
+  });
+
   it('is a combobox with a grid popup for screen readers (S10.129)', () => {
     const { button, grid } = setup();
     expect(button().getAttribute('aria-haspopup')).toBe('grid');

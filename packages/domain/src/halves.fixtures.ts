@@ -179,7 +179,8 @@ export const EXAMPLES: Record<string, Example> = {
       [2, 'red', 'r', 'goal'],
       [2, 'blue', 'b', 'goal'],
     ],
-    ancient: [2, 1, 1],
+    // ANCIENT knows no own goals (owner 2026-12-22): 2 + 1, the −1 only in POSITIONAL
+    ancient: [3, 1, 1],
     positional: [3, 1, 1],
   },
   'H-13': {

@@ -2,6 +2,11 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
+import {
+  FEATURE_FLAGS,
+  FEATURES,
+  type FeatureKey,
+} from '@shared/config/feature-flags';
 import { PlayerChipComponent } from './player-chip.component';
 
 @Component({
@@ -25,12 +30,26 @@ import { PlayerChipComponent } from './player-chip.component';
       name=""
       [number]="0"
     />
+    <sfl-player-chip
+      id="pictured"
+      name="Owl"
+      src="https://gravatar.com/avatar/x"
+    />
   `,
 })
 class HostComponent {}
 
-function render(): HTMLElement {
-  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+function render(playerPage = true): HTMLElement {
+  const flags = {
+    ...FEATURES,
+    FF_PAGE_PLAYER: {
+      ...FEATURES['FF_PAGE_PLAYER' as FeatureKey],
+      enabled: playerPage,
+    },
+  };
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), { provide: FEATURE_FLAGS, useValue: flags }],
+  });
   const fixture = TestBed.createComponent(HostComponent);
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
@@ -59,5 +78,16 @@ describe('PlayerChipComponent', () => {
     const el = render().querySelector('#empty') as HTMLElement;
     expect(el.textContent).toContain('?');
     expect(el.textContent).not.toContain('№');
+  });
+
+  it('shows the picture of the person when there is one (S10.30)', () => {
+    const img = render().querySelector('#pictured img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://gravatar.com/avatar/x');
+  });
+
+  it('gives no link while the player page is switched off (FF_PAGE_PLAYER)', () => {
+    const el = render(false).querySelector('#linked') as HTMLElement;
+    expect(el.querySelector('a')).toBeNull();
+    expect(el.textContent).toContain('Falcon');
   });
 });

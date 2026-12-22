@@ -52,6 +52,13 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'stats',
+    title: 'Statistics',
+    canActivate: [featureGuard('FF_PAGE_STATS')],
+    loadComponent: () =>
+      import('@pages/players-board').then(c => c.StatsBoardPageComponent),
+  },
+  {
     path: 'captains',
     title: 'Captains',
     canActivate: [featureGuard('FF_PAGE_CAPTAINS')],
