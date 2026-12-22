@@ -381,8 +381,12 @@ function playGame(
     );
     for (let g = 0; g < goals; g++) {
       const roll = rng();
-      const kind: GameEvent['kind'] =
-        roll < 0.03
+      // Penalties and own goals are recorded from S26/27 only; a head goal always was
+      const kind: GameEvent['kind'] = !isHalvesSeason(season)
+        ? roll >= 0.03 && roll < 0.17
+          ? 'head'
+          : 'goal'
+        : roll < 0.03
           ? 'own'
           : roll < 0.17
             ? 'head'

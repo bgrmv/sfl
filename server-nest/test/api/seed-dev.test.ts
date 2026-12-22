@@ -116,6 +116,29 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     expect(draft?.todos.some((t: any) => !t.doneAt)).toBe(true);
   });
 
+  it('records penalties and own goals from S26/27 only, as the league did (owner 2026-12-22)', async () => {
+    const games = (await ctx.model('Game').find().lean().exec()) as any[];
+    const kinds = (old: boolean) =>
+      games
+        .filter(g => g.season < 2027 === old)
+        .flatMap(g => g.statistics)
+        .reduce(
+          (acc, s) => ({
+            head: acc.head + (s.goalsByHead ?? 0),
+            pen: acc.pen + (s.goalsByPenalty ?? 0),
+            own: acc.own + (s.goalsByOwn ?? 0),
+            injured: acc.injured + (s.injuredInHalf ? 1 : 0),
+          }),
+          { head: 0, pen: 0, own: 0, injured: 0 },
+        );
+    const before = kinds(true);
+    expect(before.head).toBeGreaterThan(0);
+    expect(before).toMatchObject({ pen: 0, own: 0, injured: 0 });
+    const after = kinds(false);
+    expect(after.pen).toBeGreaterThan(0);
+    expect(after.own).toBeGreaterThan(0);
+  });
+
   it('has drafts of two authors: Games on review shows my pending and to confirm', async () => {
     const drafts = (await ctx
       .model('Game')
