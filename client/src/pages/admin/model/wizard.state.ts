@@ -1233,16 +1233,23 @@ export class WizardState {
 
   /**
    * A new game opened on the default Saturday that already has a game moves to the next
-   * free one; a day asked in the address stays, and the alert of the date step says why.
+   * free one of the same season; a full season, or a day asked in the address, stays,
+   * and the alert of the date step says why.
    */
   private leaveTakenDefault() {
     if (this.store.mode() !== EnumGameMode.Create || this.game().id) return;
     if (this.askedDay()) return;
-    let day = this.pickedDay();
+    const picked = this.pickedDay();
+    if (!picked) return;
+    const season = seasonOf(picked);
     const taken = this.otherGames();
-    for (let i = 0; day && taken.has(day.getTime()) && i < 60; i++)
-      day = new Date(day.getTime() + WEEK_MS);
-    if (day && day.getTime() !== this.pickedDay()?.getTime()) this.setDay(day);
+    let day = picked;
+    while (taken.has(day.getTime())) {
+      const next = new Date(day.getTime() + WEEK_MS);
+      if (seasonOf(next) !== season) return;
+      day = next;
+    }
+    if (day.getTime() !== picked.getTime()) this.setDay(day);
   }
 
   /** Date, season and number go together: the number and the season follow from the day (S10.82). */

@@ -13,7 +13,7 @@ import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
-import { gameWeek, seasonOf } from '@sfl/domain';
+import { gameWeek, saturdaysOfSeason, seasonOf } from '@sfl/domain';
 import { defaultGameDay } from '../model/wizard-steps';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1905,6 +1905,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       );
       const w = setup();
       expect(w.store.game()).toMatchObject({ season: 2015, number: 1 });
+    });
+
+    it('a full working season keeps a new game in it: the default does not move to the next season', () => {
+      localStorage.setItem(
+        WORKING_SEASON_KEY,
+        JSON.stringify({ season: 2015, chosenIn: 2027 }),
+      );
+      const full = saturdaysOfSeason(2015).map((d, i) => ({
+        ...stored,
+        id: `full${i}`,
+        season: 2015,
+        number: i + 1,
+        playedAt: new Date(
+          d.getUTCFullYear(),
+          d.getUTCMonth(),
+          d.getUTCDate(),
+          12,
+        ),
+      }));
+      const w = setup('none', {}, full);
+      expect(w.store.game()).toMatchObject({ season: 2015, number: 1 });
+      expect(w.el.querySelector('[data-taken-day]')).not.toBeNull();
     });
 
     it('a saved game of another season makes its season the working one (S10.103)', () => {
