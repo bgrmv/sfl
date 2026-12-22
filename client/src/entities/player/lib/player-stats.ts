@@ -183,7 +183,7 @@ export function personOf(p: PlayerLike): string {
     .join(' ');
 }
 
-/** `Ivan "Vanya" Petrov`; only `Vanya` when the answer has no person (the wizard, owner 2026-12-21). */
+/** `Ivan "Vanya" Petrov`; only `Vanya` when the answer has no person (the tooltip of a wizard row, owner 2026-12-22). */
 export function nameWithNickname(p: PlayerLike): string {
   const user = typeof p.user === 'object' ? p.user : undefined;
   const [name, surname] = [user?.name?.trim(), user?.surname?.trim()];

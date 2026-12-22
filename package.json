@@ -1,7 +1,7 @@
 {
   "name": "sfl",
   "private": true,
-  "version": "1.63.3",
+  "version": "1.64.0",
   "description": "SFL — сайт любительской футбольной лиги (Angular, NestJS, MongoDB). Корень pnpm workspace: version — версия продукта (pnpm release), общие команды и pre-commit хуки",
   "packageManager": "pnpm@9.12.3",
   "engines": {
@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter ./client --filter ./server-nest run dev",
-    "dev:client": "pnpm --filter ./client run dev",
-    "dev:server": "pnpm --filter ./server-nest run dev",
+    "dev:client": "rm -rf client/.angular client/dist && pnpm --filter ./client run dev",
+    "dev:server": "rm -rf server-nest/dist && pnpm --filter ./server-nest run dev",
     "seed:dev": "pnpm --filter ./server-nest run seed:dev",
     "db:pull-prod": "node scripts/pull-prod.mjs",
     "build:packages": "pnpm --filter \"./packages/*\" run build",

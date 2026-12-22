@@ -33,6 +33,7 @@ const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
   number: i + 1,
   isCaptain: false,
   ...(id === 'b' ? { position: 'DEF' } : {}),
+  ...(id === 'a' ? { user: { name: 'Ivan', surname: 'Petrov' } } : {}),
 }));
 /** `a` and `b` have a season: a is strong, c and d have no history. */
 const season = (points: number) => ({
@@ -2094,6 +2095,21 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(byHand()).toEqual(['a', 'b']);
     tick('b');
     expect(byHand()).toEqual(['a']);
+  });
+
+  it('a row is called by the nickname only, the person stands in the tooltip', () => {
+    const w = setup();
+    draft(w);
+    beforeMedals(w);
+    w.click('4 · Statistics');
+    const nick = [...w.el.querySelectorAll('table.wz-stats .wz-nick')].find(
+      e => e.textContent?.trim() === 'P-a',
+    )!;
+    expect(nick).toBeTruthy();
+    expect(nick.getAttribute('title')).toBe('Ivan "P-a" Petrov');
+    expect(w.el.querySelector('table.wz-stats')?.textContent).not.toContain(
+      'Ivan',
+    );
   });
 
   it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {

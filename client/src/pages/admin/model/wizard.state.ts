@@ -1125,7 +1125,7 @@ export class WizardState {
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';
   }
-  /** `Ivan "Vanya" Petrov` of a row: the list of the players has the person, the row may not. */
+  /** `Ivan "Vanya" Petrov` of a row, only for its tooltip: the list of the players has the person, the row may not. */
   fullName(row: TPlayerStatisticFinal) {
     return nameWithNickname(
       this.players().find(p => p.id === row.playerId) ?? row.playerData,

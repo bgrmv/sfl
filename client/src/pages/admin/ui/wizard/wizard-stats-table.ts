@@ -473,7 +473,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       class="wz-nick"
                       [title]="w.fullName(r)"
                     >
-                      {{ w.fullName(r) }}
+                      {{ r.playerData.nickname }}
                     </span>
                     @if (r.isDual) {
                       <span
