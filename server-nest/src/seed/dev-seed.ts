@@ -781,12 +781,15 @@ export async function seedDev(
         kornatovskyNote:
           number % 10 === 0 ? `${number} ТУР | BMW — HONDA\n\nWet pitch.` : '',
         confirmations,
-        // S26/27: the story of the game with its author (S10.128) on some games; the draft
+        // S26/27: the story of the game with its author, an account of the seed (S10.132); the draft
         // has a note of the staff and a to-do list with one item done (S10.99)
         ...(isHalvesSeason(season) && number % 3 === 1
           ? {
               description: `Game ${number}: rain at the start, sun after the break. Both keepers kept the score close until the last minutes.`,
-              storyAuthor: number % 2 ? 'Coach' : '',
+              storyAuthorId:
+                number % 2
+                  ? String(uuid(100 + (number % people.length)))
+                  : null,
             }
           : {}),
         ...(isDraft

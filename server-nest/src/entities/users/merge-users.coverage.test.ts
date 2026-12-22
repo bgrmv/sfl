@@ -21,7 +21,7 @@ const sourceFiles = (dir: string): string[] =>
 
 /** Names of fields that hold the id of a person, by the conventions of the code. */
 const LOOKS_LIKE_USER =
-  /^(user|users|account|author|owner|actor|editor|editors|moderator|reviewer)(Id|Ids)?$|By$/i;
+  /^(user|users|account|author|owner|actor|editor|editors|moderator|reviewer)(Id|Ids)?$|By$|[a-z]AuthorId$/i;
 
 interface FoundPath {
   path: string;
@@ -116,6 +116,7 @@ describe('mergeUsers knows every reference to a user (S8.22)', () => {
   it('a new field named like a user id is caught', () => {
     const schema = new Schema({
       authorId: String,
+      storyAuthorId: String,
       notes: [{ reviewedBy: String }],
       owner: { type: Schema.Types.UUID },
       title: String,
@@ -125,6 +126,6 @@ describe('mergeUsers knows every reference to a user (S8.22)', () => {
         .filter(p => p.reason)
         .map(p => p.path)
         .sort(),
-    ).toEqual(['authorId', 'notes.reviewedBy', 'owner']);
+    ).toEqual(['authorId', 'notes.reviewedBy', 'owner', 'storyAuthorId']);
   });
 });

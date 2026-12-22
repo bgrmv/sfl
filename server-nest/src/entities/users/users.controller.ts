@@ -86,6 +86,16 @@ export class UsersController {
     });
   }
 
+  /**
+   * Who may sign the story of a game (S10.132): for whoever fills games, only the id and the
+   * name shown under a story. Before ':id'.
+   */
+  @Can('games.edit')
+  @Get('story-authors')
+  storyAuthors() {
+    return this.usersService.storyAuthors();
+  }
+
   /** ADMIN only (S10.93): the card of an account, as the person sees the own profile. */
   @Can('users.roles')
   @Get(':id')

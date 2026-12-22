@@ -81,6 +81,8 @@ describe('mergeUsers (S8.22)', () => {
       number: 901,
       season: 2026,
       createdBy: from,
+      // The author of the story (S10.132)
+      storyAuthorId: from,
       editors: [into, from, 'someone-else'],
       confirmations: [
         { accountId: from, name: 'Ваня', at: new Date() },
@@ -134,6 +136,7 @@ describe('mergeUsers (S8.22)', () => {
       .model('Game')
       .collection.findOne({ _id: game.insertedId });
     expect(g.createdBy).toBe(into);
+    expect(g.storyAuthorId).toBe(into);
     expect(g.editors).toEqual([into, 'someone-else']);
     expect(
       g.confirmations.map((c: { accountId: string }) => c.accountId),

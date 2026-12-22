@@ -22,6 +22,7 @@ import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
+import { storyAuthorOptions } from './story-authors';
 
 const ROLE_REFUSALS: Record<RoleChangeRefusal, string> = {
   unknown: 'Unknown role',
@@ -239,6 +240,11 @@ export class UsersService {
   }
 
   /** Accounts for the staff: who they are, the address, the photo, the last sign-in. Never the Google id. */
+  /** The accounts a story may be signed by (S10.132). */
+  storyAuthors() {
+    return storyAuthorOptions(this.connection);
+  }
+
   async listForAdmin(): Promise<AdminUser[]> {
     const users = await this.userModel
       .find()

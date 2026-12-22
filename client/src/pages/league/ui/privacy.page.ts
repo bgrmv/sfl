@@ -27,11 +27,12 @@ import { KIT } from '@shared/ui/kit';
               <b>Account.</b>
               First name and picture are shown next to the nickname. Surname and
               the Google address you sign in with are seen only by the league
-              administrator and are not sent to other visitors. A birth date and
-              a country can be stored for a future profile; nobody sees them
-              yet, and you will choose who may. The league keeps no passwords:
-              you sign in with Google, and of your Google account only its
-              address and its id are stored.
+              administrator and are not sent to other visitors; only under a
+              story of a game you wrote the first letter of the surname is shown
+              with your first name. A birth date and a country can be stored for
+              a future profile; nobody sees them yet, and you will choose who
+              may. The league keeps no passwords: you sign in with Google, and
+              of your Google account only its address and its id are stored.
             </li>
             <li>
               <b>Request for access.</b>

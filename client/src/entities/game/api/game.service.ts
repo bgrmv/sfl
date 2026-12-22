@@ -3,6 +3,8 @@ import {
   gameSchema,
   gamesSchema,
   missingGamesSchema,
+  storyAuthorOptionsSchema,
+  type StoryAuthorOption,
   type GameTodoInput,
   type GameTodoPatch,
   type MissingGames,
@@ -73,6 +75,15 @@ export class GameService {
     return this.httpService
       .get<unknown>('games/missing')
       .pipe(checkedResponse(missingGamesSchema, 'GET games/missing'));
+  }
+
+  /** Who may sign the story of a game (S10.132): the accounts of the site, id and name. */
+  public storyAuthors(): Observable<StoryAuthorOption[]> {
+    return this.httpService
+      .get<unknown>('users/story-authors')
+      .pipe(
+        checkedResponse(storyAuthorOptionsSchema, 'GET users/story-authors'),
+      );
   }
 
   public create(game: IGameDTO) {

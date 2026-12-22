@@ -35,8 +35,8 @@ export interface IGame {
   kornatovskyNote: string;
   /** The story of the game (S10.39). */
   description: string;
-  /** Who wrote the story (S10.128). */
-  storyAuthor: string;
+  /** The account that wrote the story (S10.132); its name is made for each answer. */
+  storyAuthorId?: string | null;
   /** The note of the staff (S10.103): not published. */
   staffNote?: string;
   metadata: IGameMetadata;
@@ -239,10 +239,13 @@ export class Game implements IGame {
   @Prop({ type: String, default: '' })
   description: string;
 
-  /** Who wrote the story (S10.128): shown under it. */
-  @ApiProperty({ type: String })
-  @Prop({ type: String, default: '' })
-  storyAuthor: string;
+  /**
+   * The account that wrote the story (S10.132): a user id, like `createdBy`. The name is not
+   * stored: the answer makes it from the profile, so a renamed person is shown by the new name.
+   */
+  @ApiProperty({ type: String, required: false, nullable: true })
+  @Prop({ type: String, default: null })
+  storyAuthorId: string | null;
 
   /** The note of the staff while the game is filled (S10.103): never published. */
   @ApiProperty({ type: String, required: false })

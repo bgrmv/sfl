@@ -5,13 +5,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { STORY_AUTHOR_MAX, STORY_MAX } from '@sfl/schemas';
+import { STORY_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
 /**
  * The story of the game (S10.128): an optional step before the review, the text people read first
- * on the game page, and who wrote it. Written once the game is known, so it has its own room.
+ * on the game page, and who wrote it: an account of the site, found by search (S10.132). Written
+ * once the game is known, so it has its own room.
  */
 @Component({
   selector: 'sfl-wizard-story-step',
@@ -75,29 +76,37 @@ import { WizardState } from '../../model/wizard.state';
       </span>
     </div>
     <div class="k-field author">
-      <label for="wz-story-author">Author (optional)</label>
-      <input
-        id="wz-story-author"
-        class="k-input"
-        type="text"
-        autocomplete="off"
-        placeholder="Who wrote the story"
-        [attr.maxlength]="authorMax"
-        [value]="w.game().storyAuthor ?? ''"
+      <span
+        class="k-label"
+        aria-hidden="true"
+      >
+        Author (optional)
+      </span>
+      <sfl-select
+        label="Author of the story"
+        placeholder="Find a person of the site"
+        [options]="w.storyAuthorOptions()"
+        [value]="w.game().storyAuthorId ?? null"
         [disabled]="w.locked()"
-        (change)="w.setText('storyAuthor', $any($event.target).value.trim())"
+        (valueChange)="w.setStoryAuthor($event)"
       />
-      <span class="k-hint">Shown under the story on the game page.</span>
+      <span class="k-hint">
+        A registered person of the site. Shown under the story on the game page
+        as the first name, the first letter of the surname and the nickname.
+      </span>
     </div>
   `,
 })
 export class WizardStoryStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly storyMax = STORY_MAX;
-  protected readonly authorMax = STORY_AUTHOR_MAX;
   /** The length while typing, before the text reaches the store on change. */
   protected readonly typed = signal<number | null>(null);
   protected readonly length = computed(
     () => this.typed() ?? (this.w.game().description ?? '').length,
   );
+
+  constructor() {
+    this.w.loadStoryAuthors();
+  }
 }

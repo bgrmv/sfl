@@ -478,6 +478,28 @@
         "tags": ["users"]
       }
     },
+    "/rest/users/story-authors": {
+      "get": {
+        "operationId": "UsersController_storyAuthors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
     "/rest/users/{id}": {
       "get": {
         "operationId": "UsersController_card",
@@ -3564,6 +3586,10 @@
             "default": "",
             "type": "string"
           },
+          "storyAuthorId": {
+            "nullable": true,
+            "type": "string"
+          },
           "storyAuthor": {
             "default": "",
             "type": "string"
@@ -3872,10 +3898,11 @@
             "type": "string",
             "maxLength": 5000
           },
-          "storyAuthor": {
-            "default": "",
+          "storyAuthorId": {
+            "nullable": true,
             "type": "string",
-            "maxLength": 100
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "staffNote": {
             "default": "",
@@ -4193,10 +4220,11 @@
             "type": "string",
             "maxLength": 5000
           },
-          "storyAuthor": {
-            "default": "",
+          "storyAuthorId": {
+            "nullable": true,
             "type": "string",
-            "maxLength": 100
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "staffNote": {
             "default": "",

@@ -11,6 +11,7 @@ import { Model, Types } from 'mongoose';
 import { Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
+import { FORMER_USER } from '../users/story-authors';
 
 /** A list of comments is capped: the newest first. */
 const LIST_LIMIT = 200;
@@ -18,8 +19,7 @@ const LIST_LIMIT = 200;
 /** How far back the automatic stage looks for repeats and the rate. */
 const RECENT_LIMIT = 20;
 
-/** The name of an author whose account is gone (S10.92). */
-export const FORMER_USER = 'Former user';
+export { FORMER_USER };
 
 type Person = Pick<User, 'name' | 'nickname'>;
 

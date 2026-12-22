@@ -179,8 +179,9 @@ const players = collections.players.docs.map(player => {
 
 // Free text of a game (link, description, the old `note`, ...) may name people:
 // every top-level string except the ones listed here is blanked. `createdBy` is
-// the id of a user (S10.89, set-game-author), kept as ids are everywhere else
-const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy']);
+// the id of a user (S10.89, set-game-author), `storyAuthorId` too (S10.132): kept
+// as ids are everywhere else
+const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy', 'storyAuthorId']);
 // A link to a round review (S10.98) is public and names the round and the score,
 // not people: it is kept when it leads to the league's news over https
 const REVIEW_LINK_FIELDS = new Set(['link', 'kornatovskyLink']);

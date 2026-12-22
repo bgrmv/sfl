@@ -90,6 +90,12 @@ export const CLOSED: Case[] = [
     }),
   },
   {
+    name: 'GET /users/story-authors',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/users/story-authors',
+  },
+  {
     name: 'GET /users/:id',
     min: 'MODERATOR',
     method: 'get',

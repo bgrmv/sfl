@@ -8,7 +8,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
@@ -26,7 +26,8 @@ import {
   type GameTodoInput,
   type GameTodoPatch,
 } from '@sfl/schemas';
-import mongoose, { ClientSession, Model } from 'mongoose';
+import mongoose, { ClientSession, Connection, Model } from 'mongoose';
+import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { IUser, User } from '../users/users.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
@@ -90,7 +91,27 @@ export class GamesService {
     private readonly transactions: TransactionService,
 
     private readonly logger: FileLoggerService,
+
+    @InjectConnection()
+    private readonly connection: Connection,
   ) {}
+
+  /**
+   * The name of the author of each story (S10.132), made from the profile for the answer:
+   * one read of the users for the whole list.
+   */
+  async withStoryAuthors(games: object[]) {
+    const idOf = (g: object) =>
+      (g as { storyAuthorId?: string | null }).storyAuthorId ?? '';
+    const names = await storyAuthorNames(
+      this.connection,
+      games.map(idOf).filter(Boolean),
+    );
+    return games.map(g => ({
+      ...g,
+      storyAuthor: idOf(g) ? (names.get(idOf(g)) ?? '') : '',
+    }));
+  }
 
   async findById(_id: string) {
     this.logger.info('Find game by id', { _id });
@@ -152,6 +173,7 @@ export class GamesService {
   async create(game: IGame, accountId: string) {
     this.logger.info('Create game', game);
     this.assertNotPublished(game);
+    await assertStoryAuthor(this.connection, game.storyAuthorId);
     game = {
       ...this.withStatus(game),
       editors: [accountId],
@@ -316,6 +338,7 @@ export class GamesService {
   async update(_id: string, game: IGame, editor: Editor) {
     this.logger.info('Update game', { _id });
     const stored = await this.assertEditable(_id, game, editor);
+    await assertStoryAuthor(this.connection, game.storyAuthorId);
     // A patch without statistics keeps the stored ones, and they decide the status
     game = {
       ...game,
@@ -367,6 +390,7 @@ export class GamesService {
 
   async replace(_id: string, game: IGame, editor: Editor) {
     const stored = await this.assertEditable(_id, game, editor);
+    await assertStoryAuthor(this.connection, game.storyAuthorId);
     game = this.withStatus(game);
     try {
       return await this.transactions.run(async session => {

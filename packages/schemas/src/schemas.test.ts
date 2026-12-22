@@ -221,13 +221,20 @@ describe('gameInputSchema', () => {
     ).toBe(false);
   });
 
-  it('keeps who wrote the story, trimmed; empty by default, at most 100 characters (S10.128)', () => {
-    expect(gameInputSchema.parse(game({})).storyAuthor).toBe('');
+  it('the author of the story is an account id; none by default (S10.132)', () => {
+    const id = '0b0e2a52-5d7e-4d5e-9a3c-2f1d6b7c8e90';
+    expect(gameInputSchema.parse(game({})).storyAuthorId).toBeNull();
     expect(
-      gameInputSchema.parse(game({ storyAuthor: ' Ivo ' })).storyAuthor,
-    ).toBe('Ivo');
+      gameInputSchema.parse(game({ storyAuthorId: id })).storyAuthorId,
+    ).toBe(id);
     expect(
-      gameInputSchema.safeParse(game({ storyAuthor: 'x'.repeat(101) })).success,
+      gameInputSchema.parse(game({ storyAuthorId: null })).storyAuthorId,
+    ).toBeNull();
+    expect(
+      gameInputSchema.safeParse(game({ storyAuthorId: 'Ivo' })).success,
+    ).toBe(false);
+    expect(
+      'storyAuthor' in gameInputSchema.parse(game({ storyAuthor: 'Ivo' })),
     ).toBe(false);
   });
 

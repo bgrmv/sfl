@@ -90,6 +90,14 @@ export class GamesController {
     private readonly permissions: PermissionsService,
   ) {}
 
+  /** The games as the answer carries them: with the names of the authors of the stories (S10.132). */
+  private async shown(game: object | null, privileged: boolean) {
+    const json = present(game, privileged);
+    if (!json) return json;
+    const [named] = await this.gamesService.withStoryAuthors([json]);
+    return named;
+  }
+
   /** Who checks games works with drafts; everybody else sees only published games (S10.35, S8.28). */
   private canSeeDrafts(req: Request): Promise<boolean> {
     return this.permissions.allows(rolesOf(req), 'games.confirm');
@@ -172,7 +180,9 @@ export class GamesController {
       },
       { limit, offset, order: order as 'asc' | 'desc' | undefined },
     );
-    return games.map(game => present(game, privileged));
+    return this.gamesService.withStoryAuthors(
+      games.map(game => present(game, privileged)!),
+    );
   }
 
   // Saturdays in the past without a game (admin only by default); before ':id'
@@ -191,8 +201,8 @@ export class GamesController {
   @Can('games.delete')
   @Get('deleted')
   async deleted() {
-    return (await this.gamesService.findDeleted()).map(game =>
-      present(game, true),
+    return this.gamesService.withStoryAuthors(
+      (await this.gamesService.findDeleted()).map(game => present(game, true)!),
     );
   }
 
@@ -214,7 +224,7 @@ export class GamesController {
     if (!game || (!privileged && game.status !== EnumGameStatus.Published)) {
       throw new NotFoundException('Game is not found');
     }
-    return present(game, privileged);
+    return this.shown(game, privileged);
   }
 
   @Can('games.edit')
@@ -226,7 +236,10 @@ export class GamesController {
   })
   @UsePipes(new ZodValidationPipe(SaveGameDTO))
   async save(@Body() game: IGame, @Req() req: Request) {
-    return present(await this.gamesService.create(game, accountOf(req)), true);
+    return this.shown(
+      await this.gamesService.create(game, accountOf(req)),
+      true,
+    );
   }
 
   @Can('games.edit')
@@ -242,7 +255,7 @@ export class GamesController {
     @Req() req: Request,
     @Headers('if-match') ifMatch?: string,
   ) {
-    return present(
+    return this.shown(
       await this.gamesService.update(id, game, {
         accountId: accountOf(req),
         ifMatch,
@@ -264,7 +277,7 @@ export class GamesController {
     @Req() req: Request,
     @Headers('if-match') ifMatch?: string,
   ) {
-    return present(
+    return this.shown(
       await this.gamesService.replace(id, game, {
         accountId: accountOf(req),
         ifMatch,
@@ -282,7 +295,7 @@ export class GamesController {
       'The game with the lease; 409 with the name of the editor if it is taken',
   })
   async lock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
-    return present(await this.gamesService.lock(id, accountOf(req)), true);
+    return this.shown(await this.gamesService.lock(id, accountOf(req)), true);
   }
 
   @Can('games.edit')
@@ -304,7 +317,7 @@ export class GamesController {
     @Body(new ZodValidationPipe(gameTodoInputSchema)) body: GameTodoInput,
     @Req() req: Request,
   ) {
-    return present(
+    return this.shown(
       await this.gamesService.addTodo(id, accountOf(req), body),
       true,
     );
@@ -324,7 +337,7 @@ export class GamesController {
     @Body(new ZodValidationPipe(gameTodoPatchSchema)) body: GameTodoPatch,
     @Req() req: Request,
   ) {
-    return present(
+    return this.shown(
       await this.gamesService.patchTodo(id, todoId, accountOf(req), body),
       true,
     );
@@ -338,13 +351,19 @@ export class GamesController {
     description: 'The game with the confirmation; the second one publishes it',
   })
   async confirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
-    return present(await this.gamesService.confirm(id, accountOf(req)), true);
+    return this.shown(
+      await this.gamesService.confirm(id, accountOf(req)),
+      true,
+    );
   }
 
   @Can('games.confirm')
   @Delete(':id/confirm')
   async unconfirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
-    return present(await this.gamesService.unconfirm(id, accountOf(req)), true);
+    return this.shown(
+      await this.gamesService.unconfirm(id, accountOf(req)),
+      true,
+    );
   }
 
   // Admin only by default: the publication goes back to a draft, the reason is kept
@@ -357,7 +376,7 @@ export class GamesController {
     { reason }: { reason: string },
     @Req() req: Request,
   ) {
-    return present(
+    return this.shown(
       await this.gamesService.revoke(id, accountOf(req), reason),
       true,
     );
@@ -370,7 +389,7 @@ export class GamesController {
     description: 'The deleted game as a draft; two confirmations publish it',
   })
   async restore(@Param('id', ObjectIdPipe) id: string) {
-    return present(await this.gamesService.restore(id), true);
+    return this.shown(await this.gamesService.restore(id), true);
   }
 
   @Can('games.delete')

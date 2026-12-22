@@ -162,7 +162,7 @@ export const NewGameStore = signalStore(
           kornatovskyLink,
           kornatovskyNote,
           description,
-          storyAuthor,
+          storyAuthorId,
           staffNote,
           events,
           halfTimeAfter,
@@ -177,7 +177,8 @@ export const NewGameStore = signalStore(
           kornatovskyLink,
           kornatovskyNote,
           description,
-          storyAuthor: storyAuthor ?? '',
+          // The account that wrote the story (S10.132); the server makes its name
+          storyAuthorId: storyAuthorId ?? null,
           staffNote: staffNote ?? '',
           // All or none (S10.27): an order still being placed stays in the wizard
           ...(events?.length && orderSendable(events) ? { events } : null),

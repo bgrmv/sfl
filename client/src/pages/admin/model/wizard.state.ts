@@ -97,7 +97,9 @@ import {
   type GameEvent,
   type GameEventKind,
   type HalfPosition,
+  type StoryAuthorOption,
 } from '@sfl/schemas';
+import type { SelectOption } from '@shared/ui/kit';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
@@ -170,6 +172,37 @@ export class WizardState {
   }
   private readonly notify = injectNotifier();
   private readonly todos = inject(WizardTodos);
+  /** The accounts a story may be signed by (S10.132), read once the Story step opens. */
+  private readonly storyAuthorList = signal<StoryAuthorOption[] | null>(null);
+  loadStoryAuthors() {
+    if (this.storyAuthorList()) return;
+    this.storyAuthorList.set([]);
+    this.gameApi
+      .storyAuthors()
+      .pipe(catchError(() => of([])))
+      .subscribe(list => this.storyAuthorList.set(list));
+  }
+  /** The choices of the author; the stored one stays even when it is no longer in the list. */
+  readonly storyAuthorOptions = computed<SelectOption[]>(() => {
+    const options = (this.storyAuthorList() ?? []).map(a => ({
+      id: a.id,
+      label: a.name,
+    }));
+    const id = this.game().storyAuthorId;
+    if (id && !options.some(o => o.id === id)) {
+      options.unshift({ id, label: this.game().storyAuthor || 'Former user' });
+    }
+    return options;
+  });
+  /** The name of the chosen author, for the review. */
+  readonly storyAuthorName = computed(() => {
+    const id = this.game().storyAuthorId;
+    if (!id) return '';
+    return this.storyAuthorOptions().find(o => o.id === id)?.label ?? '';
+  });
+  setStoryAuthor(id: string | null) {
+    this.store.updateGameFields({ storyAuthorId: id || null });
+  }
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;
   private readonly closeAfterSave = signal(false);
@@ -606,8 +639,8 @@ export class WizardState {
         text: 'The story',
         ok: true,
         hint: this.game().description?.trim()
-          ? this.game().storyAuthor?.trim()
-            ? `Written by ${this.game().storyAuthor?.trim()}`
+          ? this.storyAuthorName()
+            ? `Written by ${this.storyAuthorName()}`
             : 'Written, not signed'
           : 'Optional: the game page shows no story',
         step: 5,
@@ -1232,12 +1265,7 @@ export class WizardState {
     );
   }
   setText(
-    key:
-      | 'kornatovskyLink'
-      | 'kornatovskyNote'
-      | 'description'
-      | 'storyAuthor'
-      | 'staffNote',
+    key: 'kornatovskyLink' | 'kornatovskyNote' | 'description' | 'staffNote',
     value: string,
   ) {
     this.store.updateGameFields({ [key]: value });

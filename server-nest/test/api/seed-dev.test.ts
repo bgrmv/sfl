@@ -110,7 +110,7 @@ describe('seed:dev', { timeout: 180_000 }, () => {
       true,
     );
     // The story with its author, the note of the staff and the to-do list of the draft
-    expect(games.some(g => g.description && g.storyAuthor)).toBe(true);
+    expect(games.some(g => g.description && g.storyAuthorId)).toBe(true);
     const draft = games.find(g => g.status === 'draft' && g.todos?.length);
     expect(draft?.staffNote).toBeTruthy();
     expect(draft?.todos.some((t: any) => !t.doneAt)).toBe(true);

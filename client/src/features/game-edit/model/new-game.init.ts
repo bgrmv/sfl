@@ -23,6 +23,7 @@ export function createInitialGame(): TGameFinal {
     kornatovskyNote: '',
     description: '',
     storyAuthor: '',
+    storyAuthorId: null,
     staffNote: '',
   };
 }
@@ -60,6 +61,7 @@ export function normalizeSavedGame(game: IGameDTO): TGameFinal {
     kornatovskyNote: game.kornatovskyNote ?? '',
     description: game.description ?? '',
     storyAuthor: game.storyAuthor ?? '',
+    storyAuthorId: game.storyAuthorId ?? null,
     staffNote: game.staffNote ?? '',
     playedAt: new Date(game.playedAt),
   } as TGameFinal;

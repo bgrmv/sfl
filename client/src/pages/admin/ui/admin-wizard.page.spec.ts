@@ -116,6 +116,12 @@ function setup(
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
     delete: vi.fn<(id: string) => unknown>(() => of(null)),
     find: vi.fn(() => of(history)),
+    storyAuthors: vi.fn(() =>
+      of([
+        { id: 'u-ivo', name: 'Ivo P. (Ivo11)' },
+        { id: 'u-ola', name: 'Ola B.' },
+      ]),
+    ),
     addTodo: vi.fn((_id: string, body: { text: string; place?: string }) =>
       of({
         ...stored,
@@ -1268,7 +1274,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(g.kornatovskyNote).toBe('A cold day, a late winner.');
   });
 
-  it('the story has its own step before the review, with the author; the review stays on the first step (S10.128)', () => {
+  it('the story has its own step before the review, with the author found among the accounts (S10.128, S10.132)', () => {
     const w = setup('held', { season: '2026', number: '3' }, [complete]);
     expect(
       w.el.querySelector('sfl-wizard-game-step #wz-description'),
@@ -1277,10 +1283,27 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     w.state.go(w.state.steps.length - 2);
     w.fixture.detectChanges();
     w.type('wz-description', 'A cold day, a late winner.');
-    w.type('wz-story-author', 'Ivo');
+    const author = w.el.querySelector(
+      'input[aria-label="Author of the story"]',
+    ) as HTMLInputElement;
+    author.dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    const options = [...w.el.querySelectorAll('[role="option"]')];
+    expect(options.map(o => o.textContent?.trim())).toEqual([
+      'Ivo P. (Ivo11)',
+      'Ola B.',
+    ]);
+    (options[0] as HTMLElement).click();
+    w.fixture.detectChanges();
     const g = w.store.game();
     expect(g.description).toBe('A cold day, a late winner.');
-    expect(g.storyAuthor).toBe('Ivo');
+    expect(g.storyAuthorId).toBe('u-ivo');
+    expect(w.games.storyAuthors).toHaveBeenCalledTimes(1);
+    // The review names the author by the name from the list
+    expect(
+      w.state.checks().find((c: { text: string }) => c.text === 'The story')
+        ?.hint,
+    ).toBe('Written by Ivo P. (Ivo11)');
     expect(
       w.el.querySelector('label[for="wz-description"]')?.textContent,
     ).toContain('Story of the game');
