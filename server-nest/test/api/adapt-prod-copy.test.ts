@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adaptToCurrentModel } from '../../src/seed/adapt';
 import { seedDev } from '../../src/seed/dev-seed';
 import { createTestApp, type TestApp } from '../helpers/test-app';
@@ -111,10 +111,14 @@ describe('adaptToCurrentModel', { timeout: 180_000 }, () => {
       { $set: { email: 'not-an-email-SECRET-VALUE' } },
     );
 
+    const warn = vi.spyOn(process, 'emitWarning');
     const report = await adaptToCurrentModel(ctx.app);
 
     expect(report.invalid).toMatchObject({ User: { email: 1 } });
     expect(JSON.stringify(report)).not.toContain('SECRET-VALUE');
+    // The check uses validate(): validateSync() is deprecated and floods the output
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('validateSync');
+    warn.mockRestore();
   });
 
   it('moves the old Google link to identities and drops passwords, as the rollout does (S8.19)', async () => {

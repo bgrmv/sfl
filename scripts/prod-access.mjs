@@ -52,8 +52,21 @@ const QUESTIONS = {
     label: 'Public age key of the backups (age1...)',
     env: 'SFL_BACKUP_AGE_RECIPIENT',
     saved: true,
+    // A changed key in the code must not be shadowed by an old saved one: the backup
+    // would be encrypted to a key whose private half is gone
+    codeWins: true,
   },
 };
+
+/** Saved settings that differ from the code and are no longer used, to remove from the file. */
+export const staleSettings = saved =>
+  Object.keys(QUESTIONS).filter(
+    key =>
+      QUESTIONS[key].codeWins &&
+      saved[key]?.trim() &&
+      PROD_DEFAULTS[key] &&
+      saved[key].trim() !== PROD_DEFAULTS[key],
+  );
 
 const cleanHost = host =>
   host
@@ -74,6 +87,7 @@ export function prodAccess(env, saved, { backup = false } = {}) {
     return (
       (q.env && env[q.env]?.trim()) ||
       (key === 'prodDb' && env.SFL_PROD_DB?.trim()) ||
+      (q.codeWins && PROD_DEFAULTS[key]) ||
       (q.saved && saved[key]?.trim()) ||
       PROD_DEFAULTS[key] ||
       ''
@@ -177,6 +191,10 @@ export async function askAgeIdentity(env = process.env) {
 /** Asks what is missing, keeps the answers that are not secret, returns the access. */
 export async function askProdAccess(env = process.env, options = {}) {
   const saved = readSettings();
+  for (const key of staleSettings(saved))
+    console.warn(
+      `Ignored in ${SETTINGS_FILE}: "${key}" differs from the code (scripts/prod-access.mjs); remove it from the file`,
+    );
   let access = prodAccess(env, saved, options);
   if (!access.missing.length) return access;
   if (!process.stdin.isTTY) {

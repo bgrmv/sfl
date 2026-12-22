@@ -1,6 +1,6 @@
 import { INestApplicationContext } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
-import { Connection, Model } from 'mongoose';
+import { Connection, Error as MongooseError, Model } from 'mongoose';
 import {
   MigrationsService,
   RecalculateGamesReport,
@@ -84,7 +84,13 @@ async function invalidPaths(
 ): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   for await (const doc of model.find().lean().cursor()) {
-    const error = new model(doc).validateSync();
+    const error = await new model(doc).validate().then(
+      () => null,
+      (e: unknown) => {
+        if (e instanceof MongooseError.ValidationError) return e;
+        throw e;
+      },
+    );
     for (const path of Object.keys(error?.errors ?? {})) {
       counts[path] = (counts[path] ?? 0) + 1;
     }

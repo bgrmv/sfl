@@ -89,7 +89,11 @@ export class PlayersService {
     player: Partial<ServerPlayer>,
   ): Promise<ServerPlayer> {
     const updated = await this.playerModel
-      .findByIdAndUpdate(id, { $set: { ...player } }, { new: true })
+      .findByIdAndUpdate(
+        id,
+        { $set: { ...player } },
+        { returnDocument: 'after' },
+      )
       .populate('user')
       .exec();
 

@@ -6,7 +6,18 @@ import { afterAll, vi } from 'vitest';
 const env = { ...process.env };
 const { cache } = createRequire(import.meta.url);
 
+// A deprecated Mongoose call floods the output of scripts and tests and breaks in the next
+// major version: the file that makes one fails
+const deprecated = new Set<string>();
+const onWarning = (warning: Error & { code?: string }) => {
+  if (warning.code === 'MONGOOSE') deprecated.add(warning.message);
+};
+process.on('warning', onWarning);
+
 afterAll(() => {
+  process.off('warning', onWarning);
+  if (deprecated.size)
+    throw new Error(`Mongoose warnings: ${[...deprecated].join(' | ')}`);
   for (const key of Object.keys(process.env)) {
     if (!(key in env)) delete process.env[key];
   }

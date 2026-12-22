@@ -57,7 +57,7 @@ const STEPS = [
   {
     id: 'pull-prod',
     cwd: '.',
-    cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs',
+    cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs scripts/child-errors.test.mjs',
   },
   {
     id: 'client:build-info',

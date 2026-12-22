@@ -427,7 +427,7 @@ export class UsersService {
   updateUser(id: string | mongoose.Types.UUID, updateUserDto: any) {
     return this.userModel
       .findByIdAndUpdate(new mongoose.Types.UUID(id), updateUserDto, {
-        new: true,
+        returnDocument: 'after',
       })
       .exec();
   }
@@ -448,7 +448,7 @@ export class UsersService {
           ...(Object.keys(set).length ? { $set: set } : {}),
           ...(Object.keys(unset).length ? { $unset: unset } : {}),
         },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .exec();
 

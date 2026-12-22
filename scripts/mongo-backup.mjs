@@ -24,6 +24,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { firstCause } from './child-errors.mjs';
 import { askAgeIdentity, askProdAccess } from './prod-access.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -144,12 +145,15 @@ async function dump() {
   const encryptor = spawn('age', ['-r', recipient], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
-  await Promise.all([
-    pipeline(dumper.stdout, encryptor.stdin),
-    pipeline(encryptor.stdout, createWriteStream(out, { mode: 0o600 })),
-    exited(dumper, 'mongodump'),
-    exited(encryptor, 'age'),
-  ]);
+  const dumped = firstCause(
+    await Promise.allSettled([
+      pipeline(dumper.stdout, encryptor.stdin),
+      pipeline(encryptor.stdout, createWriteStream(out, { mode: 0o600 })),
+      exited(dumper, 'mongodump'),
+      exited(encryptor, 'age'),
+    ]),
+  );
+  if (dumped) throw dumped;
 
   writeFileSync(
     out.replace(EXT, '.manifest.json'),
@@ -201,12 +205,19 @@ async function verify(arg) {
     ],
     { stdio: ['pipe', 'inherit', 'inherit'] },
   );
-  await Promise.all([
-    pipeline(createReadStream(file), decryptor.stdin),
-    pipeline(decryptor.stdout, restorer.stdin),
-    exited(decryptor, 'age'),
-    exited(restorer, 'mongorestore'),
-  ]);
+  const restoreError = firstCause(
+    await Promise.allSettled([
+      pipeline(createReadStream(file), decryptor.stdin),
+      pipeline(decryptor.stdout, restorer.stdin),
+      exited(decryptor, 'age'),
+      exited(restorer, 'mongorestore'),
+    ]),
+  );
+  if (restoreError?.message.startsWith('age '))
+    fail(
+      `${restoreError.message}: is ${identity} the private half of the key of this backup? Check with age-keygen -y (docs/runbooks/mongo-backup.md, «Смена ключа»)`,
+    );
+  if (restoreError) throw restoreError;
 
   const restored = await countDocuments(target, SCRATCH_DB);
   const names = [

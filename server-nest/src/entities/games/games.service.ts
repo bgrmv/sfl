@@ -416,7 +416,7 @@ export class GamesService {
           throw new NotFoundException('Game is not found');
         }
 
-        // Without `new: true` Mongoose returns the previous version of the game
+        // Without `returnDocument: 'after'` Mongoose returns the previous version of the game
         const replaced = await this.gameModel
           .findOne({ _id, deletedAt: null })
           .session(session)
@@ -751,7 +751,7 @@ export class GamesService {
       update = { metadata: { ...metadata, players } };
     }
     const gameWithMetadata = await this.gameModel
-      .findOneAndUpdate({ _id: game.id }, update, { new: true })
+      .findOneAndUpdate({ _id: game.id }, update, { returnDocument: 'after' })
       .session(session ?? null)
       .exec();
 

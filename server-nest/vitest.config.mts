@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import swc from 'unplugin-swc';
 import { configDefaults, defineConfig } from 'vitest/config';
 
@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   resolve: {
     alias: {
-      src: resolve(__dirname, 'src'), // Same as baseUrl imports like 'src/shared/...'
+      src: fileURLToPath(new URL('./src', import.meta.url)), // Same as baseUrl imports like 'src/shared/...'
     },
   },
   test: {

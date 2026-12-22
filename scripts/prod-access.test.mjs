@@ -10,6 +10,7 @@ import {
   prodAccess,
   prodUri,
   rememberable,
+  staleSettings,
 } from './prod-access.mjs';
 
 describe('prodUri', () => {
@@ -98,6 +99,34 @@ describe('prodAccess', () => {
     );
     assert.equal(prodAccess({ SFL_PROD_DB: 'sfl' }, {}).prodDb, 'sfl');
     assert.deepEqual(rememberable({ host: '', prodDb: ' ' }), {});
+  });
+
+  it('the public age key of the code wins over a saved one: a changed key is not lost', () => {
+    const access = prodAccess(
+      {},
+      { ageRecipient: 'age1oldkey' },
+      { backup: true },
+    );
+    assert.equal(access.ageRecipient, PROD_DEFAULTS.ageRecipient);
+    assert.equal(
+      prodAccess(
+        { SFL_BACKUP_AGE_RECIPIENT: 'age1fromenv' },
+        { ageRecipient: 'age1oldkey' },
+        { backup: true },
+      ).ageRecipient,
+      'age1fromenv',
+    );
+  });
+
+  it('names a saved public age key that differs from the code, so it can be removed', () => {
+    assert.deepEqual(staleSettings({ ageRecipient: 'age1oldkey' }), [
+      'ageRecipient',
+    ]);
+    assert.deepEqual(
+      staleSettings({ ageRecipient: PROD_DEFAULTS.ageRecipient }),
+      [],
+    );
+    assert.deepEqual(staleSettings({ host: 'other.mongodb.net' }), []);
   });
 
   it('asks the password hidden and never offers to keep it', () => {
