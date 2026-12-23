@@ -188,7 +188,6 @@ export const playerShape = z.object({
   nickname: z.string(),
   number: z.optional(z.number()),
   avatar: z.optional(z.string()),
-  isCaptain: z._default(z.boolean(), false),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
   user: playerUserShape,

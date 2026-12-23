@@ -46,7 +46,6 @@ export const UpdatePlayerDTO = z
   .object({
     nickname: z.string().trim().min(1).optional(),
     number: z.number().int().min(1).max(999).optional(),
-    isCaptain: z.boolean().optional(),
     note: noteSchema.optional(),
     status: z.enum(EnumPlayerStatus).optional(),
     position: z.enum(EnumPlayerPosition).optional(),

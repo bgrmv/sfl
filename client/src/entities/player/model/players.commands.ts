@@ -19,16 +19,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { tapResult } from '@shared/store/tap-result';
-import {
-  EMPTY,
-  Observable,
-  concatMap,
-  defer,
-  filter,
-  finalize,
-  pipe,
-  tap,
-} from 'rxjs';
+import { Observable, concatMap, filter, finalize, pipe, tap } from 'rxjs';
 import { PLAYERS_ENTITY_CONFIG } from './players.entity';
 
 /**
@@ -92,40 +83,6 @@ export function withPlayersCommands() {
                     ),
                   );
                   notify.success(message);
-                }),
-              ),
-            ),
-          ),
-
-          /** Flips the captain flag from the value in the store at that moment. */
-          toggleCaptain: rxMethod<string>(
-            pipe(
-              tap(queued),
-              concatMap(id =>
-                defer(() => {
-                  const current = store.playersEntityMap()[id];
-                  if (!current) {
-                    done();
-                    return EMPTY;
-                  }
-                  return run(
-                    playersService.patch(id, { isCaptain: !current.isCaptain }),
-                    patched => {
-                      patchState(
-                        store,
-                        updateEntity(
-                          {
-                            id,
-                            changes: (patched ?? {
-                              isCaptain: !current.isCaptain,
-                            }) as Partial<TPlayerFinal>,
-                          },
-                          PLAYERS_ENTITY_CONFIG,
-                        ),
-                      );
-                      notify.success('Captain updated');
-                    },
-                  );
                 }),
               ),
             ),

@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import {
   PlayersService,
   PlayersStatsStore,
+  captainedIn,
   captainRecord,
   lastPlayedGame,
   mvpMedals,
@@ -164,7 +165,7 @@ import { KIT } from '@shared/ui/kit';
             @if (p.number) {
               <span>№ {{ p.number }}</span>
             }
-            @if (p.isCaptain) {
+            @if (isCaptain()) {
               <sfl-badge tone="accent">Captain</sfl-badge>
             }
             <sfl-badge>
@@ -674,8 +675,13 @@ export class PlayerBoardPageComponent {
   protected readonly player = computed(
     () => this.store.playersEntities().find(p => p.id === this.id()) ?? null,
   );
+  /** Led a team in a game of his career (S10.135). */
+  protected readonly isCaptain = computed(() => {
+    const p = this.player();
+    return p ? captainedIn(p) : false;
+  });
   protected readonly tabs = computed(() =>
-    this.player()?.isCaptain ? ['Player', 'As captain'] : ['Player'],
+    this.isCaptain() ? ['Player', 'As captain'] : ['Player'],
   );
   private readonly keys = computed(() => {
     const p = this.player();

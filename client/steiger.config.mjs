@@ -22,12 +22,7 @@ export default defineConfig([
     // A slice with one user or none: the pages of the old client that wait for
     // the decision of S10.8 (hidden pages) and the pieces of the new admin.
     files: [
-      './src/features/captain-add/**',
-      './src/features/captain-select/**',
       './src/features/game-table/**',
-      './src/features/player-toggle-captain/**',
-      './src/features/captain-table/**',
-      './src/features/captain-toggle/**',
       './src/features/auth-sign-in/**',
       './src/features/game-edit/**',
       './src/features/player-select/**',
@@ -35,7 +30,6 @@ export default defineConfig([
       './src/features/player-edit/**',
       './src/features/player-delete/**',
       // Entities used only by the slices above or by one page
-      './src/entities/captain/**',
       './src/entities/team/**',
     ],
     rules: { 'fsd/insignificant-slice': 'off' },

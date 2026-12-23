@@ -52,6 +52,8 @@ export async function adaptToCurrentModel(
 
   await migrations.teamColors({ apply: true });
 
+  await migrations.dropPlayerCaptainFlag({ apply: true });
+
   // The same order as the rollout on prod (runbook migrations.md)
   const signIn = await migrations.dropPasswordsAndEmails({ apply: false });
   if (signIn.adminsWithAccess) {

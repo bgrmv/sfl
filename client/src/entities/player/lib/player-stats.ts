@@ -67,7 +67,6 @@ export interface PlayerLike {
   id: string;
   nickname: string;
   number?: number;
-  isCaptain?: boolean;
   metadata?: unknown;
   /** The person: a guest gets the name, the staff the surname too (S8.10). */
   user?:
@@ -133,6 +132,14 @@ export function seasonMetadata(
   if (season === RANGE) return m.byRange ?? null;
   if (season === PREVIOUS) return m.byPrevious ?? null;
   return (season === ALL_TIME ? m.byCareer : m.bySeason?.[season]) ?? null;
+}
+
+/** Led a team in a game of the season or the career (S10.135): the games decide, no flag of the card. */
+export function captainedIn(
+  p: PlayerLike,
+  season: SeasonKey = ALL_TIME,
+): boolean {
+  return (seasonMetadata(p, season)?.captainedGamesIds ?? []).length > 0;
 }
 
 /** A season or career without the positional system: no numbers and no outcomes in it. */

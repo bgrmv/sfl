@@ -93,6 +93,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'BMW is yellow: the colour WHITE becomes YELLOW in teams and in games.teams[]',
   },
   {
+    name: 'drop-player-captain-flag',
+    kind: 'once',
+    story: 'S10.135',
+    description:
+      'the hand-set isCaptain leaves the player cards: the captain is who led a team in a game',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

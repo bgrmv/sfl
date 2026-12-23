@@ -463,6 +463,29 @@ export class MigrationsService {
   }
 
   /**
+   * S10.135: the captain is who led a team in a game, so the hand-set `isCaptain`
+   * leaves the player cards (the field is gone from the schema). Through the
+   * collection, not the model, so strict mode does not hide the field. Idempotent;
+   * dry run unless `apply`.
+   */
+  async dropPlayerCaptainFlag({ apply }: { apply: boolean }) {
+    const players = this.playerModel.collection;
+    const flagged = { isCaptain: { $exists: true } };
+    const report = {
+      applied: apply,
+      players: await players.countDocuments(flagged),
+      playersChanged: 0,
+    };
+    if (apply) {
+      report.playersChanged = (
+        await players.updateMany(flagged, { $unset: { isCaptain: '' } })
+      ).modifiedCount;
+      this.logger.info('Player captain flag dropped', report);
+    }
+    return report;
+  }
+
+  /**
    * S10.97: BMW is yellow, HONDA red. The old colour `WHITE` becomes `YELLOW` in
    * `teams` and in the copies of the teams in `games`. Idempotent; dry run unless `apply`.
    */

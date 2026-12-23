@@ -54,7 +54,7 @@ export class PlayersService {
 
   create(player: IPlayerDTO): Observable<IPlayerDTO[]> {
     return this.#httpService.post<
-      { players: SetOptional<IPlayerDTO, 'id' | 'isCaptain'>[] },
+      { players: SetOptional<IPlayerDTO, 'id'>[] },
       IPlayerDTO[]
     >('players', { players: [player] });
   }
@@ -67,13 +67,6 @@ export class PlayersService {
   anonymize(id: string): Observable<IPlayerDTO> {
     return this.#httpService.post<unknown, IPlayerDTO>(
       `players/${id}/anonymize`,
-    );
-  }
-
-  getCaptainsPlayers(): Observable<IPlayerDTO[]> {
-    return this.#httpService.get<unknown>('players', { isCaptain: true }).pipe(
-      checkedResponse(playersSchema, 'GET players?isCaptain=true'),
-      map(players => players as IPlayerDTO[]),
     );
   }
 

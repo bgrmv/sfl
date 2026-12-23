@@ -5,7 +5,6 @@ export interface PlayerBaseClient {
   id: string;
   number: number;
   avatar: string;
-  isCaptain: boolean;
   nickname: string;
 }
 

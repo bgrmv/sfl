@@ -678,7 +678,6 @@ export async function seedDev(
       _id: new Types.ObjectId(p.id),
       nickname: p.nickname,
       number: ((i * 7) % 97) + 1,
-      isCaptain: !!p.captain,
       position: p.position,
       positionDetail: seedDetail(p.id, p.position),
       status:

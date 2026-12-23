@@ -71,7 +71,6 @@ export class PlayersTableComponent {
     'name',
     'surname',
     'nickname',
-    'isCaptain',
 
     // 'totalGames',
     // 'wonGames',

@@ -424,11 +424,6 @@ export const routes: Routes = [
             c => c.PlayerDetailsPageComponent,
           ),
       },
-      {
-        path: 'captains',
-        loadComponent: () =>
-          import('@pages/captain-list').then(c => c.CaptainsPageComponent),
-      },
     ],
   },
 

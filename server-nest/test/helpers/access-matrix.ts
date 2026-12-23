@@ -354,6 +354,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/drop-player-captain-flag',
+    method: 'post',
+    path: () => '/migrations/drop-player-captain-flag',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/rename-football-terms',
     method: 'post',
     path: () => '/migrations/rename-football-terms',

@@ -356,7 +356,7 @@ describe('API: players', () => {
       user: { email: `${n}@sfl.test`, name: 'Test', surname: 'Person' },
     });
 
-    it('GET /players?isCaptain=true answers 200 with the captains only', async () => {
+    it('a player card has no captain flag: PATCH drops it, ?isCaptain filters nothing (S10.135)', async () => {
       const [a, b] = await createPlayers(t, 2);
       await t.api().patch(`/rest/players/${a.id}`).set(auth()).send({
         isCaptain: true,
@@ -365,9 +365,11 @@ describe('API: players', () => {
       const res = await t.api().get('/rest/players?isCaptain=true');
 
       expect(res.status).toBe(200);
-      const ids = res.body.data.map((p: { id: string }) => p.id);
-      expect(ids).toContain(a.id);
-      expect(ids).not.toContain(b.id);
+      const found = res.body.data as { id: string; isCaptain?: unknown }[];
+      expect(found.map(p => p.id)).toEqual(
+        expect.arrayContaining([a.id, b.id]),
+      );
+      expect(found.every(p => p.isCaptain === undefined)).toBe(true);
     });
 
     it('a missing player answers 404, a broken id 400', async () => {

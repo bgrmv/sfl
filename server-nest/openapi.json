@@ -1034,15 +1034,6 @@
         "operationId": "PlayersController_find",
         "parameters": [
           {
-            "name": "isCaptain",
-            "required": false,
-            "in": "query",
-            "description": "true: only the captains",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
             "name": "ids",
             "required": false,
             "in": "query",
@@ -2973,6 +2964,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/drop-player-captain-flag": {
+      "post": {
+        "operationId": "MigrationsController_dropPlayerCaptainFlag",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many player cards still have the hand-set captain flag and how many lost it"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/rename-football-terms": {
       "post": {
         "operationId": "MigrationsController_renameFootballTerms",
@@ -3268,10 +3300,6 @@
           "avatar": {
             "type": "string"
           },
-          "isCaptain": {
-            "default": false,
-            "type": "boolean"
-          },
           "note": {
             "type": "string"
           },
@@ -3306,7 +3334,7 @@
             "additionalProperties": {}
           }
         },
-        "required": ["id", "nickname", "isCaptain", "user"],
+        "required": ["id", "nickname", "user"],
         "additionalProperties": {}
       },
       "PlayerCreationDTO": {
@@ -3936,10 +3964,6 @@
                 "avatar": {
                   "type": "string"
                 },
-                "isCaptain": {
-                  "default": false,
-                  "type": "boolean"
-                },
                 "note": {
                   "type": "string"
                 },
@@ -3988,7 +4012,6 @@
               "required": [
                 "id",
                 "nickname",
-                "isCaptain",
                 "user",
                 "active",
                 "mainRole",

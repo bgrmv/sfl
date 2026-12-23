@@ -235,6 +235,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.135. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('drop-player-captain-flag')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many player cards still have the hand-set captain flag and how many lost it',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async dropPlayerCaptainFlag(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.dropPlayerCaptainFlag(body);
+    if (body.apply)
+      await this.migrationsService.record('drop-player-captain-flag', report);
+    return report;
+  }
+
   // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('rename-football-terms')
   @ApiBody({

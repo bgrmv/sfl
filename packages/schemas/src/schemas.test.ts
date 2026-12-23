@@ -350,16 +350,16 @@ describe('playerSchema (what the server sends)', () => {
     });
 
     expect(parsed.user).toEqual({ name: 'Gerd' });
-    expect(parsed.isCaptain).toBe(false);
+    // The captain comes from the games, not from the card (S10.135)
+    expect(parsed).not.toHaveProperty('isCaptain');
   });
 
   it('an admin gets the whole user', () => {
     const user = { id: 'u1', email: 'a@sfl.test', name: 'A', surname: 'B' };
 
-    expect(
-      playerSchema.parse({ id: 'p1', nickname: 'x', isCaptain: true, user })
-        .user,
-    ).toEqual(user);
+    expect(playerSchema.parse({ id: 'p1', nickname: 'x', user }).user).toEqual(
+      user,
+    );
   });
 
   it('rejects a player without a nickname', () => {

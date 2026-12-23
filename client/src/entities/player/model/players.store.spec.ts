@@ -6,8 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PlayersStore } from './players.store';
 
-const player = (id: string, isCaptain = false) =>
-  ({ id, nickname: id, isCaptain }) as never;
+/** `captained`: games he led a team in, by his career metadata (S10.135). */
+const player = (id: string, captained: string[] = [], extra = {}) =>
+  ({
+    id,
+    nickname: id,
+    metadata: { byCareer: { captainedGamesIds: captained } },
+    ...extra,
+  }) as never;
 
 describe('PlayersStore', () => {
   const service = {
@@ -22,7 +28,9 @@ describe('PlayersStore', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     service.find
       .mockReset()
-      .mockReturnValue(of([player('a'), player('b', true)]));
+      .mockReturnValue(
+        of([player('a', [], { isCaptain: true }), player('b', ['g1'])]),
+      );
     service.patch.mockReset();
     service.delete.mockReset();
     service.anonymize.mockReset();
@@ -58,29 +66,20 @@ describe('PlayersStore', () => {
     expect(store.playersEntities()).toHaveLength(2);
   });
 
-  it('patch toggles the captain and the captains list follows (3)', () => {
-    service.patch.mockReturnValue(of(player('a', true)));
+  it('a captain is who led a team in a game; the old flag of the card counts for nothing (S10.135)', () => {
     const store = TestBed.inject(PlayersStore);
 
-    store.toggleCaptain('a');
-
-    expect(service.patch).toHaveBeenCalledWith('a', { isCaptain: true });
-    expect(
-      store
-        .captains()
-        .map(p => p.id)
-        .sort(),
-    ).toEqual(['a', 'b']);
+    expect(store.captains().map(p => p.id)).toEqual(['b']);
   });
 
   it('patch shows the error and leaves the state as it was (6)', () => {
     service.patch.mockReturnValue(throwError(() => new Error('boom')));
     const store = TestBed.inject(PlayersStore);
 
-    store.toggleCaptain('a');
+    store.updateOne({ id: 'a', changes: { nickname: 'x' } });
 
     expect(snackBar.open).toHaveBeenCalled();
-    expect(store.captains().map(p => p.id)).toEqual(['b']);
+    expect(store.playersEntityMap()['a'].nickname).toBe('a');
     expect(store.loading()).toBe(false);
   });
 
@@ -100,26 +99,6 @@ describe('PlayersStore', () => {
 
     second.next({ id: 'b', nickname: 'y' });
     second.complete();
-    expect(store.mutating()).toBe(false);
-  });
-
-  it('a toggle reads the value of the store at its turn, not at the click', () => {
-    const first = new Subject<unknown>();
-    service.patch
-      .mockReturnValueOnce(first)
-      .mockReturnValueOnce(of(player('a', false)));
-    const store = TestBed.inject(PlayersStore);
-
-    store.toggleCaptain('a');
-    store.toggleCaptain('a');
-    first.next(player('a', true));
-    first.complete();
-
-    expect(service.patch).toHaveBeenNthCalledWith(1, 'a', { isCaptain: true });
-    expect(service.patch).toHaveBeenNthCalledWith(2, 'a', {
-      isCaptain: false,
-    });
-    expect(store.playersEntityMap()['a'].isCaptain).toBe(false);
     expect(store.mutating()).toBe(false);
   });
 

@@ -18,6 +18,7 @@ import {
   withRequestStatus,
 } from '@shared/store/with-request-status';
 import { pipe, switchMap, tap } from 'rxjs';
+import { captainedIn } from '../lib/player-stats';
 import { PLAYERS_ENTITY_CONFIG } from './players.entity';
 
 /** Query side: the list of players, its status and what is derived from it. */
@@ -28,9 +29,8 @@ export function withPlayersQueries(
     withRequestStatus(),
     withEntities(PLAYERS_ENTITY_CONFIG),
     withComputed(({ playersEntities }) => ({
-      captains: computed(() =>
-        playersEntities().filter(({ isCaptain }) => Boolean(isCaptain)),
-      ),
+      /** Who led a team in a game of his career (S10.135); a season is narrowed by the page. */
+      captains: computed(() => playersEntities().filter(p => captainedIn(p))),
     })),
     withMethods(
       (

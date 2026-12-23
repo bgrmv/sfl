@@ -71,6 +71,15 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 
 После этого значение `WHITE` можно убрать из `EnumTeamColor` отдельным коммитом.
 
+## Флаг капитана в карточке игрока (S10.135)
+
+Капитан — тот, кто водил команду в матче; ручная отметка `isCaptain` в карточке игрока больше не читается и убрана из схемы. Миграция снимает поле с документов `players`; капитаны в матчах (`games.statistics[].isCaptain`) не трогаются. Запускать после выката кода S10.135.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. `POST /rest/migrations/drop-player-captain-flag`: `{}` — сухой прогон, `players` — сколько карточек с полем `isCaptain`.
+3. `{"apply": true}`: `playersChanged` равно `players`.
+4. Повторный `{"apply": true}` отвечает `players: 0`.
+
 ## Роли иерархии (S8.24)
 
 После выката S8.24: войдите админом, `POST /rest/migrations/ensure-roles` с `{}` (в `missing` на проде ожидается `MODERATOR`), затем `{"apply": true}`. До неё выдача роли `MODERATOR` отвечает 500 с текстом «run the migration ensure-roles» и ничего не меняет. Повторяемая: запускать можно в любой момент, существующие роли и их `_id` не трогаются.
@@ -117,6 +126,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `set-game-author`              | однократная | [S10.89](../backlog/E10-product-features/S10.89.md)                                                                                                                            | в `db:adapt`   | 16.12.2026, владелец                         |
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |
+| `drop-player-captain-flag`     | однократная | [S10.135](../backlog/E10-product-features/S10.135.md) (ручной флаг `isCaptain` снимается с карточек `players`; капитаны матчей остаются)                                       | в `db:adapt`   |                                              |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)                                                 | в `db:adapt`   | 16.12.2026, владелец                         |
 | `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`; с S8.25 и `EDITOR`)                                            | нет            | 17.12.2026, владелец; `EDITOR` — тот же день |
 | `promote-moderators-to-editor` | однократная | [S8.25](../backlog/E08-security-privacy/S8.25.md) (Модераторы становятся Редакторами, их сессии завершаются)                                                                   | нет            | 17.12.2026, владелец                         |

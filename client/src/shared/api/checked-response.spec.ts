@@ -73,7 +73,10 @@ describe('checkedResponse', () => {
       of(players).pipe(checkedResponse(playersSchema, 'GET players')),
     );
 
-    expect(result[0].isCaptain).toBe(false);
+    expect(result[0]).toMatchObject({
+      nickname: 'Bomber',
+      user: { name: 'Gerd' },
+    });
     expect(error).not.toHaveBeenCalled();
   });
 });

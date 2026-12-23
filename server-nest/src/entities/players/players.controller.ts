@@ -99,12 +99,6 @@ export class PlayersController {
     required: false,
   })
   @ApiQuery({ name: 'ids', required: false, type: String, isArray: true })
-  @ApiQuery({
-    name: 'isCaptain',
-    type: Boolean,
-    required: false,
-    description: 'true: only the captains',
-  })
   @ApiOkResponse({ type: () => [Player] })
   @ApiBadRequestResponse({ description: 'Invalid ids' })
   async find(
@@ -112,10 +106,8 @@ export class PlayersController {
     @Query('ids') ids?: string | string[],
     @Query('includeMetadata', new ParseBoolPipe({ optional: true }))
     includeMetadata = false,
-    @Query('isCaptain', new ParseBoolPipe({ optional: true }))
-    isCaptain?: boolean,
   ) {
-    this.logger.info('Find players', { ids, includeMetadata, isCaptain });
+    this.logger.info('Find players', { ids, includeMetadata });
 
     // `ids` is a comma-separated string or a repeated parameter
     const idsList = (Array.isArray(ids) ? ids : (ids ?? '').split(','))
@@ -124,11 +116,6 @@ export class PlayersController {
     idsList.forEach(id => assertObjectId(id, 'ids'));
 
     const admin = await this.seesAll(req);
-    if (isCaptain) {
-      const captains = await this.playersService.findCaptains();
-      return captains.map(captain => presentPlayer(captain, admin));
-    }
-
     const players = await this.playersService.find(
       {
         ids:

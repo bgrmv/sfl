@@ -13,7 +13,6 @@ import {
 export interface ServerPlayer {
   id: string;
   nickname: string;
-  isCaptain?: boolean;
   status?: EnumPlayerStatus;
   number?: number;
   user: mongoose.Types.UUID;
@@ -30,7 +29,6 @@ export interface ClientPlayer {
 
   number: number;
   avatar: number;
-  isCaptain: boolean;
 
   nickname: string;
   name: string;
@@ -87,10 +85,6 @@ export class Player implements ServerPlayer {
     required: true,
   })
   nickname: string;
-
-  @ApiProperty({ required: false })
-  @Prop({ type: Boolean, default: false })
-  isCaptain?: boolean;
 
   @ApiProperty({ required: false })
   @Prop({

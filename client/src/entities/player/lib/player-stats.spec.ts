@@ -1,6 +1,7 @@
 import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import {
+  captainedIn,
   captainRecord,
   captainsMeetings,
   lastPlayedGame,
@@ -176,12 +177,13 @@ describe('rankingRows', () => {
           nickname: 'Anna',
           metadata: { byRange: meta({ captainedGamesIds: ['g2'] }) },
         },
+        // An old answer may still carry the flag of the card
         {
           id: 'b',
           nickname: 'Boris',
           isCaptain: true,
           metadata: { byRange: meta() },
-        },
+        } as PlayerLike,
       ],
       RANGE,
       'Ancient',
@@ -190,6 +192,25 @@ describe('rankingRows', () => {
       ['Anna', true],
       ['Boris', false],
     ]);
+  });
+
+  it('captainedIn: led a team in a game of the season or the career, the flag counts for nothing (S10.135)', () => {
+    const p = {
+      id: 'a',
+      nickname: 'Anna',
+      isCaptain: true,
+      metadata: {
+        bySeason: {
+          '2026': meta({ captainedGamesIds: ['g1'] }),
+          '2027': meta(),
+        },
+        byCareer: meta({ captainedGamesIds: ['g1'] }),
+      },
+    } as PlayerLike;
+    expect(captainedIn(p)).toBe(true);
+    expect(captainedIn(p, '2026')).toBe(true);
+    expect(captainedIn(p, '2027')).toBe(false);
+    expect(captainedIn({ ...p, metadata: {} })).toBe(false);
   });
 
   it('reads the table before the last game of the period with `previous` (S10.30)', () => {

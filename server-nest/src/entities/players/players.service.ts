@@ -77,13 +77,6 @@ export class PlayersService {
       .exec();
   }
 
-  async findCaptains(): Promise<ServerPlayer[]> {
-    return await this.playerModel
-      .find({ isCaptain: true })
-      .populate('user')
-      .exec();
-  }
-
   async patch(
     id: string,
     player: Partial<ServerPlayer>,
