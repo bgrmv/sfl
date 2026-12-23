@@ -331,6 +331,12 @@ import { KIT } from '@shared/ui/kit';
                   </caption>
                   <thead>
                     <tr>
+                      <th
+                        *sflFeature="'FF_GAME_PICK_ORDER'"
+                        class="r"
+                      >
+                        <abbr title="Number of the pick in the draft">#</abbr>
+                      </th>
                       <th>Player</th>
                       @if (v.positions) {
                         <th>Pos</th>
@@ -344,6 +350,13 @@ import { KIT } from '@shared/ui/kit';
                   <tbody>
                     @for (p of s.players; track p.id) {
                       <tr>
+                        <td
+                          *sflFeature="'FF_GAME_PICK_ORDER'"
+                          class="r k-muted"
+                          data-pick
+                        >
+                          {{ p.captain ? '' : p.pick }}
+                        </td>
                         <td>
                           <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
                           @if (p.captain) {

@@ -22,3 +22,4 @@ export * from './story-author.js';
 export * from './captains-tournament.js';
 export * from './captains-calendar.js';
 export * from './captains-playoff.js';
+export * from './draft-picks.js';

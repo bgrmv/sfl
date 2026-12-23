@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
-import { goalMoments, halfScores } from '@sfl/domain';
+import { draftPicks, goalMoments, halfScores } from '@sfl/domain';
 import { hasPositions, MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
 
 export interface GoalLine {
@@ -26,6 +26,8 @@ export interface SquadPlayer {
   goals: number;
   assists: number;
   captain: boolean;
+  /** The number of the pick in the draft: 1, 3, 5… for the first draft, 2, 4, 6… for the second; the captain 0 (S10.139). */
+  pick: number;
   /** A transfer player: which half he played for this team (S10.104). */
   transfer: string;
   injured: string;
@@ -126,10 +128,10 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
   const medalOf = (playerId: string) =>
     (game.statistics.find(s => s.playerId === playerId && s.mvpPlace)
       ?.mvpPlace as MvpPlace | undefined) ?? null;
-  const squadOf = (teamId: string | undefined): SquadPlayer[] =>
-    game.statistics
-      .filter(s => s.teamId === teamId)
-      .map(s => {
+  const squadOf = (teamId: string | undefined, draft: 1 | 2): SquadPlayer[] =>
+    // The squad in the order of the draft (GLOSSARY: «Номер выбора», S10.139)
+    (teamId ? draftPicks(game.statistics, teamId, draft) : []).map(
+      ({ row: s, pick }) => {
         const halvesOf = (s.halves ?? []) as ({ position?: string } | null)[];
         const played = halvesOf.map(h => h?.position ?? null);
         // A half here is a half played for this team, with a position or without
@@ -152,6 +154,7 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
           goals: s.goalsByFoot + s.goalsByHead + s.goalsByPenalty,
           assists: s.assists,
           captain: !!s.isCaptain,
+          pick,
           transfer: transfers.has(s.playerId)
             ? here[0]
               ? 'Transfer · 1st half here'
@@ -161,7 +164,8 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
           medal: medalPlace ? MVP_MEDAL_NAMES[medalPlace] : '',
           medalPlace,
         };
-      });
+      },
+    );
 
   const scorers = game.statistics
     .filter(
@@ -216,12 +220,12 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
       {
         title: teamName(aTeam),
         color: colorOf(aTeam),
-        players: squadOf(aTeam),
+        players: squadOf(aTeam, 1),
       },
       {
         title: teamName(bTeam),
         color: colorOf(bTeam),
-        players: squadOf(bTeam),
+        players: squadOf(bTeam, 2),
       },
     ],
     story: game.description,

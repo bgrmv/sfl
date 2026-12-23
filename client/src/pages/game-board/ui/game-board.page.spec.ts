@@ -146,6 +146,16 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
     expect(el.textContent).not.toContain('BMW');
   });
 
+  it('the squads show the number of the pick, the first draft 1, 3…; the captain without one (S10.139)', () => {
+    const el = render(game());
+    const first = el.querySelector('[data-squad]')!;
+    expect(
+      [...first.querySelectorAll('[data-pick]')].map(td =>
+        td.textContent!.trim(),
+      ),
+    ).toEqual(['', '1', '3']);
+  });
+
   it('lists the MVPs with their medals, gold first; the hint no longer gives MVP to the leaders', () => {
     const g = game();
     g.statistics = g.statistics.map(s =>

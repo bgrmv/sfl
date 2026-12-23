@@ -25,6 +25,7 @@ import {
   type InjuredInHalf,
   type RowHalves,
 } from '@sfl/schemas';
+import { reorderTeamRows } from '@sfl/domain';
 import { bothHalves } from './halves-edit';
 import {
   IPlayerStatisticDTO,
@@ -371,6 +372,16 @@ export function withPlayerStatisticsFeature() {
       },
       removeStatisticPlayer(id: string) {
         patchState(store, removeEntity(id, STATISTIC_ENTITY_CONFIG));
+      },
+      /** A pick moves within its team (S10.139): indexes of the draft order, the captain is 0. */
+      moveStatisticRow(teamId: string, from: number, to: number): void {
+        patchState(
+          store,
+          setAllEntities(
+            reorderTeamRows(store.statisticsEntities(), teamId, from, to),
+            STATISTIC_ENTITY_CONFIG,
+          ),
+        );
       },
       getStatististicsDTOs(): IPlayerStatisticDTO[] {
         return mapStatisticsFinaltoDTO(store.statisticsEntities());

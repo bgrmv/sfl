@@ -43,6 +43,7 @@ export const environment = {
     FF_GAME_EVENTS: true,
     FF_GAME_MAP: true,
     FF_GAME_SQUADS: true,
+    FF_GAME_PICK_ORDER: true,
     FF_GAME_STORY: true,
     FF_GAME_MEDIA: true,
     FF_GAME_COMMENTS: true,

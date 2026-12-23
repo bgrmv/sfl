@@ -2051,6 +2051,39 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(names(w)).toEqual(['P-d']);
     });
 
+    it('a pick moves within its column by the arrow keys; the first draft picks 1, 3…; the captain stays first (S10.139)', () => {
+      const w = setup();
+      captains(w);
+      w.click('3 · Draft');
+      w.click('Add P-b to Team P-a');
+      w.click('Add P-d to Team P-a');
+      const column = () =>
+        w.el.querySelector('[aria-labelledby="wz-squad-t1"] .wz-picks')!;
+      const picks = () =>
+        [...column().querySelectorAll('button.wz-order')].map(
+          b => b.getAttribute('aria-label')!.split('.')[0],
+        );
+      expect(picks()).toEqual(['Pick 1: P-b', 'Pick 3: P-d']);
+      const handle = column().querySelector<HTMLButtonElement>(
+        'button[aria-label^="Pick 3"]',
+      )!;
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      w.fixture.detectChanges();
+      expect(picks()).toEqual(['Pick 1: P-d', 'Pick 3: P-b']);
+      // The captain is not a handle: nobody goes above him
+      column()
+        .querySelector<HTMLButtonElement>('button[aria-label^="Pick 1"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      w.fixture.detectChanges();
+      expect(picks()).toEqual(['Pick 1: P-d', 'Pick 3: P-b']);
+      expect(
+        w.store
+          .getStatististicsDTOs()
+          .filter(r => r.teamId === 't1')
+          .map(r => r.playerId),
+      ).toEqual(['a', 'd', 'b']);
+    });
+
     it('narrows by the preferred position; a pick clears the search and keeps the position (S10.113)', () => {
       const w = setup();
       captains(w);

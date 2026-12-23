@@ -164,4 +164,40 @@ describe('withPlayerStatisticsFeature', () => {
     expect(dto).not.toHaveProperty('playerData');
     expect(dto.playerId).toBe('p1');
   });
+
+  it('moveStatisticRow moves a pick within its team and the DTOs keep the order (S10.139)', () => {
+    const store = setup([
+      row('cap1', 't1', { isCaptain: true }),
+      row('cap2', 't2', { isCaptain: true }),
+      row('a', 't1'),
+      row('x', 't2'),
+      row('b', 't1'),
+      row('c', 't1'),
+    ]);
+
+    store.moveStatisticRow('t1', 3, 1);
+
+    expect(store.getStatististicsDTOs().map(d => d.playerId)).toEqual([
+      'cap1',
+      'cap2',
+      'c',
+      'x',
+      'a',
+      'b',
+    ]);
+  });
+
+  it('moveStatisticRow keeps the captain first', () => {
+    const store = setup([
+      row('cap1', 't1', { isCaptain: true }),
+      row('a', 't1'),
+    ]);
+
+    store.moveStatisticRow('t1', 1, 0);
+
+    expect(store.statisticsEntities().map(r => r.playerId)).toEqual([
+      'cap1',
+      'a',
+    ]);
+  });
 });

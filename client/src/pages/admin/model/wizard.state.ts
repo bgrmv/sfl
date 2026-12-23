@@ -61,6 +61,8 @@ import {
   seasonOf,
   weeksInSeason,
   winChance,
+  draftOrder,
+  draftPicks,
   type LeagueActivity,
 } from '@sfl/domain';
 import { injectNotifier } from '@shared/store/inject-notifier';
@@ -1079,13 +1081,19 @@ export class WizardState {
   rowsOf(teamId: string) {
     return this.rows().filter(r => r.teamId === teamId);
   }
-  /** The captain first, then the players in the order they were picked. */
+  /** The captain first, then the players in the order they were picked (GLOSSARY: «Номер выбора»). */
   orderedRowsOf(teamId: string) {
-    const rows = this.rowsOf(teamId);
-    return [
-      ...rows.filter(r => r.isCaptain),
-      ...rows.filter(r => !r.isCaptain),
-    ];
+    return draftOrder(this.rows(), teamId);
+  }
+  /** The rows of a team with their numbers of the pick: the first team picks 1, 3, 5…, the other 2, 4, 6… */
+  picksOf(teamId: string) {
+    const draft = this.teams()[1]?.id === teamId ? 2 : 1;
+    return draftPicks(this.rows(), teamId, draft);
+  }
+  /** A pick moves within its team by the drag or the arrow keys (S10.139); the captain stays first. */
+  movePick(teamId: string, from: number, to: number) {
+    if (this.locked()) return;
+    this.store.moveStatisticRow(teamId, from, to);
   }
   /** The colour of the team itself: it does not change with the order of the teams. */
   teamColor(teamId: string) {

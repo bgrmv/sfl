@@ -1,16 +1,24 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   inject,
-  type ElementRef,
+  Injector,
   viewChild,
 } from '@angular/core';
+import {
+  CdkDrag,
+  CdkDragHandle,
+  CdkDropList,
+  type CdkDragDrop,
+} from '@angular/cdk/drag-drop';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
 @Component({
   selector: 'sfl-wizard-draft-step',
-  imports: [...KIT],
+  imports: [CdkDropList, CdkDrag, CdkDragHandle, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 3: draft (board Draft) */
@@ -282,6 +290,40 @@ import { WizardState } from '../../model/wizard.state';
       border-radius: var(--sfl-radius-pill);
       background: var(--sfl-chip);
       font: 700 var(--sfl-fs-label) var(--sfl-font-head);
+    }
+    /* The number of a pick is the handle of the drag (S10.139) */
+    button.wz-order {
+      padding: 0;
+      border: 0;
+      color: inherit;
+      cursor: grab;
+      touch-action: none;
+    }
+    button.wz-order:hover {
+      background: color-mix(in srgb, var(--team) 40%, var(--sfl-chip));
+    }
+    button.wz-order:focus-visible {
+      outline: 2px solid var(--team);
+      outline-offset: 2px;
+    }
+    .cdk-drag-preview.wz-pick-row {
+      box-sizing: border-box;
+      padding: 0 8px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-bg);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+      cursor: grabbing;
+    }
+    .cdk-drag-placeholder {
+      opacity: 0.35;
+    }
+    .cdk-drop-list-dragging li:not(.cdk-drag-placeholder) {
+      transition: transform 0.2s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cdk-drop-list-dragging li:not(.cdk-drag-placeholder) {
+        transition: none;
+      }
     }
     .wz-picks li.cap .wz-order {
       background: var(--team);
@@ -578,19 +620,57 @@ import { WizardState } from '../../model/wizard.state';
           <h3 [id]="'wz-squad-' + team.id">
             {{ w.teamName(team.id) }} · {{ w.rowsOf(team.id).length }}
           </h3>
-          <ol class="wz-picks">
-            @for (r of w.orderedRowsOf(team.id); track r.id; let i = $index) {
-              <li [class.cap]="r.isCaptain">
-                <span class="wz-order">
-                  @if (r.isCaptain) {
+          <ol
+            class="wz-picks"
+            cdkDropList
+            [cdkDropListData]="team.id"
+            [cdkDropListDisabled]="w.locked()"
+            [cdkDropListSortPredicate]="belowCaptain"
+            (cdkDropListDropped)="dropped($event)"
+          >
+            @for (p of w.picksOf(team.id); track p.row.id; let i = $index) {
+              @let r = p.row;
+              <li
+                class="wz-pick-row"
+                cdkDrag
+                cdkDragLockAxis="y"
+                [cdkDragDisabled]="r.isCaptain"
+                [class.cap]="r.isCaptain"
+                [style.--team]="w.teamColor(team.id)"
+              >
+                @if (r.isCaptain) {
+                  <span class="wz-order">
                     <sfl-icon
                       name="captain"
                       [size]="14"
                     />
-                  } @else {
-                    {{ i }}
-                  }
-                </span>
+                  </span>
+                } @else {
+                  <button
+                    class="wz-order"
+                    type="button"
+                    cdkDragHandle
+                    [attr.data-pick]="r.id"
+                    [attr.aria-label]="
+                      'Pick ' +
+                      p.pick +
+                      ': ' +
+                      r.playerData.nickname +
+                      '. Drag, or press arrow up or down to move'
+                    "
+                    [attr.title]="
+                      'Pick ' + p.pick + ' · drag to change the order'
+                    "
+                    (keydown.arrowup)="
+                      moveByKey($event, team.id, i, i - 1, r.id)
+                    "
+                    (keydown.arrowdown)="
+                      moveByKey($event, team.id, i, i + 1, r.id)
+                    "
+                  >
+                    {{ p.pick }}
+                  </button>
+                }
                 <span class="k-grow">
                   @if (r.isCaptain) {
                     <span class="wz-cap-label">Captain</span>
@@ -672,6 +752,41 @@ import { WizardState } from '../../model/wizard.state';
 })
 export class WizardDraftStepComponent {
   protected readonly w = inject(WizardState);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  /** Nobody is dropped above the captain: he is the first row of his team. */
+  protected readonly belowCaptain = (
+    index: number,
+    _drag: CdkDrag,
+    drop: CdkDropList<string>,
+  ) => index > 0 || !this.w.captainOf(drop.data);
+
+  protected dropped(event: CdkDragDrop<string>) {
+    this.w.movePick(
+      event.container.data,
+      event.previousIndex,
+      event.currentIndex,
+    );
+  }
+  /** The keyboard way of the drag (WCAG 2.1.1); the focus stays on the moved pick. */
+  protected moveByKey(
+    event: Event,
+    teamId: string,
+    from: number,
+    to: number,
+    rowId: string,
+  ) {
+    event.preventDefault();
+    this.w.movePick(teamId, from, to);
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>(`[data-pick="${rowId}"]`)
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
 
   private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
 

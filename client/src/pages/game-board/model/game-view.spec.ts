@@ -159,4 +159,29 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     ]);
     expect(gameView(game() as never, new Map()).positions).toBe(true);
   });
+
+  it('the squads go in the order of the draft; the drafts pick in turns (S10.139)', () => {
+    const v = gameView(
+      game({
+        statistics: [
+          stat('b', 'Y'),
+          stat('x', 'R', { isCaptain: true }),
+          stat('a', 'Y', { isCaptain: true }),
+          stat('c', 'Y'),
+          stat('y', 'R'),
+        ],
+      }),
+      new Map(),
+    );
+    const [yellow, red] = v.squads;
+    expect(yellow.players.map(p => [p.id, p.pick])).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 3],
+    ]);
+    expect(red.players.map(p => [p.id, p.pick])).toEqual([
+      ['x', 0],
+      ['y', 2],
+    ]);
+  });
 });
