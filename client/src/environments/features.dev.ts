@@ -104,7 +104,7 @@ export const DEV_FEATURES = {
   FF_PAGE_GAME: true,
   FF_PAGE_PLAYERS: false,
   FF_PAGE_PLAYER: true,
-  FF_PAGE_CAPTAINS: false,
+  FF_PAGE_CAPTAINS: true,
   FF_PAGE_COMPARE: false,
   FF_PAGE_COMPARE_SYSTEMS: false,
   FF_PAGE_SEASONS: false,
