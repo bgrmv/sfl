@@ -84,7 +84,7 @@ describe('API: a game and its recalculation are atomic', () => {
 
     expect(res.status).toBe(500);
     const [stored] = await games(42);
-    expect(stored.status).toBe('draft');
+    expect(stored.status).toBe('review');
     expect(stored.confirmations).toHaveLength(1);
     expect((await player(playerIds[0])).metadata?.bySeason?.['2024']).toBe(
       undefined,

@@ -188,6 +188,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.142. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('game-review-status')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many drafts are confirmed by their creator and how many went on review',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async gameReviewStatus(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.gameReviewStatus(body);
+    if (body.apply)
+      await this.migrationsService.record('game-review-status', report);
+    return report;
+  }
+
   // S10.98. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('move-round-review')
   @ApiBody({

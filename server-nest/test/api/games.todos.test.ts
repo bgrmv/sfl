@@ -113,7 +113,8 @@ describe('API: the to-do list of a game', () => {
     const todoId = (await add(id, { text: 'Second goal: by head?' })).body.data
       .todos[0].id;
 
-    const refused = await t.api().post(`/rest/games/${id}/confirm`).set(mod());
+    // The creator of the game votes first (S10.142)
+    const refused = await t.api().post(`/rest/games/${id}/confirm`).set(admin());
     expect(refused.status).toBe(409);
     expect(refused.body.error.message).toContain('to-do list');
 
@@ -121,14 +122,14 @@ describe('API: the to-do list of a game', () => {
     const confirmed = await t
       .api()
       .post(`/rest/games/${id}/confirm`)
-      .set(mod());
+      .set(admin());
     expect(confirmed.status).toBe(201);
   });
 
   it('the list is no change of the game: the version, the lease and the confirmations stay', async () => {
     const created = await draft();
     await lockGame(t, created.id);
-    await t.api().post(`/rest/games/${created.id}/confirm`).set(mod());
+    await t.api().post(`/rest/games/${created.id}/confirm`).set(admin());
 
     const res = await add(created.id, { text: 'A late question' });
 

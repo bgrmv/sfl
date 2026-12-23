@@ -8,8 +8,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
  * Step 6 (board Review): the checks with what they found and a way to fix them, the MVPs,
- * the final table read only, the captains duel and what publishing changes. Publishing itself needs two
- * confirmations on the list of games (S10.35).
+ * the final table read only, the captains duel and what publishing changes. Confirm is the vote:
+ * the creator's sends the game to review, another person's publishes it (S10.35, S10.142).
  */
 @Component({
   selector: 'sfl-wizard-review-step',
@@ -424,23 +424,26 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         }
       </ul>
       <p class="k-small k-muted">
-        After two confirmations of two different people the game counts in the
-        ratings of the season and of the career. A published game returns to a
-        draft only by a revoke with a reason.
+        The creator confirms the game and sends it to review; the confirmation
+        of another person publishes it, and it counts in the ratings of the
+        season and of the career. A published game returns to a draft only by a
+        revoke with a reason.
       </p>
     </section>
 
     <div class="k-row">
-      <button
-        sflBtn
-        type="button"
-        [class.wz-ready]="w.canSave() && w.marks()[w.steps.length - 1] === 'ok'"
-        [disabled]="!w.canSave()"
-        title="Saves the draft and stays on this page"
-        (click)="w.save()"
-      >
-        {{ w.store.saving() ? 'Saving…' : 'Save and keep editing' }}
-      </button>
+      @if (w.canVote() && w.game().status !== 'published') {
+        <button
+          sflBtn
+          type="button"
+          [class.wz-ready]="!w.confirmBlock()"
+          [disabled]="!!w.confirmBlock() || w.store.saving()"
+          [title]="w.confirmBlock() ?? w.confirmEffect()"
+          (click)="w.confirm()"
+        >
+          Confirm
+        </button>
+      }
       @if (w.game().id) {
         <a
           sflBtn

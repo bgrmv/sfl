@@ -25,7 +25,10 @@ export function markOf(game: IGameDTO, me: string | undefined): GameMark {
   if (game.status === 'published') return 'played';
   if (game.status === 'skipped') return 'skipped';
   // Saved but not ready for the confirmations: still being filled, as in the wizard
-  if (game.status !== 'draft' || !checklistOf(game).every(c => c.ok))
+  if (
+    (game.status !== 'draft' && game.status !== 'review') ||
+    !checklistOf(game).every(c => c.ok)
+  )
     return 'new';
   return waitsFor(game, me) ? 'confirm' : 'draft';
 }

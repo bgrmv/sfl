@@ -1,4 +1,6 @@
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { AuthService } from '@shared/auth/auth.service';
+import { authStub } from '@shared/auth/auth.stub';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -140,6 +142,15 @@ function setup(
       }),
     ),
     patchTodo: vi.fn(() => of({ ...stored, todos: [] })),
+    confirm: vi.fn((id: string) =>
+      of({
+        ...complete,
+        id,
+        status: 'review',
+        createdBy: 'me',
+        confirmations: [{ accountId: 'me', name: 'Me', at: 'x' }],
+      }),
+    ),
   };
   const lease = {
     state: signal(leaseState),
@@ -152,6 +163,7 @@ function setup(
     providers: [
       provideRouter([]),
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
+      { provide: AuthService, useValue: authStub(['ADMIN']) },
       { provide: TeamsService, useValue: { find: () => of(teams) } },
       {
         provide: ActivatedRoute,
@@ -607,11 +619,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(
         w.el.querySelector('[aria-label="Checks"]')!.textContent,
       ).toContain('The goal order is not complete');
-      // Saving is not blocked: the game goes without the order
-      const save = [...w.el.querySelectorAll('button')].find(
-        b => b.textContent?.trim() === 'Save and keep editing',
-      ) as HTMLButtonElement;
-      expect(save.disabled).toBe(false);
+      // The review step has no button of its own to save: every change is saved by itself
+      expect(
+        [...w.el.querySelectorAll('button')].some(b =>
+          b.textContent?.includes('Save and keep editing'),
+        ),
+      ).toBe(false);
     });
 
     it('"Live scorer" adds each goal as it happens; the totals follow every change', () => {
@@ -813,7 +826,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
-  it('the review lists the checks before the final table; the draft is saved from it', () => {
+  it('the review lists the checks before the final table', () => {
     const w = setup();
     fill(w);
     w.click('7 · Review');
@@ -828,24 +841,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBeTruthy();
     // A new game opens on a Saturday, so the number and the season are there
     expect(text()).toContain('✓ A game number and a season');
-    const save = () =>
-      [...w.el.querySelectorAll('button')].find(
-        b => b.textContent?.trim() === 'Save and keep editing',
-      ) as HTMLButtonElement;
-
-    w.click('1 · Game');
-    w.saturday('2027-01-02');
-    w.click('7 · Review');
-    w.games.create.mockClear();
-    save().click();
-
-    expect(w.games.create).toHaveBeenCalledTimes(1);
-    expect(w.games.create.mock.calls[0][0]).toMatchObject({
-      number: 5,
-      season: 2027,
-    });
-    // The draft stays in the wizard
-    expect(w.navigate).toHaveBeenCalledWith(['admin', 'wizard', 2026, 3]);
   });
 
   describe('what the classic form had (S10.81)', () => {
@@ -1178,28 +1173,91 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
-  it('"Save and close" saves the draft and leaves for the list of games', () => {
-    const w = setup();
-    draft(w);
-    w.click('1 · Game');
-    w.saturday('2027-01-02');
-    // A move between the steps saves too (S10.126): count the button only
-    w.games.create.mockClear();
-    w.click('Save and close');
+  describe('Confirm on every step (S10.142)', () => {
+    const confirmButton = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('.wz-vote button') as HTMLButtonElement;
 
-    expect(w.games.create).toHaveBeenCalledTimes(1);
-    expect(w.navigate).toHaveBeenCalledWith(['/admin/review/mine']);
-  });
+    it('there is no "Save and close": the game is saved by itself', () => {
+      const w = setup();
+      expect(
+        [...w.el.querySelectorAll('button')].some(b =>
+          b.textContent?.includes('Save and close'),
+        ),
+      ).toBe(false);
+    });
 
-  it('does not save while somebody else holds the lease, and tells who', () => {
-    const w = setup('busy');
-    w.click('7 · Review');
+    it('a new game is saved first: Confirm waits and says why', () => {
+      const w = setup();
+      draft(w);
+      expect(confirmButton(w).disabled).toBe(true);
+      expect(w.el.querySelector('#wz-vote-why')?.textContent).toContain(
+        'saved first',
+      );
+    });
 
-    expect(w.el.querySelector('[role="alert"]')?.textContent).toContain('Anna');
-    const save = [...w.el.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Save and close'),
-    ) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    it('the creator sends the saved game to review from any step; changes not saved go first', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [
+        { ...complete, createdBy: 'me' },
+      ]);
+      expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
+        'Draft',
+      );
+      w.store.updateGameFields({ kornatovskyNote: 'A late change' });
+      w.fixture.detectChanges();
+      expect(confirmButton(w).disabled).toBe(false);
+      expect(confirmButton(w).title).toContain('sends the game to review');
+
+      confirmButton(w).click();
+      w.fixture.detectChanges();
+
+      expect(w.games.update).toHaveBeenCalled();
+      expect(w.games.confirm).toHaveBeenCalledWith('g1');
+      expect(w.games.update.mock.invocationCallOrder.at(-1)).toBeLessThan(
+        w.games.confirm.mock.invocationCallOrder[0],
+      );
+      expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
+        'To review · 1 of 2',
+      );
+      // Confirmed once: the button waits for another person
+      expect(confirmButton(w).disabled).toBe(true);
+      expect(w.el.querySelector('#wz-vote-why')?.textContent).toContain(
+        'waits for another person',
+      );
+    });
+
+    it('a draft of somebody else waits for its creator', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [
+        { ...complete, createdBy: 'ann' },
+      ]);
+      expect(confirmButton(w).disabled).toBe(true);
+      expect(w.el.querySelector('#wz-vote-why')?.textContent).toContain(
+        'creator confirms it first',
+      );
+    });
+
+    it('another person publishes a game on review, a checker who changed it too', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [
+        {
+          ...complete,
+          status: 'review',
+          createdBy: 'ann',
+          editors: ['ann', 'me'],
+          confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+        },
+      ]);
+      expect(confirmButton(w).disabled).toBe(false);
+      expect(confirmButton(w).title).toContain('publishes the game');
+    });
+
+    it('does not confirm while somebody else holds the lease, and tells who', () => {
+      const w = setup('busy', { season: '2026', number: '3' }, [
+        { ...complete, createdBy: 'me' },
+      ]);
+      expect(w.el.querySelector('[role="alert"]')?.textContent).toContain(
+        'Anna',
+      );
+      expect(confirmButton(w).disabled).toBe(true);
+    });
   });
 
   it('the review shows the estimate, marked as an estimate, once both squads exist', () => {
@@ -1931,8 +1989,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(
         w.el.querySelector('[data-taken-day] a')?.getAttribute('href'),
       ).toBe('/admin/wizard/2026/3');
-      expect(w.el.querySelector<HTMLButtonElement>('.wz-save')?.disabled).toBe(
-        true,
+      expect(w.fixture.debugElement.injector.get(WizardState).canSave()).toBe(
+        false,
       );
     });
 
@@ -2398,7 +2456,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('3 · Draft');
       ask(w, 'Is it Kaspars in BMW?');
       expect(w.games.addTodo).not.toHaveBeenCalled();
-      w.click('Save and close');
+      // A move between the steps creates the game (S10.126)
+      w.click('4 · Statistics');
 
       expect(w.games.addTodo).toHaveBeenCalledTimes(1);
       expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
@@ -2406,9 +2465,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         step: 2,
         place: 'Draft',
       });
-      const leave = w.navigate.mock.calls.findIndex(
-        c => (c[0] as string[])[0] === '/admin/review/mine',
-      );
+      // The leave for the page of the created game is the last move to the wizard
+      const leave = w.navigate.mock.calls
+        .map(c => (c[0] as unknown[])[1] === 'wizard')
+        .lastIndexOf(true);
       expect(w.games.addTodo.mock.invocationCallOrder[0]).toBeLessThan(
         w.navigate.mock.invocationCallOrder[leave],
       );

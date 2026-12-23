@@ -82,6 +82,38 @@ describe('GameLease (S10.54)', () => {
     expect(games.lock).toHaveBeenCalledTimes(1);
   });
 
+  it('the page that leaves saves its changes first, then releases the game (S10.142)', () => {
+    games.lock.mockReturnValue(of({ lock: { name: 'Me' } }));
+    const save = vi.fn(() => of({}));
+    const lease = TestBed.inject(GameLease);
+    lease.saveOnLeave = () => save();
+    lease.start('g1');
+
+    TestBed.resetTestingModule();
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(games.unlock).toHaveBeenCalledWith('g1');
+    expect(save.mock.invocationCallOrder[0]).toBeLessThan(
+      games.unlock.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a failed save on leave still releases the game; a plain stop does not save', () => {
+    games.lock.mockReturnValue(of({ lock: { name: 'Me' } }));
+    const save = vi.fn(() => throwError(() => new Error('412')));
+    const lease = TestBed.inject(GameLease);
+    lease.saveOnLeave = () => save();
+    lease.start('g1');
+    lease.stop();
+    expect(save).not.toHaveBeenCalled();
+    expect(games.unlock).toHaveBeenCalledTimes(1);
+
+    lease.start('g1');
+    TestBed.resetTestingModule();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(games.unlock).toHaveBeenCalledTimes(2);
+  });
+
   it('another error of the server does not claim the game', () => {
     games.lock.mockReturnValue(
       throwError(() => ({ status: 500, code: 'INTERNAL_ERROR', message: 'x' })),

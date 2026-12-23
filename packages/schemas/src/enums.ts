@@ -30,6 +30,8 @@ export enum EnumPlayerPositionDetail {
 export enum EnumGameStatus {
   New = 'new',
   Draft = 'draft',
+  /** The creator confirmed the draft: it waits for the vote of another person (S10.142). */
+  Review = 'review',
   Published = 'published',
   /** A week without a game: no statistics, outside every rating. */
   Skipped = 'skipped',

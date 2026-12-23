@@ -261,6 +261,16 @@ export const NewGameStore = signalStore(
           ),
         ),
 
+        /** The update of the page that leaves (S10.142): a plain request, the state is not kept. */
+        saveRequest(): Observable<IGameDTO> {
+          const dto = buildGameDTO();
+          return gameService.update(
+            dto.id!,
+            dto,
+            (store.game() as IGameDTO).version,
+          );
+        },
+
         /** Update: the answer of the server becomes the state, no reload. */
         updateGame: rxMethod<void>(
           pipe(
@@ -292,6 +302,52 @@ export const NewGameStore = signalStore(
                   }),
                   finalize(() => patchState(store, { saving: false })),
                 );
+            }),
+          ),
+        ),
+
+        /**
+         * The vote of the signed-in person (S10.142): the changes not saved yet go first, then the
+         * confirmation; its answer becomes the state. The creator's vote sends the game to review,
+         * the vote of another person publishes it.
+         */
+        confirmGame: rxMethod<void>(
+          pipe(
+            exhaustMap(() => {
+              patchState(store, { saving: true });
+              const dto = buildGameDTO();
+              const saved$: Observable<unknown> = store.isFormChanged()
+                ? gameService.update(
+                    dto.id!,
+                    dto,
+                    (store.game() as IGameDTO).version,
+                  )
+                : of(null);
+              return saved$.pipe(
+                switchMap(() => gameService.confirm(dto.id!)),
+                toResult(),
+                tapResult({
+                  ok: confirmed => {
+                    const local = dto.events ? undefined : store.game().events;
+                    const game = {
+                      ...normalizeSavedGame(confirmed),
+                      ...(local?.length ? { events: local } : null),
+                    };
+                    patchState(store, {
+                      game,
+                      initialValue: cloneDeep(game),
+                    });
+                    notify.success(
+                      confirmed.status === EnumGameStatus.Published
+                        ? 'Game published'
+                        : 'Confirmed: the game is on review',
+                    );
+                    games?.initGamesStore({ season: currentSeason() });
+                  },
+                  err: notify.error,
+                }),
+                finalize(() => patchState(store, { saving: false })),
+              );
             }),
           ),
         ),

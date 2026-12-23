@@ -463,6 +463,49 @@ export class MigrationsService {
   }
 
   /**
+   * S10.142: a draft confirmed by its creator is on review. The creator's vote stays; a vote
+   * of another person given before (two who both filled it could not publish then) is
+   * dropped, so the migration publishes nothing: the checker confirms again. Through the
+   * collection, one pipeline update. Idempotent; dry run unless `apply`.
+   */
+  async gameReviewStatus({ apply }: { apply: boolean }) {
+    const games = this.gameModel.collection;
+    const author = {
+      $ifNull: ['$createdBy', { $arrayElemAt: ['$editors', 0] }],
+    };
+    const confirmedByAuthor = {
+      status: EnumGameStatus.Draft,
+      $expr: {
+        $in: [author, { $ifNull: ['$confirmations.accountId', []] }],
+      },
+    };
+    const report = {
+      applied: apply,
+      games: await games.countDocuments(confirmedByAuthor),
+      gamesChanged: 0,
+    };
+    if (apply && report.games) {
+      report.gamesChanged = (
+        await games.updateMany(confirmedByAuthor, [
+          {
+            $set: {
+              status: EnumGameStatus.Review,
+              confirmations: {
+                $filter: {
+                  input: '$confirmations',
+                  cond: { $eq: ['$$this.accountId', author] },
+                },
+              },
+            },
+          },
+        ])
+      ).modifiedCount;
+      this.logger.info('Games on review', report);
+    }
+    return report;
+  }
+
+  /**
    * S10.135: the captain is who led a team in a game, so the hand-set `isCaptain`
    * leaves the player cards (the field is gone from the schema). Through the
    * collection, not the model, so strict mode does not hide the field. Idempotent;

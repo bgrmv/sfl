@@ -98,6 +98,10 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 
 После выката S8.28, войдя админом: `POST /rest/migrations/ensure-permissions` с `{}` — в `missing` все действия каталога, затем `{"apply": true}`. До неё сервер берёт умолчания из кода, так что порядок выката не важен. Повторяемая: после нового действия в каталоге дописывает только его, пороги, сдвинутые на странице «Roles and permissions», не трогает.
 
+## Стадия «На проверке» (S10.142)
+
+После выката, войдя админом: `POST /rest/migrations/game-review-status` с `{}` — в `games` число черновиков с голосом создателя; затем `{"apply": true}`. Однократная, повтор даёт нули. До запуска такие черновики остаются `draft`: создатель уже проголосовал, а голос другого человека сервер не примет (409).
+
 ## Одна роль у человека (S10.96)
 
 После выката S10.96, войдя админом: `POST /rest/migrations/keep-highest-role` с `{}` — в `people` те, у кого несколько ролей, `from` и `to` (остающаяся старшая). Затем `{"apply": true}`: остаётся старшая роль, сессии этих людей завершаются. Однократная; можно запускать и после `promote-moderators-to-editor`, порядок не важен.
@@ -127,6 +131,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории) | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                  | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |
 | `drop-player-captain-flag`     | однократная | [S10.135](../backlog/E10-product-features/S10.135.md) (ручной флаг `isCaptain` снимается с карточек `players`; капитаны матчей остаются)                                       | в `db:adapt`   |                                              |
+| `game-review-status`           | однократная | [S10.142](../backlog/E10-product-features/S10.142.md) (черновик с голосом создателя → `review`, прежние голоса других снимаются; ничего не публикует)                          | в `db:adapt`   |                                              |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)                                                 | в `db:adapt`   | 16.12.2026, владелец                         |
 | `ensure-roles`                 | повторяемая | [S8.24](../backlog/E08-security-privacy/S8.24.md) (роли иерархии в коллекции `roles`; на проде нет `MODERATOR`; с S8.25 и `EDITOR`)                                            | нет            | 17.12.2026, владелец; `EDITOR` — тот же день |
 | `promote-moderators-to-editor` | однократная | [S8.25](../backlog/E08-security-privacy/S8.25.md) (Модераторы становятся Редакторами, их сессии завершаются)                                                                   | нет            | 17.12.2026, владелец                         |

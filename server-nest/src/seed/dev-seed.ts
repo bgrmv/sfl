@@ -41,6 +41,8 @@ const PRNG_SEED = 20261120;
 const SKIPPED_WEEK = { season: 2025, number: 17 };
 const DRAFT_GAME = { season: 2027, number: 12 };
 const REVOKED_GAME = { season: 2027, number: 11 };
+/** Confirmed by its creator, the admin: it waits for the vote of the moderator (S10.142). */
+const REVIEW_GAME = { season: 2027, number: 10 };
 /** Games of the oldest season have no order of the goals: the way old games are stored. */
 const NO_EVENTS = (season: number, number: number) =>
   season === 2024 && number % 4 === 0;
@@ -720,13 +722,17 @@ export async function seedDev(
         season === DRAFT_GAME.season && number === DRAFT_GAME.number;
       const isRevoked =
         season === REVOKED_GAME.season && number === REVOKED_GAME.number;
+      const isReview =
+        season === REVIEW_GAME.season && number === REVIEW_GAME.number;
       const status = isNext
         ? EnumGameStatus.New
         : isSkipped
           ? EnumGameStatus.Skipped
           : isDraft || isRevoked
             ? EnumGameStatus.Draft
-            : EnumGameStatus.Published;
+            : isReview
+              ? EnumGameStatus.Review
+              : EnumGameStatus.Published;
 
       const base = {
         _id: id,
@@ -762,9 +768,10 @@ export async function seedDev(
       );
       const at = hours(playedAt, 6);
       const author = (isRevoked ? MODERATOR_UUID : ADMIN_UUID).toString();
-      const confirmations = isDraft
+      // The draft waits for its open to-do item and the vote of its creator
+      const confirmations = isReview
         ? [{ accountId: ADMIN_UUID.toString(), at }]
-        : isRevoked
+        : isDraft || isRevoked
           ? []
           : [
               { accountId: ADMIN_UUID.toString(), at },

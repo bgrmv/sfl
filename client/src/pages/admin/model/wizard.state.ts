@@ -20,6 +20,7 @@ import {
   SeasonStore,
   type TPlayerStatisticFinal,
 } from '@entities/game';
+import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
   captainRecord,
@@ -43,6 +44,8 @@ import {
 } from '@entities/player';
 import {
   calculateGameMetadata,
+  confirmationRefusal,
+  gameAuthor,
   ancientGamePoints,
   gameWeek,
   headAssistsOf,
@@ -216,7 +219,7 @@ export class WizardState {
   }
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;
-  private readonly closeAfterSave = signal(false);
+  private readonly auth = inject(AuthService);
   private readonly activity = signal<LeagueActivity>(
     leagueActivity([], new Date()),
   );
@@ -1029,15 +1032,11 @@ export class WizardState {
         this.notify.success(`Working season: ${seasonLabel(season)}`);
       });
     });
-    // "Save draft and close" leaves for the list once the save is done
-    effect(() => {
-      if (this.closeAfterSave() && !this.store.saving() && this.game().id) {
-        untracked(() => {
-          this.closeAfterSave.set(false);
-          void this.router.navigate(['/admin/review/mine']);
-        });
-      }
-    });
+    // The page that leaves sends its changes before the lease is released (S10.142)
+    this.lease.saveOnLeave = () =>
+      this.game().id && canAutosave(this.autosaveInput())
+        ? this.store.saveRequest()
+        : null;
     // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
@@ -1119,19 +1118,69 @@ export class WizardState {
   rivalOf(teamId: string) {
     return this.teamIds().find(t => t !== teamId) ?? '';
   }
-  saveAndClose(event: Event) {
-    event.preventDefault();
-    if (!this.canSave()) return;
-    // A new game is created on another route, so the store leaves for the list itself
-    if (!this.game().id) {
-      this.store.saveGame({
-        next: ['/admin/review/mine'],
-        onCreated: g => this.todos.sendPending(g.id!),
-      });
-      return;
-    }
-    this.closeAfterSave.set(true);
-    this.store.updateGame();
+  /** The publication in a word, beside the Confirm button (S10.142). */
+  readonly publication = computed(() => {
+    const { status, confirmations } = this.game();
+    if (status === EnumGameStatus.Published) return 'Published';
+    if (status === EnumGameStatus.Review)
+      return `To review · ${confirmations?.length ?? 0} of 2`;
+    if (status === EnumGameStatus.Skipped) return 'Skipped';
+    return 'Draft';
+  });
+
+  private readonly confirmOn = inject(FeatureService).isOn('FF_ADMIN_CONFIRM');
+  /** Who may vote on games (ADR 0030); the others do not see the button. */
+  readonly canVote = computed(
+    () => this.confirmOn && this.auth.can('games.confirm'),
+  );
+
+  /**
+   * Why the Confirm button waits, null when the vote of the signed-in person goes now (S10.142):
+   * the creator's vote sends the draft to review, the vote of another person publishes it.
+   */
+  readonly confirmBlock = computed((): string | null => {
+    const g = this.game();
+    const me = this.auth.user()?.id;
+    if (!g.id) return 'Go to the next step: the game is saved first';
+    if (g.status === EnumGameStatus.Published) return 'The game is published';
+    if (this.skipped()) return 'A skipped week is not confirmed';
+    if (!me) return 'Sign in to confirm';
+    const refusal = confirmationRefusal(
+      {
+        status: g.status,
+        createdBy: g.createdBy,
+        editors: g.editors,
+        confirmations: g.confirmations,
+        todos: this.todos.items(),
+      },
+      me,
+    );
+    if (refusal === 'status') return 'Enter the statistics first';
+    if (refusal === 'twice')
+      return gameAuthor(g) === me
+        ? 'You sent it to review: it waits for another person'
+        : 'You confirmed it';
+    if (refusal === 'todos')
+      return `Close the to-do list first: ${this.todos.open()} open`;
+    if (refusal === 'author-first')
+      return 'Its creator confirms it first and sends it to review';
+    if (this.lease.state() === 'busy') return 'Another admin is editing';
+    if (this.marks().at(-1) !== 'ok')
+      return 'Finish the steps first: the review lists what is missing';
+    if (!this.canSave()) return 'Fix the errors first';
+    return null;
+  });
+
+  /** What the vote does, for the title of the button. */
+  readonly confirmEffect = computed(() =>
+    this.game().status === EnumGameStatus.Review
+      ? 'Your confirmation publishes the game'
+      : 'Your confirmation sends the game to review',
+  );
+
+  confirm() {
+    if (this.confirmBlock()) return;
+    this.store.confirmGame();
   }
   /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
@@ -1620,11 +1669,6 @@ export class WizardState {
       number: next - (row[key] ?? 0),
       key,
     });
-  }
-
-  save() {
-    if (this.game().id) this.store.updateGame();
-    else this.store.saveGame({ onCreated: g => this.todos.sendPending(g.id!) });
   }
 }
 

@@ -151,7 +151,7 @@ describe('AdminGamesPageComponent: one page, three views (S10.120)', () => {
 
   it('the filters count the games in every view, the missing Saturdays too', () => {
     const games = [
-      game({ id: 'g1', number: 7, createdBy: 'ann' }),
+      game({ id: 'g1', number: 7, createdBy: 'ann', status: 'review' }),
       game({ id: 'g2', number: 6, createdBy: 'me' }),
       game({ id: 'g3', number: 5, status: 'published' }),
     ];
@@ -337,9 +337,15 @@ describe('the cards', () => {
     expect(fill.getAttribute('href')).toMatch(/^\/admin\/wizard\?date=/);
   });
 
-  it('a draft shows its score, the confirmations and a button to confirm', () => {
+  it('a game on review shows its score, the confirmations and a button to confirm', () => {
     const { el, button } = setup(
-      [game({ confirmations: [{ accountId: 'other', at: 'x' }] })],
+      [
+        game({
+          status: 'review',
+          createdBy: 'other',
+          confirmations: [{ accountId: 'other', at: 'x' }],
+        }),
+      ],
       { view: 'cards' },
     );
     expect(el.textContent).toContain('4 : 2');
@@ -359,25 +365,23 @@ describe('the cards', () => {
     expect(service.unconfirm).toHaveBeenCalledWith('g1');
   });
 
-  it('two people who both filled the game do not publish it alone', () => {
-    const { el, button } = setup(
-      [
-        game({
-          confirmations: [{ accountId: 'other', at: 'x' }],
-          editors: ['other', 'me'],
-        }),
-      ],
-      { view: 'cards' },
+  it('the creator sends his draft to review; a draft of somebody else waits for its creator (S10.142)', () => {
+    const own = setup([game({ createdBy: 'me' })], { view: 'cards' });
+    expect(own.button('Confirm and send to review')!.disabled).toBe(false);
+    expect(own.el.textContent).toContain(
+      'Your confirmation sends it to review',
     );
-    expect(button('Confirm: the game is correct')).toBeUndefined();
-    expect(el.textContent).toContain(
-      'You both filled this game: someone who did not fill it confirms it.',
+
+    const other = setup([game({ createdBy: 'ann' })], { view: 'cards' });
+    expect(other.button('Confirm and send to review')!.disabled).toBe(true);
+    expect(other.el.textContent).toContain(
+      'Waits for its creator to confirm it and send it to review',
     );
   });
 
   it('My pending and To confirm', () => {
     const games = [
-      game({ id: 'g1', number: 7, createdBy: 'ann' }),
+      game({ id: 'g1', number: 7, createdBy: 'ann', status: 'review' }),
       game({ id: 'g2', number: 6, createdBy: 'me' }),
     ];
     expect(titles(setup(games, { view: 'cards', show: 'mine' }).el)).toEqual([
@@ -420,7 +424,7 @@ describe('the cards', () => {
       ...el.querySelectorAll('[aria-label="Checklist before confirming"] li'),
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(items).toContain('✗ Each team has exactly one captain not done');
-    expect(button('Confirm: the game is correct')!.disabled).toBe(true);
+    expect(button('Confirm and send to review')!.disabled).toBe(true);
   });
 
   it('a revoke asks for the number and a reason and sends the reason trimmed', () => {

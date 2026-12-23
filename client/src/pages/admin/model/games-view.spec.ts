@@ -38,11 +38,22 @@ describe('markOf: the state of a game, as the ribbon shows it (S10.120)', () => 
     expect(markOf(game({ statistics: [] }), 'me')).toBe('new');
   });
 
-  it('a ready draft is my turn, or waits for others once I confirmed it', () => {
-    expect(markOf(game(), 'me')).toBe('confirm');
+  it('my ready draft is my turn, a review waits for others once I confirmed it (S10.142)', () => {
+    expect(markOf(game({ createdBy: 'me' }), 'me')).toBe('confirm');
+    expect(markOf(game({ createdBy: 'ann' }), 'me')).toBe('draft');
     expect(
-      markOf(game({ confirmations: [{ accountId: 'me', at: 'x' }] }), 'me'),
+      markOf(
+        game({
+          status: 'review',
+          createdBy: 'me',
+          confirmations: [{ accountId: 'me', at: 'x' }],
+        }),
+        'me',
+      ),
     ).toBe('draft');
+    expect(markOf(game({ status: 'review', createdBy: 'ann' }), 'me')).toBe(
+      'confirm',
+    );
   });
 });
 
@@ -86,12 +97,13 @@ describe('shows: the filters of every view', () => {
   const items = seasonItems(
     [
       game({ id: 'mine', number: 1, createdBy: 'me' }),
-      game({ id: 'todo', number: 2, createdBy: 'ann' }),
+      game({ id: 'todo', number: 2, createdBy: 'ann', status: 'review' }),
       game({ id: 'pub', number: 3, status: 'published' }),
       game({
         id: 'done',
         number: 4,
         createdBy: 'ann',
+        status: 'review',
         confirmations: [{ accountId: 'me', at: 'x' }],
       }),
     ],
@@ -107,7 +119,7 @@ describe('shows: the filters of every view', () => {
     expect(ids('all')).toEqual(['mine', 'todo', 'pub', 'done', 'missing 5']);
   });
 
-  it('On review, My pending and To confirm are the drafts', () => {
+  it('On review, My pending and To confirm are the games not published yet', () => {
     expect(ids('review')).toEqual(['mine', 'todo', 'done']);
     expect(ids('mine')).toEqual(['mine']);
     expect(ids('confirm')).toEqual(['todo']);

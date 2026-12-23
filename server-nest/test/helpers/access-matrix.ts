@@ -348,6 +348,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/game-review-status',
+    method: 'post',
+    path: () => '/migrations/game-review-status',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/set-game-author',
     method: 'post',
     path: () => '/migrations/set-game-author',
@@ -616,7 +622,14 @@ export function useMatrix() {
       );
       const gameId: string = created.body.data.id;
       if (!published) {
-        // The moderator has confirmed: the admin is the second one, or takes back what is not his
+        // On review by somebody else's game: the moderator has confirmed, the admin's vote is
+        // taken and does not publish it, the moderator takes back his own (S10.142)
+        await t
+          .model('Game')
+          .updateOne(
+            { _id: gameId },
+            { $set: { status: 'review', createdBy: 'matrix-creator' } },
+          );
         await t
           .api()
           .post(`/rest/games/${gameId}/confirm`)

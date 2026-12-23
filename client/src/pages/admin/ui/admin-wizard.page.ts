@@ -126,7 +126,13 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       padding: 0;
       border: 0;
     }
-    .wz-save {
+    .wz-vote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px var(--sfl-gap);
+    }
+    .wz-confirm {
       min-height: 48px;
       padding: 0 var(--sfl-gap-lg);
       font-size: var(--sfl-fs-body);
@@ -210,24 +216,42 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           <li><a routerLink="/admin/games">Games</a></li>
           <li aria-current="page">{{ w.crumb() }}</li>
         </ol>
-        <button
-          sflBtn
-          class="wz-save"
-          type="button"
-          [disabled]="!w.canSave() || w.store.saving()"
-          title="Saves the draft and goes to the list of games"
-          (click)="w.saveAndClose($event)"
-        >
-          <sfl-icon
-            name="check"
-            [size]="18"
-          />
-          {{ w.store.saving() ? 'Saving…' : 'Save and close' }}
-        </button>
+        <!-- The vote, on every step (S10.142): the game is saved by itself, a vote is a decision -->
+        <div class="wz-vote">
+          <sfl-badge
+            tone="outline"
+            data-publication
+          >
+            {{ w.publication() }}
+          </sfl-badge>
+          @if (w.canVote() && w.game().status !== 'published') {
+            <button
+              sflBtn
+              class="wz-confirm"
+              type="button"
+              [disabled]="!!w.confirmBlock() || w.store.saving()"
+              [title]="w.confirmBlock() ?? w.confirmEffect()"
+              [attr.aria-describedby]="'wz-vote-why'"
+              (click)="w.confirm()"
+            >
+              <sfl-icon
+                name="check"
+                [size]="18"
+              />
+              Confirm
+            </button>
+            <span
+              id="wz-vote-why"
+              class="k-small k-muted"
+            >
+              {{ w.confirmBlock() ?? w.confirmEffect() }}
+            </span>
+          }
+        </div>
       </nav>
       <sfl-page-head
         [title]="w.title()"
-        lead="Six steps: game, captains, draft, statistics, goal order, review. The draft is saved on the server; publishing needs two confirmations."
+        lead="Seven steps: game, captains, draft, statistics, goal order, story, review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
       />
 
       @if (w.lease.state() === 'busy') {

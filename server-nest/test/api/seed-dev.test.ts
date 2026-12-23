@@ -60,6 +60,7 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     expect(first.gamesByStatus).toMatchObject({
       published: expect.any(Number),
       draft: 2,
+      review: 1,
       skipped: 1,
       new: 1,
     });
@@ -70,7 +71,10 @@ describe('seed:dev', { timeout: 180_000 }, () => {
   it('has S26/27 with everything the halves can hold (S10.131)', async () => {
     const games = (await ctx
       .model('Game')
-      .find({ season: 2027, status: { $in: ['published', 'draft'] } })
+      .find({
+        season: 2027,
+        status: { $in: ['published', 'review', 'draft'] },
+      })
       .lean()
       .exec()) as any[];
     const rows = games.flatMap(g => g.statistics) as any[];
@@ -147,6 +151,18 @@ describe('seed:dev', { timeout: 180_000 }, () => {
       .exec()) as any[];
     expect(new Set(drafts.map(g => g.createdBy)).size).toBe(2);
     for (const g of drafts) expect(g.editors).toEqual([g.createdBy]);
+  });
+
+  it('has a game on review with the vote of its creator (S10.142)', async () => {
+    const onReview = (await ctx
+      .model('Game')
+      .find({ status: 'review' })
+      .lean()
+      .exec()) as any[];
+    expect(onReview).toHaveLength(1);
+    expect(onReview[0].confirmations.map((c: any) => c.accountId)).toEqual([
+      onReview[0].createdBy,
+    ]);
   });
 
   it('has an admin, no passwords and no emails (S8.19)', async () => {

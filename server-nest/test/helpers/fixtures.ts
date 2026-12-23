@@ -152,10 +152,12 @@ export async function postGame(t: TestApp, body: Record<string, unknown>) {
 
 /** The admin and the moderator confirm the game: the second one publishes it. */
 export async function confirmTwice(t: TestApp, id: string) {
-  await t
+  // The admin creates the games of the tests: his vote sends one to review (S10.142)
+  const first = await t
     .api()
     .post(`/rest/games/${id}/confirm`)
     .set('Authorization', bearer(t));
+  if (first.status !== 201) return first;
   return await t
     .api()
     .post(`/rest/games/${id}/confirm`)

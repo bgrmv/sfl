@@ -64,20 +64,22 @@ function slotsOf(g: IGameDTO, me: string | undefined): (string | null)[] {
   return [names[0] ?? null, names[1] ?? null, ...names.slice(2)];
 }
 
-/** What comes next for the publication, said to the signed-in person. */
+/** What comes next for the publication, said to the signed-in person (S10.142). */
 function noteOf(g: IGameDTO, me: string | undefined): string {
   if (g.status === 'published') return 'Published · counts in the ratings';
-  const count = g.confirmations?.length ?? 0;
   if (g.confirmations?.some(c => c.accountId === me))
-    return 'You confirmed it · waits for a second person';
-  if (me && confirmationRefusal(g, me) === 'todos')
+    return authorOf(g) === me
+      ? 'You sent it to review · waits for another person'
+      : 'You confirmed it · waits for the creator';
+  const refusal = me ? confirmationRefusal(g, me) : null;
+  if (refusal === 'todos')
     return `Waits for the to-do list: ${openTodos(g.todos)} open`;
-  if (me && confirmationRefusal(g, me) === 'fillers')
-    return 'Waits for someone who did not fill the game';
+  if (refusal === 'author-first')
+    return 'Waits for its creator to confirm it and send it to review';
   if (!waitsFor(g, me)) return 'Waits for the checklist';
-  return count
+  return g.status === 'review'
     ? 'Your confirmation publishes it'
-    : 'Your confirmation is the first of two';
+    : 'Your confirmation sends it to review';
 }
 
 /** Who created the draft, for the card; nothing when the author is not known. */
@@ -90,11 +92,12 @@ function createdByLabel(g: IGameDTO, me: string | undefined) {
 const STATUS_LABEL: Record<string, string> = {
   new: 'New',
   draft: 'Draft',
+  review: 'To review',
   published: 'Published',
   skipped: 'Skipped',
 };
 const PUBLISHING =
-  'A game is published when two different admins or moderators confirm that it is filled in correctly. Until then it is a draft and counts in no rating.';
+  'The creator confirms a filled game and sends it to review; the confirmation of another person publishes it. Until then it counts in no rating.';
 /** The states in the order of the legend, for the filter of the status. */
 const MARKS: readonly GameMark[] = [
   'played',
@@ -427,7 +430,11 @@ const MARKS: readonly GameMark[] = [
                               Edit
                             </a>
                           }
-                          @if (isModerator() && r.statusKey === 'draft') {
+                          @if (
+                            isModerator() &&
+                            (r.statusKey === 'draft' ||
+                              r.statusKey === 'review')
+                          ) {
                             <button
                               sflBtn
                               size="sm"
@@ -581,19 +588,19 @@ const MARKS: readonly GameMark[] = [
           <p class="k-hint">Revoked: {{ g.revokedReason }}</p>
         }
         <div class="k-row">
-          @if (g.fillers) {
-            <p class="k-hint">
-              You both filled this game: someone who did not fill it confirms
-              it.
-            </p>
-          } @else if (g.draft && !g.mine && isModerator()) {
+          @if (g.draft && !g.mine && isModerator()) {
             <button
               sflBtn
               type="button"
-              [disabled]="!!busy() || !g.ready"
+              [disabled]="!!busy() || !g.canConfirm"
+              [title]="g.pubNote"
               (click)="confirm(g.id)"
             >
-              Confirm: the game is correct
+              {{
+                g.status === 'review'
+                  ? 'Confirm: the game is correct'
+                  : 'Confirm and send to review'
+              }}
             </button>
           }
           @if (g.mine) {
@@ -898,18 +905,18 @@ export class AdminGamesPageComponent {
       confirmations: g.confirmations?.length ?? 0,
       mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
       slots: slotsOf(g, me),
-      fillers:
-        g.status === 'draft' &&
-        !!me &&
-        confirmationRefusal(g, me) === 'fillers',
       revokedReason: g.status === 'draft' ? g.revoked?.reason : undefined,
-      draft: g.status === 'draft',
+      /** Not published yet: a draft or a game on review (S10.142). */
+      draft: g.status === 'draft' || g.status === 'review',
       checklist: checklistOf(g),
       ready: checklistOf(g).every(c => c.ok),
       /** Ready and waiting for the signed-in person: the card calls for it. */
       canConfirm: waitsFor(g, me),
       pubNote: noteOf(g, me),
-      createdBy: g.status === 'draft' ? createdByLabel(g, me) : undefined,
+      createdBy:
+        g.status === 'draft' || g.status === 'review'
+          ? createdByLabel(g, me)
+          : undefined,
     };
   }
 

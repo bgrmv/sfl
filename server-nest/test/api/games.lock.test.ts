@@ -183,7 +183,7 @@ describe('API: the lease of a game', () => {
     expect(seenByModerator.body.data.lock).toMatchObject({ name: 'Admin' });
   });
 
-  it('a change of the content takes the confirmations back and keeps the lease', async () => {
+  it('a change of the content on review keeps the creator vote and the lease', async () => {
     const id = await draft();
     await t.api().post(`/rest/games/${id}/confirm`).set(admin());
     await lockGame(t, id);
@@ -193,7 +193,8 @@ describe('API: the lease of a game', () => {
     ).toBe(200);
 
     const game = await gameOf(id);
-    expect(game.confirmations ?? []).toHaveLength(0);
+    expect(game.confirmations).toHaveLength(1);
+    expect(game.status).toBe('review');
     expect(game.lock).toMatchObject({ name: 'Admin' });
   });
 });

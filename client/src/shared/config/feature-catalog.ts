@@ -156,7 +156,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_DASHBOARD_FEED: live(
     'Comments, votes and the action log (S10.22, S10.35)',
   ),
-  FF_ADMIN_CONFIRM: live('GameService: confirm, take back, revoke (S10.35)'),
+  FF_ADMIN_CONFIRM: live(
+    'GameService: confirm, take back, revoke (S10.35); Confirm in the wizard (S10.142)',
+  ),
   FF_ADMIN_MISSING: live(
     'GET /games/missing: past Saturdays without a game, badge and list',
   ),

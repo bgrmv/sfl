@@ -364,7 +364,10 @@ export class AdminDashboardPageComponent {
   protected readonly toPublish = computed(() =>
     this.games
       .gamesEntities()
-      .filter(g => g.status === 'draft' || g.status === 'new'),
+      .filter(
+        g =>
+          g.status === 'draft' || g.status === 'review' || g.status === 'new',
+      ),
   );
   protected readonly publishNote = computed(() => {
     const l = this.toPublish();

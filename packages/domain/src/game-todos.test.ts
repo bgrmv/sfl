@@ -20,7 +20,7 @@ describe('confirmationRefusal with a to-do list (S10.99)', () => {
   it('an open item stops the confirmation', () => {
     expect(
       confirmationRefusal(
-        { confirmations: [], editors: ['ann'], todos: [{ doneAt: null }] },
+        { confirmations: [], editors: ['cat'], todos: [{ doneAt: null }] },
         'cat',
       ),
     ).toBe('todos');
@@ -31,7 +31,7 @@ describe('confirmationRefusal with a to-do list (S10.99)', () => {
       confirmationRefusal(
         {
           confirmations: [],
-          editors: ['ann'],
+          editors: ['cat'],
           todos: [{ doneAt: '2026-12-18T10:00:00Z' }],
         },
         'cat',

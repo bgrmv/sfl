@@ -1,6 +1,15 @@
 import { DestroyRef, inject, Service, signal } from '@angular/core';
 import { GameService } from '@entities/game';
-import { exhaustMap, interval, merge, of, Subscription } from 'rxjs';
+import {
+  catchError,
+  concatMap,
+  exhaustMap,
+  interval,
+  merge,
+  of,
+  type Observable,
+  Subscription,
+} from 'rxjs';
 import { toResult } from '@shared/api/to-result';
 
 /** The pulse that renews the lease (ADR 0015: 30 seconds for a lease of 2 minutes). */
@@ -12,7 +21,8 @@ export type LeaseState = 'none' | 'held' | 'busy';
  * The lease of the game that is being edited (S10.54, ADR 0015). `start` takes it
  * and renews it with a pulse; when somebody else holds it the state is `busy`
  * with the name and the time, and the pulse keeps asking: the game that was freed
- * is taken at once and the state turns to `held`. `stop` releases it.
+ * is taken at once and the state turns to `held`. `stop` releases it; when the page goes, the
+ * changes not saved yet (`saveOnLeave`) are sent first, while the lease is still held (S10.142).
  */
 @Service({ autoProvided: false })
 export class GameLease {
@@ -25,9 +35,11 @@ export class GameLease {
 
   private id: string | null = null;
   private pulse: Subscription | null = null;
+  /** The save of the page that leaves: null when there is nothing to save. */
+  saveOnLeave: (() => Observable<unknown> | null) | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stop());
+    inject(DestroyRef).onDestroy(() => this.stop(true));
   }
 
   start(id: string) {
@@ -60,11 +72,18 @@ export class GameLease {
       );
   }
 
-  stop() {
+  stop(leaving = false) {
     this.pulse?.unsubscribe();
     this.pulse = null;
     if (this.id && this.state() === 'held') {
-      this.games.unlock(this.id).subscribe({ error: () => undefined });
+      const id = this.id;
+      const save = (leaving && this.saveOnLeave?.()) || of(null);
+      save
+        .pipe(
+          catchError(() => of(null)),
+          concatMap(() => this.games.unlock(id)),
+        )
+        .subscribe({ error: () => undefined });
     }
     this.id = null;
     this.state.set('none');

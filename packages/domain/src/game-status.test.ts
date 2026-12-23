@@ -26,3 +26,26 @@ describe('savedGameStatus (GLOSSARY: game status)', () => {
     );
   });
 });
+
+describe('savedGameStatus and the review (S10.142)', () => {
+  it('a game on review stays on review while it has statistics', () => {
+    expect(
+      savedGameStatus(EnumGameStatus.Draft, 12, EnumGameStatus.Review),
+    ).toBe(EnumGameStatus.Review);
+    expect(savedGameStatus(undefined, 12, EnumGameStatus.Review)).toBe(
+      EnumGameStatus.Review,
+    );
+    expect(savedGameStatus(undefined, 0, EnumGameStatus.Review)).toBe(
+      EnumGameStatus.New,
+    );
+  });
+
+  it('saving does not send a draft to review', () => {
+    expect(savedGameStatus(EnumGameStatus.Review, 12)).toBe(
+      EnumGameStatus.Draft,
+    );
+    expect(
+      savedGameStatus(EnumGameStatus.Review, 12, EnumGameStatus.Draft),
+    ).toBe(EnumGameStatus.Draft);
+  });
+});

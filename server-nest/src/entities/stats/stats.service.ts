@@ -32,7 +32,7 @@ export class StatsService {
   /** `drafts`: the staff asked for a preview with the drafts (never stored, never the ranking). */
   async range(query: StatsRangeQuery, drafts = false) {
     const statuses = drafts
-      ? [EnumGameStatus.Published, EnumGameStatus.Draft]
+      ? [EnumGameStatus.Published, EnumGameStatus.Review, EnumGameStatus.Draft]
       : [EnumGameStatus.Published];
     const from = query.from ? parseRound(query.from) : null;
     const to = query.to ? parseRound(query.to) : null;
@@ -60,11 +60,11 @@ export class StatsService {
     const last = { season: 9999, number: 99 };
     // A draft that could not be calculated has no metadata: it is left out
     const counted = found.filter(
-      g => g.status !== EnumGameStatus.Draft || g.metadata?.players,
+      g => g.status === EnumGameStatus.Published || g.metadata?.players,
     );
     const draftIds = new Set(
       counted
-        .filter(g => g.status === EnumGameStatus.Draft)
+        .filter(g => g.status !== EnumGameStatus.Published)
         .map(g => String(g._id)),
     );
     const games: RangeGameInput[] = counted
@@ -137,7 +137,7 @@ export class StatsService {
       season: g.season,
       number: g.number,
       date: new Date(g.playedAt).toISOString(),
-      ...(g.status === EnumGameStatus.Draft ? { draft: true } : {}),
+      ...(g.status !== EnumGameStatus.Published ? { draft: true } : {}),
     }));
   }
 

@@ -633,6 +633,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
     expect(schemas.Game.properties.status.enum).toEqual([
       'new',
       'draft',
+      'review',
       'published',
       'skipped',
     ]);

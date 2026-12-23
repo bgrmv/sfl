@@ -35,9 +35,23 @@ const game = (over: Partial<IGameDTO> = {}) =>
     ...over,
   }) as unknown as IGameDTO;
 
-describe('waitsFor: the drafts the signed-in person may confirm now', () => {
-  it('a filled draft waits for anybody who has not confirmed it', () => {
-    expect(waitsFor(game(), 'me')).toBe(true);
+describe('waitsFor: the games the signed-in person may confirm now (S10.142)', () => {
+  it('my filled draft waits for my vote, a game on review for anybody who has not confirmed it', () => {
+    expect(waitsFor(game({ createdBy: 'me' } as never), 'me')).toBe(true);
+    expect(
+      waitsFor(
+        game({
+          status: 'review',
+          createdBy: 'ann',
+          confirmations: [{ accountId: 'ann', at: 'x' }],
+        } as never),
+        'me',
+      ),
+    ).toBe(true);
+  });
+
+  it('not a draft of somebody else: its creator votes first', () => {
+    expect(waitsFor(game({ createdBy: 'ann' } as never), 'me')).toBe(false);
   });
 
   it('not when I confirmed it, nor a new or published game, nor without a person', () => {
@@ -50,19 +64,20 @@ describe('waitsFor: the drafts the signed-in person may confirm now', () => {
     expect(waitsFor(game(), undefined)).toBe(false);
   });
 
-  it('not when the checklist fails, nor when I am the second of two who filled it', () => {
+  it('not when the checklist fails; a checker who changed the game may confirm it', () => {
     expect(waitsFor(game({ statistics: [] } as never), 'me')).toBe(false);
-    const filled = game({
+    const changed = game({
+      status: 'review',
       confirmations: [{ accountId: 'ann', at: 'x' }],
       editors: ['ann', 'me'],
     } as never);
-    expect(waitsFor(filled, 'me')).toBe(false);
+    expect(waitsFor(changed, 'me')).toBe(true);
   });
 });
 
 describe('isSaved and confirmedBy: the counts of All games and Confirmed by me', () => {
-  it('a placeholder of the season is not saved; new, draft, published, skipped are', () => {
-    for (const status of ['new', 'draft', 'published', 'skipped'])
+  it('a placeholder of the season is not saved; new, draft, review, published, skipped are', () => {
+    for (const status of ['new', 'draft', 'review', 'published', 'skipped'])
       expect(isSaved(game({ status } as never)), status).toBe(true);
     expect(isSaved(game({ status: 'furture' } as never))).toBe(false);
   });
@@ -93,14 +108,18 @@ describe('Games on review: all, my pending, to confirm', () => {
     expect(authorOf(by(undefined))).toBeUndefined();
   });
 
-  it('on review is a draft, not a new, published or skipped game', () => {
+  it('on review is a draft or a game on review, not a new, published or skipped game', () => {
     expect(isOnReview(game())).toBe(true);
+    expect(isOnReview(game({ status: 'review' } as never))).toBe(true);
     for (const status of ['new', 'published', 'skipped'])
       expect(isOnReview(game({ status } as never)), status).toBe(false);
   });
 
-  it('my pending: a draft I created, whoever confirmed it', () => {
+  it('my pending: a draft or a review I created, whoever confirmed it', () => {
     expect(isMyPending(by('me'), 'me')).toBe(true);
+    expect(isMyPending(by('me', { status: 'review' } as never), 'me')).toBe(
+      true,
+    );
     expect(isMyPending(by('ann'), 'me')).toBe(false);
     expect(isMyPending(by('me', { status: 'published' } as never), 'me')).toBe(
       false,
@@ -108,19 +127,25 @@ describe('Games on review: all, my pending, to confirm', () => {
     expect(isMyPending(by('me'), undefined)).toBe(false);
   });
 
-  it('to confirm: a draft of somebody else that I have not confirmed', () => {
-    expect(isToConfirm(by('ann'), 'me')).toBe(true);
-    expect(isToConfirm(by('me'), 'me')).toBe(false);
+  it('to confirm: a game of somebody else on review that I have not confirmed', () => {
+    const review = { status: 'review' } as never;
+    expect(isToConfirm(by('ann', review), 'me')).toBe(true);
+    // Its creator has not sent it to review yet
+    expect(isToConfirm(by('ann'), 'me')).toBe(false);
+    expect(isToConfirm(by('me', review), 'me')).toBe(false);
     const confirmed = by('ann', {
+      status: 'review',
       confirmations: [{ accountId: 'me', at: 'x' }],
     } as never);
     expect(isToConfirm(confirmed, 'me')).toBe(false);
-    expect(isToConfirm(by('ann'), undefined)).toBe(false);
+    expect(isToConfirm(by('ann', review), undefined)).toBe(false);
   });
 
-  it("a game of an unknown author is nobody's pending, it is to confirm", () => {
+  it("a game of an unknown author is nobody's pending, on review it is to confirm", () => {
     expect(isMyPending(by(undefined), 'me')).toBe(false);
-    expect(isToConfirm(by(undefined), 'me')).toBe(true);
+    expect(
+      isToConfirm(by(undefined, { status: 'review' } as never), 'me'),
+    ).toBe(true);
   });
 });
 

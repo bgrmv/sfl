@@ -1,4 +1,4 @@
-import { confirmationRefusal, openTodos } from '@sfl/domain';
+import { confirmationRefusal, gameAuthor, openTodos } from '@sfl/domain';
 import {
   gameRuleViolations,
   hasPositions,
@@ -67,13 +67,12 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
 }
 
 /**
- * A draft that waits for this person: it passes the checklist and he may confirm it (not
- * confirmed by him yet, and not the second of two who filled it). The menu counts these.
+ * A game that waits for this person: it passes the checklist and he may confirm it now (his
+ * own draft to send to review, or a game on review he has not confirmed, S10.142).
  */
 export function waitsFor(game: IGameDTO, accountId: string | undefined) {
   return (
     !!accountId &&
-    game.status === EnumGameStatus.Draft &&
     confirmationRefusal(game, accountId) === null &&
     checklistOf(game).every(c => c.ok)
   );
@@ -81,14 +80,17 @@ export function waitsFor(game: IGameDTO, accountId: string | undefined) {
 
 /** A saved game: a week without a record (a placeholder of the season) is not one. */
 export function isSaved(game: IGameDTO) {
-  return ['new', 'draft', 'published', 'skipped'].includes(game.status);
+  return ['new', 'draft', 'review', 'published', 'skipped'].includes(
+    game.status,
+  );
 }
 
-/** A draft or a published game with the confirmation of this person: "Confirmed by me". */
+/** A game with the confirmation of this person: "Confirmed by me". */
 export function confirmedBy(game: IGameDTO, accountId: string | undefined) {
   return (
     !!accountId &&
     (game.status === EnumGameStatus.Draft ||
+      game.status === EnumGameStatus.Review ||
       game.status === EnumGameStatus.Published) &&
     !!game.confirmations?.some(c => c.accountId === accountId)
   );
@@ -96,24 +98,27 @@ export function confirmedBy(game: IGameDTO, accountId: string | undefined) {
 
 /** Who created the game; a game saved before `createdBy` has the first of its editors. */
 export function authorOf(game: IGameDTO): string | undefined {
-  return game.createdBy ?? game.editors?.[0];
+  return gameAuthor(game);
 }
 
-/** Waits for a review: a draft, a game with statistics that is not published yet. */
+/** Not published yet: a draft its creator still fills, or a game on review (S10.142). */
 export function isOnReview(game: IGameDTO) {
-  return game.status === EnumGameStatus.Draft;
+  return (
+    game.status === EnumGameStatus.Draft ||
+    game.status === EnumGameStatus.Review
+  );
 }
 
-/** "My pending": I created it and it waits for the review. */
+/** "My pending": I created it, it waits for my vote or for the vote of another person. */
 export function isMyPending(game: IGameDTO, accountId: string | undefined) {
   return !!accountId && isOnReview(game) && authorOf(game) === accountId;
 }
 
-/** "To confirm": somebody else created it and I have not confirmed it yet. */
+/** "To confirm": somebody else created it and sent it to review, I have not confirmed it yet. */
 export function isToConfirm(game: IGameDTO, accountId: string | undefined) {
   return (
     !!accountId &&
-    isOnReview(game) &&
+    game.status === EnumGameStatus.Review &&
     authorOf(game) !== accountId &&
     !confirmedBy(game, accountId)
   );

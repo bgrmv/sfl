@@ -181,13 +181,17 @@ export class GamesController {
         ...(number ? { number } : null),
         ...(season ? { season } : null),
         // The public list is the published games (S10.35), for the staff too when asked;
-        // `drafts=1` adds the drafts for the staff, a preview of the list (S10.30)
+        // `drafts=1` adds the drafts and the games on review for the staff, a preview of the list (S10.30)
         ...(privileged && !status
           ? null
           : privileged && drafts === '1'
             ? {
                 status: {
-                  $in: [EnumGameStatus.Published, EnumGameStatus.Draft],
+                  $in: [
+                    EnumGameStatus.Published,
+                    EnumGameStatus.Review,
+                    EnumGameStatus.Draft,
+                  ],
                 } as unknown as EnumGameStatus,
               }
             : { status: EnumGameStatus.Published }),

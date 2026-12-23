@@ -13,11 +13,14 @@ import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
   GameMetadataError,
+  afterUnconfirm,
   confirmationRefusal,
+  confirmationsAfterEdit,
   countMissing,
   missingGames,
   openTodos,
   savedGameStatus,
+  statusAfterConfirmation,
 } from '@sfl/domain';
 import { randomUUID } from 'node:crypto';
 import {
@@ -162,6 +165,23 @@ export class GamesService {
     }
   }
 
+  /** The stored votes as the rule reads them, with the status the saving gives the game. */
+  private storedVotes(
+    stored: Pick<IGame, 'createdBy' | 'editors' | 'confirmations'>,
+    status: EnumGameStatus | undefined,
+  ) {
+    return {
+      status,
+      createdBy: stored.createdBy,
+      editors: stored.editors,
+      confirmations: (stored.confirmations ?? []).map(c => ({
+        accountId: c.accountId,
+        name: c.name,
+        at: c.at,
+      })),
+    };
+  }
+
   /** New without statistics, a draft with them (GLOSSARY): the wizard saves a game as new. */
   private withStatus(game: IGame): IGame {
     return {
@@ -174,6 +194,7 @@ export class GamesService {
     this.logger.info('Create game', game);
     this.assertNotPublished(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
+    // A new game is not on review: the creator sends it there with his confirmation
     game = {
       ...this.withStatus(game),
       editors: [accountId],
@@ -345,17 +366,19 @@ export class GamesService {
       status: savedGameStatus(
         game.status ?? stored.status,
         (game.statistics ?? stored.statistics ?? []).length,
+        stored.status,
       ),
     };
+    const kept = confirmationsAfterEdit(this.storedVotes(stored, game.status));
 
     try {
       return await this.transactions.run(async session => {
         const before = await this.gameModel
-          // A change of the content takes the confirmations back and raises the version
+          // A change of the content takes the votes of the checkers back and raises the version
           .findOneAndUpdate(
             { _id },
             {
-              $set: { ...game, confirmations: [] },
+              $set: { ...game, confirmations: kept },
               $addToSet: { editors: editor.accountId },
               $inc: { version: 1 },
             },
@@ -391,7 +414,15 @@ export class GamesService {
   async replace(_id: string, game: IGame, editor: Editor) {
     const stored = await this.assertEditable(_id, game, editor);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
-    game = this.withStatus(game);
+    game = {
+      ...game,
+      status: savedGameStatus(
+        game.status,
+        game.statistics?.length ?? 0,
+        stored.status,
+      ),
+    };
+    const kept = confirmationsAfterEdit(this.storedVotes(stored, game.status));
     try {
       return await this.transactions.run(async session => {
         const updatedGame = await this.gameModel
@@ -399,7 +430,7 @@ export class GamesService {
             { _id },
             {
               ...game,
-              confirmations: [],
+              confirmations: kept,
               editors: [
                 ...new Set([...(stored.editors ?? []), editor.accountId]),
               ],
@@ -531,10 +562,12 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
-      if (game.status !== EnumGameStatus.Draft) {
-        throw new ConflictException('Only a draft is confirmed');
-      }
       const refusal = confirmationRefusal(game, accountId);
+      if (refusal === 'status') {
+        throw new ConflictException(
+          'Only a draft or a game on review is confirmed',
+        );
+      }
       if (refusal === 'twice') {
         throw new ConflictException('You have already confirmed this game');
       }
@@ -543,9 +576,9 @@ export class GamesService {
           `Close the open items of the to-do list first: ${openTodos(game.todos)} open`,
         );
       }
-      if (refusal === 'fillers') {
+      if (refusal === 'author-first') {
         throw new ConflictException(
-          'Both of you filled this game: someone who did not fill it confirms it',
+          'The creator of the game confirms it first and sends it to review',
         );
       }
 
@@ -578,7 +611,7 @@ export class GamesService {
         })),
         { accountId, name: await this.nameOf(accountId), at: new Date() },
       ];
-      const published = new Set(confirmations.map(c => c.accountId)).size >= 2;
+      const status = statusAfterConfirmation(game, accountId);
 
       const updated = await this.gameModel
         .findOneAndUpdate(
@@ -586,7 +619,7 @@ export class GamesService {
           {
             $set: {
               confirmations,
-              ...(published ? { status: EnumGameStatus.Published } : {}),
+              status,
             },
           },
           { returnDocument: 'after' },
@@ -602,7 +635,10 @@ export class GamesService {
     });
   }
 
-  /** A person takes his own confirmation back; a published game becomes a draft again. */
+  /**
+   * A person takes his own confirmation back: the creator's takes the game back to a draft,
+   * a checker's leaves it on review (a published game goes back there too, S10.142).
+   */
   async unconfirm(_id: string, accountId: string) {
     return await this.transactions.run(async session => {
       const game = await this.gameModel
@@ -618,12 +654,19 @@ export class GamesService {
         .findOneAndUpdate(
           { _id },
           {
-            $set: {
-              confirmations: (game.confirmations ?? []).filter(
-                c => c.accountId !== accountId,
-              ),
-              status: EnumGameStatus.Draft,
-            },
+            $set: afterUnconfirm(
+              {
+                status: game.status,
+                createdBy: game.createdBy,
+                editors: game.editors,
+                confirmations: (game.confirmations ?? []).map(c => ({
+                  accountId: c.accountId,
+                  name: c.name,
+                  at: c.at,
+                })),
+              },
+              accountId,
+            ),
           },
           { returnDocument: 'after' },
         )

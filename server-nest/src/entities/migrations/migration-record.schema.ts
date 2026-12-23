@@ -93,6 +93,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'BMW is yellow: the colour WHITE becomes YELLOW in teams and in games.teams[]',
   },
   {
+    name: 'game-review-status',
+    kind: 'once',
+    story: 'S10.142',
+    description:
+      'a draft confirmed by its creator is on review; the earlier votes of other people are dropped',
+  },
+  {
     name: 'drop-player-captain-flag',
     kind: 'once',
     story: 'S10.135',

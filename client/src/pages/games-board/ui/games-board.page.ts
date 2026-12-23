@@ -319,7 +319,7 @@ export class GamesBoardPageComponent {
           g =>
             g.status === EnumGameStatus.Published ||
             g.status === EnumGameStatus.Skipped ||
-            (this.showDrafts() && g.status === EnumGameStatus.Draft),
+            (this.showDrafts() && isUnpublished(g.status)),
         ),
       Number(this.season()),
       new Date(),
@@ -370,7 +370,7 @@ export class GamesBoardPageComponent {
       .filter(
         g =>
           g.status === EnumGameStatus.Published ||
-          (this.showDrafts() && g.status === EnumGameStatus.Draft),
+          (this.showDrafts() && isUnpublished(g.status)),
       ),
   );
   private readonly mvpOptions = computed(() =>
@@ -394,7 +394,7 @@ export class GamesBoardPageComponent {
       mvp: mvpNames(g.metadata?.mvpListIds, names),
       mvpText: mvpNames(g.metadata?.mvpListIds, names).join(', ') || '–',
       medals: medalsOf(g),
-      draft: g.status === EnumGameStatus.Draft,
+      draft: isUnpublished(g.status),
     }));
   });
   protected readonly rows = computed(() => this.tq().apply(this.list()));
@@ -416,4 +416,9 @@ function medalsOf(g: IGameDTO): string[] {
     .filter((p): p is MvpPlace => !!p)
     .sort()
     .map(p => MVP_MEDAL_NAMES[p]);
+}
+
+/** A draft or a game on review (S10.142): the staff see both with the mark Draft. */
+function isUnpublished(status: string) {
+  return status === EnumGameStatus.Draft || status === EnumGameStatus.Review;
 }
