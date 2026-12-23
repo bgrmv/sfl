@@ -54,6 +54,11 @@ describe('sfl-icon sprite (S10.26)', () => {
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
   });
 
+  it('has the symbols of the saving: read only, on its way, to save, failed (S10.144)', () => {
+    for (const name of ['eye', 'sync', 'save', 'cloud-off'])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
   it('has the symbols of the list tools: a filter and the two orders, by name and by points', () => {
     for (const name of ['filter', 'sort-name', 'sort-points'])
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');

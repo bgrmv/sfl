@@ -174,6 +174,39 @@ describe('NewGameStore', () => {
     expect(store.saving()).toBe(false);
   });
 
+  it('a refused save is kept as failed until the next save succeeds (S10.144)', () => {
+    const store = TestBed.inject(NewGameStore);
+    store.updateGameFields({ id: 'g1' });
+    gameService.update.mockReturnValue(throwError(() => new Error('down')));
+
+    store.updateGame();
+    expect(store.saveFailed()).toBe(true);
+
+    gameService.update.mockReturnValue(
+      of({ id: 'g1', number: 4, season: 2026 }),
+    );
+    store.updateGame();
+    expect(store.saveFailed()).toBe(false);
+  });
+
+  it('a failed creation is kept as failed (S10.144)', () => {
+    gameService.create.mockReturnValue(throwError(() => new Error('no')));
+    const store = TestBed.inject(NewGameStore);
+
+    store.saveGame();
+    expect(store.saveFailed()).toBe(true);
+  });
+
+  it('the changes are seen even while the form has errors (S10.144)', () => {
+    const store = TestBed.inject(NewGameStore);
+    expect(store.errors().size).toBeGreaterThan(0);
+    expect(store.hasChanges()).toBe(false);
+
+    store.updateGameFields({ kornatovskyNote: 'changed' });
+    expect(store.isFormChanged()).toBe(false);
+    expect(store.hasChanges()).toBe(true);
+  });
+
   it('a game that is not found: mode Unknown and the user is told (5)', () => {
     gameService.find.mockReturnValue(of([]));
     TestBed.overrideProvider(ActivatedRoute, {

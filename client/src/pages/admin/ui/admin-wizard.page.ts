@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { GameLease, NewGameStore } from '@features/game-edit';
+import type { CanLeave } from '@shared/lib/can-leave';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardTodos } from '../model/wizard-todos';
@@ -205,6 +206,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardTodos,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'w.onBeforeUnload($event)' },
   template: `
     <div class="k-page k-page--admin">
       <nav
@@ -263,7 +265,10 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           @if (w.lease.until(); as until) {
             until {{ until | date: 'HH:mm' }}
           }
-          . You can look, but not save.
+          . You can look, but not change it{{
+            todosOn ? ': only the to-do list stays open' : ''
+          }}.
+          <a routerLink="/admin/games">Back to games</a>
         </p>
       }
 
@@ -391,8 +396,11 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     </div>
   `,
 })
-export class AdminWizardPageComponent {
+export class AdminWizardPageComponent implements CanLeave {
   protected readonly w = inject(WizardState);
+  canLeave() {
+    return this.w.canLeave();
+  }
   protected readonly todos = inject(WizardTodos);
   protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

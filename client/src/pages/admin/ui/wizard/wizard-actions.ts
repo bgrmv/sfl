@@ -61,6 +61,7 @@ import { WizardTodosComponent } from './wizard-todos';
       display: inline-flex;
     }
     /* Three groups: the menus, the way through the steps, the actions of the step */
+    .slot[data-save-slot] + .slot,
     .slot[data-menu] + .slot:not([data-menu]),
     .slot[data-act='back'] + .slot:not([data-act='next']),
     .slot:not([data-act='back']):not([data-menu]) + .slot[data-act='next'] {
@@ -266,9 +267,92 @@ import { WizardTodosComponent } from './wizard-todos';
         transform: translateY(4px);
       }
     }
+    /* ---- the state of the saving (S10.144); a new state starts its own animation */
+    button.save {
+      color: var(--sfl-muted);
+    }
+    button.save[data-save='saved'] {
+      color: var(--sfl-pos);
+      animation: wz-saved 0.45s ease-out;
+    }
+    button.save[data-save='pending'] {
+      border-color: color-mix(in srgb, var(--sfl-accent) 60%, transparent);
+      color: var(--sfl-accent);
+      animation: wz-ask 1.8s ease-out infinite;
+    }
+    button.save[data-save='pending'] sfl-icon {
+      animation: wz-lift 1.8s ease-in-out infinite;
+    }
+    button.save[data-save='saving'] sfl-icon {
+      animation: wz-spin 0.9s linear infinite;
+    }
+    button.save[data-save='failed'] {
+      border-color: var(--sfl-neg);
+      color: var(--sfl-neg);
+      animation: wz-ask-neg 1.8s ease-out infinite;
+    }
+    button.save[data-save='failed'] .dot {
+      background: var(--sfl-neg);
+    }
+    button.save[data-save='invalid'] {
+      color: var(--sfl-note);
+    }
+    button.save[aria-disabled='true'] {
+      opacity: 1;
+      cursor: default;
+    }
+    @keyframes wz-saved {
+      0% {
+        transform: scale(0.6);
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--sfl-pos) 60%, transparent);
+      }
+      60% {
+        transform: scale(1.12);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 12px transparent;
+      }
+    }
+    @keyframes wz-ask {
+      0% {
+        box-shadow: 0 0 0 0
+          color-mix(in srgb, var(--sfl-accent) 55%, transparent);
+      }
+      70%,
+      100% {
+        box-shadow: 0 0 0 12px transparent;
+      }
+    }
+    @keyframes wz-ask-neg {
+      0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--sfl-neg) 55%, transparent);
+      }
+      70%,
+      100% {
+        box-shadow: 0 0 0 12px transparent;
+      }
+    }
+    @keyframes wz-lift {
+      0%,
+      55%,
+      100% {
+        transform: translateY(0);
+      }
+      25% {
+        transform: translateY(-3px);
+      }
+    }
+    @keyframes wz-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       button.icon,
       button.icon[data-tone='ready'],
+      button.save,
+      button.save sfl-icon,
       .tip,
       .menu {
         animation: none;
@@ -318,6 +402,47 @@ import { WizardTodosComponent } from './wizard-todos';
       role="toolbar"
       aria-label="Step actions"
     >
+      <!-- The state of the saving (S10.144): one button, its icon and look follow the state -->
+      @let s = save();
+      <span
+        class="slot"
+        data-save-slot
+        (mouseenter)="shown.set('save')"
+        (mouseleave)="shown.set(null)"
+      >
+        <button
+          type="button"
+          class="icon save"
+          [attr.data-save]="s.state"
+          [attr.aria-disabled]="s.action ? null : 'true'"
+          [attr.aria-busy]="s.state === 'saving' ? 'true' : null"
+          aria-describedby="wz-act-tip-save"
+          (focus)="shown.set('save')"
+          (blur)="shown.set(null)"
+          (click)="w.runSaveStatus()"
+        >
+          <sfl-icon
+            [name]="s.icon"
+            [size]="22"
+          />
+          <span class="k-visually-hidden">{{ s.label }}</span>
+          @if (s.state === 'pending' || s.state === 'failed') {
+            <span
+              class="dot"
+              aria-hidden="true"
+            ></span>
+          }
+        </button>
+        <span
+          class="tip"
+          role="tooltip"
+          id="wz-act-tip-save"
+          [hidden]="shown() !== 'save'"
+        >
+          <b>{{ s.label }}</b>
+          {{ s.hint }}
+        </span>
+      </span>
       @for (m of menus(); track m.id) {
         <span
           class="slot"
@@ -420,7 +545,8 @@ import { WizardTodosComponent } from './wizard-todos';
   `,
 })
 export class WizardActionsComponent {
-  private readonly w = inject(WizardState);
+  protected readonly w = inject(WizardState);
+  protected readonly save = this.w.saveStatus;
   private readonly todos = inject(WizardTodos);
   private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

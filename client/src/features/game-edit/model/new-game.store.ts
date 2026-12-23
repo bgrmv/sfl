@@ -106,21 +106,24 @@ export const NewGameStore = signalStore(
       game,
       teamsEntities,
       statisticsEntities,
-    }) => ({
-      isFormChanged: computed(() => {
+    }) => {
+      /** The game differs from what the server sent last, errors or not (S10.144). */
+      const hasChanges = computed(() => {
         const initial = initialValue();
-        if (!initial || initLoading() || errors().size) {
-          return false;
-        }
-
+        if (!initial || initLoading()) return false;
         return isNewGameChanged({
           initialGame: initial,
           actualGame: game(),
           actualTeams: teamsEntities(),
           actualStatistics: statisticsEntities(),
         });
-      }),
-    }),
+      });
+      return {
+        hasChanges,
+        /** Changes the server would take: none while the form has errors. */
+        isFormChanged: computed(() => !errors().size && hasChanges()),
+      };
+    },
   ),
 
   withMethods(
@@ -242,6 +245,7 @@ export const NewGameStore = signalStore(
                 toResult(),
                 tapResult({
                   ok: ({ season, number }) => {
+                    patchState(store, { saveFailed: false });
                     notify.success('Game created');
                     games?.initGamesStore({ season: currentSeason() });
                     const to = req.next
@@ -253,7 +257,10 @@ export const NewGameStore = signalStore(
                       router.navigate(to);
                     }
                   },
-                  err: notify.error,
+                  err: error => {
+                    patchState(store, { saveFailed: true });
+                    notify.error(error);
+                  },
                 }),
                 finalize(() => patchState(store, { saving: false })),
               );
@@ -283,6 +290,7 @@ export const NewGameStore = signalStore(
                   toResult(),
                   tapResult({
                     ok: saved => {
+                      patchState(store, { saveFailed: false });
                       // An order still being placed was not sent: it stays here
                       const local = dto.events
                         ? undefined
@@ -298,7 +306,10 @@ export const NewGameStore = signalStore(
                       notify.success('Game saved');
                       games?.initGamesStore({ season: currentSeason() });
                     },
-                    err: notify.error,
+                    err: error => {
+                      patchState(store, { saveFailed: true });
+                      notify.error(error);
+                    },
                   }),
                   finalize(() => patchState(store, { saving: false })),
                 );

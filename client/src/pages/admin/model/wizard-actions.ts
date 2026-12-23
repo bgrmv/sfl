@@ -151,3 +151,112 @@ export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
   }
   return menus;
 }
+
+export type SaveState =
+  'readonly' | 'saving' | 'saved' | 'pending' | 'failed' | 'invalid' | 'new';
+
+export interface SaveStatusInput {
+  /** The game exists on the server. */
+  created: boolean;
+  /** Somebody else holds the lease. */
+  busy: boolean;
+  saving: boolean;
+  /** The game differs from what the server sent last. */
+  changed: boolean;
+  /** The server would accept the game as it is. */
+  valid: boolean;
+  /** The last save was refused or did not reach the server. */
+  failed: boolean;
+  /** The first problem that keeps the game from being saved. */
+  problem: string | null;
+  /** The step where that problem is fixed, when it can be opened. */
+  problemStep: number | null;
+}
+
+export interface SaveStatus {
+  state: SaveState;
+  icon: string;
+  label: string;
+  hint: string;
+  /** What a press does: save now, open the step with the problem, nothing. */
+  action: 'save' | 'fix' | null;
+}
+
+/**
+ * The state of the saving on the toolbar (S10.144): an icon for each state, the check only
+ * once the server answered. The autosave stays (S10.142); a press saves without its pause.
+ */
+export function saveStatus(i: SaveStatusInput): SaveStatus {
+  if (i.busy) {
+    return {
+      state: 'readonly',
+      icon: 'eye',
+      label: 'Read only',
+      hint: 'Another admin is editing the game: you can look, not change it',
+      action: null,
+    };
+  }
+  if (i.saving) {
+    return {
+      state: 'saving',
+      icon: 'sync',
+      label: 'Saving…',
+      hint: 'The changes are on their way to the server',
+      action: null,
+    };
+  }
+  const fix = i.problemStep === null ? null : 'fix';
+  if (!i.created) {
+    return i.changed && i.valid
+      ? {
+          state: 'pending',
+          icon: 'save',
+          label: 'Create now',
+          hint: 'The game is not created yet: press to create it and stay on this step',
+          action: 'save',
+        }
+      : {
+          state: 'new',
+          icon: 'plus',
+          label: 'Not created yet',
+          hint:
+            i.problem ??
+            'Pick the Saturday: the game is created on the next step',
+          action: i.valid ? null : fix,
+        };
+  }
+  if (!i.changed) {
+    return {
+      state: 'saved',
+      icon: 'check',
+      label: 'Saved',
+      hint: 'The server has every change',
+      action: null,
+    };
+  }
+  if (!i.valid) {
+    return {
+      state: 'invalid',
+      icon: 'warn',
+      label: 'Cannot save yet',
+      hint: `Fix it to save the changes: ${i.problem ?? 'the game has a problem'}`,
+      action: fix,
+    };
+  }
+  if (i.failed) {
+    return {
+      state: 'failed',
+      icon: 'cloud-off',
+      label: 'Save again',
+      hint: 'The last save failed: press to try again',
+      action: 'save',
+    };
+  }
+  return {
+    state: 'pending',
+    icon: 'save',
+    label: 'Save now',
+    hint: 'Changes not saved yet: they are saved on their own in a few seconds, or press to save now',
+    action: 'save',
+  };
+}

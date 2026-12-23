@@ -3,6 +3,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   ActivatedRoute,
@@ -17,7 +18,13 @@ import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import { gameWeek, saturdaysOfSeason, seasonOf } from '@sfl/domain';
 import { defaultGameDay } from '../model/wizard-steps';
-import { of } from 'rxjs';
+import {
+  firstValueFrom,
+  isObservable,
+  of,
+  Subject,
+  type Observable,
+} from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
@@ -158,11 +165,18 @@ function setup(
     until: signal<Date | null>(null),
     start: vi.fn(),
   };
+  /** The confirmation asked: the test answers it with `answer.next(...)`. */
+  const answer = new Subject<boolean | undefined>();
+  const dialogRef = { afterClosed: () => answer, close: vi.fn() };
+  const dialog = {
+    open: vi.fn<(...args: unknown[]) => typeof dialogRef>(() => dialogRef),
+  };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
+      { provide: MatDialog, useValue: dialog },
       { provide: AuthService, useValue: authStub(['ADMIN']) },
       { provide: TeamsService, useValue: { find: () => of(teams) } },
       {
@@ -272,6 +286,9 @@ function setup(
     games,
     lease,
     navigate,
+    dialog,
+    dialogRef,
+    answer,
     click,
     pick,
     type,
@@ -1284,6 +1301,207 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // a (40 points) plays for the yellow team: stronger squad
     expect(a).toBeGreaterThan(b);
     expect(w.el.textContent).toContain('not a bet');
+  });
+
+  describe('a game another admin is editing (S10.143)', () => {
+    const open = (lease: 'held' | 'busy' = 'busy') =>
+      setup(lease, { season: '2026', number: '3' }, [complete]);
+    const snack = () =>
+      TestBed.inject(MatSnackBar).open as ReturnType<typeof vi.fn>;
+
+    it('asks once: back to the games or stay and look; nothing happens by itself', () => {
+      const w = open();
+      w.fixture.detectChanges();
+
+      expect(w.dialog.open).toHaveBeenCalledTimes(1);
+      const [, config] = w.dialog.open.mock.calls[0] as [
+        unknown,
+        { data: Record<string, string>; role: string },
+      ];
+      expect(config.role).toBe('alertdialog');
+      expect(config.data['title']).toBe('Game is locked');
+      expect(config.data['text']).toContain('Anna is editing this game');
+      expect(config.data['confirmLabel']).toBe('Back to games');
+      expect(config.data['cancelLabel']).toBe('Stay and look');
+      expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
+    });
+
+    it('"Back to games" goes to the list of games', () => {
+      const w = open();
+      w.answer.next(true);
+      expect(w.navigate).toHaveBeenCalledWith(['/admin/games']);
+    });
+
+    it('"Stay and look": every field is locked, the to-do list stays open', () => {
+      const w = open();
+      w.answer.next(false);
+      w.fixture.detectChanges();
+
+      expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
+      expect(w.el.querySelector('[role="alert"]')?.textContent).toContain(
+        'only the to-do list',
+      );
+      expect(
+        (w.el.querySelector('#wz-link') as HTMLInputElement).closest('fieldset')
+          ?.disabled,
+      ).toBe(true);
+
+      // The note of the staff is a part of the game: locked in its menu as well
+      const menu = (id: string) => {
+        (
+          w.el.querySelector(`[data-menu-button="${id}"]`) as HTMLButtonElement
+        ).click();
+        w.fixture.detectChanges();
+      };
+      w.click('2 · Captains');
+      menu('note');
+      const note = w.el.querySelector(
+        '#wz-menu-note textarea',
+      ) as HTMLTextAreaElement;
+      expect(note.disabled).toBe(true);
+
+      menu('todos');
+      const todo = w.el.querySelector(
+        '#wz-menu-todos input:not([type="checkbox"]), #wz-menu-todos textarea',
+      ) as HTMLInputElement;
+      expect(todo.disabled).toBe(false);
+      expect(todo.closest('fieldset')).toBeNull();
+    });
+
+    it('the game freed while it asks: the question goes, the game can be edited', () => {
+      const w = open();
+      w.lease.state.set('held');
+      w.fixture.detectChanges();
+
+      expect(w.dialogRef.close).toHaveBeenCalled();
+      // The question closed by the page is not a choice
+      w.answer.next(undefined);
+      expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
+      expect(
+        (w.el.querySelector('#wz-link') as HTMLInputElement).closest('fieldset')
+          ?.disabled,
+      ).toBe(false);
+    });
+
+    it('the game freed while one looks: says it can be edited now', () => {
+      const w = open();
+      w.answer.next(false);
+      w.fixture.detectChanges();
+      snack().mockClear();
+
+      w.lease.state.set('held');
+      w.fixture.detectChanges();
+
+      expect(snack().mock.calls.map(c => c[0])).toContain(
+        'The game is free: you can edit it',
+      );
+    });
+
+    it('does not ask about a game the admin holds', () => {
+      const w = open('held');
+      w.fixture.detectChanges();
+      expect(w.dialog.open).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the state of the saving on the toolbar (S10.144)', () => {
+    const open = (lease: 'held' | 'busy' = 'held') =>
+      setup(lease, { season: '2026', number: '3' }, [complete]);
+    const button = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('button[data-save]') as HTMLButtonElement;
+    const change = (w: ReturnType<typeof setup>, note = 'changed') => {
+      w.store.updateGameFields({ kornatovskyNote: note });
+      w.fixture.detectChanges();
+    };
+
+    it('a loaded game is saved: a check', () => {
+      const w = open();
+      expect(button(w).dataset['save']).toBe('saved');
+      expect(button(w).textContent).toContain('Saved');
+      expect(button(w).getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('a change asks to be saved; a press saves at once and the check comes with the answer', () => {
+      const w = open();
+      w.games.update.mockReturnValue(
+        of({ ...complete, kornatovskyNote: 'changed' }),
+      );
+      change(w);
+      expect(button(w).dataset['save']).toBe('pending');
+      expect(button(w).textContent).toContain('Save now');
+
+      button(w).click();
+      w.fixture.detectChanges();
+
+      expect(w.games.update).toHaveBeenCalledTimes(1);
+      expect(button(w).dataset['save']).toBe('saved');
+    });
+
+    it('no check before the server answers: saving, then the failure to try again', () => {
+      const w = open();
+      const answer = new Subject<unknown>();
+      w.games.update.mockReturnValue(answer);
+      change(w);
+      button(w).click();
+      w.fixture.detectChanges();
+      expect(button(w).dataset['save']).toBe('saving');
+      expect(button(w).getAttribute('aria-busy')).toBe('true');
+
+      answer.error({ code: 'NETWORK', message: 'down' });
+      w.fixture.detectChanges();
+      expect(button(w).dataset['save']).toBe('failed');
+      expect(button(w).textContent).toContain('Save again');
+    });
+
+    it('a change the server would refuse says why; read only is an eye', () => {
+      const w = open();
+      w.store.updateGameFields({ kornatovskyLink: 'not a link' });
+      w.fixture.detectChanges();
+      expect(button(w).dataset['save']).toBe('invalid');
+
+      const busy = open('busy');
+      expect(button(busy).dataset['save']).toBe('readonly');
+      expect(button(busy).textContent).toContain('Read only');
+    });
+
+    it('a leave with changes that can be saved goes on: the page sends them', () => {
+      const w = open();
+      change(w);
+      expect(w.state.canLeave()).toBe(true);
+      expect(w.dialog.open).not.toHaveBeenCalled();
+    });
+
+    it('a leave with changes that cannot be saved asks first', async () => {
+      const w = open();
+      w.store.updateGameFields({ kornatovskyLink: 'not a link' });
+      w.fixture.detectChanges();
+
+      const asked = w.state.canLeave();
+      expect(isObservable(asked)).toBe(true);
+      const [, config] = w.dialog.open.mock.calls[0] as [
+        unknown,
+        { data: Record<string, string> },
+      ];
+      expect(config.data['title']).toBe('Changes are not saved');
+      expect(config.data['confirmLabel']).toBe('Leave without saving');
+      expect(config.data['cancelLabel']).toBe('Stay');
+
+      const decided = firstValueFrom(asked as Observable<boolean>);
+      w.answer.next(false);
+      expect(await decided).toBe(false);
+    });
+
+    it('closing the tab with changes not sent asks the browser to warn', () => {
+      const w = open();
+      const quiet = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(quiet);
+      expect(quiet.defaultPrevented).toBe(false);
+
+      change(w);
+      const warned = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(warned);
+      expect(warned.defaultPrevented).toBe(true);
+    });
   });
 
   describe('autosave of a saved draft (S10.54)', () => {

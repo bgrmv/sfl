@@ -19,6 +19,8 @@ export interface NewGameState {
   initLoading: boolean;
   /** A save request is in flight: blocks a second submit. */
   saving: boolean;
+  /** The last save was refused or did not reach the server (S10.144). */
+  saveFailed: boolean;
   initialValue: null | TGameFinal;
   mode: EnumGameMode;
 }
@@ -35,6 +37,7 @@ export const INITIAL_NEW_GAME_STATE: NewGameState = {
   loading: false,
   initLoading: true,
   saving: false,
+  saveFailed: false,
   initialValue: null,
   mode: EnumGameMode.Init,
 };

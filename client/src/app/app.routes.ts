@@ -7,6 +7,7 @@ import {
   staffGuard,
 } from './admin.guard';
 import { featureGuard } from './feature.guard';
+import { canLeaveGuard } from '@shared/lib/can-leave';
 
 /**
  * Routes of the "Табло" design. The pages marked DUMMY (see `@shared/config/feature-flags`)
@@ -267,6 +268,8 @@ export const routes: Routes = [
         path: 'wizard',
         title: 'New game',
         canActivate: [permissionGuard('games.edit')],
+        // Changes that cannot be saved are not lost silently (S10.144)
+        canDeactivate: [canLeaveGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },
@@ -274,6 +277,8 @@ export const routes: Routes = [
         path: 'wizard/:season/:number',
         title: 'Edit game',
         canActivate: [permissionGuard('games.edit')],
+        // Changes that cannot be saved are not lost silently (S10.144)
+        canDeactivate: [canLeaveGuard],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminWizardPageComponent),
       },

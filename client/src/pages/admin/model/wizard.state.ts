@@ -1,5 +1,6 @@
 import { EnumTeamColor, teamColorLabel, teamColorVar } from '@entities/team';
 import {
+  DestroyRef,
   Injectable,
   computed,
   effect,
@@ -12,9 +13,18 @@ import {
   toObservable,
   toSignal,
 } from '@angular/core/rxjs-interop';
+import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { format } from 'date-fns';
-import { catchError, debounceTime, forkJoin, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  forkJoin,
+  map,
+  of,
+  type Observable,
+} from 'rxjs';
+import { saveStatus as saveStatusOf } from './wizard-actions';
 import {
   GameService,
   SeasonStore,
@@ -69,6 +79,10 @@ import {
   type LeagueActivity,
 } from '@sfl/domain';
 import { injectNotifier } from '@shared/store/inject-notifier';
+import {
+  ConfirmDialogComponent,
+  type ConfirmDialogData,
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import {
   RatingSystemStore,
   systemOfSeason,
@@ -174,6 +188,11 @@ export class WizardState {
   readonly lease = inject(GameLease);
   private readonly gameApi = inject(GameService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  /** The question "back to the games or stay and look", while it is open (S10.143). */
+  private busyQuestion: MatDialogRef<ConfirmDialogComponent> | null = null;
+  /** The admin chose to look through the game somebody else is editing (S10.143). */
+  private looking = false;
   /** The working season of the menu (S10.103): a game is made in it, the calendar keeps to it. */
   readonly working = inject(SeasonStore);
   /** `?date=2026-01-10`: a new game opens on that Saturday (a link of a calendar). */
@@ -851,7 +870,11 @@ export class WizardState {
     if (!this.canSave()) return;
     this.store.saveGame({
       query: { step },
-      onCreated: g => this.todos.sendPending(g.id!),
+      onCreated: g => {
+        // The wizard of the created game is another page: nothing is lost on the way
+        this.leaveFreely = true;
+        return this.todos.sendPending(g.id!);
+      },
     });
   }
 
@@ -1052,6 +1075,27 @@ export class WizardState {
       const id = this.store.gameId();
       if (id) this.lease.start(id);
     });
+    // A game somebody else is editing: asked once, back to the games or stay and look (S10.143)
+    effect(() => {
+      const state = this.lease.state();
+      untracked(() => {
+        if (state === 'busy') {
+          if (!this.busyQuestion && !this.looking) this.askBusy();
+          return;
+        }
+        this.busyQuestion?.close();
+        this.busyQuestion = null;
+        if (this.looking && state === 'held') {
+          this.notify.success('The game is free: you can edit it');
+        }
+        this.looking = false;
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const question = this.busyQuestion;
+      this.busyQuestion = null;
+      question?.close();
+    });
     // A draft is saved by itself a few seconds after the last change (S10.54)
     toObservable(this.store.game)
       .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
@@ -1068,10 +1112,106 @@ export class WizardState {
       !this.linkProblem() &&
       !!this.game().number &&
       !!this.game().season,
-    changed: this.store.isFormChanged(),
+    // Seen with errors too: `valid` keeps such changes from being sent
+    changed: this.store.hasChanges(),
     saving: this.store.saving(),
   }));
   readonly autosaveLabel = computed(() => autosaveLabel(this.autosaveInput()));
+
+  /** The first thing that keeps the game from being saved, and the step to fix it. */
+  private readonly saveProblem = computed(() => {
+    const first = this.blockers()[0] ?? this.linkProblem() ?? null;
+    const taken = this.takenGame();
+    const problem =
+      first ??
+      (taken
+        ? `Game ${taken.number} is already saved on this Saturday`
+        : !this.game().number || !this.game().season
+          ? 'Pick the Saturday of the game'
+          : null);
+    const marked = this.marks().findIndex(m => m === 'error');
+    const step =
+      problem === null ? null : marked >= 0 && this.open()[marked] ? marked : 0;
+    return { problem, step };
+  });
+
+  /** The state of the saving on the toolbar (S10.144). */
+  readonly saveStatus = computed(() => {
+    const created = !!this.game().id;
+    const { problem, step } = this.saveProblem();
+    return saveStatusOf({
+      created,
+      busy: this.lease.state() === 'busy',
+      saving: this.store.saving(),
+      changed: this.store.hasChanges(),
+      valid: created ? this.autosaveInput().valid : this.canSave(),
+      failed: this.store.saveFailed(),
+      problem,
+      problemStep: step,
+    });
+  });
+
+  /** The press on the state of the saving: save now, or open the step with the problem. */
+  runSaveStatus() {
+    const { action } = this.saveStatus();
+    if (action === 'save') this.saveOnMove(this.step());
+    if (action === 'fix') {
+      const { step } = this.saveProblem();
+      if (step !== null) this.go(step);
+    }
+  }
+
+  /** A leave the wizard asked for itself (a created or deleted game, Back to games). */
+  private leaveFreely = false;
+
+  /**
+   * What would be lost on a leave (S10.144): nothing when the changes can still be sent, as the
+   * page sends them on its way out (S10.142).
+   */
+  private readonly unsavedReason = computed(() => {
+    const status = this.saveStatus();
+    const { problem } = this.saveProblem();
+    switch (status.state) {
+      case 'failed':
+        return 'The last save failed: the changes may be lost.';
+      case 'invalid':
+        return `The server would refuse the changes: ${problem ?? 'the game has a problem'}.`;
+      case 'pending':
+        return this.game().id ? null : 'The game is not created yet.';
+      case 'new':
+        return this.store.hasChanges()
+          ? `The game is not created yet: ${problem ?? 'go on to the next step to create it'}.`
+          : null;
+      default:
+        return null;
+    }
+  });
+
+  /** The guard of the route: asks only when the changes cannot be saved (S10.144). */
+  canLeave(): boolean | Observable<boolean> {
+    const reason = this.leaveFreely ? null : this.unsavedReason();
+    if (!reason) return true;
+    const data: ConfirmDialogData = {
+      title: 'Changes are not saved',
+      text: `${reason} Leave without saving?`,
+      confirmLabel: 'Leave without saving',
+      cancelLabel: 'Stay',
+    };
+    return this.dialog
+      .open(ConfirmDialogComponent, { data, role: 'alertdialog' })
+      .afterClosed()
+      .pipe(map(leave => leave === true));
+  }
+
+  /** Closing the tab or reloading: the page cannot send the changes then (S10.144). */
+  onBeforeUnload(event: BeforeUnloadEvent) {
+    const state = this.saveStatus().state;
+    const unsent =
+      ['pending', 'failed', 'invalid', 'saving'].includes(state) ||
+      (state === 'new' && this.store.hasChanges());
+    if (!unsent || this.leaveFreely) return;
+    event.preventDefault();
+  }
 
   readonly teamIds = computed<[string, string]>(() => [
     this.teams()[0]?.id ?? '',
@@ -1596,6 +1736,32 @@ export class WizardState {
 
   /** Somebody else holds the lease: the steps can be looked through, not changed. */
   readonly locked = computed(() => this.lease.state() === 'busy');
+
+  private askBusy() {
+    const until = this.lease.until();
+    const data: ConfirmDialogData = {
+      title: 'Game is locked',
+      text: `${this.lease.owner() ?? 'Someone'} is editing this game${
+        until ? ` until ${format(until, 'HH:mm')}` : ''
+      }. Go back to the games, or stay and look through it: nothing can be changed while it is locked.`,
+      confirmLabel: 'Back to games',
+      cancelLabel: 'Stay and look',
+    };
+    const question = this.dialog.open(ConfirmDialogComponent, {
+      data,
+      role: 'alertdialog',
+    });
+    this.busyQuestion = question;
+    question.afterClosed().subscribe((back?: boolean) => {
+      // Closed by the page (the game was freed, the page left) it is not a choice
+      if (this.busyQuestion !== question) return;
+      this.busyQuestion = null;
+      if (back) {
+        this.leaveFreely = true;
+        void this.router.navigate(['/admin/games']);
+      } else this.looking = true;
+    });
+  }
   readonly confirmDelete = signal(false);
   readonly deleting = signal(false);
   /** Deletes the saved game (it goes to the deleted games, S10.2) and opens the list. */
@@ -1608,6 +1774,7 @@ export class WizardState {
         this.deleting.set(false);
         this.confirmDelete.set(false);
         this.notify.success('Game deleted; it can be restored');
+        this.leaveFreely = true;
         void this.router.navigate(['/admin/review/mine']);
       },
       error: (e: unknown) => {

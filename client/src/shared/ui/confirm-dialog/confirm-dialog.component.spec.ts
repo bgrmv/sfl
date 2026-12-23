@@ -38,6 +38,15 @@ describe('ConfirmDialogComponent', () => {
     expect(buttons).toEqual(['Cancel', 'Anonymize']);
   });
 
+  it('names the other way out when it is not a cancel (S10.143)', () => {
+    const { el } = setup({ cancelLabel: 'Stay and look' });
+    const buttons = [...el.querySelectorAll('button')].map(b =>
+      b.textContent?.trim(),
+    );
+
+    expect(buttons).toEqual(['Stay and look', 'Anonymize']);
+  });
+
   it('closes with true on the action and with false on Cancel', () => {
     const { el, close } = setup();
     const [cancel, confirm] = [

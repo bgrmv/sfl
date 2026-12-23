@@ -46,6 +46,12 @@ const PATHS: Record<string, string> = {
   balance:
     '<path d="M12 4v16M8 20h8M4 7h16M6 7l-3 6a3 2 0 006 0zM18 7l-3 6a3 2 0 006 0z"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  // The states of the saving (S10.144): read only, on its way, to save, failed
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4"/>',
+  save: '<path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 .5 9"/><path d="M12 20.5v-8M9 15.5l3-3 3 3"/>',
+  'cloud-off':
+    '<path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 1.6 8.7M3 3l18 18"/>',
   move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   // The admin menu: all games, the games that wait, access, comments

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  saveStatus,
   wizardActions,
   wizardMenus,
+  type SaveStatusInput,
   type WizardActionsInput,
   type WizardMenusInput,
 } from './wizard-actions';
@@ -137,5 +139,71 @@ describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
     expect(note('').dot).toBe(false);
     expect(note('A cold day.').dot).toBe(true);
     expect(note('').hint.length).toBeGreaterThan(10);
+  });
+});
+
+describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
+  const saved: SaveStatusInput = {
+    created: true,
+    busy: false,
+    saving: false,
+    changed: false,
+    valid: true,
+    failed: false,
+    problem: null,
+    problemStep: null,
+  };
+  const of = (i: Partial<SaveStatusInput>) => saveStatus({ ...saved, ...i });
+
+  it('a game somebody else is editing is read only: an eye, nothing to press', () => {
+    const s = of({ busy: true, changed: true });
+    expect([s.state, s.icon, s.action]).toEqual(['readonly', 'eye', null]);
+  });
+
+  it('a request on its way: saving, nothing to press', () => {
+    const s = of({ saving: true, changed: true });
+    expect([s.state, s.icon, s.action]).toEqual(['saving', 'sync', null]);
+  });
+
+  it('the server has every change: a check', () => {
+    const s = of({});
+    expect([s.state, s.icon, s.action]).toEqual(['saved', 'check', null]);
+  });
+
+  it('changes not saved yet: the icon asks to be pressed and saves at once', () => {
+    const s = of({ changed: true });
+    expect([s.state, s.icon, s.action]).toEqual(['pending', 'save', 'save']);
+    expect(s.hint).toContain('in a few seconds');
+  });
+
+  it('the last save failed: press to try again', () => {
+    const s = of({ changed: true, failed: true });
+    expect([s.state, s.icon, s.action]).toEqual([
+      'failed',
+      'cloud-off',
+      'save',
+    ]);
+  });
+
+  it('changes the server would refuse: says why and opens the step with the problem', () => {
+    const s = of({
+      changed: true,
+      valid: false,
+      problem: 'Two MVPs',
+      problemStep: 3,
+    });
+    expect([s.state, s.icon, s.action]).toEqual(['invalid', 'warn', 'fix']);
+    expect(s.hint).toContain('Two MVPs');
+    expect(of({ changed: true, valid: false }).action).toBeNull();
+  });
+
+  it('a new game: created by a press once it can be, else told how', () => {
+    expect(of({ created: false, changed: true }).state).toBe('pending');
+    expect(of({ created: false, changed: true }).label).toBe('Create now');
+    const fresh = of({ created: false, changed: false });
+    expect([fresh.state, fresh.action]).toEqual(['new', null]);
+    expect(of({ created: false, changed: true, valid: false }).state).toBe(
+      'new',
+    );
   });
 });

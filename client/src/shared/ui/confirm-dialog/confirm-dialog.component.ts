@@ -19,6 +19,8 @@ export interface ConfirmDialogData {
   text: string;
   /** The button that does the thing: "Anonymize", not "OK". */
   confirmLabel: string;
+  /** The other button, when it is a choice and not a cancel: "Stay and look". */
+  cancelLabel?: string;
   /** Asks why as well (S8.21): the action waits for 3 characters, the dialog closes with the text. */
   reason?: { label: string };
 }
@@ -62,7 +64,7 @@ export interface ConfirmDialogData {
         [mat-dialog-close]="false"
         cdkFocusInitial
       >
-        Cancel
+        {{ data.cancelLabel ?? 'Cancel' }}
       </button>
       <button
         mat-flat-button
