@@ -87,9 +87,61 @@ import { tournamentView } from '../model/tournament-view';
       color: var(--sfl-accent);
       font-weight: 700;
     }
+    /* The matrix as the design CaptainsMatrix (S10.136): tiles, the fill by the lead */
+    .cb-matrix-wrap {
+      padding: 12px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    .cb-matrix {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: separate;
+      border-spacing: 4px;
+      table-layout: fixed;
+      font-size: var(--sfl-fs-sm);
+    }
+    .cb-matrix th {
+      padding: 6px 4px;
+      font-family: var(--sfl-font-head);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .cb-matrix th[scope='row'] {
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .cb-matrix th[scope='row'] a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .cb-matrix th[scope='row'] a:hover {
+      color: var(--sfl-link);
+    }
+    .cb-corner {
+      width: 110px;
+    }
     .cb-matrix td {
+      height: 64px;
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      border-radius: var(--sfl-radius);
+      text-align: center;
+      vertical-align: middle;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+    }
+    .cb-rec {
+      display: block;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .cb-sub {
+      display: block;
+      font-size: var(--sfl-fs-xs);
+      opacity: 0.85;
     }
     .cb-self {
       background: var(--sfl-surface-2);
@@ -98,14 +150,21 @@ import { tournamentView } from '../model/tournament-view';
     .cb-none {
       color: var(--sfl-muted);
     }
-    .cb-lead {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
-      font-weight: 700;
+    .cb-matrix td.cb-even {
+      border-color: var(--sfl-border);
     }
-    .cb-trail {
-      outline: 1px solid var(--sfl-neg);
-      outline-offset: -3px;
+    .cb-lead {
+      background: color-mix(
+        in srgb,
+        var(--sfl-accent) calc((14% + 50% * var(--edge, 0))),
+        transparent
+      );
+    }
+    .cb-lead.cb-clear {
+      color: var(--sfl-on-accent);
+    }
+    .cb-matrix td.cb-trail {
+      border: 2px solid var(--sfl-neg);
     }
   `,
   template: `
@@ -420,14 +479,17 @@ import { tournamentView } from '../model/tournament-view';
                   }
                 }
               </p>
-              <div class="k-scroll">
-                <table class="k-table cb-matrix">
+              <div class="k-scroll cb-matrix-wrap">
+                <table class="cb-matrix">
                   <caption class="k-visually-hidden">
                     Record of each captain against every other captain
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">
+                      <th
+                        scope="col"
+                        class="cb-corner"
+                      >
                         <span class="k-visually-hidden">Captain</span>
                       </th>
                       @for (c of t.rows; track c.id) {
@@ -443,12 +505,26 @@ import { tournamentView } from '../model/tournament-view';
                         </th>
                         @for (c of r.cells; track $index) {
                           <td
-                            class="r"
                             [class]="'cb-' + c.tone"
+                            [class.cb-clear]="c.edge > 0.5"
+                            [style.--edge]="c.edge"
                             [attr.aria-label]="c.label"
                             [attr.data-tone]="c.tone"
                           >
-                            {{ c.text }}
+                            <span
+                              class="cb-rec"
+                              aria-hidden="true"
+                            >
+                              {{ c.text }}
+                            </span>
+                            @if (c.sub) {
+                              <span
+                                class="cb-sub"
+                                aria-hidden="true"
+                              >
+                                {{ c.sub }}
+                              </span>
+                            }
                           </td>
                         }
                       </tr>
@@ -459,9 +535,9 @@ import { tournamentView } from '../model/tournament-view';
             }
             <p class="k-hint">
               Row captain’s record against the column captain,
-              wins–draws–losses, by the score of the regular stage. Filled: the
-              row leads. Outlined: the row trails. A dot: the pair has not met
-              yet.
+              wins–draws–losses, by the score of the regular stage. Yellow: the
+              row leads, the brighter the clearer. Outlined: the row trails. A
+              dot: the pair has not met yet.
             </p>
           }
         </sfl-card>

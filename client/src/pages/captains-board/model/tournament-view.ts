@@ -32,6 +32,10 @@ export type CellTone = 'self' | 'none' | 'lead' | 'trail' | 'even';
 
 export interface MatrixCell {
   text: string;
+  /** Under the record: how many games the pair played. */
+  sub: string;
+  /** How clear the lead of the row is, 0…1: (wins − losses) / games; 0 when it does not lead. */
+  edge: number;
   /** For a screen reader: the record in words. */
   label: string;
   tone: CellTone;
@@ -68,16 +72,27 @@ export function tournamentView({
     id: a,
     name: name(a),
     cells: order.map((b): MatrixCell => {
-      if (a === b) return { text: '—', label: 'Same captain', tone: 'self' };
+      if (a === b)
+        return {
+          text: '—',
+          sub: '',
+          label: 'Same captain',
+          tone: 'self',
+          edge: 0,
+        };
       const m = roundRobinCell(table, a, b)!;
       if (!m.games)
         return {
           text: '·',
+          sub: '',
           label: `${name(a)} and ${name(b)} have not met`,
           tone: 'none',
+          edge: 0,
         };
       return {
         text: `${m.aWins}–${m.draws}–${m.bWins}`,
+        sub: `${m.games} ${m.games === 1 ? 'game' : 'games'}`,
+        edge: Math.max(0, (m.aWins - m.bWins) / m.games),
         label: `${name(a)} against ${name(b)}: ${m.aWins} wins, ${m.draws} draws, ${m.bWins} losses`,
         tone: m.aWins > m.bWins ? 'lead' : m.aWins < m.bWins ? 'trail' : 'even',
       };

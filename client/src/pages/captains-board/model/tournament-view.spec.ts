@@ -48,9 +48,16 @@ describe('tournamentView (S10.136)', () => {
     ]);
     expect(v.rows[1].cells[2]).toEqual({
       text: '·',
+      sub: '',
       label: 'Wolf and Lynx have not met',
       tone: 'none',
+      edge: 0,
     });
+    // the design of the matrix (S10.136): the games under the record, the fill by the lead
+    const [, wolf, lynx] = v.rows[0].cells;
+    expect([wolf.sub, wolf.edge]).toEqual(['2 games', 0.5]);
+    expect([lynx.sub, lynx.edge]).toEqual(['1 game', 1]);
+    expect(v.rows[2].cells[0].edge).toBe(0);
     expect(v.rows[2].cells[0].tone).toBe('trail');
     expect([v.closed, v.total]).toEqual([2, 3]);
     // a past season: no recent captains, no suggestions
