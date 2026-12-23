@@ -7,10 +7,19 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model, Types } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
-import { Game, IGame } from '../games/game.schema';
+import {
+  TOURNAMENT_MAX_CAPTAINS,
+  canJoinTournament,
+  tournamentGames,
+} from '@sfl/domain';
+import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
+
+/** An id kept as an ObjectId or a string, as text. */
+const idText = (value: unknown): string | null =>
+  value === null || value === undefined ? null : String(value);
 
 @Injectable()
 export class PlayersService {
@@ -95,6 +104,79 @@ export class PlayersService {
     }
 
     return updated;
+  }
+
+  /** The entrants of the captains tournament of a season (S10.138), by nickname. */
+  async tournamentEntrants(season: number): Promise<string[]> {
+    const players = await this.playerModel
+      .find({ tournamentSeasons: season }, { _id: 1, nickname: 1 })
+      .sort({ nickname: 1 })
+      .lean()
+      .exec();
+    return players.map(p => String(p._id));
+  }
+
+  /**
+   * A player joins the captains tournament of a season (S10.138): at most 10 entrants, and after
+   * the start only while the pairs left fit the games left (`canJoinTournament`). Joining twice
+   * changes nothing.
+   */
+  async joinTournament(id: string, season: number): Promise<string[]> {
+    const player = await this.playerModel.exists({ _id: id }).exec();
+    if (!player) throw new NotFoundException('Player is not found');
+    const entrants = await this.tournamentEntrants(season);
+    const games = await this.gameModel
+      .find(
+        { season, status: EnumGameStatus.Published },
+        {
+          number: 1,
+          status: 1,
+          'metadata.captainFirstDraft': 1,
+          'metadata.captainSecondDraft': 1,
+          'metadata.scoreFirstDraft': 1,
+          'metadata.scoreSecondDraft': 1,
+        },
+      )
+      .lean()
+      .exec();
+    const verdict = canJoinTournament(
+      tournamentGames(
+        games.map(g => ({
+          status: String(g.status),
+          number: g.number,
+          metadata: g.metadata
+            ? {
+                captainFirstDraft: idText(g.metadata.captainFirstDraft),
+                captainSecondDraft: idText(g.metadata.captainSecondDraft),
+                scoreFirstDraft: g.metadata.scoreFirstDraft,
+                scoreSecondDraft: g.metadata.scoreSecondDraft,
+              }
+            : null,
+        })),
+      ),
+      entrants,
+      id,
+    );
+    if ('reason' in verdict) {
+      throw new ConflictException(
+        verdict.reason === 'full'
+          ? `The captains tournament has ${TOURNAMENT_MAX_CAPTAINS} entrants already`
+          : 'Too late to join: the pairs left do not fit the games left of the regular stage',
+      );
+    }
+    await this.playerModel
+      .updateOne({ _id: id }, { $addToSet: { tournamentSeasons: season } })
+      .exec();
+    return this.tournamentEntrants(season);
+  }
+
+  /** A player leaves the tournament of a season (an injury): the games played stay. */
+  async leaveTournament(id: string, season: number): Promise<string[]> {
+    const done = await this.playerModel
+      .updateOne({ _id: id }, { $pull: { tournamentSeasons: season } })
+      .exec();
+    if (!done.matchedCount) throw new NotFoundException('Player is not found');
+    return this.tournamentEntrants(season);
   }
 
   async create(player: {

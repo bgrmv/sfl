@@ -35,6 +35,7 @@ import {
   pairReason,
   playerOptions,
   positionCounts,
+  PlayersService,
   PlayersStatsStore,
   ratingOf,
   seasonMetadata,
@@ -51,9 +52,9 @@ import {
   halfScores,
   leagueActivity,
   CAPTAINS_CALENDARS,
-  orderedPool,
   resolveCalendar,
   suggestCaptainPairs,
+  tournamentSetup,
   tournamentGames,
   seasonLabel,
   goalMoments,
@@ -1205,6 +1206,20 @@ export class WizardState {
   readonly tournamentOn = inject(FeatureService).isOn('FF_CAPTAINS_TOURNAMENT');
   /** Captains who did not come this Saturday: left out of the suggestions. */
   readonly absentCaptains = signal<ReadonlySet<string>>(new Set());
+  /** Who plays the tournament of a season (S10.138), read once a season is picked. */
+  private readonly entrants = signal<{ season: number; ids: string[] } | null>(
+    null,
+  );
+  private readonly entrantsApi = inject(PlayersService);
+  private readonly loadEntrants = effect(onCleanup => {
+    const season = this.game().season;
+    if (!this.tournamentOn || !season) return;
+    const sub = this.entrantsApi
+      .tournamentEntrants(season)
+      .pipe(catchError(() => of({ season, playerIds: [] as string[] })))
+      .subscribe(e => this.entrants.set({ season, ids: e.playerIds }));
+    onCleanup(() => sub.unsubscribe());
+  });
   /** The games of the season before this one, and the pool: the captains of them and the recent ones. */
   private readonly tournament = computed(() => {
     const { season, number, id } = this.game();
@@ -1217,16 +1232,17 @@ export class WizardState {
       seen.add(key);
       return true;
     });
-    const games = tournamentGames(before);
     const { calendar } = resolveCalendar(
       CAPTAINS_CALENDARS[season] ?? [],
       this.players(),
     );
-    return {
-      games,
+    const entrants = this.entrants();
+    return tournamentSetup({
+      games: tournamentGames(before),
+      entrants: entrants?.season === season ? entrants.ids : [],
+      recentCaptains: this.activity().recentCaptains,
       calendar,
-      pool: orderedPool(games, this.activity().recentCaptains, calendar),
-    };
+    });
   });
   /** The captains of the pool for the marks "did not come": who plays next in the calendar first. */
   readonly poolCaptains = computed(() =>
@@ -1240,9 +1256,10 @@ export class WizardState {
   );
   readonly pairSuggestions = computed(() => {
     if (!this.tournamentOn) return [];
-    const { games, pool, calendar } = this.tournament();
+    const { games, pool, calendar, regularGames } = this.tournament();
     return suggestCaptainPairs(games, pool, this.absentCaptains(), {
       calendar,
+      regularGames,
     }).map(s => ({
       ...s,
       firstName: this.nick(s.first),

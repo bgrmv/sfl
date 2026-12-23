@@ -167,7 +167,14 @@ function setup(
       providers: [
         NewGameStore,
         { provide: GameService, useValue: games },
-        { provide: PlayersService, useValue: { find: () => of(players) } },
+        {
+          provide: PlayersService,
+          useValue: {
+            find: () => of(players),
+            tournamentEntrants: (season: number) =>
+              of({ season, playerIds: [] }),
+          },
+        },
         {
           provide: PlayersStatsStore,
           useValue: { playersEntities: signal(withHistory) },

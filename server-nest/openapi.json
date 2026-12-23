@@ -1136,6 +1136,131 @@
         "tags": ["players"]
       }
     },
+    "/rest/players/tournament/{season}": {
+      "get": {
+        "operationId": "PlayersController_tournamentEntrants",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`"
+          },
+          "400": {
+            "description": "Invalid season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["players"]
+      }
+    },
+    "/rest/players/{id}/tournament/{season}": {
+      "put": {
+        "operationId": "PlayersController_joinTournament",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entrants after the change"
+          },
+          "400": {
+            "description": "Invalid id or season"
+          },
+          "404": {
+            "description": "Player is not found"
+          },
+          "409": {
+            "description": "Already 10 entrants, or too late: the pairs left do not fit the games left"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["players"]
+      },
+      "delete": {
+        "operationId": "PlayersController_leaveTournament",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entrants after the change"
+          },
+          "400": {
+            "description": "Invalid id or season"
+          },
+          "404": {
+            "description": "Player is not found"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["players"]
+      }
+    },
     "/rest/players/{id}": {
       "get": {
         "operationId": "PlayersController_findById",
@@ -3303,6 +3428,12 @@
           "note": {
             "type": "string"
           },
+          "tournamentSeasons": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
           "user": {
             "type": "object",
             "properties": {
@@ -3966,6 +4097,12 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "tournamentSeasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
                 },
                 "user": {
                   "type": "object",

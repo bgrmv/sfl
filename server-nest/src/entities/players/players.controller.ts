@@ -9,6 +9,7 @@ import {
   ParseBoolPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -28,6 +29,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
+import { FIRST_SEASON } from '@sfl/domain';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import {
   CreatePlayersDTO,
@@ -64,6 +66,15 @@ export class PlayerCreationDTO {
 
 // TODO: look the USER role up by name instead of a fixed id
 const USER_ROLE_ID = '658ddee2f71a72e6d8ea95f8';
+
+/** A season is its end year, from the first season with statistics on. */
+function seasonParam(value: string): number {
+  const year = Number(value);
+  if (!/^\d{4}$/.test(value) || year < FIRST_SEASON || year > 2100) {
+    throw new BadRequestException('Invalid season');
+  }
+  return year;
+}
 
 function assertObjectId(id: string, name = 'id'): void {
   if (!Types.ObjectId.isValid(id) || id.length !== 24) {
@@ -127,6 +138,59 @@ export class PlayersController {
     );
 
     return players.map(player => presentPlayer(player, admin));
+  }
+
+  @Public()
+  @Get('tournament/:season')
+  @ApiOkResponse({
+    description:
+      'The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid season' })
+  async tournamentEntrants(@Param('season') season: string) {
+    const year = seasonParam(season);
+    return {
+      season: year,
+      playerIds: await this.playersService.tournamentEntrants(year),
+    };
+  }
+
+  @Can('tournament.entrants')
+  @Put(':id/tournament/:season')
+  @ApiOkResponse({ description: 'The entrants after the change' })
+  @ApiBadRequestResponse({ description: 'Invalid id or season' })
+  @ApiNotFoundResponse({ description: 'Player is not found' })
+  @ApiConflictResponse({
+    description:
+      'Already 10 entrants, or too late: the pairs left do not fit the games left',
+  })
+  async joinTournament(
+    @Param('id') id: string,
+    @Param('season') season: string,
+  ) {
+    assertObjectId(id);
+    const year = seasonParam(season);
+    return {
+      season: year,
+      playerIds: await this.playersService.joinTournament(id, year),
+    };
+  }
+
+  @Can('tournament.entrants')
+  @Delete(':id/tournament/:season')
+  @ApiOkResponse({ description: 'The entrants after the change' })
+  @ApiBadRequestResponse({ description: 'Invalid id or season' })
+  @ApiNotFoundResponse({ description: 'Player is not found' })
+  async leaveTournament(
+    @Param('id') id: string,
+    @Param('season') season: string,
+  ) {
+    assertObjectId(id);
+    const year = seasonParam(season);
+    return {
+      season: year,
+      playerIds: await this.playersService.leaveTournament(id, year),
+    };
   }
 
   @ApiOkResponse({ type: Player })

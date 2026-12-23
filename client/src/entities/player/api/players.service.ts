@@ -4,7 +4,9 @@ import {
   playerSchema,
   playersSchema,
   statsRangeSchema,
+  tournamentEntrantsSchema,
   type StatsRangeDTO,
+  type TournamentEntrants,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
@@ -50,6 +52,36 @@ export class PlayersService {
         query,
       )
       .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
+  }
+
+  /** The entrants of the captains tournament of a season (S10.138). */
+  tournamentEntrants(season: number): Observable<TournamentEntrants> {
+    return this.#httpService
+      .get<unknown>(`players/tournament/${season}`)
+      .pipe(
+        checkedResponse(
+          tournamentEntrantsSchema,
+          'GET players/tournament/:season',
+        ),
+      );
+  }
+
+  /** The player joins (or leaves) the captains tournament of a season; the answer is the entrants. */
+  setTournament(
+    id: string,
+    season: number,
+    plays: boolean,
+  ): Observable<TournamentEntrants> {
+    const url = `players/${id}/tournament/${season}`;
+    const request = plays
+      ? this.#httpService.put<unknown>(url, {})
+      : this.#httpService.delete<unknown>(url);
+    return request.pipe(
+      checkedResponse(
+        tournamentEntrantsSchema,
+        `${plays ? 'PUT' : 'DELETE'} ${url}`,
+      ),
+    );
   }
 
   create(player: IPlayerDTO): Observable<IPlayerDTO[]> {

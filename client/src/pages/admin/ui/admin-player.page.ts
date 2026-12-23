@@ -14,6 +14,8 @@ import {
   PlayersService,
   type IPlayerDTO,
 } from '@entities/player';
+import { SeasonStore } from '@entities/game';
+import { TOURNAMENT_MAX_CAPTAINS } from '@sfl/domain';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -63,6 +65,11 @@ import { PlayerProfileFormComponent } from './player-profile-form';
     }
     .pc-danger p {
       margin: 0;
+    }
+    .pc-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
   `,
   template: `
@@ -115,6 +122,26 @@ import { PlayerProfileFormComponent } from './player-profile-form';
           (saved)="save($event)"
         />
 
+        @if (canEnter()) {
+          <sfl-card title="Captains tournament">
+            <label class="pc-entry">
+              <input
+                type="checkbox"
+                data-tournament
+                [checked]="plays()"
+                [disabled]="entering() || plays() === null"
+                (change)="setTournament($any($event.target))"
+              />
+              Plays the captains tournament {{ seasonName() }}
+            </label>
+            <p class="k-small k-muted">
+              {{ entrants() ?? '…' }} of {{ maxCaptains }} entrants. The
+              entrants make the table and the play-off; one can join later only
+              while the pairs left fit the games left.
+            </p>
+          </sfl-card>
+        }
+
         @if (canDelete()) {
           <sfl-card title="Remove">
             <div class="pc-danger">
@@ -163,6 +190,40 @@ export class AdminPlayerPageComponent {
   protected readonly canDelete = computed(() =>
     this.auth.can('players.delete'),
   );
+  // ---- the captains tournament of the working season (S10.138): saved at once
+  private readonly working = inject(SeasonStore);
+  protected readonly maxCaptains = TOURNAMENT_MAX_CAPTAINS;
+  protected readonly canEnter = computed(() =>
+    this.auth.can('tournament.entrants'),
+  );
+  protected readonly seasonName = computed(() => this.working.label());
+  /** null until the entrants of the season are read. */
+  protected readonly plays = signal<boolean | null>(null);
+  protected readonly entrants = signal<number | null>(null);
+  protected readonly entering = signal(false);
+  private showEntrants(id: string, list: { playerIds: string[] }) {
+    this.plays.set(list.playerIds.includes(id));
+    this.entrants.set(list.playerIds.length);
+  }
+  protected setTournament(box: HTMLInputElement) {
+    const p = this.player();
+    const plays = box.checked;
+    if (!p) return;
+    this.entering.set(true);
+    this.players
+      .setTournament(p.id, this.working.season(), plays)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.entering.set(false);
+        if (!result.ok) {
+          // the box goes back to what is stored
+          box.checked = !plays;
+          return this.notify.fail(apiErrorMessage(result.error));
+        }
+        this.showEntrants(p.id, result.value);
+      });
+  }
+
   protected readonly fields = computed(() => {
     const p = this.player();
     return p ? profileOf(p) : profileOf({ nickname: '' });
@@ -176,6 +237,18 @@ export class AdminPlayerPageComponent {
     effect(() => {
       const id = this.id();
       if (id) this.load(id);
+    });
+    effect(onCleanup => {
+      const id = this.id();
+      const season = this.working.season();
+      if (!id || !this.canEnter()) return;
+      const sub = this.players
+        .tournamentEntrants(season)
+        .pipe(toResult())
+        .subscribe(result => {
+          if (result.ok) this.showEntrants(id, result.value);
+        });
+      onCleanup(() => sub.unsubscribe());
     });
   }
 

@@ -93,3 +93,34 @@ describe('tournamentView (S10.136)', () => {
     expect(v.stage).toBe('regular');
   });
 });
+
+describe('tournamentView with entrants (S10.138)', () => {
+  it('only the entrants: their games, N(k), and two captains have no play-off', () => {
+    const v = tournamentView({
+      games: [game(1, 'a', 'b', 3, 1), game(2, 'a', 'c', 1, 0)],
+      recentCaptains: ['r'],
+      players,
+      current: true,
+      entrants: ['a', 'b'],
+    });
+    expect(v.rows.map(r => r.name)).toEqual(['Falcon', 'Wolf']);
+    expect(v.regularGames).toBe(45);
+    expect(v.regularPlayed).toBe(1);
+    expect(v.entrants).toBe(2);
+    expect(v.playoffSize).toBe(0);
+    expect(v.bracket).toEqual([]);
+  });
+
+  it('three entrants: N = 45 and a final of the best two', () => {
+    const v = tournamentView({
+      games: [game(1, 'a', 'b', 3, 1)],
+      recentCaptains: [],
+      players,
+      current: true,
+      entrants: ['a', 'b', 'c'],
+    });
+    expect(v.regularGames).toBe(45);
+    expect(v.playoffSize).toBe(2);
+    expect(v.rows).toHaveLength(3);
+  });
+});

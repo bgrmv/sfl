@@ -267,6 +267,18 @@ export const CLOSED: Case[] = [
     body: t => ({ nickname: 'Matrix', user: { id: t.userId } }),
   },
   {
+    name: 'PUT /players/:id/tournament/:season',
+    min: 'MODERATOR',
+    method: 'put',
+    path: t => `/players/${t.playerId}/tournament/2027`,
+  },
+  {
+    name: 'DELETE /players/:id/tournament/:season',
+    min: 'MODERATOR',
+    method: 'delete',
+    path: t => `/players/${t.playerId}/tournament/2027`,
+  },
+  {
     name: 'DELETE /players/:id',
     method: 'delete',
     path: t => `/players/${t.freePlayerId}`,
@@ -562,6 +574,7 @@ export const PUBLIC = [
   'GET /games/:id',
   'GET /players',
   'GET /players/:id',
+  'GET /players/tournament/:season',
   'GET /teams',
   'GET /charts/top-players',
   'GET /stats/players',

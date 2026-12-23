@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { PlayersService } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminPlayerPageComponent } from './admin-player.page';
 
@@ -18,8 +18,15 @@ const player = {
   user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
 };
 
-function setup(roles = ['ADMIN'], answer = true) {
+function setup(
+  roles = ['ADMIN'],
+  answer = true,
+  tournament: () => unknown = () =>
+    of({ season: 2027, playerIds: ['p1', 'p2'] }),
+) {
   const service = {
+    tournamentEntrants: vi.fn(() => of({ season: 2027, playerIds: ['p2'] })),
+    setTournament: vi.fn(tournament),
     findOne: vi.fn(() => of(player)),
     patch: vi.fn(() => of(player)),
     anonymize: vi.fn(() => of(player)),
@@ -104,5 +111,39 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
 
     expect(button('Anonymize')).toBeUndefined();
     expect(button('Delete')).toBeUndefined();
+  });
+
+  describe('the captains tournament of the working season (S10.138)', () => {
+    const box = (el: HTMLElement) =>
+      el.querySelector<HTMLInputElement>('input[data-tournament]');
+
+    it('a moderator marks the player at once; the entrants are counted', () => {
+      const { el, fixture, service } = setup(['MODERATOR']);
+      expect(box(el)!.checked).toBe(false);
+      expect(el.textContent).toContain('1 of 10 entrants');
+      box(el)!.click();
+      fixture.detectChanges();
+      expect(service.setTournament).toHaveBeenCalledWith(
+        'p1',
+        expect.any(Number),
+        true,
+      );
+      expect(box(el)!.checked).toBe(true);
+      expect(el.textContent).toContain('2 of 10 entrants');
+    });
+
+    it('a refusal puts the box back', () => {
+      const { el, fixture } = setup(['ADMIN'], true, () =>
+        throwError(() => ({ status: 409, code: 'CONFLICT', message: 'full' })),
+      );
+      box(el)!.click();
+      fixture.detectChanges();
+      expect(box(el)!.checked).toBe(false);
+    });
+
+    it('a plain user does not see it', () => {
+      const { el } = setup(['USER']);
+      expect(box(el)).toBeNull();
+    });
   });
 });

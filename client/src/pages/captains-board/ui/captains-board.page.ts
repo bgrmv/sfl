@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { CAPTAINS_CALENDARS, leagueActivity, seasonOf } from '@sfl/domain';
 import { GameService, type IGameDTO } from '@entities/game';
 import {
@@ -411,6 +411,14 @@ import { tournamentView } from '../model/tournament-view';
                 <b>{{ t.closed }} of {{ t.total }}</b>
                 pairs have met in the regular stage (the first
                 {{ t.regularGames }} games).
+                @if (t.entrants) {
+                  {{ t.entrants }} entrants;
+                  @if (t.playoffSize) {
+                    the best {{ t.playoffSize }} go to the play-off.
+                  } @else {
+                    two captains: the one with more wins is the champion.
+                  }
+                }
               </p>
               <div class="k-scroll">
                 <table class="k-table cb-matrix">
@@ -599,6 +607,7 @@ export class CaptainsBoardPageComponent {
 
   // ---- the captains tournament of the season (S10.136)
   private readonly gameApi = inject(GameService);
+  private readonly playersApi = inject(PlayersService);
   private readonly tournamentOn = inject(FeatureService).isOn(
     'FF_CAPTAINS_TOURNAMENT',
   );
@@ -609,6 +618,8 @@ export class CaptainsBoardPageComponent {
     season: number;
     games: IGameDTO[];
     before: IGameDTO[];
+    /** Who plays the tournament (S10.138); none marked: every captain. */
+    entrants: string[];
   } | null>(null);
   protected readonly tournament = computed(() => {
     const s = this.seasonGames();
@@ -624,6 +635,7 @@ export class CaptainsBoardPageComponent {
       players: this.store.playersEntities(),
       current,
       calendar: CAPTAINS_CALENDARS[s.season],
+      entrants: s.entrants,
     });
   });
 
@@ -635,10 +647,15 @@ export class CaptainsBoardPageComponent {
       const sub = forkJoin([
         find(season),
         season === this.currentSeason ? find(season - 1) : of([]),
+        this.playersApi.tournamentEntrants(season).pipe(
+          map(e => e.playerIds),
+          catchError(() => of([] as string[])),
+        ),
       ]).subscribe({
-        next: ([games, before]) =>
-          this.seasonGames.set({ season, games, before }),
-        error: () => this.seasonGames.set({ season, games: [], before: [] }),
+        next: ([games, before, entrants]) =>
+          this.seasonGames.set({ season, games, before, entrants }),
+        error: () =>
+          this.seasonGames.set({ season, games: [], before: [], entrants: [] }),
       });
       onCleanup(() => sub.unsubscribe());
     });

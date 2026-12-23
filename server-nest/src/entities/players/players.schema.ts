@@ -22,6 +22,8 @@ export interface ServerPlayer {
   positionDetail?: EnumPlayerPositionDetail;
   /** Who keeps players only: tells namesakes apart (S10.106). */
   note?: string;
+  /** The seasons of the captains tournament he plays (S10.138). */
+  tournamentSeasons?: number[];
 }
 
 export interface ClientPlayer {
@@ -110,6 +112,11 @@ export class Player implements ServerPlayer {
   @ApiProperty({ required: false })
   @Prop({ type: String, default: '', maxlength: PLAYER_NOTE_MAX })
   note?: string;
+
+  /** The seasons (end years) of the captains tournament he plays (S10.138). */
+  @ApiProperty({ required: false, type: [Number] })
+  @Prop({ type: [Number], default: [], index: true })
+  tournamentSeasons?: number[];
 
   @ApiProperty()
   @Prop({

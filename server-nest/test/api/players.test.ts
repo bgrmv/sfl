@@ -489,3 +489,78 @@ describe('API: players', () => {
     });
   });
 });
+
+describe('API: the entrants of the captains tournament (S10.138)', () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  afterAll(() => t.close());
+
+  const auth = () => ({ Authorization: bearer(t) });
+  const entrants = async (season = 2027) =>
+    (await t.api().get(`/rest/players/tournament/${season}`)).body.data;
+
+  it('a player joins and leaves a season; the list is public; joining twice changes nothing', async () => {
+    const [a, b] = await createPlayers(t, 2);
+    expect(await entrants()).toEqual({ season: 2027, playerIds: [] });
+
+    const put = (id: string) =>
+      t.api().put(`/rest/players/${id}/tournament/2027`).set(auth());
+    expect((await put(a.id)).status).toBe(200);
+    const twice = await put(a.id);
+    expect(twice.body.data).toEqual({ season: 2027, playerIds: [a.id] });
+    await put(b.id);
+    expect((await entrants()).playerIds.sort()).toEqual([a.id, b.id].sort());
+    expect((await entrants(2026)).playerIds).toEqual([]);
+
+    const card = await t.api().get(`/rest/players/${a.id}`);
+    expect(card.body.data.tournamentSeasons).toEqual([2027]);
+
+    const left = await t
+      .api()
+      .delete(`/rest/players/${a.id}/tournament/2027`)
+      .set(auth());
+    expect(left.body.data).toEqual({ season: 2027, playerIds: [b.id] });
+    await t.api().delete(`/rest/players/${b.id}/tournament/2027`).set(auth());
+  });
+
+  it('PATCH of the player does not change the seasons of the tournament', async () => {
+    const [a] = await createPlayers(t, 1);
+    const res = await t
+      .api()
+      .patch(`/rest/players/${a.id}`)
+      .set(auth())
+      .send({ tournamentSeasons: [2027] });
+    expect(isSuccess(res.status)).toBe(true);
+    expect((await entrants()).playerIds).not.toContain(a.id);
+  });
+
+  it('at most 10 entrants: the 11th gets 409', async () => {
+    const players = await createPlayers(t, 11);
+    for (const p of players.slice(0, 10)) {
+      const res = await t
+        .api()
+        .put(`/rest/players/${p.id}/tournament/2030`)
+        .set(auth());
+      expect(res.status).toBe(200);
+    }
+    const eleventh = await t
+      .api()
+      .put(`/rest/players/${players[10].id}/tournament/2030`)
+      .set(auth());
+    expect(eleventh.status).toBe(409);
+    expect((await entrants(2030)).playerIds).toHaveLength(10);
+  });
+
+  it('an invalid season is 400, an unknown player 404', async () => {
+    expect((await t.api().get('/rest/players/tournament/27')).status).toBe(400);
+    const unknown = await t
+      .api()
+      .put('/rest/players/65a000000000000000000000/tournament/2027')
+      .set(auth());
+    expect(unknown.status).toBe(404);
+  });
+});

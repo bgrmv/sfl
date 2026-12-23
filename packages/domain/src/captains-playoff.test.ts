@@ -75,9 +75,9 @@ describe('captainsPlayoff (8 → 1/4 → 1/2 → final, owner 2026-12-23)', () =
     expect(currentPlayoffRound(p)).toBeNull();
   });
 
-  it('fewer captains: 4 play semifinals, 2 the final, 1 nothing', () => {
+  it('fewer captains: 4–7 play semifinals, 3 the final, 2 and 1 nothing', () => {
     expect([8, 9, 7, 4, 3, 2, 1].map(playoffSize)).toEqual([
-      8, 8, 4, 4, 2, 2, 0,
+      8, 8, 4, 4, 2, 0, 0,
     ]);
     expect(
       captainsPlayoff(['a', 'b', 'c'], []).rounds.map(r => r.name),

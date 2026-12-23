@@ -19,6 +19,8 @@ import {
 
 /** The regular stage: the first games of the season (owner 2026-12-23). */
 export const REGULAR_STAGE_GAMES = 45;
+/** Captains in one round robin of a season: C(10, 2) = 45 = 52 − 7 games of the play-off (S10.138). */
+export const TOURNAMENT_MAX_CAPTAINS = 10;
 /** Fewer games than this put a captain after the rest (S10.31). */
 export const MIN_CAPTAIN_GAMES = 5;
 /** Pairs suggested for a Saturday. */
@@ -267,8 +269,105 @@ export function captainStandings(
     .map(({ exact: _exact, ...s }) => s);
 }
 
+/**
+ * N(k), the games of the regular stage for k entrants (S10.138): the most up to 45 with the same
+ * number of games for everybody, that is 2N divisible by k.
+ */
+export function regularStageGames(
+  captains: number,
+  limit = REGULAR_STAGE_GAMES,
+): number {
+  if (captains < 2) return 0;
+  for (let n = limit; n > 0; n--) if ((2 * n) % captains === 0) return n;
+  return 0;
+}
+
+/**
+ * What the tournament of a season counts (S10.138): with entrants, only the games of two of
+ * them, the entrants as the pool and N by their number; without, the season as it is.
+ */
+export function tournamentInput(
+  games: readonly TournamentGame[],
+  entrants: readonly string[],
+): { games: TournamentGame[]; pool: string[]; regularGames: number } {
+  if (!entrants.length)
+    return { games: [...games], pool: [], regularGames: REGULAR_STAGE_GAMES };
+  const set = new Set(entrants);
+  return {
+    games: games.filter(g => set.has(g.first) && set.has(g.second)),
+    pool: [...entrants],
+    regularGames: regularStageGames(entrants.length),
+  };
+}
+
+export interface TournamentSetup {
+  games: TournamentGame[];
+  /** The captains in the order they are expected: the calendar first. */
+  pool: string[];
+  regularGames: number;
+  /** The calendar of the entrants: the games of two entrants. */
+  calendar: CalendarEntry[];
+}
+
+/**
+ * The tournament the page Captains and the wizard show (S10.138): with entrants, their games,
+ * their pool in the order of the calendar and N(k); without, the season and the recent captains.
+ */
+export function tournamentSetup({
+  games,
+  entrants = [],
+  recentCaptains = [],
+  calendar = [],
+}: {
+  games: readonly TournamentGame[];
+  entrants?: readonly string[];
+  recentCaptains?: Iterable<string>;
+  calendar?: readonly CalendarEntry[];
+}): TournamentSetup {
+  if (!entrants.length)
+    return {
+      games: [...games],
+      pool: orderedPool(games, recentCaptains, calendar),
+      regularGames: REGULAR_STAGE_GAMES,
+      calendar: [...calendar],
+    };
+  const input = tournamentInput(games, entrants);
+  const set = new Set(entrants);
+  const own = calendar.filter(c => set.has(c.first) && set.has(c.second));
+  return {
+    games: input.games,
+    pool: orderedPool(input.games, entrants, own, input.regularGames),
+    regularGames: input.regularGames,
+    calendar: own,
+  };
+}
+
+export type JoinRefusal = 'full' | 'late';
+
+/**
+ * Whether a captain may join the tournament (S10.138): at most 10 entrants, and after the start
+ * only while the pairs not played yet fit the games left of the regular stage of the new N.
+ */
+export function canJoinTournament(
+  games: readonly TournamentGame[],
+  entrants: readonly string[],
+  newcomer: string,
+): { ok: true } | { ok: false; reason: JoinRefusal } {
+  if (entrants.includes(newcomer)) return { ok: true };
+  const all = [...entrants, newcomer];
+  if (all.length > TOURNAMENT_MAX_CAPTAINS) return { ok: false, reason: 'full' };
+  const input = tournamentInput(games, all);
+  const regular = regularStage(input.games, input.regularGames);
+  const met = new Set(regular.map(g => [g.first, g.second].sort().join('|')));
+  const pairsLeft = (all.length * (all.length - 1)) / 2 - met.size;
+  const gamesLeft = input.regularGames - regular.length;
+  return pairsLeft <= gamesLeft ? { ok: true } : { ok: false, reason: 'late' };
+}
+
 export interface TournamentState {
   stage: 'regular' | 'playoff' | 'done';
+  /** The champion: the winner of the final, or of the series of two captains (S10.138). */
+  champion: string | null;
   /** Games of the regular stage played, of N. */
   regularPlayed: number;
   regularGames: number;
@@ -295,13 +394,19 @@ export function captainsTournament(
     seeds,
     over ? sorted.slice(regularGames) : [],
   );
+  // two captains play no play-off: the regular stage is their series
+  const champion = playoff.rounds.length
+    ? playoff.champion
+    : over && seeds.length === 2
+      ? seeds[0]
+      : null;
   return {
-    stage:
-      !over || !playoff.rounds.length
-        ? 'regular'
-        : playoff.champion
-          ? 'done'
-          : 'playoff',
+    stage: champion
+      ? 'done'
+      : over && playoff.rounds.length
+        ? 'playoff'
+        : 'regular',
+    champion,
     regularPlayed: regular.length,
     regularGames,
     standings,

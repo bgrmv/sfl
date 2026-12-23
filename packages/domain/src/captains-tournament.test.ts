@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TOURNAMENT_MAX_CAPTAINS,
+  canJoinTournament,
+  regularStageGames,
+  tournamentInput,
+  tournamentSetup,
   captainStandings,
   captainsMeetings,
   captainsPool,
@@ -381,3 +386,96 @@ describe('suggestCaptainPairs with a calendar', () => {
     });
   });
 });
+
+describe('the entrants of the tournament (S10.138)', () => {
+  it('N(k): the most games up to 45 with the same number for everybody', () => {
+    const table = [2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => [k, regularStageGames(k), (2 * regularStageGames(k)) / k]);
+    expect(table).toEqual([
+      [2, 45, 45],
+      [3, 45, 30],
+      [4, 44, 22],
+      [5, 45, 18],
+      [6, 45, 15],
+      [7, 42, 12],
+      [8, 44, 11],
+      [9, 45, 10],
+      [10, 45, 9],
+    ]);
+    expect(regularStageGames(1)).toBe(0);
+    expect(TOURNAMENT_MAX_CAPTAINS).toBe(10);
+  });
+
+  it('tournamentInput: only the games of two entrants, the entrants as the pool, N by their number', () => {
+    const games = [game(1, 'a', 'b'), game(2, 'a', 'x'), game(3, 'b', 'c')];
+    const input = tournamentInput(games, ['a', 'b', 'c', 'd']);
+    expect(input.games.map(g => g.number)).toEqual([1, 3]);
+    expect(input.pool).toEqual(['a', 'b', 'c', 'd']);
+    expect(input.regularGames).toBe(44);
+    // no entrants: the season as before
+    expect(tournamentInput(games, [])).toEqual({ games, pool: [], regularGames: 45 });
+  });
+
+  it('two entrants: no play-off, the one with more wins is the champion', () => {
+    const games = Array.from({ length: 4 }, (_, i) => game(i + 1, 'a', 'b', i < 3 ? 2 : 0, 1));
+    const t = captainsTournament(games, ['a', 'b'], { regularGames: 4 });
+    expect(t.playoff.rounds).toEqual([]);
+    expect(t).toMatchObject({ stage: 'done', champion: 'a' });
+    expect(captainsTournament(games.slice(0, 3), ['a', 'b'], { regularGames: 4 })).toMatchObject({
+      stage: 'regular',
+      champion: null,
+    });
+  });
+
+  it('canJoinTournament: at most 10, and only while the pairs left fit the games left', () => {
+    const ten = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'];
+    expect(canJoinTournament([], ten, 'c11')).toEqual({ ok: false, reason: 'full' });
+    expect(canJoinTournament([], ten.slice(0, 9), 'c10')).toEqual({ ok: true });
+    expect(canJoinTournament([], ten, 'c1')).toEqual({ ok: true });
+    // 9 entrants played 10 games of distinct pairs: a 10th needs 45 − 10 = 35 pairs in 35 games
+    const pairs: [string, string][] = [];
+    for (let i = 0; i < 9 && pairs.length < 10; i++)
+      for (let j = i + 1; j < 9 && pairs.length < 10; j++) pairs.push([ten[i], ten[j]]);
+    const played = pairs.map(([a, b], i) => game(i + 1, a, b));
+    expect(canJoinTournament(played, ten.slice(0, 9), 'c10')).toEqual({ ok: true });
+    // one repeat among them: 36 pairs left, 35 games — too late
+    const repeat = [...played.slice(0, 9), game(10, pairs[0][1], pairs[0][0])];
+    expect(canJoinTournament(repeat, ten.slice(0, 9), 'c10')).toEqual({ ok: false, reason: 'late' });
+  });
+});
+
+describe('tournamentSetup (S10.138)', () => {
+  const g = (number: number, first: string, second: string) => ({
+    number,
+    first,
+    second,
+    firstScore: 1,
+    secondScore: 0,
+  });
+
+  it('without entrants: the season, the recent captains, 45 games', () => {
+    const setup = tournamentSetup({
+      games: [g(1, 'a', 'b')],
+      recentCaptains: ['c'],
+    });
+    expect(setup.regularGames).toBe(45);
+    expect(setup.pool).toEqual(expect.arrayContaining(['a', 'b', 'c']));
+  });
+
+  it('with entrants: only their games and calendar, the pool in the calendar order, N(k)', () => {
+    const setup = tournamentSetup({
+      games: [g(1, 'a', 'b'), g(2, 'a', 'x')],
+      entrants: ['a', 'b', 'c', 'd'],
+      recentCaptains: ['x'],
+      calendar: [
+        { number: 2, first: 'x', second: 'c' },
+        { number: 3, first: 'd', second: 'c' },
+      ],
+    });
+    expect(setup.games.map(x => x.number)).toEqual([1]);
+    expect(setup.calendar).toEqual([{ number: 3, first: 'd', second: 'c' }]);
+    expect(setup.regularGames).toBe(regularStageGames(4));
+    expect(setup.pool.slice(0, 2)).toEqual(['d', 'c']);
+    expect([...setup.pool].sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+

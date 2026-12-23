@@ -1,11 +1,12 @@
 import {
   captainsRoundRobin,
   captainsTournament,
-  orderedPool,
+  playoffSize,
   resolveCalendar,
   roundRobinCell,
   suggestCaptainPairs,
   tournamentGames,
+  tournamentSetup,
   type CalendarNames,
   type PlayoffMatch,
 } from '@sfl/domain';
@@ -23,6 +24,8 @@ export interface TournamentInput {
   current: boolean;
   /** The calendar of the organizer for the season, by nicknames; none: the suggestions alone. */
   calendar?: readonly CalendarNames[];
+  /** Who plays the tournament this season (S10.138); none: every captain of the season. */
+  entrants?: readonly string[];
 }
 
 export type CellTone = 'self' | 'none' | 'lead' | 'trail' | 'even';
@@ -44,16 +47,18 @@ export function tournamentView({
   players,
   current,
   calendar: names = [],
+  entrants = [],
 }: TournamentInput) {
-  const played = tournamentGames(games);
-  const { calendar, unknown } = resolveCalendar(names, players);
-  const pool = orderedPool(
-    played,
-    current ? recentCaptains : [],
-    current ? calendar : [],
-  );
-  const state = captainsTournament(played, pool);
-  const table = captainsRoundRobin(played, pool);
+  const resolved = resolveCalendar(names, players);
+  const setup = tournamentSetup({
+    games: tournamentGames(games),
+    entrants,
+    recentCaptains: current ? recentCaptains : [],
+    calendar: current ? resolved.calendar : [],
+  });
+  const { games: played, pool, regularGames, calendar } = setup;
+  const state = captainsTournament(played, pool, { regularGames });
+  const table = captainsRoundRobin(played, pool, { regularGames });
   const nicknames = new Map(players.map(p => [p.id, p.nickname]));
   const name = (id: string | null) =>
     id ? (nicknames.get(id) ?? 'Unknown') : 'TBD';
@@ -93,14 +98,16 @@ export function tournamentView({
     })),
   }));
   const pairs = current
-    ? suggestCaptainPairs(played, pool, [], { calendar }).map(s => ({
-        first: name(s.first),
-        second: name(s.second),
-        reason: pairReason(s),
-        planned: s.planned,
-        calendar: s.calendar,
-        final: s.final,
-      }))
+    ? suggestCaptainPairs(played, pool, [], { calendar, regularGames }).map(
+        s => ({
+          first: name(s.first),
+          second: name(s.second),
+          reason: pairReason(s),
+          planned: s.planned,
+          calendar: s.calendar,
+          final: s.final,
+        }),
+      )
     : [];
   return {
     stage: state.stage,
@@ -110,9 +117,13 @@ export function tournamentView({
     total: table.total,
     rows,
     bracket,
-    champion: state.playoff.champion ? name(state.playoff.champion) : null,
+    champion: state.champion ? name(state.champion) : null,
+    /** Entrants of the season: 0 when nobody is marked and every captain counts. */
+    entrants: entrants.length,
+    /** Captains in the play-off: 8, 4, a final of 2, or 0 when two captains play a series. */
+    playoffSize: playoffSize(entrants.length || pool.length),
     pairs,
     /** Names of the calendar that match no player: the calendar skips their games. */
-    unknown: current ? unknown : [],
+    unknown: current ? resolved.unknown : [],
   };
 }

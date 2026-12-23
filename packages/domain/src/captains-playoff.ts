@@ -59,15 +59,14 @@ const NAMES: Record<number, PlayoffRoundName> = {
   2: 'Final',
 };
 
-/** The size of the bracket: 8, or 4 or 2 when fewer captains played. */
+/**
+ * The size of the bracket by the captains (S10.138): 8 and more → 8, 4–7 → 4, 3 → the final of
+ * the two best; 2 play no play-off, the regular stage is their series.
+ */
 export function playoffSize(captains: number): number {
-  return captains >= PLAYOFF_SIZE
-    ? 8
-    : captains >= 4
-      ? 4
-      : captains >= 2
-        ? 2
-        : 0;
+  if (captains >= PLAYOFF_SIZE) return 8;
+  if (captains >= 4) return 4;
+  return captains === 3 ? 2 : 0;
 }
 
 const empty = (): PlayoffMatch => ({

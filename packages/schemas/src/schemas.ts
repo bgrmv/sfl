@@ -190,6 +190,8 @@ export const playerShape = z.object({
   avatar: z.optional(z.string()),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
+  /** The seasons (end years) the player plays the captains tournament in (S10.138). */
+  tournamentSeasons: z.optional(z.array(z.number())),
   user: playerUserShape,
 });
 export const playerSchema = z.looseObject({
@@ -197,6 +199,13 @@ export const playerSchema = z.looseObject({
   user: playerUserSchema,
 });
 export const playersSchema = z.array(playerSchema);
+
+/** The entrants of the captains tournament of a season (S10.138): `GET /players/tournament/:season`. */
+export const tournamentEntrantsSchema = z.object({
+  season: z.int(),
+  playerIds: z.array(z.string()),
+});
+export type TournamentEntrants = z.infer<typeof tournamentEntrantsSchema>;
 
 // ---- Statistics of a period (S10.30) -----------------------------------------
 
@@ -1338,6 +1347,11 @@ export const PERMISSIONS = {
   'media.manage': {
     label: 'Photos and videos',
     area: 'Content',
+    min: 'MODERATOR',
+  },
+  'tournament.entrants': {
+    label: 'Captains tournament: who plays it in a season',
+    area: 'Players',
     min: 'MODERATOR',
   },
   'users.roles': {
