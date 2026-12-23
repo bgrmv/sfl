@@ -46,6 +46,12 @@ const PATHS: Record<string, string> = {
   balance:
     '<path d="M12 4v16M8 20h8M4 7h16M6 7l-3 6a3 2 0 006 0zM18 7l-3 6a3 2 0 006 0z"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  // The stages of a game (S10.145), drawn as the cells of the ribbon of Saturdays draw them
+  flag: '<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>',
+  pencil: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  hourglass: '<path d="M7 4h10M7 20h10M8 4v3l4 5-4 5v3M16 4v3l-4 5 4 5v3"/>',
+  'check-circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  skipped: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
   // The states of the saving (S10.144): read only, on its way, to save, failed
   eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4"/>',

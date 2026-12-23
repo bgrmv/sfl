@@ -1,6 +1,13 @@
 export { GAMES_PORTION, GameService } from './api/game.service';
 export { GameListStatisticsPipe } from './lib/game-list-statistics.pipe';
 export { EnumGameStatus } from './model/game-status';
+export {
+  GAME_STAGES,
+  gameStage,
+  type GameStage,
+  type GameStageInput,
+} from './model/game-stage';
+export { GameStageComponent, type GameStageMine } from './ui/game-stage';
 export { GamesStore } from './model/games.store';
 export { MissingGamesStore } from './model/missing-games.store';
 export { SeasonStore, WORKING_SEASON_KEY } from './model/season.store';

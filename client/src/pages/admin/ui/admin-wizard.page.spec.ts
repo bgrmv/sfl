@@ -1233,7 +1233,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.games.confirm.mock.invocationCallOrder[0],
       );
       expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
-        'To review · 1 of 2',
+        'On review',
+      );
+      expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
+        '1 of 2',
       );
       // Confirmed once: the button waits for another person
       expect(confirmButton(w).disabled).toBe(true);
@@ -1401,6 +1404,67 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const w = open('held');
       w.fixture.detectChanges();
       expect(w.dialog.open).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the stage of the game in the header and on the toolbar (S10.145)', () => {
+    const stageIn = (w: ReturnType<typeof setup>) =>
+      w.el
+        .querySelector('[data-publication] [data-stage]')
+        ?.getAttribute('data-stage');
+    const toolbar = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('button[data-game-stage]') as HTMLButtonElement;
+
+    it('a new game: a passed Saturday has no record, the next game day is Next, a later one No game yet', () => {
+      const w = setup();
+      // Today is Friday 18 Dec; a new game opens on the Saturday before
+      expect(stageIn(w)).toBe('missing');
+
+      w.saturday('2026-12-19');
+      expect(stageIn(w)).toBe('next');
+      expect(toolbar(w).dataset['gameStage']).toBe('next');
+      expect(toolbar(w).textContent).toContain('Next');
+
+      w.saturday('2027-01-09');
+      expect(stageIn(w)).toBe('later');
+      expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
+        'No game yet',
+      );
+    });
+
+    it('a saved game not filled is a Draft to finish', () => {
+      const noCaptains = {
+        ...stored,
+        statistics: lineup.map(l => ({ ...l, isCaptain: false })),
+      };
+      const w = setup('held', { season: '2026', number: '3' }, [noCaptains]);
+      expect(stageIn(w)).toBe('draft');
+      expect(
+        w.el.querySelector('[data-publication] [data-mine]')?.textContent,
+      ).toContain('To finish');
+    });
+
+    it('a filled draft of mine is my turn; the toolbar icon opens the review', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [
+        { ...complete, createdBy: 'me' },
+      ]);
+      expect(stageIn(w)).toBe('draft');
+      expect(
+        w.el.querySelector('[data-publication] [data-mine]')?.textContent,
+      ).toContain('Your turn');
+
+      toolbar(w).click();
+      w.fixture.detectChanges();
+      expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
+    });
+
+    it('a published game is Published', () => {
+      // The service gives dates as Date: the activity of the league reads published games
+      const w = setup('none', { season: '2026', number: '3' }, [
+        { ...complete, status: 'published', playedAt: new Date(2026, 10, 21) },
+      ]);
+      expect(stageIn(w)).toBe('published');
+      expect(toolbar(w).textContent).toContain('Published');
     });
   });
 

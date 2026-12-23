@@ -8,6 +8,7 @@ import {
   Injector,
   signal,
 } from '@angular/core';
+import { GAME_STAGES } from '@entities/game';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import {
   wizardActions,
@@ -61,7 +62,7 @@ import { WizardTodosComponent } from './wizard-todos';
       display: inline-flex;
     }
     /* Three groups: the menus, the way through the steps, the actions of the step */
-    .slot[data-save-slot] + .slot,
+    .slot[data-stage-slot] + .slot,
     .slot[data-menu] + .slot:not([data-menu]),
     .slot[data-act='back'] + .slot:not([data-act='next']),
     .slot:not([data-act='back']):not([data-menu]) + .slot[data-act='next'] {
@@ -297,6 +298,26 @@ import { WizardTodosComponent } from './wizard-todos';
     button.save[data-save='invalid'] {
       color: var(--sfl-note);
     }
+    /* ---- the stage of the game (S10.145): the colours of sfl-game-stage */
+    button.stage[data-game-stage='next'],
+    button.stage[data-game-stage='draft'] {
+      color: var(--sfl-accent);
+    }
+    button.stage[data-game-stage='review'] {
+      color: var(--sfl-note);
+    }
+    button.stage[data-game-stage='published'] {
+      color: var(--sfl-pos);
+    }
+    button.stage[data-game-stage='later'],
+    button.stage[data-game-stage='missing'],
+    button.stage[data-game-stage='skipped'] {
+      color: var(--sfl-muted);
+    }
+    button.stage[aria-disabled='true'] {
+      opacity: 1;
+      cursor: default;
+    }
     button.save[aria-disabled='true'] {
       opacity: 1;
       cursor: default;
@@ -443,6 +464,57 @@ import { WizardTodosComponent } from './wizard-todos';
           {{ s.hint }}
         </span>
       </span>
+      <!-- The stage of the game (S10.145): the same icon and word as in the header -->
+      @let st = stage();
+      <span
+        class="slot"
+        data-stage-slot
+        (mouseenter)="shown.set('stage')"
+        (mouseleave)="shown.set(null)"
+      >
+        <button
+          type="button"
+          class="icon stage"
+          [attr.data-game-stage]="w.stage()"
+          [attr.aria-disabled]="reviewOpen() ? null : 'true'"
+          aria-describedby="wz-act-tip-stage"
+          (focus)="shown.set('stage')"
+          (blur)="shown.set(null)"
+          (click)="reviewOpen() && w.openReview()"
+        >
+          <sfl-icon
+            [name]="st.icon"
+            [size]="22"
+          />
+          <span class="k-visually-hidden">
+            {{ st.label }}{{ w.stageDetail() ? ' · ' + w.stageDetail() : '' }}
+          </span>
+          @if (w.stageMine() === 'turn') {
+            <span
+              class="dot"
+              aria-hidden="true"
+            ></span>
+          }
+        </button>
+        <span
+          class="tip"
+          role="tooltip"
+          id="wz-act-tip-stage"
+          [hidden]="shown() !== 'stage'"
+        >
+          <b>
+            {{ st.label }}{{ w.stageDetail() ? ' · ' + w.stageDetail() : '' }}
+          </b>
+          {{ st.hint }}
+          @if (w.stageMine() === 'turn') {
+            <span class="waits">Your turn: Confirm is open</span>
+          } @else if (w.stageMine() === 'finish') {
+            <span class="waits">
+              To finish: the review lists what is missing
+            </span>
+          }
+        </span>
+      </span>
       @for (m of menus(); track m.id) {
         <span
           class="slot"
@@ -547,6 +619,10 @@ import { WizardTodosComponent } from './wizard-todos';
 export class WizardActionsComponent {
   protected readonly w = inject(WizardState);
   protected readonly save = this.w.saveStatus;
+  protected readonly stage = computed(() => GAME_STAGES[this.w.stage()]);
+  protected readonly reviewOpen = computed(
+    () => this.w.open()[this.w.steps.length - 1] ?? false,
+  );
   private readonly todos = inject(WizardTodos);
   private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

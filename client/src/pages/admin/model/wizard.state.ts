@@ -27,7 +27,9 @@ import {
 import { saveStatus as saveStatusOf } from './wizard-actions';
 import {
   GameService,
+  gameStage,
   SeasonStore,
+  type GameStageMine,
   type TPlayerStatisticFinal,
 } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
@@ -1259,14 +1261,34 @@ export class WizardState {
     return this.teamIds().find(t => t !== teamId) ?? '';
   }
   /** The publication in a word, beside the Confirm button (S10.142). */
-  readonly publication = computed(() => {
-    const { status, confirmations } = this.game();
-    if (status === EnumGameStatus.Published) return 'Published';
-    if (status === EnumGameStatus.Review)
-      return `To review · ${confirmations?.length ?? 0} of 2`;
-    if (status === EnumGameStatus.Skipped) return 'Skipped';
-    return 'Draft';
+  /** The stage of the game, in the words of every view (S10.145). */
+  readonly stage = computed(() => {
+    const { id, status, playedAt } = this.game();
+    const day = playedAt ? new Date(playedAt) : null;
+    return gameStage({
+      created: !!id,
+      status: this.skipped() && !id ? EnumGameStatus.Skipped : status,
+      day: day && !Number.isNaN(day.getTime()) ? day : null,
+      today: new Date(),
+    });
   });
+  /** The confirmations of a game on review: `1 of 2`. */
+  readonly stageDetail = computed(() =>
+    this.stage() === 'review'
+      ? `${this.game().confirmations?.length ?? 0} of 2`
+      : '',
+  );
+  /** What the stage asks of the signed-in person: confirm it now, or finish filling it. */
+  readonly stageMine = computed((): GameStageMine => {
+    const stage = this.stage();
+    if (stage !== 'draft' && stage !== 'review') return null;
+    if (this.canVote() && this.confirmBlock() === null) return 'turn';
+    return stage === 'draft' && this.marks().at(-1) !== 'ok' ? 'finish' : null;
+  });
+  /** The stage on the toolbar opens the review, where the publication is decided. */
+  openReview() {
+    this.go(this.steps.length - 1);
+  }
 
   private readonly confirmOn = inject(FeatureService).isOn('FF_ADMIN_CONFIRM');
   /** Who may vote on games (ADR 0030); the others do not see the button. */

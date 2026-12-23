@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GameService } from '@entities/game';
+import { GameService, GameStageComponent } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import type { CanLeave } from '@shared/lib/can-leave';
@@ -28,6 +28,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
   imports: [
     RouterLink,
     DatePipe,
+    GameStageComponent,
     WizardSummaryBarComponent,
     WizardGameStepComponent,
     WizardCaptainsStepComponent,
@@ -220,12 +221,13 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         </ol>
         <!-- The vote, on every step (S10.142): the game is saved by itself, a vote is a decision -->
         <div class="wz-vote">
-          <sfl-badge
-            tone="outline"
+          <!-- The stage of the game, in the words of every view (S10.145) -->
+          <sfl-game-stage
             data-publication
-          >
-            {{ w.publication() }}
-          </sfl-badge>
+            [stage]="w.stage()"
+            [detail]="w.stageDetail()"
+            [mine]="w.stageMine()"
+          />
           @if (w.canVote() && w.game().status !== 'published') {
             <button
               sflBtn

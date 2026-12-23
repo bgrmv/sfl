@@ -54,6 +54,19 @@ describe('sfl-icon sprite (S10.26)', () => {
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
   });
 
+  it('has the symbols of the stages of a game (S10.145)', () => {
+    for (const name of [
+      'flag',
+      'calendar',
+      'missing',
+      'pencil',
+      'hourglass',
+      'check-circle',
+      'skipped',
+    ])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
   it('has the symbols of the saving: read only, on its way, to save, failed (S10.144)', () => {
     for (const name of ['eye', 'sync', 'save', 'cloud-off'])
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
