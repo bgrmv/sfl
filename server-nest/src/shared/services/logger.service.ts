@@ -30,9 +30,9 @@ export class FileLoggerService implements OnModuleInit {
   private logDir = 'logs';
 
   onModuleInit() {
-    // Ensure log directory exists
+    // recursive: another app (a parallel test worker) may create it between the check and mkdir
     if (!fs.existsSync(this.logDir)) {
-      fs.mkdirSync(this.logDir);
+      fs.mkdirSync(this.logDir, { recursive: true });
     }
 
     // winston.addColors(customLevels.colors);
