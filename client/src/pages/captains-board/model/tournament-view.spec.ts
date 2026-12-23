@@ -1,0 +1,95 @@
+import { tournamentView } from './tournament-view';
+
+const game = (
+  number: number,
+  first: string,
+  second: string,
+  scoreFirst: number,
+  scoreSecond: number,
+  status = 'published',
+) => ({
+  status,
+  number,
+  metadata: {
+    captainFirstDraft: first,
+    captainSecondDraft: second,
+    scoreFirstDraft: scoreFirst,
+    scoreSecondDraft: scoreSecond,
+  },
+});
+
+const players = [
+  { id: 'a', nickname: 'Falcon' },
+  { id: 'b', nickname: 'Wolf' },
+  { id: 'c', nickname: 'Lynx' },
+  { id: 'r', nickname: 'Raven' },
+];
+
+describe('tournamentView (S10.136)', () => {
+  const games = [
+    game(1, 'a', 'b', 3, 1),
+    game(2, 'b', 'a', 2, 2),
+    game(3, 'c', 'a', 0, 1),
+    game(4, 'b', 'c', 5, 4, 'draft'),
+  ];
+
+  it('the table of the season from the games: W–D–L, unplayed pairs, closed X of Y', () => {
+    const v = tournamentView({
+      games,
+      recentCaptains: ['r'],
+      players,
+      current: false,
+    });
+    expect(v.rows.map(r => r.name)).toEqual(['Falcon', 'Wolf', 'Lynx']);
+    expect(v.rows[0].cells.map(c => [c.text, c.tone])).toEqual([
+      ['—', 'self'],
+      ['1–1–0', 'lead'],
+      ['1–0–0', 'lead'],
+    ]);
+    expect(v.rows[1].cells[2]).toEqual({
+      text: '·',
+      label: 'Wolf and Lynx have not met',
+      tone: 'none',
+    });
+    expect(v.rows[2].cells[0].tone).toBe('trail');
+    expect([v.closed, v.total]).toEqual([2, 3]);
+    // a past season: no recent captains, no suggestions
+    expect(v.pairs).toEqual([]);
+  });
+
+  it('the bracket "if the regular stage ended today": the final of the two best', () => {
+    const v = tournamentView({
+      games,
+      recentCaptains: [],
+      players,
+      current: false,
+    });
+    expect(v.bracket.map(r => r.name)).toEqual(['Final']);
+    expect(v.bracket[0].matches[0]).toMatchObject({
+      a: { name: 'Falcon', seed: 1, won: false },
+      b: { name: 'Wolf', seed: 2 },
+      score: '',
+    });
+    expect(v.champion).toBeNull();
+  });
+
+  it('the season that goes on: the calendar pairs first, unknown names reported', () => {
+    const v = tournamentView({
+      games,
+      recentCaptains: ['r'],
+      players,
+      current: true,
+      calendar: [
+        { number: 1, first: 'Falcon', second: 'Wolf' },
+        { number: 2, first: 'Raven', second: 'Lynx' },
+        { number: 3, first: 'Ghost', second: 'Lynx' },
+      ],
+    });
+    expect(v.rows.map(r => r.name)).toContain('Raven');
+    expect(v.pairs[0]).toMatchObject({ calendar: 2 });
+    expect(v.pairs[0].reason).toMatch(/^Calendar game 2/);
+    expect(v.pairs.length).toBeLessThanOrEqual(5);
+    expect(v.unknown).toEqual(['Ghost']);
+    expect(v.stage).toBe('regular');
+  });
+});

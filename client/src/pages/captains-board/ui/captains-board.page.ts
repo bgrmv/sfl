@@ -3,11 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { CAPTAINS_CALENDARS, leagueActivity, seasonOf } from '@sfl/domain';
+import { GameService, type IGameDTO } from '@entities/game';
 import {
+  gamesToActivity,
   PlayersService,
   PlayersStatsStore,
   allSeasons,
@@ -26,18 +31,83 @@ import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { tournamentView } from '../model/tournament-view';
 
 /**
  * Captains. LIVE (FF_CAPTAINS_RANKING): the captains of the league and their record as captain
- * (PlayersStatsStore). DUMMY: captains of the next Saturday and the head-to-head matrix
- * (`FF_CAPTAINS_NEXT_DAY`, `FF_CAPTAINS_MATRIX`), goals for/against and win rate by pick order.
+ * (PlayersStatsStore). The captains tournament (FF_CAPTAINS_TOURNAMENT, S10.136) from the games
+ * of the season: the next pairs and the final series (`FF_CAPTAINS_NEXT_DAY`), the table of
+ * everyone against everyone (`FF_CAPTAINS_MATRIX`).
  */
 @Component({
   selector: 'sfl-captains-board-page',
   imports: [RatingCardComponent, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [PlayersService, PlayersStatsStore],
+  providers: [GameService, PlayersService, PlayersStatsStore],
+  styles: `
+    .cb-pairs {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      margin: 0;
+      padding-left: var(--sfl-gap-lg);
+    }
+    .cb-pairs li[data-planned] b {
+      color: var(--sfl-accent);
+    }
+    .cb-bracket {
+      display: flex;
+      gap: var(--sfl-gap-lg);
+      overflow-x: auto;
+    }
+    .cb-round {
+      display: flex;
+      flex: 1 0 160px;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: var(--sfl-gap);
+    }
+    .cb-round h3 {
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .cb-match {
+      padding: 6px 10px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+    }
+    .cb-side {
+      display: flex;
+      gap: 8px;
+    }
+    .cb-side.won {
+      color: var(--sfl-accent);
+      font-weight: 700;
+    }
+    .cb-matrix td {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cb-self {
+      background: var(--sfl-surface-2);
+      color: var(--sfl-muted);
+    }
+    .cb-none {
+      color: var(--sfl-muted);
+    }
+    .cb-lead {
+      background: var(--sfl-accent);
+      color: var(--sfl-on-accent);
+      font-weight: 700;
+    }
+    .cb-trail {
+      outline: 1px solid var(--sfl-neg);
+      outline-offset: -3px;
+    }
+  `,
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
@@ -71,25 +141,68 @@ import { KIT } from '@shared/ui/kit';
         />
       </div>
 
-      <sfl-card
-        *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
-        flag="FF_CAPTAINS_NEXT_DAY"
-        tone="score"
-        title="Next Saturday"
-      >
-        <!-- DUMMY (FF_CAPTAINS_NEXT_DAY): the captains of the day are chosen in the match wizard -->
-        <div class="k-row">
-          <b class="k-head">Captains of the day</b>
-          <sfl-avatar text="FA" />
-          Falcon
-          <span class="k-muted">VS</span>
-          <sfl-avatar text="WO" />
-          Wolf
-        </div>
-        <p class="k-small">
-          The first pick is drawn at the start of the draft.
-        </p>
-      </sfl-card>
+      @if (tournament(); as t) {
+        @if (t.pairs.length || t.champion || t.unknown.length) {
+          <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
+            <sfl-card
+              *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
+              flag="FF_CAPTAINS_NEXT_DAY"
+              tone="score"
+              [title]="
+                t.stage === 'regular'
+                  ? 'Next Saturday · regular stage, game ' +
+                    (t.regularPlayed + 1) +
+                    ' of ' +
+                    t.regularGames
+                  : t.stage === 'playoff'
+                    ? 'Next Saturday · play-off'
+                    : 'Captains tournament'
+              "
+            >
+              @if (t.champion) {
+                <p
+                  class="k-head"
+                  data-champion
+                >
+                  {{ t.champion }} wins the captains tournament
+                </p>
+              }
+              @if (t.unknown.length) {
+                <p
+                  class="k-small"
+                  role="status"
+                >
+                  Names of the calendar that match no player:
+                  {{ t.unknown.join(', ') }}. Their games are not suggested.
+                </p>
+              }
+              @if (t.pairs.length) {
+                <ol
+                  class="cb-pairs"
+                  aria-label="Suggested captains of the next Saturday"
+                >
+                  @for (p of t.pairs; track $index) {
+                    <li [attr.data-planned]="p.planned || p.calendar || null">
+                      <b>{{ p.first }}</b>
+                      <span class="k-muted">1st draft</span>
+                      vs
+                      <b>{{ p.second }}</b>
+                      <span class="k-muted">2nd draft</span>
+                      <div class="k-small k-muted">{{ p.reason }}</div>
+                    </li>
+                  }
+                </ol>
+                <p class="k-hint">
+                  The pairs of the calendar go first, in its order; the drafts
+                  are chosen so that as few captains as possible play the same
+                  draft twice in a row. The organizer picks one in the match
+                  wizard, where the captains who did not come are left out.
+                </p>
+              }
+            </sfl-card>
+          </ng-container>
+        }
+      }
 
       <sfl-card
         *sflFeature="'FF_CAPTAINS_RANKING'"
@@ -270,54 +383,129 @@ import { KIT } from '@shared/ui/kit';
         </p>
       </sfl-card>
 
-      <sfl-card
-        *sflFeature="'FF_CAPTAINS_MATRIX'"
-        flag="FF_CAPTAINS_MATRIX"
-        title="Head to head"
-      >
-        <!-- DUMMY (FF_CAPTAINS_MATRIX): needs the captains of both squads of every game -->
-        <div class="k-scroll">
-          <table class="k-table">
-            <caption class="k-visually-hidden">
-              Record of each captain against every other captain
-            </caption>
-            <thead>
-              <tr>
-                <th></th>
-                @for (c of rows(); track c.id) {
-                  <th>{{ c.name }}</th>
+      <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
+        <sfl-card
+          *sflFeature="'FF_CAPTAINS_MATRIX'"
+          flag="FF_CAPTAINS_MATRIX"
+          [title]="'Head to head, ' + season()"
+        >
+          @if (key() === 'all') {
+            <sfl-state
+              title="Pick a season"
+              text="The table of everyone against everyone is kept by season."
+            />
+          } @else if (!tournament()) {
+            <sfl-state
+              kind="loading"
+              title="Loading games…"
+              [rows]="6"
+            />
+          } @else if (tournament(); as t) {
+            @if (!t.rows.length) {
+              <sfl-state
+                title="No captains"
+                text="Nobody captained a published game in this season."
+              />
+            } @else {
+              <p class="k-small">
+                <b>{{ t.closed }} of {{ t.total }}</b>
+                pairs have met in the regular stage (the first
+                {{ t.regularGames }} games).
+              </p>
+              <div class="k-scroll">
+                <table class="k-table cb-matrix">
+                  <caption class="k-visually-hidden">
+                    Record of each captain against every other captain
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <span class="k-visually-hidden">Captain</span>
+                      </th>
+                      @for (c of t.rows; track c.id) {
+                        <th scope="col">{{ c.name }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of t.rows; track r.id) {
+                      <tr>
+                        <th scope="row">
+                          <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                        </th>
+                        @for (c of r.cells; track $index) {
+                          <td
+                            class="r"
+                            [class]="'cb-' + c.tone"
+                            [attr.aria-label]="c.label"
+                            [attr.data-tone]="c.tone"
+                          >
+                            {{ c.text }}
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            <p class="k-hint">
+              Row captain’s record against the column captain,
+              wins–draws–losses, by the score of the regular stage. Filled: the
+              row leads. Outlined: the row trails. A dot: the pair has not met
+              yet.
+            </p>
+          }
+        </sfl-card>
+        @if (tournament(); as t) {
+          @if (t.bracket.length) {
+            <sfl-card
+              [title]="
+                t.stage === 'regular'
+                  ? 'Play-off, if the regular stage ended today'
+                  : 'Play-off'
+              "
+            >
+              <div class="cb-bracket">
+                @for (r of t.bracket; track r.name) {
+                  <section
+                    class="cb-round"
+                    [attr.aria-label]="r.name"
+                  >
+                    <h3 class="k-small k-muted">{{ r.name }}</h3>
+                    @for (m of r.matches; track $index) {
+                      <div
+                        class="cb-match"
+                        [attr.data-game]="m.game"
+                      >
+                        @for (side of [m.a, m.b]; track $index) {
+                          <div
+                            class="cb-side"
+                            [class.won]="side.won"
+                          >
+                            <span class="k-muted">{{ side.seed ?? '' }}</span>
+                            <span>{{ side.name }}</span>
+                          </div>
+                        }
+                        @if (m.score) {
+                          <div class="k-small k-muted">
+                            Game {{ m.game }} · {{ m.score }}
+                          </div>
+                        }
+                      </div>
+                    }
+                  </section>
                 }
-              </tr>
-            </thead>
-            <tbody>
-              @for (a of rows(); track a.id; let i = $index) {
-                <tr>
-                  <th scope="row">{{ a.name }}</th>
-                  @for (b of rows(); track b.id; let j = $index) {
-                    <td
-                      [style.background]="i === j ? 'var(--sfl-surface-2)' : ''"
-                    >
-                      {{
-                        i === j
-                          ? '—'
-                          : ((i + j) % 3) +
-                            '–' +
-                            ((i * j) % 2) +
-                            '–' +
-                            ((i + 2 * j) % 3)
-                      }}
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <p class="k-hint">
-          Sample numbers: row captain’s record against the column captain,
-          wins–draws–losses.
-        </p>
-      </sfl-card>
+              </div>
+              <p class="k-hint">
+                After the regular stage the 8 best by win rate play
+                quarterfinals, semifinals and the final, one game each: 1–8,
+                4–5, 2–7, 3–6. A draw sends the higher seed on.
+              </p>
+            </sfl-card>
+          }
+        }
+      </ng-container>
     </div>
   `,
 })
@@ -408,4 +596,51 @@ export class CaptainsBoardPageComponent {
   );
 
   protected readonly rows = computed(() => this.tq.apply(this.all()));
+
+  // ---- the captains tournament of the season (S10.136)
+  private readonly gameApi = inject(GameService);
+  private readonly tournamentOn = inject(FeatureService).isOn(
+    'FF_CAPTAINS_TOURNAMENT',
+  );
+  private readonly today = new Date();
+  private readonly currentSeason = seasonOf(this.today);
+  /** The games of the season shown; the season before it too while it goes on (recent captains). */
+  private readonly seasonGames = signal<{
+    season: number;
+    games: IGameDTO[];
+    before: IGameDTO[];
+  } | null>(null);
+  protected readonly tournament = computed(() => {
+    const s = this.seasonGames();
+    if (!s || String(s.season) !== this.key()) return null;
+    const current = s.season === this.currentSeason;
+    const recent = current
+      ? leagueActivity(gamesToActivity([...s.before, ...s.games]), this.today)
+          .recentCaptains
+      : [];
+    return tournamentView({
+      games: s.games,
+      recentCaptains: recent,
+      players: this.store.playersEntities(),
+      current,
+      calendar: CAPTAINS_CALENDARS[s.season],
+    });
+  });
+
+  constructor() {
+    effect(onCleanup => {
+      const season = Number(this.key());
+      if (!this.tournamentOn || !Number.isInteger(season)) return;
+      const find = (y: number) => this.gameApi.find({ season: y });
+      const sub = forkJoin([
+        find(season),
+        season === this.currentSeason ? find(season - 1) : of([]),
+      ]).subscribe({
+        next: ([games, before]) =>
+          this.seasonGames.set({ season, games, before }),
+        error: () => this.seasonGames.set({ season, games: [], before: [] }),
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
 }

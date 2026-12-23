@@ -4,6 +4,7 @@
  * only picked, ordered and formatted.
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
+import { captainsMeetings as meetingsOf } from '@sfl/domain';
 import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
 
 export interface RatingView {
@@ -481,28 +482,12 @@ export function captainRecord(
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
 
-/**
- * Meetings of two captains: the games both of them captained (they lead the two teams of a game),
- * counted from the side of the first one.
- */
-export function captainsMeetings(
+/** Meetings of two captains in their period (`@sfl/domain`), by the outcomes of the system. */
+export const captainsMeetings = (
   a: MetadataView,
   b: MetadataView,
   system: RatingSystem = 'Ancient',
-) {
-  const theirs = new Set(b.captainedGamesIds);
-  const outcomes = outcomesOf(a, system).outcomes;
-  const results = a.captainedGamesIds
-    .filter(id => theirs.has(id))
-    .map(id => outcomes[a.gamesIds.indexOf(id)])
-    .filter(r => r !== undefined);
-  return {
-    games: results.length,
-    aWins: results.filter(r => r === 'W').length,
-    draws: results.filter(r => r === 'D').length,
-    bWins: results.filter(r => r === 'L').length,
-  };
-}
+) => meetingsOf({ ...a, outcomes: outcomesOf(a, system).outcomes }, b);
 
 const gamesOfSeason = (p: PlayerLike, season: string) =>
   Object.entries(metadataOf(p).byGame ?? {}).flatMap(([key, g]) => {

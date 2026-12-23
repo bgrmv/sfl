@@ -32,6 +32,7 @@ import {
   leagueAverage,
   matchesPosition,
   nameWithNickname,
+  pairReason,
   playerOptions,
   positionCounts,
   PlayersStatsStore,
@@ -49,6 +50,11 @@ import {
   playerPointsBreakdown,
   halfScores,
   leagueActivity,
+  CAPTAINS_CALENDARS,
+  orderedPool,
+  resolveCalendar,
+  suggestCaptainPairs,
+  tournamentGames,
   seasonLabel,
   goalMoments,
   seasonOf,
@@ -100,7 +106,7 @@ import {
   type HalfPosition,
   type StoryAuthorOption,
 } from '@sfl/schemas';
-import type { SelectOption } from '@shared/ui/kit';
+import { FeatureService, type SelectOption } from '@shared/ui/kit';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
@@ -1190,8 +1196,84 @@ export class WizardState {
       playedAt: Date | string;
       number: number;
       season: number;
+      status: string;
+      metadata?: Parameters<typeof tournamentGames>[0][number]['metadata'];
     }[]
   >([]);
+
+  // ---- the captains tournament (S10.136): pairs suggested from the games of the season
+  readonly tournamentOn = inject(FeatureService).isOn('FF_CAPTAINS_TOURNAMENT');
+  /** Captains who did not come this Saturday: left out of the suggestions. */
+  readonly absentCaptains = signal<ReadonlySet<string>>(new Set());
+  /** The games of the season before this one, and the pool: the captains of them and the recent ones. */
+  private readonly tournament = computed(() => {
+    const { season, number, id } = this.game();
+    const seen = new Set<string>();
+    const before = this.knownGames().filter(g => {
+      if (g.season !== season || (id && g.id === id)) return false;
+      if (number && g.number >= number) return false;
+      const key = g.id ?? `${g.season}:${g.number}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const games = tournamentGames(before);
+    const { calendar } = resolveCalendar(
+      CAPTAINS_CALENDARS[season] ?? [],
+      this.players(),
+    );
+    return {
+      games,
+      calendar,
+      pool: orderedPool(games, this.activity().recentCaptains, calendar),
+    };
+  });
+  /** The captains of the pool for the marks "did not come": who plays next in the calendar first. */
+  readonly poolCaptains = computed(() =>
+    this.tournament()
+      .pool.map(id => ({
+        id,
+        name: this.nick(id),
+        absent: this.absentCaptains().has(id),
+      }))
+      .filter(c => c.name),
+  );
+  readonly pairSuggestions = computed(() => {
+    if (!this.tournamentOn) return [];
+    const { games, pool, calendar } = this.tournament();
+    return suggestCaptainPairs(games, pool, this.absentCaptains(), {
+      calendar,
+    }).map(s => ({
+      ...s,
+      firstName: this.nick(s.first),
+      secondName: this.nick(s.second),
+      reason: pairReason(s),
+    }));
+  });
+  toggleAbsent(playerId: string) {
+    this.absentCaptains.update(set => {
+      const next = new Set(set);
+      if (!next.delete(playerId)) next.add(playerId);
+      return next;
+    });
+  }
+  /** A suggestion puts both captains: the first draft into the first team (GLOSSARY: Драфт). */
+  pickPair(first: string, second: string) {
+    const [a, b] = this.teams();
+    if (!a || !b || this.locked()) return;
+    const playsFor = (playerId: string, teamId: string) =>
+      this.rows().some(
+        r => r.playerId === playerId && r.teamId === teamId && !r.isCaptain,
+      );
+    if (playsFor(first, b.id) || playsFor(second, a.id)) {
+      this.notify.fail('A captain of the pair plays in the other team');
+      return;
+    }
+    // Captains swapped: the second team gives its captain away first
+    if (this.captainOf(b.id) === first) this.setCaptain(b.id, '');
+    if (this.captainOf(a.id) !== first) this.setCaptain(a.id, first);
+    if (this.captainOf(b.id) !== second) this.setCaptain(b.id, second);
+  }
   /** The Saturdays (UTC midnight) that have another saved game: a game day holds one game. */
   private readonly otherGames = computed(() => {
     const own = this.game().id;

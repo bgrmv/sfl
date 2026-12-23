@@ -95,10 +95,15 @@ export const FEATURE_CATALOG = {
   ),
   FF_PLAYER_SEASONS: live('Statistics by season'),
   FF_CAPTAINS_RANKING: live('Record as captain from the player metadata'),
-  FF_CAPTAINS_NEXT_DAY: dummy(
-    'Captains of the next Saturday from the match wizard',
+  FF_CAPTAINS_NEXT_DAY: live(
+    'Next pairs of the captains tournament and the final series (S10.136)',
   ),
-  FF_CAPTAINS_MATRIX: dummy('Head to head matrix of captains'),
+  FF_CAPTAINS_MATRIX: live(
+    'Everyone against everyone of the regular stage, from the games (S10.136)',
+  ),
+  FF_CAPTAINS_TOURNAMENT: live(
+    'Captains tournament (S10.136): the page Captains and the suggestions of the match wizard',
+  ),
 
   // ---- league pages
   FF_SEASONS_PAGE: live(

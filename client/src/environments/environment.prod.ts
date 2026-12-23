@@ -60,6 +60,7 @@ export const environment = {
     FF_CAPTAINS_RANKING: false,
     FF_CAPTAINS_NEXT_DAY: false,
     FF_CAPTAINS_MATRIX: false,
+    FF_CAPTAINS_TOURNAMENT: false,
     // ---- league pages
     FF_SEASONS_PAGE: false,
     FF_SEASONS_FAME: false,

@@ -54,8 +54,9 @@ export const DEV_FEATURES = {
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: false,
   FF_CAPTAINS_RANKING: false,
-  FF_CAPTAINS_NEXT_DAY: false,
-  FF_CAPTAINS_MATRIX: false,
+  FF_CAPTAINS_NEXT_DAY: true,
+  FF_CAPTAINS_MATRIX: true,
+  FF_CAPTAINS_TOURNAMENT: true,
   // ---- league pages
   FF_SEASONS_PAGE: false,
   FF_SEASONS_FAME: false,

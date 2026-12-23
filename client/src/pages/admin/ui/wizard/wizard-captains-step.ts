@@ -114,6 +114,71 @@ import { WizardState } from '../../model/wizard.state';
       gap: 6px;
       margin-top: 4px;
     }
+    .wz-pairs {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      padding: var(--sfl-pad-card);
+      background: var(--sfl-surface);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+    }
+    .wz-pairs h3 {
+      margin: 0;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .wz-absent {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .wz-absent legend {
+      margin-bottom: 6px;
+    }
+    .wz-absent [aria-pressed='true'] {
+      text-decoration: line-through;
+      color: var(--sfl-muted);
+    }
+    .wz-pair-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 8px;
+      width: 100%;
+      padding: 8px var(--sfl-pad-card);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-text);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .wz-pair:hover,
+    .wz-pair:focus-visible {
+      border-color: var(--sfl-accent);
+    }
+    .wz-pair.planned {
+      border-color: var(--sfl-accent);
+    }
+    .wz-pair-why {
+      flex: 1 1 100%;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
+    }
     .wz-wdl span {
       padding: 1px 8px;
       border: 1px solid currentColor;
@@ -139,6 +204,60 @@ import { WizardState } from '../../model/wizard.state';
         [season]="w.period() === 'Season' ? w.game().season : 'all'"
       />
     </div>
+    @if (w.tournamentOn && w.poolCaptains().length) {
+      <section
+        class="wz-pairs"
+        aria-labelledby="wz-pairs-title"
+      >
+        <h3 id="wz-pairs-title">Suggested pairs · captains tournament</h3>
+        <fieldset class="wz-absent">
+          <legend class="k-small k-muted">
+            Did not come: left out of the suggestions
+          </legend>
+          @for (c of w.poolCaptains(); track c.id) {
+            <button
+              sflBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [attr.aria-pressed]="c.absent"
+              [attr.data-absent]="c.id"
+              (click)="w.toggleAbsent(c.id)"
+            >
+              {{ c.name }}
+            </button>
+          }
+        </fieldset>
+        @if (w.pairSuggestions().length) {
+          <ol class="wz-pair-list">
+            @for (p of w.pairSuggestions(); track p.first + p.second) {
+              <li>
+                <button
+                  type="button"
+                  class="wz-pair"
+                  [class.planned]="p.planned"
+                  [disabled]="w.locked()"
+                  [attr.data-pair]="p.first + ':' + p.second"
+                  (click)="w.pickPair(p.first, p.second)"
+                >
+                  <b>{{ p.firstName }}</b>
+                  <span class="k-small">first draft</span>
+                  vs
+                  <b>{{ p.secondName }}</b>
+                  <span class="k-small">second draft</span>
+                  <span class="wz-pair-why">{{ p.reason }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="k-muted">
+            No pair to suggest: fewer than two captains came, or the tournament
+            is over. Choose the captains below.
+          </p>
+        }
+      </section>
+    }
     <div class="wz-caps">
       @for (c of w.captainViews(); track c.team.id) {
         <section

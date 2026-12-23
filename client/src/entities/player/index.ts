@@ -19,6 +19,7 @@ export * from './lib/player-stats';
 export { PlayersStatsStore } from './model/players-stats.store';
 export { leagueAverage, strengthInput } from './lib/win-chance-input';
 export { gamesToActivity, playerOptions } from './lib/player-options';
+export { pairReason } from './lib/captain-pairs';
 export {
   draftPool,
   draftStatChips,

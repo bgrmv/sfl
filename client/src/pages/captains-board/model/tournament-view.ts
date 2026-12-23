@@ -1,0 +1,118 @@
+import {
+  captainsRoundRobin,
+  captainsTournament,
+  orderedPool,
+  resolveCalendar,
+  roundRobinCell,
+  suggestCaptainPairs,
+  tournamentGames,
+  type CalendarNames,
+  type PlayoffMatch,
+} from '@sfl/domain';
+import { pairReason } from '@entities/player';
+
+type GameLike = Parameters<typeof tournamentGames>[0][number];
+
+export interface TournamentInput {
+  /** The games of the season, any status: only the published ones count. */
+  games: readonly GameLike[];
+  /** Captains of the last six months: in the pool of the season that goes on. */
+  recentCaptains: Iterable<string>;
+  players: readonly { id: string; nickname: string }[];
+  /** The season goes on: the pool takes the recent captains, the next pairs are suggested. */
+  current: boolean;
+  /** The calendar of the organizer for the season, by nicknames; none: the suggestions alone. */
+  calendar?: readonly CalendarNames[];
+}
+
+export type CellTone = 'self' | 'none' | 'lead' | 'trail' | 'even';
+
+export interface MatrixCell {
+  text: string;
+  /** For a screen reader: the record in words. */
+  label: string;
+  tone: CellTone;
+}
+
+/**
+ * The captains tournament of a season for the page Captains (S10.136): the table "everyone
+ * against everyone" of the regular stage, the next pairs (the calendar first) and the play-off.
+ */
+export function tournamentView({
+  games,
+  recentCaptains,
+  players,
+  current,
+  calendar: names = [],
+}: TournamentInput) {
+  const played = tournamentGames(games);
+  const { calendar, unknown } = resolveCalendar(names, players);
+  const pool = orderedPool(
+    played,
+    current ? recentCaptains : [],
+    current ? calendar : [],
+  );
+  const state = captainsTournament(played, pool);
+  const table = captainsRoundRobin(played, pool);
+  const nicknames = new Map(players.map(p => [p.id, p.nickname]));
+  const name = (id: string | null) =>
+    id ? (nicknames.get(id) ?? 'Unknown') : 'TBD';
+  // The rows go as the standings: the leader first, who never captained last
+  const order = state.standings.map(s => s.id);
+  const rows = order.map(a => ({
+    id: a,
+    name: name(a),
+    cells: order.map((b): MatrixCell => {
+      if (a === b) return { text: '—', label: 'Same captain', tone: 'self' };
+      const m = roundRobinCell(table, a, b)!;
+      if (!m.games)
+        return {
+          text: '·',
+          label: `${name(a)} and ${name(b)} have not met`,
+          tone: 'none',
+        };
+      return {
+        text: `${m.aWins}–${m.draws}–${m.bWins}`,
+        label: `${name(a)} against ${name(b)}: ${m.aWins} wins, ${m.draws} draws, ${m.bWins} losses`,
+        tone: m.aWins > m.bWins ? 'lead' : m.aWins < m.bWins ? 'trail' : 'even',
+      };
+    }),
+  }));
+  const side = (id: string | null, seed: number | null, m: PlayoffMatch) => ({
+    name: name(id),
+    seed,
+    won: Boolean(id) && m.winner === id,
+  });
+  const bracket = state.playoff.rounds.map(r => ({
+    name: r.name,
+    matches: r.matches.map(m => ({
+      a: side(m.a, m.seedA, m),
+      b: side(m.b, m.seedB, m),
+      score: m.game ? `${m.game.scoreA}:${m.game.scoreB}` : '',
+      game: m.game?.number ?? null,
+    })),
+  }));
+  const pairs = current
+    ? suggestCaptainPairs(played, pool, [], { calendar }).map(s => ({
+        first: name(s.first),
+        second: name(s.second),
+        reason: pairReason(s),
+        planned: s.planned,
+        calendar: s.calendar,
+        final: s.final,
+      }))
+    : [];
+  return {
+    stage: state.stage,
+    regularPlayed: state.regularPlayed,
+    regularGames: state.regularGames,
+    closed: table.closed,
+    total: table.total,
+    rows,
+    bracket,
+    champion: state.playoff.champion ? name(state.playoff.champion) : null,
+    pairs,
+    /** Names of the calendar that match no player: the calendar skips their games. */
+    unknown: current ? unknown : [],
+  };
+}

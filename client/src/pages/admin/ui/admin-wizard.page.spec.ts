@@ -366,6 +366,77 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(squad()).toEqual(['t1:a', 't1:b*']);
   });
 
+  describe('the captains tournament suggests pairs (S10.136)', () => {
+    /** Games 1 and 2 of S26/27: a led the first draft against b, c against d. */
+    const played = [
+      ['p1', 1, 'a', 'b', '2026-12-05'],
+      ['p2', 2, 'c', 'd', '2026-12-12'],
+    ].map(([id, number, first, second, day]) => ({
+      id,
+      number,
+      season: 2027,
+      playedAt: new Date(`${day}T12:00:00.000Z`),
+      status: 'published',
+      teams,
+      statistics: [
+        { ...lineup[0], playerId: first, isCaptain: true },
+        { ...lineup[2], playerId: second, isCaptain: true },
+      ],
+      metadata: {
+        captainFirstDraft: first,
+        captainSecondDraft: second,
+        scoreFirstDraft: 2,
+        scoreSecondDraft: 1,
+      },
+    }));
+
+    it('up to 5 pairs without a repeated draft; a pair chosen puts both captains', () => {
+      const w = setup('none', {}, played);
+      w.click('2 · Captains');
+      const pairs = [
+        ...w.el.querySelectorAll<HTMLButtonElement>('button[data-pair]'),
+      ];
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(pairs.length).toBeLessThanOrEqual(5);
+      // a and c were first last time, b and d second: the first suggestion swaps them
+      const [first, second] = pairs[0].dataset['pair']!.split(':');
+      expect(['b', 'd']).toContain(first);
+      expect(['a', 'c']).toContain(second);
+      expect(pairs[0].textContent).toContain('Not met yet');
+      pairs[0].click();
+      w.fixture.detectChanges();
+      const captainOf = (team: string) =>
+        w.store.statisticsEntities().find(r => r.teamId === team && r.isCaptain)
+          ?.playerId;
+      expect([captainOf('t1'), captainOf('t2')]).toEqual([first, second]);
+      // the same pair again changes nothing, the swapped one swaps the captains
+      w.state.pickPair(first, second);
+      w.state.pickPair(second, first);
+      w.fixture.detectChanges();
+      expect([captainOf('t1'), captainOf('t2')]).toEqual([second, first]);
+      expect(w.store.statisticsEntities()).toHaveLength(2);
+    });
+
+    it('a captain who did not come is left out of the suggestions', () => {
+      const w = setup('none', {}, played);
+      w.click('2 · Captains');
+      (
+        w.el.querySelector('button[data-absent="b"]') as HTMLButtonElement
+      ).click();
+      w.fixture.detectChanges();
+      expect(
+        w.el
+          .querySelector('button[data-absent="b"]')
+          ?.getAttribute('aria-pressed'),
+      ).toBe('true');
+      const pairs = [
+        ...w.el.querySelectorAll<HTMLButtonElement>('button[data-pair]'),
+      ].map(b => b.dataset['pair']!);
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(pairs.some(p => p.split(':').includes('b'))).toBe(false);
+    });
+  });
+
   describe('the goal order places the totals (board Order, S10.27)', () => {
     /** a heads one goal with an assist of b, c scores one for HONDA, d puts one into his own net. */
     const totals = (w: ReturnType<typeof setup>) => {
