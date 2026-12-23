@@ -112,6 +112,7 @@ export interface RankingRow {
   form: string;
   /** The places in `form` of the games of an injury. */
   formInjured: number[];
+  /** Captained a game of the period (season, career or range), by the games themselves. */
   isCaptain: boolean;
   /** The picture of the person, or the Gravatar link of the email; `null`: initials. */
   avatar: string | null;
@@ -273,7 +274,8 @@ export function rankingRows(
           pts: r.totalPoints,
           form: formOf(m, system),
           formInjured: formInjuredOf(m, system),
-          isCaptain: Boolean(p.isCaptain),
+          // A captain of a game of the period; the flag of the card is set by hand and goes away
+          isCaptain: (m.captainedGamesIds ?? []).length > 0,
           avatar: pictureOf(p),
           role: p.mainRole ?? null,
           side: p.mainSide ?? null,

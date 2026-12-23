@@ -168,6 +168,30 @@ describe('rankingRows', () => {
     });
   });
 
+  it('a captain is who captained a game of the period, not the flag of the card (S10.30)', () => {
+    const rows = rankingRows(
+      [
+        {
+          id: 'a',
+          nickname: 'Anna',
+          metadata: { byRange: meta({ captainedGamesIds: ['g2'] }) },
+        },
+        {
+          id: 'b',
+          nickname: 'Boris',
+          isCaptain: true,
+          metadata: { byRange: meta() },
+        },
+      ],
+      RANGE,
+      'Ancient',
+    );
+    expect(rows.map(r => [r.name, r.isCaptain])).toEqual([
+      ['Anna', true],
+      ['Boris', false],
+    ]);
+  });
+
   it('reads the table before the last game of the period with `previous` (S10.30)', () => {
     const p: PlayerLike = {
       id: 'a',

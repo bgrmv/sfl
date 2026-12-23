@@ -46,7 +46,7 @@ export interface StatsQuery {
   role: string | null;
   /** Only who played lately; on by default (owner 2026-12-22), `active=0` shows everyone. */
   active: boolean;
-  /** Only the captains of the league. */
+  /** Only who captained a game of the period (the games decide, not a flag of the card). */
   captains: boolean;
   /** Count the drafts too: a preview for those who confirm games, never the ranking. */
   drafts: boolean;

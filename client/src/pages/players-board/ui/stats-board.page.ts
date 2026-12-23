@@ -696,6 +696,10 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   (change)="set({ captains: $any($event.target).checked })"
                 />
                 Captains
+                <sfl-info-tip label="About captains">
+                  Who captained at least one game of the period; with Drafts on,
+                  the drafts count too.
+                </sfl-info-tip>
               </label>
               @if (roleFilter()) {
                 <span

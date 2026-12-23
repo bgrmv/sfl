@@ -27,7 +27,7 @@ const season = (points: number, games = 3, goals = 1) => ({
   gamesIds: [],
   gamesResults: [1, 0, -1],
   gamesMaxWinStreak: 1,
-  captainedGamesIds: [],
+  captainedGamesIds: [] as string[],
   ancientRatingSystem: { plusMinus: 1, lastResult: 0, totalPoints: points },
 });
 
@@ -399,13 +399,23 @@ describe('StatsBoardPageComponent (S10.30)', () => {
   });
 
   it('marks the captains and filters them with a box of their own', async () => {
-    const cap = { ...player('b', 'Bob', 3), isCaptain: true };
-    range.mockReturnValue(of(answer([player('a', 'Anna', 5), cap])));
+    // A captain of a game of the period; the flag of the card counts for nothing
+    const bob = player('b', 'Bob', 3);
+    const cap = {
+      ...bob,
+      metadata: {
+        ...bob.metadata,
+        byRange: { ...bob.metadata.byRange, captainedGamesIds: ['g1'] },
+      },
+    };
+    const flagged = { ...player('c', 'Cleo', 1), isCaptain: true };
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5), cap, flagged])));
     const h = await open('/stats?captains=1');
     const rows = h.routeNativeElement!.querySelectorAll('tbody tr');
     expect(rows.length).toBe(1);
     // The strip with the C closes the player cell
     const cell = rows[0].querySelector('td.player')!;
+    expect(cell.textContent).toContain('Bob');
     expect(cell.querySelector('.cap')?.textContent?.trim()).toBe('C');
     expect(cell.textContent).toContain('captain');
     expect(rows[0].querySelector('td.rank .cap')).toBeNull();
