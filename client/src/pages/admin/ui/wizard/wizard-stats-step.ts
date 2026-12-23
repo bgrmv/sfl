@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStatsTableComponent } from './wizard-stats-table';
@@ -96,4 +102,14 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardStatsStepComponent {
   protected readonly w = inject(WizardState);
+
+  constructor() {
+    // One position for each half (P-07, P-08): the rows that break it are straightened at once
+    effect(() => {
+      this.w.rows();
+      this.w.locked();
+      this.w.byHalves();
+      untracked(() => this.w.fixHalves());
+    });
+  }
 }

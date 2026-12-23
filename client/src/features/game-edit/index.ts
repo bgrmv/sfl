@@ -9,6 +9,7 @@ export {
 export { renumber, scoreAfter } from './model/goal-order';
 export {
   INJURY_CHOICES,
+  halvesFixes,
   injuryOf,
   pickHalf,
   setInjury,

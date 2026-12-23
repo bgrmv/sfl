@@ -84,6 +84,7 @@ import {
   injuryOf,
   pickHalf,
   setInjury,
+  halvesFixes,
   switchedHalves,
   type InjuryChoice,
 } from '@features/game-edit';
@@ -1519,8 +1520,20 @@ export class WizardState {
     return injuryOf(row.injuredInHalf);
   }
   setInjury(row: TPlayerStatisticFinal, choice: InjuryChoice) {
-    const next = setInjury(halvesOf(row), choice);
+    const next = setInjury(halvesOf(row), choice, !!row.isDual);
     this.store.changeHalves(row, next.halves, next.injuredInHalf);
+  }
+  /**
+   * One position for each half (P-07, P-08): a transfer plays one half in each row, injured in
+   * the 1st half leaves the 2nd. Straightens rows that break it, such as the transfers to which
+   * the migration of the halves gave both halves.
+   */
+  fixHalves() {
+    if (this.locked() || !this.byHalves()) return;
+    for (const { id, halves } of halvesFixes(this.rows())) {
+      const row = this.rows().find(r => r.id === id);
+      if (row) this.store.changeHalves(row, halves);
+    }
   }
   /** The row of a player who switched team at half-time: no injury menu in the row of the 2nd half. */
   isSecondHalfRow(row: TPlayerStatisticFinal) {

@@ -1,6 +1,7 @@
 import { EnumPlayerPosition, type RowHalves } from '@sfl/schemas';
 import {
   INJURY_CHOICES,
+  halvesFixes,
   injuryOf,
   pickHalf,
   setInjury,
@@ -70,6 +71,66 @@ describe('Halves in the wizard: a switch of team', () => {
     expect(switchedHalves([h(DEF), h(MID)])).toEqual({
       first: [h(DEF), null],
       second: [null, h(DEF)],
+    });
+  });
+});
+
+describe('Halves in the wizard: one position for each half (P-07, P-08)', () => {
+  const row = (
+    id: string,
+    teamId: string,
+    halves: RowHalves,
+    more: { isDual?: boolean; injuredInHalf?: 1 | 2 | null } = {},
+  ) => ({ id, playerId: id.split(':')[0], teamId, halves, ...more });
+
+  it('a transfer with both halves in both rows: the 1st row keeps the 1st, the 2nd row the 2nd', () => {
+    const rows = [
+      row('p:a', 'a', [h(FWD), h(FWD)], { isDual: true }),
+      row('q:a', 'a', [h(DEF), h(DEF)]),
+      row('p:b', 'b', [h(MID), h(DEF)], { isDual: true }),
+    ];
+    expect(halvesFixes(rows)).toEqual([
+      { id: 'p:a', halves: [h(FWD), null] },
+      { id: 'p:b', halves: [null, h(DEF)] },
+    ]);
+  });
+
+  it('a transfer split right is left as it is, whichever row comes first', () => {
+    const rows = [
+      row('p:b', 'b', [null, h(MID)], { isDual: true }),
+      row('p:a', 'a', [h(FWD), null], { isDual: true }),
+    ];
+    expect(halvesFixes(rows)).toEqual([]);
+  });
+
+  it('a transfer row saved before the halves plays its own half only', () => {
+    const rows = [
+      { id: 'p:a', playerId: 'p', teamId: 'a', isDual: true, position: FWD },
+      { id: 'p:b', playerId: 'p', teamId: 'b', isDual: true, position: FWD },
+    ];
+    expect(halvesFixes(rows)).toEqual([
+      { id: 'p:a', halves: [h(FWD), null] },
+      { id: 'p:b', halves: [null, h(FWD)] },
+    ]);
+  });
+
+  it('injured in the 1st half: the 2nd half is not played', () => {
+    const rows = [
+      row('p:a', 'a', [h(DEF), h(DEF)], { injuredInHalf: 1 }),
+      row('q:a', 'a', [h(DEF), h(DEF)], { injuredInHalf: 2 }),
+      row('r:a', 'a', [h(MID), null], { injuredInHalf: 1 }),
+    ];
+    expect(halvesFixes(rows)).toEqual([{ id: 'p:a', halves: [h(DEF), null] }]);
+  });
+
+  it('the injury of a transfer row keeps its one half', () => {
+    expect(setInjury([h(DEF), null], 'none', true).halves).toEqual([
+      h(DEF),
+      null,
+    ]);
+    expect(setInjury([null, h(DEF)], '2nd', true)).toEqual({
+      halves: [null, h(DEF)],
+      injuredInHalf: 2,
     });
   });
 });
