@@ -215,7 +215,7 @@ export class GamesController {
     return this.gamesService.missing();
   }
 
-  // The deleted games (S10.2): admin only by default; before ':id'
+  // The games deleted before S10.156, there is no way to delete one now; before ':id'
   @Can('games.delete')
   @Get('deleted')
   async deleted() {
@@ -408,15 +408,5 @@ export class GamesController {
   })
   async restore(@Param('id', ObjectIdPipe) id: string) {
     return this.shown(await this.gamesService.restore(id), true);
-  }
-
-  @Can('games.delete')
-  @Delete(':id')
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'The record has been successfully deleted',
-  })
-  async delete(@Param('id') id: string) {
-    return await this.gamesService.delete(id);
   }
 }

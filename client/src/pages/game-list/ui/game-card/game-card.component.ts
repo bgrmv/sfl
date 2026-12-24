@@ -10,16 +10,13 @@ import {
 import { DatePipe, LowerCasePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GamesStore } from '@entities/game';
 import { IGameDTO } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { differenceInCalendarDays, isBefore } from 'date-fns';
 import { EnumGameStatus } from '@entities/game';
-import { GameDeleteDialogComponent } from '../game-delete-dialog/game-delete-dialog.component';
 
 @Component({
   selector: 'sfl-game-card',
@@ -38,9 +35,7 @@ import { GameDeleteDialogComponent } from '../game-delete-dialog/game-delete-dia
 export class GameCardComponent {
   private readonly router = inject(Router);
   private activatedRouter = inject(ActivatedRoute);
-  private readonly dialog = inject(MatDialog);
   protected readonly authService = inject(AuthService);
-  private readonly gamesStore = inject(GamesStore);
 
   public gameCard = input.required<IGameDTO>();
   public readonly enumGameStatus = EnumGameStatus;
@@ -97,16 +92,5 @@ export class GameCardComponent {
   edit() {
     const { season, number } = this.gameCard();
     this.router.navigate(['admin', 'wizard', season, number]);
-  }
-
-  delete() {
-    this.dialog
-      .open(GameDeleteDialogComponent, {
-        data: { game: this.gameCard() },
-      })
-      .afterClosed()
-      .subscribe((confirmed: boolean) => {
-        confirmed && this.gamesStore.deleteGame(this.gameCard());
-      });
   }
 }

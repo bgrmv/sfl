@@ -57,7 +57,7 @@
 | Подтвердить матч / снять своё подтверждение                           | `POST`/`DELETE /games/:id/confirm`                                             |    ✅     |  ✅   |               ✅                |
 | Отозвать публикацию                                                   | `POST /games/:id/revoke`                                                       |     —     |  ✅   |               ❓                |
 | Пропущенные субботы                                                   | `GET /games/missing`                                                           |     —     |  ✅   |               🎯                |
-| Удалить, восстановить матч; список удалённых                          | `DELETE /games/:id`, `POST …/restore`, `GET /games/deleted`                    |     —     |  ✅   |               ❓                |
+| Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)    | `GET /games/deleted`, `POST /games/:id/restore`                                |     —     |  ✅   |               ❓                |
 | Создать и править игрока                                              | `POST /players`, `PATCH /players/:id`                                          |     —     |  ✅   |               🎯                |
 | Удалить и обезличить игрока                                           | `DELETE /players/:id`, `POST …/anonymize`                                      |     —     |  ✅   |               ❓                |
 | Пересчёт статистики                                                   | `POST /players/recalculations[/full]`                                          |     —     |  ✅   |               ❓                |
@@ -89,7 +89,7 @@
 | Выдать роль и блокировать (только тех, кто ниже, и только роль ниже своей)                   | `MODERATOR`                |
 | Участники турнира капитанов сезона (`PUT`/`DELETE /players/:id/tournament/:season`, S10.138) | `MODERATOR`                |
 | Мастер: создать и править матч, аренда правки                                                | `EDITOR`                   |
-| Удалить и восстановить матч, корзина                                                         | `EDITOR`                   |
+| Вернуть матч, удалённый раньше; корзина                                                      | `EDITOR`                   |
 | Missing games, Process games, расписание                                                     | `EDITOR`                   |
 | Игроки: создать и править, ссылки-приглашения                                                | `EDITOR`                   |
 | Учётные записи: список, карточка, адрес Google                                               | `EDITOR`                   |

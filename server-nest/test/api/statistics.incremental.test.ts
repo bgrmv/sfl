@@ -124,7 +124,7 @@ describe('API: incremental statistics equal the full recalculation', () => {
     }
   };
 
-  it('is consistent after a sequence of creates, updates and deletes', async () => {
+  it('is consistent after a sequence of creates, updates and a revoke', async () => {
     // Created not in the order of the numbers: the lists follow the numbers
     const g3 = await create(body(3, { goals: [1, 1] }));
     await expectConsistent(2024);
@@ -151,9 +151,13 @@ describe('API: incremental statistics equal the full recalculation', () => {
     expect(replaced.status).toBe(200);
     await expectConsistent(2024);
 
-    // Removed
-    const removed = await t.api().delete(`/rest/games/${g3}`).set(auth());
-    expect(removed.status).toBe(200);
+    // Revoked: a game is not deleted (S10.156)
+    const revoked = await t
+      .api()
+      .post(`/rest/games/${g3}/revoke`)
+      .set(auth())
+      .send({ reason: 'A wrong score' });
+    expect(revoked.status).toBe(201);
     await expectConsistent(2024);
 
     // The same save repeated changes nothing

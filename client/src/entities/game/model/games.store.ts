@@ -6,13 +6,11 @@ import {
   type,
   withComputed,
   withMethods,
-  withProps,
   withState,
 } from '@ngrx/signals';
 import {
   entityConfig,
   setAllEntities,
-  updateEntity,
   withEntities,
 } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
@@ -25,10 +23,10 @@ import {
   setPending,
   withRequestStatus,
 } from '@shared/store/with-request-status';
-import { concatMap, filter, finalize, pipe, switchMap, tap } from 'rxjs';
+import { pipe, switchMap, tap } from 'rxjs';
 import { GameService } from '../api/game.service';
 import { IGameDTO } from './game';
-import { buildSeasonCards, placeholderCard } from './season-cards';
+import { buildSeasonCards } from './season-cards';
 
 export interface TGamesStore {
   season: number;
@@ -45,44 +43,8 @@ export const GamesStore = signalStore(
   withRequestStatus(),
   withEntities(GAMES_ENTITY_CONFIG),
   withComputed(({ isPending }) => ({ loading: isPending })),
-  withProps(() => ({ deleting: new Set<string>() })),
   withMethods(
-    (
-      store,
-      gameService = inject(GameService),
-      notify = injectNotifier(),
-      { deleting } = store,
-    ) => ({
-      /**
-       * Deletes on the server, then turns the game into a placeholder card.
-       * A second delete of the same game while the first runs is ignored.
-       */
-      deleteGame: rxMethod<IGameDTO>(
-        pipe(
-          filter(game => !deleting.has(game.id)),
-          tap(game => deleting.add(game.id)),
-          concatMap(game =>
-            gameService.delete(game.id).pipe(
-              toResult(),
-              tapResult({
-                ok: () => {
-                  patchState(
-                    store,
-                    updateEntity(
-                      { id: game.id, changes: () => placeholderCard(game) },
-                      GAMES_ENTITY_CONFIG,
-                    ),
-                  );
-                  notify.success('Game deleted');
-                },
-                err: notify.error,
-              }),
-              finalize(() => deleting.delete(game.id)),
-            ),
-          ),
-        ),
-      ),
-
+    (store, gameService = inject(GameService), notify = injectNotifier()) => ({
       updateSeason(season: number) {
         patchState(store, { season });
       },

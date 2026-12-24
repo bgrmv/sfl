@@ -22,19 +22,17 @@ const played = (number: number): IGameDTO =>
 
 describe('GamesStore', () => {
   const find = vi.fn();
-  const remove = vi.fn();
   const snackBar = { open: vi.fn() };
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
-    remove.mockReset().mockReturnValue(of({}));
     snackBar.open.mockReset();
     find.mockReset().mockReturnValue(of([played(1), played(3)]));
     TestBed.configureTestingModule({
       providers: [
         GamesStore,
-        { provide: GameService, useValue: { find, delete: remove } },
+        { provide: GameService, useValue: { find } },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     });
@@ -87,21 +85,6 @@ describe('GamesStore', () => {
     expect(games[2].id).toBe('real-3');
   });
 
-  it('deleteGame turns a played game back into a placeholder card', () => {
-    const store = TestBed.inject(GamesStore);
-    store.initGamesStore({ season: 2025 });
-
-    const game = store.gamesEntities()[0];
-    store.deleteGame(game);
-
-    expect(remove).toHaveBeenCalledWith('real-1');
-
-    const card = store.gamesEntities()[0];
-    expect(card.id).toBe('game-card-2025-1');
-    expect(card.status).toBe(EnumGameStatus.Furture);
-    expect(card.statistics).toEqual([]);
-  });
-
   it('a failed load keeps the error and the next season loads (2)', () => {
     find.mockReturnValueOnce(throwError(() => new Error('down')));
     const store = TestBed.inject(GamesStore);
@@ -126,32 +109,5 @@ describe('GamesStore', () => {
 
     expect(store.gamesEntities()[1].id).toBe('real-2');
     expect(store.gamesEntities().every(g => g.season === 2025)).toBe(true);
-  });
-
-  it('deleteGame keeps the game and shows the error when the server fails (11)', () => {
-    const store = TestBed.inject(GamesStore);
-    store.initGamesStore({ season: 2025 });
-    remove.mockReturnValue(throwError(() => new Error('no')));
-
-    store.deleteGame(store.gamesEntities()[0]);
-
-    expect(store.gamesEntities()[0].id).toBe('real-1');
-    expect(snackBar.open).toHaveBeenCalled();
-  });
-
-  it('a second delete of the same game while the first runs is ignored', () => {
-    const answer = new Subject<unknown>();
-    remove.mockReturnValue(answer);
-    const store = TestBed.inject(GamesStore);
-    store.initGamesStore({ season: 2025 });
-    const game = store.gamesEntities()[0];
-
-    store.deleteGame(game);
-    store.deleteGame(game);
-
-    expect(remove).toHaveBeenCalledTimes(1);
-    answer.next({});
-    answer.complete();
-    expect(store.gamesEntities()[0].id).toBe('game-card-2025-1');
   });
 });

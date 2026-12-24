@@ -178,8 +178,4 @@ export class GameService {
         asGame,
       );
   }
-
-  public delete(id: string) {
-    return this.httpService.delete<IGameDTO>(`games/${id}`);
-  }
 }

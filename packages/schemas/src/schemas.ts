@@ -1468,7 +1468,7 @@ export const PERMISSIONS = {
     min: 'EDITOR',
   },
   'games.delete': {
-    label: 'Delete and restore games, the bin',
+    label: 'Games deleted before: see and restore them',
     area: 'Games',
     min: 'EDITOR',
   },
@@ -1553,3 +1553,4 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 /** The actions open to the signed-in person. */
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
+  // The key stays: the threshold the owner set is stored under it. Nothing deletes a game (S10.156)

@@ -1882,35 +1882,6 @@
           }
         },
         "tags": ["games"]
-      },
-      "delete": {
-        "operationId": "GamesController_delete",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The record has been successfully deleted"
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["games"]
       }
     },
     "/rest/games/{id}/lock": {

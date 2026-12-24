@@ -160,23 +160,6 @@ describe('API: games', () => {
     expect(body.kornatovskyNote).toBe('replaced');
   });
 
-  it('deletes a game', async () => {
-    const created = await post(gameBody(playerIds, { number: 6 }));
-    const id = created.body.data.id;
-
-    const res = await t
-      .api()
-      .delete(`/rest/games/${id}`)
-      .set('Authorization', bearer(t));
-    expect(isSuccess(res.status)).toBe(true);
-
-    const after = await t
-      .api()
-      .get('/rest/games')
-      .query({ season: 2024, number: 6 });
-    expect(after.body.data).toHaveLength(0);
-  });
-
   describe('invalid body: 400 with the list of issues', () => {
     // it.each is evaluated before beforeAll: real player ids are not needed here
     const ids: [string, string] = ['p1', 'p2'];
@@ -238,8 +221,7 @@ describe('API: games', () => {
       expect(res.status).toBe(409);
     });
 
-    it('a missing game answers 404 on delete, PATCH and PUT', async () => {
-      const del = await t.api().delete(`/rest/games/${MISSING}`).set(auth());
+    it('a missing game answers 404 on PATCH and PUT', async () => {
       const patch = await t
         .api()
         .patch(`/rest/games/${MISSING}`)
@@ -251,7 +233,7 @@ describe('API: games', () => {
         .set(auth())
         .send(gameBody(playerIds, { status: 'draft' }));
 
-      expect([del.status, patch.status, put.status]).toEqual([404, 404, 404]);
+      expect([patch.status, put.status]).toEqual([404, 404]);
     });
 
     it('a broken game id answers 400, not 500', async () => {
@@ -261,7 +243,7 @@ describe('API: games', () => {
     });
 
     it('the error body is { ok: false, error: { status, code, message } }', async () => {
-      const res = await t.api().delete(`/rest/games/${MISSING}`).set(auth());
+      const res = await t.api().post(`/rest/games/${MISSING}/lock`).set(auth());
 
       expect(res.body).toEqual({
         ok: false,

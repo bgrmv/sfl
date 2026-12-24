@@ -126,7 +126,6 @@ function setup(
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
-    delete: vi.fn<(id: string) => unknown>(() => of(null)),
     find: vi.fn(() => of(history)),
     storyAuthors: vi.fn(() =>
       of([
@@ -1119,27 +1118,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.textContent).not.toMatch(/BMW|HONDA/);
     });
 
-    it('a saved game is deleted after a confirmation, then the list of games opens', () => {
+    it('a saved game has no way to be deleted, only to be corrected (S10.156)', () => {
       const w = setup('held', { season: '2026', number: '3' }, [complete]);
       w.click('7 · Review');
-      w.click('Delete game');
-      expect(w.games.delete).not.toHaveBeenCalled();
-      expect(w.el.textContent).toContain('can be restored');
-      w.click('Yes, delete');
-      expect(w.games.delete).toHaveBeenCalledWith('g1');
-      expect(w.navigate).toHaveBeenCalledWith(['/admin/review/mine']);
-    });
-
-    it('a new game has nothing to delete', () => {
-      const w = setup();
-      fill(w);
-      w.click('7 · Review');
       expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
-      expect(
-        [...w.el.querySelectorAll('button')].some(b =>
-          b.textContent?.includes('Delete game'),
-        ),
-      ).toBe(false);
+      expect(w.el.textContent).not.toMatch(/delete/i);
     });
 
     it('while somebody else edits the game, its fields are locked', () => {

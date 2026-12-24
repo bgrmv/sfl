@@ -5,6 +5,7 @@ import { Types } from 'mongoose';
 import { afterAll, beforeAll } from 'vitest';
 
 import { createTestApp, EDITOR_EMAIL, TestApp } from './test-app';
+import { markDeleted } from './deleted-game';
 import {
   bearer,
   createPlayers,
@@ -254,12 +255,6 @@ export const CLOSED: Case[] = [
     method: 'post',
     path: t => `/games/${t.gameId}/restore`,
     deleted: true,
-  },
-  {
-    name: 'DELETE /games/:id',
-    min: 'EDITOR',
-    method: 'delete',
-    path: t => `/games/${t.gameId}`,
   },
   {
     name: 'POST /players',
@@ -680,10 +675,7 @@ export function useMatrix() {
         },
       );
       if (deleted) {
-        await t
-          .api()
-          .delete(`/rest/games/${gameId}`)
-          .set('Authorization', bearer(t));
+        await markDeleted(t, gameId);
       }
       const comment = await t
         .api()

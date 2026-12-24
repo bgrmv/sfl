@@ -734,46 +734,9 @@ export class GamesService {
   }
 
   /**
-   * The game is hidden, not destroyed (S10.2): it leaves the lists and the
-   * statistics, becomes a draft without confirmations and can be restored.
+   * The games deleted before S10.156, the newest first: for the admin who restores one. A game is
+   * not deleted any more: it is corrected, revoked or marked as a skipped week.
    */
-  async delete(_id: string): Promise<boolean> {
-    this.logger.info('Delete game', { _id });
-
-    return await this.transactions.run(async session => {
-      const game = await this.gameModel
-        .findOne({ _id, deletedAt: null })
-        .session(session)
-        .exec();
-
-      if (!game) {
-        throw new NotFoundException('Game is not found');
-      }
-
-      await this.playerMetadata.applyGameChange(
-        { before: toSnapshot(game), after: null },
-        session,
-      );
-      await this.gameModel
-        .updateOne(
-          { _id },
-          {
-            $set: {
-              deletedAt: new Date(),
-              status: EnumGameStatus.Draft,
-              confirmations: [],
-              lock: null,
-            },
-          },
-        )
-        .session(session)
-        .exec();
-
-      return true;
-    });
-  }
-
-  /** The deleted games, the newest first: for the admin who restores one. */
   async findDeleted() {
     return await this.gameModel
       .find({ deletedAt: { $ne: null } })

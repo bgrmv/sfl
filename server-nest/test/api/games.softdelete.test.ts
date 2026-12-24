@@ -1,5 +1,5 @@
-// A deleted game is hidden, not destroyed (S10.2): out of the lists and the
-// statistics, restorable by an admin as a draft that two people confirm again.
+// Nobody deletes a game (S10.156). The games deleted before stay hidden (S10.2) and are
+// restorable by an admin as a draft that two people confirm again.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -11,9 +11,10 @@ import {
   gameOrder,
   withGoalkeepers,
 } from '../helpers/fixtures';
+import { markDeleted } from '../helpers/deleted-game';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
-describe('API: soft delete of a game', () => {
+describe('API: games are not deleted; the ones deleted before', () => {
   let t: TestApp;
   let ids: [string, string];
 
@@ -41,8 +42,7 @@ describe('API: soft delete of a game', () => {
         ),
       )
     ).body.data.id as string;
-  const remove = (id: string) =>
-    t.api().delete(`/rest/games/${id}`).set(admin());
+  const remove = (id: string) => markDeleted(t, id);
   const totalGames = async () => {
     const res = await t
       .api()
@@ -54,7 +54,7 @@ describe('API: soft delete of a game', () => {
   it('a deleted game leaves the lists, by id it is 404, the record stays', async () => {
     const id = await create(1);
 
-    expect((await remove(id)).status).toBe(200);
+    await remove(id);
 
     const list = await t
       .api()
@@ -68,14 +68,18 @@ describe('API: soft delete of a game', () => {
     expect(await t.model('Game').countDocuments({ _id: id })).toBe(1);
   });
 
-  it('a deleted published game leaves the statistics', async () => {
+  it('even the admin has no way to delete a game: it and the statistics stay (S10.156)', async () => {
     const id = await create(2);
     await confirmTwice(t, id);
     expect(await totalGames()).toBe(1);
 
-    await remove(id);
+    const res = await t.api().delete(`/rest/games/${id}`).set(admin());
 
-    expect(await totalGames()).toBe(0);
+    expect(res.status).toBe(404);
+    expect(await totalGames()).toBe(1);
+    expect((await t.api().get(`/rest/games/${id}`)).body.data.status).toBe(
+      'published',
+    );
   });
 
   it('the number of a deleted game is free again', async () => {
@@ -105,7 +109,6 @@ describe('API: soft delete of a game', () => {
     for (const [method, path] of [
       ['post', `/rest/games/${id}/confirm`],
       ['post', `/rest/games/${id}/lock`],
-      ['delete', `/rest/games/${id}`],
     ] as const) {
       const res = await t.api()[method](path).set(admin());
       expect(res.status, path).toBe(404);
@@ -113,10 +116,9 @@ describe('API: soft delete of a game', () => {
   });
 
   it('the admin sees the deleted games and restores one as a draft', async () => {
+    const others = await totalGames();
     const id = await create(5);
-    await confirmTwice(t, id);
     await remove(id);
-    expect(await totalGames()).toBe(0);
 
     const deleted = await t.api().get('/rest/games/deleted').set(admin());
     expect(deleted.status).toBe(200);
@@ -130,13 +132,13 @@ describe('API: soft delete of a game', () => {
     expect(restored.body.data).toMatchObject({ status: 'draft' });
     expect(restored.body.data.deletedAt).toBeUndefined();
     // Back in the lists, but not in the statistics until two people confirm
-    expect(await totalGames()).toBe(0);
+    expect(await totalGames()).toBe(others);
     expect((await t.api().get(`/rest/games/${id}`).set(admin())).status).toBe(
       200,
     );
 
     await confirmTwice(t, id);
-    expect(await totalGames()).toBe(1);
+    expect(await totalGames()).toBe(others + 1);
   });
 
   it('a game that is not deleted is not restored; a taken number is 409', async () => {

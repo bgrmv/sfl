@@ -35,19 +35,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
     }
-    .wz-delete {
-      margin-left: auto;
-      color: var(--sfl-neg);
-    }
-    .wz-danger {
-      display: flex;
-      flex-direction: column;
-      gap: var(--sfl-gap);
-      border-color: var(--sfl-neg);
-    }
-    .wz-danger p {
-      margin: 0;
-    }
     .wz-ready {
       animation: wz-glow 1.6s ease-out 1;
     }
@@ -139,52 +126,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         >
           Go to confirmation
         </a>
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-          class="wz-delete"
-          [attr.aria-expanded]="w.confirmDelete()"
-          aria-controls="wz-delete-confirm"
-          (click)="w.confirmDelete.set(!w.confirmDelete())"
-        >
-          Delete game
-        </button>
       }
     </div>
-    @if (w.game().id && w.confirmDelete()) {
-      <div
-        id="wz-delete-confirm"
-        class="k-callout wz-danger"
-        role="alertdialog"
-        aria-labelledby="wz-delete-h"
-      >
-        <p id="wz-delete-h">
-          <b>Delete game {{ w.game().number }}?</b>
-          It leaves the list and the ratings; it can be restored from the
-          deleted games.
-        </p>
-        <div class="k-row">
-          <button
-            sflBtn
-            variant="danger"
-            type="button"
-            [disabled]="w.deleting()"
-            (click)="w.deleteGame()"
-          >
-            {{ w.deleting() ? 'Deleting…' : 'Yes, delete' }}
-          </button>
-          <button
-            sflBtn
-            variant="ghost"
-            type="button"
-            (click)="w.confirmDelete.set(false)"
-          >
-            Keep it
-          </button>
-        </div>
-      </div>
-    }
   `,
 })
 export class WizardReviewStepComponent {

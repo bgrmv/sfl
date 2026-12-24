@@ -92,14 +92,11 @@ describe('GameService', () => {
     expect(result).toEqual(game);
   });
 
-  it('create POSTs, replace PUTs, delete DELETEs', () => {
+  it('create POSTs, replace PUTs', () => {
     service.create(game as never).subscribe();
     expect(http.expectOne(`${API}/games`).request.method).toBe('POST');
 
     service.replace('g1', game as never).subscribe();
     expect(http.expectOne(`${API}/games/g1`).request.method).toBe('PUT');
-
-    service.delete('g1').subscribe();
-    expect(http.expectOne(`${API}/games/g1`).request.method).toBe('DELETE');
   });
 });

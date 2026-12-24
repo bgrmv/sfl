@@ -1310,7 +1310,7 @@ export class WizardState {
     }
   }
 
-  /** A leave the wizard asked for itself (a created or deleted game, Back to games). */
+  /** A leave the wizard asked for itself (a created game, Back to games). */
   private leaveFreely = false;
 
   /**
@@ -1929,27 +1929,6 @@ export class WizardState {
         this.leaveFreely = true;
         void this.router.navigate(['/admin/games']);
       } else this.looking = true;
-    });
-  }
-  readonly confirmDelete = signal(false);
-  readonly deleting = signal(false);
-  /** Deletes the saved game (it goes to the deleted games, S10.2) and opens the list. */
-  deleteGame() {
-    const id = this.game().id;
-    if (!id) return;
-    this.deleting.set(true);
-    this.gameApi.delete(id).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.confirmDelete.set(false);
-        this.notify.success('Game deleted; it can be restored');
-        this.leaveFreely = true;
-        void this.router.navigate(['/admin/review/mine']);
-      },
-      error: (e: unknown) => {
-        this.deleting.set(false);
-        this.notify.error(e as never);
-      },
     });
   }
   /** What keeps the game from being saved (rules of the server and of the form). */

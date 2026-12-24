@@ -118,17 +118,6 @@ describe('API: a game and its recalculation are atomic', () => {
     expect((await games(43))[0].kornatovskyNote).toBe('before');
   });
 
-  it('keeps the game when the recalculation after a delete fails', async () => {
-    const created = await postGame(t, gameBody(playerIds, { number: 44 }));
-    const id = created.body.data.id;
-
-    failRecalculation();
-    const res = await t.api().delete(`/rest/games/${id}`).set(auth());
-
-    expect(res.status).toBe(500);
-    expect(await games(44)).toHaveLength(1);
-  });
-
   it('answers 404, not 500, when the game is deleted during an update', async () => {
     const created = await postGame(
       t,
