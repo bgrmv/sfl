@@ -2,7 +2,6 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import {
   NgClass,
   NgTemplateOutlet,
-  JsonPipe,
   DatePipe,
   LowerCasePipe,
   UpperCasePipe,
@@ -42,7 +41,6 @@ import { filter, map, switchMap } from 'rxjs';
     MatTableModule,
     MatTooltipModule,
     DatePipe,
-    JsonPipe,
     LowerCasePipe,
     NgClass,
     NgTemplateOutlet,
