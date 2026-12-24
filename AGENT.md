@@ -11,7 +11,7 @@ SFL — приложение для любительской футбольно�
 | `client/`                      | Angular SPA (слои FSD: `app`, `pages`, `features`, `entities`, `shared`)                                         |
 | `server-nest/`                 | основной API: NestJS, Mongoose                                                                                   |
 | `packages/`                    | общие пакеты workspace: `@sfl/schemas` (enum и DTO API), `@sfl/domain` (чистый расчёт метаданных матча и игрока) |
-| `docs/backlog/`                | истории по эпикам `E00`–`E12`, статусы в `README.md`                                                             |
+| `docs/backlog/`                | истории по эпикам `E00`–`E13`, статусы в `README.md`                                                             |
 | `docs/specs/`                  | спецификации изменений: зачем, как устроено, пробелы и проблемы ([README](docs/specs/README.md))                 |
 | `.devcontainer/`               | dev-container с Node 22, pnpm и MongoDB 7 ([README](README.md))                                                  |
 | `_backups/`, `_dumps/`, `ssl/` | данные и сертификаты, см. «Запреты»                                                                              |
