@@ -1,39 +1,34 @@
 import type { CareerForm } from '@sfl/domain';
 import {
   ALL_TIME,
-  ratingOf,
   seasonMetadata,
+  strengthFormOf,
   type PlayerLike,
   type RatingSystem,
+  type SeasonKey,
 } from './player-stats';
 
 const NONE: CareerForm = { games: 0, points: 0, injured: 0 };
 
 /**
- * What the forecast of @sfl/domain needs of the career of a player in a system (GLOSSARY:
+ * What the forecast of @sfl/domain needs of a player in a system over a period (GLOSSARY:
  * Сила игрока): its games, its points, its games with an injury. The positional system counts
  * only its own games, from S26/27.
  */
-export function careerForm(
+export function periodForm(
   player: PlayerLike,
+  period: SeasonKey,
   system: RatingSystem,
 ): CareerForm {
-  const m = seasonMetadata(player, ALL_TIME);
-  if (!m) return NONE;
-  const rating = ratingOf(m, system);
-  if (!rating) return NONE;
-  const outcomes = (rating as { gamesOutcomes?: unknown[] }).gamesOutcomes;
-  const injured = (rating as { gamesInjured?: unknown[] }).gamesInjured;
-  return {
-    games: Array.isArray(outcomes)
-      ? outcomes.length
-      : system === 'Ancient'
-        ? (m.totalGames ?? 0)
-        : 0,
-    points: rating.totalPoints ?? 0,
-    injured: injured?.length ?? 0,
-  };
+  const m = seasonMetadata(player, period);
+  return m ? strengthFormOf(m, system) : NONE;
 }
+
+/** The form of the whole career: the forecast of a game stands on it. */
+export const careerForm = (
+  player: PlayerLike,
+  system: RatingSystem,
+): CareerForm => periodForm(player, ALL_TIME, system);
 
 /** The careers of everybody in a system: the league mean comes from them. */
 export function careerForms(

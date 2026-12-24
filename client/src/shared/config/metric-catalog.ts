@@ -32,7 +32,9 @@ export type MetricKey =
   | 'place'
   | 'firstDraft'
   | 'secondDraft'
-  | 'pointsPerGame';
+  | 'pointsPerGame'
+  | 'strength'
+  | 'strengthCareer';
 
 /** The rating systems a metric is counted in: both alike, or each by its own rule. */
 export type MetricSystems = 'both' | 'per-system' | 'Positional';
@@ -393,6 +395,40 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     description: 'Points of the chosen system divided by the games played.',
     example: '30 points in 12 games: 2.5.',
     systems: 'per-system',
+  },
+  strength: {
+    key: 'strength',
+    short: 'Season',
+    name: 'Strength in the period',
+    icon: '▦',
+    svg: 'season',
+    description:
+      'Expected points per game over the chosen season or games: (points + 5 · league mean) / (games + 5), a game with an injury counts half. Few games pull it to the mean of the league. The forecast of a game stands on the same formula.',
+    example:
+      '20 points in 10 games, a league mean of 1.5: (20 + 7.5) / 15 = 1.83.',
+    systems: 'per-system',
+    ru: {
+      short: 'Сила · сезон',
+      name: 'Сила за период',
+      hint: 'Ожидаемые очки за игру за выбранный сезон или игры: (очки + 5 · среднее лиги) / (игры + 5), игра с травмой — половина. Мало игр — ближе к среднему лиги.',
+    },
+  },
+  strengthCareer: {
+    key: 'strengthCareer',
+    short: 'Career',
+    name: 'Strength in the career',
+    icon: '▤',
+    svg: 'career',
+    description:
+      'The strength over the whole career: what the forecast of the next game takes for this player.',
+    example:
+      '60 points in 30 games, a league mean of 1.5: (60 + 7.5) / 35 = 1.93.',
+    systems: 'per-system',
+    ru: {
+      short: 'Сила · карьера',
+      name: 'Сила за карьеру',
+      hint: 'Сила за всю карьеру: её берёт прогноз следующего матча.',
+    },
   },
 };
 

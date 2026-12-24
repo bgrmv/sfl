@@ -15,8 +15,8 @@
 - `playerStrength(form, μ)`: `(очки + 5·μ) / (экспозиция + 5)`; `leagueMean(forms)` — очки лиги на единицу экспозиции.
 - `expectedPercent(players, teamIds, μ, system)`: разница ожидаемых очков команд на логистической кривой `100 / (1 + e^(−разница / D))`, целые 1–99, сумма 100.
 - `teamGamePoints(game, system)` и `realPercent(points, system)`: реальный % по очкам, которые команды набрали; та же кривая.
-- `FORECAST_SCALE`: `D` по системам (Ancient 6, Positional 30 — предварительные оценки). `pnpm forecast:calibrate` (`scripts/forecast-calibrate.mjs`) считает разброс разницы очков команд по опубликованным играм **локальной** базы.
-- Клиент: `careerForm` и `careerForms` в `entities/player/lib/forecast-input.ts` берут карьеру из `metadata.byCareer` (в Positional — только её игры, `gamesOutcomes`, и травмы, `gamesInjured`). Мастер (`WizardState.chance`) показывает ожидаемый % на шаге Review и в шапке. Страница «How points work» — карточка «Прогноз и реальный %» с примером (`pages/rules-hub/model/forecast-example.ts`).
+- `FORECAST_SCALE`: `D` по системам (Ancient 8 — по 74 играм копии прода 2026-12-24; Positional 30 — оценка). `pnpm forecast:calibrate` (`scripts/forecast-calibrate.mjs`) считает разброс разницы очков команд по всем играм со статистикой **локальной** базы, кроме `skipped`.
+- Клиент: `careerForm` и `careerForms` в `entities/player/lib/forecast-input.ts` берут карьеру из `metadata.byCareer` (в Positional — только её игры, `gamesOutcomes`, и травмы, `gamesInjured`). Мастер (`WizardState.chance`) показывает ожидаемый % на шаге Review и в шапке. Страница «How points work» — карточка «Прогноз и реальный %» с примером (`pages/rules-hub/model/forecast-example.ts`). STATS (S10.152, `FF_STATS_STRENGTH`) — группа «Strength»: сила за период и за карьеру (`strengthFormOf`, `pages/players-board/model/stats-strength.ts`); значки `season` и `career` — в Symbols.
 
 ## Данные и миграции
 
@@ -34,6 +34,7 @@
 | 6   | Расчёт: `teamGamePoints` (Positional) зовёт `playerPointsBreakdown` на каждого игрока, а тот заново считает счёт по таймам всей игры                                | O(игроки × голы) на игру; миграция старых игр умножит это на число игр | низкая      | считать счёт таймов один раз на игру и передавать в разбор; замерить на миграции S10.148                                                   | разработка |
 | 7   | Расчёт: логика очков команды есть дважды — `WizardState.points` (клиент) и `teamGamePoints` (домен)                                                                 | правило может разойтись между мастером и прогнозом                     | средняя     | перевести `WizardState.points` на функции домена, чтобы итог команды считался в одном месте                                                | разработка |
 | 8   | Реальный % в Positional почти всегда крайний: бонус ролей у победителей и проигравших расходится на ±16 очков                                                       | реальный % после победы близок к 99/1, сравнение с прогнозом грубое    | низкая      | посмотреть на реальных данных после калибровки, при нужде — свой масштаб для реального %                                                   | владелец   |
+| 9   | Производительность: STATS за сезон делает второй запрос `stats/players` за всю карьеру ради колонки силы карьеры (S10.152)                                          | лишний расчёт периода на сервере при каждом открытии сезона            | низкая      | при росте лиги — отдавать силу карьеры в ответе периода или кэшировать ответ карьеры                                                       | агент      |
 
 ## Открытые вопросы
 

@@ -204,6 +204,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_STATS: live(
     'Statistics: season, career and a period, both systems (S10.30)',
   ),
+  FF_STATS_STRENGTH: live(
+    'Strength of a player in STATS: the period and the career (S10.152)',
+  ),
   FF_PAGE_RULES: live('Codex: the rules of the game'),
   FF_PAGE_VOTE: live('Votes'),
   FF_PAGE_SUGGEST: live('Proposal or complaint'),

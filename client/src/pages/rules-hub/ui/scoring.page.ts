@@ -559,6 +559,9 @@ export const ISSUE_GROUPS = (
       margin: var(--sfl-gap) 0;
       padding-left: 20px;
     }
+    .strength-in-stats sfl-icon {
+      vertical-align: middle;
+    }
     .forecast-example {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1288,6 +1291,26 @@ export const ISSUE_GROUPS = (
             разнице набранных.
           </li>
         </ol>
+        <p
+          class="k-small strength-in-stats"
+          data-testid="strength-in-stats"
+          *sflFeature="'FF_STATS_STRENGTH'"
+        >
+          Силу каждого игрока видно в
+          <a routerLink="/stats">STATS</a>
+          , в группе «Strength»: колонка
+          <sfl-icon
+            name="season"
+            [size]="16"
+          />
+          — за выбранный сезон или игры, колонка
+          <sfl-icon
+            name="career"
+            [size]="16"
+          />
+          — за всю карьеру; прогноз матча берёт силу карьеры. Сила уже «за
+          игру», режим Per game её не делит.
+        </p>
         <div class="forecast-example">
           @for (t of f.teams; track t.name; let i = $index) {
             <section [attr.data-forecast-team]="i">

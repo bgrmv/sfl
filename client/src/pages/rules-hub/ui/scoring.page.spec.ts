@@ -189,6 +189,15 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     expect(expected[0] + expected[1]).toBe(100);
   });
 
+  it('says where the strength is seen: STATS, the season and the career (S10.152)', () => {
+    const { el } = render('Ancient');
+    const note = el.querySelector('[data-testid="strength-in-stats"]')!;
+    expect(note.querySelector('a')?.getAttribute('href')).toBe('/stats');
+    expect(
+      [...note.querySelectorAll('sfl-icon')].map(i => i.getAttribute('name')),
+    ).toEqual(['season', 'career']);
+  });
+
   it('puts the known issues first, the examples and the forecast last, no block «where numbers come from»', () => {
     const { el } = render('Positional');
     const cards = [...el.querySelectorAll('sfl-card')].map(

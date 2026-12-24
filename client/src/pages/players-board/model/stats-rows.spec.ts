@@ -28,6 +28,7 @@ const row = (over: Partial<RankingRow>): RankingRow => ({
   lr: 0,
   mvp: 0,
   pts: 0,
+  strengthForm: { games: 10, points: 0, injured: 0 },
   form: '',
   formInjured: [],
   isCaptain: false,

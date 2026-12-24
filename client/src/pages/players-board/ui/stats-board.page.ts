@@ -53,6 +53,7 @@ import {
   type StatsQuery,
 } from '../model/stats-query';
 import { placeTrends, statsRows, type Trend } from '../model/stats-rows';
+import { strengths, withStrength } from '../model/stats-strength';
 
 type Load =
   | { state: 'loading' }
@@ -832,6 +833,17 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                       {{ c.label }}
                     </th>
                   }
+                  @if (strengthOn) {
+                    <th
+                      scope="colgroup"
+                      class="c group"
+                      data-testid="strength-group"
+                      [attr.colspan]="wholeCareer() ? 1 : 2"
+                      title="Expected points per game: the forecast of a game stands on it"
+                    >
+                      Strength
+                    </th>
+                  }
                 </tr>
                 <tr class="kinds">
                   @for (c of goalColumns(); track c.key) {
@@ -843,6 +855,38 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                       [class.kind-total]="c.key === 'goals'"
                     >
                       {{ c.label }}
+                    </th>
+                  }
+                  @if (strengthOn) {
+                    @if (!wholeCareer()) {
+                      <th
+                        sflSortKey="str"
+                        [query]="tq"
+                        metric="strength"
+                        class="c"
+                        data-strength="period"
+                        title="Strength in the period"
+                      >
+                        <sfl-icon
+                          name="season"
+                          [size]="16"
+                        />
+                        <span class="k-visually-hidden">Season</span>
+                      </th>
+                    }
+                    <th
+                      sflSortKey="strC"
+                      [query]="tq"
+                      metric="strengthCareer"
+                      class="c"
+                      data-strength="career"
+                      title="Strength in the career"
+                    >
+                      <sfl-icon
+                        name="career"
+                        [size]="16"
+                      />
+                      <span class="k-visually-hidden">Career</span>
                     </th>
                   }
                 </tr>
@@ -910,6 +954,22 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                         />
                       </sup>
                     </td>
+                    @if (strengthOn) {
+                      @if (!wholeCareer()) {
+                        <td
+                          class="c"
+                          data-strength="period"
+                        >
+                          {{ strength(r.str) }}
+                        </td>
+                      }
+                      <td
+                        class="c"
+                        data-strength="career"
+                      >
+                        {{ strength(r.strC) }}
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -1055,6 +1115,10 @@ export class StatsBoardPageComponent {
   private readonly today = new Date();
 
   protected readonly signed = signed;
+  /** Two digits, as the points per game; no strength: a dash. */
+  protected strength(value: number | null): string {
+    return value === null ? '—' : value.toFixed(2);
+  }
   protected readonly label = seasonLabel;
   protected readonly key = roundKey;
   protected readonly gameLabel = roundLabel;
@@ -1070,6 +1134,7 @@ export class StatsBoardPageComponent {
   protected readonly valueOptions = ['Total', 'Per game'];
   protected readonly scoringLink = this.features.isOn('FF_PAGE_SCORING');
   protected readonly codexLink = this.features.isOn('FF_PAGE_RULES');
+  protected readonly strengthOn = this.features.isOn('FF_STATS_STRENGTH');
   protected readonly skeletonColumns = [
     '#:short',
     'Player:person',
@@ -1177,6 +1242,8 @@ export class StatsBoardPageComponent {
     { key: 'mvp', label: 'MVP', type: 'number' },
     { key: 'pts', label: 'Points', type: 'number' },
     { key: 'rank', label: 'Place', type: 'number' },
+    { key: 'str', label: 'Strength in the period', type: 'number' },
+    { key: 'strC', label: 'Strength in the career', type: 'number' },
   ]);
 
   private readonly ranking = computed(() =>
@@ -1186,8 +1253,55 @@ export class StatsBoardPageComponent {
   protected readonly ranked = computed(
     () => statsRows(this.ranking(), { ...this.q(), q: '' }).length,
   );
+  /** The whole career without ends: the strength of the period is the career's. */
+  protected readonly wholeCareer = computed(() => {
+    const q = this.q();
+    return q.scope === 'career' && !q.from && !q.to;
+  });
+  /** The career of everybody for the strength, asked only when the period is not the career. */
+  private readonly careerLoad = toSignal(
+    toObservable(
+      computed(() =>
+        this.strengthOn && !this.wholeCareer()
+          ? JSON.stringify(
+              apiRange(
+                { ...this.q(), scope: 'career', from: null, to: null },
+                this.canDrafts(),
+              ),
+            )
+          : '',
+      ),
+    ).pipe(
+      switchMap(range =>
+        range
+          ? this.service.range(JSON.parse(range)).pipe(
+              map(data => data.players),
+              catchError(() => of(null)),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
+  private readonly periodStrength = computed(() =>
+    this.strengthOn && !this.wholeCareer() ? strengths(this.ranking()) : null,
+  );
+  private readonly careerStrength = computed(() => {
+    if (!this.strengthOn) return null;
+    if (this.wholeCareer()) return strengths(this.ranking());
+    const players = this.careerLoad();
+    return players
+      ? strengths(rankingRows(players, RANGE, this.system()))
+      : null;
+  });
   protected readonly rows = computed(() =>
-    this.tq.apply(statsRows(this.ranking(), this.q())),
+    this.tq.apply(
+      withStrength(
+        statsRows(this.ranking(), this.q()),
+        this.periodStrength(),
+        this.careerStrength(),
+      ),
+    ),
   );
   protected readonly trends = computed((): Map<string, Trend> => {
     const d = this.data();

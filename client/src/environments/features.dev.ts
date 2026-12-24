@@ -116,6 +116,7 @@ export const DEV_FEATURES = {
   FF_PAGE_STATES: false,
   FF_PAGE_MEDIA: false,
   FF_PAGE_STATS: true,
+  FF_STATS_STRENGTH: true,
   FF_PAGE_RULES: true,
   FF_PAGE_VOTE: false,
   FF_PAGE_SUGGEST: false,

@@ -187,7 +187,9 @@ describe('StatsBoardPageComponent (S10.30)', () => {
         .trim();
     return {
       group: top.querySelector('th[colspan]'),
-      kinds: [...(sub?.querySelectorAll('th') ?? [])].map(label),
+      kinds: [...(sub?.querySelectorAll('th:not([data-strength])') ?? [])].map(
+        label,
+      ),
     };
   };
   const leaves = (el: HTMLElement) =>
@@ -505,5 +507,64 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     h.detectChanges();
     expect(trigger()).toContain('Position');
     expect(trigger()).not.toContain('No position');
+  });
+
+  describe('the strength of a player (S10.152)', () => {
+    const cells = (el: HTMLElement, which: string) =>
+      [...el.querySelectorAll(`tbody td[data-strength="${which}"]`)].map(td =>
+        td.textContent?.trim(),
+      );
+
+    it('a season shows the strength of the season and of the career, asked apart', async () => {
+      range.mockImplementation((q: { from?: string }) =>
+        of(
+          q.from
+            ? answer([player('a', 'Anna', 6, 3), player('b', 'Bob', 0, 3)])
+            : answer([player('a', 'Anna', 30, 10), player('b', 'Bob', 10, 10)]),
+        ),
+      );
+      const h = await open('/stats?season=26-27');
+      const el = h.routeNativeElement!;
+      expect(range).toHaveBeenCalledWith({});
+      expect(
+        el
+          .querySelector('[data-testid="strength-group"]')
+          ?.getAttribute('colspan'),
+      ).toBe('2');
+      // Season: the mean 1; Anna (6 + 5) / 8 = 1.38, Bob 5 / 8 = 0.63
+      expect(cells(el, 'period')).toEqual(['1.38', '0.63']);
+      // Career: the mean 2; Anna (30 + 10) / 15 = 2.67, Bob 20 / 15 = 1.33
+      expect(cells(el, 'career')).toEqual(['2.67', '1.33']);
+      expect(
+        el.querySelector('th[data-strength="period"] sfl-icon'),
+      ).not.toBeNull();
+    });
+
+    it('the whole career has one column and asks once', async () => {
+      range.mockReturnValue(
+        of(answer([player('a', 'Anna', 30, 10), player('b', 'Bob', 10, 10)])),
+      );
+      const h = await open('/stats?scope=career');
+      const el = h.routeNativeElement!;
+      expect(range).toHaveBeenCalledTimes(1);
+      expect(el.querySelector('th[data-strength="period"]')).toBeNull();
+      expect(cells(el, 'career')).toEqual(['2.67', '1.33']);
+    });
+
+    it('per game does not divide the strength again', async () => {
+      range.mockReturnValue(
+        of(answer([player('a', 'Anna', 30, 10), player('b', 'Bob', 10, 10)])),
+      );
+      const h = await open('/stats?scope=career&values=game');
+      expect(cells(h.routeNativeElement!, 'career')).toEqual(['2.67', '1.33']);
+    });
+
+    it('sorts by the strength', async () => {
+      range.mockReturnValue(
+        of(answer([player('a', 'Anna', 30, 10), player('b', 'Bob', 10, 10)])),
+      );
+      const h = await open('/stats?scope=career&sort=strC');
+      expect(cells(h.routeNativeElement!, 'career')).toEqual(['1.33', '2.67']);
+    });
   });
 });

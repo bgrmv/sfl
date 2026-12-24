@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { careerForm, careerForms } from './forecast-input';
+import { careerForm, careerForms, periodForm } from './forecast-input';
 
 const player = (
   id: string,
@@ -72,5 +72,34 @@ describe('the career of a player for the forecast (S10.147)', () => {
       { games: 2, points: 6, injured: 0 },
       { games: 0, points: 0, injured: 0 },
     ]);
+  });
+
+  it('the form of a period reads that season, not the career (S10.152)', () => {
+    const p = {
+      id: 'a',
+      nickname: 'a',
+      metadata: {
+        bySeason: {
+          2026: {
+            totalGames: 4,
+            ancientRatingSystem: {
+              totalPoints: 9,
+              lastResult: 0,
+              plusMinus: 0,
+            },
+          },
+        },
+      },
+    };
+    expect(periodForm(p, '2026', 'Ancient')).toEqual({
+      games: 4,
+      points: 9,
+      injured: 0,
+    });
+    expect(careerForm(p, 'Ancient')).toEqual({
+      games: 0,
+      points: 0,
+      injured: 0,
+    });
   });
 });

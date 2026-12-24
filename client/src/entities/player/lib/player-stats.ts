@@ -4,7 +4,7 @@
  * only picked, ordered and formatted.
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
-import { captainsMeetings as meetingsOf } from '@sfl/domain';
+import { captainsMeetings as meetingsOf, type CareerForm } from '@sfl/domain';
 import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
 
 export interface RatingView {
@@ -120,6 +120,8 @@ export interface RankingRow {
   /** The side of the role: with it, the position code of the wizard filter (`DS`). */
   side: string | null;
   active: boolean;
+  /** The games, points and injuries of the period in the system: the strength (S10.152). */
+  strengthForm: CareerForm;
 }
 
 export const metadataOf = (p: PlayerLike): PlayerMetadataView =>
@@ -164,6 +166,31 @@ export const ratingOf = (m: MetadataView, system: RatingSystem): RatingView =>
   system === 'Ancient'
     ? m.ancientRatingSystem
     : (m.positionalRatingSystem ?? NO_SYSTEM);
+
+/**
+ * What the strength of a player needs of a period in a system (GLOSSARY: Сила игрока): its
+ * games, its points, its games with an injury. The positional system counts only its own
+ * games, from S26/27.
+ */
+export function strengthFormOf(
+  m: MetadataView,
+  system: RatingSystem,
+): CareerForm {
+  const rating = ratingOf(m, system) as RatingView & {
+    gamesOutcomes?: unknown[];
+    gamesInjured?: unknown[];
+  };
+  if (!rating) return { games: 0, points: 0, injured: 0 };
+  return {
+    games: Array.isArray(rating.gamesOutcomes)
+      ? rating.gamesOutcomes.length
+      : system === 'Ancient'
+        ? (m.totalGames ?? 0)
+        : 0,
+    points: rating.totalPoints ?? 0,
+    injured: rating.gamesInjured?.length ?? 0,
+  };
+}
 
 const LETTER = { 1: 'W', 0: 'D', '-1': 'L' } as const;
 
@@ -288,6 +315,7 @@ export function rankingRows(
           role: p.mainRole ?? null,
           side: p.mainSide ?? null,
           active: Boolean(p.active),
+          strengthForm: strengthFormOf(m, system),
         },
       ];
     })

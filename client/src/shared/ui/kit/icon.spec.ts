@@ -49,6 +49,11 @@ describe('sfl-icon sprite (S10.26)', () => {
     expect(render('move').querySelector('svg')!.innerHTML).toContain('path');
   });
 
+  it('has a season and a career for the strength of a player (S10.152)', () => {
+    for (const name of ['season', 'career'])
+      expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');
+  });
+
   it('has the symbols of the admin menu: a list, a clock, a key and a comment', () => {
     for (const name of ['list', 'clock', 'key', 'comment'])
       expect(render(name).querySelector('svg')!.innerHTML, name).not.toBe('');

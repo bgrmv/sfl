@@ -55,7 +55,15 @@ describe('SymbolsPageComponent', () => {
       'assists',
       'plusMinus',
       'balance',
+      'strength',
+      'strengthCareer',
     ]);
+    // The strength of STATS (S10.152): the season and the career
+    expect(
+      el.querySelector(
+        '[data-testid="symbols-stats"] [data-symbol="strengthCareer"] sfl-icon svg',
+      )?.innerHTML,
+    ).toContain('rect');
     expect(
       el.querySelector(
         '[data-testid="symbols-stats"] [data-symbol="balance"] sfl-icon',
