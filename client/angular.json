@@ -154,6 +154,10 @@
             },
             "development": {
               "buildTarget": "sfl-client:build:development"
+            },
+            "prod-data": {
+              "buildTarget": "sfl-client:build:development",
+              "proxyConfig": "scripts/prod-proxy.conf.mjs"
             }
           },
           "defaultConfiguration": "development",

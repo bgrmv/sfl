@@ -178,6 +178,25 @@ Client variables (`APP_ENV`, `API_URL`) are listed in [client/.env.example](../c
 
 Пример: `APP_ENV=production API_URL=https://prod.example.com/rest pnpm build:prod`. Поле в коде называется `environment.apiUrl`.
 
+### Локальный клиент на прод-бэкенде (только чтение)
+
+Для работы над экранами (прежде всего админкой) на настоящих данных без локального сервера, MongoDB и Rancher ([S11.14](backlog/E11-dx-docs/S11.14.md)):
+
+```bash
+PROD_URL=https://<адрес прода> pnpm dev:client:prod-data
+```
+
+- Работает только `ng serve` (https://localhost:4200). Dev-сервер пересылает `/rest` на `PROD_URL` ([client/scripts/prod-proxy.mjs](../client/scripts/prod-proxy.mjs)), и браузер видит один origin. Прод при этом не меняется: CORS, кука `SameSite=Strict` и Caddy остаются как есть.
+- **Только чтение.** На прод уходят `GET`/`HEAD` и два маршрута сессии: `POST /rest/auth/refresh` и `/rest/auth/sign-out`. Остальное dev-сервер отклоняет сам с кодом 405, до прода такие запросы не доходят. Сохранение в мастере игры падает — это ожидаемо.
+- **Вход.** Через Google в этом режиме войти нельзя: прод возвращает Google на свой домен, поэтому прокси отвечает 403. Сессию переносят руками:
+  1. Войдите на прод в обычной вкладке.
+  2. DevTools → Application → Cookies → адрес прода: скопируйте значение `refreshToken`.
+  3. На https://localhost:4200 в том же разделе добавьте куку `refreshToken` с этим значением, Path `/rest/auth`, отметьте HttpOnly и Secure. Перезагрузите страницу.
+
+  Кука живёт сутки и меняется при каждом обновлении. Вкладка прода после переноса, скорее всего, выйдет из сессии. Значение куки — это ваш вход: никому его не передавайте.
+
+- **Почему не CORS и не IP.** Чтобы открыть прод для localhost, пришлось бы ослабить refresh-куку до `SameSite=None` для всех пользователей. Это слабее защищает от CSRF (OWASP) и ничего не даёт взамен. IP здесь не помогает: браузер сверяет origin страницы, а не адрес сервера.
+
 ## Pre-commit хуки
 
 `pnpm install` в корне ставит husky (скрипт `prepare`, в dev-container это делает post-create). Хук [.husky/pre-commit](../.husky/pre-commit) запускает `lint-staged` ([lint-staged.config.mjs](../lint-staged.config.mjs)) только по staged-файлам и `gitleaks` по staged-изменениям:
