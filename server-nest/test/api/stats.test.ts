@@ -16,6 +16,16 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     t = await createTestApp();
     mediaDir = mkdtempSync(join(tmpdir(), 'sfl-stats-media-'));
     await seedDev(t.app, { mediaDir });
+    // The seed replaces the accounts, so the tokens of the test app are void
+    for (const [field, name] of [
+      ['userToken', 'USER'],
+      ['moderatorToken', 'MODERATOR'],
+    ] as const) {
+      const role = await t.model('Role').findOne({ name }).lean();
+      const email = `stats-${name.toLowerCase()}@sfl.test`;
+      await t.model('User').create({ email, name, roles: [role._id] });
+      t[field] = (await t.signIn(email)).accessToken;
+    }
     const players = await t.model('Player').find().lean().exec();
     stored = new Map(players.map((p: any) => [String(p._id), p.metadata]));
   });

@@ -18,17 +18,31 @@ import {
   REFRESH_AUDIENCE,
   REFRESH_GRACE_SECONDS,
   REFRESH_TTL_SECONDS,
+  SESSION_MAX_SECONDS,
 } from './auth.constants';
 import { Session } from './session.schema';
 
 /** The ids of users are UUIDs: a string has to be cast before a query. */
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
 
+/** The moment after which a session is not prolonged (S13.2). */
+const sessionEnd = (startedAt: Date) =>
+  new Date(startedAt.getTime() + SESSION_MAX_SECONDS * 1000);
+
+/** A day from now, but never over the end of the session. */
+const refreshExpiry = (startedAt: Date, now: Date) =>
+  new Date(
+    Math.min(
+      now.getTime() + REFRESH_TTL_SECONDS * 1000,
+      sessionEnd(startedAt).getTime(),
+    ),
+  );
+
 /** All a token holds: who and with which roles. The rest comes from `GET /auth/whoami`. */
 export interface TokenClaims {
   _id: string;
   roles: string[];
-  /** `User.tokenVersion` at the time of issue; a refresh token is void when it differs. */
+  /** `User.tokenVersion` at the time of issue; every token is void when it differs. */
   tv: number;
 }
 
@@ -88,31 +102,36 @@ export class AuthService {
   /** A new session on this device: the tokens that every way of signing in ends with (S8.12). */
   public async startSession(userId: string) {
     // Every way in ends here: Google, a link, the development sign-in (S8.21)
-    if (await this.isBlocked(userId)) {
+    const account = await this.accountOf(userId);
+    if (!account) throw new NotFoundException('User is not found');
+    if (account.blocked) {
       throw new ForbiddenException('The account is blocked');
     }
-    const claims = await this.claimsOf(userId);
+    const { claims } = account;
     const sid = randomUUID();
     const jti = randomUUID();
+    const now = new Date();
+    const expiresAt = refreshExpiry(now, now);
 
     await this.sessionModel.create({
       _id: sid,
       userId: String(userId),
       jti,
-      rotatedAt: new Date(),
-      expiresAt: this.refreshExpiry(),
+      startedAt: now,
+      rotatedAt: now,
+      expiresAt,
     });
 
     return {
       accessToken: await this.generateAccessToken(claims),
-      refreshToken: await this.generateRefreshToken({ ...claims, sid, jti }),
+      refreshToken: await this.generateRefreshToken(
+        { ...claims, sid, jti },
+        expiresAt,
+      ),
     };
   }
 
-  /**
-   * Access token: short-lived (15 minutes), checked without the database, so a
-   * change of roles reaches it at most 15 minutes later.
-   */
+  /** Access token: short-lived (15 minutes), and void at once when the account changes. */
   public async generateAccessToken(claims: TokenClaims) {
     return await this.jwtService.signAsync(claims, {
       expiresIn: '15m',
@@ -123,19 +142,42 @@ export class AuthService {
     });
   }
 
-  public async verifyAccessToken(
+  /**
+   * Who sends the access token, or null when it opens nothing (S13.2). The
+   * signature is not enough: a lowered role, a block and a detached Google
+   * account raise `tokenVersion`, and the token is void from the next request.
+   * One read by `_id` for every request with a token. As every change of the
+   * roles raises the version, the roles in a token that passes are the ones now.
+   */
+  public async claimsOfAccessToken(
     accessToken: string,
   ): Promise<TokenClaims | null> {
-    return this.verify(accessToken, this.accessTokenSecret, ACCESS_AUDIENCE);
+    const claims = await this.verify(
+      accessToken,
+      this.accessTokenSecret,
+      ACCESS_AUDIENCE,
+    );
+    if (!claims) return null;
+
+    const user = await this.userModel
+      .findById(uuid(claims._id), 'tokenVersion blockedAt')
+      .lean()
+      .exec();
+    const live =
+      user && !user.blockedAt && (user.tokenVersion ?? 0) === claims.tv;
+    return live ? claims : null;
   }
 
   /**
    * Refresh token: lives one day, sits in an HttpOnly cookie, changes at every
    * refresh, is void after sign-out and after a change of the roles.
    */
-  public async generateRefreshToken(claims: RefreshClaims) {
+  private async generateRefreshToken(claims: RefreshClaims, expiresAt: Date) {
     return this.jwtService.signAsync(claims, {
-      expiresIn: REFRESH_TTL_SECONDS,
+      expiresIn: Math.max(
+        1,
+        Math.round((expiresAt.getTime() - Date.now()) / 1000),
+      ),
       secret: this.refreshTokenSecret,
       algorithm: JWT_ALGORITHM,
       issuer: JWT_ISSUER,
@@ -157,7 +199,8 @@ export class AuthService {
    * A session from a refresh token: the user and the roles come from the
    * database, not from the token, so a role changed an hour ago is already
    * in force. The token is replaced by a new one (`refreshToken` in the answer).
-   * Null for an invalid, expired or revoked token.
+   * Null for an invalid, expired or revoked token, and for a session older than
+   * `SESSION_MAX_SECONDS`: a stolen one is not prolonged for ever (S13.2).
    *
    * A token that was already replaced is used again: it is a copy, and the
    * whole session is deleted, for the thief and for the owner alike. Only the
@@ -170,20 +213,27 @@ export class AuthService {
       return null;
     }
 
-    const current = await this.userModel
-      .findById(uuid(claims._id), 'tokenVersion blockedAt')
+    // Read once: the new tokens carry the version that was checked here
+    const account = await this.accountOf(claims._id);
+    if (!account || account.blocked || account.claims.tv !== claims.tv) {
+      return null;
+    }
+
+    const session = await this.sessionModel
+      .findOne({ _id: claims.sid, userId: claims._id })
       .lean()
       .exec();
-    if (
-      !current ||
-      current.blockedAt ||
-      (current.tokenVersion ?? 0) !== claims.tv
-    ) {
+    if (!session) return null;
+
+    const now = new Date();
+    // No `startedAt`: opened before the limit existed, its age is unknown
+    if (!session.startedAt || sessionEnd(session.startedAt) <= now) {
+      await this.sessionModel.deleteOne({ _id: claims.sid }).exec();
       return null;
     }
 
     const newJti = randomUUID();
-    const now = new Date();
+    const expiresAt = refreshExpiry(session.startedAt, now);
     const rotated = await this.sessionModel
       .findOneAndUpdate(
         { _id: claims.sid, userId: claims._id, jti: claims.jti },
@@ -192,7 +242,7 @@ export class AuthService {
             jti: newJti,
             previousJti: claims.jti,
             rotatedAt: now,
-            expiresAt: this.refreshExpiry(),
+            expiresAt,
           },
         },
       )
@@ -201,11 +251,10 @@ export class AuthService {
 
     let newRefreshToken: string | undefined;
     if (rotated) {
-      newRefreshToken = await this.generateRefreshToken({
-        ...(await this.claimsOf(claims._id)),
-        sid: claims.sid,
-        jti: newJti,
-      });
+      newRefreshToken = await this.generateRefreshToken(
+        { ...account.claims, sid: claims.sid, jti: newJti },
+        expiresAt,
+      );
     } else if (!(await this.isJustReplaced(claims))) {
       await this.sessionModel.deleteOne({ _id: claims.sid }).exec();
       this.logger.warn(
@@ -216,9 +265,7 @@ export class AuthService {
 
     return {
       user: await this.getUser({ _id: claims._id }),
-      accessToken: await this.generateAccessToken(
-        await this.claimsOf(claims._id),
-      ),
+      accessToken: await this.generateAccessToken(account.claims),
       refreshToken: newRefreshToken,
     };
   }
@@ -244,10 +291,6 @@ export class AuthService {
       session.previousJti === claims.jti &&
       Date.now() - session.rotatedAt.getTime() <= REFRESH_GRACE_SECONDS * 1000
     );
-  }
-
-  private refreshExpiry(): Date {
-    return new Date(Date.now() + REFRESH_TTL_SECONDS * 1000);
   }
 
   /** The own account: the email is the person's own data, shown to nobody else. */
@@ -279,25 +322,23 @@ export class AuthService {
     };
   }
 
-  /** Whether an admin keeps the account out (S8.21). */
-  public async isBlocked(userId: string): Promise<boolean> {
-    return Boolean(
-      await this.userModel
-        .exists({ _id: uuid(userId), blockedAt: { $exists: true } })
-        .exec(),
-    );
-  }
-
-  private async claimsOf(id: string): Promise<TokenClaims> {
+  /** What the tokens of the account say, and whether an admin keeps it out (S8.21). */
+  private async accountOf(
+    id: string,
+  ): Promise<{ claims: TokenClaims; blocked: boolean } | null> {
     const user = await this.userModel
       .findById(uuid(id))
       .populate(['roles'])
       .exec();
+    if (!user) return null;
 
     return {
-      _id: String(user._id),
-      roles: user.roles.map(role => role.name),
-      tv: user.tokenVersion ?? 0,
+      claims: {
+        _id: String(user._id),
+        roles: user.roles.map(role => role.name),
+        tv: user.tokenVersion ?? 0,
+      },
+      blocked: Boolean(user.blockedAt),
     };
   }
 

@@ -284,7 +284,7 @@ describe('API: comments', () => {
         { blockedAt: new Date(), blockReason: 'spam' },
       );
     try {
-      expect((await send('After the block')).status).toBe(403);
+      expect((await send('After the block')).status).toBe(401);
     } finally {
       await t
         .model('User')

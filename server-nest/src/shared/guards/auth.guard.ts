@@ -1,7 +1,6 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -13,8 +12,6 @@ import {
   IGNORES_ACCESS_TOKEN_KEY,
   IS_PUBLIC_KEY,
 } from '../decorators/public.decorator';
-
-const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -41,15 +38,11 @@ export class AuthGuard implements CanActivate {
       // the answer is quietly cut and the client never renews it (S8.30).
       const auth = await this.authenticate(req);
       if (auth === 'invalid') this.refuseInvalid(context);
-      if (auth === 'valid') await this.refuseBlocked(req);
       return true;
     }
 
     const auth = await this.authenticate(req);
-    if (auth === 'valid') {
-      await this.refuseBlocked(req);
-      return true;
-    }
+    if (auth === 'valid') return true;
     if (auth === 'invalid') this.refuseInvalid(context);
     throw new UnauthorizedException();
   }
@@ -64,20 +57,8 @@ export class AuthGuard implements CanActivate {
   }
 
   /**
-   * An access token lives 15 minutes and is checked without the database; a
-   * change in the name of a blocked person is refused at once all the same
-   * (S8.21). Reads are not checked: they cost a query each and change nothing.
-   */
-  private async refuseBlocked(req: Request): Promise<void> {
-    // Signing out stays possible: it only ends the session
-    if (!WRITES.has(req.method) || req.path.endsWith('/auth/sign-out')) return;
-    if (await this.authService.isBlocked((req as any).user._id)) {
-      throw new ForbiddenException('The account is blocked');
-    }
-  }
-
-  /**
-   * Puts the claims of a valid access token into the request. Only the
+   * Puts the claims of a valid access token into the request; a token of an
+   * account that was changed or blocked since is not valid (S13.2). Only the
    * `Authorization: Bearer` header counts: the refresh cookie opens nothing
    * but `POST /auth/refresh` and `POST /auth/sign-out`, so a foreign site
    * cannot act with it (CSRF) and a stolen cookie alone is not a session.
@@ -91,9 +72,7 @@ export class AuthGuard implements CanActivate {
       return 'none';
     }
 
-    const claims = await this.authService
-      .verifyAccessToken(accessToken)
-      .catch(() => null);
+    const claims = await this.authService.claimsOfAccessToken(accessToken);
     if (!claims) {
       return 'invalid';
     }

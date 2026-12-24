@@ -50,7 +50,7 @@ describe('AuthGuard: access matrix', () => {
   let routes: Route[];
 
   const authService = {
-    verifyAccessToken: vi.fn(),
+    claimsOfAccessToken: vi.fn(),
     refreshSession: vi.fn(),
     getUser: vi.fn(),
   };
@@ -106,7 +106,7 @@ describe('AuthGuard: access matrix', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    authService.verifyAccessToken.mockResolvedValue(null);
+    authService.claimsOfAccessToken.mockResolvedValue(null);
     authService.refreshSession.mockResolvedValue(null);
   });
 
@@ -169,7 +169,7 @@ describe('AuthGuard: access matrix', () => {
   });
 
   it('lets a request with a valid access token through', async () => {
-    authService.verifyAccessToken.mockResolvedValue({
+    authService.claimsOfAccessToken.mockResolvedValue({
       _id: 'u1',
       roles: ['ADMIN'],
     });
@@ -181,6 +181,16 @@ describe('AuthGuard: access matrix', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(ADMIN);
+  });
+
+  it('a failure of the database is an error, not a sign-out', async () => {
+    authService.claimsOfAccessToken.mockRejectedValue(new Error('no database'));
+
+    const res = await request(app.getHttpServer())
+      .get('/rest/auth/whoami')
+      .set('Authorization', 'Bearer valid');
+
+    expect(res.status).toBe(500);
   });
 
   it('does not let a refresh cookie alone through: it opens only /auth/refresh', async () => {

@@ -1,4 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
+import { Types } from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -230,10 +231,10 @@ describe('sessions', () => {
       const stolen = await signIn();
       const newest = refreshCookie(await refresh(stolen));
 
-      // The grace time of the previous token is over
+      // The grace time of the previous token is over (5 seconds, S13.2)
       await t
         .model('Session')
-        .updateMany({}, { rotatedAt: new Date(Date.now() - 60_000) });
+        .updateMany({}, { rotatedAt: new Date(Date.now() - 6_000) });
 
       expect((await refresh(stolen)).status).toBe(401);
       // The owner is out as well: he signs in again, the thief has nothing
@@ -268,6 +269,156 @@ describe('sessions', () => {
     it('rejects a refresh token of a session that does not exist', async () => {
       const cookie = await signIn();
       await t.model('Session').deleteMany({});
+
+      expect((await refresh(cookie)).status).toBe(401);
+    });
+  });
+
+  // S13.2: a live access token is no reason to wait 15 minutes
+  describe('a change of the account works from the next request', () => {
+    const uuid = (id: string) => new Types.UUID(id);
+    const as = (token: string) => ({
+      read: () =>
+        t
+          .api()
+          .get('/rest/auth/whoami')
+          .set('Authorization', `Bearer ${token}`),
+      // Open to guests, but the token gives the staff more
+      publicRead: () =>
+        t.api().get('/rest/players').set('Authorization', `Bearer ${token}`),
+      write: () =>
+        t
+          .api()
+          .post('/rest/players')
+          .set('Authorization', `Bearer ${token}`)
+          .send([]),
+    });
+    let n = 0;
+
+    /** An account with a live session, and the check that its token is good now. */
+    async function person(role: string) {
+      const email = `now-${++n}@sfl.test`;
+      const doc = await t.model('Role').findOne({ name: role });
+      const user = await t.model('User').create({
+        email,
+        name: 'Now',
+        identities: [
+          { provider: 'google', sub: `sub-now-${n}`, linkedAt: new Date() },
+        ],
+        roles: [doc!._id],
+      });
+      const session = await t.signIn(email);
+      expect((await as(session.accessToken).read()).status).toBe(200);
+      return { id: String(user._id), ...session };
+    }
+
+    async function expectRefused(token: string) {
+      for (const send of Object.values(as(token))) {
+        const res = await send();
+        expect(res.status).toBe(401);
+        expect(res.headers['www-authenticate']).toContain('invalid_token');
+      }
+    }
+
+    it('a lowered role', async () => {
+      const { id, accessToken, cookie } = await person('EDITOR');
+      const res = await t
+        .api()
+        .patch(`/rest/users/${id}/roles`)
+        .set('Authorization', `Bearer ${t.token}`)
+        .send({ role: 'USER' });
+      expect(res.status).toBe(200);
+
+      await expectRefused(accessToken);
+      expect((await refresh(cookie)).status).toBe(401);
+    });
+
+    it('a block', async () => {
+      const { id, accessToken } = await person('MODERATOR');
+      const res = await t
+        .api()
+        .post(`/rest/users/${id}/block`)
+        .set('Authorization', `Bearer ${t.token}`)
+        .send({ reason: 'test of the block' });
+      expect(res.status).toBe(200);
+
+      await expectRefused(accessToken);
+    });
+
+    it('a block alone is enough, without a new version', async () => {
+      const { id, accessToken } = await person('EDITOR');
+      await t
+        .model('User')
+        .updateOne({ _id: uuid(id) }, { blockedAt: new Date() });
+
+      await expectRefused(accessToken);
+    });
+
+    it('a detached Google account', async () => {
+      const { id, accessToken } = await person('EDITOR');
+      const res = await t
+        .api()
+        .delete(`/rest/users/${id}/google`)
+        .set('Authorization', `Bearer ${t.token}`);
+      expect(res.status).toBe(200);
+
+      await expectRefused(accessToken);
+    });
+
+    it('a deleted account', async () => {
+      const { id, accessToken } = await person('EDITOR');
+      await t.model('User').deleteOne({ _id: uuid(id) });
+
+      await expectRefused(accessToken);
+    });
+  });
+
+  // S13.2: a refresh prolongs a session, but not for ever
+  describe('the longest life of a session', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const sidOf = (cookie: string) =>
+      (jwt.decode(cookie.replace('refreshToken=', '')) as { sid: string }).sid;
+    const aged = (cookie: string, days: number) =>
+      t
+        .model('Session')
+        .updateOne(
+          { _id: sidOf(cookie) },
+          { startedAt: new Date(Date.now() - days * DAY) },
+        );
+
+    it('30 days after the sign-in a refresh is 401 and the session is deleted', async () => {
+      const cookie = await signIn();
+      await aged(cookie, 30);
+
+      expect((await refresh(cookie)).status).toBe(401);
+      expect(
+        await t.model('Session').countDocuments({ _id: sidOf(cookie) }),
+      ).toBe(0);
+    });
+
+    it('the last refresh does not reach over the limit, and does not move it', async () => {
+      const cookie = await signIn();
+      await aged(cookie, 29.5);
+      const before = await t.model('Session').findById(sidOf(cookie)).lean();
+
+      const res = await refresh(cookie);
+
+      expect(res.status).toBe(201);
+      const after = await t.model('Session').findById(sidOf(cookie)).lean();
+      const limit = before!.startedAt.getTime() + 30 * DAY;
+      expect(after!.startedAt).toEqual(before!.startedAt);
+      expect(after!.expiresAt.getTime()).toBe(limit);
+      const { exp } = jwt.decode(
+        refreshCookie(res).replace('refreshToken=', ''),
+      ) as { exp: number };
+      expect(Math.abs(exp * 1000 - limit)).toBeLessThan(5_000);
+    });
+
+    it('a session opened before the limit existed ends: its age is unknown', async () => {
+      const cookie = await signIn();
+      await t
+        .model('Session')
+        .updateOne({ _id: sidOf(cookie) }, { $unset: { startedAt: 1 } });
 
       expect((await refresh(cookie)).status).toBe(401);
     });

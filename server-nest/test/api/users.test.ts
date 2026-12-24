@@ -48,7 +48,9 @@ describe('API: users, detach the Google account (S8.19)', () => {
   });
 
   it('answers 403 to a plain user, even for their own id', async () => {
-    expect((await detach(userId, t.userToken)).status).toBe(403);
+    // The detaching above ended the old session
+    const token = await t.renew(t.userToken);
+    expect((await detach(userId, token)).status).toBe(403);
   });
 
   it('answers 404 for an unknown user and 400 for a broken id', async () => {

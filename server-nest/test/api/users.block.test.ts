@@ -92,8 +92,7 @@ describe('API: blocking a user (S8.21)', () => {
       .set('Authorization', `Bearer ${session.accessToken}`)
       .send({});
 
-    expect(res.status).toBe(403);
-    expect(res.body.error.message).toMatch(/blocked/i);
+    expect(res.status).toBe(401);
   });
 
   it('a comment sent with the token of a blocked person is refused', async () => {
@@ -111,11 +110,7 @@ describe('API: blocking a user (S8.21)', () => {
       .set('Authorization', `Bearer ${session.accessToken}`)
       .send(body);
 
-    expect(res.status).toBe(403);
-    // The block is checked for the person, the route stays open to visitors
-    expect((await t.api().post('/rest/comments').send(body)).status).not.toBe(
-      403,
-    );
+    expect(res.status).toBe(401);
   });
 
   it('the list shows who is blocked and why', async () => {
@@ -171,6 +166,9 @@ describe('API: blocking a user (S8.21)', () => {
     expect((await unblock(String(admin._id), `Bearer ${second}`)).status).toBe(
       200,
     );
+    // Unblocked, but the block ended the session: a token of now for the next tests
+    expect((await block(userId)).status).toBe(401);
+    t.token = await t.renew(t.token);
   });
 
   it('refuses to block the last admin who is not blocked', async () => {
@@ -180,8 +178,8 @@ describe('API: blocking a user (S8.21)', () => {
       .model('User')
       .find({ roles: adminRole._id, _id: { $ne: admin._id } })
       .lean();
-    // Every other admin blocked: the first one is the last. The helper keeps
-    // an admin token for 15 minutes, but no admin role in the database
+    // Every other admin blocked: the first one is the last. The helper keeps an
+    // admin token: his role is taken past the service, the version stays
     for (const o of others) {
       await t
         .model('User')

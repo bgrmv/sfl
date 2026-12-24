@@ -23,7 +23,11 @@ import {
 import type { RegistrationInput } from '@sfl/schemas';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
-import { refreshCookieOptions } from './auth.cookies';
+import {
+  refreshCookieOptions,
+  registrationCookieOptions,
+  stateCookieOptions,
+} from './auth.cookies';
 import {
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_TTL_MS,
@@ -86,9 +90,8 @@ export class GoogleAuthController {
   async start(@Res() res: Response, @Query('invitation') invitation?: string) {
     const { state, url } = await this.google.start(invitation);
 
-    // Lax, not Strict: the return from Google is a navigation from another site
     res.cookie(OAUTH_STATE_COOKIE, state, {
-      ...this.stateCookieOptions(),
+      ...stateCookieOptions(this.config),
       maxAge: OAUTH_STATE_TTL_MS,
     });
     res.redirect(302, url);
@@ -113,7 +116,7 @@ export class GoogleAuthController {
       error: typeof error === 'string' ? error : undefined,
       cookieState: (req.cookies as any)?.[OAUTH_STATE_COOKIE],
     });
-    res.clearCookie(OAUTH_STATE_COOKIE, this.stateCookieOptions());
+    res.clearCookie(OAUTH_STATE_COOKIE, stateCookieOptions(this.config));
 
     if (!outcome) {
       return res.redirect(302, `${clientUrl(this.config)}/connect/failed`);
@@ -121,7 +124,7 @@ export class GoogleAuthController {
     if (outcome.kind === 'register') {
       // The token stays in a cookie, never in the address (S8.20)
       res.cookie(REGISTRATION_COOKIE, outcome.token, {
-        ...this.cookieOptions('/rest/auth/registration'),
+        ...registrationCookieOptions(this.config),
         maxAge: REGISTRATION_TTL_MS,
       });
       return res.redirect(302, `${clientUrl(this.config)}/register`);
@@ -158,7 +161,7 @@ export class GoogleAuthController {
     );
     res.clearCookie(
       REGISTRATION_COOKIE,
-      this.cookieOptions('/rest/auth/registration'),
+      registrationCookieOptions(this.config),
     );
     this.setSession(res, session.refreshToken);
     return { registered: true };
@@ -169,19 +172,5 @@ export class GoogleAuthController {
       ...refreshCookieOptions(this.config),
       expires: addDays(new Date(), 1),
     });
-  }
-
-  private stateCookieOptions() {
-    return this.cookieOptions('/rest/auth/google');
-  }
-
-  private cookieOptions(path: string) {
-    const stage = this.config.get<string>('STAGE');
-    return {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: stage !== 'development' && stage !== 'test',
-      path,
-    } as const;
   }
 }

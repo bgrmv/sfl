@@ -23,6 +23,10 @@ export class Session {
   @Prop({ type: String })
   previousJti?: string;
 
+  /** The sign-in: the session ends `SESSION_MAX_SECONDS` after it (S13.2). */
+  @Prop({ type: Date, required: true })
+  startedAt: Date;
+
   @Prop({ type: Date, required: true })
   rotatedAt: Date;
 

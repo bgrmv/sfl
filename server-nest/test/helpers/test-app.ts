@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { Connection, Model } from 'mongoose';
@@ -51,6 +52,11 @@ export interface TestApp {
     refreshToken: string;
     cookie: string;
   }>;
+  /**
+   * A new access token of the same person: a change of the account (a role, a
+   * block, a detached Google account) voids the one the test held (S13.2).
+   */
+  renew: (accessToken: string) => Promise<string>;
   close: () => Promise<void>;
 }
 
@@ -151,6 +157,12 @@ export async function createTestApp(
     model,
     api: () => request(app.getHttpServer()),
     signIn,
+    renew: async accessToken => {
+      const { _id } = app
+        .get(JwtService, { strict: false })
+        .decode(accessToken);
+      return (await auth.startSession(_id)).accessToken;
+    },
     close: async () => {
       // The server lives on for the other files: its memory goes back now
       await app.get<Connection>(getConnectionToken()).dropDatabase();

@@ -22,8 +22,9 @@ describe('API: access matrix, a plain USER and the threshold role', () => {
       const tg = passes
         ? await target(c.published, c.deleted)
         : await sharedTarget(c);
+      // DELETE /me and the like end the sessions of the person: a token of now
       const res = await send(c, tg, {
-        Authorization: `Bearer ${t.userToken}`,
+        Authorization: `Bearer ${await t.renew(t.userToken)}`,
       });
 
       expect(

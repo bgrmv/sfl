@@ -13,8 +13,15 @@ export const HS512_SECRET_LENGTH = 64;
 /** Lifetime of a refresh token, and of a session after its last refresh. */
 export const REFRESH_TTL_SECONDS = 24 * 60 * 60;
 
-/** The token before the current one still works this long: two tabs may refresh at once. */
-export const REFRESH_GRACE_SECONDS = 10;
+/** The longest life of a session from the sign-in, however often it is refreshed (S13.2). */
+export const SESSION_MAX_SECONDS = 30 * 24 * 60 * 60;
+
+/**
+ * The token before the current one still works this long: two tabs may refresh at
+ * once. Not tied to the client: `User-Agent` is copied with the cookie, and the
+ * address of a phone changes between Wi-Fi and the mobile network (S13.2).
+ */
+export const REFRESH_GRACE_SECONDS = 5;
 
 // Invitation link and Google sign-in by redirect (S8.13, ADR 0021)
 export const INVITATION_TTL_MS = 24 * 60 * 60 * 1000;

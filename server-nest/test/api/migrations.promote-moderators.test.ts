@@ -61,6 +61,7 @@ describe('API: POST /migrations/promote-moderators-to-editor', () => {
       _id: 'promote-test-session',
       userId: String(user!._id),
       jti: 'promote-test-jti',
+      startedAt: new Date(),
       rotatedAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -74,7 +75,7 @@ describe('API: POST /migrations/promote-moderators-to-editor', () => {
     const after = await t.model('User').findById(user!._id).lean<{
       tokenVersion?: number;
     }>();
-    // The refresh token carries the old version: the next refresh signs the person out
+    // The tokens carry the old version: the next request signs the person out
     expect(after!.tokenVersion ?? 0).toBe((user!.tokenVersion ?? 0) + 1);
     expect(
       await t.model('Session').countDocuments({ userId: String(user!._id) }),
