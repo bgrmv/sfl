@@ -24,7 +24,12 @@ import {
   of,
   type Observable,
 } from 'rxjs';
-import { saveStatus as saveStatusOf } from './wizard-actions';
+import {
+  checksStatus,
+  saveStatus as saveStatusOf,
+  type CheckState,
+  type WizardCheck,
+} from './wizard-actions';
 import {
   GameService,
   gameStage,
@@ -42,7 +47,8 @@ import {
   formOf,
   gamesToActivity,
   initials,
-  leagueAverage,
+  careerForm,
+  careerForms,
   matchesPosition,
   nameWithNickname,
   pairReason,
@@ -52,7 +58,6 @@ import {
   PlayersStatsStore,
   ratingOf,
   seasonMetadata,
-  strengthInput,
 } from '@entities/player';
 import {
   calculateGameMetadata,
@@ -75,7 +80,9 @@ import {
   goalMoments,
   seasonOf,
   weeksInSeason,
-  winChance,
+  expectedPercent,
+  gameShare,
+  leagueMean,
   draftOrder,
   draftPicks,
   type LeagueActivity,
@@ -117,6 +124,7 @@ import {
   transferHalvesViolations,
   HALVES_RULE_MESSAGES,
   HALVES_RULE_STEP,
+  type HalvesRule,
   hasPositions,
   isHalvesSeason,
   isValidPosition,
@@ -147,6 +155,13 @@ export const WIZARD_STEPS = [
 ] as const;
 
 const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
+/** Checks of the halves that mean something is not entered yet, not a broken rule (S10.146). */
+const HALVES_STILL_EMPTY = new Set<HalvesRule>([
+  'P-01',
+  'P-03',
+  'P-04',
+  'P-09',
+]);
 
 /** How the order of the goals is entered (board Order). */
 export type OrderMode = 'From totals' | 'Live scorer' | 'Skip, order unknown';
@@ -579,8 +594,11 @@ export class WizardState {
   readonly toPlace = computed(() =>
     goalsToPlace(this.rows(), this.events(), this.teamIds()),
   );
-  /** The checks of the review (board Review): what was found, and the step that fixes it. */
-  readonly checks = computed(() => {
+  /**
+   * The checks before publishing (board Review, S10.146): what was found, a broken rule apart
+   * from what is still empty, and the step that fixes it. The toolbar shows them as one state.
+   */
+  readonly checks = computed((): WizardCheck[] => {
     const teams = this.teams();
     const captainsOf = (id: string) =>
       this.rows().filter(r => r.teamId === id && r.isCaptain);
@@ -591,122 +609,203 @@ export class WizardState {
             .map(id => this.nick(id))
             .join(', ')} and ${ids.length - 2} more`
         : ids.map(id => this.nick(id)).join(' and ');
+    const state = (ok: boolean, broken = false): CheckState =>
+      broken ? 'error' : ok ? 'ok' : 'pending';
     const squads =
       teams.length === 2 && teams.every(t => this.rowsOf(t.id).length > 0);
     const captains =
       teams.length === 2 && teams.every(t => captainsOf(t.id).length === 1);
+    const twoCaptains = teams.some(t => captainsOf(t.id).length > 1);
     const { number, season } = this.game();
-    const mvps = this.mvps();
-    return [
+    const mvpRows = this.rows().filter(r => r.isMVP || r.mvpPlace);
+    const placeOf = (id: string) =>
+      mvpRows.find(r => r.playerId === id && r.mvpPlace)?.mvpPlace ?? null;
+    // Gold first; from S26/27 an MVP without a medal says so (S10.101)
+    const mvpIds = [...new Set(mvpRows.map(r => r.playerId))].sort(
+      (a, b) => (placeOf(a) ?? 9) - (placeOf(b) ?? 9),
+    );
+    const mvpText = (id: string) => {
+      const place = placeOf(id);
+      if (place) return `${MVP_MEDAL_NAMES[place]} ${this.nick(id)}`;
+      return this.medals() ? `${this.nick(id)}: no medal yet` : this.nick(id);
+    };
+    const keepers = this.goalkeeperProblems();
+    const halves = this.halvesProblems();
+    const out: WizardCheck[] = this.blockers().map((text, i) => ({
+      id: `blocker-${i}`,
+      text,
+      hint: 'The game cannot be saved until it is fixed',
+      state: 'error' as const,
+      optional: false,
+      step: this.saveProblem().step,
+    }));
+    if (this.badDate())
+      out.push({
+        id: 'date',
+        text: 'The date of the game',
+        hint: 'The saved date is not a Saturday of the season: pick it again',
+        state: 'error',
+        optional: false,
+        step: 0,
+      });
+    if (this.linkProblem())
+      out.push({
+        id: 'link',
+        text: 'The link to the record',
+        hint: this.linkProblem()!,
+        state: 'error',
+        optional: false,
+        step: 0,
+      });
+    out.push(
       {
-        text: 'Both teams have players',
-        ok: squads,
-        hint: teams
-          .map(t => `${this.teamName(t.id)} ${this.rowsOf(t.id).length}`)
-          .join(' · '),
-        step: 2,
-      },
-      {
-        text: 'One captain in each team',
-        ok: captains,
-        hint: captains
-          ? names(teams.map(t => captainsOf(t.id)[0].playerId))
-          : 'A captain leads the team and picks first',
-        step: 1,
-      },
-      // Positions exist from S26/27 only (S10.127)
-      ...(this.hasPositions()
-        ? [
-            {
-              text: 'Every player has a position',
-              ok: this.rows().length > 0 && this.withoutPosition().length === 0,
-              hint: this.withoutPosition().length
-                ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
-                : 'A published game needs a position for every player',
-              step: 3,
-            },
-            // Two goalkeepers (P-10, S10.130): one in each team in each half
-            {
-              text: 'One goalkeeper in each team, each half',
-              ok: this.goalkeeperProblems().length === 0,
-              hint: this.goalkeeperProblems().length
-                ? this.goalkeeperProblems()
-                    .slice(0, 2)
-                    .map(v => this.goalkeeperText(v))
-                    .join(' · ')
-                : 'Two goalkeepers in the game, in both halves',
-              step: 3,
-            },
-          ]
-        : []),
-      {
+        id: 'number',
         text: 'A game number and a season',
-        ok: !!number && !!season,
+        state: state(!!number && !!season),
         hint:
           number && season
             ? `Game ${number} · ${seasonLabel(season)}`
             : 'From the date',
+        optional: false,
         step: 0,
       },
       {
-        text: 'MVP',
-        ok: true,
-        hint: mvps.length
-          ? `${mvps.length} · ${names(mvps.map(m => m.id))}`
-          : 'Optional: nobody is MVP in this game',
-        step: 3,
+        id: 'captains',
+        text: 'One captain in each team',
+        state: state(captains, twoCaptains),
+        hint: captains
+          ? names(teams.map(t => captainsOf(t.id)[0].playerId))
+          : twoCaptains
+            ? 'A team has two captains: keep one'
+            : 'A captain leads the team and picks first',
+        optional: false,
+        step: 1,
       },
       {
-        text: 'The goal order',
-        ok:
-          this.orderDone() &&
-          this.orderErrors().length === 0 &&
-          !this.orderRequired(),
-        hint: this.orderRequired()
+        id: 'squads',
+        text: 'Both teams have players',
+        state: state(squads),
+        hint: teams
+          .map(t => `${this.teamName(t.id)} ${this.rowsOf(t.id).length}`)
+          .join(' · '),
+        optional: false,
+        step: 2,
+      },
+    );
+    // Positions exist from S26/27 only (S10.127)
+    if (this.hasPositions())
+      out.push(
+        {
+          id: 'positions',
+          text: 'Every player has a position',
+          state: state(
+            this.rows().length > 0 && this.withoutPosition().length === 0,
+          ),
+          hint: this.withoutPosition().length
+            ? `${names(this.withoutPosition().map(r => r.playerId))} without one`
+            : 'A published game needs a position for every player',
+          optional: false,
+          step: 3,
+        },
+        // Two goalkeepers (P-10, S10.130): one in each team in each half; two in one is a broken rule
+        {
+          id: 'goalkeepers',
+          text: 'One goalkeeper in each team, each half',
+          state: state(
+            keepers.length === 0,
+            keepers.some(v => (v.count ?? 0) > 1),
+          ),
+          hint: keepers.length
+            ? keepers
+                .slice(0, 2)
+                .map(v => this.goalkeeperText(v))
+                .join(' · ')
+            : 'Two goalkeepers in the game, in both halves',
+          optional: false,
+          step: 3,
+        },
+      );
+    out.push({
+      id: 'order',
+      text: 'The goal order',
+      state: state(
+        this.orderDone() && !this.orderRequired(),
+        this.orderErrors().length > 0,
+      ),
+      hint: this.orderErrors().length
+        ? 'The order has a goal the statistics do not have'
+        : this.orderRequired()
           ? 'Required from S26/27 and with a transfer: the score of each half comes from the goal order'
           : !this.orderDone()
             ? 'The goal order is not complete: it is saved once every goal and assist is placed'
             : this.events().length
               ? `All ${this.events().length} goals placed`
               : 'No goal order: the game page lists the goals without numbers',
-        step: 4,
+      optional: false,
+      step: 4,
+    });
+    // From S26/27 (S10.104): the half-time and who played which half; what is not entered yet waits
+    if (this.halvesNeeded())
+      out.push({
+        id: 'halves',
+        text: 'The halves',
+        state: state(
+          halves.length === 0,
+          halves.some(v => !HALVES_STILL_EMPTY.has(v.rule)),
+        ),
+        hint: halves.length
+          ? halves
+              .slice(0, 2)
+              .map(
+                v =>
+                  (v.playerId ? `${this.nick(v.playerId)}: ` : '') +
+                  HALVES_RULE_MESSAGES[v.rule],
+              )
+              .join(' · ')
+          : 'The half-time is marked, every half has its players',
+        optional: false,
+        step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
+      });
+    if (this.todosOn)
+      out.push({
+        id: 'todos',
+        text: 'The to-do list is done',
+        state: state(!this.todos.open()),
+        hint: this.todos.open()
+          ? `${this.todos.open()} open in "To check": the game is confirmed once every item is closed`
+          : 'Nothing open to check',
+        optional: false,
+        step: null,
+      });
+    out.push(
+      {
+        id: 'mvp',
+        text: 'MVP',
+        state: state(mvpIds.length > 0),
+        hint: mvpIds.length
+          ? `${mvpIds.length} · ${mvpIds.map(mvpText).join(', ')}`
+          : 'Optional: nobody is MVP in this game',
+        optional: true,
+        step: 3,
       },
       {
+        id: 'story',
         text: 'The story',
-        ok: true,
+        state: state(!!this.game().description?.trim()),
         hint: this.game().description?.trim()
           ? this.storyAuthorName()
             ? `Written by ${this.storyAuthorName()}`
             : 'Written, not signed'
           : 'Optional: the game page shows no story',
+        optional: true,
         step: 5,
       },
-      // From S26/27 (S10.104): the half-time and who played which half
-      ...(this.halvesNeeded()
-        ? [
-            {
-              text: 'The halves',
-              ok: this.halvesProblems().length === 0,
-              hint: this.halvesProblems().length
-                ? this.halvesProblems()
-                    .slice(0, 2)
-                    .map(
-                      v =>
-                        (v.playerId ? `${this.nick(v.playerId)}: ` : '') +
-                        HALVES_RULE_MESSAGES[v.rule],
-                    )
-                    .join(' · ')
-                : 'The half-time is marked, every half has its players',
-              step: this.halvesProblems().some(
-                v => HALVES_RULE_STEP[v.rule] === 'order',
-              )
-                ? 4
-                : 3,
-            },
-          ]
-        : []),
-    ];
+    );
+    return out;
   });
+  /** The checks as one state, for the icon of the toolbar (S10.146). */
+  readonly checksState = computed(() => checksStatus(this.checks()));
+  private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
   /** The numbers of the game as publishing will count them; null while the squads are incomplete. */
   private readonly metadata = computed(() => {
     try {
@@ -733,27 +832,6 @@ export class WizardState {
         0,
     ),
   );
-  /** MVPs (GLOSSARY): only the ones named by hand; a leader by goals or assists is named as the reason. Gold first. */
-  readonly mvps = computed(() => {
-    const hints = this.mvpHints();
-    const rows = this.rows().filter(r => r.isMVP || r.mvpPlace);
-    return rows
-      .map(r => r.playerId)
-      .filter((id, i, ids) => ids.indexOf(id) === i)
-      .map(id => {
-        const place = rows.find(r => r.playerId === id)?.mvpPlace ?? null;
-        return {
-          id,
-          place,
-          kind:
-            this.medals() && !place
-              ? 'no medal yet: give one on the statistics step'
-              : (hints.get(id) ?? 'named on the statistics step'),
-          source: 'by hand' as const,
-        };
-      })
-      .sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
-  });
   /** From the season S26/27 an MVP gets a medal: gold, silver or bronze (S10.101). */
   readonly medals = computed(
     () => (this.game().season ?? 0) >= MVP_MEDALS_FROM_SEASON,
@@ -772,48 +850,54 @@ export class WizardState {
     this.store.toggleIsMVP(row);
   }
 
-  /** What publishing changes (board Review): the players, the plus-minus, the awards. */
-  readonly effects = computed(() => {
+  /**
+   * What publishing changes, one line in the hint of Confirm (S10.146): the players, the
+   * plus-minus of the teams, the MVPs.
+   */
+  readonly publishEffect = computed(() => {
     const [a, b] = this.summary().score;
     const d = a - b;
     const sign = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${-x}` : '0');
-    const [ta, tb] = this.teams();
-    return [
-      {
-        value: String(new Set(this.rows().map(r => r.playerId)).size),
-        label: 'players get a game in their stats',
-      },
-      {
-        value: `${sign(d)} / ${sign(-d)}`,
-        label: `plus-minus of ${ta ? this.teamName(ta.id) : 'A'} / ${tb ? this.teamName(tb.id) : 'B'}`,
-      },
-      {
-        value: `${this.mvps().length} MVP`,
-        label: this.medals()
-          ? 'medals added to the awards'
-          : 'added to the awards',
-      },
-    ];
+    const players = new Set(this.rows().map(r => r.playerId)).size;
+    const mvps = new Set(
+      this.rows()
+        .filter(r => r.isMVP || r.mvpPlace)
+        .map(r => r.playerId),
+    ).size;
+    return `${players} players get a game · plus-minus ${sign(d)} / ${sign(-d)} · ${mvps} MVP`;
   });
-  /** The estimate of the squads (GLOSSARY: win chance); none until both squads exist. */
+  /** The league mean of the system: it changes with the players, not with a row of the game. */
+  private readonly forecastMean = computed(() =>
+    leagueMean(careerForms(this.stats.playersEntities(), this.system())),
+  );
+  /** The players by id, so a row finds its career without a scan of everybody. */
+  private readonly statsById = computed(
+    () => new Map(this.stats.playersEntities().map(p => [p.id, p])),
+  );
+  /**
+   * The forecast of the squads (GLOSSARY: Прогноз, S10.147): the strength of each player by his
+   * career in the chosen system, his share of this game; none until both squads exist.
+   */
   readonly chance = computed(() => {
     const [first, second] = this.teams();
     if (!first || !second) return null;
+    if (!this.rowsOf(first.id).length || !this.rowsOf(second.id).length)
+      return null;
     const system = this.system();
-    const season = String(this.game().season);
-    const everybody = this.stats.playersEntities();
-    const squad = (teamId: string) =>
-      this.rowsOf(teamId).map(r =>
-        strengthInput(
-          everybody.find(p => p.id === r.playerId) ?? r.playerData,
-          system,
-          season,
-        ),
-      );
-    const a = squad(first.id);
-    const b = squad(second.id);
-    if (!a.length || !b.length) return null;
-    return winChance(a, b, leagueAverage(everybody, system, season));
+    const key = system === 'Positional' ? 'positional' : 'ancient';
+    const byId = this.statsById();
+    const players = this.rows().map(r => ({
+      teamId: r.teamId,
+      form: careerForm(byId.get(r.playerId) ?? r.playerData, system),
+      share: gameShare(r, key),
+    }));
+    const [a, b] = expectedPercent(
+      players,
+      [first.id, second.id],
+      this.forecastMean(),
+      key,
+    );
+    return { a, b };
   });
   readonly skipped = computed(
     () => this.game().status === EnumGameStatus.Skipped,

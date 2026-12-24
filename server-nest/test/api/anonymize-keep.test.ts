@@ -174,6 +174,35 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     expect(message).not.toMatch(/nobody@mail/);
   });
 
+  it('blanks the free text of a player (the note, S10.106) and keeps his enums; no leak', () => {
+    const dir = fixture();
+    const players = JSON.parse(
+      readFileSync(join(dir, 'prod.players.json'), 'utf8'),
+    );
+    players[1] = {
+      ...players[1],
+      status: 'active',
+      position: 'DEF',
+      positionDetail: 'DS',
+      note: 'Otherfirst plays only on Saturdays',
+      // A field the script does not know yet is free text too
+      nicknameOld: 'Otherfirst Otherlast',
+    };
+    writeFileSync(join(dir, 'prod.players.json'), JSON.stringify(players));
+    const { players: out, log } = run(dir, {
+      SFL_SITE_ADMIN_EMAIL: 'owner.real@mail.example',
+    });
+    expect(out[1]).toMatchObject({
+      status: 'active',
+      position: 'DEF',
+      positionDetail: 'DS',
+      note: '',
+      nicknameOld: '',
+    });
+    expect(log).toContain('player fields blanked: note, nicknameOld');
+    expect(log).toContain('leaks: 0');
+  });
+
   it('keeps a link to a round review on sport.kornatovsky.lv, blanks any other link (S10.98)', () => {
     const { games, log } = run(fixture(), {});
     expect(games[0].link).toBe('');

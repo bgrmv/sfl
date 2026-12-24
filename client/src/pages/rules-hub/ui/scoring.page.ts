@@ -12,6 +12,7 @@ import {
 } from '@shared/store/rating-system.store';
 import { RulesTabsComponent } from './rules-tabs';
 import { KIT, type RuleMarkKind } from '@shared/ui/kit';
+import { forecastExample } from '../model/forecast-example';
 import { scoringExamples } from '../model/scoring-examples';
 import { scoringTable, signed } from '../model/scoring-table';
 
@@ -550,6 +551,28 @@ export const ISSUE_GROUPS = (
     }
     .ex-group + .ex-group {
       margin-top: var(--sfl-gap-lg);
+    }
+    .forecast-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: var(--sfl-gap) 0;
+      padding-left: 20px;
+    }
+    .forecast-example {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--sfl-gap-lg);
+    }
+    .forecast-example table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .forecast-example th,
+    .forecast-example td {
+      padding: 4px 6px;
+      border-top: 1px solid var(--sfl-border);
+      text-align: left;
     }
     .ex-group .cases {
       margin-top: 10px;
@@ -1227,6 +1250,89 @@ export const ISSUE_GROUPS = (
           </section>
         }
       </sfl-card>
+
+      @let f = forecast();
+      <sfl-card
+        flag="FF_SCORING_PAGE"
+        title="Прогноз и реальный %"
+        data-testid="forecast"
+      >
+        <p class="k-small">
+          До матча по составам считается ожидаемый процент каждой команды, после
+          матча — реальный, по очкам, которые команды набрали. Обе цифры лежат
+          на одной кривой, поэтому их можно сравнивать: 50% — равенство.
+          Считается по карьере игроков, отдельно в каждой системе.
+        </p>
+        <ol class="k-small forecast-steps">
+          <li>
+            <b>Экспозиция</b>
+            — сколько матча отыграно: матч 1, матч с травмой 0,5 (в этом матче:
+            переходящий 0,5 за каждую команду, травма в 1-м тайме 0,25, во 2-м
+            0,75).
+          </li>
+          <li>
+            <b>Сила игрока</b>
+            = (очки карьеры + 5·μ) / (экспозиция + 5); μ — очки лиги на единицу
+            экспозиции. Новичок равен среднему лиги.
+          </li>
+          <li>
+            <b>Ожидаемые очки команды</b>
+            = сумма «сила × доля в этом матче».
+          </li>
+          <li>
+            <b>%</b>
+            = 100 / (1 + e
+            <sup>−разница / D</sup>
+            ), где D = {{ f.scale }} в системе {{ system() }}: разница в D очков
+            даёт 73%. Ожидаемый % — по разнице ожидаемых очков, реальный — по
+            разнице набранных.
+          </li>
+        </ol>
+        <div class="forecast-example">
+          @for (t of f.teams; track t.name; let i = $index) {
+            <section [attr.data-forecast-team]="i">
+              <h3 class="group-title">{{ t.name }}</h3>
+              <table class="k-small">
+                <caption class="k-visually-hidden">
+                  Сила игроков {{ t.name }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Игрок</th>
+                    <th scope="col">Матчи · очки</th>
+                    <th scope="col">Сила × доля</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of t.players; track p.name) {
+                    <tr>
+                      <th scope="row">{{ p.name }}</th>
+                      <td class="k-num">
+                        {{ p.career.games }} · {{ p.career.points }}
+                      </td>
+                      <td class="k-num">
+                        {{ p.strength.toFixed(2) }} × {{ p.share }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <p class="k-small">
+                Ожидаемо
+                <b class="k-num">{{ t.expectedPoints.toFixed(1) }}</b>
+                очка · ожидаемый
+                <b data-testid="forecast-expected">{{ f.expected[i] }}%</b>
+                · набрали {{ t.made }} · реальный
+                <b data-testid="forecast-real">{{ f.real[i] }}%</b>
+              </p>
+            </section>
+          }
+        </div>
+        <p class="k-small k-muted">
+          Пример выдуман, μ = {{ f.mean }}. Прогноз сохраняется в игре при
+          публикации, по карьерам до неё, и задним числом не меняется.
+        </p>
+      </sfl-card>
     </div>
   `,
 })
@@ -1239,6 +1345,7 @@ export class ScoringPageComponent {
   );
   protected readonly table = computed(() => scoringTable(this.system()));
   protected readonly examples = computed(() => scoringExamples(this.system()));
+  protected readonly forecast = computed(() => forecastExample(this.system()));
   protected readonly issueGroups = ISSUE_GROUPS;
   protected readonly decisions = SYSTEM_DECISIONS;
   protected readonly outcomeCases = OUTCOME_CASES;

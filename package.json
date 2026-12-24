@@ -1,7 +1,7 @@
 {
   "name": "sfl",
   "private": true,
-  "version": "1.80.0",
+  "version": "1.81.0",
   "description": "SFL — сайт любительской футбольной лиги (Angular, NestJS, MongoDB). Корень pnpm workspace: version — версия продукта (pnpm release), общие команды и pre-commit хуки",
   "packageManager": "pnpm@9.12.3",
   "engines": {
@@ -20,6 +20,7 @@
     "db:backup-prod": "node scripts/mongo-backup.mjs dump",
     "db:backup-verify": "node scripts/mongo-backup.mjs verify",
     "db:backup-status": "node scripts/mongo-backup.mjs status",
+    "forecast:calibrate": "pnpm build:packages && node scripts/forecast-calibrate.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

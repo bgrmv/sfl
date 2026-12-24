@@ -1,35 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FeatureService, KIT } from '@shared/ui/kit';
-import { WizardTodos } from '../../model/wizard-todos';
+import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
-import { WizardCaptainsDuelComponent } from './wizard-captains-duel';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
- * Step 6 (board Review): the checks with what they found and a way to fix them, the MVPs,
- * the final table read only, the captains duel and what publishing changes. Confirm is the vote:
- * the creator's sends the game to review, another person's publishes it (S10.35, S10.142).
+ * Step 6 (board Review): the final score and table read only, the win chance, and Confirm. The
+ * checks are the icon of the toolbar; the goals, the MVPs and the captains duel are on the game
+ * page (S10.146). Confirm is the vote: the creator's sends the game to review, another person's
+ * publishes it (S10.35, S10.142); its hint says what publishing changes.
  */
 @Component({
   selector: 'sfl-wizard-review-step',
-  imports: [
-    RouterLink,
-    WizardStatsTableComponent,
-    WizardCaptainsDuelComponent,
-    ...KIT,
-  ],
+  imports: [RouterLink, WizardStatsTableComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .wz-medal-icon.m1 {
-      color: var(--sfl-gold);
-    }
-    .wz-medal-icon.m2 {
-      color: var(--sfl-silver);
-    }
-    .wz-medal-icon.m3 {
-      color: var(--sfl-bronze);
-    }
     :host {
       display: flex;
       flex-direction: column;
@@ -41,136 +26,14 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .wz-top {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
-      gap: var(--sfl-gap-lg);
-      align-items: start;
-    }
-    @media (max-width: 1099px) {
-      .wz-top {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
     .wz-box {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--sfl-gap);
       padding: var(--sfl-pad-card);
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
-    }
-    .wz-checks,
-    .wz-mvps {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .wz-checks li,
-    .wz-mvps li {
-      display: flex;
-      gap: var(--sfl-gap);
-      align-items: center;
-      min-height: var(--sfl-target);
-      padding: 8px 0;
-      border-top: 1px solid var(--sfl-border);
-    }
-    .wz-checks li:first-child,
-    .wz-mvps li:first-child {
-      border-top: 0;
-    }
-    .wz-mark {
-      flex: none;
-      display: inline-grid;
-      place-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-chip);
-      color: var(--sfl-muted);
-      font-weight: 700;
-    }
-    .ok .wz-mark {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
-    }
-    .wz-what {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .wz-what small {
-      display: block;
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-xs);
-    }
-    .todo .wz-what > span {
-      color: var(--sfl-muted);
-    }
-    .wz-mvps .kind {
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-sm);
-    }
-    .wz-mvps .source {
-      margin-left: auto;
-      padding: 2px 8px;
-      border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-chip);
-      font-size: var(--sfl-fs-xs);
-    }
-    .wz-effects {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: var(--sfl-gap);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .wz-effects li {
-      padding: var(--sfl-gap);
-      border: 1px solid var(--sfl-border);
-      border-radius: var(--sfl-radius);
-      background: var(--sfl-surface);
-    }
-    .wz-effects .value {
-      font: 600 var(--sfl-fs-h2) var(--sfl-font-head);
-      font-variant-numeric: tabular-nums;
-    }
-    .wz-effects .label {
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-sm);
-    }
-    .wz-final {
-      display: flex;
-      flex-direction: column;
-      gap: var(--sfl-gap);
-    }
-    .wz-goals {
-      margin: 0;
-      padding-left: 20px;
-      font-size: var(--sfl-fs-sm);
-      columns: 2 260px;
-    }
-    /* An assist before a head goal is worth 2 (GLOSSARY: Передача) */
-    .wz-head-assist {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin-left: 2px;
-      padding: 0 4px;
-      border-radius: var(--sfl-radius);
-      background: color-mix(in srgb, var(--sfl-accent) 14%, transparent);
-      color: var(--sfl-accent);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      cursor: help;
-    }
-    .wz-blockers {
-      border-color: var(--sfl-neg);
-    }
-    .wz-blockers ul {
-      margin: 6px 0 0;
-      padding-left: 18px;
     }
     .wz-delete {
       margin-left: auto;
@@ -204,129 +67,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
     }
   `,
   template: `
-    @if (w.blockers().length) {
-      <section
-        class="k-callout wz-blockers"
-        role="status"
-      >
-        <b>Problems that block saving</b>
-        <ul aria-label="Problems that block saving">
-          @for (b of w.blockers(); track b) {
-            <li>{{ b }}</li>
-          }
-        </ul>
-      </section>
-    }
-    <div class="wz-top">
-      <section
-        class="wz-box"
-        aria-labelledby="wz-checks-h"
-      >
-        <h3 id="wz-checks-h">Before publishing</h3>
-        <ul
-          class="wz-checks"
-          aria-label="Checks"
-        >
-          @for (c of w.checks(); track c.text) {
-            <li
-              [class.ok]="c.ok"
-              [class.todo]="!c.ok"
-            >
-              <span
-                class="wz-mark"
-                aria-hidden="true"
-              >
-                {{ c.ok ? '✓' : '○' }}
-              </span>
-              <span class="wz-what">
-                <span>{{ c.text }}</span>
-                <span class="k-visually-hidden">
-                  {{ c.ok ? ', done' : ', not filled yet' }}
-                </span>
-                <small>{{ c.hint }}</small>
-              </span>
-              @if (!c.ok) {
-                <button
-                  sflBtn
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  [attr.aria-label]="'Fix: ' + c.text"
-                  (click)="w.go(c.step)"
-                >
-                  Fix
-                </button>
-              }
-            </li>
-          }
-          @if (todosOn) {
-            <li
-              data-check="todos"
-              [class.ok]="!todos.open()"
-              [class.todo]="!!todos.open()"
-            >
-              <span
-                class="wz-mark"
-                aria-hidden="true"
-              >
-                {{ todos.open() ? '○' : '✓' }}
-              </span>
-              <span class="wz-what">
-                <span>The to-do list is done</span>
-                <span class="k-visually-hidden">
-                  {{ todos.open() ? ', not yet' : ', done' }}
-                </span>
-                <small>
-                  {{
-                    todos.open()
-                      ? todos.open() +
-                        ' open in "To check": the game is confirmed once every item is closed'
-                      : 'Nothing open to check'
-                  }}
-                </small>
-              </span>
-            </li>
-          }
-        </ul>
-      </section>
-      <section
-        class="wz-box"
-        aria-labelledby="wz-mvp-h"
-      >
-        <h3 id="wz-mvp-h">MVP · {{ w.mvps().length }}</h3>
-        <ul class="wz-mvps">
-          @for (m of w.mvps(); track m.id) {
-            <li [attr.data-medal]="m.place">
-              @if (m.place) {
-                <sfl-icon
-                  [class]="'wz-medal-icon m' + m.place"
-                  [name]="'medal-' + m.place"
-                  [size]="20"
-                />
-                <span class="k-visually-hidden">
-                  {{ w.medalNames[m.place] }}
-                </span>
-              }
-              <b>{{ w.nick(m.id) }}</b>
-              <span class="kind">{{ m.kind }}</span>
-              <span class="source">{{ m.source }}</span>
-            </li>
-          } @empty {
-            <li class="k-muted">No MVP: it is optional</li>
-          }
-        </ul>
-        <p class="k-hint">
-          @if (w.medals()) {
-            From S26/27 an MVP gets a medal: gold, silver, bronze, one of each
-            and all optional, on the statistics step.
-          } @else {
-            MVP is optional and given only by hand, on the statistics step.
-          }
-          The leaders by goals and by assists are shown there as a hint.
-        </p>
-      </section>
-    </div>
-
     <section
       class="wz-box wz-final"
       aria-labelledby="wz-final-h"
@@ -360,10 +100,11 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
             [bLabel]="w.teamName(w.teams()[1].id)"
           />
           <p class="k-hint">
-            Win chance before the game, an estimate, not a bet: the points and
-            games of the players in the chosen scoring system this season,
-            pulled to the league average while a player has few games, plus a
-            quarter of his last game; never below 25% or above 75%.
+            Win chance before the game, an estimate, not a bet: the points per
+            game of each player in his career in the chosen scoring system,
+            pulled to the league average while he has few games, times his share
+            of this game (a transfer half for each team); the difference of the
+            teams on one curve, 50% for equal squads.
           </p>
         </div>
       }
@@ -372,63 +113,6 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         <sfl-system-switch [season]="w.game().season" />
       </div>
       <sfl-wizard-stats-table [readonly]="true" />
-      @if (w.events().length) {
-        <ol
-          class="wz-goals"
-          aria-label="Goals of the game"
-        >
-          @for (e of w.events(); track e.n; let i = $index) {
-            <li>
-              <b class="k-num">{{ w.scoreText(i, true) }}</b>
-              {{ w.nick(e.authorId) }} ({{ w.kindLabel[e.kind].toLowerCase() }})
-              @if (e.assistIds.length) {
-                · assist
-                @for (id of e.assistIds; track id; let last = $last) {
-                  <span class="wz-assister">
-                    {{ w.nick(id) }}
-                    @if (w.isHeadAssist(e)) {
-                      <span
-                        class="wz-head-assist"
-                        title="Assist to a head goal: 2 points"
-                      >
-                        <sfl-icon
-                          name="goal-head"
-                          [size]="14"
-                        />
-                        <span aria-hidden="true">×2</span>
-                        <span class="k-visually-hidden">
-                          assist to a head goal, 2 points
-                        </span>
-                      </span>
-                    }
-                  </span>
-                  {{ last ? '' : ', ' }}
-                }
-              }
-            </li>
-          }
-        </ol>
-      }
-    </section>
-
-    <sfl-wizard-captains-duel />
-
-    <section aria-labelledby="wz-effect-h">
-      <h3 id="wz-effect-h">What publishing changes</h3>
-      <ul class="wz-effects">
-        @for (e of w.effects(); track e.label) {
-          <li>
-            <div class="value">{{ e.value }}</div>
-            <div class="label">{{ e.label }}</div>
-          </li>
-        }
-      </ul>
-      <p class="k-small k-muted">
-        The creator confirms the game and sends it to review; the confirmation
-        of another person publishes it, and it counts in the ratings of the
-        season and of the career. A published game returns to a draft only by a
-        revoke with a reason.
-      </p>
     </section>
 
     <div class="k-row">
@@ -436,9 +120,12 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         <button
           sflBtn
           type="button"
+          data-confirm
           [class.wz-ready]="!w.confirmBlock()"
           [disabled]="!!w.confirmBlock() || w.store.saving()"
-          [title]="w.confirmBlock() ?? w.confirmEffect()"
+          [title]="
+            w.confirmBlock() ?? w.confirmEffect() + ': ' + w.publishEffect()
+          "
           (click)="w.confirm()"
         >
           Confirm
@@ -502,6 +189,4 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardReviewStepComponent {
   protected readonly w = inject(WizardState);
-  protected readonly todos = inject(WizardTodos);
-  protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

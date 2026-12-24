@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checksStatus,
   saveStatus,
   wizardActions,
   wizardMenus,
+  type CheckState,
+  type ChecksStatus,
+  type WizardCheck,
   type SaveStatusInput,
   type WizardActionsInput,
   type WizardMenusInput,
@@ -115,7 +119,14 @@ describe('wizardActions: the toolbar of the step', () => {
 
 describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
   const menus = (i: Partial<WizardMenusInput>) =>
-    wizardMenus({ step: 0, todosOn: true, open: 0, note: '', ...i });
+    wizardMenus({
+      step: 0,
+      todosOn: true,
+      open: 0,
+      note: '',
+      checks: null,
+      ...i,
+    });
 
   it('To check on every step, the note on the steps 2 to 6 (the story included, S10.128)', () => {
     expect(menus({ step: 0 }).map(m => m.id)).toEqual(['todos']);
@@ -139,6 +150,64 @@ describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
     expect(note('').dot).toBe(false);
     expect(note('A cold day.').dot).toBe(true);
     expect(note('').hint.length).toBeGreaterThan(10);
+  });
+});
+
+describe('checksStatus: the checks before publishing as one state (S10.146)', () => {
+  const check = (
+    state: CheckState,
+    optional = false,
+  ): Pick<WizardCheck, 'state' | 'optional'> => ({ state, optional });
+
+  it('every required check done: ok, nothing to count', () => {
+    expect(checksStatus([check('ok'), check('ok')])).toEqual({
+      state: 'ok',
+      errors: 0,
+      pending: 0,
+    });
+  });
+
+  it('something required still empty: pending, counted', () => {
+    expect(
+      checksStatus([check('ok'), check('pending'), check('pending')]),
+    ).toEqual({ state: 'pending', errors: 0, pending: 2 });
+  });
+
+  it('a broken rule wins over what is still empty', () => {
+    expect(checksStatus([check('pending'), check('error')])).toEqual({
+      state: 'error',
+      errors: 1,
+      pending: 1,
+    });
+  });
+
+  it('an optional item never changes the state', () => {
+    expect(checksStatus([check('ok'), check('pending', true)]).state).toBe(
+      'ok',
+    );
+  });
+});
+
+describe('wizardMenus: the checks menu (S10.146)', () => {
+  const menus = (checks: ChecksStatus | null) =>
+    wizardMenus({ step: 0, todosOn: true, open: 0, note: '', checks });
+
+  it('stands first, on every step, once the checks are known', () => {
+    expect(
+      menus({ state: 'ok', errors: 0, pending: 0 }).map(m => m.id),
+    ).toEqual(['checks', 'todos']);
+    expect(menus(null).map(m => m.id)).toEqual(['todos']);
+  });
+
+  it('its icon, tone and badge follow the state', () => {
+    const [ok] = menus({ state: 'ok', errors: 0, pending: 0 });
+    expect(ok).toMatchObject({ icon: 'check-circle', tone: 'ok', badge: null });
+    const [wait] = menus({ state: 'pending', errors: 0, pending: 2 });
+    expect(wait).toMatchObject({ icon: 'hourglass', tone: 'open', badge: 2 });
+    expect(wait.label).toBe('Checks · 2 to fill');
+    const [bad] = menus({ state: 'error', errors: 1, pending: 3 });
+    expect(bad).toMatchObject({ icon: 'warn', tone: 'error', badge: 1 });
+    expect(bad.label).toBe('Checks · 1 problem');
   });
 });
 

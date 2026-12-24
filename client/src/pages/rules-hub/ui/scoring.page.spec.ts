@@ -178,12 +178,29 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     );
   });
 
-  it('puts the known issues first and the examples last, no block «where numbers come from»', () => {
+  it('the forecast is explained with its formula and an example counted by the domain (S10.147)', () => {
+    const { el } = render('Ancient');
+    const card = el.querySelector('[data-testid="forecast"]')!;
+    expect(card.textContent).toContain('Сила игрока');
+    expect(card.textContent).toContain('D =');
+    const expected = [
+      ...card.querySelectorAll('[data-testid="forecast-expected"]'),
+    ].map(e => parseInt(e.textContent!, 10));
+    expect(expected[0] + expected[1]).toBe(100);
+  });
+
+  it('puts the known issues first, the examples and the forecast last, no block «where numbers come from»', () => {
     const { el } = render('Positional');
     const cards = [...el.querySelectorAll('sfl-card')].map(
       c => c.getAttribute('data-testid') ?? '',
     );
-    expect(cards).toEqual(['qp-02', 'known-issues', 'rules', 'halves']);
+    expect(cards).toEqual([
+      'qp-02',
+      'known-issues',
+      'rules',
+      'halves',
+      'forecast',
+    ]);
     expect(el.textContent).not.toContain('Откуда берутся числа');
   });
 

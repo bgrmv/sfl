@@ -18,6 +18,7 @@ import {
 } from '../../model/wizard-actions';
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
+import { WizardChecksComponent } from './wizard-checks';
 import { WizardStoryComponent } from './wizard-story';
 import { WizardTodosComponent } from './wizard-todos';
 
@@ -34,7 +35,12 @@ import { WizardTodosComponent } from './wizard-todos';
  */
 @Component({
   selector: 'sfl-wizard-actions',
-  imports: [WizardStoryComponent, WizardTodosComponent, ...KIT],
+  imports: [
+    WizardChecksComponent,
+    WizardStoryComponent,
+    WizardTodosComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'escape()',
@@ -98,6 +104,19 @@ import { WizardTodosComponent } from './wizard-todos';
     }
     button.icon[data-tone='open'] {
       color: var(--sfl-note);
+    }
+    button.icon[data-menu-button][data-tone='ok'] {
+      color: var(--sfl-pos);
+    }
+    button.icon[data-menu-button][data-tone='error'] {
+      color: var(--sfl-neg);
+    }
+    button.icon[data-menu-button][data-tone='error'] .badge {
+      background: var(--sfl-neg);
+      color: var(--sfl-on-neg);
+    }
+    .menu[data-tone='error'] {
+      border-color: var(--sfl-neg);
     }
     button.icon:active:not([aria-disabled='true']) {
       transform: scale(0.94);
@@ -408,6 +427,9 @@ import { WizardTodosComponent } from './wizard-todos';
         </header>
         <div class="body">
           @switch (m.id) {
+            @case ('checks') {
+              <sfl-wizard-checks (fixed)="close()" />
+            }
             @case ('todos') {
               <sfl-wizard-todos />
             }
@@ -637,6 +659,7 @@ export class WizardActionsComponent {
       step: this.w.step(),
       todosOn: this.todosOn,
       open: this.todos.open(),
+      checks: this.w.checksState(),
       note: this.w.game().staffNote ?? '',
     }),
   );

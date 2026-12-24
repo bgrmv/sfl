@@ -96,7 +96,46 @@ export function wizardActions(i: WizardActionsInput): WizardAction[] {
   return [back, ...own, next];
 }
 
-export type WizardMenuId = 'todos' | 'note';
+/** A check before publishing: done, still empty, or a broken rule. */
+export type CheckState = 'ok' | 'pending' | 'error';
+
+export interface WizardCheck {
+  id: string;
+  text: string;
+  hint: string;
+  state: CheckState;
+  /** An optional item is listed, never waited for (the MVP, the story). */
+  optional: boolean;
+  /** The step that fixes it; null when no step does (the to-do list). */
+  step: number | null;
+}
+
+export interface ChecksStatus {
+  state: CheckState;
+  /** Broken rules among the required checks. */
+  errors: number;
+  /** Required checks still empty. */
+  pending: number;
+}
+
+/**
+ * The checks as one state for the toolbar (S10.146): a broken rule first, then what is still
+ * empty, else done. The optional items do not count.
+ */
+export function checksStatus(
+  checks: readonly Pick<WizardCheck, 'state' | 'optional'>[],
+): ChecksStatus {
+  const required = checks.filter(c => !c.optional);
+  const errors = required.filter(c => c.state === 'error').length;
+  const pending = required.filter(c => c.state === 'pending').length;
+  return {
+    state: errors ? 'error' : pending ? 'pending' : 'ok',
+    errors,
+    pending,
+  };
+}
+
+export type WizardMenuId = 'checks' | 'todos' | 'note';
 
 export interface WizardMenu {
   id: WizardMenuId;
@@ -108,8 +147,8 @@ export interface WizardMenu {
   badge: number | null;
   /** There is text inside (the note). */
   dot: boolean;
-  /** The frame of the icon: green done, amber open; none for the note. */
-  tone: 'ok' | 'open' | null;
+  /** The frame of the icon: green done, amber open, red a problem; none for the note. */
+  tone: 'ok' | 'open' | 'error' | null;
 }
 
 export interface WizardMenusInput {
@@ -118,15 +157,47 @@ export interface WizardMenusInput {
   /** Open items of the to-do list. */
   open: number;
   note: string;
+  /** The checks before publishing; null hides the menu. */
+  checks: ChecksStatus | null;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /**
- * The panels of the toolbar (S10.124): the to-do list on every step, the note of the staff on
- * the steps 2 to 6 (on the first step it is a field of the form). They open as menus over the
- * toolbar instead of floating windows.
+ * The panels of the toolbar (S10.124): the checks before publishing (S10.146) and the to-do
+ * list on every step, the note of the staff on the steps 2 to 6 (on the first step it is a field
+ * of the form). They open as menus over the toolbar instead of floating windows.
  */
 export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
   const menus: WizardMenu[] = [];
+  if (i.checks) {
+    const c = i.checks;
+    menus.push({
+      id: 'checks',
+      icon:
+        c.state === 'error'
+          ? 'warn'
+          : c.state === 'pending'
+            ? 'hourglass'
+            : 'check-circle',
+      label:
+        c.state === 'error'
+          ? `Checks · ${plural(c.errors, 'problem')}`
+          : c.state === 'pending'
+            ? `Checks · ${c.pending} to fill`
+            : 'Checks · all done',
+      hint: 'What the game needs before it is published, with a way to fix each item',
+      badge:
+        c.state === 'error'
+          ? c.errors
+          : c.state === 'pending'
+            ? c.pending
+            : null,
+      dot: false,
+      tone:
+        c.state === 'error' ? 'error' : c.state === 'pending' ? 'open' : 'ok',
+    });
+  }
   if (i.todosOn) {
     menus.push({
       id: 'todos',

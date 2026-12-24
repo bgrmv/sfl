@@ -169,12 +169,35 @@ const nameOfAccount = new Map(
   users.map(u => [String(u.result._id), u.result.name]),
 );
 
+// Free text of a player (the note of the staff, S10.106, and any field this script does not
+// know) may name people: every top-level string but the enums and ids is blanked
+const PLAYER_STRINGS_KEPT = new Set([
+  '_id',
+  'id',
+  'user',
+  'status',
+  'position',
+  'positionDetail',
+]);
+const blankedPlayerFields = new Set();
 let playerNo = 0;
 const players = collections.players.docs.map(player => {
   playerNo += 1;
   if (keptId && String(player.user) === keptId) return player;
   remember(player.nickname, 'players.nickname');
-  return { ...player, nickname: `Player${playerNo}` };
+  const copy = { ...player, nickname: `Player${playerNo}` };
+  for (const [key, value] of Object.entries(player)) {
+    if (
+      key === 'nickname' ||
+      typeof value !== 'string' ||
+      PLAYER_STRINGS_KEPT.has(key)
+    )
+      continue;
+    remember(value, `players.${key}`);
+    copy[key] = '';
+    if (value) blankedPlayerFields.add(key);
+  }
+  return copy;
 });
 
 // Free text of a game (link, description, the old `note`, ...) may name people:
@@ -326,6 +349,8 @@ for (const [name, { docs }] of Object.entries(written))
   console.log(`${name}: ${docs}`);
 if (blankedGameFields.size)
   console.log(`game fields blanked: ${[...blankedGameFields].join(', ')}`);
+if (blankedPlayerFields.size)
+  console.log(`player fields blanked: ${[...blankedPlayerFields].join(', ')}`);
 if (droppedUserFields.size)
   console.log(`user fields dropped: ${[...droppedUserFields].join(', ')}`);
 console.log(`checked ${secrets.size} personal values, leaks: ${leaks}`);
