@@ -144,6 +144,24 @@ export const routes: Routes = [
     canActivate: [featureGuard('FF_PAGE_MEDIA')],
     loadComponent: () => import('@pages/media').then(c => c.MediaPageComponent),
   },
+  {
+    path: 'tags',
+    title: 'Tags',
+    canActivate: [featureGuard('FF_PAGE_TAGS')],
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('@pages/tags').then(c => c.TagMapPageComponent),
+      },
+      {
+        path: ':slug',
+        title: 'Tag',
+        loadComponent: () =>
+          import('@pages/tags').then(c => c.TagPageComponent),
+      },
+    ],
+  },
 
   // ---- rules
   {
@@ -385,6 +403,13 @@ export const routes: Routes = [
         canActivate: [permissionGuard('comments.moderate')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminCommentsPageComponent),
+      },
+      {
+        path: 'tags',
+        title: 'Tags',
+        canActivate: [permissionGuard('tags.manage')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminTagsPageComponent),
       },
       {
         path: 'media',

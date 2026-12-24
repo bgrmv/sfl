@@ -15,6 +15,7 @@ import {
   PlayerChipComponent,
   PlayersService,
   PlayersStatsStore,
+  pictureOf,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
 import { TableQuery } from '@shared/lib/table-query';
@@ -177,6 +178,7 @@ import { adminPlayerRows } from '../model/player-profile';
                         <a [routerLink]="['/admin/players', p.id]">
                           <sfl-player-chip
                             [name]="p.nickname"
+                            [src]="pictureOf(p)"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
@@ -240,6 +242,7 @@ import { adminPlayerRows } from '../model/player-profile';
   `,
 })
 export class AdminPlayersPageComponent {
+  protected readonly pictureOf = pictureOf;
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);
   protected readonly season = inject(SeasonStore).season;

@@ -5,23 +5,48 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { GameService, GamesStore, SeasonStore } from '@entities/game';
-import { MediaService, mediaUrl } from '@entities/media';
+import { MatDialog } from '@angular/material/dialog';
+import { GameService, GamesStore } from '@entities/game';
+import { type MediaFilter, MediaService, mediaUrl } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
-import { MEDIA_MAX_BYTES, MEDIA_MIME_TYPES, type MediaDTO } from '@sfl/schemas';
+import { TagsService } from '@entities/tag';
+import { MediaUploadComponent } from './media-upload.component';
+import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
+import {
+  type ApiResult,
+  MEDIA_BULK_MAX,
+  type MediaDTO,
+  type MediaInput,
+  type MediaSummary,
+  type TagDTO,
+} from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
-import { KIT } from '@shared/ui/kit';
+import { ConfirmDialogComponent } from '@shared/ui/confirm-dialog/confirm-dialog.component';
+import { KIT, type SelectOption } from '@shared/ui/kit';
+import { concatMap, from, last, of, switchMap } from 'rxjs';
+import {
+  type BulkChoice,
+  bulkInput,
+  EMPTY_BULK,
+  hasChoice,
+  space,
+} from '../model/media-bulk';
+
+const PAGE = 60;
+const QUEUES = ['All', 'Untagged', 'Hidden'] as const;
+type Queue = (typeof QUEUES)[number];
 
 /**
- * Photos of the league (S10.19). LIVE (FF_ADMIN_MEDIA): upload, caption, link to a game
- * and a player, delete. Video and tagging many photos at once are not done.
+ * Photos and videos of the league (S10.19, S15.10): many files at once, and marks for many photos at
+ * once. A photo of a game that is not published, and a hidden one, are seen only here.
  */
 @Component({
   selector: 'sfl-admin-media-page',
-  imports: [...KIT],
+  imports: [MediaUploadComponent, ...KIT],
   providers: [
     MediaService,
     GameService,
@@ -30,301 +55,658 @@ import { KIT } from '@shared/ui/kit';
     PlayersStore,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .thumb {
+      width: 96px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+    }
+    .fields {
+      display: grid;
+      gap: var(--sfl-gap);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    }
+    .bulk {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      padding: var(--sfl-pad-card);
+      border: 1px solid var(--sfl-accent);
+      border-radius: var(--sfl-radius);
+    }
+    .item input[type='checkbox'] {
+      width: 24px;
+      height: 24px;
+    }
+    p {
+      margin: 0;
+    }
+  `,
   template: `
     <div
       class="k-page k-page--admin"
       *sflFeature="'FF_ADMIN_MEDIA'"
     >
       <sfl-page-head
-        title="Photos"
-        lead="Upload a photo, give it a caption and link it to a game or a player. The public pages show it at once."
+        title="Photo and video"
+        lead="Add many files at once, then mark them together: the season, the game, the players, the tags."
       />
+      @if (summary(); as s) {
+        <p class="k-small k-muted">
+          {{ s.total }} files · {{ s.published }} published ·
+          {{ s.hidden }} hidden · {{ s.untagged }} without tags ·
+          {{ space(s.bytes) }} of {{ space(s.limit) }} on the disk
+        </p>
+      }
       <sfl-card
         flag="FF_ADMIN_MEDIA"
-        title="Add a photo"
+        title="Add"
       >
-        <form
-          class="k-col"
-          style="gap: 16px"
-          (submit)="$event.preventDefault(); upload()"
-        >
+        <div class="fields">
           <div class="k-field">
-            <label for="media-file">File</label>
-            <input
-              id="media-file"
-              class="k-input"
-              type="file"
-              [accept]="accept"
-              (change)="pick($event)"
-            />
-            <span class="k-hint">
-              JPG, PNG or WebP, up to {{ maxMb }} MB. Photos can show people:
-              publish only what the league agreed to.
-            </span>
+            <label for="media-season">Season</label>
+            <select
+              id="media-season"
+              class="k-select"
+              (change)="pickSeason($any($event.target).value)"
+            >
+              <option value="">By the date of the photo</option>
+              @for (y of seasons; track y) {
+                <option [value]="y">{{ seasonName(y) }}</option>
+              }
+            </select>
           </div>
           <div class="k-field">
-            <label for="media-caption">Caption</label>
+            <label for="media-game">Game</label>
+            <select
+              id="media-game"
+              class="k-select"
+              [disabled]="!season()"
+              (change)="gameId.set($any($event.target).value)"
+            >
+              <option value="">No game</option>
+              @for (g of games(); track g.id) {
+                <option
+                  [value]="g.id"
+                  [selected]="g.id === gameId()"
+                >
+                  Game {{ g.number }}
+                </option>
+              }
+            </select>
+          </div>
+          <label class="k-row">
             <input
-              id="media-caption"
-              class="k-input"
-              type="text"
-              maxlength="200"
-              [value]="caption()"
-              (input)="caption.set($any($event.target).value)"
+              type="checkbox"
+              [checked]="hidden()"
+              (change)="hidden.set($any($event.target).checked)"
             />
-          </div>
-          <div class="k-row">
-            <div class="k-field k-grow">
-              <label for="media-game">Game</label>
-              <select
-                id="media-game"
-                class="k-select"
-                (change)="gameId.set($any($event.target).value)"
-              >
-                <option value="">No game</option>
-                @for (g of games(); track g.id) {
-                  <option [value]="g.id">
-                    Game {{ g.number }} · {{ g.season }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div class="k-field k-grow">
-              <label for="media-player">Player</label>
-              <select
-                id="media-player"
-                class="k-select"
-                (change)="playerId.set($any($event.target).value)"
-              >
-                <option value="">No player</option>
-                @for (p of players(); track p.id) {
-                  <option [value]="p.id">{{ p.nickname }}</option>
-                }
-              </select>
-            </div>
-          </div>
-          @if (error(); as message) {
-            <p
-              class="k-hint"
-              role="alert"
-            >
-              {{ message }}
-            </p>
-          }
-          <div class="k-row">
-            <button
-              sflBtn
-              type="submit"
-              [disabled]="!file() || uploading()"
-            >
-              {{ uploading() ? 'Uploading…' : 'Upload' }}
-            </button>
-          </div>
-        </form>
+            Keep hidden until I mark them
+          </label>
+        </div>
+        <sfl-media-upload
+          [fields]="fields()"
+          (added)="onAdded($event)"
+        />
       </sfl-card>
 
       <sfl-card
         flag="FF_ADMIN_MEDIA"
-        [title]="'All photos · ' + photos().length"
+        title="Files"
       >
-        @if (loading()) {
-          <sfl-state kind="loading" />
-        } @else if (!photos().length) {
+        <sfl-segmented
+          label="Show"
+          [options]="queues"
+          [value]="queue()"
+          (changed)="pickQueue($event)"
+        />
+        @if (chosen().size) {
+          <section
+            class="bulk"
+            aria-label="The chosen files"
+          >
+            <b role="status">{{ chosen().size }} chosen</b>
+            <div class="fields">
+              <div class="k-field">
+                <label for="bulk-season">Season</label>
+                <select
+                  id="bulk-season"
+                  class="k-select"
+                  (change)="
+                    choose({
+                      season: $any($event.target).value,
+                      game: 'keep',
+                    })
+                  "
+                >
+                  <option
+                    value="keep"
+                    [selected]="bulk().season === 'keep'"
+                  >
+                    Do not change
+                  </option>
+                  <option value="unknown">Year unknown</option>
+                  @for (y of seasons; track y) {
+                    <option [value]="y">{{ seasonName(y) }}</option>
+                  }
+                </select>
+              </div>
+              <div class="k-field">
+                <label for="bulk-game">Game</label>
+                <select
+                  id="bulk-game"
+                  class="k-select"
+                  (change)="choose({ game: $any($event.target).value })"
+                >
+                  <option
+                    value="keep"
+                    [selected]="bulk().game === 'keep'"
+                  >
+                    Do not change
+                  </option>
+                  <option value="none">No game</option>
+                  @for (g of bulkGames(); track g.id) {
+                    <option [value]="g.id">Game {{ g.number }}</option>
+                  }
+                </select>
+              </div>
+              <div class="k-field">
+                <span
+                  class="k-label"
+                  aria-hidden="true"
+                >
+                  Add players
+                </span>
+                <sfl-select
+                  label="Add players"
+                  placeholder="Find a player"
+                  [options]="playerOptions()"
+                  [value]="null"
+                  (valueChange)="addPlayer($event)"
+                />
+              </div>
+              <div class="k-field">
+                <label for="bulk-tags">Add tags, by commas</label>
+                <input
+                  id="bulk-tags"
+                  class="k-input"
+                  autocomplete="off"
+                  list="bulk-known-tags"
+                  [value]="bulk().tags"
+                  (input)="choose({ tags: $any($event.target).value })"
+                />
+                <datalist id="bulk-known-tags">
+                  @for (t of tags(); track t.id) {
+                    <option [value]="t.label"></option>
+                  }
+                </datalist>
+                @if (badTags()) {
+                  <span
+                    class="k-hint"
+                    role="alert"
+                  >
+                    Not a tag, will be left out: {{ badTags() }}
+                  </span>
+                }
+              </div>
+            </div>
+            @if (bulk().players.length || squad().length) {
+              <div class="k-row">
+                @for (id of bulk().players; track id) {
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="'Do not add ' + nickname(id)"
+                    (click)="dropPlayer(id)"
+                  >
+                    {{ nickname(id) }} ×
+                  </button>
+                }
+                @if (squad().length) {
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    (click)="choose({ players: squad() })"
+                  >
+                    Everybody of the game ({{ squad().length }})
+                  </button>
+                }
+              </div>
+            }
+            <div class="k-row">
+              <button
+                sflBtn
+                type="button"
+                [disabled]="busy()"
+                (click)="apply('published')"
+              >
+                {{ ready() ? 'Apply and publish' : 'Publish' }}
+              </button>
+              <button
+                sflBtn
+                variant="ghost"
+                type="button"
+                [disabled]="busy()"
+                (click)="apply('hidden')"
+              >
+                {{ ready() ? 'Apply, keep hidden' : 'Hide' }}
+              </button>
+              <button
+                sflBtn
+                variant="danger"
+                type="button"
+                [disabled]="busy()"
+                (click)="askDelete()"
+              >
+                Delete
+              </button>
+              <button
+                sflBtn
+                variant="ghost"
+                type="button"
+                [disabled]="busy()"
+                (click)="clear()"
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
+        }
+        @if (failed()) {
           <sfl-state
-            title="No photos yet"
-            text="Upload the first photo with the form above."
+            kind="error"
+            title="The files did not load"
+          >
+            <button
+              sflBtn
+              type="button"
+              (click)="load(true)"
+            >
+              Try again
+            </button>
+          </sfl-state>
+        } @else if (loading() && !items().length) {
+          <sfl-state kind="loading" />
+        } @else if (!items().length) {
+          <sfl-state
+            [title]="queue() === 'All' ? 'No photos yet' : 'Nothing waits here'"
+            text="Add the first files with the form above."
           />
         } @else {
+          <label class="k-row">
+            <input
+              type="checkbox"
+              [checked]="allChosen()"
+              (change)="toggleAll($any($event.target).checked)"
+            />
+            Choose all shown
+          </label>
           <ul class="k-list">
-            @for (photo of photos(); track photo.id) {
-              <li>
+            @for (m of items(); track m.id; let i = $index) {
+              <li class="item">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Choose ' + name(m, i)"
+                  [checked]="chosen().has(m.id)"
+                  (change)="toggle(m.id)"
+                />
                 <img
                   class="thumb"
                   loading="lazy"
-                  [src]="url(photo.id)"
-                  [alt]="photo.caption || 'Photo'"
+                  [src]="url(m, 320)"
+                  [alt]="name(m, i)"
                 />
                 <span class="k-grow">
                   <input
                     class="k-input"
                     type="text"
                     maxlength="200"
-                    [attr.aria-label]="'Caption of the photo ' + photo.id"
-                    [value]="photo.caption"
-                    (change)="rename(photo, $any($event.target).value)"
+                    placeholder="Caption"
+                    [attr.aria-label]="'Caption, ' + name(m, i)"
+                    [disabled]="saving() === m.id"
+                    [value]="m.caption"
+                    (change)="rename(m, $any($event.target).value.trim())"
                   />
-                  <span class="k-muted k-small">
-                    {{ links(photo) }}
-                  </span>
+                  <span class="k-muted k-small">{{ about(m) }}</span>
                 </span>
-                @if (confirming() === photo.id) {
-                  <button
-                    sflBtn
-                    type="button"
-                    (click)="remove(photo)"
-                  >
-                    Delete for good
-                  </button>
+                @if (m.source === 'upload') {
                   <button
                     sflBtn
                     variant="ghost"
+                    size="sm"
                     type="button"
-                    (click)="confirming.set(null)"
+                    [attr.aria-label]="'Download the original, ' + name(m, i)"
+                    [disabled]="saving() === m.id"
+                    (click)="original(m)"
                   >
-                    Keep
+                    Original
                   </button>
-                } @else {
-                  <button
-                    sflBtn
-                    variant="ghost"
-                    type="button"
-                    (click)="confirming.set(photo.id)"
-                  >
-                    Delete
-                  </button>
+                }
+                @if (m.status === 'hidden') {
+                  <sfl-badge tone="muted">Hidden</sfl-badge>
                 }
               </li>
             }
           </ul>
+          @if (hasMore()) {
+            <button
+              sflBtn
+              variant="ghost"
+              type="button"
+              [disabled]="loading()"
+              (click)="load(false)"
+            >
+              Show more
+            </button>
+          }
         }
       </sfl-card>
     </div>
   `,
-  styles: `
-    .thumb {
-      width: 96px;
-      aspect-ratio: 4 / 3;
-      object-fit: cover;
-      border-radius: var(--sfl-radius);
-      background: var(--sfl-surface-2);
-    }
-  `,
 })
 export class AdminMediaPageComponent {
   private readonly media = inject(MediaService);
+  private readonly tagsApi = inject(TagsService);
   private readonly gamesStore = inject(GamesStore);
   private readonly playersStore = inject(PlayersStore);
+  private readonly dialog = inject(MatDialog);
   private readonly notify = injectNotifier();
 
-  protected readonly accept = MEDIA_MIME_TYPES.join(',');
-  protected readonly maxMb = MEDIA_MAX_BYTES / 1024 / 1024;
   protected readonly url = mediaUrl;
-
-  protected readonly photos = signal<MediaDTO[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly uploading = signal(false);
-  protected readonly confirming = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-
-  protected readonly file = signal<File | null>(null);
-  protected readonly caption = signal('');
-  protected readonly gameId = signal('');
-  protected readonly playerId = signal('');
-
-  protected readonly games = computed(() =>
-    this.gamesStore.gamesEntities().filter(g => g.status !== 'furture'),
+  protected readonly space = space;
+  protected readonly queues = QUEUES;
+  protected readonly seasons = Array.from(
+    { length: seasonOf(new Date()) - FIRST_SEASON + 1 },
+    (_, i) => seasonOf(new Date()) - i,
   );
-  protected readonly players = this.playersStore.playersEntities;
+
+  // ---- what goes with new files
+  protected readonly season = signal<number | null>(null);
+  protected readonly gameId = signal('');
+  protected readonly hidden = signal(false);
+  protected readonly fields = computed<MediaInput>(() => ({
+    season: this.season() ?? undefined,
+    gameId: this.gameId() || undefined,
+    status: this.hidden() ? 'hidden' : undefined,
+  }));
+  private readonly gamesOf = (season: number | null) =>
+    this.gamesStore
+      .gamesEntities()
+      .filter(g => g.season === season && g.status !== 'furture');
+  protected readonly games = computed(() => this.gamesOf(this.season()));
+
+  // ---- the list
+  protected readonly queue = signal<Queue>('All');
+  protected readonly items = signal<readonly MediaDTO[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly hasMore = signal(false);
+  protected readonly saving = signal<string | null>(null);
+  protected readonly summary = signal<MediaSummary | null>(null);
+  protected readonly tags = signal<readonly TagDTO[]>([]);
+  private request = 0;
+
+  // ---- many at once
+  protected readonly chosen = signal<ReadonlySet<string>>(new Set());
+  protected readonly bulk = signal<BulkChoice>(EMPTY_BULK);
+  protected readonly busy = signal(false);
+  protected readonly ready = computed(() => hasChoice(this.bulk()));
+  protected readonly badTags = computed(() =>
+    parseTagList(this.bulk().tags).rejected.join(', '),
+  );
+  protected readonly bulkGames = computed(() =>
+    this.gamesOf(Number(this.bulk().season) || null),
+  );
+  /** Who played the chosen game. */
+  protected readonly squad = computed<string[]>(() => {
+    const game = this.bulkGames().find(g => g.id === this.bulk().game);
+    return (game?.statistics ?? []).map(s => s.playerId);
+  });
+  protected readonly allChosen = computed(
+    () =>
+      this.items().length > 0 &&
+      this.items().every(m => this.chosen().has(m.id)),
+  );
+  private readonly nicknames = computed(
+    () =>
+      new Map(this.playersStore.playersEntities().map(p => [p.id, p.nickname])),
+  );
+  protected readonly playerOptions = computed<SelectOption[]>(() =>
+    [...this.nicknames()]
+      .filter(([id]) => !this.bulk().players.includes(id))
+      .map(([id, label]) => ({ id, label })),
+  );
 
   constructor() {
-    const season = inject(SeasonStore).season;
-    effect(() => this.gamesStore.initGamesStore({ season: season() }));
+    this.load(true);
+    this.loadTags();
+    effect(() => {
+      const season = Number(this.bulk().season) || this.season();
+      if (season) {
+        untracked(() => this.gamesStore.initGamesStore({ season }));
+      }
+    });
+  }
+
+  protected seasonName(year: number) {
+    return seasonLabel(year);
+  }
+
+  protected nickname(id: string) {
+    return this.nicknames().get(id) ?? 'Player';
+  }
+
+  protected name(m: MediaDTO, i: number) {
+    return m.caption || `${m.kind} ${i + 1}`;
+  }
+
+  protected about(m: MediaDTO) {
+    const byId = new Map(this.tags().map(t => [t.id, t.label]));
+    return [
+      m.kind === 'video' ? 'YouTube' : '',
+      m.season ? seasonLabel(m.season) : 'Year unknown',
+      m.gameId ? this.gameName(m.gameId) : 'No game',
+      ...m.playerIds.map(id => this.nickname(id)),
+      ...m.tagIds.map(id => `#${byId.get(id) ?? '…'}`),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  private gameName(id: string) {
+    const game = this.gamesStore.gamesEntities().find(g => g.id === id);
+    return game ? `Game ${game.number}` : 'With a game';
+  }
+
+  protected pickSeason(value: string) {
+    this.season.set(Number(value) || null);
+    this.gameId.set('');
+  }
+
+  protected pickQueue(name: string) {
+    this.queue.set(QUEUES.find(q => q === name) ?? 'All');
+    this.clear();
+    this.load(true);
+  }
+
+  protected load(reset: boolean) {
+    const request = ++this.request;
+    const queue = this.queue();
+    const filter: MediaFilter = {
+      all: true,
+      ...(queue === 'Untagged' ? { untagged: true } : {}),
+      ...(queue === 'Hidden' ? { status: 'hidden' } : {}),
+      limit: PAGE + 1,
+      offset: reset ? 0 : this.items().length,
+    };
+    this.loading.set(true);
+    this.failed.set(false);
     this.media
-      .find()
+      .find(filter)
       .pipe(toResult())
       .subscribe(result => {
+        if (request !== this.request) return;
         this.loading.set(false);
-        result.match({
-          ok: photos => this.photos.set(photos),
-          err: error => this.notify.error(error),
-        });
+        if (!result.ok) return this.failed.set(true);
+        const page = result.value.slice(0, PAGE);
+        this.items.update(list => (reset ? page : [...list, ...page]));
+        this.hasMore.set(result.value.length > PAGE);
+      });
+    if (reset) this.loadSummary();
+  }
+
+  private loadSummary() {
+    this.media
+      .summary()
+      .pipe(toResult())
+      .subscribe(r => {
+        if (r.ok) this.summary.set(r.value);
       });
   }
 
-  protected pick(event: Event) {
-    this.file.set((event.target as HTMLInputElement).files?.[0] ?? null);
-    this.error.set(null);
+  private loadTags() {
+    this.tagsApi
+      .list()
+      .pipe(toResult())
+      .subscribe(r => {
+        if (r.ok) this.tags.set(r.value);
+      });
   }
 
-  protected links(photo: MediaDTO): string {
-    const game = this.gamesStore
-      .gamesEntities()
-      .find(g => g.id === photo.gameId);
-    const player = this.playersStore
-      .playersEntities()
-      .find(p => p.id === photo.playerId);
-    return (
-      [
-        game ? `Game ${game.number} · ${game.season}` : null,
-        player ? player.nickname : null,
-      ]
-        .filter(Boolean)
-        .join(' · ') || 'No links'
+  protected onAdded(m: MediaDTO) {
+    this.items.update(list => [m, ...list.filter(x => x.id !== m.id)]);
+    this.loadSummary();
+  }
+
+  protected rename(m: MediaDTO, caption: string) {
+    if (caption === m.caption) return;
+    this.saving.set(m.id);
+    this.media
+      .update(m.id, { caption })
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set(null);
+        if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
+        this.replace([result.value]);
+        this.notify.success('Caption saved');
+      });
+  }
+
+  /** By a request with the token: the address of the original opens nothing by itself. */
+  protected original(m: MediaDTO) {
+    this.saving.set(m.id);
+    this.media
+      .original(m.id)
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set(null);
+        if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(result.value);
+        const type = result.value.type.split('/')[1];
+        link.download = `sfl-${m.id}.${type === 'jpeg' ? 'jpg' : type}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      });
+  }
+
+  private replace(changed: readonly MediaDTO[]) {
+    const byId = new Map(changed.map(m => [m.id, m]));
+    this.items.update(list => list.map(m => byId.get(m.id) ?? m));
+  }
+
+  // ---- many at once
+  protected toggle(id: string) {
+    this.chosen.update(old => {
+      const next = new Set(old);
+      if (!next.delete(id) && next.size < MEDIA_BULK_MAX) next.add(id);
+      return next;
+    });
+  }
+
+  protected toggleAll(all: boolean) {
+    this.chosen.set(
+      new Set(
+        all
+          ? this.items()
+              .slice(0, MEDIA_BULK_MAX)
+              .map(m => m.id)
+          : [],
+      ),
     );
   }
 
-  protected upload() {
-    const file = this.file();
-    if (!file || this.uploading()) return;
-    if (file.size > MEDIA_MAX_BYTES) {
-      this.error.set(`The photo is over ${this.maxMb} MB.`);
-      return;
-    }
+  protected clear() {
+    this.chosen.set(new Set());
+    this.bulk.set(EMPTY_BULK);
+  }
 
-    this.uploading.set(true);
-    this.error.set(null);
+  protected choose(change: Partial<BulkChoice>) {
+    this.bulk.update(old => ({ ...old, ...change }));
+  }
+
+  protected addPlayer(id: string | null) {
+    if (id) this.choose({ players: [...this.bulk().players, id] });
+  }
+
+  protected dropPlayer(id: string) {
+    this.choose({ players: this.bulk().players.filter(x => x !== id) });
+  }
+
+  protected apply(status: MediaDTO['status']) {
+    const input = bulkInput([...this.chosen()], this.bulk(), status);
+    this.busy.set(true);
     this.media
-      .upload(file, {
-        caption: this.caption(),
-        gameId: this.gameId() || undefined,
-        playerId: this.playerId() || undefined,
-      })
+      .bulk(input)
       .pipe(toResult())
       .subscribe(result => {
-        this.uploading.set(false);
-        result.match({
-          ok: photo => {
-            this.photos.update(list => [photo, ...list]);
-            this.file.set(null);
-            this.caption.set('');
-            this.notify.success('Photo added');
-          },
-          err: error => this.error.set(apiErrorMessage(error)),
-        });
+        this.after(result, `${input.ids.length} files saved`);
+        if (result.ok && input.addTags) this.loadTags();
       });
   }
 
-  protected rename(photo: MediaDTO, caption: string) {
-    if (caption === photo.caption) return;
-    this.media
-      .update(photo.id, { caption })
-      .pipe(toResult())
-      .subscribe(result =>
-        result.match({
-          ok: updated => {
-            this.photos.update(list =>
-              list.map(p => (p.id === updated.id ? updated : p)),
-            );
-            this.notify.success('Caption saved');
-          },
-          err: error => this.notify.error(error),
+  protected askDelete() {
+    const ids = [...this.chosen()];
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: `Delete ${ids.length} files?`,
+          text: 'The files and their copies are erased from the site. This cannot be undone. To take them off the public pages only, use Hide.',
+          confirmLabel: 'Delete',
+        },
+      })
+      .afterClosed()
+      .pipe(
+        switchMap((yes: boolean) => {
+          if (!yes) return of(null);
+          this.busy.set(true);
+          return from(ids).pipe(
+            concatMap(id => this.media.delete(id)),
+            last(),
+            toResult(),
+          );
         }),
-      );
+      )
+      .subscribe(result => {
+        if (result) this.after(result, `${ids.length} files deleted`);
+      });
   }
 
-  protected remove(photo: MediaDTO) {
-    this.media
-      .delete(photo.id)
-      .pipe(toResult())
-      .subscribe(result =>
-        result.match({
-          ok: () => {
-            this.photos.update(list => list.filter(p => p.id !== photo.id));
-            this.confirming.set(null);
-            this.notify.success('Photo deleted');
-          },
-          err: error => this.notify.error(error),
-        }),
-      );
+  private after(result: ApiResult<unknown>, message: string) {
+    this.busy.set(false);
+    if (result.ok) {
+      this.notify.success(message);
+      this.clear();
+    } else {
+      this.notify.fail(apiErrorMessage(result.error));
+    }
+    // Some of the files may be done even after a failure
+    this.load(true);
   }
 }

@@ -1,3 +1,4 @@
+import { pictureSource } from './picture-url';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -345,14 +346,21 @@ export class BadgeComponent {
     'aria-hidden': 'true',
   },
   template: `
-    @if (src() && !failed()) {
-      <!-- No referrer: Google does not learn which page shows the photo -->
-      <img
-        [src]="src()"
-        alt=""
-        referrerpolicy="no-referrer"
-        (error)="failed.set(true)"
-      />
+    @if (picture(); as p) {
+      @if (failed() !== p.src) {
+        <!-- No referrer: Google does not learn which page shows the photo -->
+        <img
+          loading="lazy"
+          [src]="p.src"
+          [srcset]="p.srcset ?? ''"
+          [sizes]="size() + 'px'"
+          alt=""
+          referrerpolicy="no-referrer"
+          (error)="failed.set(p.src)"
+        />
+      } @else {
+        {{ text() }}
+      }
     } @else {
       {{ text() }}
     }
@@ -364,7 +372,11 @@ export class AvatarComponent {
   readonly accent = input(false);
   /** A photo: the own one or what Google said; the initials stay as a fallback. */
   readonly src = input<string | null>(null);
-  protected readonly failed = signal(false);
+  protected readonly picture = computed(() =>
+    pictureSource(this.src(), this.size()),
+  );
+  /** The address that did not load: another photo gets its own try. */
+  protected readonly failed = signal('');
 }
 
 /** W/D/L form: letters, never colour alone. */

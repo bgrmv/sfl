@@ -2,7 +2,7 @@
 // must be added to CLOSED, otherwise the completeness test of access.test.ts fails.
 // The checks are split over three files so that the workers run them at once (S2.9).
 import { Types } from 'mongoose';
-import { afterAll, beforeAll } from 'vitest';
+import { afterAll, beforeAll, vi } from 'vitest';
 
 import { createTestApp, EDITOR_EMAIL, TestApp } from './test-app';
 import { markDeleted } from './deleted-game';
@@ -22,6 +22,9 @@ export interface Target {
   /** A closed item of the to-do list of the game (S10.99): the confirmation still goes. */
   todoId: string;
   mediaId: string;
+  /** A tag nobody uses, and another to merge it into (S14.2). */
+  tagId: string;
+  otherTagId: string;
   commentId: string;
   playerId: string;
   /** A player without games: the only kind that can be deleted. */
@@ -391,6 +394,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/media-copies',
+    method: 'post',
+    path: () => '/migrations/media-copies',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/copy-nickname-to-user',
     method: 'post',
     path: () => '/migrations/copy-nickname-to-user',
@@ -468,6 +477,65 @@ export const CLOSED: Case[] = [
     path: () => '/media',
     upload: true,
   },
+  // `useMatrix` answers instead of YouTube and Google
+  {
+    name: 'POST /media/youtube',
+    min: 'MODERATOR',
+    method: 'post',
+    path: () => '/media/youtube',
+    body: () => ({ url: 'https://youtu.be/dQw4w9WgXcQ' }),
+  },
+  {
+    name: 'GET /media/summary',
+    min: 'MODERATOR',
+    method: 'get',
+    path: () => '/media/summary',
+  },
+  {
+    name: 'POST /media/check',
+    method: 'post',
+    path: () => '/media/check',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'PATCH /media/bulk',
+    min: 'MODERATOR',
+    method: 'patch',
+    path: () => '/media/bulk',
+    body: t => ({ ids: [t.mediaId], season: 2026 }),
+  },
+  {
+    name: 'POST /players/:id/photo',
+    min: 'EDITOR',
+    method: 'post',
+    path: t => `/players/${t.playerId}/photo`,
+    upload: true,
+  },
+  {
+    name: 'DELETE /players/:id/photo',
+    min: 'EDITOR',
+    method: 'delete',
+    path: t => `/players/${t.playerId}/photo`,
+  },
+  {
+    name: 'POST /me/avatar',
+    anyRole: true,
+    method: 'post',
+    path: () => '/me/avatar',
+    upload: true,
+  },
+  {
+    name: 'POST /me/avatar/google',
+    anyRole: true,
+    method: 'post',
+    path: () => '/me/avatar/google',
+  },
+  {
+    name: 'DELETE /me/avatar',
+    anyRole: true,
+    method: 'delete',
+    path: () => '/me/avatar',
+  },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
   {
     name: 'GET /comments/queue',
@@ -489,6 +557,12 @@ export const CLOSED: Case[] = [
     path: t => `/comments/${t.commentId}`,
   },
   {
+    name: 'GET /media/:id/original',
+    min: 'MODERATOR',
+    method: 'get',
+    path: t => `/media/${t.mediaId}/original`,
+  },
+  {
     name: 'PATCH /media/:id',
     min: 'MODERATOR',
     method: 'patch',
@@ -500,6 +574,54 @@ export const CLOSED: Case[] = [
     min: 'MODERATOR',
     method: 'delete',
     path: t => `/media/${t.mediaId}`,
+  },
+  {
+    name: 'POST /tags',
+    min: 'MODERATOR',
+    method: 'post',
+    path: () => '/tags',
+    body: () => ({ label: `matrix${new Types.ObjectId().toHexString()}` }),
+  },
+  {
+    name: 'PATCH /tags/:id',
+    min: 'MODERATOR',
+    method: 'patch',
+    path: t => `/tags/${t.tagId}`,
+    body: () => ({ description: 'Changed by the matrix' }),
+  },
+  {
+    name: 'DELETE /tags/:id',
+    min: 'MODERATOR',
+    method: 'delete',
+    path: t => `/tags/${t.tagId}`,
+  },
+  {
+    name: 'POST /tags/:id/merge',
+    min: 'MODERATOR',
+    method: 'post',
+    path: t => `/tags/${t.tagId}/merge`,
+    body: t => ({ into: t.otherTagId }),
+  },
+  {
+    name: 'PUT /games/:id/tags',
+    min: 'MODERATOR',
+    method: 'put',
+    path: t => `/games/${t.gameId}/tags`,
+    body: () => ({ labels: ['matrixGame'] }),
+  },
+  {
+    name: 'PUT /players/:id/tags',
+    min: 'MODERATOR',
+    method: 'put',
+    path: t => `/players/${t.playerId}/tags`,
+    body: () => ({ labels: ['matrixPlayer'] }),
+  },
+  {
+    name: 'PUT /media/:id/tags',
+    min: 'MODERATOR',
+    method: 'put',
+    path: t => `/media/${t.mediaId}/tags`,
+    body: () => ({ labels: ['matrixPhoto'] }),
   },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
   // "This is me" (S10.91)
@@ -607,7 +729,11 @@ export const PUBLIC = [
   'GET /version',
   'GET /media',
   'GET /media/:id/file',
+  'GET /media/folders',
+  'GET /avatars/:key/:size',
   'GET /comments',
+  'GET /tags',
+  'GET /tags/:slug',
   'POST /access-requests',
   'GET /auth/registration',
   'POST /auth/registration',
@@ -620,6 +746,24 @@ export function useMatrix() {
 
   beforeAll(async () => {
     t = await createTestApp();
+    vi.stubGlobal('fetch', async () => new Response(new Uint8Array(PNG)));
+    // Everybody has a Google account with a photo: `POST /me/avatar/google`
+    for (const user of await t.model('User').find()) {
+      await t.model('User').updateOne(
+        { _id: user._id },
+        {
+          $set: {
+            identities: [
+              {
+                provider: 'google',
+                sub: String(user._id),
+                picture: 'https://lh3.googleusercontent.com/a',
+              },
+            ],
+          },
+        },
+      );
+    }
   });
   afterAll(() => t.close());
 
@@ -722,6 +866,12 @@ export function useMatrix() {
       return String(claim._id);
     };
 
+    const newTag = async () => {
+      const label = `tag${new Types.ObjectId().toHexString()}`;
+      const tag = await t.model('Tag').create({ label, names: [label] });
+      return String(tag._id);
+    };
+
     const [made, player, media, invitation, request, claimed, editorClaimId] =
       await Promise.all([
         game(),
@@ -745,6 +895,7 @@ export function useMatrix() {
         claimant(),
         editorClaim(),
       ]);
+    const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
 
     return {
       ...made,
@@ -753,6 +904,8 @@ export function useMatrix() {
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,
+      tagId,
+      otherTagId,
       playerId: a.id,
       freePlayerId: free.id,
       userId: player.body.data.user.id,

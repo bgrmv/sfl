@@ -21,6 +21,7 @@ import type {
 import mongoose, { Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
+import { ImagesService } from 'src/shared/images/images.service';
 import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
@@ -58,6 +59,8 @@ export class UsersService {
     @InjectConnection() private connection: Connection,
 
     private readonly logger: FileLoggerService,
+
+    private readonly images: ImagesService,
   ) {}
 
   async createUser(user: {
@@ -84,8 +87,23 @@ export class UsersService {
   }
 
   /** One user of two: see `mergeUsers` (S8.22). */
-  merge(from: string, into: string) {
-    return mergeUsers(this.connection, from, into);
+  async merge(from: string, into: string) {
+    const avatarOf = async (id: string) =>
+      (
+        await this.userModel
+          .findById(new mongoose.Types.UUID(id))
+          .select('avatar')
+          .exec()
+      )?.avatar;
+    const old = /^[0-9a-f-]{36}$/i.test(from)
+      ? await avatarOf(from)
+      : undefined;
+    const result = await mergeUsers(this.connection, from, into);
+    // The photo that did not go to the one who stays belongs to nobody now
+    if (old && (await avatarOf(into)) !== old) {
+      await this.images.removeAvatar(old);
+    }
+    return result;
   }
 
   /** The own account (S10.90): own fields, what the services said, the linked player. */
@@ -109,6 +127,7 @@ export class UsersService {
       name: user.name ?? '',
       surname: user.surname ?? '',
       nickname: user.nickname ?? null,
+      avatar: user.avatar || null,
       email: user.email ?? null,
       roles: (user.roles as Role[]).map(role => role.name),
       // Never the `sub`: it is the key of the account at the service
@@ -530,12 +549,18 @@ export class UsersService {
         $inc: { tokenVersion: 1 },
       })
       .exec();
+    // `user` is the record before the change
+    await this.images.removeAvatar(user?.avatar);
 
     return !!user;
   }
 
-  deleteUserById(id: string | mongoose.Types.UUID) {
-    return this.userModel.findByIdAndDelete(new mongoose.Types.UUID(id)).exec();
+  async deleteUserById(id: string | mongoose.Types.UUID) {
+    const user = await this.userModel
+      .findByIdAndDelete(new mongoose.Types.UUID(id))
+      .exec();
+    await this.images.removeAvatar(user?.avatar);
+    return user;
   }
 }
 

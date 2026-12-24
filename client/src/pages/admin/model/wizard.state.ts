@@ -47,6 +47,7 @@ import {
   formOf,
   gamesToActivity,
   initials,
+  pictureOf,
   careerForm,
   careerForms,
   matchesPosition,
@@ -159,8 +160,10 @@ export const WIZARD_STEPS = [
   'Statistics',
   'Goal order',
   'Story',
+  'Media',
   'Review',
 ] as const;
+export type WizardStep = (typeof WIZARD_STEPS)[number] | 'Story and tags';
 
 const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
 /** Checks of the halves that mean something is not entered yet, not a broken rule (S10.146). */
@@ -258,6 +261,20 @@ export class WizardState {
     if (!id) return '';
     return this.storyAuthorOptions().find(o => o.id === id)?.label ?? '';
   });
+  /** The tags as saved by their own route (S14.3): newer than the game the form was loaded with. */
+  private readonly savedTags = signal<{ gameId: string; ids: string[] } | null>(
+    null,
+  );
+  readonly tagIds = computed(() => {
+    const saved = this.savedTags();
+    return saved && saved.gameId === this.store.gameId()
+      ? saved.ids
+      : ((this.store.game() as { tagIds?: string[] }).tagIds ?? []);
+  });
+  setTagIds(gameId: string, ids: string[]) {
+    this.savedTags.set({ gameId, ids });
+  }
+
   setStoryAuthor(id: string | null) {
     this.store.updateGameFields({ storyAuthorId: id || null });
   }
@@ -323,7 +340,15 @@ export class WizardState {
     leagueActivity([], new Date()),
   );
 
-  readonly steps = WIZARD_STEPS;
+  private readonly mediaOn = inject(FeatureService).isOn('FF_WIZARD_MEDIA');
+  /** The tags live on the step of the story: its name tells it (S14.3). */
+  private readonly tagsOn = inject(FeatureService).isOn('FF_WIZARD_TAGS');
+  /** The step Media (S15.8) stands before the review; without its flag there is none. */
+  readonly steps: readonly WizardStep[] = WIZARD_STEPS.filter(
+    step => step !== 'Media' || this.mediaOn,
+  ).map(step => (step === 'Story' && this.tagsOn ? 'Story and tags' : step));
+  /** Photos and videos of the game, once the step Media has read them. */
+  readonly mediaCount = signal(0);
   readonly kindLabel = KIND_LABEL;
   /** Goals to the rivals, then the assists, then the goals into the own net (a block each). */
   readonly fields = [
@@ -987,6 +1012,7 @@ export class WizardState {
       goals: this.orderDone() ? this.events().length : 0,
       orderProblems: this.orderErrors().length,
       story: !!this.game().description?.trim(),
+      ...(this.mediaOn ? { media: this.mediaCount() > 0 } : null),
     });
   });
 
@@ -1038,6 +1064,10 @@ export class WizardState {
     const m = seasonMetadata(p, key);
     return m && Array.isArray(m.captainedGamesIds) ? m : null;
   }
+  private pictureOf(id: string) {
+    const player = this.players().find(p => p.id === id);
+    return player ? pictureOf(player) : null;
+  }
   /** The cards stand in the order of the draft: the first team of the game picks first. */
   readonly captainViews = computed(() =>
     this.teams().map((team, place) => {
@@ -1058,6 +1088,7 @@ export class WizardState {
           id,
           name,
           ini: initials(name),
+          picture: this.pictureOf(id),
           rec: rec && rec.games > 0 ? rec : null,
         },
       };

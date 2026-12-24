@@ -618,11 +618,21 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'GameTodoPatch',
       'GameUpdateInput',
       'Media',
+      'MediaBulk',
+      'MediaFolders',
       'MediaInput',
+      'MediaSummary',
       'Player',
       'StatsRange',
+      'Tag',
+      'TagInput',
+      'TagListInput',
+      'TagMerge',
+      'TagPage',
+      'TagPatch',
       'Team',
       'TeamInput',
+      'YoutubeInput',
     ]);
   });
 
@@ -668,26 +678,45 @@ describe('mediaInputSchema and mediaSchema (S10.19)', () => {
       mediaInputSchema.safeParse({
         caption: ' Final ',
         gameId: id,
-        playerId: null,
+        playerIds: [id],
       }).data,
-    ).toEqual({ caption: 'Final', gameId: id, playerId: null });
+    ).toEqual({ caption: 'Final', gameId: id, playerIds: [id] });
   });
 
   it.each([
     ['a caption over 200 characters', { caption: 'x'.repeat(201) }],
     ['a game id that is not an id', { gameId: 'nope' }],
-    ['a player id that is not an id', { playerId: '123' }],
+    ['a player id that is not an id', { playerIds: ['123'] }],
   ])('rejects %s', (_name, body) => {
     expect(mediaInputSchema.safeParse(body).success).toBe(false);
   });
 
-  it('a photo of the server has a type of the list and an empty caption by default', () => {
-    const photo = mediaSchema.safeParse({ id, mime: 'image/webp', size: 10 });
-    expect(photo.success).toBe(true);
-    expect(photo.data?.caption).toBe('');
-    expect(
-      mediaSchema.safeParse({ id, mime: 'image/gif', size: 10 }).success,
-    ).toBe(false);
+  it('a photo of the server has its kind, its links and its copies', () => {
+    const photo = {
+      id,
+      kind: 'photo',
+      source: 'upload',
+      status: 'published',
+      caption: '',
+      season: 2026,
+      takenAt: null,
+      gameId: null,
+      playerIds: [],
+      tagIds: [],
+      variants: [{ size: 320, width: 320, height: 213 }],
+      videoId: null,
+      createdAt: null,
+    };
+    expect(mediaSchema.safeParse(photo).success).toBe(true);
+    expect(mediaSchema.safeParse({ ...photo, kind: 'gif' }).success).toBe(
+      false,
+    );
+  });
+
+  it('an item of the to-do list may point to every step of the wizard, Review is the eighth', () => {
+    const at = (step: number) =>
+      gameTodoInputSchema.safeParse({ text: 'Who scored?', step }).success;
+    expect([0, 6, 7, 8].map(at)).toEqual([true, true, true, false]);
   });
 });
 
@@ -771,7 +800,7 @@ describe('the to-do list of a game (S10.99)', () => {
   it.each([
     ['an empty text', { text: '   ' }],
     ['a text over 500 characters', { text: 'a'.repeat(501) }],
-    ['a step after Review', { text: 'a', step: 6 }],
+    ['a step after Review', { text: 'a', step: 8 }],
   ])('refuses %s', (_, body) => {
     expect(gameTodoInputSchema.safeParse(body).success).toBe(false);
   });

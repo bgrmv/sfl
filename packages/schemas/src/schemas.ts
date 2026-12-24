@@ -221,12 +221,16 @@ export const playerShape = z.object({
   nickname: z.string(),
   number: z.optional(z.number()),
   avatar: z.optional(z.string()),
+  /** The photo an admin set, `avatars/<key>` (S15.4): shown until the person has an own one. */
+  photo: z.optional(z.string()),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
   /** The games the person of the player came to as a fan (S10.141); absent: none. */
   fanGames: z.optional(fanTallySchema),
+  /** The tags of the player (S14.2). */
+  tagIds: z.optional(z.array(z.string())),
   user: playerUserShape,
 });
 export const playerSchema = z.looseObject({
@@ -331,37 +335,202 @@ export const MEDIA_MIME_TYPES = [
   'image/png',
   'image/webp',
 ] as const;
-/** The largest photo, in bytes. */
-export const MEDIA_MAX_BYTES = 5 * 1024 * 1024;
+/** The largest photo, in bytes: a photo of 48 MP straight from a phone. */
+export const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
+/** The copies of a photo, by the long side (S15.2). */
+export const MEDIA_SIZES = [320, 640, 1280, 2560] as const;
+/** The squares of an avatar (S15.4). */
+export const AVATAR_SIZES = [64, 128, 256, 512] as const;
+export const MEDIA_PLAYERS_MAX = 40;
+/** A page of the album: 60 by default, 200 at most. */
+export const MEDIA_PAGE_MAX = 200;
+export const MEDIA_BULK_MAX = 200;
 
 const objectIdText = z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id'));
 
-/** A photo as the server sends it; the file is at `GET /media/:id/file`. */
+/**
+ * A photo or a video as the server sends it (S15.3). The copies are at
+ * `GET /media/:id/file?size=`; a video has its picture there and `videoId` of YouTube.
+ */
 export const mediaShape = z.object({
   id: z.string(),
-  mime: z.enum(MEDIA_MIME_TYPES),
-  size: z.number(),
-  caption: z._default(z.string(), ''),
-  gameId: z.nullish(z.string()),
-  playerId: z.nullish(z.string()),
-  createdAt: z.optional(z.string()),
+  kind: z.enum(['photo', 'video']),
+  source: z.enum(['upload', 'youtube']),
+  status: z.enum(['published', 'hidden']),
+  caption: z.string(),
+  /** The season (end year); `null`: the year is unknown. */
+  season: z.nullable(z.number()),
+  takenAt: z.nullable(z.string()),
+  gameId: z.nullable(z.string()),
+  playerIds: z.array(z.string()),
+  /** The tags of the photo (S14.2). */
+  tagIds: z.array(z.string()),
+  /** From the smallest; `size` is the step to ask for, the rest is the real size. */
+  variants: z.array(
+    z.object({ size: z.number(), width: z.number(), height: z.number() }),
+  ),
+  videoId: z.nullable(z.string()),
+  createdAt: z.nullable(z.string()),
+  /** Opens the file of a photo that is not public; only for who keeps the photos. */
+  key: z.optional(z.string()),
+  /** The same file was there already: this is the old record, nothing was added. */
+  duplicate: z.optional(z.boolean()),
 });
 export const mediaSchema = z.looseObject(mediaShape.shape);
 export const mediasSchema = z.array(mediaSchema);
 
+const captionText = z
+  .string()
+  .check(z.trim(), z.maxLength(200, 'The caption is up to 200 characters'));
+const mediaSeason = z
+  .int()
+  .check(z.gte(1990, 'From 1990'), z.lte(2100, 'Up to 2100'));
+const mediaPlayers = z
+  .array(objectIdText)
+  .check(z.maxLength(MEDIA_PLAYERS_MAX));
+
 /**
- * What the admin sends with the file (`POST /media`, multipart: the fields are
- * strings, an empty string means "none") and to change it (`PATCH /media/:id`).
+ * What goes with the file (`POST /media`, multipart: strings, lists by commas, an empty string
+ * means "none") and changes it (`PATCH /media/:id`). With a game the season is the game's.
  */
 export const mediaInputSchema = z.object({
-  caption: z.optional(
-    z
-      .string()
-      .check(z.trim(), z.maxLength(200, 'The caption is up to 200 characters')),
-  ),
+  caption: z.optional(captionText),
   gameId: z.optional(z.nullable(objectIdText)),
-  playerId: z.optional(z.nullable(objectIdText)),
+  season: z.optional(z.nullable(mediaSeason)),
+  playerIds: z.optional(mediaPlayers),
+  status: z.optional(z.enum(['published', 'hidden'])),
 });
+
+/** `POST /media/youtube`: a video by its address (S15.6). */
+export const youtubeInputSchema = z.object({
+  ...mediaInputSchema.shape,
+  url: z.string().check(z.maxLength(300)),
+});
+
+/** `PATCH /media/bulk`: players and tags are added to what is there, the rest is replaced (S15.10). */
+export const mediaBulkSchema = z.object({
+  ids: z.array(objectIdText).check(z.minLength(1), z.maxLength(MEDIA_BULK_MAX)),
+  gameId: z.optional(z.nullable(objectIdText)),
+  season: z.optional(z.nullable(mediaSeason)),
+  status: z.optional(z.enum(['published', 'hidden'])),
+  addPlayerIds: z.optional(mediaPlayers),
+  addTags: z.optional(
+    z
+      .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(80)))
+      .check(z.maxLength(20)),
+  ),
+});
+
+/** `GET /media/folders`: the virtual folders of the album, the newest season first (S15.9). */
+export const mediaFoldersSchema = z.array(
+  z.object({
+    /** `null`: the year is unknown. */
+    season: z.nullable(z.number()),
+    total: z.int(),
+    /** Photos of the season without a game. */
+    noGame: z.int(),
+    games: z.array(
+      z.object({ gameId: z.string(), number: z.number(), total: z.int() }),
+    ),
+  }),
+);
+
+/** `GET /media/summary`: what waits for who keeps the photos, and the space on the disk. */
+export const mediaSummarySchema = z.object({
+  total: z.int(),
+  published: z.int(),
+  hidden: z.int(),
+  untagged: z.int(),
+  /** How much the files take, and the most they may. */
+  bytes: z.number(),
+  limit: z.number(),
+});
+
+/** The square cut from a photo for an avatar: shares of its width, height and short side (S15.4). */
+export const cropSchema = z.object({
+  x: z.number().check(z.gte(0), z.lte(1)),
+  y: z.number().check(z.gte(0), z.lte(1)),
+  size: z.number().check(z.gt(0), z.lte(1)),
+});
+export type CropInput = z.infer<typeof cropSchema>;
+/** Goes with the file of an avatar; `mediaId`: a photo of the album instead of a file. */
+export const avatarInputSchema = z.object({
+  crop: z.optional(cropSchema),
+  mediaId: z.optional(objectIdText),
+});
+export type AvatarInput = z.infer<typeof avatarInputSchema>;
+
+// ---- Tags (S14.2, ADR 0033) ----------------------------------------------------
+
+/** The most tags of one game, player or photo. */
+export const TAGS_MAX = 20;
+export const TAG_DESCRIPTION_MAX = 200;
+
+/** Where a tag is used: what a visitor may see, or everything for who keeps the tags. */
+export const tagCountsSchema = z.object({
+  games: z.int(),
+  players: z.int(),
+  media: z.int(),
+});
+
+export const tagShape = z.object({
+  id: z.string(),
+  /** `lastGameOfTheSeason`; shown with `#`. */
+  label: z.string(),
+  /** The label without case: the address of the page of the tag. */
+  slug: z.string(),
+  /** Other names that lead to the tag: synonyms and the names of merged tags. */
+  aliases: z.array(z.string()),
+  description: z.string(),
+  counts: tagCountsSchema,
+});
+export const tagSchema = z.looseObject(tagShape.shape);
+export const tagsSchema = z.array(tagSchema);
+
+/** `GET /tags/:slug`: everything a visitor finds by the tag, the newest first. */
+export const tagPageSchema = z.looseObject({
+  tag: tagSchema,
+  games: z.array(
+    z.looseObject({
+      id: z.string(),
+      number: z.number(),
+      season: z.number(),
+      playedAt: z.string(),
+      /** The two teams as the page names them, with the goals of each. */
+      teams: z.array(
+        z.looseObject({
+          name: z.string(),
+          color: z.string(),
+          goals: z.nullable(z.number()),
+        }),
+      ),
+    }),
+  ),
+  players: z.array(z.looseObject({ id: z.string(), nickname: z.string() })),
+  media: z.array(mediaSchema),
+});
+
+const tagText = z.string().check(z.trim(), z.minLength(1), z.maxLength(80));
+
+/** The whole list of the tags of a game, a player or a photo: a new name makes a new tag. */
+export const tagListInputSchema = z.object({
+  labels: z
+    .array(tagText)
+    .check(z.maxLength(TAGS_MAX, `Up to ${TAGS_MAX} tags`)),
+});
+
+/** `POST /tags` and `PATCH /tags/:id`. */
+export const tagInputSchema = z.object({
+  label: tagText,
+  aliases: z.optional(z.array(tagText).check(z.maxLength(TAGS_MAX))),
+  description: z.optional(
+    z.string().check(z.trim(), z.maxLength(TAG_DESCRIPTION_MAX)),
+  ),
+});
+export const tagPatchSchema = z.partial(tagInputSchema);
+
+/** `POST /tags/:id/merge`: the tag `:id` goes into this one. */
+export const tagMergeSchema = z.object({ into: objectIdText });
 
 // ---- Comments on a game (S10.22) -----------------------------------------------
 
@@ -466,8 +635,8 @@ export const gameConfirmationShape = z.object({
 
 /** The longest item of the to-do list of a game (S10.99). */
 export const GAME_TODO_MAX = 500;
-/** The steps of the match wizard an item points to: 0 is Game, 5 is Review. */
-export const GAME_TODO_LAST_STEP = 5;
+/** The steps of the match wizard an item points to: 0 is Game, 7 is Review. */
+export const GAME_TODO_LAST_STEP = 7;
 
 /**
  * An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99): a question or a
@@ -621,6 +790,8 @@ export const gameShape = z.object({
   /** The fans (S10.141): the accounts as the game keeps them. */
   fanIds: z.optional(z.array(z.string())),
   fans: z.optional(z.array(gameFanSchema)),
+  /** The tags of the game (S14.2): the ids, the names are in `GET /tags`. */
+  tagIds: z.optional(z.array(z.string())),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: z.optional(z.any()),
 });
@@ -1231,6 +1402,8 @@ export const profileSchema = z.object({
   nickname: z.nullable(z.string()),
   email: z.nullable(z.string()),
   roles: z.array(z.string()),
+  /** The own photo: `avatars/<key>`, or an address (S15.4). */
+  avatar: z.nullable(z.string()),
   /** The published games the person came to as a fan (S10.141); a count, not a role. */
   fanGames: z.int(),
   identities: z.array(
@@ -1452,6 +1625,11 @@ export const PERMISSIONS = {
     area: 'Content',
     min: 'MODERATOR',
   },
+  'tags.manage': {
+    label: 'Tags: put them on games, players and photos, rename, merge, delete',
+    area: 'Content',
+    min: 'MODERATOR',
+  },
   'tournament.entrants': {
     label: 'Captains tournament: who plays it in a season',
     area: 'Players',
@@ -1467,6 +1645,7 @@ export const PERMISSIONS = {
     area: 'Games',
     min: 'EDITOR',
   },
+  // The key stays: the threshold the owner set is stored under it. Nothing deletes a game (S10.156)
   'games.delete': {
     label: 'Games deleted before: see and restore them',
     area: 'Games',
@@ -1553,4 +1732,3 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 /** The actions open to the signed-in person. */
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
-  // The key stays: the threshold the owner set is stored under it. Nothing deletes a game (S10.156)

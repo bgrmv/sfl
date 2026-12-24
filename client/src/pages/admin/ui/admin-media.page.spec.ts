@@ -1,35 +1,61 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { GamesStore } from '@entities/game';
 import { MediaService } from '@entities/media';
 import { PlayersStore } from '@entities/player';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { TagsService } from '@entities/tag';
 import type { MediaDTO } from '@sfl/schemas';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminMediaPageComponent } from './admin-media.page';
 
-const photo = (id: string, caption = '', gameId?: string): MediaDTO => ({
+const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
   id,
-  mime: 'image/png',
-  size: 10,
-  caption,
-  gameId,
+  kind: 'photo',
+  source: 'upload',
+  status: 'published',
+  caption: `Photo ${id}`,
+  season: 2026,
+  takenAt: null,
+  gameId: null,
+  playerIds: [],
+  tagIds: [],
+  variants: [{ size: 320, width: 320, height: 240 }],
+  videoId: null,
+  createdAt: null,
+  ...over,
 });
 
-function setup(initial: MediaDTO[] = []) {
+function setup(initial: MediaDTO[] = [], yes = true) {
   const media = {
-    find: vi.fn(() => of(initial)),
-    upload: vi.fn((_file: File, fields: object) =>
-      of({ ...photo('new', (fields as { caption: string }).caption) }),
+    find: vi.fn<(filter: object) => unknown>(() => of(initial)),
+    summary: vi.fn(() =>
+      of({
+        total: 3,
+        published: 2,
+        hidden: 1,
+        untagged: 3,
+        bytes: 5e6,
+        limit: 15 * 1024 ** 3,
+      }),
     ),
-    update: vi.fn((id: string, input: { caption: string }) =>
-      of(photo(id, input.caption)),
+    upload: vi.fn(),
+    original: vi.fn<(id: string) => unknown>(() =>
+      of(new Blob(['x'], { type: 'image/jpeg' })),
     ),
-    delete: vi.fn(() => of(null)),
+    update: vi.fn((id: string, input: object) => of(photo(id, input))),
+    bulk: vi.fn<(input: object) => unknown>(() => of(initial)),
+    delete: vi.fn<(id: string) => unknown>(() => of(null)),
   };
+  const open = vi.fn(() => ({ afterClosed: () => of(yes) }));
   TestBed.configureTestingModule({
-    providers: [{ provide: MatSnackBar, useValue: { open: vi.fn() } }],
+    providers: [
+      { provide: MatSnackBar, useValue: { open: vi.fn() } },
+      { provide: MatDialog, useValue: { open } },
+      { provide: TagsService, useValue: { list: () => of([]) } },
+    ],
   });
   TestBed.overrideComponent(AdminMediaPageComponent, {
     set: {
@@ -40,14 +66,23 @@ function setup(initial: MediaDTO[] = []) {
           useValue: {
             initGamesStore: vi.fn(),
             gamesEntities: signal([
-              { id: 'g1', number: 3, season: 2026, status: 'published' },
+              {
+                id: 'g1',
+                number: 3,
+                season: 2026,
+                status: 'published',
+                statistics: [{ playerId: 'p1' }, { playerId: 'p2' }],
+              },
             ]),
           },
         },
         {
           provide: PlayersStore,
           useValue: {
-            playersEntities: signal([{ id: 'p1', nickname: 'Falcon' }]),
+            playersEntities: signal([
+              { id: 'p1', nickname: 'Falcon' },
+              { id: 'p2', nickname: 'Viper' },
+            ]),
           },
         },
       ],
@@ -56,98 +91,114 @@ function setup(initial: MediaDTO[] = []) {
   const fixture = TestBed.createComponent(AdminMediaPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el, media };
+  const click = (name: string) => {
+    [...el.querySelectorAll<HTMLElement>('button, input[type=checkbox]')]
+      .find(
+        b =>
+          b.getAttribute('aria-label') === name ||
+          b.textContent?.replace(/\s+/g, ' ').trim() === name,
+      )!
+      .click();
+    fixture.detectChanges();
+  };
+  const change = (id: string, value: string, type = 'change') => {
+    const box = el.querySelector<HTMLSelectElement>(`#${id}`)!;
+    box.value = value;
+    box.dispatchEvent(new Event(type));
+    fixture.detectChanges();
+  };
+  return { fixture, el, media, open, click, change };
 }
 
 describe('AdminMediaPageComponent', () => {
-  it('lists the photos with their captions and links', () => {
-    const { el } = setup([photo('a', 'The final', 'g1')]);
-
-    expect(el.querySelectorAll('li img')).toHaveLength(1);
-    expect((el.querySelector('li input') as HTMLInputElement).value).toBe(
-      'The final',
+  it('lists every file, hidden too, with its links and the summary', () => {
+    const { el, media } = setup([
+      photo('a', { gameId: 'g1', playerIds: ['p1'] }),
+      photo('b', { status: 'hidden', season: null }),
+    ]);
+    expect(media.find).toHaveBeenCalledWith(
+      expect.objectContaining({ all: true }),
     );
-    expect(el.textContent).toContain('Game 3 · 2026');
+    expect(el.textContent).toContain('S25/26 · Game 3 · Falcon');
+    expect(el.textContent).toContain('Year unknown · No game');
+    expect(el.textContent).toContain('3 without tags');
+    expect(el.querySelectorAll('sfl-badge')).toHaveLength(1);
   });
 
-  it('with no photos it says so and the upload button is disabled', () => {
-    const { el } = setup([]);
-
-    expect(el.textContent).toContain('No photos yet');
-    expect(
-      (el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled,
-    ).toBe(true);
+  it('the queue of what has no tags', () => {
+    const { media, click } = setup();
+    click('Untagged');
+    expect(media.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ untagged: true }),
+    );
   });
 
-  it('uploads the chosen file with the caption and adds it to the top', () => {
-    const { fixture, el, media } = setup([photo('a')]);
-    const file = new File([new Uint8Array([1])], 'p.png', {
-      type: 'image/png',
+  it('marks many at once: the game, everybody of it, tags, and publishes', () => {
+    const { media, click, change } = setup([photo('a'), photo('b')]);
+    click('Choose Photo a');
+    click('Choose Photo b');
+    change('bulk-season', '2026');
+    change('bulk-game', 'g1');
+    click('Everybody of the game (2)');
+    change('bulk-tags', 'cold day', 'input');
+    click('Apply and publish');
+    expect(media.bulk).toHaveBeenCalledWith({
+      ids: ['a', 'b'],
+      gameId: 'g1',
+      addPlayerIds: ['p1', 'p2'],
+      addTags: ['coldDay'],
+      status: 'published',
     });
-    const input = el.querySelector('#media-file') as HTMLInputElement;
-    Object.defineProperty(input, 'files', { value: [file] });
-    input.dispatchEvent(new Event('change'));
-    const caption = el.querySelector('#media-caption') as HTMLInputElement;
-    caption.value = 'New photo';
-    caption.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+  });
 
-    (el.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit'),
-    );
-    fixture.detectChanges();
+  it('without a choice only hides', () => {
+    const { media, click } = setup([photo('a')]);
+    click('Choose Photo a');
+    click('Hide');
+    expect(media.bulk).toHaveBeenCalledWith({ ids: ['a'], status: 'hidden' });
+  });
 
-    expect(media.upload).toHaveBeenCalledWith(file, {
-      caption: 'New photo',
-      gameId: undefined,
-      playerId: undefined,
+  it('deletes the chosen only after a yes', () => {
+    const no = setup([photo('a')], false);
+    no.click('Choose Photo a');
+    no.click('Delete');
+    expect(no.open).toHaveBeenCalled();
+    expect(no.media.delete).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const w = setup([photo('a'), photo('b')]);
+    w.click('Choose Photo a');
+    w.click('Choose Photo b');
+    w.click('Delete');
+    expect(w.media.delete.mock.calls).toEqual([['a'], ['b']]);
+  });
+
+  it('gives the original of an uploaded file, a video has none (S15.14)', () => {
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
     });
-    expect(el.querySelectorAll('li')).toHaveLength(2);
-    expect((el.querySelector('li input') as HTMLInputElement).value).toBe(
-      'New photo',
-    );
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    const w = setup([photo('a'), photo('v', { source: 'youtube' })]);
+    const buttons = [
+      ...w.el.querySelectorAll<HTMLButtonElement>(
+        '[aria-label^="Download the original"]',
+      ),
+    ];
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    expect(w.media.original).toHaveBeenCalledWith('a');
+    expect(names).toEqual(['sfl-a.jpg']);
+    vi.restoreAllMocks();
   });
 
-  it('a file over the limit is not sent and the page says why', () => {
-    const { fixture, el, media } = setup();
-    const big = new File([new Uint8Array(6 * 1024 * 1024)], 'big.png');
-    const input = el.querySelector('#media-file') as HTMLInputElement;
-    Object.defineProperty(input, 'files', { value: [big] });
+  it('saves a changed caption at once', () => {
+    const { el, media } = setup([photo('a')]);
+    const input = el.querySelector<HTMLInputElement>('li input[type=text]')!;
+    input.value = ' Fresh ';
     input.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    (el.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit'),
-    );
-    fixture.detectChanges();
-
-    expect(media.upload).not.toHaveBeenCalled();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('5 MB');
-  });
-
-  it('saves a changed caption', () => {
-    const { fixture, el, media } = setup([photo('a', 'Old')]);
-    const input = el.querySelector('li input') as HTMLInputElement;
-    input.value = 'Fresh';
-    input.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
     expect(media.update).toHaveBeenCalledWith('a', { caption: 'Fresh' });
-  });
-
-  it('deletes only after the second click', () => {
-    const { fixture, el, media } = setup([photo('a')]);
-    const buttons = () =>
-      [...el.querySelectorAll('li button')] as HTMLButtonElement[];
-
-    buttons()[0].click();
-    fixture.detectChanges();
-    expect(media.delete).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('Delete for good');
-
-    buttons()[0].click();
-    fixture.detectChanges();
-    expect(media.delete).toHaveBeenCalledWith('a');
-    expect(el.querySelectorAll('li')).toHaveLength(0);
   });
 });

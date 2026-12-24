@@ -68,6 +68,8 @@ export interface PlayerLike {
   id: string;
   nickname: string;
   number?: number;
+  /** The photo an admin set (S15.4). */
+  photo?: string;
   metadata?: unknown;
   /** The person: a guest gets the name, the staff the surname too (S8.10). */
   user?:
@@ -291,10 +293,13 @@ export function personParts(p: PlayerLike): PersonParts {
   };
 }
 
-/** The picture of the person, else the Gravatar link made of the email by the server (S10.30). */
+/**
+ * The one order of the pictures of a player (S15.4): the own photo of the person, the photo an admin
+ * set, the Gravatar of the email (S10.30); without any of them, the initials.
+ */
 export function pictureOf(p: PlayerLike): string | null {
   const user = typeof p.user === 'object' ? p.user : undefined;
-  return user?.avatar || user?.gravatar || null;
+  return user?.avatar || p.photo || user?.gravatar || null;
 }
 
 /** Players who played the season, by points; a tie goes to more goals, then to the name. */

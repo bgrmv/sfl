@@ -10,6 +10,7 @@ import {
   type HalfPosition,
   type PlayerStatisticDTO,
 } from '@sfl/schemas';
+import { Types } from 'mongoose';
 import { ITeam, Team } from '../teams/team.schema';
 
 // The API shape (@sfl/schemas). Games stored before own goals were counted
@@ -41,6 +42,8 @@ export interface IGame {
   staffNote?: string;
   /** The fans (S10.141): the accounts of the people; they count for nothing. */
   fanIds?: string[];
+  /** The tags (S14.2): their own route changes them. */
+  tagIds?: unknown[];
   metadata: IGameMetadata;
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
@@ -261,6 +264,10 @@ export class Game implements IGame {
   @Prop({ type: [String], default: undefined })
   fanIds?: string[];
 
+  /** The tags of the game (S14.2, ADR 0033): changed only by `PUT /games/:id/tags`. */
+  @Prop({ type: [ObjectId], default: undefined })
+  tagIds?: Types.ObjectId[];
+
   @Prop({ type: Object, required: false, default: {} })
   metadata: IGameMetadata;
 
@@ -354,6 +361,8 @@ GameSchema.index({ 'statistics.playerId': 1 });
 GameSchema.index({ fanIds: 1, status: 1, deletedAt: 1 });
 // Recent among the fans (S10.141): the counted games of the last six months
 GameSchema.index({ status: 1, deletedAt: 1, playedAt: 1 });
+// Everything with a tag (S14.2)
+GameSchema.index({ tagIds: 1 }, { sparse: true });
 // The positions of every half (ADR 0031): «played LB» is one query on the list of halves
 GameSchema.index({ 'statistics.halves.position': 1 });
 GameSchema.index({ 'statistics.halves.positionDetail': 1 });

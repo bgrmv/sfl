@@ -1,8 +1,9 @@
 import { NestFactory } from '@nestjs/core';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { AppModule } from '../app.module';
 import { seedDev } from './dev-seed';
 import { assertDevDatabase } from './guard';
+import { webPictures } from './pictures';
 
 /** `pnpm seed:dev`: the local league, the same on every run. */
 async function main() {
@@ -26,7 +27,11 @@ async function main() {
     logger: ['error', 'warn'],
   });
   try {
-    const summary = await seedDev(app);
+    const mediaDir = resolve(process.env.MEDIA_DIR || './_media');
+    const summary = await seedDev(app, {
+      mediaDir,
+      pictures: webPictures(join(mediaDir, '.seed-cache')),
+    });
     console.log(JSON.stringify(summary, null, 2));
   } finally {
     await app.close();

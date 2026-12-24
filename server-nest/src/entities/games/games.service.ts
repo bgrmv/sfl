@@ -29,7 +29,7 @@ import {
   type GameTodoInput,
   type GameTodoPatch,
 } from '@sfl/schemas';
-import mongoose, { ClientSession, Connection, Model } from 'mongoose';
+import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { assertFans, namedFans, peopleOf } from '../users/fans';
 import { IUser, User } from '../users/users.schema';
@@ -455,6 +455,7 @@ export class GamesService {
               lock: stored.lock,
               // The list is not a part of the content: its own routes change it
               todos: stored.todos ?? [],
+              ...(stored.tagIds ? { tagIds: stored.tagIds } : {}),
             },
           )
           .session(session)
@@ -462,6 +463,17 @@ export class GamesService {
 
         if (!updatedGame) {
           throw new NotFoundException('Game is not found');
+        }
+
+        if (updatedGame.season !== game.season) {
+          // The album keeps the season of the game on its photos (S15.3)
+          await this.connection
+            .model('Media')
+            .updateMany(
+              { gameId: new Types.ObjectId(_id) },
+              { $set: { season: game.season } },
+              { session },
+            );
         }
 
         // Without `returnDocument: 'after'` Mongoose returns the previous version of the game

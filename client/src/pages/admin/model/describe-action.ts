@@ -2,6 +2,7 @@ const NOUNS: [prefix: string, noun: string][] = [
   ['/rest/games', 'a game'],
   ['/rest/players/recalculations', 'statistics'],
   ['/rest/players', 'a player'],
+  ['/rest/tags', 'a tag'],
   ['/rest/media', 'a photo'],
   ['/rest/comments', 'a comment'],
   ['/rest/teams', 'a team'],

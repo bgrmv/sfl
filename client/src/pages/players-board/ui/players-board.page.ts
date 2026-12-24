@@ -238,6 +238,7 @@ import { KIT } from '@shared/ui/kit';
                       <sfl-player-chip
                         [playerId]="r.id"
                         [name]="r.name"
+                        [src]="r.avatar"
                         [number]="r.no"
                         [bold]="true"
                       />

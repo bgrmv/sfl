@@ -60,13 +60,24 @@ import { KIT } from '@shared/ui/kit';
               <b>Sign-in.</b>
               One cookie that keeps you signed in, only for people who sign in.
               Signing in takes you to the page of Google and back; Google sees
-              that you sign in to this site. No analytics, no advertising, no
-              other requests to other sites: the fonts are served by this site.
+              that you sign in to this site. No analytics, no advertising. The
+              fonts are served by this site; the only other request to another
+              site is a video you start yourself.
             </li>
             <li>
               <b>Photos.</b>
-              Pictures of games and players with a caption, added by the
-              administrator.
+              Pictures and videos of games and players with a caption, added by
+              the staff of the league. The site shows smaller copies without the
+              data of the camera: no place, no device. The original file stays
+              on the server and is not given to visitors. If you are on a photo
+              and do not want it, ask: the mark or the photo is taken off. Your
+              own picture can be set and removed in your profile.
+            </li>
+            <li>
+              <b>Videos of YouTube.</b>
+              The picture of a video is served by this site. Only when you press
+              play does your browser open the player of YouTube, and Google then
+              sees your visit.
             </li>
           </ul>
         </div>

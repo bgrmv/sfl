@@ -24,3 +24,5 @@ export * from './captains-tournament.js';
 export * from './captains-calendar.js';
 export * from './captains-playoff.js';
 export * from './draft-picks.js';
+export * from './tags.js';
+export * from './youtube.js';

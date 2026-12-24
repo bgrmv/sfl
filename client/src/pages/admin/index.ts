@@ -12,6 +12,7 @@ export {
 } from './ui/admin-content.page';
 export { AdminCommentsPageComponent } from './ui/admin-comments.page';
 export { AdminClaimsPageComponent } from './ui/admin-claims.page';
+export { AdminTagsPageComponent } from './ui/admin-tags.page';
 export { AdminMediaPageComponent } from './ui/admin-media.page';
 export { AdminConnectPageComponent } from './ui/admin-connect.page';
 export { AdminUsersPageComponent } from './ui/admin-users.page';

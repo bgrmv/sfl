@@ -9,9 +9,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { map, timer } from 'rxjs';
+import { catchError, map, of, timer } from 'rxjs';
 import { format } from 'date-fns';
 import { GameService, GamesStore, seasonRibbon } from '@entities/game';
+import {
+  type MediaNames,
+  MediaService,
+  PhotoGridComponent,
+} from '@entities/media';
 import {
   PlayersService,
   PlayersStatsStore,
@@ -27,18 +32,24 @@ import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 
 /**
  * Home of the "Табло" design. Each block has a flag in `@shared/config/feature-flags` (`home.*`).
  * LIVE: next Saturday, last game, season numbers, top of the season, form, mini calendar,
- * captains, latest games. DUMMY: captains of the day and RSVP, hot feed, memories, birthdays,
- * vote, player in focus, photos, comments.
+ * captains, latest games, photos. DUMMY: captains of the day and RSVP, hot feed, memories, birthdays,
+ * vote, player in focus, comments.
  */
 @Component({
   selector: 'sfl-home',
-  imports: [RouterLink, ...KIT],
-  providers: [GameService, GamesStore, PlayersService, PlayersStatsStore],
+  imports: [PhotoGridComponent, RouterLink, ...KIT],
+  providers: [
+    MediaService,
+    GameService,
+    GamesStore,
+    PlayersService,
+    PlayersStatsStore,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
@@ -292,12 +303,22 @@ export class HomeComponent {
     },
   ];
   protected readonly focus = PLAYERS[2];
-  protected readonly photos = [
-    { tags: ['Falcon', 'Game 46'] },
-    { tags: ['Lynx'] },
-    { tags: ['Wolf', 'Tank'] },
-    { tags: ['Game 45'] },
-  ];
+  protected readonly photos = toSignal(
+    inject(FeatureService).isOn('FF_HOME_PHOTOS')
+      ? inject(MediaService)
+          .find({ kind: 'photo', limit: 6 })
+          .pipe(catchError(() => of([])))
+      : of([]),
+    { initialValue: [] },
+  );
+  protected readonly people = computed<MediaNames>(
+    () =>
+      new Map(
+        this.players
+          .playersEntities()
+          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+      ),
+  );
   protected readonly comments = COMMENTS;
   protected readonly birthdays = BIRTHDAYS;
   protected readonly vote = VOTES[0];

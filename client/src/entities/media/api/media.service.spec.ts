@@ -7,6 +7,22 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { MediaService } from './media.service';
 
+const PHOTO = {
+  id: 'n',
+  kind: 'photo',
+  source: 'upload',
+  status: 'published',
+  caption: '',
+  season: null,
+  takenAt: null,
+  gameId: null,
+  playerIds: [],
+  tagIds: [],
+  variants: [],
+  videoId: null,
+  createdAt: null,
+};
+
 function setup() {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -21,17 +37,19 @@ describe('MediaService', () => {
   it('asks for the photos of a game and gives the list', () => {
     const { service, http } = setup();
     let list: unknown;
-    service.find({ gameId: 'g1' }).subscribe(value => (list = value));
+    service
+      .find({ gameId: 'g1', playerIds: ['p1', 'p2'], tagIds: [] })
+      .subscribe(value => (list = value));
 
     const req = http.expectOne(r => r.url.endsWith('/media'));
     expect(req.request.params.get('gameId')).toBe('g1');
+    expect(req.request.params.get('playerIds')).toBe('p1,p2');
+    expect(req.request.params.has('tagIds')).toBe(false);
     req.flush({
       ok: true,
-      data: [{ id: 'a', mime: 'image/png', size: 1 }],
+      data: [PHOTO],
     });
-    expect(list).toEqual([
-      { id: 'a', mime: 'image/png', size: 1, caption: '' },
-    ]);
+    expect(list).toEqual([PHOTO]);
   });
 
   it('uploads the file with the fields, and leaves out the empty ones', () => {
@@ -40,17 +58,27 @@ describe('MediaService', () => {
       type: 'image/png',
     });
     service
-      .upload(file, { caption: 'Final', gameId: '', playerId: 'p1' })
+      .upload(file, { caption: 'Final', gameId: '', playerIds: ['p1', 'p2'] })
       .subscribe();
 
     const req = http.expectOne(r => r.url.endsWith('/media'));
     const form = req.request.body as FormData;
     expect(req.request.method).toBe('POST');
     expect(form.get('caption')).toBe('Final');
-    expect(form.get('playerId')).toBe('p1');
+    expect(form.get('playerIds')).toBe('p1,p2');
     expect(form.has('gameId')).toBe(false);
     expect((form.get('file') as File).name).toBe('p.png');
-    req.flush({ ok: true, data: { id: 'n', mime: 'image/png', size: 3 } });
+    req.flush({ ok: true, data: PHOTO });
+  });
+
+  it('takes the original as a file', () => {
+    const { service, http } = setup();
+    let got: Blob | undefined;
+    service.original('m1').subscribe(b => (got = b));
+    const request = http.expectOne(r => r.url.endsWith('/media/m1/original'));
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['x']));
+    expect(got?.size).toBe(1);
   });
 
   it('changes and deletes a photo by its id', () => {
@@ -59,7 +87,7 @@ describe('MediaService', () => {
     const patch = http.expectOne(r => r.url.endsWith('/media/n'));
     expect(patch.request.method).toBe('PATCH');
     expect(patch.request.body).toEqual({ caption: 'New' });
-    patch.flush({ ok: true, data: { id: 'n', mime: 'image/png', size: 3 } });
+    patch.flush({ ok: true, data: PHOTO });
 
     service.delete('n').subscribe();
     const del = http.expectOne(r => r.url.endsWith('/media/n'));

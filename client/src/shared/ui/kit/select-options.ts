@@ -5,6 +5,8 @@ export interface SelectOption {
   id: string;
   label: string;
   avatar?: string;
+  /** The picture instead of the letters of `avatar` (S15.4). */
+  photo?: string | null;
   icon?: string;
   /** Small text on the right, e.g. `10/5/6`. */
   meta?: string;

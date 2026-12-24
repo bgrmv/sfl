@@ -14,6 +14,7 @@ import {
 } from '@sfl/domain';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
+import { ImagesService } from 'src/shared/images/images.service';
 import { UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
 
@@ -37,6 +38,8 @@ export class PlayersService {
     private usersService: UsersService,
 
     private readonly logger: FileLoggerService,
+
+    private readonly images: ImagesService,
   ) {}
 
   async findById(id: string): Promise<ServerPlayer> {
@@ -274,6 +277,11 @@ export class PlayersService {
     }
 
     await this.usersService.deleteUserById(deletedPlayer.user.id.toString());
+    await this.mediaModel.updateMany(
+      { playerIds: new Types.ObjectId(id) },
+      { $pull: { playerIds: new Types.ObjectId(id) } },
+    );
+    await this.images.removeAvatar(deletedPlayer.photo);
 
     return deletedPlayer;
   }
@@ -292,8 +300,8 @@ export class PlayersService {
 
     await this.usersService.anonymize(player.user.id.toString());
     await this.mediaModel.updateMany(
-      { playerId: new Types.ObjectId(id) },
-      { $set: { playerId: null } },
+      { playerIds: new Types.ObjectId(id) },
+      { $pull: { playerIds: new Types.ObjectId(id) } },
     );
     await this.playerModel
       .updateOne(
@@ -302,9 +310,12 @@ export class PlayersService {
           $set: {
             nickname: `Former player ${player.number ?? String(id).slice(-4)}`,
           },
+          // A tag may tell who the person was (S14.7)
+          $unset: { tagIds: 1, photo: 1 },
         },
       )
       .exec();
+    await this.images.removeAvatar(player.photo);
 
     return await this.findById(id);
   }

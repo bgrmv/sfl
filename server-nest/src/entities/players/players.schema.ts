@@ -24,6 +24,8 @@ export interface ServerPlayer {
   note?: string;
   /** The seasons of the captains tournament he plays (S10.138). */
   tournamentSeasons?: number[];
+  /** The photo an admin set (S15.4). */
+  photo?: string;
 }
 
 export interface ClientPlayer {
@@ -118,6 +120,15 @@ export class Player implements ServerPlayer {
   @Prop({ type: [Number], default: [], index: true })
   tournamentSeasons?: number[];
 
+  /** The photo an admin set (S15.4): `avatars/<key>`, changed only by `/players/:id/photo`. */
+  @ApiProperty({ required: false })
+  @Prop({ type: String })
+  photo?: string;
+
+  /** The tags of the player (S14.2, ADR 0033): changed only by `PUT /players/:id/tags`. */
+  @Prop({ type: [mongoose.Schema.Types.ObjectId], default: undefined })
+  tagIds?: mongoose.Types.ObjectId[];
+
   @ApiProperty()
   @Prop({
     type: mongoose.Types.UUID,
@@ -132,3 +143,4 @@ export class Player implements ServerPlayer {
 }
 
 export const PlayerSchema = SchemaFactory.createForClass(Player);
+PlayerSchema.index({ tagIds: 1 }, { sparse: true });

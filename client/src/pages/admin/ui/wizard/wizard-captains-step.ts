@@ -298,6 +298,7 @@ import { WizardState } from '../../model/wizard.state';
             >
               <sfl-avatar
                 [text]="cap.ini"
+                [src]="cap.picture"
                 [size]="64"
               />
               <div>

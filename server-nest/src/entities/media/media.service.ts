@@ -1,126 +1,540 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
-import { MEDIA_MAX_BYTES, type MediaInput } from '@sfl/schemas';
-import { randomUUID } from 'node:crypto';
+import { FIRST_SEASON, seasonOf, youtubeId } from '@sfl/domain';
+import type {
+  MediaBulkInput,
+  MediaDTO,
+  MediaFolders,
+  MediaInput,
+  MediaSummary,
+  YoutubeInput,
+} from '@sfl/schemas';
+import {
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Model, Types } from 'mongoose';
 
-import { detectImageType, EXTENSIONS } from './media.signature';
+import { detectImageType, EXTENSIONS } from 'src/shared/images/image-type';
+import { ImagesService } from 'src/shared/images/images.service';
+import { EnumGameStatus, Game } from '../games/game.schema';
+import type { MediaQuery } from './media.query';
 import { Media } from './media.schema';
+import { youtubePicture } from './youtube';
 
-/** A list of photos is capped: the newest first. */
-export const MEDIA_LIST_LIMIT = 200;
 export const MEDIA_PAGE_DEFAULT = 60;
+const HOUR = 3_600_000;
+/** What this service writes; anything else in the folder is not ours to touch. */
+const OURS = /^[0-9a-f-]{36}(-\d+)?\.(webp|jpg|png)$/;
 
-const toId = (value: string | null | undefined) =>
-  value ? new Types.ObjectId(value) : null;
+type StoredMedia = Media & { _id: Types.ObjectId };
+type Origin = Pick<Media, 'kind' | 'source' | 'videoId'>;
+
+const oid = (value: string) => new Types.ObjectId(value);
+const baseOf = (file: string) => file.replace(/\.\w+$/, '');
+const exists = (path: string) =>
+  stat(path).then(
+    () => true,
+    () => false,
+  );
+const isDuplicate = (error: unknown) =>
+  (error as { code?: number })?.code === 11000;
 
 @Injectable()
-export class MediaService implements OnModuleInit {
-  private readonly dir: string;
+export class MediaService {
+  private readonly secret: string;
+  /** The most the files may take together, in bytes (S15.12). */
+  private readonly limit: number;
 
   constructor(
     @InjectModel(Media.name) private readonly model: Model<Media>,
+    @InjectModel(Game.name) private readonly games: Model<Game>,
+    private readonly images: ImagesService,
     config: ConfigService,
   ) {
-    this.dir = resolve(config.getOrThrow<string>('MEDIA_DIR'));
+    this.secret = config.getOrThrow<string>('ACCESS_TOKEN_SECRET');
+    this.limit = config.getOrThrow<number>('MEDIA_LIMIT_GB') * 1024 ** 3;
   }
 
-  async onModuleInit() {
-    await mkdir(this.dir, { recursive: true });
-  }
-
-  async create(content: Buffer | undefined, input: MediaInput) {
+  async upload(content: Buffer | undefined, input: MediaInput) {
     if (!content?.length) {
       throw new BadRequestException('A photo is required (field "file")');
     }
-    if (content.length > MEDIA_MAX_BYTES) {
-      throw new BadRequestException('The photo is too large');
-    }
-    const mime = detectImageType(content);
-    if (!mime) {
+    const hash = createHash('sha256').update(content).digest('hex');
+    return this.add(content, hash, { kind: 'photo', source: 'upload' }, input);
+  }
+
+  /** A video stays at YouTube; its picture is kept here (S15.6). */
+  async addYoutube({ url, ...input }: YoutubeInput) {
+    const videoId = youtubeId(url);
+    if (!videoId) {
       throw new BadRequestException(
-        'Only JPEG, PNG and WebP photos are accepted',
+        'It is not an address of a YouTube video, like https://youtu.be/…',
+      );
+    }
+    const hash = `youtube:${videoId}`;
+    const known = await this.known(hash);
+    if (known) return known;
+    return this.add(
+      await youtubePicture(videoId),
+      hash,
+      { kind: 'video', source: 'youtube', videoId },
+      input,
+    );
+  }
+
+  private async known(hash: string) {
+    const media = await this.model.findOne({ hash }).exec();
+    return media ? { ...this.forStaff(media), duplicate: true } : null;
+  }
+
+  private async add(
+    content: Buffer,
+    hash: string,
+    origin: Origin,
+    input: MediaInput,
+  ) {
+    const known = await this.known(hash);
+    if (known) return known;
+    const links = await this.links(input);
+    if ((await this.space()) + content.length > this.limit) {
+      throw new HttpException(
+        'The place for photos is full: delete some, or ask the owner for more',
+        HttpStatus.INSUFFICIENT_STORAGE,
       );
     }
 
-    const file = `${randomUUID()}.${EXTENSIONS[mime]}`;
-    await writeFile(join(this.dir, file), content, { flag: 'wx' });
-
+    const base = randomUUID();
+    const { variants, bytes, takenAt } = await this.images.storePhoto(
+      content,
+      base,
+    );
+    // The copies are made, so the type is one of the three
+    const file = `${base}.${EXTENSIONS[detectImageType(content)!]}`;
+    const path = join(this.images.dir, file);
+    // The day the picture of a video was made says nothing about the video
+    const taken = origin.kind === 'photo' ? takenAt : null;
     try {
+      await writeFile(path, content, { flag: 'wx' });
       const created = await this.model.create({
+        ...origin,
+        ...links,
+        season: links.season ?? (input.gameId ? null : seasonByDate(taken)),
         file,
-        mime,
-        size: content.length,
-        caption: input.caption ?? '',
-        gameId: toId(input.gameId),
-        playerId: toId(input.playerId),
+        hash,
+        variants,
+        bytes: bytes + content.length,
+        takenAt: taken,
+        at: taken ?? new Date(),
       });
-      return created.toJSON();
+      return this.forStaff(created);
     } catch (error) {
-      await unlink(join(this.dir, file)).catch(() => undefined);
+      await unlink(path).catch(() => undefined);
+      await this.images.removePhoto(base);
+      // The same file came twice at once: the first one won
+      const other = isDuplicate(error) ? await this.known(hash) : null;
+      if (other) return other;
       throw error;
     }
   }
 
-  async find({
-    gameId,
-    playerId,
-    limit = MEDIA_PAGE_DEFAULT,
-    offset = 0,
-  }: {
-    gameId?: string;
-    playerId?: string;
-    limit?: number;
-    offset?: number;
-  }) {
-    const media = await this.model
-      .find({
-        ...(gameId ? { gameId: new Types.ObjectId(gameId) } : {}),
-        ...(playerId ? { playerId: new Types.ObjectId(playerId) } : {}),
-      })
-      .sort({ createdAt: -1 })
-      .skip(offset)
-      .limit(Math.min(limit, MEDIA_LIST_LIMIT))
-      .exec();
-    return media.map(item => item.toJSON());
+  /** The fields to write. The season of a game is not a matter of opinion: it wins. */
+  private async links(input: MediaInput) {
+    const set: Partial<Media> = {};
+    if (input.caption !== undefined) set.caption = input.caption;
+    if (input.status !== undefined) set.status = input.status;
+    if (input.season !== undefined) set.season = input.season;
+    if (input.playerIds !== undefined) {
+      set.playerIds = [...new Set(input.playerIds)].map(oid);
+    }
+    if (input.gameId === null) set.gameId = null;
+    if (input.gameId) {
+      const game = await this.games
+        .findOne({ _id: input.gameId, deletedAt: null })
+        .select('season')
+        .lean()
+        .exec();
+      if (!game) throw new NotFoundException('Game is not found');
+      set.gameId = oid(input.gameId);
+      set.season = game.season;
+    }
+    return set;
   }
 
-  async openFile(id: string) {
-    const media = await this.model.findById(id).exec();
-    if (!media) throw new NotFoundException('The photo is not found');
+  async find(query: MediaQuery, staff: boolean): Promise<MediaDTO[]> {
+    const { limit = MEDIA_PAGE_DEFAULT, offset = 0, match, sort } = query;
+    const marks = [
+      ...(query.playerIds ?? []).map(id => ({ playerIds: oid(id) })),
+      ...(query.tagIds ?? []).map(id => ({ tagIds: oid(id) })),
+    ];
+    const conditions: object[] = [
+      ...(staff ? [] : [await this.visible()]),
+      ...(query.id ? [{ _id: oid(query.id) }] : []),
+      ...(query.gameId ? [{ gameId: oid(query.gameId) }] : []),
+      ...(query.noGame ? [{ gameId: null }] : []),
+      ...(query.kind ? [{ kind: query.kind }] : []),
+      ...(query.status ? [{ status: query.status }] : []),
+      ...(query.untagged ? [UNTAGGED] : []),
+      ...(query.season
+        ? [{ season: query.season === 'unknown' ? null : query.season }]
+        : []),
+      ...(marks.length ? [{ [match === 'any' ? '$or' : '$and']: marks }] : []),
+    ];
+    const dir = sort === 'old' ? 1 : -1;
+    const media = await this.model
+      .find(conditions.length ? { $and: conditions } : {})
+      .sort({ at: dir, _id: dir })
+      .skip(offset)
+      .limit(limit)
+      .exec();
+    return media.map(item =>
+      staff ? this.forStaff(item) : (item.toJSON() as unknown as MediaDTO),
+    );
+  }
+
+  /** What a visitor may see: not hidden, and not of a game that is not published. */
+  private async visible() {
+    const closed = await this.games
+      .find({
+        $or: [
+          { status: { $ne: EnumGameStatus.Published } },
+          { deletedAt: { $ne: null } },
+        ],
+      })
+      .select('_id')
+      .lean()
+      .exec();
     return {
-      stream: createReadStream(join(this.dir, media.file)),
-      mime: media.mime,
-      size: media.size,
+      status: { $ne: 'hidden' },
+      gameId: { $nin: closed.map(g => g._id) },
     };
   }
 
-  async update(id: string, input: MediaInput) {
-    const $set: Record<string, unknown> = {};
-    if (input.caption !== undefined) $set.caption = input.caption;
-    if (input.gameId !== undefined) $set.gameId = toId(input.gameId);
-    if (input.playerId !== undefined) $set.playerId = toId(input.playerId);
+  async folders(): Promise<MediaFolders> {
+    const rows = await this.model
+      .aggregate<{
+        _id: { season: number | null; gameId: Types.ObjectId | null };
+        total: number;
+      }>([
+        { $match: await this.visible() },
+        {
+          $group: {
+            _id: { season: '$season', gameId: '$gameId' },
+            total: { $sum: 1 },
+          },
+        },
+      ])
+      .exec();
+    const games = await this.games
+      .find({ _id: { $in: rows.map(r => r._id.gameId).filter(Boolean) } })
+      .select('number')
+      .lean()
+      .exec();
+    const numbers = new Map(games.map(g => [String(g._id), g.number]));
 
+    const folders = new Map<number | null, MediaFolders[number]>();
+    for (const { _id, total } of rows) {
+      const season = _id.season ?? null;
+      const folder = folders.get(season) ?? {
+        season,
+        total: 0,
+        noGame: 0,
+        games: [],
+      };
+      folder.total += total;
+      const number = _id.gameId && numbers.get(String(_id.gameId));
+      if (_id.gameId && number !== undefined) {
+        folder.games.push({
+          gameId: String(_id.gameId),
+          number: number as number,
+          total,
+        });
+      } else {
+        folder.noGame += total;
+      }
+      folders.set(season, folder);
+    }
+    for (const folder of folders.values()) {
+      folder.games.sort((a, b) => a.number - b.number);
+    }
+    // The unknown year is the last
+    return [...folders.values()].sort(
+      (a, b) => (b.season ?? 0) - (a.season ?? 0),
+    );
+  }
+
+  async summary(): Promise<MediaSummary> {
+    const [total, hidden, untagged, bytes] = await Promise.all([
+      this.model.countDocuments(),
+      this.model.countDocuments({ status: 'hidden' }),
+      this.model.countDocuments(UNTAGGED),
+      this.space(),
+    ]);
+    return {
+      total,
+      hidden,
+      published: total - hidden,
+      untagged,
+      bytes,
+      limit: this.limit,
+    };
+  }
+
+  private async space(): Promise<number> {
+    const [sum] = await this.model
+      .aggregate<{ bytes: number }>([
+        { $group: { _id: null, bytes: { $sum: '$bytes' } } },
+      ])
+      .exec();
+    return sum?.bytes ?? 0;
+  }
+
+  /**
+   * Files without a record and records without a file (S15.12). `apply` erases only the files, and
+   * only those older than an hour: a younger one may be a photo that is being added right now.
+   */
+  async check({ apply }: { apply: boolean }) {
+    const records = await this.model
+      .find()
+      .select('file variants')
+      .lean<StoredMedia[]>()
+      .exec();
+    const expected = new Map<string, string>();
+    for (const m of records) {
+      expected.set(m.file, String(m._id));
+      for (const { size } of m.variants ?? []) {
+        expected.set(`${baseOf(m.file)}-${size}.webp`, String(m._id));
+      }
+    }
+    // The avatars live in a folder of their own and are not of the album
+    const files = (await readdir(this.images.dir, { withFileTypes: true }))
+      .filter(entry => entry.isFile() && OURS.test(entry.name))
+      .map(entry => entry.name);
+    const found = new Set(files);
+    const extra = files.filter(name => !expected.has(name));
+    const lost = new Set(
+      [...expected].filter(([name]) => !found.has(name)).map(([, id]) => id),
+    );
+    let erased = 0;
+    if (apply) {
+      for (const name of extra) {
+        const path = join(this.images.dir, name);
+        if (Date.now() - (await stat(path)).mtimeMs < HOUR) continue;
+        await unlink(path);
+        erased += 1;
+      }
+    }
+    return {
+      applied: apply,
+      filesWithoutRecord: extra,
+      recordsWithoutFile: [...lost],
+      erased,
+    };
+  }
+
+  /** The smallest copy not smaller than asked, else the largest; never the original. */
+  async openFile(id: string, size: number, key?: string) {
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    const open =
+      media && (this.keyFits(id, key) || (await this.isPublic(media)));
+    if (!open || !media.variants?.length) {
+      throw new NotFoundException('The photo is not found');
+    }
+    const copy =
+      media.variants.find(v => v.size >= size) ?? media.variants.at(-1)!;
+    return {
+      stream: createReadStream(
+        this.images.copyPath(baseOf(media.file), copy.size),
+      ),
+      byKey: !!key,
+    };
+  }
+
+  /**
+   * The very file somebody uploaded, byte for byte: only for who keeps the photos, it may hold the
+   * place of the shot (S15.14). A video has none here: it is at YouTube.
+   */
+  async openOriginal(id: string) {
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    const path = media && join(this.images.dir, media.file);
+    if (!path || media.source !== 'upload' || !(await exists(path))) {
+      throw new NotFoundException('The original is not found');
+    }
+    const extension = media.file.split('.').pop()!;
+    const type = Object.entries(EXTENSIONS).find(
+      ([, e]) => e === extension,
+    )?.[0];
+    return {
+      stream: createReadStream(path),
+      type: type ?? 'application/octet-stream',
+      name: `sfl-${id}.${extension}`,
+    };
+  }
+
+  private async isPublic(media: StoredMedia) {
+    if (media.status === 'hidden') return false;
+    if (!media.gameId) return true;
+    return !!(await this.games.exists({
+      _id: media.gameId,
+      status: EnumGameStatus.Published,
+      deletedAt: null,
+    }));
+  }
+
+  /** `<img>` sends no token: a closed photo opens by a key only the server can make. */
+  private keyOf(id: string) {
+    return createHmac('sha256', this.secret)
+      .update(`media:${id}`)
+      .digest('hex')
+      .slice(0, 32);
+  }
+
+  private keyFits(id: string, key: string | undefined) {
+    const right = Buffer.from(this.keyOf(id));
+    const given = Buffer.from(key ?? '');
+    return given.length === right.length && timingSafeEqual(given, right);
+  }
+
+  private forStaff(media: { toJSON(): unknown }): MediaDTO {
+    const json = media.toJSON() as MediaDTO;
+    return { ...json, key: this.keyOf(json.id) };
+  }
+
+  async update(id: string, input: MediaInput) {
+    const set = await this.links(input);
+    if (input.gameId === undefined && input.season !== undefined) {
+      const stored = await this.model.findById(id).select('gameId').lean();
+      if (stored?.gameId) delete set.season;
+    }
     const media = await this.model
-      .findByIdAndUpdate(id, { $set }, { returnDocument: 'after' })
+      .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .exec();
     if (!media) throw new NotFoundException('The photo is not found');
-    return media.toJSON();
+    return this.forStaff(media);
+  }
+
+  /** Players are added, nobody marked before is lost; a season does not touch photos of games. */
+  async bulk({ ids, addPlayerIds, season, ...rest }: MediaBulkInput) {
+    const set = await this.links(rest);
+    const filter = { _id: { $in: ids.map(oid) } };
+    await this.model.updateMany(filter, {
+      $set: set,
+      ...(addPlayerIds?.length
+        ? { $addToSet: { playerIds: { $each: addPlayerIds.map(oid) } } }
+        : {}),
+    });
+    if (season !== undefined) {
+      await this.model.updateMany(
+        { ...filter, gameId: null },
+        { $set: { season } },
+      );
+    }
+  }
+
+  async byIds(ids: readonly string[]) {
+    const media = await this.model
+      .find({ _id: { $in: ids } })
+      .sort({ at: -1, _id: -1 })
+      .exec();
+    return media.map(item => this.forStaff(item));
+  }
+
+  /** The bytes of the largest copy: an avatar is cut from a photo of the album (S15.4). */
+  async largest(id: string): Promise<Buffer> {
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    const copy = media?.variants?.at(-1);
+    if (!copy) throw new NotFoundException('The photo is not found');
+    return readFile(this.images.copyPath(baseOf(media!.file), copy.size));
   }
 
   async delete(id: string) {
     const media = await this.model.findByIdAndDelete(id).exec();
     if (!media) throw new NotFoundException('The photo is not found');
-    await unlink(join(this.dir, media.file)).catch(() => undefined);
+    await unlink(join(this.images.dir, media.file)).catch(() => undefined);
+    await this.images.removePhoto(baseOf(media.file));
     return null;
   }
+
+  /**
+   * S15.3: photos stored before the copies. `playerId` becomes `playerIds`, the season comes from
+   * the game, the copies are made of the stored file. A lost or damaged file is named in
+   * `failed` and stays as it is; an exact repeat of another photo keeps no hash (`repeats`).
+   */
+  async migrate({ apply }: { apply: boolean }, dir = this.images.dir) {
+    const old = await this.model.collection
+      .find({
+        $or: [
+          { 'variants.0': { $exists: false } },
+          { playerId: { $exists: true } },
+        ],
+      })
+      .toArray();
+    const report = {
+      applied: apply,
+      photos: old.length,
+      photosChanged: 0,
+      repeats: 0,
+      failed: [] as string[],
+    };
+    if (!apply) return report;
+
+    for (const doc of old) {
+      const game = doc.gameId
+        ? await this.games.findById(doc.gameId).select('season').lean().exec()
+        : null;
+      try {
+        const content = await readFile(join(dir, doc.file));
+        const made = await this.images.storePhoto(
+          content,
+          baseOf(doc.file),
+          dir,
+        );
+        const hash = createHash('sha256').update(content).digest('hex');
+        const repeat = await this.model.exists({ hash, _id: { $ne: doc._id } });
+        if (repeat) report.repeats += 1;
+        await this.model.collection.updateOne(
+          { _id: doc._id },
+          {
+            $set: {
+              kind: 'photo',
+              source: 'upload',
+              status: doc.status ?? 'published',
+              variants: made.variants,
+              bytes: made.bytes + content.length,
+              takenAt: made.takenAt,
+              at: doc.at ?? made.takenAt ?? doc.createdAt,
+              season: game?.season ?? doc.season ?? seasonByDate(made.takenAt),
+              playerIds: doc.playerIds ?? (doc.playerId ? [doc.playerId] : []),
+              ...(repeat ? {} : { hash }),
+            },
+            $unset: { playerId: '', mime: '', size: '' },
+          },
+        );
+        report.photosChanged += 1;
+      } catch {
+        report.failed.push(String(doc._id));
+      }
+    }
+    return report;
+  }
+}
+
+const UNTAGGED = { 'tagIds.0': { $exists: false } };
+
+/** The camera knows the day, so the season is known without a person. */
+function seasonByDate(date: Date | null): number | null {
+  const season = date && seasonOf(date);
+  return season && season >= FIRST_SEASON ? season : null;
 }

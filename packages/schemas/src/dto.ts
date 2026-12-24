@@ -10,7 +10,11 @@ import type {
   statsRangeSchema,
   commentShape,
   commentModerationSchema,
+  mediaBulkSchema,
+  mediaFoldersSchema,
   mediaInputSchema,
+  mediaSummarySchema,
+  youtubeInputSchema,
   mediaShape,
   gameInputSchema,
   gameShape,
@@ -19,6 +23,12 @@ import type {
   playerStatisticSchema,
   playerUserShape,
   devSignInSchema,
+  tagInputSchema,
+  tagListInputSchema,
+  tagMergeSchema,
+  tagPageSchema,
+  tagPatchSchema,
+  tagShape,
   teamInGameInputSchema,
   teamInputSchema,
   teamShape,
@@ -47,6 +57,17 @@ export type DevSignInInput = z.infer<typeof devSignInSchema>;
 
 export type MediaDTO = z.infer<typeof mediaShape>;
 export type MediaInput = z.input<typeof mediaInputSchema>;
+export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
+export type YoutubeInput = z.input<typeof youtubeInputSchema>;
+export type MediaFolders = z.infer<typeof mediaFoldersSchema>;
+export type MediaSummary = z.infer<typeof mediaSummarySchema>;
+
+export type TagDTO = z.infer<typeof tagShape>;
+export type TagPageDTO = z.infer<typeof tagPageSchema>;
+export type TagInput = z.input<typeof tagInputSchema>;
+export type TagPatch = z.input<typeof tagPatchSchema>;
+export type TagListInput = z.input<typeof tagListInputSchema>;
+export type TagMerge = z.input<typeof tagMergeSchema>;
 
 export type CommentDTO = z.infer<typeof commentShape>;
 export type CommentInput = z.input<typeof commentInputSchema>;

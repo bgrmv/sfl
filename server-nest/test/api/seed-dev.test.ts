@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gameEventViolations, gameRuleViolations } from '@sfl/schemas';
@@ -16,6 +16,7 @@ const COLLECTIONS = [
   'Game',
   'Comment',
   'Media',
+  'Tag',
 ] as const;
 
 describe('seed:dev', { timeout: 180_000 }, () => {
@@ -66,6 +67,47 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     });
     expect(first.comments).toBeGreaterThan(0);
     expect(first.media).toBeGreaterThan(0);
+  });
+
+  it('has an album with every case, tags and avatars (S15.13)', async () => {
+    const media = (await ctx.model('Media').find().lean().exec()) as any[];
+    const has = (fits: (m: any) => boolean) =>
+      expect(media.some(fits), String(fits)).toBe(true);
+    expect(media.length).toBeGreaterThan(24); // more than one page
+    has(m => m.kind === 'video' && m.source === 'youtube' && m.videoId);
+    has(m => m.status === 'hidden');
+    has(m => !m.gameId && m.season);
+    has(m => !m.gameId && m.season === null);
+    has(m => !m.tagIds?.length);
+    has(m => m.playerIds.length > 1);
+    expect(new Set(media.map(m => m.season)).size).toBe(5);
+    for (const m of media) {
+      expect(m.variants.length, m.caption).toBeGreaterThan(0);
+      expect(existsSync(join(mediaDir, m.file)), m.file).toBe(true);
+    }
+
+    const tags = (await ctx.model('Tag').find().lean().exec()) as any[];
+    expect(tags.length).toBe(first.tags);
+    for (const tag of tags) {
+      const uses = await Promise.all(
+        ['Game', 'Player', 'Media'].map(name =>
+          ctx.model(name).countDocuments({ tagIds: tag._id }),
+        ),
+      );
+      expect(Math.max(...uses), tag.label).toBeGreaterThan(0);
+    }
+
+    const player = (await ctx
+      .model('Player')
+      .findOne({ photo: { $exists: true } })
+      .lean()
+      .exec()) as any;
+    expect(existsSync(join(mediaDir, `${player.photo}-256.webp`))).toBe(true);
+    // Some keep the letters
+    expect(await ctx.model('Player').exists({ photo: null })).not.toBeNull();
+    expect(
+      await ctx.model('User').exists({ avatar: /^avatars\// }),
+    ).not.toBeNull();
   });
 
   it('has S26/27 with everything the halves can hold (S10.131)', async () => {

@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { profileSchema } from '@sfl/schemas';
-import type { Profile, ProfileInput } from '@sfl/schemas';
+import type { CropInput, Profile, ProfileInput } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
@@ -20,6 +20,23 @@ export class ProfileService {
   /** The person leaves (S8.20): the account is anonymized, every session ends. */
   leave(): Observable<unknown> {
     return this.http.delete<unknown>('me');
+  }
+
+  /** The own photo: shown before the one an admin set (S15.4). */
+  setAvatar(file: File, crop: CropInput): Observable<{ avatar: string }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('crop', JSON.stringify(crop));
+    return this.http.upload('me/avatar', form);
+  }
+
+  /** The photo of the Google account becomes the own one. */
+  takeGooglePhoto(): Observable<{ avatar: string }> {
+    return this.http.post<object, { avatar: string }>('me/avatar/google');
+  }
+
+  removeAvatar(): Observable<{ avatar: null }> {
+    return this.http.delete('me/avatar');
   }
 
   update(input: ProfileInput): Observable<Profile> {

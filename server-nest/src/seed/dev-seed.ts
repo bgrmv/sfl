@@ -14,8 +14,7 @@ import {
   startingPosition,
   wholeGameHalves,
 } from '@sfl/schemas';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { Model, Types } from 'mongoose';
 import { MigrationsService } from '../entities/migrations/migrations.service';
 import {
@@ -25,7 +24,8 @@ import {
   type SeedPlayer,
   type Tier,
 } from './dev-seed.data';
-import { makePng } from './png';
+import { seedMedia } from './dev-media';
+import type { PictureSource } from './pictures';
 
 /**
  * The seed never reads the clock: the league "today" is this day (a Friday, the day before
@@ -48,7 +48,14 @@ const NO_EVENTS = (season: number, number: number) =>
   season === 2024 && number % 4 === 0;
 
 /** Ids are counters, so the same document has the same id on every run. */
-const KIND = { player: 1, team: 2, game: 3, comment: 4, media: 5 } as const;
+const KIND = {
+  player: 1,
+  team: 2,
+  game: 3,
+  comment: 4,
+  media: 5,
+  tag: 6,
+} as const;
 const oid = (kind: number, i: number) =>
   new Types.ObjectId(
     kind.toString(16).padStart(8, '0') + i.toString(16).padStart(16, '0'),
@@ -77,6 +84,7 @@ const OWNED_MODELS = [
   'Player',
   'Role',
   'Session',
+  'Tag',
   'Team',
   'User',
 ] as const;
@@ -586,6 +594,10 @@ export interface SeedSummary {
   seasons: Record<string, number>;
   comments: number;
   media: number;
+  videos: number;
+  tags: number;
+  avatars: number;
+  drawnPictures: number;
   mediaDir: string;
   note: string;
 }
@@ -593,6 +605,8 @@ export interface SeedSummary {
 export interface SeedOptions {
   /** Where the sample photos are written; `MEDIA_DIR` of the server by default. */
   mediaDir?: string;
+  /** Sample pictures (`webPictures`); without it they are drawn: tests need no network. */
+  pictures?: PictureSource;
 }
 
 /**
@@ -875,48 +889,35 @@ export async function seedDev(
   });
   await model('Comment').insertMany(comments);
 
-  // ---- Photos: small generated PNGs, so the pages have something to show ----
+  // ---- Tags, photos, videos, avatars (S15.13) ----
   const mediaDir = resolve(
     options.mediaDir ?? process.env.MEDIA_DIR ?? './_media',
   );
-  await mkdir(mediaDir, { recursive: true });
-  const lastGames = played.slice(-4);
-  const photos = [
-    ...lastGames.map((g, i) => ({
-      gameId: new Types.ObjectId(g.id),
-      playerId: null,
-      caption: `Game ${g.number}, season ${g.season}`,
-      at: hours(g.playedAt, 10 + i),
-    })),
-    ...[0, 7].map((p, i) => ({
-      gameId: null,
-      playerId: new Types.ObjectId(people[p].id),
-      caption: `${people[p].nickname}, portrait`,
-      at: hours(SEED_ANCHOR, -48 - i),
-    })),
-  ];
-  const media = [];
-  for (const [i, photo] of photos.entries()) {
-    const file = `seed-${String(i + 1).padStart(2, '0')}.png`;
-    const png = makePng(320, 200, (x, y) => [
-      (40 + i * 37 + (x >> 2)) % 256,
-      (90 + i * 53 + (y >> 1)) % 256,
-      (160 + i * 29 + ((x + y) >> 3)) % 256,
-    ]);
-    await writeFile(join(mediaDir, file), png);
-    media.push({
-      _id: oid(KIND.media, i + 1),
-      file,
-      mime: 'image/png',
-      size: png.length,
-      caption: photo.caption,
-      gameId: photo.gameId,
-      playerId: photo.playerId,
-      createdAt: photo.at,
-      updatedAt: photo.at,
-    });
-  }
-  await model('Media').insertMany(media);
+  const squads = new Map(
+    games.map(g => [
+      String(g._id),
+      (g.statistics as { playerId: unknown }[]).map(r => String(r.playerId)),
+    ]),
+  );
+  const draft = games.find(
+    g => g.season === DRAFT_GAME.season && g.number === DRAFT_GAME.number,
+  )!;
+  const album = await seedMedia(app, {
+    people,
+    played,
+    draft: {
+      ...DRAFT_GAME,
+      id: String(draft._id),
+      playedAt: draft.playedAt as Date,
+    },
+    squadOf: id => [...new Set(squads.get(id))],
+    userId: i => uuid(100 + i),
+    seasons: SEED_SEASONS,
+    mediaDir,
+    mediaId: i => oid(KIND.media, i),
+    tagId: i => oid(KIND.tag, i),
+    pictures: options.pictures,
+  });
 
   // ---- Metadata: the code of the server calculates it, nothing is written by hand ----
   const migrations = app.get(MigrationsService, { strict: false });
@@ -969,7 +970,7 @@ export async function seedDev(
     gamesByStatus,
     seasons,
     comments: comments.length,
-    media: media.length,
+    ...album,
     mediaDir,
     // No passwords and no emails (S8.19): "Dev sign-in" on the sign-in page
     note: `Dev sign-in: admin ${ADMIN_UUID}, moderator ${MODERATOR_UUID}, any user by id`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectImageType, EXTENSIONS } from './media.signature';
+import { detectImageType, EXTENSIONS } from './image-type';
 
 const bytes = (...values: number[]) => Buffer.from(values);
 const ascii = (text: string) => Buffer.from(text, 'latin1');

@@ -2,7 +2,11 @@ import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import type { MediaDTO } from '@sfl/schemas';
-import { MediaService, PhotoGridComponent } from '@entities/media';
+import {
+  type MediaNames,
+  MediaService,
+  PhotoGridComponent,
+} from '@entities/media';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,6 +34,7 @@ import {
   signed,
   PlayerChipComponent,
   PlayerHeaderComponent,
+  pictureOf,
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
@@ -37,7 +42,8 @@ import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { fanGamesText, KIT } from '@shared/ui/kit';
+import { TagChipsComponent, TagsService } from '@entities/tag';
+import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 import type { FanTallyDTO } from '@sfl/schemas';
 
 /**
@@ -48,6 +54,7 @@ import type { FanTallyDTO } from '@sfl/schemas';
 @Component({
   selector: 'sfl-player-board-page',
   imports: [
+    TagChipsComponent,
     PhotoGridComponent,
     PlayerChipComponent,
     PlayerHeaderComponent,
@@ -159,6 +166,7 @@ import type { FanTallyDTO } from '@sfl/schemas';
           <sfl-player-header
             class="k-grow"
             [name]="p.nickname"
+            [src]="pictureOf(p)"
             [size]="96"
             [accent]="true"
             [level]="1"
@@ -217,16 +225,29 @@ import type { FanTallyDTO } from '@sfl/schemas';
         </div>
 
         @if (tab() === 'Player') {
-          <sfl-section
-            *sflFeature="'FF_PLAYER_MEDIA'"
-            flag="FF_PLAYER_MEDIA"
-            title="Photos"
-          >
-            <sfl-photo-grid
-              [photos]="photos()"
-              empty="No photos of this player yet."
-            />
-          </sfl-section>
+          @if (tags().length) {
+            <sfl-tag-chips [tags]="tags()" />
+          }
+          @if (photos().length) {
+            <sfl-section
+              *sflFeature="'FF_PLAYER_MEDIA'"
+              flag="FF_PLAYER_MEDIA"
+              title="Photo and video"
+            >
+              <sfl-photo-grid
+                [photos]="photos()"
+                [people]="people()"
+              />
+              <a
+                *sflFeature="'FF_PAGE_MEDIA'"
+                class="k-link"
+                routerLink="/media"
+                [queryParams]="{ players: id() }"
+              >
+                All with this player
+              </a>
+            </sfl-section>
+          }
 
           @if (!meta()) {
             <sfl-state
@@ -660,13 +681,37 @@ export class PlayerBoardPageComponent {
   protected readonly photos = toSignal(
     toObservable(this.id).pipe(
       switchMap(playerId =>
-        playerId ? this.mediaService.find({ playerId }) : of([] as MediaDTO[]),
+        playerId
+          ? this.mediaService.find({ playerIds: [playerId], limit: 12 })
+          : of([] as MediaDTO[]),
       ),
       catchError(() => of([] as MediaDTO[])),
     ),
     { initialValue: [] as MediaDTO[] },
   );
+  /** The tags of the league, read once; without them the page simply has no tags. */
+  private readonly allTags = toSignal(
+    inject(FeatureService).isOn('FF_PAGE_TAGS')
+      ? inject(TagsService)
+          .list()
+          .pipe(catchError(() => of([])))
+      : of([]),
+    { initialValue: [] },
+  );
+  protected readonly tags = computed(() => {
+    const ids = new Set(this.player()?.tagIds ?? []);
+    return this.allTags().filter(tag => ids.has(tag.id));
+  });
+  protected readonly people = computed<MediaNames>(
+    () =>
+      new Map(
+        this.store
+          .playersEntities()
+          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+      ),
+  );
   protected readonly seasonKeyOf = seasonKeyOf;
+  protected readonly pictureOf = pictureOf;
   protected readonly loading = this.store.loading;
   private readonly chosen = inject(RatingSystemStore).system;
   /** The system of the season shown: ANCIENT before S26/27 (S10.127). */

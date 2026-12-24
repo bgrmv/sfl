@@ -37,6 +37,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/charts/top-players',
   'GET /rest/version',
   'GET /rest/media',
+  'GET /rest/media/folders',
   'GET /rest/media/:id/file',
   'GET /rest/comments',
   'POST /rest/access-requests',

@@ -1,14 +1,39 @@
 import { inject, Service } from '@angular/core';
-import { mediasSchema, mediaSchema } from '@sfl/schemas';
-import type { MediaDTO, MediaInput } from '@sfl/schemas';
+import {
+  mediaFoldersSchema,
+  mediasSchema,
+  mediaSchema,
+  mediaSummarySchema,
+} from '@sfl/schemas';
+import type {
+  MediaBulkInput,
+  MediaDTO,
+  MediaFolders,
+  MediaInput,
+  MediaSummary,
+  YoutubeInput,
+} from '@sfl/schemas';
 import { HttpService } from '@shared/api/http.service';
 import { checkedResponse } from '@shared/api/checked-response';
 import { map, Observable } from 'rxjs';
 
 export type MediaFilter = {
+  id?: string;
   gameId?: string;
-  playerId?: string;
-  /** A page: the newest first, 60 by default on the server. */
+  /** Photos without a game. */
+  noGame?: boolean;
+  season?: number | 'unknown';
+  playerIds?: readonly string[];
+  tagIds?: readonly string[];
+  /** Every one of the players and tags (as when left out), or any of them. */
+  match?: 'all' | 'any';
+  kind?: 'photo' | 'video';
+  sort?: 'new' | 'old';
+  /** Hidden ones and those of drafts too: only for who keeps the photos. */
+  all?: boolean;
+  status?: 'published' | 'hidden';
+  untagged?: boolean;
+  /** A page: 60 by default on the server. */
   limit?: number;
   offset?: number;
 };
@@ -18,33 +43,82 @@ export class MediaService {
   private readonly http = inject(HttpService);
 
   find(filter: MediaFilter = {}): Observable<MediaDTO[]> {
-    return this.http.get<unknown>('media', { ...filter }).pipe(
+    const params = Object.fromEntries(
+      Object.entries(filter)
+        .map(([key, value]) => [
+          key,
+          Array.isArray(value) ? value.join(',') : value,
+        ])
+        .filter(([, value]) => value !== undefined && value !== ''),
+    );
+    return this.http.get<unknown>('media', params).pipe(
       checkedResponse(mediasSchema, 'GET media'),
       map(list => list as MediaDTO[]),
     );
   }
 
-  /** An empty `gameId` or `playerId` stays out of the form: the photo has no link. */
+  folders(): Observable<MediaFolders> {
+    return this.http
+      .get<unknown>('media/folders')
+      .pipe(
+        checkedResponse(mediaFoldersSchema, 'GET media/folders'),
+      ) as Observable<MediaFolders>;
+  }
+
+  summary(): Observable<MediaSummary> {
+    return this.http
+      .get<unknown>('media/summary')
+      .pipe(
+        checkedResponse(mediaSummarySchema, 'GET media/summary'),
+      ) as Observable<MediaSummary>;
+  }
+
+  /** What is empty stays out of the form: the photo has no such link. */
   upload(file: File, fields: MediaInput = {}): Observable<MediaDTO> {
     const form = new FormData();
     form.append('file', file, file.name);
     for (const [key, value] of Object.entries(fields)) {
-      if (value) form.append(key, value);
+      const text = Array.isArray(value) ? value.join(',') : value;
+      if (text) form.append(key, String(text));
     }
-    return this.http.upload<unknown>('media', form).pipe(
-      checkedResponse(mediaSchema, 'POST media'),
-      map(photo => photo as MediaDTO),
-    );
+    return this.http
+      .upload<unknown>('media', form)
+      .pipe(this.one('POST media'));
+  }
+
+  addYoutube(input: YoutubeInput): Observable<MediaDTO> {
+    return this.http
+      .post<YoutubeInput, unknown>('media/youtube', input)
+      .pipe(this.one('POST media/youtube'));
   }
 
   update(id: string, input: MediaInput): Observable<MediaDTO> {
-    return this.http.patch<MediaInput, unknown>(`media/${id}`, input).pipe(
-      checkedResponse(mediaSchema, 'PATCH media/:id'),
-      map(photo => photo as MediaDTO),
+    return this.http
+      .patch<MediaInput, unknown>(`media/${id}`, input)
+      .pipe(this.one('PATCH media/:id'));
+  }
+
+  bulk(input: MediaBulkInput): Observable<MediaDTO[]> {
+    return this.http.patch<MediaBulkInput, unknown>('media/bulk', input).pipe(
+      checkedResponse(mediasSchema, 'PATCH media/bulk'),
+      map(list => list as MediaDTO[]),
     );
+  }
+
+  /** The uploaded file byte for byte: only for who keeps the photos (S15.14). */
+  original(id: string): Observable<Blob> {
+    return this.http.download(`media/${id}/original`);
   }
 
   delete(id: string): Observable<null> {
     return this.http.delete<null>(`media/${id}`);
+  }
+
+  private one(source: string) {
+    return (answer: Observable<unknown>) =>
+      answer.pipe(
+        checkedResponse(mediaSchema, source),
+        map(photo => photo as MediaDTO),
+      );
   }
 }

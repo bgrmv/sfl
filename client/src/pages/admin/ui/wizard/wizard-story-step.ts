@@ -8,6 +8,7 @@ import {
 import { FAN_NAME_MAX, STORY_MAX } from '@sfl/schemas';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTagsComponent } from './wizard-tags';
 
 /**
  * The story of the game (S10.128): an optional step before the review, the text people read first
@@ -17,7 +18,7 @@ import { WizardState } from '../../model/wizard.state';
  */
 @Component({
   selector: 'sfl-wizard-story-step',
-  imports: [...KIT],
+  imports: [WizardTagsComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -82,6 +83,8 @@ import { WizardState } from '../../model/wizard.state';
     }
   `,
   template: `
+    <!-- First on the step: under the long text of the story nobody found them -->
+    <sfl-wizard-tags *sflFeature="'FF_WIZARD_TAGS'" />
     <p class="lead">
       Optional. The story of the match: how it went, the moments, the mood.
       Public with the game, the first thing people read; goals and assists

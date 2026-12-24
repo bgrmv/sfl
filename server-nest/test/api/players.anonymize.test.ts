@@ -116,7 +116,7 @@ describe('API: anonymize a player (S8.4)', () => {
       .api()
       .post('/rest/media')
       .set(auth())
-      .field('playerId', player.id)
+      .field('playerIds', player.id)
       .attach('file', png, 'a.png');
 
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
@@ -124,13 +124,13 @@ describe('API: anonymize a player (S8.4)', () => {
     const list = await t
       .api()
       .get('/rest/media')
-      .query({ playerId: player.id });
+      .query({ playerIds: player.id });
     expect(list.body.data).toHaveLength(0);
     const all = await t.api().get('/rest/media');
     expect(
       all.body.data.find((m: { id: string }) => m.id === photo.body.data.id),
     ).toMatchObject({
-      playerId: null,
+      playerIds: [],
     });
   });
 

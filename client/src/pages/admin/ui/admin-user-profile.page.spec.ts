@@ -30,6 +30,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
     },
   ],
   player: { id: 'p1', nickname: 'Lynx', number: 7 },
+  avatar: null,
   fanGames: 0,
   ...over,
 });

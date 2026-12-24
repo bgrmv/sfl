@@ -21,19 +21,25 @@ export interface WizardStepInput {
   hasScoring: boolean;
   goals: number;
   orderProblems: number;
-  /** The story of the game is written (S10.128): the optional step before the review. */
+  /** The story of the game is written (S10.128): an optional step. */
   story: boolean;
+  /** Photos or videos of the game are there (S15.8), an optional step; absent: there is no such step. */
+  media?: boolean;
 }
 
 /**
- * The mark of each of the seven steps of the wizard: `ok` when the step is done, `error` when it holds
+ * The mark of each step of the wizard, seven or eight with Media: `ok` when the step is done, `error` when it holds
  * a problem that blocks the game, `none` while it is not done yet. Nothing is an error only because
  * it is still empty. The story (S10.128) is optional: the review does not wait for it.
  */
 export function wizardStepMarks(i: WizardStepInput): StepMark[] {
   const game: StepMark =
     i.badDate || i.linkProblem ? 'error' : i.dated ? 'ok' : 'none';
-  if (i.skipped) return [game, 'none', 'none', 'none', 'none', 'none', game];
+  const media: StepMark[] =
+    i.media === undefined ? [] : [i.media && !i.skipped ? 'ok' : 'none'];
+  if (i.skipped) {
+    return [game, 'none', 'none', 'none', 'none', 'none', ...media, game];
+  }
 
   const two = (xs: readonly number[], ok: (n: number) => boolean) =>
     xs.length === 2 && xs.every(ok);
@@ -60,16 +66,16 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
       ? 'ok'
       : 'none';
   const story: StepMark = i.story ? 'ok' : 'none';
-  return [...steps, story, review];
+  return [...steps, story, ...media, review];
 }
 
 /**
- * Which of the seven steps can be opened: a step opens when every step before it is done, so the
+ * Which of the steps can be opened: a step opens when every step before it is done, so the
  * captains come before the draft, the draft before the statistics, and so on. The positions are
  * not waited for (owner 2026-12-21): the draft goes on with some of them empty, without a
  * question, and only the publication needs them all. The goal order is optional (a game without
- * goals has none), so the story and the review open with it.
- * A skipped week has no squads: the steps 2 to 6 stay closed, the review opens with the date.
+ * goals has none), so the story, the media and the review open with it.
+ * A skipped week has no squads: all steps between stay closed, the review opens with the date.
  */
 export function openSteps(marks: readonly StepMark[], skipped: boolean) {
   const STATISTICS = 3;

@@ -1,3 +1,5 @@
+import type { Observable } from 'rxjs';
+import { initials } from '@entities/player';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,10 +7,12 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { profileInputSchema, type Profile } from '@sfl/schemas';
+import { AvatarEditorComponent, type NewAvatar } from '@features/avatar-edit';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -24,7 +28,13 @@ import { ProfileService } from '../api/profile.service';
  */
 @Component({
   selector: 'sfl-profile-page',
-  imports: [DatePipe, RouterLink, ClaimPlayerComponent, ...KIT],
+  imports: [
+    AvatarEditorComponent,
+    DatePipe,
+    RouterLink,
+    ClaimPlayerComponent,
+    ...KIT,
+  ],
   providers: [ProfileService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -61,6 +71,28 @@ import { ProfileService } from '../api/profile.service';
           flag="FF_PROFILE_ACCOUNT"
           title="About me"
         >
+          <sfl-avatar-editor
+            *sflFeature="'FF_AVATAR_EDIT'"
+            label="My photo"
+            [text]="initialsOf(p.name || '?')"
+            [current]="p.avatar"
+            [removable]="!!p.avatar"
+            [busy]="savingPhoto()"
+            (saved)="setPhoto($event)"
+            (removed)="photoSaved(api.removeAvatar())"
+          >
+            @if (googlePhoto()) {
+              <button
+                sflBtn
+                variant="ghost"
+                type="button"
+                [disabled]="savingPhoto()"
+                (click)="photoSaved(api.takeGooglePhoto())"
+              >
+                Use my Google photo
+              </button>
+            }
+          </sfl-avatar-editor>
           <form (submit)="$event.preventDefault(); save()">
             <div class="k-field">
               <label for="profile-name">Name</label>
@@ -320,7 +352,7 @@ import { ProfileService } from '../api/profile.service';
 })
 export class ProfilePageComponent {
   protected readonly fanText = fanGamesText;
-  private readonly api = inject(ProfileService);
+  protected readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeatureService);
   private readonly router = inject(Router);
@@ -362,6 +394,33 @@ export class ProfilePageComponent {
     this.name.set(profile.name);
     this.surname.set(profile.surname);
     this.nickname.set(profile.nickname ?? '');
+  }
+
+  // ---- the own photo (S15.4)
+  protected readonly initialsOf = initials;
+  protected readonly savingPhoto = signal(false);
+  private readonly photoEditor = viewChild(AvatarEditorComponent);
+  protected readonly googlePhoto = computed(() =>
+    this.profile()?.identities.some(i => i.provider === 'google' && i.picture),
+  );
+
+  protected setPhoto({ file, crop }: NewAvatar) {
+    this.photoSaved(this.api.setAvatar(file, crop));
+  }
+
+  protected photoSaved(answer: Observable<{ avatar: string | null }>) {
+    this.savingPhoto.set(true);
+    this.error.set('');
+    answer.pipe(toResult()).subscribe(result => {
+      this.savingPhoto.set(false);
+      if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+      const { avatar } = result.value;
+      this.profile.update(p => (p ? { ...p, avatar } : p));
+      this.photoEditor()?.reset();
+      // The picture in the header is the same photo
+      const user = this.user();
+      if (user) this.auth.setUser({ ...user, avatar });
+    });
   }
 
   protected leave() {

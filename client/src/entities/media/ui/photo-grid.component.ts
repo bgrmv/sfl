@@ -1,50 +1,114 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import type { MediaDTO } from '@sfl/schemas';
-import { mediaUrl } from '../lib/media-url';
+import { mediaBox, mediaSrcset, mediaUrl } from '../lib/media-url';
+import {
+  type MediaNames,
+  MediaViewerComponent,
+  NO_NAMES,
+} from './media-viewer.component';
 
 /**
- * Photos of a game or a player: the picture, the caption under it. A photo
- * without a caption has the alt text "Photo"; nothing is shown for an empty list
- * except the text of `empty`.
+ * Photos and videos of a game, a player, a tag or the album: the picture with its caption, a click
+ * opens it large. Nothing is shown for an empty list except the text of `empty`.
  */
 @Component({
   selector: 'sfl-photo-grid',
+  imports: [MediaViewerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .grid {
+      display: grid;
+      gap: var(--sfl-gap);
+      /* Two in a row on a phone, more when there is place */
+      grid-template-columns: repeat(auto-fill, minmax(min(45%, 150px), 1fr));
+    }
     figure {
       margin: 0;
+    }
+    button {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: var(--sfl-radius);
+      background: none;
+      color: inherit;
+      cursor: zoom-in;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--sfl-accent);
+      outline-offset: 2px;
     }
     img {
       display: block;
       width: 100%;
+      height: auto;
       aspect-ratio: 4 / 3;
       object-fit: cover;
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface-2);
     }
+    .video {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 2px 8px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+      font-size: var(--sfl-fs-sm);
+    }
     figcaption {
       margin-top: 4px;
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-sm);
+      overflow-wrap: anywhere;
     }
   `,
   template: `
     @if (photos().length) {
-      <div class="k-grid-sm">
-        @for (photo of photos(); track photo.id) {
+      <div class="grid">
+        @for (photo of photos(); track photo.id; let i = $index) {
           <figure>
-            <img
-              loading="lazy"
-              decoding="async"
-              [src]="url(photo.id)"
-              [alt]="photo.caption || 'Photo'"
-            />
+            <button
+              type="button"
+              [attr.aria-label]="'Open ' + title(photo)"
+              (click)="opened.set(i)"
+            >
+              <img
+                loading="lazy"
+                decoding="async"
+                sizes="(max-width: 480px) 50vw, 240px"
+                [src]="url(photo, 320)"
+                [srcset]="srcset(photo)"
+                [width]="box(photo).width"
+                [height]="box(photo).height"
+                [alt]="title(photo)"
+              />
+              @if (photo.kind === 'video') {
+                <span class="video">▶ Video</span>
+              }
+            </button>
             @if (photo.caption) {
               <figcaption>{{ photo.caption }}</figcaption>
             }
           </figure>
         }
       </div>
+      @if (opened() !== null) {
+        <sfl-media-viewer
+          [items]="photos()"
+          [start]="opened()!"
+          [people]="people()"
+          [tags]="tags()"
+          (closed)="opened.set(null)"
+        />
+      }
     } @else {
       <p class="k-muted">{{ empty() }}</p>
     }
@@ -53,6 +117,22 @@ import { mediaUrl } from '../lib/media-url';
 export class PhotoGridComponent {
   readonly photos = input.required<readonly MediaDTO[]>();
   readonly empty = input('No photos yet.');
+  readonly people = input<MediaNames>(NO_NAMES);
+  readonly tags = input<MediaNames>(NO_NAMES);
+  /** The id of the photo to open at once: a link to one photo. */
+  readonly open = input<string | null>(null);
+
+  protected readonly opened = linkedSignal<number | null>(() => {
+    const id = this.open();
+    const at = id ? this.photos().findIndex(p => p.id === id) : -1;
+    return at >= 0 ? at : null;
+  });
 
   protected readonly url = mediaUrl;
+  protected readonly srcset = mediaSrcset;
+  protected readonly box = mediaBox;
+
+  protected title(photo: MediaDTO) {
+    return photo.caption || (photo.kind === 'video' ? 'Video' : 'Photo');
+  }
 }

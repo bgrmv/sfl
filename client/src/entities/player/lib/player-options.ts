@@ -1,3 +1,4 @@
+import { pictureOf } from './player-stats';
 import type { ActivityGame, LeagueActivity } from '@sfl/domain';
 import type { SelectOption, StatChip } from '@shared/ui/kit';
 
@@ -47,6 +48,7 @@ export function playerOptions(
       id: p.id,
       label: p.nickname,
       avatar: p.nickname.trim().charAt(0).toUpperCase(),
+      ...(pictureOf(p) ? { photo: pictureOf(p) } : null),
       group: recentSet.has(p.id) ? 'Recent' : 'Others',
       ...(reason ? { disabled: reason } : null),
       ...(chips.length ? { stats: chips } : null),

@@ -69,7 +69,11 @@
 | «Это я»: своя заявка, отмена (S10.91)                                 | `POST /claims`, `GET /claims/mine`, `POST /claims/:id/cancel`                  | ✅ (свою) |  ✅   |               ✅                |
 | Ссылки-приглашения игроку                                             | `/auth/invitations*`                                                           |     —     |  ✅   |               🎯                |
 | Очередь комментариев, проверить, удалить                              | `GET /comments/queue`, `PATCH`/`DELETE /comments/:id`                          |    ✅     |  ✅   |               ✅                |
-| Фото и видео: загрузить, подписать, удалить                           | `POST`/`PATCH`/`DELETE /media`                                                 |     —     |  ✅   |               ❓                |
+| Фото и видео: загрузить, подписать, удалить, скачать оригинал         | `POST`/`PATCH`/`DELETE /media`, `GET /media/:id/original`                      |     —     |  ✅   |               ❓                |
+| Теги: создать, изменить, слить, удалить, поставить (S14.2)            | `POST`/`PATCH`/`DELETE /tags`, `PUT /games/:id/tags`, `PUT /players/:id/tags`  |     —     |  ✅   |               ✅                |
+| Проверка файлов фото (S15.12)                                         | `POST /media/check`                                                            |     —     |  ✅   |                —                |
+| Фото игрока (S15.4)                                                   | `POST`/`DELETE /players/:id/photo`                                             |     —     |  ✅   |               🎯                |
+| Свой аватар (S15.4)                                                   | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                           | ✅ (свой) |  ✅   |               ✅                |
 | Команды                                                               | `POST /teams`                                                                  |     —     |  ✅   |               ❓                |
 | Журнал действий                                                       | `GET /audit`                                                                   |     —     |  ✅   |               ❓                |
 | Роли в базе, миграции                                                 | `POST /roles`, `/migrations/*`                                                 |     —     |  ✅   |      — (остаётся `ADMIN`)       |

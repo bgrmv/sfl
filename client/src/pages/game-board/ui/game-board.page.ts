@@ -12,15 +12,20 @@ import { catchError, of, switchMap } from 'rxjs';
 import { GameService, GamesStore } from '@entities/game';
 import { gameView } from '../model/game-view';
 import { GameCommentsComponent } from '@entities/comment';
-import { MediaService, PhotoGridComponent } from '@entities/media';
+import {
+  type MediaNames,
+  MediaService,
+  PhotoGridComponent,
+} from '@entities/media';
 import {
   PlayerChipComponent,
   PlayersService,
   PlayersStore,
 } from '@entities/player';
+import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 
 /**
  * Game page of the design. LIVE: the score, captains, MVP, scorers, squads and the story
@@ -34,6 +39,7 @@ import { KIT } from '@shared/ui/kit';
     PhotoGridComponent,
     PlayerChipComponent,
     RouterLink,
+    TagChipsComponent,
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -445,6 +451,12 @@ import { KIT } from '@shared/ui/kit';
           </sfl-section>
         }
 
+        @if (tags().length) {
+          <sfl-section title="Tags">
+            <sfl-tag-chips [tags]="tags()" />
+          </sfl-section>
+        }
+
         @if (v.fans.length) {
           <sfl-section
             *sflFeature="'FF_GAME_FANS'"
@@ -469,16 +481,26 @@ import { KIT } from '@shared/ui/kit';
           </sfl-section>
         }
 
-        <sfl-section
-          *sflFeature="'FF_GAME_MEDIA'"
-          flag="FF_GAME_MEDIA"
-          title="Photo"
-        >
-          <sfl-photo-grid
-            [photos]="photos()"
-            empty="No photos of this game yet."
-          />
-        </sfl-section>
+        @if (photos().length) {
+          <sfl-section
+            *sflFeature="'FF_GAME_MEDIA'"
+            flag="FF_GAME_MEDIA"
+            title="Photo and video"
+          >
+            <sfl-photo-grid
+              [photos]="photos().slice(0, 12)"
+              [people]="people()"
+            />
+            <a
+              *sflFeature="'FF_PAGE_MEDIA'"
+              class="k-link"
+              routerLink="/media"
+              [queryParams]="{ season: photos()[0].season, game: gameId() }"
+            >
+              All photos of the game
+            </a>
+          </sfl-section>
+        }
 
         <sfl-section
           *sflFeature="'FF_GAME_COMMENTS'"
@@ -547,12 +569,26 @@ export class GameBoardPageComponent {
   protected readonly photos = toSignal(
     toObservable(this.gameId).pipe(
       switchMap(gameId =>
-        gameId ? this.mediaService.find({ gameId }) : of([]),
+        gameId ? this.mediaService.find({ gameId, sort: 'old' }) : of([]),
       ),
       catchError(() => of([])),
     ),
     { initialValue: [] },
   );
+
+  /** The tags of the league, read once; without them the page simply has no tags. */
+  private readonly allTags = toSignal(
+    inject(FeatureService).isOn('FF_PAGE_TAGS')
+      ? inject(TagsService)
+          .list()
+          .pipe(catchError(() => of([])))
+      : of([]),
+    { initialValue: [] },
+  );
+  protected readonly tags = computed(() => {
+    const ids = new Set(this.game()?.tagIds ?? []);
+    return this.allTags().filter(tag => ids.has(tag.id));
+  });
 
   /** The game of the address; outside the admin area only a published one (S10.102). */
   private readonly game = computed(() =>
@@ -562,6 +598,14 @@ export class GameBoardPageComponent {
   );
   protected readonly unpublished = computed(
     () => !!this.game() && this.game()!.status !== 'published',
+  );
+  protected readonly people = computed<MediaNames>(
+    () =>
+      new Map(
+        this.players
+          .playersEntities()
+          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+      ),
   );
   protected readonly view = computed(() => {
     const game = this.game();

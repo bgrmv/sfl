@@ -399,28 +399,21 @@
     </sfl-card>
   </div>
 
-  <!-- DUMMY (FF_HOME_PHOTOS): no media storage yet (S10.19) -->
-  <sfl-card
-    *sflFeature="'FF_HOME_PHOTOS'"
-    flag="FF_HOME_PHOTOS"
-    title="Fresh photos"
-    link="/media"
-    linkLabel="Album"
-  >
-    <div class="k-grid-sm">
-      @for (p of photos; track $index) {
-        <div
-          class="photo"
-          role="img"
-          aria-label="Photo placeholder"
-        >
-          @for (t of p.tags; track t) {
-            <sfl-badge>{{ t }}</sfl-badge>
-          }
-        </div>
-      }
-    </div>
-  </sfl-card>
+  <!-- LIVE (FF_HOME_PHOTOS): the newest photos of the album (S15.11); without photos no block -->
+  @if (photos().length) {
+    <sfl-card
+      *sflFeature="'FF_HOME_PHOTOS'"
+      flag="FF_HOME_PHOTOS"
+      title="Fresh photos"
+      link="/media"
+      linkLabel="Album"
+    >
+      <sfl-photo-grid
+        [photos]="photos()"
+        [people]="people()"
+      />
+    </sfl-card>
+  }
 
   <div class="k-grid">
     <!-- DUMMY (FF_HOME_COMMENTS): comments are not implemented (S10.22) -->

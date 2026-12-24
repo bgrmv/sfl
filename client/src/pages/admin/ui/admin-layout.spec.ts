@@ -254,7 +254,7 @@ describe('AdminLayoutComponent', () => {
     ).toEqual(['/admin/games', '/admin/users']);
   });
 
-  it('a moderator with every flag on also has the Overview, Users, Comments and Media', () => {
+  it('a moderator with every flag on also has the Overview, Users, Comments, Tags and Media', () => {
     const el = setup(true, [], ['MODERATOR']);
 
     expect(
@@ -264,6 +264,7 @@ describe('AdminLayoutComponent', () => {
       '/admin/games',
       '/admin/users',
       '/admin/comments',
+      '/admin/tags',
       '/admin/media',
     ]);
   });

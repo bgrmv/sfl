@@ -114,6 +114,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'the nickname is of the person: players.nickname is copied to users.nickname when the user has none; an own one and a taken one stay',
   },
   {
+    name: 'media-copies',
+    kind: 'once',
+    story: 'S15.3',
+    description:
+      'media.playerId becomes playerIds, the season is taken from the game, WebP copies without EXIF are made of the stored photos',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

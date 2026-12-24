@@ -1,3 +1,4 @@
+import type { Observable } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +7,7 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
@@ -14,6 +16,8 @@ import {
   personParts,
   PlayersService,
   type IPlayerDTO,
+  initials,
+  pictureOf,
 } from '@entities/player';
 import { SeasonStore } from '@entities/game';
 import { TOURNAMENT_MAX_CAPTAINS } from '@sfl/domain';
@@ -25,7 +29,9 @@ import {
   type ConfirmDialogData,
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { injectNotifier } from '@shared/store/inject-notifier';
-import { KIT } from '@shared/ui/kit';
+import { AvatarEditorComponent, type NewAvatar } from '@features/avatar-edit';
+import { TagEditorComponent } from './tag-editor.component';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import {
   patchBodyOf,
   profileOf,
@@ -42,6 +48,8 @@ import { PlayerProfileFormComponent } from './player-profile-form';
   imports: [
     PlayerChipComponent,
     PlayerProfileFormComponent,
+    AvatarEditorComponent,
+    TagEditorComponent,
     RouterLink,
     ...KIT,
   ],
@@ -100,6 +108,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
             <h1 class="k-visually-hidden">{{ p.nickname }}</h1>
             <sfl-player-chip
               [name]="p.nickname"
+              [src]="pictureOf(p)"
               [number]="p.number ?? null"
               [size]="48"
               [bold]="true"
@@ -146,6 +155,36 @@ import { PlayerProfileFormComponent } from './player-profile-form';
               entrants make the table and the play-off; one can join later only
               while the pairs left fit the games left.
             </p>
+          </sfl-card>
+        }
+
+        <sfl-card
+          *sflFeature="'FF_AVATAR_EDIT'"
+          title="Photo"
+        >
+          <sfl-avatar-editor
+            [text]="initialsOf(p.nickname)"
+            [current]="p.photo ?? null"
+            [removable]="!!p.photo"
+            [busy]="savingPhoto()"
+            (saved)="setPhoto(p.id, $event)"
+            (removed)="removePhoto(p.id)"
+          />
+          @if (hasOwnPhoto()) {
+            <p class="k-hint">
+              The person has an own photo in the profile: it is shown instead of
+              this one.
+            </p>
+          }
+        </sfl-card>
+
+        @if (canTag()) {
+          <sfl-card title="Tags">
+            <sfl-tag-editor
+              kind="players"
+              [recordId]="p.id"
+              [tagIds]="p.tagIds ?? []"
+            />
           </sfl-card>
         }
 
@@ -197,6 +236,43 @@ export class AdminPlayerPageComponent {
   protected readonly canDelete = computed(() =>
     this.auth.can('players.delete'),
   );
+  // ---- the photo an admin sets (S15.4)
+  protected readonly pictureOf = pictureOf;
+  protected readonly initialsOf = initials;
+  protected readonly savingPhoto = signal(false);
+  private readonly photoEditor = viewChild(AvatarEditorComponent);
+  protected readonly hasOwnPhoto = computed(() => {
+    const user = this.player()?.user;
+    return typeof user === 'object' && !!user?.avatar;
+  });
+
+  protected setPhoto(id: string, { file, crop }: NewAvatar) {
+    this.photoSaved(this.players.setPhoto(id, file, crop), 'Photo saved');
+  }
+
+  protected removePhoto(id: string) {
+    this.photoSaved(this.players.removePhoto(id), 'Photo removed');
+  }
+
+  private photoSaved(
+    answer: Observable<{ photo: string | null }>,
+    message: string,
+  ) {
+    this.savingPhoto.set(true);
+    answer.pipe(toResult()).subscribe(result => {
+      this.savingPhoto.set(false);
+      if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
+      const photo = result.value.photo ?? undefined;
+      this.player.update(p => (p ? { ...p, photo } : p));
+      this.photoEditor()?.reset();
+      this.notify.success(message);
+    });
+  }
+
+  protected readonly canTag = computed(
+    () => this.tagsOn && this.auth.can('tags.manage'),
+  );
+  private readonly tagsOn = inject(FeatureService).isOn('FF_ADMIN_TAGS');
   // ---- the captains tournament of the working season (S10.138): saved at once
   private readonly working = inject(SeasonStore);
   protected readonly maxCaptains = TOURNAMENT_MAX_CAPTAINS;

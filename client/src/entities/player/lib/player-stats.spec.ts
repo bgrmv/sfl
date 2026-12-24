@@ -1,6 +1,7 @@
 import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import {
+  pictureOf,
   captainedIn,
   captainRecord,
   captainsMeetings,
@@ -501,5 +502,30 @@ describe('personParts: the name, the nickname and the surname of a tooltip (S10.
       nickname: '',
       surname: '',
     });
+  });
+});
+
+describe('pictureOf: one order for every screen (S15.4)', () => {
+  const player = (own: string, photo: string, gravatar: string) =>
+    ({ user: { avatar: own, gravatar }, photo }) as unknown as Parameters<
+      typeof pictureOf
+    >[0];
+
+  it.each([
+    ['own', 'admin', 'gravatar', 'own'],
+    ['own', '', 'gravatar', 'own'],
+    ['', 'admin', 'gravatar', 'admin'],
+    ['', 'admin', '', 'admin'],
+    ['', '', 'gravatar', 'gravatar'],
+    ['', '', '', null],
+  ])('own %j, admin %j, gravatar %j: %j', (own, photo, gravatar, shown) => {
+    expect(pictureOf(player(own, photo, gravatar))).toBe(shown);
+  });
+
+  it('a player without an account shows the photo of the admin', () => {
+    const p = { user: 'u1', photo: 'admin' } as unknown as Parameters<
+      typeof pictureOf
+    >[0];
+    expect(pictureOf(p)).toBe('admin');
   });
 });

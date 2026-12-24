@@ -5,6 +5,7 @@ import {
   playersSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
+  type CropInput,
   type StatsRangeDTO,
   type TournamentEntrants,
 } from '@sfl/schemas';
@@ -52,6 +53,22 @@ export class PlayersService {
         query,
       )
       .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
+  }
+
+  /** The photo of a player for who has none in the account (S15.4). */
+  setPhoto(
+    id: string,
+    file: File,
+    crop: CropInput,
+  ): Observable<{ photo: string }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('crop', JSON.stringify(crop));
+    return this.#httpService.upload(`players/${id}/photo`, form);
+  }
+
+  removePhoto(id: string): Observable<{ photo: null }> {
+    return this.#httpService.delete(`players/${id}/photo`);
   }
 
   /** The entrants of the captains tournament of a season (S10.138). */

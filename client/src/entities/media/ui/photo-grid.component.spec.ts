@@ -1,46 +1,124 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { MediaDTO } from '@sfl/schemas';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { PhotoGridComponent } from './photo-grid.component';
 
-const photo = (id: string, caption = ''): MediaDTO => ({
+const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
   id,
-  mime: 'image/png',
-  size: 10,
-  caption,
+  kind: 'photo',
+  source: 'upload',
+  status: 'published',
+  caption: `Photo ${id}`,
+  season: 2026,
+  takenAt: null,
+  gameId: null,
+  playerIds: [],
+  tagIds: [],
+  variants: [{ size: 320, width: 320, height: 240 }],
+  videoId: null,
+  createdAt: null,
+  ...over,
 });
 
-function render(photos: MediaDTO[], empty?: string): HTMLElement {
+function setup(photos: MediaDTO[], inputs: Record<string, unknown> = {}) {
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture = TestBed.createComponent(PhotoGridComponent);
   fixture.componentRef.setInput('photos', photos);
-  if (empty) fixture.componentRef.setInput('empty', empty);
+  for (const [k, v] of Object.entries(inputs))
+    fixture.componentRef.setInput(k, v);
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  const el = fixture.nativeElement as HTMLElement;
+  const click = (name: string) => {
+    [...el.querySelectorAll('button')]
+      .find(
+        b =>
+          b.getAttribute('aria-label') === name ||
+          b.textContent?.trim() === name,
+      )!
+      .click();
+    fixture.detectChanges();
+  };
+  const title = () => el.querySelector('dialog h2')?.textContent;
+  return { el, fixture, click, title };
 }
 
-describe('PhotoGridComponent', () => {
-  it('shows every photo by the address of its file, lazily, with the caption', () => {
-    const el = render([photo('a1', 'The final'), photo('b2')]);
-
-    const images = el.querySelectorAll('img');
-    expect(images).toHaveLength(2);
-    expect(images[0].getAttribute('src')).toMatch(/\/media\/a1\/file$/);
-    expect(images[0].getAttribute('loading')).toBe('lazy');
-    expect(images[0].getAttribute('alt')).toBe('The final');
-    expect(el.querySelectorAll('figcaption')).toHaveLength(1);
+describe('PhotoGridComponent and the viewer', () => {
+  beforeEach(() => {
+    // The test DOM has no modal dialogs
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
   });
 
-  it('a photo without a caption has the alt text "Photo" and no figcaption', () => {
-    const el = render([photo('b2')]);
-
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Photo');
-    expect(el.querySelector('figcaption')).toBeNull();
+  it('keeps the place of a photo and offers every copy', () => {
+    const { el } = setup([photo('a')]);
+    const img = el.querySelector('img')!;
+    expect(img.getAttribute('width')).toBe('320');
+    expect(img.getAttribute('srcset')).toContain('320w');
+    expect(img.alt).toBe('Photo a');
   });
 
-  it('an empty list says so, with the text of the page', () => {
-    expect(render([]).textContent).toContain('No photos yet.');
-    expect(render([], 'No photos of this game.').textContent).toContain(
-      'No photos of this game.',
+  it('goes through the photos by buttons and arrows and stops at the ends', () => {
+    const { el, fixture, click, title } = setup([photo('a'), photo('b')]);
+    click('Open Photo a');
+    expect(title()).toBe('Photo a');
+    click('Next');
+    expect(title()).toBe('Photo b');
+    const key = (name: string) => {
+      el.querySelector('dialog')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true }),
+      );
+      fixture.detectChanges();
+    };
+    key('ArrowRight');
+    expect(title()).toBe('Photo b');
+    key('ArrowLeft');
+    expect(title()).toBe('Photo a');
+  });
+
+  it('names the players and the tags the page knows', () => {
+    const { el, click } = setup(
+      [photo('a', { playerIds: ['p1', 'gone'], tagIds: ['t1'] })],
+      {
+        people: new Map([
+          ['p1', { label: 'Falcon', link: ['/players', 'p1'] }],
+        ]),
+        tags: new Map([['t1', { label: 'rain', link: ['/tags', 'rain'] }]]),
+      },
     );
+    click('Open Photo a');
+    const people = el.querySelectorAll('[data-viewer-people] a');
+    expect(people).toHaveLength(1);
+    expect(people[0].getAttribute('href')).toBe('/players/p1');
+    expect(el.querySelector('[data-viewer-tags] a')?.textContent?.trim()).toBe(
+      '#rain',
+    );
+  });
+
+  it('YouTube is not on the page until the player is opened', () => {
+    const { el, click } = setup([
+      photo('v', { kind: 'video', videoId: 'dQw4w9WgXcQ' }),
+    ]);
+    click('Open Photo v');
+    expect(el.querySelector('iframe')).toBeNull();
+    // The picture itself starts it; the way out to YouTube is a link apart
+    expect(el.querySelector<HTMLAnchorElement>('a[target=_blank]')?.href).toBe(
+      'https://youtu.be/dQw4w9WgXcQ',
+    );
+    click('Play Photo v');
+    expect(el.querySelector('iframe')?.src).toContain(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+  });
+
+  it('a link to one photo opens it', () => {
+    expect(setup([photo('a'), photo('b')], { open: 'b' }).title()).toBe(
+      'Photo b',
+    );
+    TestBed.resetTestingModule();
+    expect(setup([photo('a')], { open: 'zz' }).title()).toBeUndefined();
   });
 });

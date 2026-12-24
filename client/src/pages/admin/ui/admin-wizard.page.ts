@@ -15,6 +15,7 @@ import { WizardGameStepComponent } from './wizard/wizard-game-step';
 import { WizardOrderStepComponent } from './wizard/wizard-order-step';
 import { WizardReviewStepComponent } from './wizard/wizard-review-step';
 import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
+import { WizardMediaStepComponent } from './wizard/wizard-media-step';
 import { WizardStoryStepComponent } from './wizard/wizard-story-step';
 import { WizardActionsComponent } from './wizard/wizard-actions';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
@@ -35,6 +36,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
     WizardDraftStepComponent,
     WizardStatsStepComponent,
     WizardStoryStepComponent,
+    WizardMediaStepComponent,
     WizardOrderStepComponent,
     WizardReviewStepComponent,
     WizardActionsComponent,
@@ -255,7 +257,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       </nav>
       <sfl-page-head
         [title]="w.title()"
-        lead="Seven steps: game, captains, draft, statistics, goal order, story, review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
+        lead="Step by step: the game, the captains, the draft, the statistics, the goals, the story, the photos, the review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
       />
 
       @if (w.lease.state() === 'busy') {
@@ -379,8 +381,11 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
             @case (5) {
               <sfl-wizard-story-step />
             }
-            @default {
+            @case (w.steps.length - 1) {
               <sfl-wizard-review-step />
+            }
+            @default {
+              <sfl-wizard-media-step />
             }
           }
         </fieldset>

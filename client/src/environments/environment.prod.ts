@@ -104,6 +104,10 @@ export const environment = {
     FF_ADMIN_RELEASES: false,
     FF_ADMIN_COMMENTS: false,
     FF_ADMIN_SCHEDULE: false,
+    FF_ADMIN_TAGS: false,
+    FF_WIZARD_MEDIA: false,
+    FF_AVATAR_EDIT: false,
+    FF_WIZARD_TAGS: false,
     FF_ADMIN_MEDIA: false,
     // ---- shell (added with the environments)
     // ---- pages: the route, the item of the menu and the link of the footer (one flag each)
@@ -120,6 +124,7 @@ export const environment = {
     FF_PAGE_PRIVACY: false,
     FF_PAGE_RELEASES: false,
     FF_PAGE_STATES: false,
+    FF_PAGE_TAGS: false,
     FF_PAGE_MEDIA: false,
     FF_PAGE_STATS: true,
     FF_STATS_STRENGTH: true,

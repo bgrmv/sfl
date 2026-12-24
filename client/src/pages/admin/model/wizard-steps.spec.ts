@@ -34,6 +34,21 @@ describe('wizardStepMarks: a mark per step, ok, error or none', () => {
     ]);
   });
 
+  it('the step Media stands before the review only when it is there, and nothing waits for it (S15.8)', () => {
+    const marks = (media: boolean, skipped = false) =>
+      wizardStepMarks({ ...complete, media, skipped });
+    expect(marks(true).slice(-3)).toEqual(['ok', 'ok', 'ok']);
+    expect(marks(false).slice(-3)).toEqual(['ok', 'none', 'ok']);
+    expect(openSteps(marks(false), false)).toEqual(Array(8).fill(true));
+    // A skipped week has no game to photograph
+    expect(marks(true, true)[6]).toBe('none');
+    expect(openSteps(marks(true, true), true)).toEqual([
+      true,
+      ...Array(6).fill(false),
+      true,
+    ]);
+  });
+
   it('a new game has no marks at all', () => {
     expect(
       wizardStepMarks({

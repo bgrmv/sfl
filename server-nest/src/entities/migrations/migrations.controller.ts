@@ -10,6 +10,7 @@ import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.p
 import { z } from 'zod';
 import { MigrationsService } from './migrations.service';
 import { Can } from '../../shared/decorators/can.decorator';
+import { MediaService } from '../media/media.service';
 import { PermissionsService } from '../permissions/permissions.service';
 
 export class PlayerCreationDTO {
@@ -40,6 +41,7 @@ export class MigrationsController {
   constructor(
     private readonly migrationsService: MigrationsService,
     private readonly permissions: PermissionsService,
+    private readonly media: MediaService,
   ) {}
 
   // S3.14. Writes only with `apply: true`; ADMIN only by default
@@ -280,6 +282,29 @@ export class MigrationsController {
     const report = await this.migrationsService.dropPlayerCaptainFlag(body);
     if (body.apply)
       await this.migrationsService.record('drop-player-captain-flag', report);
+    return report;
+  }
+
+  // S15.3. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('media-copies')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many photos have no copies yet, how many got them, and which files are lost or damaged',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async mediaCopies(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.media.migrate(body);
+    if (body.apply) await this.migrationsService.record('media-copies', report);
     return report;
   }
 

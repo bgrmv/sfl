@@ -45,6 +45,7 @@ import { initials } from '../lib/player-stats';
       [text]="ini()"
       [size]="size()"
       [accent]="accent()"
+      [src]="src()"
     />
     <div class="main">
       <ng-content select="[header-eyebrow]" />
@@ -66,6 +67,8 @@ export class PlayerHeaderComponent {
   readonly name = input.required<string>();
   readonly size = input<56 | 96>(56);
   readonly accent = input(false);
+  /** The picture of the player; without one, the initials. */
+  readonly src = input<string | null>(null);
   readonly level = input<1 | 2>(2);
 
   protected readonly ini = computed(() => initials(this.name()));

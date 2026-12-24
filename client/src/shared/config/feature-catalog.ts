@@ -51,7 +51,7 @@ export const FEATURE_CATALOG = {
   FF_HOME_VOTE: dummy('Votes (S10.35)'),
   FF_HOME_CAPTAINS: live('Record as captain from the metadata'),
   FF_HOME_PLAYER_FOCUS: dummy('Player of the week: biggest rise in the table'),
-  FF_HOME_PHOTOS: dummy('Media storage (S10.19)'),
+  FF_HOME_PHOTOS: live('The newest photos of the album (S15.11)'),
   FF_HOME_COMMENTS: dummy('Comments (S10.22)'),
   FF_HOME_LATEST_GAMES: live('GamesStore'),
   FF_HOME_EXPLORE: live(),
@@ -184,6 +184,10 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),
   FF_ADMIN_SCHEDULE: dummy('Schedule, skipped weeks, dual players (S10.18)'),
+  FF_ADMIN_TAGS: live('Rename, merge and delete tags (S14.6)'),
+  FF_WIZARD_MEDIA: live('The step Media of the wizard (S15.8)'),
+  FF_AVATAR_EDIT: live('Photos of people: the admin and the profile (S15.4)'),
+  FF_WIZARD_TAGS: live('Tags of the game on the step Story (S14.3)'),
   FF_ADMIN_MEDIA: live(
     'Upload, caption, links to a game and a player (S10.19)',
   ),
@@ -204,6 +208,7 @@ export const FEATURE_CATALOG = {
   FF_PAGE_PRIVACY: live('Privacy'),
   FF_PAGE_RELEASES: live('Release notes'),
   FF_PAGE_STATES: live('States of the interface'),
+  FF_PAGE_TAGS: live('The map of the tags and the page of a tag (S14.5)'),
   FF_PAGE_MEDIA: live('Photo and video'),
   FF_PAGE_STATS: live(
     'Statistics: season, career and a period, both systems (S10.30)',

@@ -7,22 +7,23 @@ type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
  * trimmed lower-case email, as Gravatar asks; `d=404` lets the client fall back to initials.
  * The email itself never leaves the server.
  */
-function gravatarOf(user: { avatar?: string; email?: string }) {
+function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
   const email = user.email?.trim().toLowerCase();
-  if (user.avatar || !email) return {};
+  // Below the photo an admin chose: nobody chose the Gravatar here (S15.4)
+  if (user.avatar || photo || !email) return {};
   const hash = createHash('sha256').update(email).digest('hex');
   return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
 }
 
 /** What anyone may see about the person behind a player (S8.10). */
-const publicUser = (user: any) =>
+const publicUser = (user: any, photo?: string) =>
   user && typeof user === 'object'
     ? {
         name: user.name,
         // The nickname is of the person and public (S10.155)
         nickname: user.nickname,
         avatar: user.avatar,
-        ...gravatarOf(user),
+        ...gravatarOf(user, photo),
       }
     : user;
 
@@ -42,14 +43,14 @@ export function presentPlayer<T extends PlayerLike>(
   if (!admin) {
     const rest = { ...json };
     delete rest.note;
-    return { ...rest, user: publicUser(json.user) };
+    return { ...rest, user: publicUser(json.user, json.photo) };
   }
   if (!json.user || typeof json.user !== 'object') return json;
   return {
     ...json,
     user: {
       ...json.user,
-      ...gravatarOf(json.user),
+      ...gravatarOf(json.user, json.photo),
       ...(birthDate ? { birthDate } : {}),
     },
   };

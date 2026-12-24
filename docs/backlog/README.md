@@ -107,24 +107,26 @@ flowchart LR
 
 ## Сводка эпиков
 
-| Эпик                                            | Папка                                                |     Историй      |
-| ----------------------------------------------- | ---------------------------------------------------- | :--------------: |
-| Эпик 0 — Hotfix безопасности текущего прода     | [E00-security-hotfix/](E00-security-hotfix/)         |  7 (1 отменена)  |
-| Эпик 1 — Обновление зависимостей и инструментов | [E01-dependency-upgrades/](E01-dependency-upgrades/) | 14 (2 отменены)  |
-| Эпик 2 — Тесты и CI                             | [E02-tests-ci/](E02-tests-ci/)                       |        8         |
-| Эпик 3 — Улучшение архитектуры                  | [E03-architecture/](E03-architecture/)               |        33        |
-| Эпик 4 — Spike и проектирование переезда        | [E04-migration-design/](E04-migration-design/)       |  4 (1 отменена)  |
-| Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       | 9 (все отменены) |
-| Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           | 10 (5 отменено)  |
-| Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |        15        |
-| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        17        |
-| Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |        2         |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       |        79        |
-| Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        12        |
-| Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |        4         |
-| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        13        |
+| Эпик                                            | Папка                                                |      Историй      |
+| ----------------------------------------------- | ---------------------------------------------------- | :---------------: |
+| Эпик 0 — Hotfix безопасности текущего прода     | [E00-security-hotfix/](E00-security-hotfix/)         |  7 (отменено: 1)  |
+| Эпик 1 — Обновление зависимостей и инструментов | [E01-dependency-upgrades/](E01-dependency-upgrades/) | 14 (отменено: 2)  |
+| Эпик 2 — Тесты и CI                             | [E02-tests-ci/](E02-tests-ci/)                       |        10         |
+| Эпик 3 — Улучшение архитектуры                  | [E03-architecture/](E03-architecture/)               |        33         |
+| Эпик 4 — Spike и проектирование переезда        | [E04-migration-design/](E04-migration-design/)       |  4 (отменено: 1)  |
+| Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       | 9 (все отменены)  |
+| Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           | 11 (отменено: 5)  |
+| Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
+| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        32         |
+| Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         2         |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 156 (отменено: 3) |
+| Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
+| Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
+| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        13         |
+| Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
+| Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |        16         |
 
-Всего историй: 226, из них отменено: 18.
+Всего историй: 349, из них отменено: 22.
 
 ---
 
@@ -349,7 +351,7 @@ flowchart LR
 |   ❌   | [S10.20](E10-product-features/S10.20.md)   | Страница матча: превью, события, MVP, составы и карта расстановки                               |    P3     |   L    | [S10.12](E10-product-features/S10.12.md), [S3.22](E03-architecture/S3.22.md)                                                                                                                                     |
 |   ✅   | [S10.21](E10-product-features/S10.21.md)   | Дашборд администратора                                                                          |    P2     |   L    | [S10.19](E10-product-features/S10.19.md), [S10.22](E10-product-features/S10.22.md), [S8.1](E08-security-privacy/S8.1.md)                                                                                         |
 |   ✅   | [S10.22](E10-product-features/S10.22.md)   | Комментарии к матчам и модерация                                                                |    P3     |   M    | [S8.4](E08-security-privacy/S8.4.md), [S8.9](E08-security-privacy/S8.9.md)                                                                                                                                       |
-|   ❌   | [S10.23](E10-product-features/S10.23.md)   | Фото и видео                                                                                    |    P2     |   M    | [S10.19](E10-product-features/S10.19.md), [S10.12](E10-product-features/S10.12.md)                                                                                                                               |
+|   ⛔   | [S10.23](E10-product-features/S10.23.md)   | Фото и видео                                                                                    |    P2     |   M    | [S10.19](E10-product-features/S10.19.md), [S10.12](E10-product-features/S10.12.md)                                                                                                                               |
 |   ❌   | [S10.24](E10-product-features/S10.24.md)   | История лиги                                                                                    |    P3     |   S    | [S10.12](E10-product-features/S10.12.md)                                                                                                                                                                         |
 |   ✅   | [S10.25](E10-product-features/S10.25.md)   | Предсказание шанса на победу                                                                    |    P2     |   M    | [S3.1](E03-architecture/S3.1.md), [S10.21](E10-product-features/S10.21.md)                                                                                                                                       |
 |   ✅   | [S10.26](E10-product-features/S10.26.md)   | Единый набор значков (спрайт)                                                                   |    P3     |   S    | [S10.12](E10-product-features/S10.12.md)                                                                                                                                                                         |
@@ -367,7 +369,7 @@ flowchart LR
 |   ❌   | [S10.38](E10-product-features/S10.38.md)   | Страница «Как начисляются очки»: старая и новая система                                         |    P3     |   M    | [S10.12](E10-product-features/S10.12.md), [S10.28](E10-product-features/S10.28.md)                                                                                                                               |
 |   ❌   | [S10.39](E10-product-features/S10.39.md)   | Описание матча (история)                                                                        |    P2     |   S    | [S10.20](E10-product-features/S10.20.md), [S10.35](E10-product-features/S10.35.md)                                                                                                                               |
 |   ❌   | [S10.40](E10-product-features/S10.40.md)   | Обработка матчей: очередь с 1980 года и плавающая заметка                                       |    P2     |   L    | [S10.21](E10-product-features/S10.21.md), [S10.35](E10-product-features/S10.35.md), [S10.18](E10-product-features/S10.18.md)                                                                                     |
-|   ❌   | [S10.41](E10-product-features/S10.41.md)   | Теги на фотографиях и фильтр по игрокам                                                         |    P3     |   M    | [S10.23](E10-product-features/S10.23.md)                                                                                                                                                                         |
+|   ⛔   | [S10.41](E10-product-features/S10.41.md)   | Теги на фотографиях и фильтр по игрокам                                                         |    P3     |   M    | [S10.23](E10-product-features/S10.23.md)                                                                                                                                                                         |
 |   ❌   | [S10.42](E10-product-features/S10.42.md)   | Футер и переключатель темы                                                                      |    P3     |   S    | [S10.12](E10-product-features/S10.12.md), [S10.33](E10-product-features/S10.33.md)                                                                                                                               |
 |   ❌   | [S10.43](E10-product-features/S10.43.md)   | Главная страница: свежее, горячее, память, дни рождения                                         |    P3     |   L    | [S10.12](E10-product-features/S10.12.md), [S10.29](E10-product-features/S10.29.md), [S10.30](E10-product-features/S10.30.md), [S10.37](E10-product-features/S10.37.md), [S10.44](E10-product-features/S10.44.md) |
 |   ❌   | [S10.44](E10-product-features/S10.44.md)   | Календарь и дни рождения                                                                        |    P2     |   M    | [S10.18](E10-product-features/S10.18.md), [S10.33](E10-product-features/S10.33.md)                                                                                                                               |
@@ -379,7 +381,7 @@ flowchart LR
 |   ❌   | [S10.50](E10-product-features/S10.50.md)   | Светлая тема (делается последней)                                                               |    P3     |   M    | [S10.13](E10-product-features/S10.13.md), [S10.49](E10-product-features/S10.49.md)                                                                                                                               |
 |   ❌   | [S10.51](E10-product-features/S10.51.md)   | Release notes и информация о релизе в футере                                                    |    P3     |   S    | [S10.12](E10-product-features/S10.12.md)                                                                                                                                                                         |
 |   ❌   | [S10.52](E10-product-features/S10.52.md)   | Админка «Releases»: заметки релиза как на GitHub                                                |    P3     |   M    | [S10.51](E10-product-features/S10.51.md), [S10.35](E10-product-features/S10.35.md)                                                                                                                               |
-|   ❌   | [S10.53](E10-product-features/S10.53.md)   | Админка фото и видео: загрузка, очередь без тегов, массовые теги                                |    P3     |   M    | [S10.23](E10-product-features/S10.23.md), [S10.41](E10-product-features/S10.41.md), [S10.19](E10-product-features/S10.19.md)                                                                                     |
+|   ⛔   | [S10.53](E10-product-features/S10.53.md)   | Админка фото и видео: загрузка, очередь без тегов, массовые теги                                |    P3     |   M    | [S10.23](E10-product-features/S10.23.md), [S10.41](E10-product-features/S10.41.md), [S10.19](E10-product-features/S10.19.md)                                                                                     |
 |   ✅   | [S10.54](E10-product-features/S10.54.md)   | Один матч редактирует один администратор и сохранение черновика                                 |    P2     |   L    | [S3.23](E03-architecture/S3.23.md), [S10.21](E10-product-features/S10.21.md)                                                                                                                                     |
 |   ❌   | [S10.55](E10-product-features/S10.55.md)   | Доработать макеты «Табло» по аудиту                                                             |    P2     |   M    | [S10.11](E10-product-features/S10.11.md)                                                                                                                                                                         |
 |   ❌   | [S10.56](E10-product-features/S10.56.md)   | Данные главной: следующая игра, «Горячее сейчас», «В этот день», игрок в фокусе                 |    P2     |   M    | [S10.43](E10-product-features/S10.43.md), [S10.18](E10-product-features/S10.18.md)                                                                                                                               |
@@ -390,7 +392,7 @@ flowchart LR
 |   ❌   | [S10.61](E10-product-features/S10.61.md)   | Страница матча: порядок голов и карта расстановки                                               |    P3     |   M    | [S10.27](E10-product-features/S10.27.md), [S10.38](E10-product-features/S10.38.md)                                                                                                                               |
 |   ❌   | [S10.62](E10-product-features/S10.62.md)   | Календарь, дни рождения, ссылка iCal                                                            |    P3     |   M    | [S10.44](E10-product-features/S10.44.md)                                                                                                                                                                         |
 |   ❌   | [S10.63](E10-product-features/S10.63.md)   | Правила, голосования и предложения на данных                                                    |    P2     |   L    | [S10.36](E10-product-features/S10.36.md), [S10.37](E10-product-features/S10.37.md), [S10.35](E10-product-features/S10.35.md)                                                                                     |
-|   ❌   | [S10.64](E10-product-features/S10.64.md)   | Фото, видео и комментарии на данных                                                             |    P3     |   L    | [S10.22](E10-product-features/S10.22.md), [S10.23](E10-product-features/S10.23.md)                                                                                                                               |
+|   ❌   | [S10.64](E10-product-features/S10.64.md)   | Комментарии на данных                                                                           |    P3     |   L    | [S10.22](E10-product-features/S10.22.md)                                                                                                                                                                         |
 |   ❌   | [S10.65](E10-product-features/S10.65.md)   | История лиги и зал славы                                                                        |    P4     |   M    | [S10.24](E10-product-features/S10.24.md)                                                                                                                                                                         |
 |   ❌   | [S10.66](E10-product-features/S10.66.md)   | Профиль, подключение аккаунтов и новый игрок                                                    |    P2     |   L    | [S8.13](E08-security-privacy/S8.13.md), [S10.17](E10-product-features/S10.17.md)                                                                                                                                 |
 |   ✅   | [S10.67](E10-product-features/S10.67.md)   | Мастер матча и подтверждения на данных                                                          |    P2     |   L    | [S10.54](E10-product-features/S10.54.md), [S10.35](E10-product-features/S10.35.md), [S10.27](E10-product-features/S10.27.md)                                                                                     |
@@ -526,8 +528,45 @@ flowchart LR
 |   ❌   | [S13.6](E13-security-review/S13.6.md)   | Правило двух подтверждений: строже                             |    P2     |   S    | —                                       |
 |   ❌   | [S13.7](E13-security-review/S13.7.md)   | Ввод и публичные ответы: мелкие пробелы                        |    P2     |   S    | —                                       |
 |   ❌   | [S13.8](E13-security-review/S13.8.md)   | Публичные маршруты под нагрузкой                               |    P2     |   M    | —                                       |
-|   ❌   | [S13.9](E13-security-review/S13.9.md)   | Фото без EXIF и GPS                                             |    P2     |   M    | [S1.1](E01-dependency-upgrades/S1.1.md) |
+|   ✅   | [S13.9](E13-security-review/S13.9.md)   | Фото без EXIF и GPS                                             |    P2     |   M    | [S1.1](E01-dependency-upgrades/S1.1.md) |
 |   ❌   | [S13.10](E13-security-review/S13.10.md) | Gravatar в публичной карточке                                  |    P3     |   S    | —                                       |
 |   ❌   | [S13.11](E13-security-review/S13.11.md) | Чек-лист безопасности для владельца                             |    P1     |   S    | —                                       |
 |   ❌   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
 |   ❌   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав                                 |    P4     |   S    | —                                       |
+
+## Эпик 14 — Теги
+
+Теги связывают матчи, игроков, фото и видео ([ADR 0033](../adr/0033-tags-many-to-many-by-reference.md), [спецификация](../specs/tags.md)). Порядок: S14.1 → S14.2 → S14.3.
+
+| Статус | ID                         | История                                            | Приоритет | Размер | Зависит от                                             |
+| :----: | -------------------------- | -------------------------------------------------- | :-------: | :----: | ------------------------------------------------------ |
+|   ✅   | [S14.1](E14-tags/S14.1.md) | Домен тегов: нормализация и сверка списка с базой  |    P2     |   S    | —                                                      |
+|   ✅   | [S14.2](E14-tags/S14.2.md) | Сервер тегов: коллекция, привязка, права           |    P2     |   M    | [S14.1](E14-tags/S14.1.md)                             |
+|   ✅   | [S14.3](E14-tags/S14.3.md) | Мастер, шаг Story: теги через чат                  |    P2     |   M    | [S14.2](E14-tags/S14.2.md)                             |
+|   ✅   | [S14.4](E14-tags/S14.4.md) | Макеты тегов: карта, страница тега, чипы           |    P2     |   S    | —                                                      |
+|   ✅   | [S14.5](E14-tags/S14.5.md) | Публичные страницы тегов                           |    P2     |   L    | [S14.2](E14-tags/S14.2.md), [S14.4](E14-tags/S14.4.md) |
+|   ✅   | [S14.6](E14-tags/S14.6.md) | Админка тегов: правка, синонимы, слияние, удаление |    P2     |   M    | [S14.2](E14-tags/S14.2.md)                             |
+|   ✅   | [S14.7](E14-tags/S14.7.md) | Теги игрока                                        |    P3     |   S    | [S14.2](E14-tags/S14.2.md)                             |
+
+## Эпик 15 — Фото, видео и аватары
+
+Матч — это репортаж: фото, видео, альбом по сезонам и аватары игроков ([ADR 0034](../adr/0034-media-google-photos-and-webp-copies.md), [спецификация](../specs/media.md)). Вобрал S10.23, S10.41, S10.53 и медиа-часть S10.64. Начинать с S15.1 → S15.2 → S15.4: аватары дают видимый результат раньше всего.
+
+| Статус | ID                            | История                                                 | Приоритет | Размер | Зависит от                                                                              |
+| :----: | ----------------------------- | ------------------------------------------------------- | :-------: | :----: | --------------------------------------------------------------------------------------- |
+|   ❌   | [S15.1](E15-media/S15.1.md)   | Проверка: Google Photos Picker, HEIC и память sharp     |    P2     |   S    | —                                                                                       |
+|   ❌   | [S15.2](E15-media/S15.2.md)   | Обработка фото: копии WebP, без EXIF, закрытый оригинал |    P2     |   L    | [S15.1](E15-media/S15.1.md)                                                             |
+|   ✅   | [S15.3](E15-media/S15.3.md)   | Модель медиа: сезон, несколько игроков, теги            |    P2     |   M    | [S14.2](E14-tags/S14.2.md), [S15.2](E15-media/S15.2.md)                                 |
+|   ❌   | [S15.4](E15-media/S15.4.md)   | Аватары игроков                                         |    P2     |   M    | [S15.2](E15-media/S15.2.md)                                                             |
+|   ❌   | [S15.5](E15-media/S15.5.md)   | Импорт из Google Photos                                 |    P2     |   L    | [S15.1](E15-media/S15.1.md), [S15.3](E15-media/S15.3.md)                                |
+|   ❌   | [S15.6](E15-media/S15.6.md)   | Видео: клипы из Google Photos и ссылки YouTube          |    P2     |   M    | [S15.5](E15-media/S15.5.md)                                                             |
+|   ✅   | [S15.7](E15-media/S15.7.md)   | Макеты медиа: альбом, просмотр, шаг Media, кадрирование |    P2     |   S    | —                                                                                       |
+|   ❌   | [S15.8](E15-media/S15.8.md)   | Мастер матча: шаг Media                                 |    P2     |   M    | [S15.5](E15-media/S15.5.md), [S15.7](E15-media/S15.7.md)                                |
+|   ✅   | [S15.9](E15-media/S15.9.md)   | Публичный альбом                                        |    P2     |   L    | [S15.3](E15-media/S15.3.md), [S15.7](E15-media/S15.7.md)                                |
+|   ❌   | [S15.10](E15-media/S15.10.md) | Админка медиа: пачки, очередь, массовая разметка        |    P2     |   L    | [S15.3](E15-media/S15.3.md)                                                             |
+|   ❌   | [S15.11](E15-media/S15.11.md) | Фото и видео на страницах матча, игрока и главной       |    P3     |   M    | [S15.9](E15-media/S15.9.md)                                                             |
+|   ✅   | [S15.12](E15-media/S15.12.md) | Бэкап медиа, контроль места, персональные данные        |    P2     |   S    | [S15.2](E15-media/S15.2.md)                                                             |
+|   ✅   | [S15.13](E15-media/S15.13.md) | Сид: фото, видео, теги и аватары                        |    P2     |   S    | [S15.3](E15-media/S15.3.md), [S14.2](E14-tags/S14.2.md)                                 |
+|   ✅   | [S15.14](E15-media/S15.14.md) | Скачать оригинал; понятный запуск видео                 |    P2     |   S    | [S15.2](E15-media/S15.2.md), [S15.10](E15-media/S15.10.md)                              |
+|   ❌   | [S15.15](E15-media/S15.15.md) | Картинки нужного размера: копии, `ngSrc`                |    P2     |   M    | [S15.2](E15-media/S15.2.md), [S15.9](E15-media/S15.9.md), [S15.16](E15-media/S15.16.md) |
+|   ❌   | [S15.16](E15-media/S15.16.md) | Где нужны изображения: критика экранов и новый дизайн   |    P2     |   M    | [S15.7](E15-media/S15.7.md), [S15.9](E15-media/S15.9.md)                                |

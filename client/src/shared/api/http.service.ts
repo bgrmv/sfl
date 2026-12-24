@@ -68,6 +68,11 @@ export class HttpService {
       .pipe(unwrap<V>());
   }
 
+  /** A file as it is, not `{ ok, data }`. */
+  download(url: string): Observable<Blob> {
+    return this.#httpClient.get(API_URL + '/' + url, { responseType: 'blob' });
+  }
+
   put<T>(url: string, data: T): Observable<T> {
     return this.#httpClient
       .put<ApiResponse<T>>(API_URL + '/' + url, data, {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Game, GameSchema } from '../games';
 import { FileLoggerService } from 'src/shared/services/logger.service';
+import { MediaModule } from '../media/media.module';
 import { StatisticsModule } from '../statistics';
 import { Player, PlayerSchema } from '../players';
 import { User, UserSchema } from '../users';
@@ -15,6 +16,7 @@ import { MigrationsService } from './migrations.service';
 @Module({
   imports: [
     StatisticsModule,
+    MediaModule,
     MongooseModule.forFeature([
       {
         name: User.name,

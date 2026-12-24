@@ -149,6 +149,7 @@ export class AppComponent {
     },
     ...this.rulesLink(),
     { name: 'Vote', href: '/vote', icon: 'vote', flag: 'FF_PAGE_VOTE' },
+    { name: 'Tags', href: '/tags', icon: 'tag', flag: 'FF_PAGE_TAGS' },
     {
       name: 'Photo and video',
       href: '/media',
@@ -181,6 +182,7 @@ export class AppComponent {
     ['Captains', '/captains', 'FF_PAGE_CAPTAINS'],
     ['Seasons', '/seasons', 'FF_PAGE_SEASONS'],
     ['History', '/history', 'FF_PAGE_HISTORY'],
+    ['Tags', '/tags', 'FF_PAGE_TAGS'],
     ['Photo and video', '/media', 'FF_PAGE_MEDIA'],
   ];
   private readonly allFooterRules: readonly FooterLink[] = [

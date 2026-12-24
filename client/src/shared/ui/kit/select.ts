@@ -161,6 +161,7 @@ let seq = 0;
         @if (c.avatar && !open()) {
           <sfl-avatar
             [text]="c.avatar"
+            [src]="c.photo ?? null"
             [size]="28"
           />
         }
@@ -231,6 +232,7 @@ let seq = 0;
               @if (o.avatar) {
                 <sfl-avatar
                   [text]="o.avatar"
+                  [src]="o.photo ?? null"
                   [size]="28"
                 />
               } @else if (o.icon) {

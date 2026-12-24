@@ -15,10 +15,13 @@ import { ChartsModule } from './entities/charts/charts.module';
 import { StatsModule } from './entities/stats/stats.module';
 import { GamesModule } from './entities/games/games.module';
 import { CommentsModule } from './entities/comments/comments.module';
+import { AvatarsModule } from './entities/avatars/avatars.module';
+import { ImagesModule } from './shared/images/images.module';
 import { MediaModule } from './entities/media/media.module';
 import { MigrationsModule } from './entities/migrations/migrations.module';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
+import { TagsModule } from './entities/tags/tags.module';
 import { TeamsModule } from './entities/teams/teams.module';
 import { User, UserSchema, UsersModule } from './entities/users';
 import { VersionModule } from './entities/version/version.module';
@@ -37,6 +40,8 @@ import { FileLoggerService } from './shared/services/logger.service';
       rootPath: join(__dirname, '..', 'public'),
       // An unknown API route is a JSON 404, not the index.html of the SPA
       exclude: ['/rest/{*any}'],
+      // The build has a folder `media` with fonts: /media is still the page of the album
+      serveStaticOptions: { redirect: false },
     }),
     ConfigModule.forRoot({
       envFilePath: '.env',
@@ -126,8 +131,11 @@ import { FileLoggerService } from './shared/services/logger.service';
     PlayersModule,
     GamesModule,
     TeamsModule,
+    ImagesModule,
+    AvatarsModule,
     MediaModule,
     CommentsModule,
+    TagsModule,
     AuditModule,
     ChartsModule,
     StatsModule,

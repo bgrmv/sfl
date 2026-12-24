@@ -47,7 +47,7 @@
 | [0016](0016-client-fsd-layers-and-cross-imports.md)               | Клиент: слои FSD, публичный API слайсов, разрыв кросс-импортов                    | принято                         |
 | [0017](0017-incremental-player-statistics.md)                     | Статистика игрока меняется вкладом матча, полный пересчёт — проверка              | принято                         |
 | [0018](0018-openapi-from-zod-schemas.md)                          | OpenAPI выводится из схем zod, имена типов по домену                              | принято                         |
-| [0019](0019-admin-lazy-section-and-photo-storage.md)              | Админка — ленивый раздел клиента, фото на диске сервера                           | принято                         |
+| [0019](0019-admin-lazy-section-and-photo-storage.md)              | Админка — ленивый раздел клиента, фото на диске сервера                           | принято, ч. 2 заменена ADR-0034 |
 | [0020](0020-password-migration-lazy-sha512-to-argon2id.md)        | Пароли переводятся на argon2id при входе, почта для сброса не нужна               | заменено ADR-0026               |
 | [0021](0021-google-sign-in-by-redirect-and-invitation-link.md)    | Вход через Google перенаправлением, привязка к игроку по одноразовой ссылке       | принято, дополнено ADR-0026     |
 | [0022](0022-semver-release-version-and-markdown-release-notes.md) | Версия релиза: семвер в корневом package.json, release notes в Markdown           | принято, п. 4 заменён ADR-0028  |
@@ -61,3 +61,5 @@
 | [0030](0030-permissions-as-data-and-role-feature-flags.md)        | Лестница ролей, права — порог в базе, проверка на сервере; флаги по ролям         | принято                         |
 | [0031](0031-position-per-half.md)                                 | Позиция на каждый тайм: список таймов, стартовая позиция производная              | принято                         |
 | [0032](0032-sea-dune-directions.md)                               | Направления позиции: море, центр, дюна; код из двух букв                          | принято                         |
+| [0033](0033-tags-many-to-many-by-reference.md)                    | Теги: справочник и массив ссылок у каждой сущности                                | принято                         |
+| [0034](0034-media-google-photos-and-webp-copies.md)               | Медиа: источник Google Photos, на сайте лёгкие копии                              | принято                         |
