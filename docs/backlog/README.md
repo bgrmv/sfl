@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        32         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3         |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 156 (отменено: 3) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 159 (отменено: 3) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        13         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |        16         |
 
-Всего историй: 349, из них отменено: 22.
+Всего историй: 352, из них отменено: 22.
 
 ---
 
@@ -484,6 +484,9 @@ flowchart LR
 |   ✅   | [S10.154](E10-product-features/S10.154.md) | Тултип «Имя «Ник» Фамилия» у показанного имени                                                  |    P2     |   S    | —                                                                                                                                                                                                                |
 |   ✅   | [S10.155](E10-product-features/S10.155.md) | Ник у человека: перенос `players.nickname` в `users.nickname`                                   |    P2     |   M    | [S10.90](E10-product-features/S10.90.md)                                                                                                                                                                         |
 |   ✅   | [S10.156](E10-product-features/S10.156.md) | Игру нельзя удалить, только исправить                                                           |    P1     |   S    | [S10.2](E10-product-features/S10.2.md)                                                                                                                                                                           |
+|   ❌   | [S10.157](E10-product-features/S10.157.md) | «To check»: обязательное, вопросы и комментарии, закрывает только автор пункта                  |    P1     |   L    | [S10.99](E10-product-features/S10.99.md), [S10.142](E10-product-features/S10.142.md), [S10.146](E10-product-features/S10.146.md)                                                                                 |
+|   ❌   | [S10.158](E10-product-features/S10.158.md) | История версий матча и «что изменилось» с моего последнего голоса                               |    P1     |   L    | [S10.142](E10-product-features/S10.142.md), [S13.6](E13-security-review/S13.6.md), [S13.15](E13-security-review/S13.15.md)                                                                                       |
+|   ❌   | [S10.159](E10-product-features/S10.159.md) | Уведомления: колокольчик, счётчик и страница с папками                                          |    P1     |   L    | [S10.157](E10-product-features/S10.157.md), [S10.158](E10-product-features/S10.158.md)                                                                                                                           |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ❌   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 
