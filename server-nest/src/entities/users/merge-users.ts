@@ -44,6 +44,8 @@ export const USER_REFERENCES: readonly UserReference[] = [
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
+  // The fans of a game (S10.141)
+  { model: 'Game', path: 'fanIds', id: 'string', shape: 'list' },
   // Who wrote the story of the game (S10.132)
   { model: 'Game', path: 'storyAuthorId', id: 'string', shape: 'value' },
   {

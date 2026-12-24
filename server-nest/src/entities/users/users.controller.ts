@@ -7,30 +7,37 @@ import {
   HttpCode,
   Patch,
   Post,
+  Query,
   Req,
   NotFoundException,
   Param,
 } from '@nestjs/common';
 import {
   adminUserUpdateInputSchema,
+  fanInputSchema,
+  openApiRef,
   linkPlayerInputSchema,
+  topFansQuerySchema,
   userBlockInputSchema,
   userInviteInputSchema,
   userRolesInputSchema,
 } from '@sfl/schemas';
 import type {
   AdminUserUpdateInput,
+  FanInput,
   LinkPlayerInput,
+  TopFansQuery,
   UserBlockInput,
   UserInviteInput,
   UserRolesInput,
 } from '@sfl/schemas';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { PlayerClaimsService } from './player-claims.service';
 import { AccountActor, UsersService } from './users.service';
 import { Can } from '../../shared/decorators/can.decorator';
+import { Public } from '../../shared/decorators/public.decorator';
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,6 +101,39 @@ export class UsersController {
   @Get('story-authors')
   storyAuthors() {
     return this.usersService.storyAuthors();
+  }
+
+  /**
+   * Who may be chosen as a fan of a game (S10.141): players, signed-in users and fans, with the
+   * group Recent. For whoever fills games; no address. Before ':id'.
+   */
+  @Can('games.edit')
+  @Get('fan-options')
+  fanOptions() {
+    return this.usersService.fanOptions();
+  }
+
+  /**
+   * The best fans (S10.141): over the career or in a season, by the published games. Public,
+   * with the public names only (a nickname or "Anna O."). Before ':id'.
+   */
+  @Public()
+  @Get('top-fans')
+  topFans(
+    @Query(new ZodValidationPipe(topFansQuerySchema)) query: TopFansQuery,
+  ) {
+    return this.usersService.topFans({
+      season: query.season === undefined ? undefined : Number(query.season),
+      limit: query.limit === undefined ? 10 : Number(query.limit),
+    });
+  }
+
+  /** A new fan (S10.141): a person written down by name, without a sign-in; 409 for the same name. */
+  @Can('games.edit')
+  @Post('fans')
+  @ApiBody({ schema: openApiRef('FanInput') })
+  createFan(@Body(new ZodValidationPipe(fanInputSchema)) body: FanInput) {
+    return this.usersService.createFan(body);
   }
 
   /** ADMIN only (S10.93): the card of an account, as the person sees the own profile. */

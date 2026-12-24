@@ -123,6 +123,8 @@ const PATHS: Record<string, string> = {
     '<path d="M8.5 3h7M9.5 3L12 14M14.5 3L12 14M10.4 8.5h3.2M12 14v7M10.5 21h3"/>',
   captain:
     '<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" stroke="var(--icon-on, var(--sfl-on-accent, #0D0C0A))"/>',
+  // A fan (S10.141): the scarf, a mark of the person, never a role
+  fan: '<path d="M3 6c5 2.5 13 2.5 18 0v4c-5 2.5-13 2.5-18 0zM14 12l1.5 8.5 3-.8-1.2-8.5"/><path d="M8 8.4v4M15 20.5l-.3 1.5M18.5 19.7l.4 1.5"/>',
   // The transfer at half-time (S10.127): two rounded arrows, one to each team
   dual: '<path d="M4 9.5h12M13 6l3.5 3.5L13 13M20 14.5H8M11 11l-3.5 3.5L11 18"/>',
   // A player taken out of a squad (S10.127)

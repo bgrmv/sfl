@@ -40,6 +40,7 @@ export const DEV_FEATURES = {
   FF_GAME_MAP: false,
   FF_GAME_SQUADS: true,
   FF_GAME_PICK_ORDER: true,
+  FF_GAME_FANS: true,
   FF_GAME_STORY: false,
   FF_GAME_MEDIA: false,
   FF_GAME_COMMENTS: false,

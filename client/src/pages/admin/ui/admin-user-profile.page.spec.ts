@@ -30,6 +30,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
     },
   ],
   player: { id: 'p1', nickname: 'Lynx', number: 7 },
+  fanGames: 0,
   ...over,
 });
 
@@ -134,6 +135,14 @@ describe('AdminUserProfilePageComponent (S10.96)', () => {
     expect(el.textContent).toContain('ivan@gmail.test');
     expect(el.textContent).toContain('Lynx');
     expect(el.textContent).toContain('№ 7');
+  });
+
+  it('a fan carries the scarf beside the role, not as a role (S10.141)', () => {
+    const { el } = setup({ target: { fanGames: 7 } });
+    expect(
+      el.querySelector('header [data-fan-badge]')?.textContent?.trim(),
+    ).toBe('Fan · 7 games');
+    expect(setup().el.querySelector('[data-fan-badge]')).toBeNull();
   });
 
   it('the admin saves the name and the address with Save', () => {

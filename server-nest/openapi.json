@@ -500,6 +500,82 @@
         "tags": ["users"]
       }
     },
+    "/rest/users/fan-options": {
+      "get": {
+        "operationId": "UsersController_fanOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
+    "/rest/users/top-fans": {
+      "get": {
+        "operationId": "UsersController_topFans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
+    "/rest/users/fans": {
+      "post": {
+        "operationId": "UsersController_createFan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
     "/rest/users/{id}": {
       "get": {
         "operationId": "UsersController_card",
@@ -3475,6 +3551,26 @@
               "type": "number"
             }
           },
+          "fanGames": {
+            "type": "object",
+            "properties": {
+              "career": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "seasons": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            "required": ["career", "seasons"],
+            "additionalProperties": false
+          },
           "user": {
             "type": "object",
             "properties": {
@@ -3864,8 +3960,37 @@
             "default": "",
             "type": "string"
           },
+          "storyAuthorFan": {
+            "type": "boolean"
+          },
           "staffNote": {
             "type": "string"
+          },
+          "fanIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "playerId": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": ["userId", "name", "playerId"],
+              "additionalProperties": false
+            }
           },
           "metadata": {}
         },
@@ -4145,6 +4270,26 @@
                     "type": "number"
                   }
                 },
+                "fanGames": {
+                  "type": "object",
+                  "properties": {
+                    "career": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "seasons": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    }
+                  },
+                  "required": ["career", "seasons"],
+                  "additionalProperties": false
+                },
                 "user": {
                   "type": "object",
                   "properties": {
@@ -4316,6 +4461,14 @@
             "default": "",
             "type": "string",
             "maxLength": 20000
+          },
+          "fanIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
           },
           "statistics": {
             "type": "array",
@@ -4639,6 +4792,14 @@
             "type": "string",
             "maxLength": 20000
           },
+          "fanIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
           "statistics": {
             "type": "array",
             "items": {
@@ -4807,6 +4968,22 @@
           "teams",
           "statistics"
         ]
+      },
+      "FanInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": ["name", "surname"]
       },
       "TeamInput": {
         "type": "object",

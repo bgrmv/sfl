@@ -45,6 +45,15 @@ import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { UsersService } from '../users/users.service';
 import { presentPlayer } from './utils/present-player';
+
+/** The account of a player, whether the user is read with him or only referenced. */
+const userIdOf = (player: { user?: unknown }): string => {
+  const user = player.user as { _id?: unknown } | string | null | undefined;
+  if (!user) return '';
+  return typeof user === 'object' && '_id' in user
+    ? String(user._id)
+    : String(user);
+};
 import { Player } from './players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
@@ -137,7 +146,15 @@ export class PlayersController {
       includeMetadata,
     );
 
-    return players.map(player => presentPlayer(player, admin));
+    // The games of the person as a fan (S10.141): one read for the whole list
+    const tallies = await this.usersService.fanTallies(
+      players.map(p => userIdOf(p)).filter(Boolean),
+    );
+    return players.map(player => {
+      const shown = presentPlayer(player, admin);
+      const fanGames = tallies.get(userIdOf(player));
+      return fanGames ? { ...shown, fanGames } : shown;
+    });
   }
 
   @Public()

@@ -210,3 +210,26 @@ describe('GameBoardPageComponent: only published games, the halves (S10.102, S10
     ).toBe('1sthalf1:02ndhalf2:1');
   });
 });
+
+describe('GameBoardPageComponent: the fans (S10.141)', () => {
+  it('lists the fans with the scarf: a player links to his page, anyone else is text', () => {
+    const el = render({
+      ...game(),
+      fans: [
+        { userId: 'u-b', name: 'b-old', playerId: 'b' },
+        { userId: 'u-g', name: 'Anna O.', playerId: null },
+      ],
+    } as never);
+    expect(el.querySelectorAll('[data-fans] [data-fan-mark]').length).toBe(2);
+    const items = [...el.querySelectorAll('[data-fans] li')];
+    expect(items.map(li => li.textContent?.trim())).toEqual(['B', 'Anna O.']);
+    expect(items[0].querySelector('a')?.getAttribute('href')).toBe(
+      '/players/b',
+    );
+    expect(items[1].querySelector('a')).toBeNull();
+  });
+
+  it('a game without fans has no block of fans', () => {
+    expect(render(game()).querySelector('[data-fans]')).toBeNull();
+  });
+});

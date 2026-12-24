@@ -12,7 +12,7 @@ import { profileInputSchema, type Profile } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, KIT } from '@shared/ui/kit';
+import { FeatureService, fanGamesText, KIT } from '@shared/ui/kit';
 import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
 
@@ -136,6 +136,10 @@ import { ProfileService } from '../api/profile.service';
           <div class="k-row">
             @for (r of p.roles; track r) {
               <sfl-badge>{{ r }}</sfl-badge>
+            }
+            <!-- A mark of the person, not a role (S10.141): it gives no rights -->
+            @if (p.fanGames) {
+              <sfl-fan-mark [text]="fanText(p.fanGames)" />
             }
           </div>
         </sfl-card>
@@ -315,6 +319,7 @@ import { ProfileService } from '../api/profile.service';
   `,
 })
 export class ProfilePageComponent {
+  protected readonly fanText = fanGamesText;
   private readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeatureService);

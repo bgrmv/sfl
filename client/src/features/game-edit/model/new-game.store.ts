@@ -169,7 +169,19 @@ export const NewGameStore = signalStore(
           staffNote,
           events,
           halfTimeAfter,
+          fanIds,
         } = store.game() as IGameDTO;
+        // The accounts of the players of the squads: a fan put into a squad is no longer one
+        const playingPlayers = new Set(
+          store.getStatististicsDTOs().map(row => row.playerId),
+        );
+        const playing = new Set(
+          store
+            .playersEntities()
+            .filter(p => playingPlayers.has(p.id))
+            .map(p => p.user?.id)
+            .filter(Boolean),
+        );
 
         return {
           id,
@@ -183,6 +195,8 @@ export const NewGameStore = signalStore(
           // The account that wrote the story (S10.132); the server makes its name
           storyAuthorId: storyAuthorId ?? null,
           staffNote: staffNote ?? '',
+          // The fans (S10.141): the accounts of the people
+          fanIds: (fanIds ?? []).filter(id => !playing.has(id)),
           // All or none (S10.27): an order still being placed stays in the wizard
           ...(events?.length && orderSendable(events) ? { events } : null),
           // The half-time divider (S10.104): goals of the order before the break

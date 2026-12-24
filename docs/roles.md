@@ -15,6 +15,8 @@
 
 `GUEST` не хранится как роль в базе: это отсутствие токена.
 
+**Болельщик — не роль** ([S10.141](backlog/E10-product-features/S10.141.md), [spec](specs/fans.md)). Болельщик принадлежит матчу (`game.fanIds`), у профиля нет ни признака, ни даты; значок — это число матчей, посчитанное по опубликованным матчам. Он не даёт прав, не лежит в JWT и не выдаётся на странице «Users and access». Человек, записанный кнопкой «Add fan», хранится без роли и без email и войти не может; email ему зададут, когда понадобится (решение владельца 24.12.2026: доступ к профилю пока не нужен).
+
 ## Иерархия
 
 `ADMIN > EDITOR > MODERATOR > USER` ([ADR 0029](adr/0029-role-hierarchy-in-code.md), [ADR 0030](adr/0030-permissions-as-data-and-role-feature-flags.md), [S8.24](backlog/E08-security-privacy/S8.24.md), [S8.25](backlog/E08-security-privacy/S8.25.md)). Порядок задаёт `ROLE_RANK` в [`@sfl/domain`](../packages/domain/src/roles.ts), а не база: в коллекции `roles` только имена, недостающие создаёт миграция `ensure-roles`.

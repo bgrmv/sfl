@@ -38,6 +38,14 @@ import { KIT } from '@shared/ui/kit';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .fans {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
     .medal-1 {
       color: var(--sfl-gold);
     }
@@ -429,8 +437,35 @@ import { KIT } from '@shared/ui/kit';
                 data-story-author
               >
                 — {{ v.storyAuthor }}
+                @if (v.storyAuthorFan) {
+                  <sfl-fan-mark [size]="14" />
+                }
               </p>
             }
+          </sfl-section>
+        }
+
+        @if (v.fans.length) {
+          <sfl-section
+            *sflFeature="'FF_GAME_FANS'"
+            flag="FF_GAME_FANS"
+            [title]="'Fans · ' + v.fans.length"
+          >
+            <ul
+              class="fans"
+              data-fans
+            >
+              @for (f of v.fans; track f.key) {
+                <li>
+                  <sfl-fan-mark />
+                  @if (f.playerId) {
+                    <a [routerLink]="['/players', f.playerId]">{{ f.name }}</a>
+                  } @else {
+                    {{ f.name }}
+                  }
+                </li>
+              }
+            </ul>
           </sfl-section>
         }
 

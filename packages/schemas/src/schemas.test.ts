@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { openApiRef, openApiSchemas } from './openapi.js';
 import { EnumGameStatus, EnumPlayerPosition, EnumTeamColor } from './enums.js';
 import {
+  fanTallySchema,
+  topFansQuerySchema,
   PERMISSION_AREAS,
   PERMISSION_KEYS,
   PERMISSIONS,
@@ -15,6 +17,8 @@ import {
   gameTodoInputSchema,
   gameTodoPatchSchema,
   gameUpdateInputSchema,
+  fanInputSchema,
+  FAN_NAME_MAX,
   commentInputSchema,
   commentModerationSchema,
   commentSchema,
@@ -606,6 +610,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'CommentModeration',
       'DevSignInInput',
       'ErrorResponse',
+      'FanInput',
       'Game',
       'GameInput',
       'GameRevoke',
@@ -861,5 +866,91 @@ describe('statsRangeQuerySchema: a period of the statistics (S10.30)', () => {
 
   it('is described in OpenAPI as the answer of the period', () => {
     expect(openApiSchemas()).toHaveProperty('StatsRange');
+  });
+});
+
+describe('the fans of a game (S10.141)', () => {
+  const u = (n: number) => `0b0e2a52-5d7e-4d5e-9a3c-2f1d6b7c8e9${n}`;
+
+  it('the accounts of the fans are kept as they are given', () => {
+    expect(
+      gameInputSchema.parse(game({ fanIds: [u(1), u(2)] })).fanIds,
+    ).toEqual([u(1), u(2)]);
+  });
+
+  it('a game without fans keeps the field out: a save does not take them away', () => {
+    expect(gameInputSchema.parse(game()).fanIds).toBeUndefined();
+  });
+
+  it('a fan is named once', () => {
+    expect(messagesOf(gameInputSchema, game({ fanIds: [u(1), u(1)] }))).toEqual(
+      [GAME_RULE_MESSAGES['fan-twice']],
+    );
+  });
+
+  it('a fan is an account: an id that is not one is refused', () => {
+    expect(
+      gameInputSchema.safeParse(game({ fanIds: ['64b7f0f0f0f0f0f0f0f0aa02'] }))
+        .success,
+    ).toBe(false);
+  });
+
+  it('the server answers each fan with the name to show and the player, if any', () => {
+    const parsed = gameSchema.parse({
+      ...game(),
+      id: 'g1',
+      fanIds: [u(1)],
+      fans: [{ userId: u(1), name: 'Anna O.', playerId: null }],
+    });
+    expect(parsed.fans).toEqual([
+      { userId: u(1), name: 'Anna O.', playerId: null },
+    ]);
+  });
+});
+
+describe('the games of a fan (S10.141)', () => {
+  it('a player carries the count over the career and by season, or nothing', () => {
+    const base = { id: 'p1', nickname: 'Ace', user: {} };
+    const fanGames = { career: 3, seasons: { '2025': 1, '2026': 2 } };
+    expect(playerSchema.parse({ ...base, fanGames }).fanGames).toEqual(
+      fanGames,
+    );
+    expect(playerSchema.parse(base).fanGames).toBeUndefined();
+    expect(fanTallySchema.safeParse({ career: 1.5, seasons: {} }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('the best fans (S10.141)', () => {
+  it('the career by default; a season and a limit of 1 to 100 from the query', () => {
+    expect(topFansQuerySchema.parse({})).toEqual({});
+    expect(topFansQuerySchema.parse({ season: '2026', limit: '3' })).toEqual({
+      season: '2026',
+      limit: '3',
+    });
+    for (const bad of [{ limit: '0' }, { limit: '101' }, { season: 'x' }]) {
+      expect(topFansQuerySchema.safeParse(bad).success).toBe(false);
+    }
+  });
+});
+
+describe('a new fan (S10.141)', () => {
+  it('a first name and a surname, trimmed', () => {
+    expect(
+      fanInputSchema.parse({ name: ' Anna ', surname: ' Ozola ' }),
+    ).toEqual({ name: 'Anna', surname: 'Ozola' });
+  });
+
+  it.each([
+    ['no first name', { name: ' ', surname: 'Ozola' }],
+    ['no surname', { name: 'Anna', surname: '' }],
+    ['a name too long', { name: 'A'.repeat(FAN_NAME_MAX + 1), surname: 'O' }],
+  ])('refuses %s', (_name, input) => {
+    expect(fanInputSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('is described in OpenAPI', () => {
+    expect(openApiSchemas()).toHaveProperty('FanInput');
   });
 });

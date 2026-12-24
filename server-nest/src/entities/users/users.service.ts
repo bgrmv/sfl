@@ -12,6 +12,7 @@ import type {
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
+  FanInput,
   Profile,
   ProfileInput,
   UserInviteInput,
@@ -23,6 +24,7 @@ import { FileLoggerService } from 'src/shared/services/logger.service';
 import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
+import { createFan, fanOptions, fanTalliesOf, topFans } from './fans';
 
 const ROLE_REFUSALS: Record<RoleChangeRefusal, string> = {
   unknown: 'Unknown role',
@@ -116,6 +118,11 @@ export class UsersService {
         linkedAt: iso(i.linkedAt),
         lastSignInAt: iso(i.lastSignInAt),
       })),
+      // The published games as a fan (S10.141): a count, not a role
+      fanGames:
+        (await fanTalliesOf(this.connection, [String(user._id)])).get(
+          String(user._id),
+        )?.career ?? 0,
       player: player
         ? {
             id: String(player._id),
@@ -243,6 +250,26 @@ export class UsersService {
   /** The accounts a story may be signed by (S10.132). */
   storyAuthors() {
     return storyAuthorOptions(this.connection);
+  }
+
+  /** Who may be chosen as a fan (S10.141). */
+  fanOptions() {
+    return fanOptions(this.connection);
+  }
+
+  /** Writes a new fan down (S10.141). */
+  /** The games of the people as fans (S10.141), by season and over the career. */
+  fanTallies(userIds: readonly string[]) {
+    return fanTalliesOf(this.connection, userIds);
+  }
+
+  /** The best fans over the career or in a season (S10.141). */
+  topFans(query: { season?: number; limit: number }) {
+    return topFans(this.connection, query);
+  }
+
+  createFan(input: FanInput) {
+    return createFan(this.connection, input);
   }
 
   async listForAdmin(): Promise<AdminUser[]> {

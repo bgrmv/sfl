@@ -96,6 +96,23 @@ export const CLOSED: Case[] = [
     path: () => '/users/story-authors',
   },
   {
+    name: 'GET /users/fan-options',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/users/fan-options',
+  },
+  {
+    name: 'POST /users/fans',
+    min: 'EDITOR',
+    method: 'post',
+    path: () => '/users/fans',
+    // A new person every call: the same name twice is a conflict
+    body: () => ({
+      name: 'Matrix',
+      surname: new Types.ObjectId().toHexString(),
+    }),
+  },
+  {
     name: 'GET /users/:id',
     min: 'MODERATOR',
     method: 'get',
@@ -581,6 +598,7 @@ export const PUBLIC = [
   'GET /players',
   'GET /players/:id',
   'GET /players/tournament/:season',
+  'GET /users/top-fans',
   'GET /teams',
   'GET /charts/top-players',
   'GET /stats/players',

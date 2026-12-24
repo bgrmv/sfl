@@ -132,6 +132,40 @@ function setup(
         { id: 'u-ola', name: 'Ola B.' },
       ]),
     ),
+    fanOptions: vi.fn(() =>
+      of([
+        {
+          userId: 'u-a',
+          label: 'P-a',
+          playerId: 'a',
+          kind: 'player',
+          recent: true,
+        },
+        {
+          userId: 'u-zoe',
+          label: 'Zoe Kalna',
+          playerId: null,
+          kind: 'user',
+          recent: false,
+        },
+        {
+          userId: 'u-anna',
+          label: 'Anna Ozola',
+          playerId: null,
+          kind: 'fan',
+          recent: true,
+        },
+      ]),
+    ),
+    createFan: vi.fn((fan: { name: string; surname: string }) =>
+      of({
+        userId: 'u-new',
+        label: `${fan.name} ${fan.surname}`,
+        playerId: null,
+        kind: 'fan',
+        recent: false,
+      }),
+    ),
     addTodo: vi.fn((_id: string, body: { text: string; place?: string }) =>
       of({
         ...stored,
@@ -1761,6 +1795,85 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.el.querySelector('label[for="wz-description"]')?.textContent,
     ).toContain('Story of the game');
     expect(w.state.marks().at(-2)).toBe('ok');
+  });
+
+  it('the Story step adds the fans: Recent first, a new fan written down once, and takes one away (S10.141)', () => {
+    const w = setup('held', { season: '2026', number: '3' }, [complete]);
+    w.state.go(w.state.steps.length - 2);
+    w.fixture.detectChanges();
+    expect(w.games.fanOptions).toHaveBeenCalledTimes(1);
+
+    const search = () =>
+      w.el.querySelector('input[aria-label="Add a fan"]') as HTMLInputElement;
+    search().dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    // The player 'a' plays this game: not offered; Recent before Others
+    const options = [...w.el.querySelectorAll('[role="option"]')];
+    expect(options.map(o => o.textContent?.trim())).toEqual([
+      'Anna Ozola',
+      'Zoe Kalna',
+    ]);
+    (options[0] as HTMLElement).click();
+    w.fixture.detectChanges();
+    expect(w.store.game().fanIds).toEqual(['u-anna']);
+    expect(search().value).toBe('');
+
+    // The form opens on demand, its button waits for both names
+    const button = (text: string) =>
+      [...w.el.querySelectorAll('button')].find(
+        b => b.textContent?.trim() === text,
+      ) as HTMLButtonElement;
+    expect(w.el.querySelector('#wz-fan-name')).toBeNull();
+    button('+ New fan').click();
+    w.fixture.detectChanges();
+    const add = button('Add fan');
+    const write = (id: string, value: string) => {
+      const input = w.el.querySelector(`#${id}`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      w.fixture.detectChanges();
+    };
+    write('wz-fan-name', ' Zane ');
+    expect(add.disabled).toBe(true);
+    write('wz-fan-surname', 'Liepa');
+    expect(add.disabled).toBe(false);
+    add.click();
+    w.fixture.detectChanges();
+    expect(w.games.createFan).toHaveBeenCalledWith({
+      name: 'Zane',
+      surname: 'Liepa',
+    });
+    expect(w.store.game().fanIds).toEqual(['u-anna', 'u-new']);
+    expect(
+      [...w.el.querySelectorAll('[data-wizard-fans] li')].map(li =>
+        li.textContent?.replace('×', '').trim(),
+      ),
+    ).toEqual(['Anna Ozola', 'Zane Liepa']);
+    expect(
+      w.el.querySelectorAll('[data-wizard-fans] [data-fan-mark]').length,
+    ).toBe(2);
+    expect(w.el.querySelector('#wz-fan-name')).toBeNull();
+
+    (
+      w.el.querySelector(
+        'button[aria-label="Remove Anna Ozola"]',
+      ) as HTMLButtonElement
+    ).click();
+    w.fixture.detectChanges();
+    expect(w.store.game().fanIds).toEqual(['u-new']);
+  });
+
+  it('a fan put into a squad is no longer a fan of the game (S10.141)', () => {
+    const w = setup('held', { season: '2026', number: '3' }, [complete]);
+    w.store.updateGameFields({
+      fans: [
+        { userId: 'u-a', name: 'P-a', playerId: 'a' },
+        { userId: 'u-anna', name: 'Anna O.', playerId: null },
+      ],
+    });
+    expect(w.state.fans().map((f: { userId: string }) => f.userId)).toEqual([
+      'u-anna',
+    ]);
   });
 
   it('the fields of sport.kornatovsky.lv are framed apart from the note (S10.103, S10.122)', () => {

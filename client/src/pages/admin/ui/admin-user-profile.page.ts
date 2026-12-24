@@ -32,7 +32,7 @@ import {
   ConfirmDialogComponent,
   type ConfirmDialogData,
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
-import { KIT } from '@shared/ui/kit';
+import { fanGamesText, KIT } from '@shared/ui/kit';
 import type { Observable } from 'rxjs';
 import { AuditService, type AuditEntry } from '../api/audit.service';
 import { UsersAdminService } from '../api/users-admin.service';
@@ -138,6 +138,9 @@ import {
             <h1>{{ fullName() }}</h1>
             <div class="k-row">
               <sfl-role-badge [roles]="p.roles" />
+              @if (p.fanGames) {
+                <sfl-fan-mark [text]="fanText(p.fanGames)" />
+              }
               @if (row()?.blocked) {
                 <sfl-badge tone="neg">Blocked</sfl-badge>
               }
@@ -425,6 +428,7 @@ import {
   `,
 })
 export class AdminUserProfilePageComponent {
+  protected readonly fanText = fanGamesText;
   /** The route parameter `:id`. */
   readonly id = input.required<string>();
 

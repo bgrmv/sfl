@@ -17,7 +17,11 @@ function gravatarOf(user: { avatar?: string; email?: string }) {
 /** What anyone may see about the person behind a player (S8.10). */
 const publicUser = (user: any) =>
   user && typeof user === 'object'
-    ? { name: user.name, avatar: user.avatar, ...gravatarOf(user) }
+    ? {
+        name: user.name,
+        avatar: user.avatar,
+        ...gravatarOf(user),
+      }
     : user;
 
 /**

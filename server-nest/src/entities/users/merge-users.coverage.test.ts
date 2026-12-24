@@ -21,7 +21,7 @@ const sourceFiles = (dir: string): string[] =>
 
 /** Names of fields that hold the id of a person, by the conventions of the code. */
 const LOOKS_LIKE_USER =
-  /^(user|users|account|author|owner|actor|editor|editors|moderator|reviewer)(Id|Ids)?$|By$|[a-z]AuthorId$/i;
+  /^(user|users|account|author|owner|actor|editor|editors|moderator|reviewer|fan)(Id|Ids)?$|By$|[a-z]AuthorId$/i;
 
 interface FoundPath {
   path: string;

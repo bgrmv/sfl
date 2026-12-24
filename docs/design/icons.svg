@@ -26,6 +26,10 @@
     <symbol id="captain" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9" fill="currentColor" /><path d="M14.8 9.2a3.8 3.8 0 1 0 0 5.6" fill="none" stroke="var(--icon-on, #0D0C0A)" stroke-width="2" stroke-linecap="round" />
     </symbol>
+    <!-- Болельщик (S10.141): шарф — признак человека, а не роль -->
+    <symbol id="fan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6c5 2.5 13 2.5 18 0v4c-5 2.5-13 2.5-18 0zM14 12l1.5 8.5 3-.8-1.2-8.5" /><path d="M8 8.4v4M15 20.5l-.3 1.5M18.5 19.7l.4 1.5" />
+    </symbol>
     <symbol id="dual" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
     </symbol>

@@ -39,6 +39,8 @@ export interface IGame {
   storyAuthorId?: string | null;
   /** The note of the staff (S10.103): not published. */
   staffNote?: string;
+  /** The fans (S10.141): the accounts of the people; they count for nothing. */
+  fanIds?: string[];
   metadata: IGameMetadata;
   /** The goals in the order they were scored (S10.27). */
   events?: GameEvent[];
@@ -252,6 +254,13 @@ export class Game implements IGame {
   @Prop({ type: String, default: '' })
   staffNote: string;
 
+  /**
+   * The fans of the game (S10.141): the ids of their accounts, like `editors`. The names are not
+   * stored: the answer makes them, so a renamed person is shown by the new name.
+   */
+  @Prop({ type: [String], default: undefined })
+  fanIds?: string[];
+
   @Prop({ type: Object, required: false, default: {} })
   metadata: IGameMetadata;
 
@@ -341,6 +350,10 @@ export const GameSchema = SchemaFactory.createForClass(Game);
 GameSchema.index({ number: 1, season: 1, deletedAt: 1 }, { unique: true });
 // `DELETE /players/:id` asks whether the player has games (S12.4)
 GameSchema.index({ 'statistics.playerId': 1 });
+// The games of a fan (S10.141): his count and the best fans read the counted games by `fanIds`
+GameSchema.index({ fanIds: 1, status: 1, deletedAt: 1 });
+// Recent among the fans (S10.141): the counted games of the last six months
+GameSchema.index({ status: 1, deletedAt: 1, playedAt: 1 });
 // The positions of every half (ADR 0031): «played LB» is one query on the list of halves
 GameSchema.index({ 'statistics.halves.position': 1 });
 GameSchema.index({ 'statistics.halves.positionDetail': 1 });

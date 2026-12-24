@@ -136,8 +136,16 @@ import {
   type GameEventKind,
   type HalfPosition,
   type StoryAuthorOption,
+  type FanInput,
+  type FanOption,
 } from '@sfl/schemas';
 import { FeatureService, type SelectOption } from '@shared/ui/kit';
+import {
+  fanLabel,
+  fanOfOption,
+  fanOptions,
+  type WizardFan,
+} from './wizard-fans';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
@@ -252,6 +260,61 @@ export class WizardState {
   });
   setStoryAuthor(id: string | null) {
     this.store.updateGameFields({ storyAuthorId: id || null });
+  }
+  /** Who may be chosen as a fan (S10.141), read once the Story step opens. */
+  private readonly fanCandidates = signal<FanOption[] | null>(null);
+  loadFanOptions() {
+    if (this.fanCandidates()) return;
+    this.fanCandidates.set([]);
+    this.gameApi
+      .fanOptions()
+      .pipe(catchError(() => of([])))
+      .subscribe(list => this.fanCandidates.set(list));
+  }
+  private readonly playing = computed(
+    () => new Set(this.rows().map(r => r.playerId)),
+  );
+  /** The fans of the game; a player put into a squad is no longer one (GLOSSARY: Болельщик). */
+  readonly fans = computed<WizardFan[]>(() =>
+    (this.game().fans ?? []).filter(
+      f => !f.playerId || !this.playing().has(f.playerId),
+    ),
+  );
+  readonly fanOptions = computed(() =>
+    fanOptions({
+      candidates: this.fanCandidates() ?? [],
+      fans: this.fans(),
+      playing: this.playing(),
+    }),
+  );
+  fanLabel(fan: WizardFan) {
+    return fanLabel(fan, this.fanCandidates() ?? []);
+  }
+  private setFans(fans: WizardFan[]) {
+    this.store.updateGameFields({ fans, fanIds: fans.map(f => f.userId) });
+  }
+  /** Adds the fan of an option of `fanOptions`; saved with the game, like the story. */
+  addFan(userId: string | null) {
+    const fan = userId ? fanOfOption(userId, this.fanCandidates() ?? []) : null;
+    if (!fan || this.fans().some(f => f.userId === fan.userId)) return;
+    this.setFans([...this.fans(), fan]);
+  }
+  removeFan(fan: WizardFan) {
+    this.setFans(this.fans().filter(f => f.userId !== fan.userId));
+  }
+  /** Writes a new fan down at once and chooses him; `done` hears whether it worked. */
+  createFan(input: FanInput, done: (ok: boolean) => void = () => {}) {
+    this.gameApi.createFan(input).subscribe({
+      next: fan => {
+        this.fanCandidates.update(list => [...(list ?? []), fan]);
+        this.addFan(fan.userId);
+        done(true);
+      },
+      error: e => {
+        this.notify.error(e as never);
+        done(false);
+      },
+    });
   }
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;

@@ -230,6 +230,13 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
     ],
     story: game.description,
     storyAuthor: game.storyAuthor ?? '',
+    storyAuthorFan: !!game.storyAuthorFan,
+    // The fans (S10.141): a player by the nickname the page knows, with a link; anyone else as text
+    fans: (game.fans ?? []).map(fan => ({
+      key: fan.userId,
+      name: (fan.playerId && names.get(fan.playerId)) || fan.name,
+      playerId: fan.playerId,
+    })),
   };
 }
 

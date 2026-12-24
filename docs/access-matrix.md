@@ -52,6 +52,8 @@
 | Создать и править матч                                                | `POST /games`, `PATCH`/`PUT /games/:id`                                        |     —     |  ✅   |               🎯                |
 | Блокировка матча на время правки                                      | `POST`/`DELETE /games/:id/lock`                                                |     —     |  ✅   |               🎯                |
 | Чек-лист матча: добавить пункт, закрыть или открыть снова             | `POST /games/:id/todos`, `PATCH /games/:id/todos/:todoId`                      |     —     |  ✅   |               🎯                |
+| Болельщики: кандидаты и записать нового (S10.141)                     | `GET /users/fan-options`, `POST /users/fans`                                   |     —     |  ✅   |               🎯                |
+| Лучшие болельщики за карьеру или сезон (S10.141; публично, и гостю)   | `GET /users/top-fans`                                                          |    ✅     |  ✅   |               ✅                |
 | Подтвердить матч / снять своё подтверждение                           | `POST`/`DELETE /games/:id/confirm`                                             |    ✅     |  ✅   |               ✅                |
 | Отозвать публикацию                                                   | `POST /games/:id/revoke`                                                       |     —     |  ✅   |               ❓                |
 | Пропущенные субботы                                                   | `GET /games/missing`                                                           |     —     |  ✅   |               🎯                |

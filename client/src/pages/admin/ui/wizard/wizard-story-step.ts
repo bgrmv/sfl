@@ -5,14 +5,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { STORY_MAX } from '@sfl/schemas';
-import { KIT } from '@shared/ui/kit';
+import { FAN_NAME_MAX, STORY_MAX } from '@sfl/schemas';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
 /**
  * The story of the game (S10.128): an optional step before the review, the text people read first
  * on the game page, and who wrote it: an account of the site, found by search (S10.132). Written
- * once the game is known, so it has its own room.
+ * once the game is known, so it has its own room. The fans of the game too (S10.141): people of
+ * the site who do not play it (Recent first), or a new fan written down here once.
  */
 @Component({
   selector: 'sfl-wizard-story-step',
@@ -47,6 +48,37 @@ import { WizardState } from '../../model/wizard.state';
     }
     .k-hint {
       margin: 0;
+    }
+    .fans {
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+    }
+    .fan-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .fan-list li {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sfl-gap);
+      padding-left: var(--sfl-gap);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius-pill);
+    }
+    .new-fan {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--sfl-gap);
+    }
+    .new-fan .k-field {
+      flex: 1 1 140px;
     }
   `,
   template: `
@@ -95,6 +127,120 @@ import { WizardState } from '../../model/wizard.state';
         as the first name, the first letter of the surname and the nickname.
       </span>
     </div>
+    <div
+      *sflFeature="'FF_GAME_FANS'"
+      class="k-field fans"
+      role="group"
+      aria-labelledby="wz-fans-h"
+    >
+      <span
+        class="k-label"
+        id="wz-fans-h"
+      >
+        Fans (optional)
+      </span>
+      @if (w.fans().length) {
+        <ul
+          class="fan-list"
+          data-wizard-fans
+        >
+          @for (f of w.fans(); track f.userId) {
+            <li>
+              <sfl-fan-mark />
+              <span>{{ w.fanLabel(f) }}</span>
+              <button
+                sflBtn
+                variant="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="'Remove ' + w.fanLabel(f)"
+                [disabled]="w.locked()"
+                (click)="w.removeFan(f)"
+              >
+                ×
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <!-- Made again after each choice: the field is empty for the next fan -->
+      @for (k of [picks()]; track k) {
+        <sfl-select
+          label="Add a fan"
+          placeholder="Find a player or a person of the site"
+          [options]="w.fanOptions()"
+          [value]="null"
+          [disabled]="w.locked()"
+          (valueChange)="add($event)"
+        />
+      }
+      @if (!newOpen()) {
+        <button
+          sflBtn
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="new-fan-open"
+          [disabled]="w.locked()"
+          (click)="newOpen.set(true)"
+        >
+          + New fan
+        </button>
+      } @else {
+        <form
+          class="new-fan"
+          aria-label="A new fan"
+          (submit)="$event.preventDefault(); createFan()"
+        >
+          <div class="k-field">
+            <label for="wz-fan-name">First name</label>
+            <input
+              id="wz-fan-name"
+              class="k-input"
+              autocomplete="off"
+              [attr.maxlength]="nameMax"
+              [value]="fanName()"
+              [disabled]="w.locked() || saving()"
+              (input)="fanName.set($any($event.target).value)"
+            />
+          </div>
+          <div class="k-field">
+            <label for="wz-fan-surname">Surname</label>
+            <input
+              id="wz-fan-surname"
+              class="k-input"
+              autocomplete="off"
+              [attr.maxlength]="nameMax"
+              [value]="fanSurname()"
+              [disabled]="w.locked() || saving()"
+              (input)="fanSurname.set($any($event.target).value)"
+            />
+          </div>
+          <button
+            sflBtn
+            variant="secondary"
+            type="submit"
+            [disabled]="!fanReady() || w.locked() || saving()"
+          >
+            Add fan
+          </button>
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+            (click)="closeNew()"
+          >
+            Cancel
+          </button>
+        </form>
+      }
+      <span class="k-hint">
+        A player who does not play this game, a person of the site, or someone
+        new: a new fan is written down once and found here next time. Public on
+        the game page as the first name and the first letter of the surname;
+        fans count for nothing in the statistics.
+      </span>
+    </div>
   `,
 })
 export class WizardStoryStepComponent {
@@ -106,7 +252,43 @@ export class WizardStoryStepComponent {
     () => this.typed() ?? (this.w.game().description ?? '').length,
   );
 
+  protected readonly nameMax = FAN_NAME_MAX;
+  /** Grows with each chosen fan: the search field is made again, empty. */
+  protected readonly picks = signal(0);
+  protected readonly fanName = signal('');
+  protected readonly fanSurname = signal('');
+  protected readonly saving = signal(false);
+  /** The form of a new fan is shown on demand. */
+  protected readonly newOpen = signal(false);
+  protected readonly fanReady = computed(
+    () => !!this.fanName().trim() && !!this.fanSurname().trim(),
+  );
+
   constructor() {
     this.w.loadStoryAuthors();
+    if (inject(FeatureService).isOn('FF_GAME_FANS')) this.w.loadFanOptions();
+  }
+
+  protected add(option: string | null) {
+    this.w.addFan(option);
+    this.picks.update(n => n + 1);
+  }
+
+  protected closeNew() {
+    this.newOpen.set(false);
+    this.fanName.set('');
+    this.fanSurname.set('');
+  }
+
+  protected createFan() {
+    if (!this.fanReady() || this.saving()) return;
+    this.saving.set(true);
+    this.w.createFan(
+      { name: this.fanName().trim(), surname: this.fanSurname().trim() },
+      ok => {
+        this.saving.set(false);
+        if (ok) this.closeNew();
+      },
+    );
   }
 }

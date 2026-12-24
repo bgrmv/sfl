@@ -31,6 +31,7 @@ import {
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model } from 'mongoose';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
+import { assertFans, namedFans, peopleOf } from '../users/fans';
 import { IUser, User } from '../users/users.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
@@ -106,13 +107,22 @@ export class GamesService {
   async withStoryAuthors(games: object[]) {
     const idOf = (g: object) =>
       (g as { storyAuthorId?: string | null }).storyAuthorId ?? '';
-    const names = await storyAuthorNames(
-      this.connection,
-      games.map(idOf).filter(Boolean),
-    );
+    const fansOf = (g: object) =>
+      (g as { fanIds?: string[] | null }).fanIds ?? null;
+    // The fans are named here too (S10.141)
+    const [names, people] = await Promise.all([
+      storyAuthorNames(this.connection, games.map(idOf).filter(Boolean)),
+      peopleOf(
+        this.connection,
+        games.flatMap(g => fansOf(g) ?? []),
+      ),
+    ]);
     return games.map(g => ({
       ...g,
       storyAuthor: idOf(g) ? (names.get(idOf(g)) ?? '') : '',
+      // A fan belongs to a game: the author is marked when he is a fan of this one
+      storyAuthorFan: !!idOf(g) && !!fansOf(g)?.includes(idOf(g)),
+      ...(fansOf(g) ? { fans: namedFans(fansOf(g)!, people) } : null),
     }));
   }
 
@@ -194,6 +204,7 @@ export class GamesService {
     this.logger.info('Create game', game);
     this.assertNotPublished(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
+    await assertFans(this.connection, game.fanIds, game.statistics ?? []);
     // A new game is not on review: the creator sends it there with his confirmation
     game = {
       ...this.withStatus(game),
@@ -360,6 +371,11 @@ export class GamesService {
     this.logger.info('Update game', { _id });
     const stored = await this.assertEditable(_id, game, editor);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
+    await assertFans(
+      this.connection,
+      game.fanIds,
+      game.statistics ?? stored.statistics ?? [],
+    );
     // A patch without statistics keeps the stored ones, and they decide the status
     game = {
       ...game,
@@ -414,6 +430,7 @@ export class GamesService {
   async replace(_id: string, game: IGame, editor: Editor) {
     const stored = await this.assertEditable(_id, game, editor);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
+    await assertFans(this.connection, game.fanIds, game.statistics ?? []);
     game = {
       ...game,
       status: savedGameStatus(

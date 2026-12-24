@@ -72,6 +72,7 @@ export const FEATURE_CATALOG = {
   FF_GAME_PICK_ORDER: live(
     'The squads in the order of the draft with the number of the pick (S10.139)',
   ),
+  FF_GAME_FANS: live('GamesStore: fans, people with the FAN mark (S10.141)'),
   FF_GAME_STORY: live('GamesStore: description'),
   FF_GAME_MEDIA: live('MediaService: photos of the game (S10.19)'),
   FF_GAME_COMMENTS: live(

@@ -11,6 +11,7 @@ const SPRITE = [
   'mvp',
   'captain',
   'dual',
+  'fan',
   'players',
   'chance',
   'score',

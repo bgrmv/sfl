@@ -37,7 +37,8 @@ import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
+import { fanGamesText, KIT } from '@shared/ui/kit';
+import type { FanTallyDTO } from '@sfl/schemas';
 
 /**
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
@@ -167,6 +168,9 @@ import { KIT } from '@shared/ui/kit';
             }
             @if (isCaptain()) {
               <sfl-badge tone="accent">Captain</sfl-badge>
+            }
+            @if (fanGames()) {
+              <sfl-fan-mark [text]="fanText(fanGames())" />
             }
             <sfl-badge>
               {{ career()?.totalGames ?? 0 }} days in the league
@@ -675,6 +679,13 @@ export class PlayerBoardPageComponent {
   protected readonly player = computed(
     () => this.store.playersEntities().find(p => p.id === this.id()) ?? null,
   );
+  /** The games the person of the player came to as a fan, over the career (S10.141). */
+  protected readonly fanGames = computed(
+    () =>
+      (this.player() as { fanGames?: FanTallyDTO } | null)?.fanGames?.career ??
+      0,
+  );
+  protected readonly fanText = fanGamesText;
   /** Led a team in a game of his career (S10.135). */
   protected readonly isCaptain = computed(() => {
     const p = this.player();

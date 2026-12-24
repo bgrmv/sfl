@@ -1,4 +1,5 @@
 import {
+  GAME_RULE_MESSAGES,
   HALVES_RULE_MESSAGES,
   gameRuleViolations,
   type EnumGameStatus,
@@ -89,6 +90,10 @@ export function validateGameRules({
           `mvp-place:${playerId}`,
           `${playerName(playerId)} has a medal of MVP that another player has too`,
         );
+        break;
+      // The fans (S10.141): the server checks that a fan does not play, it knows the accounts
+      case 'fan-twice':
+        errors.set('fan-twice', GAME_RULE_MESSAGES['fan-twice']);
         break;
       // The checks of the halves of a game S26/27 (docs/specs/halves.md)
       case 'P-01':

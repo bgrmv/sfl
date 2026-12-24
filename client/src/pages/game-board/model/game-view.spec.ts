@@ -185,3 +185,39 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     ]);
   });
 });
+
+describe('gameView: the fans of the game (S10.141)', () => {
+  it('a player is named by the nickname the page knows and links to his page, anyone else is text', () => {
+    const v = gameView(
+      game({
+        fans: [
+          { userId: 'u-f', name: 'old-nick', playerId: 'f' },
+          { userId: 'u-g', name: 'Anna O.', playerId: null },
+        ],
+      }),
+      new Map([...names, ['f', 'Fred']]),
+    );
+    expect(v.fans).toEqual([
+      { key: 'u-f', name: 'Fred', playerId: 'f' },
+      { key: 'u-g', name: 'Anna O.', playerId: null },
+    ]);
+  });
+
+  it('a player the page does not know keeps the name of the server; no fans, an empty list', () => {
+    const v = gameView(
+      game({ fans: [{ userId: 'u-z', name: 'Former player', playerId: 'z' }] }),
+      names,
+    );
+    expect(v.fans).toEqual([
+      { key: 'u-z', name: 'Former player', playerId: 'z' },
+    ]);
+    expect(gameView(game(), names).fans).toEqual([]);
+  });
+
+  it('the author of the story wears the mark of a fan when he is one', () => {
+    expect(gameView(game({ storyAuthorFan: true }), names).storyAuthorFan).toBe(
+      true,
+    );
+    expect(gameView(game(), names).storyAuthorFan).toBe(false);
+  });
+});

@@ -26,6 +26,7 @@ export * from './stat-chips';
 export * from './system-switch';
 export * from './layout';
 export * from './info-tip';
+export * from './fan-mark';
 
 import { FeatureDirective } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
@@ -52,6 +53,7 @@ import {
   SparklineComponent,
 } from './charts';
 import { IconComponent } from './icon';
+import { FanMarkComponent } from './fan-mark';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
 import {
@@ -105,6 +107,7 @@ export const KIT = [
   ScoreboardComponent,
   MonthComponent,
   IconComponent,
+  FanMarkComponent,
   SortHeaderComponent,
   FilterBarComponent,
   SortSelectComponent,

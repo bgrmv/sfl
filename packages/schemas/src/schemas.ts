@@ -182,6 +182,37 @@ export const playerUserShape = z.object({
 });
 export const playerUserSchema = z.looseObject(playerUserShape.shape);
 
+/**
+ * The games of a person as a fan (S10.141, GLOSSARY: Болельщик), counted from the published
+ * games: over the career and by season (the key is the end year of the season).
+ */
+export const fanTallySchema = z.object({
+  career: z.int(),
+  seasons: z.record(z.string(), z.int()),
+});
+export type FanTallyDTO = z.infer<typeof fanTallySchema>;
+
+/** A place in the best fans (S10.141): the public name, the player, the games in the period. */
+export const topFanSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  playerId: z.nullable(z.string()),
+  games: z.int(),
+});
+export const topFansSchema = z.array(topFanSchema);
+export type TopFan = z.infer<typeof topFanSchema>;
+
+/** `GET /users/top-fans`: over the career, or a season (its end year); 10 places by default, 100 at most. */
+export const topFansQuerySchema = z.object({
+  season: z.optional(
+    z.string().check(z.regex(/^\d{4}$/, 'A season is its end year: 2027')),
+  ),
+  limit: z.optional(
+    z.string().check(z.regex(/^(100|[1-9]\d?)$/, 'From 1 to 100 places')),
+  ),
+});
+export type TopFansQuery = z.infer<typeof topFansQuerySchema>;
+
 /** A player as the server sends it. */
 export const playerShape = z.object({
   id: z.string(),
@@ -192,6 +223,8 @@ export const playerShape = z.object({
   note: z.optional(z.string()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
+  /** The games the person of the player came to as a fan (S10.141); absent: none. */
+  fanGames: z.optional(fanTallySchema),
   user: playerUserShape,
 });
 export const playerSchema = z.looseObject({
@@ -486,6 +519,52 @@ export const gameTodoPatchSchema = z
   );
 export type GameTodoPatch = z.input<typeof gameTodoPatchSchema>;
 
+// ---- The fans of a game (S10.141) ------------------------------------------
+
+/**
+ * A fan as the server sends it (GLOSSARY: Болельщик): a person of the site, named for each
+ * answer: the nickname of his player, else "Anna O.". `playerId` links to the page of the player.
+ */
+export const gameFanSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  playerId: z.nullable(z.string()),
+});
+export type GameFan = z.infer<typeof gameFanSchema>;
+
+/**
+ * Who may be chosen as a fan in the wizard (`GET /users/fan-options`): players, signed-in users
+ * and fans. `recent`: a fan of a published game in the last six months.
+ */
+export const fanOptionSchema = z.object({
+  userId: z.string(),
+  label: z.string(),
+  playerId: z.nullable(z.string()),
+  /** What the person is besides: `player`, `user` or `fan` (written down as a fan only). */
+  kind: z.enum(['player', 'user', 'fan']),
+  recent: z.boolean(),
+});
+export const fanOptionsSchema = z.array(fanOptionSchema);
+export type FanOption = z.infer<typeof fanOptionSchema>;
+
+/** The longest first name or surname of a new fan. */
+export const FAN_NAME_MAX = 60;
+const fanNamePart = (what: string) =>
+  z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, `${what} is required`),
+      z.maxLength(FAN_NAME_MAX, `${what} is up to ${FAN_NAME_MAX} characters`),
+    );
+
+/** A new fan (`POST /users/fans`): a person without a sign-in, written down once. */
+export const fanInputSchema = z.object({
+  name: fanNamePart('First name'),
+  surname: fanNamePart('Surname'),
+});
+export type FanInput = z.infer<typeof fanInputSchema>;
+
 /**
  * A game as the server sends it. Dates are ISO strings on the wire. `metadata`
  * is calculated by the server; its shape is typed once the domain package
@@ -529,11 +608,17 @@ export const gameShape = z.object({
    * "Former user" for a deleted account; empty without an author.
    */
   storyAuthor: z._default(z.string(), ''),
+  /** The author of the story is a fan of this game (S10.141): the scarf next to the name. */
+  storyAuthorFan: z.optional(z.boolean()),
   /**
    * A note of the staff while the game is filled (S10.103): never published, sent only to who
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
    */
   staffNote: z.optional(z.string()),
+  /** The fans of the game (S10.141): public, they count for nothing. */
+  /** The fans (S10.141): the accounts as the game keeps them. */
+  fanIds: z.optional(z.array(z.string())),
+  fans: z.optional(z.array(gameFanSchema)),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: z.optional(z.any()),
 });
@@ -611,6 +696,8 @@ const gameInputFields = {
     z.transform(value => value ?? null),
   ),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
+  /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
+  fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): goals before the break; required to publish from S26/27. */
@@ -631,6 +718,8 @@ export type GameToCheck = {
   halfTimeAfter?: number | null;
   /** The order of the goals; from S26/27 a published game with goals needs all of it (P-09). */
   events?: readonly unknown[] | null;
+  /** The fans (S10.141): not in the squads, each once. */
+  fanIds?: readonly string[] | null;
   statistics: {
     playerId: string;
     teamId: string;
@@ -658,6 +747,7 @@ export const GAME_RULE_MESSAGES = {
   team: 'A statistic refers to a team that is not in the game',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
+  'fan-twice': 'A fan is named once in a game',
   ...HALVES_RULE_MESSAGES,
 } as const;
 
@@ -673,6 +763,8 @@ export interface GameRuleViolation {
   /** P-10: the half without exactly one goalkeeper, and how many the team has in it. */
   half?: 1 | 2;
   count?: number;
+  /** The fan named twice (S10.141). */
+  fanId?: string;
 }
 
 /** Every place where a game breaks a rule; empty when the game is fine. */
@@ -725,6 +817,13 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
     if (owners.size > 1) {
       violations.push({ rule: 'mvp-place', playerId: [...owners][1] });
     }
+  }
+
+  // Fans (S10.141): each named once; that a player of the squads is no fan the server checks
+  const fans = new Set<string>();
+  for (const id of game.fanIds ?? []) {
+    if (fans.has(id)) violations.push({ rule: 'fan-twice', fanId: id });
+    fans.add(id);
   }
 
   if (game.status === EnumGameStatus.Published) {
@@ -1130,6 +1229,8 @@ export const profileSchema = z.object({
   nickname: z.nullable(z.string()),
   email: z.nullable(z.string()),
   roles: z.array(z.string()),
+  /** The published games the person came to as a fan (S10.141); a count, not a role. */
+  fanGames: z.int(),
   identities: z.array(
     z.object({
       provider: z.string(),

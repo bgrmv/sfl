@@ -29,6 +29,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
     },
   ],
   player: { id: 'p1', nickname: 'Falcon', number: 9 },
+  fanGames: 0,
   ...over,
 });
 
@@ -88,6 +89,14 @@ function setup(
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
+  it('a fan sees the scarf with the games he came to, apart from the role (S10.141)', () => {
+    const { el } = setup(profile({ fanGames: 7 }));
+    expect(el.querySelector('[data-fan-badge]')?.textContent?.trim()).toBe(
+      'Fan · 7 games',
+    );
+    expect(setup(profile()).el.querySelector('[data-fan-badge]')).toBeNull();
+  });
+
   it('fills the own fields and shows what Google said, read-only', () => {
     const { el, field } = setup(profile());
 

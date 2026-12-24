@@ -2,9 +2,13 @@ import { inject, Service } from '@angular/core';
 import {
   gameSchema,
   gamesSchema,
+  fanOptionSchema,
+  fanOptionsSchema,
   missingGamesSchema,
   storyAuthorOptionsSchema,
   type StoryAuthorOption,
+  type FanInput,
+  type FanOption,
   type GameTodoInput,
   type GameTodoPatch,
   type MissingGames,
@@ -87,6 +91,20 @@ export class GameService {
       .pipe(
         checkedResponse(storyAuthorOptionsSchema, 'GET users/story-authors'),
       );
+  }
+
+  /** Who may be chosen as a fan (S10.141): players, signed-in users and fans, with Recent. */
+  public fanOptions(): Observable<FanOption[]> {
+    return this.httpService
+      .get<unknown>('users/fan-options')
+      .pipe(checkedResponse(fanOptionsSchema, 'GET users/fan-options'));
+  }
+
+  /** Writes a new fan down (S10.141); the same name again is a 409. */
+  public createFan(fan: FanInput): Observable<FanOption> {
+    return this.httpService
+      .post<FanInput, unknown>('users/fans', fan)
+      .pipe(checkedResponse(fanOptionSchema, 'POST users/fans'));
   }
 
   public create(game: IGameDTO) {
