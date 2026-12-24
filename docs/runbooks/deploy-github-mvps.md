@@ -85,7 +85,7 @@ ssh-copy-id -i sfl-deploy.pub deploy@<IP-сервера>     # или добав
 - `DATABASE_URL`, `DATABASE_DB` — база окружения. Пока данные прода не обработаны, здесь остаётся прежняя база стека (`sfl_staging`); боевую базу `prod` не подключайте до решения владельца;
 - `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — по 32+ символа, разные, сгенерируйте `openssl rand -base64 48`;
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — в Google Cloud Console добавьте redirect URI с боевым доменом;
-- `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` — путь к volume.
+- `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
 
 База: сначала MongoDB Atlas (`DATABASE_URL`), контейнер `mongodb` добавляется позже ([S6.9](../backlog/E06-data-migration/S6.9.md)). Перед первым переездом данных сделайте бэкап ([mongo-backup.md](mongo-backup.md)).
 
