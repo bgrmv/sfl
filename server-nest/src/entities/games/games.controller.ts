@@ -368,9 +368,13 @@ export class GamesController {
     status: HttpStatus.CREATED,
     description: 'The game with the confirmation; the second one publishes it',
   })
-  async confirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
+  async confirm(
+    @Param('id', ObjectIdPipe) id: string,
+    @Req() req: Request,
+    @Headers('if-match') ifMatch?: string,
+  ) {
     return this.shown(
-      await this.gamesService.confirm(id, accountOf(req)),
+      await this.gamesService.confirm(id, accountOf(req), ifMatch),
       true,
     );
   }

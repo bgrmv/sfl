@@ -77,15 +77,30 @@ export function statusAfterConfirmation(
 }
 
 /**
- * The votes that stay after a change of the content: on review the creator's vote stays and
- * the votes of the checkers go, they check the new version; a draft has none to keep.
+ * The status and the votes after `editorId` changed the content. A vote is for the version the
+ * voter saw, so a change takes the votes of the others back: on review the creator's vote stays
+ * only when he made the change himself. Without his vote the game is a draft again and he votes
+ * first: nobody publishes his own change before the creator has seen it (S13.6).
  */
-export function confirmationsAfterEdit<T extends { accountId?: string }>(
-  game: Omit<GameToConfirm, 'confirmations'> & { confirmations?: readonly T[] },
-): T[] {
-  if (game.status !== EnumGameStatus.Review) return [];
-  const author = gameAuthor(game);
-  return (game.confirmations ?? []).filter(c => c.accountId === author);
+export function afterEdit<T extends { accountId?: string }, S>(
+  game: Omit<GameToConfirm, 'confirmations' | 'status'> & {
+    status: S;
+    confirmations?: readonly T[];
+  },
+  editorId: string,
+): { status: S | EnumGameStatus.Draft; confirmations: T[] } {
+  if (game.status !== EnumGameStatus.Review) {
+    return { status: game.status, confirmations: [] };
+  }
+  const author = gameAuthor(game as GameToConfirm);
+  const kept =
+    editorId === author
+      ? (game.confirmations ?? []).filter(c => c.accountId === author)
+      : [];
+  return {
+    status: kept.length ? game.status : EnumGameStatus.Draft,
+    confirmations: kept,
+  };
 }
 
 /**

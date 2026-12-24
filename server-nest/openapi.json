@@ -373,38 +373,6 @@
         "tags": ["auth"]
       }
     },
-    "/rest/roles": {
-      "post": {
-        "operationId": "RolesController_createRole",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Role"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Create a role"
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["roles"]
-      }
-    },
     "/rest/users/{id}/player": {
       "post": {
         "operationId": "UsersController_linkPlayer",
@@ -1103,6 +1071,38 @@
           }
         },
         "tags": ["claims"]
+      }
+    },
+    "/rest/roles": {
+      "post": {
+        "operationId": "RolesController_createRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Role"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create a role"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["roles"]
       }
     },
     "/rest/players": {
@@ -2042,6 +2042,14 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-match",
+            "required": true,
+            "in": "header",
             "schema": {
               "type": "string"
             }

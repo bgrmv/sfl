@@ -13,9 +13,9 @@ import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
   GameMetadataError,
+  afterEdit,
   afterUnconfirm,
   confirmationRefusal,
-  confirmationsAfterEdit,
   countMissing,
   missingGames,
   openTodos,
@@ -288,15 +288,17 @@ export class GamesService {
     if (!held) {
       throw new ConflictException('Take the game before you change it');
     }
-    if (
-      editor.ifMatch !== undefined &&
-      Number(editor.ifMatch) !== (stored.version ?? 1)
-    ) {
+    this.assertSeen(stored, editor.ifMatch);
+    return stored;
+  }
+
+  /** 412 when the person acts on another version than the one he saw (`If-Match`). */
+  private assertSeen(stored: { version?: number }, ifMatch?: string) {
+    if (ifMatch !== undefined && Number(ifMatch) !== (stored.version ?? 1)) {
       throw new PreconditionFailedException(
         'The game was changed since you opened it',
       );
     }
-    return stored;
   }
 
   /**
@@ -385,7 +387,10 @@ export class GamesService {
         stored.status,
       ),
     };
-    const kept = confirmationsAfterEdit(this.storedVotes(stored, game.status));
+    const next = afterEdit(
+      this.storedVotes(stored, game.status),
+      editor.accountId,
+    );
 
     try {
       return await this.transactions.run(async session => {
@@ -394,7 +399,7 @@ export class GamesService {
           .findOneAndUpdate(
             { _id },
             {
-              $set: { ...game, confirmations: kept },
+              $set: { ...game, ...next },
               $addToSet: { editors: editor.accountId },
               $inc: { version: 1 },
             },
@@ -439,7 +444,10 @@ export class GamesService {
         stored.status,
       ),
     };
-    const kept = confirmationsAfterEdit(this.storedVotes(stored, game.status));
+    const next = afterEdit(
+      this.storedVotes(stored, game.status),
+      editor.accountId,
+    );
     try {
       return await this.transactions.run(async session => {
         const updatedGame = await this.gameModel
@@ -447,7 +455,7 @@ export class GamesService {
             { _id },
             {
               ...game,
-              confirmations: kept,
+              ...next,
               editors: [
                 ...new Set([...(stored.editors ?? []), editor.accountId]),
               ],
@@ -582,15 +590,17 @@ export class GamesService {
 
   /**
    * A person confirms a draft as filled in correctly. The second confirmation of
-   * another person publishes the game in the same transaction (S10.35).
+   * another person publishes the game in the same transaction (S10.35). The vote is for
+   * the version he saw: a game changed since then answers 412 (S13.6).
    */
-  async confirm(_id: string, accountId: string) {
+  async confirm(_id: string, accountId: string, ifMatch?: string) {
     return await this.transactions.run(async session => {
       const game = await this.gameModel
         .findOne({ _id, deletedAt: null })
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      this.assertSeen(game, ifMatch);
       const refusal = confirmationRefusal(game, accountId);
       if (refusal === 'status') {
         throw new ConflictException(

@@ -526,7 +526,7 @@ flowchart LR
 |   ❌   | [S13.3](E13-security-review/S13.3.md)   | Секреты JWT не короче 64 символов                              |    P1     |   S    | —                                       |
 |   ❌   | [S13.4](E13-security-review/S13.4.md)   | Content-Security-Policy и остальные заголовки на проде         |    P1     |   S    | —                                       |
 |   ❌   | [S13.5](E13-security-review/S13.5.md)   | Клиент: вывод данных, токен и сборка                           |    P2     |   S    | —                                       |
-|   ❌   | [S13.6](E13-security-review/S13.6.md)   | Правило двух подтверждений: строже                             |    P2     |   S    | —                                       |
+|   ✅   | [S13.6](E13-security-review/S13.6.md)   | Правило двух подтверждений: строже                             |    P2     |   S    | —                                       |
 |   ❌   | [S13.7](E13-security-review/S13.7.md)   | Ввод и публичные ответы: мелкие пробелы                        |    P2     |   S    | —                                       |
 |   ❌   | [S13.8](E13-security-review/S13.8.md)   | Публичные маршруты под нагрузкой                               |    P2     |   M    | —                                       |
 |   ✅   | [S13.9](E13-security-review/S13.9.md)   | Фото без EXIF и GPS                                            |    P2     |   M    | [S1.1](E01-dependency-upgrades/S1.1.md) |

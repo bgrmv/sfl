@@ -139,10 +139,17 @@ export class GameService {
     return this.httpService.delete<null>(`games/${id}/lock`);
   }
 
-  /** The confirmation of the person who asks; the second one of another person publishes (S10.35). */
-  public confirm(id: string): Observable<IGameDTO> {
+  /**
+   * The confirmation of the person who asks; the second one of another person publishes (S10.35).
+   * `version` is the one he saw: the server refuses a vote for another one (S13.6).
+   */
+  public confirm(id: string, version?: number): Observable<IGameDTO> {
     return this.httpService
-      .post<unknown, unknown>(`games/${id}/confirm`)
+      .post<unknown, unknown>(
+        `games/${id}/confirm`,
+        undefined,
+        version === undefined ? {} : { 'If-Match': String(version) },
+      )
       .pipe(checkedResponse(gameSchema, 'POST games/:id/confirm'), asGame);
   }
 

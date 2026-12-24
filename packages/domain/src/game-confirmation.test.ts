@@ -3,8 +3,8 @@ import { EnumGameStatus } from '@sfl/schemas';
 
 import {
   afterUnconfirm,
+  afterEdit,
   confirmationRefusal,
-  confirmationsAfterEdit,
   gameAuthor,
   statusAfterConfirmation,
 } from './game-confirmation.js';
@@ -22,9 +22,7 @@ const review = (confirmed: string[] = ['ann'], createdBy = 'ann') => ({
 describe('confirmationRefusal (GLOSSARY: confirmation, S10.142)', () => {
   it('the creator votes first and sends the draft to review', () => {
     expect(confirmationRefusal(draft(), 'ann')).toBeNull();
-    expect(statusAfterConfirmation(draft(), 'ann')).toBe(
-      EnumGameStatus.Review,
-    );
+    expect(statusAfterConfirmation(draft(), 'ann')).toBe(EnumGameStatus.Review);
   });
 
   it('another person does not confirm a draft before the creator', () => {
@@ -52,9 +50,7 @@ describe('confirmationRefusal (GLOSSARY: confirmation, S10.142)', () => {
       EnumGameStatus.Published,
       EnumGameStatus.Skipped,
     ]) {
-      expect(confirmationRefusal({ ...draft(), status }, 'ann')).toBe(
-        'status',
-      );
+      expect(confirmationRefusal({ ...draft(), status }, 'ann')).toBe('status');
     }
   });
 
@@ -84,15 +80,46 @@ describe('confirmationRefusal (GLOSSARY: confirmation, S10.142)', () => {
   });
 });
 
-describe('confirmationsAfterEdit (S10.142)', () => {
-  it('a change on review keeps the creator vote and drops the checkers', () => {
-    expect(confirmationsAfterEdit(review(['ann', 'bob']))).toEqual([
-      { accountId: 'ann' },
-    ]);
+describe('afterEdit (S10.142, S13.6)', () => {
+  it('the creator changes the game on review: his vote stays, the checkers go', () => {
+    expect(afterEdit(review(['ann', 'bob']), 'ann')).toEqual({
+      status: EnumGameStatus.Review,
+      confirmations: [{ accountId: 'ann' }],
+    });
   });
 
-  it('a draft keeps nothing', () => {
-    expect(confirmationsAfterEdit(draft(['bob']))).toEqual([]);
+  it('another person changes it: no vote is for the new version, it is a draft', () => {
+    expect(afterEdit(review(['ann', 'bob']), 'bob')).toEqual({
+      status: EnumGameStatus.Draft,
+      confirmations: [],
+    });
+  });
+
+  it('who changed the game does not publish it before the creator has seen the change', () => {
+    const changed = { ...review(), ...afterEdit(review(), 'bob') };
+    expect(confirmationRefusal(changed, 'bob')).toBe('author-first');
+
+    const seen = { ...changed, ...review(['ann']) };
+    expect(confirmationRefusal(seen, 'bob')).toBeNull();
+    expect(statusAfterConfirmation(seen, 'bob')).toBe(EnumGameStatus.Published);
+  });
+
+  it('a game without any record of its creator keeps no vote of another person', () => {
+    const g = {
+      status: EnumGameStatus.Review,
+      confirmations: [{ accountId: 'ann' }],
+    };
+    expect(afterEdit(g, 'bob').confirmations).toEqual([]);
+  });
+
+  it('a draft keeps nothing, a skipped week its status', () => {
+    expect(afterEdit(draft(['bob']), 'ann')).toEqual({
+      status: EnumGameStatus.Draft,
+      confirmations: [],
+    });
+    expect(
+      afterEdit({ ...draft(), status: EnumGameStatus.Skipped }, 'bob').status,
+    ).toBe(EnumGameStatus.Skipped);
   });
 });
 

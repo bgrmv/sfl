@@ -921,7 +921,8 @@ export class AdminGamesPageComponent {
   }
 
   protected confirm(id: string) {
-    this.run(id, this.service.confirm(id), 'Confirmed');
+    const seen = this.games.gamesEntities().find(g => g.id === id);
+    this.run(id, this.service.confirm(id, seen?.version), 'Confirmed');
   }
 
   protected unconfirm(id: string) {
@@ -948,7 +949,11 @@ export class AdminGamesPageComponent {
           this.notify.success(done);
           this.games.initGamesStore({ season: this.season() });
         },
-        err: error => this.notify.error(error),
+        err: error => {
+          this.notify.error(error);
+          // The game may have changed since the list was read (S13.6)
+          this.games.initGamesStore({ season: this.season() });
+        },
       });
     });
   }

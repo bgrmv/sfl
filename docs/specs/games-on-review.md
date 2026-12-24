@@ -1,6 +1,6 @@
 # Спецификация: автор игры, стадия «На проверке» и раздел Games on review
 
-**Состояние:** частично · **Проверено:** 24.12.2026
+**Состояние:** частично · **Проверено:** 25.12.2026
 **История:** [S10.89](../backlog/E10-product-features/S10.89.md), [S10.120](../backlog/E10-product-features/S10.120.md), [S10.142](../backlog/E10-product-features/S10.142.md) · **ADR:** нет
 
 ## Зачем
@@ -10,7 +10,7 @@
 ## Как устроено
 
 - `createdBy` (accountId) в `server-nest/src/entities/games/game.schema.ts`, ставится в `GamesService.create`, правки не меняют; в `gameShape` необязательное, `present()` в `games.controller.ts` прячет его от неадмина (как `editors`).
-- Стадии (S10.142): `draft` → `review` → `published`. Правило голосов — `@sfl/domain` `game-confirmation.ts`: `confirmationRefusal` (`status`, `twice`, `todos`, `author-first`), `statusAfterConfirmation` (публикуют ≥2 разных голоса, среди них голос создателя), `confirmationsAfterEdit` (правка в `review` оставляет голос создателя), `afterUnconfirm`. `savedGameStatus` держит `review`, пока есть статистика. Сервер: `GamesService.confirm`/`update`/`replace`/`unconfirm`.
+- Стадии (S10.142): `draft` → `review` → `published`. Правило голосов — `@sfl/domain` `game-confirmation.ts`: `confirmationRefusal` (`status`, `twice`, `todos`, `author-first`), `statusAfterConfirmation` (публикуют ≥2 разных голоса, среди них голос создателя), `afterEdit` (правка в `review` создателем оставляет его голос, правка другим снимает все и возвращает `draft`, S13.6), `afterUnconfirm`. `savedGameStatus` держит `review`, пока есть статистика. Сервер: `GamesService.confirm`/`update`/`replace`/`unconfirm`. `POST /games/:id/confirm` принимает `If-Match` с версией, которую видел голосующий: другая — 412 (S13.6); клиент шлёт её из списка и из мастера.
 - Клиент: `authorOf` = `gameAuthor` = `createdBy ?? editors[0]` (`client/src/pages/admin/model/confirm-queue.ts`). `waitsFor` — я могу голосовать сейчас и чек-лист пройден; `isOnReview` — `draft` или `review`; `isMyPending` — не опубликована и автор я; `isToConfirm` — `review`, автор не я, я ещё не подтверждал.
 - Мастер: Confirm в шапке на каждом шаге и на шаге Review (`WizardState.confirmBlock` — почему ждёт; `NewGameStore.confirmGame` сначала сохраняет несохранённое). Кнопок сохранения нет: автосохранение, переход по шагам и `GameLease.saveOnLeave` (правки уходят до снятия аренды). Состояние сохранения — иконка в панели (`saveStatus`, S10.144); уход, при котором правки не сохранить, спрашивает (`canLeaveGuard`, `WizardState.canLeave`). Стадия игры — `sfl-game-stage` и `gameStage` из `entities/game` (Next, No game yet, Draft, On review, Published; No record, Skipped), в шапке и панели мастера (S10.145).
 - С S10.120 меню `admin-layout.ts`: в группе Games только «New game» и «Games» (счётчик — игры на проверке). Страница `AdminGamesPageComponent`, роут `admin/games`: виды `?view=table|calendar|cards` и фильтр `?show=review|mine|confirm|published|missing` со счётчиками (неизвестное значение — All, таблица). Список строит `seasonItems` из `pages/admin/model/games-view.ts`: сохранённые игры рабочего сезона и пропущенные субботы (`MissingGamesStore`), состояние — `markOf` в словах ленты суббот. В календаре ячейка ведёт в мастер (Edit игры или Fill пропущенной субботы, поле `query` у `RibbonCell`), карточку не открывает. Старые адреса `admin/review` (с его `?show=`), `admin/missing`, `admin/confirm`, `admin/confirm/mine`, `admin/review/mine`, `admin/review/confirm` открывают карточки с фильтром.
@@ -37,6 +37,8 @@
 | 13  | Уход во время запроса сохранения (`saving`) не спрашивает                    | Правка, сделанная, пока запрос в пути, при уходе не отправится (`saveOnLeave` ждёт конца запроса)          | низкая      | Дождаться ответа и отправить остаток, если будет мешать (S10.144)                                           | владелец   |
 | 14  | Стадия одним значком только в мастере                                        | Таблица, карточки, календарь и фильтры Games говорят словами ленты и «To review», GLOSSARY — «To review»   | низкая      | Перенести `sfl-game-stage` на остальные экраны (S10.145)                                                    | владелец   |
 | 12  | Заметка staff сохраняется вместе с игрой, под арендой                        | В режиме просмотра занятой игры её не поправить, открыт только todo-лист (решение владельца 24.12.2026)    | низкая      | Отдельный маршрут без аренды, если понадобится (S10.143)                                                    | владелец   |
+| 15  | `If-Match` у подтверждения и сохранения необязателен                         | Запрос без заголовка (не из клиента SFL) проверку версии не проходит                                       | низкая      | Требовать заголовок (428), когда старых вкладок клиента не останется (S13.6)                                | разработка |
+| 16  | Автосохранение проверяющего возвращает матч в «Черновик» без предупреждения  | Проверяющий поправил опечатку и ждёт создателя, не понимая почему                                          | низкая      | Предупреждать в мастере перед правкой чужого матча на проверке                                              | владелец   |
 
 ## Открытые вопросы
 
@@ -53,4 +55,5 @@
 - 24.12.2026: стадия «На проверке», первый голос создателя, Confirm в мастере, кнопки сохранения убраны (S10.142).
 - 24.12.2026: иконка состояния сохранения в панели мастера, «сохранить сейчас», вопрос при уходе и `beforeunload` (S10.144).
 - 24.12.2026: стадия игры одним значком в шапке и панели мастера (S10.145).
+- 25.12.2026: правка не создателем снимает его голос, голос проверяет версию (S13.6).
 - 24.12.2026: занятая игра спрашивает «Back to games» или «Stay and look», в просмотре открыт только todo-лист (S10.143).

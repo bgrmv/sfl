@@ -255,14 +255,16 @@ describe('the table', () => {
   });
 
   it('Confirm saves at once and holds the row while it saves', () => {
-    const { fixture, el, service, store } = setup([game({ id: 'g1' })]);
+    const { fixture, el, service, store } = setup([
+      game({ id: 'g1', version: 3 }),
+    ]);
     (
       rows(el)[0].querySelector(
         'button[aria-label^="Confirm game 7"]',
       ) as HTMLButtonElement
     ).click();
     fixture.detectChanges();
-    expect(service.confirm).toHaveBeenCalledWith('g1');
+    expect(service.confirm).toHaveBeenCalledWith('g1', 3);
     expect(store.initGamesStore).toHaveBeenCalledWith({ season: 2026 });
   });
 

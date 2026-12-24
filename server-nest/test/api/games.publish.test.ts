@@ -6,6 +6,7 @@ import {
   bearer,
   confirmTwice,
   createPlayers,
+  editor,
   gameBody,
   gameOrder,
   lockGame,
@@ -240,6 +241,67 @@ describe('API: publishing a game by two confirmations', () => {
     expect(after.status).toBe('review');
     expect(after.confirmations).toHaveLength(1);
     expect((await confirm(id, mod())).body.data.status).toBe('published');
+  });
+
+  it('who changes a game on review does not publish the change alone (S13.6)', async () => {
+    const id = await draft();
+    await confirm(id, admin());
+    const ed = { Authorization: editor(t) };
+    const body = (note: string) =>
+      gameBody(ids, {
+        number: counter,
+        status: 'draft',
+        kornatovskyNote: note,
+      });
+
+    for (const save of [
+      () => t.api().put(`/rest/games/${id}`).set(ed).send(body('put')),
+      () =>
+        t
+          .api()
+          .patch(`/rest/games/${id}`)
+          .set(ed)
+          .send({ ...body('patch'), id }),
+    ]) {
+      await lockGame(t, id, editor(t));
+      expect((await save()).status).toBe(200);
+      const changed = await gameOf(id);
+      expect(changed.status).toBe('draft');
+      expect(changed.confirmations).toHaveLength(0);
+      expect((await confirm(id, ed)).status).toBe(409);
+
+      // The creator looks at the change and votes for it
+      expect((await confirm(id, admin())).body.data.status).toBe('review');
+    }
+    expect((await confirm(id, ed)).body.data.status).toBe('published');
+  });
+
+  it('a vote is for the version the checker saw: another one answers 412 (S13.6)', async () => {
+    const id = await draft();
+    await confirm(id, admin());
+    const seen = (await gameOf(id)).version ?? 1;
+    await lockGame(t, id);
+    const saved = await t
+      .api()
+      .put(`/rest/games/${id}`)
+      .set(admin())
+      .send(
+        gameBody(ids, {
+          number: counter,
+          status: 'draft',
+          kornatovskyNote: 'Changed after the checker opened it',
+        }),
+      );
+
+    const old = await confirm(id, mod()).set('If-Match', String(seen));
+    expect(old.status).toBe(412);
+    expect((await gameOf(id)).status).toBe('review');
+
+    const now = await confirm(id, mod()).set(
+      'If-Match',
+      String(saved.body.data.version),
+    );
+    expect(now.body.data.status).toBe('published');
   });
 
   it('the status follows the statistics: a game saved as new with statistics is a draft to confirm', async () => {

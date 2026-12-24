@@ -155,6 +155,16 @@ export const NewGameStore = signalStore(
           statistics: store.getStatististicsDTOs(),
           events,
         }).length === 0;
+      /** The answer of the server to `sent` becomes the state, and nothing is unsaved. */
+      const takeAnswer = (sent: IGameDTO, answer: IGameDTO) => {
+        // An order still being placed was not sent: it stays here
+        const local = sent.events ? undefined : store.game().events;
+        const game = {
+          ...normalizeSavedGame(answer),
+          ...(local?.length ? { events: local } : null),
+        };
+        patchState(store, { game, initialValue: cloneDeep(game) });
+      };
       const buildGameDTO = (): IGameDTO => {
         const {
           id,
@@ -305,18 +315,7 @@ export const NewGameStore = signalStore(
                   tapResult({
                     ok: saved => {
                       patchState(store, { saveFailed: false });
-                      // An order still being placed was not sent: it stays here
-                      const local = dto.events
-                        ? undefined
-                        : store.game().events;
-                      const game = {
-                        ...normalizeSavedGame(saved),
-                        ...(local?.length ? { events: local } : null),
-                      };
-                      patchState(store, {
-                        game,
-                        initialValue: cloneDeep(game),
-                      });
+                      takeAnswer(dto, saved);
                       notify.success('Game saved');
                       games?.initGamesStore({ season: currentSeason() });
                     },
@@ -341,27 +340,23 @@ export const NewGameStore = signalStore(
             exhaustMap(() => {
               patchState(store, { saving: true });
               const dto = buildGameDTO();
-              const saved$: Observable<unknown> = store.isFormChanged()
-                ? gameService.update(
-                    dto.id!,
-                    dto,
-                    (store.game() as IGameDTO).version,
-                  )
-                : of(null);
-              return saved$.pipe(
-                switchMap(() => gameService.confirm(dto.id!)),
+              const { version } = store.game() as IGameDTO;
+              const seen$: Observable<number | undefined> =
+                store.isFormChanged()
+                  ? gameService.update(dto.id!, dto, version).pipe(
+                      map(saved => {
+                        // Kept also when the vote is refused: the next save needs this version
+                        takeAnswer(dto, saved);
+                        return saved.version;
+                      }),
+                    )
+                  : of(version);
+              return seen$.pipe(
+                switchMap(seen => gameService.confirm(dto.id!, seen)),
                 toResult(),
                 tapResult({
                   ok: confirmed => {
-                    const local = dto.events ? undefined : store.game().events;
-                    const game = {
-                      ...normalizeSavedGame(confirmed),
-                      ...(local?.length ? { events: local } : null),
-                    };
-                    patchState(store, {
-                      game,
-                      initialValue: cloneDeep(game),
-                    });
+                    takeAnswer(dto, confirmed);
                     notify.success(
                       confirmed.status === EnumGameStatus.Published
                         ? 'Game published'

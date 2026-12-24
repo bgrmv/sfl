@@ -47,6 +47,19 @@ describe('GameService', () => {
     expect((result[0] as { id: string }).id).toBe('g1');
   });
 
+  it('a vote carries the version the person saw (S13.6)', () => {
+    service.confirm('g1', 3).subscribe();
+    const seen = http.expectOne(`${API}/games/g1/confirm`);
+    expect(seen.request.method).toBe('POST');
+    expect(seen.request.headers.get('If-Match')).toBe('3');
+    seen.flush(ok(game));
+
+    service.confirm('g1').subscribe();
+    const unknown = http.expectOne(`${API}/games/g1/confirm`);
+    expect(unknown.request.headers.has('If-Match')).toBe(false);
+    unknown.flush(ok(game));
+  });
+
   it('findPublished asks a portion of 10 published games, newest first (S10.102)', () => {
     let result: unknown[] = [];
     service.findPublished(2025, 20).subscribe(games => (result = games));

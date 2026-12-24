@@ -24,6 +24,7 @@ import {
   of,
   Subject,
   type Observable,
+  throwError,
 } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
@@ -1281,7 +1282,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.fixture.detectChanges();
 
       expect(w.games.update).toHaveBeenCalled();
-      expect(w.games.confirm).toHaveBeenCalledWith('g1');
+      expect(w.games.confirm).toHaveBeenCalledWith('g1', undefined);
       expect(w.games.update.mock.invocationCallOrder.at(-1)).toBeLessThan(
         w.games.confirm.mock.invocationCallOrder[0],
       );
@@ -1320,6 +1321,35 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ]);
       expect(confirmButton(w).disabled).toBe(false);
       expect(confirmButton(w).title).toContain('publishes the game');
+    });
+
+    it('a change of a checker makes it a draft: his vote is refused, the page keeps the saved version (S13.6)', () => {
+      const review = {
+        ...complete,
+        status: 'review',
+        createdBy: 'ann',
+        version: 4,
+        confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+      };
+      const w = setup('held', { season: '2026', number: '3' }, [review]);
+      w.games.update.mockReturnValue(
+        of({ ...review, status: 'draft', version: 5, confirmations: [] }),
+      );
+      w.games.confirm.mockReturnValue(
+        throwError(() => new Error('The creator confirms it first')) as never,
+      );
+      w.store.updateGameFields({ kornatovskyNote: 'A fix' });
+      w.fixture.detectChanges();
+
+      confirmButton(w).click();
+      w.fixture.detectChanges();
+
+      expect(w.games.confirm).toHaveBeenCalledWith('g1', 5);
+      expect((w.store.game() as { version?: number }).version).toBe(5);
+      expect(w.el.querySelector('[data-publication]')?.textContent).toContain(
+        'Draft',
+      );
+      expect(confirmButton(w).disabled).toBe(true);
     });
 
     it('does not confirm while somebody else holds the lease, and tells who', () => {

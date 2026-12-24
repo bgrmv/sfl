@@ -53,10 +53,17 @@ export class HttpService {
       .pipe(unwrap<T>());
   }
 
-  post<T, V = T>(url: string, data: Partial<T> = {}): Observable<V> {
+  post<T, V = T>(
+    url: string,
+    data: Partial<T> = {},
+    headers: Record<string, string> = {},
+  ): Observable<V> {
     return this.#httpClient
       .post<ApiResponse<V>>(API_URL + '/' + url, data, {
-        headers: POST_HEADERS,
+        headers: Object.entries(headers).reduce(
+          (all, [name, value]) => all.set(name, value),
+          POST_HEADERS,
+        ),
       })
       .pipe(unwrap<V>());
   }
