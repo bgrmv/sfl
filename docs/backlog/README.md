@@ -535,7 +535,7 @@ flowchart LR
 |   ❌   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
 |   ❌   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав                                 |    P4     |   S    | —                                       |
 |   ❌   | [S13.14](E13-security-review/S13.14.md) | Учётные записи: второй проход                                  |    P1     |   S    | —                                       |
-|   ❌   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
+|   ✅   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
 |   ❌   | [S13.16](E13-security-review/S13.16.md) | OpenAPI описывает тела, ответы и открытые маршруты             |    P3     |   M    | —                                       |
 
 ## Эпик 14 — Теги

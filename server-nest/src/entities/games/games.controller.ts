@@ -268,7 +268,7 @@ export class GamesController {
     description: 'The record has been partially updated',
   })
   async update(
-    @Param('id') id: string,
+    @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(UpdateGameDTO)) game: IGame,
     @Req() req: Request,
     @Headers('if-match') ifMatch?: string,
@@ -290,7 +290,7 @@ export class GamesController {
     description: 'The record has been successfully replaced',
   })
   async replace(
-    @Param('id') id: string,
+    @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(SaveGameDTO)) game: IGame,
     @Req() req: Request,
     @Headers('if-match') ifMatch?: string,

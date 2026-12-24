@@ -54,6 +54,8 @@ export const LOCK_TTL_MS = 2 * 60 * 1000;
 export const DEFAULT_GAMES_LIMIT = 100;
 export const MAX_GAMES_LIMIT = 500;
 
+const NUMBER_TAKEN = 'A game with this number and season already exists';
+
 /** A to-do list longer than this is a mistake, not a check (S10.99). */
 export const MAX_TODOS = 100;
 
@@ -218,9 +220,7 @@ export class GamesService {
         deletedAt: null,
       })
     ) {
-      throw new ConflictException(
-        'A game with this number and season already exists',
-      );
+      throw new ConflictException(NUMBER_TAKEN);
     }
 
     try {
@@ -256,6 +256,10 @@ export class GamesService {
       if (error instanceof HttpException) {
         throw error;
       }
+      // The same number was saved between the check above and the write (S13.15)
+      if ((error as { code?: number })?.code === 11000) {
+        throw new ConflictException(NUMBER_TAKEN);
+      }
       throw new InternalServerErrorException('Unexpected error occurred');
     }
   }
@@ -263,15 +267,19 @@ export class GamesService {
   /**
    * A game is changed by the holder of its lease, in the version he saw, and
    * only while it is not published (S10.54, S10.35). Returns the stored game.
+   * Read in the transaction of the write (S13.15): of two saves at once the second
+   * conflicts, runs again and sees the version of the first.
    */
   private async assertEditable(
     _id: string,
     game: { status?: string },
     editor: Editor,
+    session: ClientSession,
   ) {
     this.assertNotPublished(game);
     const stored = await this.gameModel
       .findOne({ _id, deletedAt: null })
+      .session(session)
       .exec();
     if (!stored) throw new NotFoundException('Game is not found');
     if (stored.status === EnumGameStatus.Published) {
@@ -369,37 +377,33 @@ export class GamesService {
     return null;
   }
 
-  async update(_id: string, game: IGame, editor: Editor) {
+  async update(_id: string, input: IGame, editor: Editor) {
     this.logger.info('Update game', { _id });
-    const stored = await this.assertEditable(_id, game, editor);
-    await assertStoryAuthor(this.connection, game.storyAuthorId);
-    await assertFans(
-      this.connection,
-      game.fanIds,
-      game.statistics ?? stored.statistics ?? [],
-    );
-    // A patch without statistics keeps the stored ones, and they decide the status
-    game = {
-      ...game,
-      status: savedGameStatus(
-        game.status ?? stored.status,
-        (game.statistics ?? stored.statistics ?? []).length,
-        stored.status,
-      ),
-    };
-    const next = afterEdit(
-      this.storedVotes(stored, game.status),
-      editor.accountId,
-    );
-
     try {
       return await this.transactions.run(async session => {
+        const stored = await this.assertEditable(_id, input, editor, session);
+        // A patch without statistics keeps the stored ones, and they decide the status
+        const statistics = input.statistics ?? stored.statistics ?? [];
+        await assertStoryAuthor(this.connection, input.storyAuthorId);
+        await assertFans(this.connection, input.fanIds, statistics);
+        const status = savedGameStatus(
+          input.status ?? stored.status,
+          statistics.length,
+          stored.status,
+        );
+
         const before = await this.gameModel
-          // A change of the content takes the votes of the checkers back and raises the version
+          // A change of the content takes the votes of the others back and raises the version
           .findOneAndUpdate(
             { _id },
             {
-              $set: { ...game, ...next },
+              $set: {
+                ...input,
+                ...afterEdit(
+                  this.storedVotes(stored, status),
+                  editor.accountId,
+                ),
+              },
               $addToSet: { editors: editor.accountId },
               $inc: { version: 1 },
             },
@@ -433,29 +437,27 @@ export class GamesService {
   }
 
   async replace(_id: string, game: IGame, editor: Editor) {
-    const stored = await this.assertEditable(_id, game, editor);
-    await assertStoryAuthor(this.connection, game.storyAuthorId);
-    await assertFans(this.connection, game.fanIds, game.statistics ?? []);
-    game = {
-      ...game,
-      status: savedGameStatus(
-        game.status,
-        game.statistics?.length ?? 0,
-        stored.status,
-      ),
-    };
-    const next = afterEdit(
-      this.storedVotes(stored, game.status),
-      editor.accountId,
-    );
     try {
       return await this.transactions.run(async session => {
+        const stored = await this.assertEditable(_id, game, editor, session);
+        await assertStoryAuthor(this.connection, game.storyAuthorId);
+        await assertFans(this.connection, game.fanIds, game.statistics ?? []);
+        const status = savedGameStatus(
+          game.status,
+          game.statistics?.length ?? 0,
+          stored.status,
+        );
+
         const updatedGame = await this.gameModel
           .findOneAndReplace(
             { _id },
             {
               ...game,
-              ...next,
+              ...afterEdit(this.storedVotes(stored, status), editor.accountId),
+              // What the body does not have and the server keeps (S13.15)
+              ...(stored.createdBy ? { createdBy: stored.createdBy } : {}),
+              ...(stored.revoked ? { revoked: stored.revoked } : {}),
+              createdAt: stored.get('createdAt') as Date | undefined,
               editors: [
                 ...new Set([...(stored.editors ?? []), editor.accountId]),
               ],
@@ -468,10 +470,6 @@ export class GamesService {
           )
           .session(session)
           .exec();
-
-        if (!updatedGame) {
-          throw new NotFoundException('Game is not found');
-        }
 
         if (updatedGame.season !== game.season) {
           // The album keeps the season of the game on its photos (S15.3)
