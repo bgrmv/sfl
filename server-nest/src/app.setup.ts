@@ -16,7 +16,7 @@ export function configureApp(
 ): void {
   app.setGlobalPrefix('rest');
 
-  // HSTS and CSP belong to the reverse proxy (S7.4); CORP stays open for the client
+  // HSTS and CSP are set by the reverse proxy: deploy/caddy/sfl.caddy (S13.4); CORP stays open for the client
   app.use(
     helmet({
       contentSecurityPolicy: false,

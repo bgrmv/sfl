@@ -59,6 +59,7 @@ const STEPS = [
     cwd: '.',
     cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs scripts/child-errors.test.mjs',
   },
+  { id: 'edge', cwd: '.', cmd: 'node --test scripts/edge-headers.test.mjs' },
   {
     id: 'client:build-info',
     cwd: 'client',
