@@ -14,7 +14,7 @@ import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { PermissionsService } from '../permissions/permissions.service';
-import { UsersService } from './users.service';
+import { actorOf, UsersService } from './users.service';
 
 /** The own account of the signed-in person (S10.90): only ever the caller's own. */
 @ApiTags('me')
@@ -63,7 +63,7 @@ export class MeController {
         'An administrator cannot delete the own account: pass the role on first',
       );
     }
-    await this.users.anonymize(user._id);
+    await this.users.anonymize(String(user._id), actorOf(req));
     return { deleted: true };
   }
 }

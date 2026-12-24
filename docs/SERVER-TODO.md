@@ -4,12 +4,21 @@
 
 **Как читать.** `×3` значит, что команду попросили три истории с прошлого выката, а выполнить её нужно **один раз**. Истории указаны рядом. Правила ведения — в [AGENT.md](../AGENT.md), «Дела на сервере». Репозиторий публичный: адресов, паролей и токенов здесь быть не должно.
 
+## 0. ⛔ Сначала безопасность
+
+Пока здесь есть невыполненное, агент начинает с этого раздела и спорит, если просят другое ([AGENT.md](../AGENT.md), «Безопасность первой»).
+
+- [ ] **Выкатить S13.1 сразу после пуша.** Исправление действует на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md)).
+- [ ] После выката: «Users and access», фильтр No Google — нет ли там людей с ролью выше USER. Есть — пусть войдут через Google или снять роль. S13.1
+- [ ] Убрать временный IP в Atlas (Network Access). S13.11
+- [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск. Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
+- [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
+- [ ] Остальное делает агент: P1 — [S13.2](backlog/E13-security-review/S13.2.md), [S13.4](backlog/E13-security-review/S13.4.md); затем S13.5–S13.8, S13.10, S13.12, S13.13 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
+
 ## 1. До выката
 
-- [ ] `git push --follow-tags origin main` — отправить накопленные коммиты. Выкат пока не подтверждать.
-- [ ] `pnpm db:backup-prod` **×4** — бэкап базы, затем `pnpm db:backup-verify` ([инструкция](runbooks/mongo-backup.md)). S10.135, S10.142, S10.155, S15.2
-- [ ] Копия папки с фото вне сервера **×2** ([инструкция](runbooks/media-backup.md)). S15.2, S15.12
-- [ ] `docker volume ls | grep media` — должно быть `sfl-prod_media`. Имя другое: **не выкатывать**, сказать агенту. S9.3
+- [ ] `git push --follow-tags origin main` — отправляет накопленные коммиты. Делать, когда готовы сразу подтвердить выкат (раздел 0).
+- [ ] Скопировать оба файла бэкапа `prod-2026-12-24-2117` из `_backups/prod/` в облако или на внешний диск ([инструкция](runbooks/mongo-backup.md), шаг 4).
 
 ## 2. Выкат
 
@@ -17,35 +26,127 @@
 
 ## 3. Сразу после выката
 
-Миграции запускает `ADMIN`: сначала `{}` (пробный запуск), потом `{"apply": true}`. Подробности — в [инструкции](runbooks/migrations.md). Начать с `GET /rest/migrations/status`: что там уже `applied: true`, пропустить и отметить.
+Миграции запускает `ADMIN` из консоли браузера. Подробности — в [инструкции](runbooks/migrations.md).
 
-- [ ] `POST /rest/migrations/drop-player-captain-flag`. S10.135
-- [ ] `POST /rest/migrations/game-review-status`. S10.142
-- [ ] `POST /rest/migrations/copy-nickname-to-user` — до `apply` разобрать `conflicts` и `taken`. S10.155
-- [ ] `POST /rest/migrations/media-copies` — до включения флагов фото. S15.2, S15.3
-- [ ] `POST /rest/media/check` с `{}` — после `media-copies`; `recordsWithoutFile` должен быть пуст. S15.12
-- [ ] `POST /rest/migrations/ensure-permissions` **×3** — новые права `claims.answer`, `tags.manage`, `server.read`. S10.91, S14.2, S9.3
-- [ ] Заполнить колонку prod в [таблице миграций](runbooks/migrations.md#состояние) или прислать агенту ответ `GET /rest/migrations/status`.
+**Подготовка, один раз на вкладку.** Откройте сайт на проде, войдите админом, нажмите F12 → Console и вставьте скрипт. Chrome при первой вставке попросит набрать `allow pasting`. Токен скрипт берёт из вашей сессии сам и не печатает. После перезагрузки страницы вставьте его снова. Скрипт только для прода: на локальном сайте (адрес с портом) он откажется работать.
+
+```js
+globalThis.sfl = async (method, path, body) => {
+  if (location.port) return console.error('Это локальный сайт, откройте прод');
+  const auth = await fetch('/rest/auth/refresh', { method: 'POST' });
+  if (!auth.ok)
+    return console.error('Нет сессии: войдите на сайт', auth.status);
+  const { accessToken } = await auth.json();
+  const res = await fetch(`/rest/${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: body && JSON.stringify(body),
+  });
+  const text = await res.text();
+  let out = text;
+  try {
+    out = JSON.stringify(JSON.parse(text), null, 2);
+  } catch {}
+  console[res.ok ? 'log' : 'error'](
+    `${method} /rest/${path} → ${res.status}\n${out}`,
+  );
+};
+```
+
+Дальше по одной команде. Первая строка — пробный запуск, он ничего не пишет. Вторую запускайте, только когда отчёт первой понятен.
+
+- [ ] Состояние: что уже `applied: true`, пропустить и отметить.
+
+  ```js
+  await sfl('GET', 'migrations/status');
+  ```
+
+- [ ] `drop-player-captain-flag`. S10.135
+
+  ```js
+  await sfl('POST', 'migrations/drop-player-captain-flag', {});
+  await sfl('POST', 'migrations/drop-player-captain-flag', { apply: true });
+  ```
+
+- [ ] `game-review-status`. S10.142
+
+  ```js
+  await sfl('POST', 'migrations/game-review-status', {});
+  await sfl('POST', 'migrations/game-review-status', { apply: true });
+  ```
+
+- [ ] `copy-nickname-to-user` — до `apply` разобрать `conflicts` и `taken`. S10.155
+
+  ```js
+  await sfl('POST', 'migrations/copy-nickname-to-user', {});
+  await sfl('POST', 'migrations/copy-nickname-to-user', { apply: true });
+  ```
+
+- [ ] `media-copies` — до включения флагов фото. Том и коллекция `media` пусты, поэтому в пробном запуске ожидается `photos: 0`; иначе остановиться и сказать агенту. S15.2, S15.3
+
+  ```js
+  await sfl('POST', 'migrations/media-copies', {});
+  await sfl('POST', 'migrations/media-copies', { apply: true });
+  ```
+
+- [ ] `media/check` — после `media-copies`, только пробный запуск; `recordsWithoutFile` должен быть пуст. S15.12
+
+  ```js
+  await sfl('POST', 'media/check', {});
+  ```
+
+- [ ] `ensure-permissions` **×3** — новые права `claims.answer`, `tags.manage`, `server.read`. S10.91, S14.2, S9.3
+
+  ```js
+  await sfl('POST', 'migrations/ensure-permissions', {});
+  await sfl('POST', 'migrations/ensure-permissions', { apply: true });
+  ```
+
+- [ ] Ещё раз состояние: скопировать ответ и прислать агенту, он заполнит колонку prod в [таблице миграций](runbooks/migrations.md#состояние).
+
+  ```js
+  await sfl('GET', 'migrations/status');
+  ```
 
 ## 4. Проверить
 
 - [ ] `/admin/server`: через пару минут есть точки графиков; диск и память сходятся с `df -h`, `free -h` и отчётом в Summary деплоя. Скриншот — агенту. S9.3
 
-## 5. Решить
+## 5. Включить флаги
+
+Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). Флаг меняет агент в `environment.prod.ts`: посмотрите функцию в dev и скажите, какую группу включать. На проде она появится со следующим выкатом.
+
+- [ ] **Теги, админка:** `FF_WIZARD_TAGS`, `FF_ADMIN_TAGS` — после `ensure-permissions`. S14.3, S14.6, S14.7
+- [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
+- [ ] **Фото и видео, админка:** `FF_ADMIN_MEDIA`, `FF_WIZARD_MEDIA` — после `media-copies`. Работают файлы с компьютера и ссылки YouTube, импорта из Google Photos ещё нет. S15.8, S15.10
+- [ ] **Аватары:** `FF_AVATAR_EDIT` — после `media-copies`. Кнопки «взять из альбома» ещё нет. S15.4
+- [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
+
+## 6. Решить
 
 - [ ] Хранить ли оригиналы фото на сервере: с ними архив за 10 лет не помещается в 50 ГБ ([расчёт](specs/server-load.md)). S9.3
+- [ ] Оставить ли загрузку фото с компьютера запасным путём, когда заработает импорт из Google Photos. S15.5, S15.8
+- [ ] Делать ли фото на главной и в карточках (S15.11) только после критики экранов (S15.16).
 
 ## Регулярно
 
 Эти пункты не удаляются: после выполнения меняется дата.
 
-| Что                                                 | Как часто                            | Последний раз                    |
-| --------------------------------------------------- | ------------------------------------ | -------------------------------- |
-| `pnpm db:backup-prod` и копия архива вне компьютера | раз в месяц и перед каждой миграцией | 21.12.2026 (по журналу миграций) |
-| Копия папки с фото вне mvps.net                     | раз в месяц, когда фото включены     | ни разу                          |
-| Оплата VPS                                          | раз в месяц, проверить дату в панели | —                                |
-| Автокопии mvps.net включены (не отключать)          | раз в месяц взглянуть в панель       | 24.12.2026                       |
+| Что                                                 | Как часто                            | Последний раз        |
+| --------------------------------------------------- | ------------------------------------ | -------------------- |
+| `pnpm db:backup-prod` и копия архива вне компьютера | раз в месяц и перед каждой миграцией | 24.12.2026, проверен |
+| Копия папки с фото вне mvps.net                     | раз в месяц, когда фото включены     | ни разу              |
+| Оплата VPS                                          | раз в месяц, проверить дату в панели | —                    |
+| Автокопии mvps.net включены (не отключать)          | раз в месяц взглянуть в панель       | 24.12.2026           |
 
 ## Выполнено
 
 Дата, что сделано, история. Новое сверху.
+
+- 24.12.2026 — S13.1 закрыта в коде: ранг проверяется на всех путях к учётной записи через игрока. S13.1
+- 24.12.2026 — бэкап базы `prod-2026-12-24-2117` сделан и проверен: 16 коллекций совпали. S10.135, S10.142, S10.155, S15.2
+- 24.12.2026 — копия фото перед выкатом не нужна: том пуст, 0 файлов. S15.2, S15.12
+- 24.12.2026 — имя тома с фото проверено: `sfl-prod_media`. S9.3

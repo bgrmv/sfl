@@ -38,6 +38,19 @@ describe('API: roles of users', () => {
   async function newAccount() {
     const [player] = await createPlayers(t, 1);
     const row = await t.model('Player').findById(player.id);
+    // The person has signed in: a role above USER needs it (S13.1)
+    await t.model('User').updateOne(
+      { _id: uuid(String(row.user)) },
+      {
+        identities: [
+          {
+            provider: 'google',
+            sub: `roles-${player.id}`,
+            linkedAt: new Date(),
+          },
+        ],
+      },
+    );
     return { player, userId: String(row.user) };
   }
 

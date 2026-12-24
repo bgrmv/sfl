@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,7 +11,7 @@ import mongoose, { Connection, Model, Types } from 'mongoose';
 
 import { PlayerClaim } from './player-claim.schema';
 import { User } from './users.schema';
-import { UsersService } from './users.service';
+import { AccountActor, UsersService } from './users.service';
 
 /** Why the other pending claims on a player end when one is approved. */
 const TAKEN = 'The player was linked to another account';
@@ -105,9 +106,14 @@ export class PlayerClaimsService {
     return this.present(pending, true);
   }
 
-  async approve(id: string, by: string) {
+  /** Never the own claim: another person checks who one is (S13.1). */
+  async approve(id: string, actor: AccountActor) {
+    const by = actor.id;
     const claim = await this.pending(id);
-    const into = await this.link(claim.userId, String(claim.playerId));
+    if (claim.userId === by) {
+      throw new ForbiddenException('You cannot approve your own claim');
+    }
+    const into = await this.link(claim.userId, String(claim.playerId), actor);
     const decided = await this.decide(id, by, 'approved');
     await this.claims.updateMany(
       { playerId: claim.playerId, status: 'pending' },
@@ -131,9 +137,14 @@ export class PlayerClaimsService {
   /**
    * The person becomes the user of the player: everything of the person moves
    * to it and the person's own record goes (S8.22). The user of the player
-   * stays, so the league data of the player keep their account.
+   * stays, so the league data of the player keep their account. Both accounts
+   * must be below the actor (S13.1).
    */
-  async link(userId: string, playerId: string): Promise<string> {
+  async link(
+    userId: string,
+    playerId: string,
+    actor: AccountActor,
+  ): Promise<string> {
     if (!(await this.users.exists({ _id: uuid(userId) }))) {
       throw new NotFoundException('The user is not found');
     }
@@ -142,6 +153,8 @@ export class PlayerClaimsService {
     }
     const player = await this.claimable(playerId);
     const into = String(player.user);
+    await this.usersService.requireBelow(userId, actor);
+    await this.usersService.requireBelow(into, actor);
     await this.usersService.merge(userId, into);
     return into;
   }

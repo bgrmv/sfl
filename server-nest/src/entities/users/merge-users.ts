@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClientSession, Connection, mongo, Types } from 'mongoose';
+import { hasAtLeast } from '@sfl/domain';
 import type { Identity } from './identity.schema';
 
 /**
@@ -89,6 +90,7 @@ interface StoredUser {
   _id: Types.UUID;
   identities?: Identity[];
   roles?: Types.ObjectId[];
+  blockedAt?: Date;
   [field: string]: unknown;
 }
 
@@ -186,10 +188,12 @@ async function moveReference(
 /**
  * Makes one user of two (S8.22, ADR 0027): every reference to `from` goes to
  * `into`, `into` keeps its own fields and takes only the empty ones from
- * `from`, accounts of services and roles are joined, the sessions of `from`
- * end and `from` is deleted. One transaction: all of it or nothing.
+ * `from`, accounts of services are joined, the sessions of both end and `from`
+ * is deleted. The roles of `into` stay as they are: a merge gives no rights
+ * (S13.1). One transaction: all of it or nothing.
  *
- * Refused without a change: two accounts of one service, two players.
+ * Refused without a change: two accounts of one service, two players, a blocked
+ * `from` (the block would be lost), a role of `from` above USER.
  * A repeat after `from` is gone moves the references left, if any.
  */
 export async function mergeUsers(
@@ -218,6 +222,19 @@ export async function mergeUsers(
       if (!target) throw new NotFoundException('The user to keep is not found');
 
       if (source) {
+        if (source.blockedAt) {
+          throw new ConflictException('The account to merge is blocked');
+        }
+        const roles = await connection
+          .model('Role')
+          .collection.find({ _id: { $in: source.roles ?? [] } }, { session })
+          .toArray();
+        const names = roles.map(role => String(role.name));
+        if (hasAtLeast(names, 'MODERATOR')) {
+          throw new ConflictException(
+            'The account to merge has a role above USER: lower it first',
+          );
+        }
         const providers = new Set(
           (target.identities ?? []).map(
             (i: { provider: string }) => i.provider,
@@ -267,7 +284,7 @@ export async function mergeUsers(
             {
               ...(Object.keys(filled).length ? { $set: filled } : {}),
               $push: { identities: { $each: source.identities ?? [] } },
-              $addToSet: { roles: { $each: source.roles ?? [] } },
+              $inc: { tokenVersion: 1 },
             },
             { session },
           )

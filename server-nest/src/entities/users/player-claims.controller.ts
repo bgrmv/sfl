@@ -16,6 +16,7 @@ import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { PlayerClaimsService } from './player-claims.service';
+import { actorOf } from './users.service';
 
 const me = (req: Request) => String((req as any).user._id);
 
@@ -58,7 +59,7 @@ export class PlayerClaimsController {
   @Post(':id/approve')
   @HttpCode(200)
   approve(@Req() req: Request, @Param('id', ObjectIdPipe) id: string) {
-    return this.claims.approve(id, me(req));
+    return this.claims.approve(id, actorOf(req));
   }
 
   @Can('claims.answer')

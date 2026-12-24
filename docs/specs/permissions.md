@@ -14,6 +14,7 @@
 **Сделано (17.12.2026):**
 
 - Действия с чужой учётной записью (карточка и адрес Google, блокировка, разблокировка, отвязка Google) — только над тем, кто ниже по рангу; `ADMIN` — над любым. Свой адрес, свою блокировку и отвязку своего Google не делает никто. Правило `accountActionRefusal` в [roles.ts](../../packages/domain/src/roles.ts), проверка `UsersService.guardAccount` в [users.service.ts](../../server-nest/src/entities/users/users.service.ts), тест [users.account-guard.test.ts](../../server-nest/test/api/users.account-guard.test.ts).
+- То же на путях к учётной записи через игрока (карточка игрока, ссылка, «Это я», связь без заявки, обезличивание, удаление): S13.1, [sign-in.md](sign-in.md).
 - Роль назначают только тому, кто ниже, и только роль строго ниже своей (`roleChangeRefusal`, S8.24).
 - Значок роли `sfl-role-badge` (старшая роль человека) и меню учётной записи под аватаром в шапке.
 

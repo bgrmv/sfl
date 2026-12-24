@@ -6,6 +6,7 @@ import { ClientSession, Model, Types } from 'mongoose';
 import type { InvitationList, InvitationListItem } from '@sfl/schemas';
 import { Player } from '../players/players.schema';
 import { User } from '../users';
+import { AccountActor, UsersService } from '../users/users.service';
 import { INVITATION_TTL_MS } from './auth.constants';
 import { Invitation } from './invitation.schema';
 
@@ -27,19 +28,22 @@ export class InvitationsService {
     @InjectModel(Player.name) private players: Model<Player>,
     @InjectModel(User.name) private users: Model<User>,
     private config: ConfigService,
+    private accounts: UsersService,
   ) {}
 
-  async create(playerId: string, adminId: string) {
+  /** Whoever holds the link becomes the player, so the account must be below the actor (S13.1). */
+  async create(playerId: string, actor: AccountActor) {
     if (!Types.ObjectId.isValid(playerId)) throw new NotFoundException();
-    const player = await this.players.findById(playerId, '_id').lean().exec();
+    const player = await this.players.findById(playerId, 'user').lean().exec();
     if (!player) throw new NotFoundException();
+    await this.accounts.requireBelow(String(player.user), actor);
 
     const token = randomBytes(32).toString('base64url');
     const invitation = await this.model.create({
       playerId: player._id,
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-      createdBy: adminId,
+      createdBy: actor.id,
     });
 
     return {

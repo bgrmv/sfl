@@ -15,6 +15,7 @@ export interface IUser {
   email?: string | null;
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
+  blockedAt?: Date;
   roles: (typeof ObjectId)[];
 }
 

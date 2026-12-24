@@ -15,7 +15,7 @@ import {
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { ImagesService } from 'src/shared/images/images.service';
-import { UsersService } from '../users/users.service';
+import { AccountActor, UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
 
 /** An id kept as an ObjectId or a string, as text. */
@@ -63,15 +63,19 @@ export class PlayersService {
     return date instanceof Date ? date.toISOString().slice(0, 10) : undefined;
   }
 
-  /** Id of the user behind the player, or null if there is no such player. */
-  async findUserId(id: string): Promise<string | null> {
+  /** The user behind the player and the nickname of the player, or null if there is no such player. */
+  async personOf(
+    id: string,
+  ): Promise<{ userId: string; nickname: string } | null> {
     const player = await this.playerModel
       .findById(id)
-      .select('user')
+      .select('user nickname')
       .lean()
       .exec();
 
-    return player ? player.user.toString() : null;
+    return player
+      ? { userId: player.user.toString(), nickname: player.nickname }
+      : null;
   }
 
   async find(
@@ -260,12 +264,18 @@ export class PlayersService {
     }
   }
 
-  async delete(id: string): Promise<ServerPlayer> {
+  /** The account goes with the player, so it must be below the actor (S13.1). */
+  async delete(id: string, actor: AccountActor): Promise<ServerPlayer> {
     // The games keep the player id in their statistics and metadata: deleting
     // would leave dangling references and break the season totals
     if (await this.gameModel.exists({ 'statistics.playerId': id })) {
       throw new ConflictException('The player has games and cannot be deleted');
     }
+
+    const person = await this.personOf(id);
+    if (!person) throw new NotFoundException('Player is not found');
+    await this.usersService.guardAccount(person.userId, actor, 'edit');
+    await this.usersService.keepAnAdmin(person.userId);
 
     const deletedPlayer = await this.playerModel
       .findByIdAndDelete(id)
@@ -292,13 +302,13 @@ export class PlayersService {
    * avatar, age and email (see `UsersService.anonymize`), the photos lose the
    * link to the player. Safe to repeat.
    */
-  async anonymize(id: string): Promise<ServerPlayer> {
+  async anonymize(id: string, actor: AccountActor): Promise<ServerPlayer> {
     const player = await this.playerModel.findById(id).populate('user').exec();
     if (!player) {
       throw new NotFoundException('Player is not found');
     }
 
-    await this.usersService.anonymize(player.user.id.toString());
+    await this.usersService.anonymize(player.user.id.toString(), actor);
     await this.mediaModel.updateMany(
       { playerIds: new Types.ObjectId(id) },
       { $pull: { playerIds: new Types.ObjectId(id) } },

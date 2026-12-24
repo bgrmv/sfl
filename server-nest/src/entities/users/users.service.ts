@@ -1,11 +1,17 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { accountActionRefusal, roleChangeRefusal } from '@sfl/domain';
+import {
+  accountActionRefusal,
+  hasAtLeast,
+  rankOf,
+  roleChangeRefusal,
+} from '@sfl/domain';
 import type { AccountAction, RoleChangeRefusal } from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
@@ -43,11 +49,26 @@ const SELF_REFUSALS: Record<AccountAction, string> = {
   'unlink-google': 'You cannot unlink your own Google account',
 };
 
+const NOT_BELOW = 'You can act only on the accounts of people below your level';
+
+/** Equal for a card: an empty field is the same as a missing one, a date is its time. */
+const sameValue = (a: unknown, b: unknown) => {
+  const plain = (v: unknown) =>
+    v instanceof Date ? v.getTime() : v === '' ? null : (v ?? null);
+  return plain(a) === plain(b);
+};
+
 /** Who acts on an account: the id and the role names of the token. */
 export interface AccountActor {
   id: string;
   roles: string[];
 }
+
+/** The person behind the token, as the account rules need it. */
+export const actorOf = (req: object): AccountActor => {
+  const { user } = req as { user: { _id: unknown; roles?: string[] } };
+  return { id: String(user._id), roles: user.roles ?? [] };
+};
 
 @Injectable()
 export class UsersService {
@@ -176,18 +197,8 @@ export class UsersService {
    * lower rank, so that nobody takes over the account of a higher person
    * (OWASP A01); nothing that locks the actor himself out. 404, 400 or 403.
    */
-  private async guardAccount(
-    id: string,
-    actor: AccountActor,
-    action: AccountAction,
-  ) {
-    const target = await this.userModel
-      .findById(new mongoose.Types.UUID(id))
-      .populate<{ roles: Role[] }>('roles')
-      .lean()
-      .exec();
-    if (!target) throw new NotFoundException('User is not found');
-
+  async guardAccount(id: string, actor: AccountActor, action: AccountAction) {
+    const target = await this.accountWithRoles(id);
     const refusal = accountActionRefusal({
       actor: actor.roles,
       target: (target.roles ?? []).map(role => role.name),
@@ -196,12 +207,108 @@ export class UsersService {
     });
     if (refusal === 'self')
       throw new BadRequestException(SELF_REFUSALS[action]);
-    if (refusal) {
-      throw new ForbiddenException(
-        'You can act only on the accounts of people below your level',
-      );
-    }
+    if (refusal) throw new ForbiddenException(NOT_BELOW);
     return target;
+  }
+
+  /**
+   * As `guardAccount`, with no exception for the own account (S13.1): a link or
+   * a merge hands an account over, and nobody below ADMIN does that to the own
+   * one. 404 or 403.
+   */
+  async requireBelow(id: string, actor: AccountActor): Promise<void> {
+    const target = await this.accountWithRoles(id);
+    const refusal = accountActionRefusal({
+      actor: actor.roles,
+      target: (target.roles ?? []).map(role => role.name),
+      action: 'edit',
+      self: false,
+    });
+    if (refusal) throw new ForbiddenException(NOT_BELOW);
+  }
+
+  /**
+   * May a link made by `createdBy` connect a Google account to the user `id`
+   * (S13.1)? Asked when the link is used: the roles may have changed since it
+   * was made. To a role above USER only a link of a person who is an admin now.
+   */
+  async mayConnectByLink(id: string, createdBy: string): Promise<boolean> {
+    const target = await this.accountWithRoles(id);
+    const names = (target.roles ?? []).map(role => role.name);
+    if (!hasAtLeast(names, 'MODERATOR')) return true;
+
+    const maker = await this.userModel
+      .findById(new mongoose.Types.UUID(createdBy))
+      .populate<{ roles: Role[] }>('roles')
+      .lean()
+      .exec();
+    return (
+      !!maker &&
+      !maker.blockedAt &&
+      (maker.roles ?? []).some(role => role.name === 'ADMIN')
+    );
+  }
+
+  /**
+   * The league keeps an admin who can sign in: refuses what would take the
+   * account `id` away when it is the last one. Nothing for other accounts.
+   */
+  async keepAnAdmin(id: string | mongoose.Types.UUID): Promise<void> {
+    const userId = new mongoose.Types.UUID(id);
+    const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
+    if (
+      !adminRole ||
+      !(await this.userModel.exists({
+        _id: userId,
+        roles: adminRole._id as any,
+      }))
+    ) {
+      return;
+    }
+    const others = await this.userModel.countDocuments({
+      roles: adminRole._id as any,
+      _id: { $ne: userId },
+      blockedAt: { $exists: false },
+    });
+    if (!others) {
+      throw new BadRequestException('The league needs at least one admin');
+    }
+  }
+
+  private async accountWithRoles(id: string) {
+    const target = await this.userModel
+      .findById(new mongoose.Types.UUID(id))
+      .populate<{ roles: Role[] }>('roles')
+      .lean()
+      .exec();
+    if (!target) throw new NotFoundException('User is not found');
+    return target;
+  }
+
+  /**
+   * The person behind a player, changed through the card of the player (S13.1):
+   * the same rules as `updateAccount`. The form sends the whole card, so only
+   * the values that differ count: the football fields of a higher person are
+   * still saved.
+   */
+  async patchPerson(
+    id: string,
+    body: Partial<IUser>,
+    actor: AccountActor,
+  ): Promise<void> {
+    if (!Object.keys(body).length) return;
+    const target = await this.accountWithRoles(id);
+    const changed = Object.entries(body).filter(
+      ([key, value]) =>
+        !sameValue(value, (target as unknown as Record<string, unknown>)[key]),
+    );
+    if (!changed.length) return;
+
+    await this.guardAccount(id, actor, 'edit');
+    if (changed.some(([key]) => key === 'email')) {
+      await this.guardAccount(id, actor, 'email');
+    }
+    await this.patch(id, Object.fromEntries(changed));
   }
 
   /**
@@ -348,20 +455,7 @@ export class UsersService {
     const user = await this.userModel.findById(userId).lean().exec();
     if (!user) throw new NotFoundException('User is not found');
 
-    const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
-    const isAdmin = (user.roles ?? []).some(
-      role => String(role) === String(adminRole?._id),
-    );
-    if (isAdmin) {
-      const others = await this.userModel.countDocuments({
-        roles: adminRole._id as any,
-        _id: { $ne: userId },
-        blockedAt: { $exists: false },
-      });
-      if (!others) {
-        throw new BadRequestException('The league needs at least one admin');
-      }
-    }
+    await this.keepAnAdmin(userId);
 
     await this.userModel
       .updateOne(
@@ -425,15 +519,19 @@ export class UsersService {
     });
     if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
 
-    if (current.includes('ADMIN') && !next.includes('ADMIN')) {
-      const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
-      const admins = await this.userModel.countDocuments({
-        roles: adminRole?._id as any,
-        _id: { $ne: userId },
-      });
-      if (!admins) {
-        throw new BadRequestException('The league needs at least one admin');
-      }
+    if (!next.includes('ADMIN')) await this.keepAnAdmin(userId);
+
+    // The address may have been set by a lower person: whoever signs in with it
+    // gets the account, so it is checked before the role, not after (S13.1)
+    if (
+      rankOf(next) > rankOf(current) &&
+      hasAtLeast(next, 'MODERATOR') &&
+      user.email &&
+      !google(user as { identities?: Identity[] })
+    ) {
+      throw new ConflictException(
+        'Nobody has signed in with the address of this account yet: let the person sign in first, or remove the address, give the role and set the address again',
+      );
     }
 
     const roles = await this.findRoles(next);
@@ -527,9 +625,11 @@ export class UsersService {
   /**
    * The person leaves, the record stays (S8.4): no name, surname, avatar, birth date, country,
    * email or Google account, so nobody signs in as this user again, and every
-   * session ends. Safe to repeat.
+   * session ends. Safe to repeat. Only the own account or one below (S13.1).
    */
-  async anonymize(id: string | mongoose.Types.UUID): Promise<boolean> {
+  async anonymize(id: string, actor: AccountActor): Promise<boolean> {
+    await this.guardAccount(id, actor, 'edit');
+    await this.keepAnAdmin(id);
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel
       .findByIdAndUpdate(userId, {

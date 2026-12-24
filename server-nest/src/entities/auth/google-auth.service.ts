@@ -10,6 +10,7 @@ import { Model } from 'mongoose';
 import { Player } from '../players/players.schema';
 import { TransactionService } from '../statistics/transaction.service';
 import { User } from '../users';
+import { UsersService } from '../users/users.service';
 import {
   byIdentity,
   identityOf,
@@ -57,6 +58,7 @@ export class GoogleAuthService {
     private auth: AuthService,
     private transactions: TransactionService,
     private registrations: RegistrationService,
+    private accounts: UsersService,
   ) {}
 
   /** The Google page to send the browser to, and the `state` for its cookie. */
@@ -182,6 +184,14 @@ export class GoogleAuthService {
     }
     if (hasProvider(playerUser, profile.provider)) {
       throw new Refusal('the player has another account linked');
+    }
+    if (
+      !(await this.accounts.mayConnectByLink(
+        String(playerUser._id),
+        invitation.createdBy,
+      ))
+    ) {
+      throw new Refusal('a role above USER needs a link of an admin');
     }
     // The address belongs to another person: an admin wrote it there (S8.19)
     if (

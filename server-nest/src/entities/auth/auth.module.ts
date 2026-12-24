@@ -6,6 +6,7 @@ import { Player, PlayerSchema } from '../players/players.schema';
 import { StatisticsModule } from '../statistics/statistics.module';
 import { Role, RoleSchema } from '../roles';
 import { User, UserSchema } from '../users';
+import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { DevAdminSeeder } from './dev-admin.seeder';
@@ -40,6 +41,7 @@ import { Session, SessionSchema } from './session.schema';
       },
     ]),
     StatisticsModule,
+    UsersModule,
   ],
 
   controllers: [AuthController, GoogleAuthController],

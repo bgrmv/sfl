@@ -58,9 +58,16 @@ export function stubGoogle() {
     return `${input}.${signature.toString('base64url')}`;
   };
 
-  /** Start, "Google", callback. The callback answer and its cookies. */
-  async function signInWith(t: TestApp, who: GoogleAccount) {
-    const start = await t.api().get('/rest/auth/google/start');
+  /** Start (by a link, if its token is given), "Google", callback. The callback answer and its cookies. */
+  async function signInWith(
+    t: TestApp,
+    who: GoogleAccount,
+    invitation?: string,
+  ) {
+    const start = await t
+      .api()
+      .get('/rest/auth/google/start')
+      .query(invitation ? { invitation } : {});
     expect(start.status).toBe(302);
     const target = new URL(start.headers.location);
     const now = Math.floor(Date.now() / 1000);

@@ -28,7 +28,7 @@ export class Invitation {
   })
   status: InvitationStatus;
 
-  /** The id of the admin who made the link. */
+  /** Who made the link: the roles are looked up again when it is used (S13.1). */
   @Prop({ type: String, required: true })
   createdBy: string;
 

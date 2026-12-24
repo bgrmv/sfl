@@ -52,13 +52,17 @@ describe('mergeUsers (S8.22)', () => {
 
   it('moves the history to the kept user and deletes the other one', async () => {
     // The player's account an admin made, and the account the person registered with
-    const into = await makeUser({ name: 'Иван', surname: '' });
+    const into = await makeUser({
+      name: 'Иван',
+      surname: '',
+      roles: [moderatorRole],
+    });
     const from = await makeUser({
       name: 'Ваня',
       surname: 'Петров',
       email: 'ivan@gmail.test',
       identities: [google('sub-ivan')],
-      roles: [userRole, moderatorRole],
+      roles: [userRole],
     });
     await makePlayer(into, 'ivan');
     await t.model('Audit').collection.insertMany([
@@ -122,9 +126,9 @@ describe('mergeUsers (S8.22)', () => {
     expect(kept.identities.map((i: { sub: string }) => i.sub)).toEqual([
       'sub-ivan',
     ]);
-    expect(kept.roles.map(String).sort()).toEqual(
-      [String(userRole), String(moderatorRole)].sort(),
-    );
+    // A merge gives no rights, and the old tokens of the kept user are void (S13.1)
+    expect(kept.roles.map(String)).toEqual([String(moderatorRole)]);
+    expect(kept.tokenVersion).toBe(1);
 
     expect(
       await t.model('Audit').collection.countDocuments({ userId: from }),
@@ -234,6 +238,22 @@ describe('mergeUsers (S8.22)', () => {
     expect(
       await t.model('Audit').collection.countDocuments({ userId: from }),
     ).toBe(1);
+  });
+
+  it('refuses a blocked account and a role above USER, and changes nothing (S13.1)', async () => {
+    for (const fields of [
+      { blockedAt: new Date() },
+      { roles: [moderatorRole] },
+    ]) {
+      const into = await makeUser({ name: 'Kept' });
+      const from = await makeUser({ name: 'Gone', ...fields });
+      const before = await user(into);
+
+      await expect(merge(from, into)).rejects.toBeInstanceOf(ConflictException);
+
+      expect(await user(from)).not.toBeNull();
+      expect(await user(into)).toEqual(before);
+    }
   });
 
   it('refuses when both users have a player', async () => {

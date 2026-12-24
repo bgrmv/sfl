@@ -35,18 +35,12 @@ import { ApiBody, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { PlayerClaimsService } from './player-claims.service';
-import { AccountActor, UsersService } from './users.service';
+import { actorOf, UsersService } from './users.service';
 import { Can } from '../../shared/decorators/can.decorator';
 import { Public } from '../../shared/decorators/public.decorator';
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The person behind the token, as the account rules of `UsersService` need it. */
-const actorOf = (req: Request): AccountActor => {
-  const user = (req as any).user;
-  return { id: String(user._id), roles: user.roles ?? [] };
-};
 
 @ApiTags('users')
 @Controller('users')
@@ -64,6 +58,7 @@ export class UsersController {
   @Post(':id/player')
   @HttpCode(200)
   async linkPlayer(
+    @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(linkPlayerInputSchema))
     { playerId }: LinkPlayerInput,
@@ -71,7 +66,7 @@ export class UsersController {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
-    return { userId: await this.claims.link(id, playerId) };
+    return { userId: await this.claims.link(id, playerId, actorOf(req)) };
   }
 
   // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only

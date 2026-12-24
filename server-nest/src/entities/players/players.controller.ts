@@ -43,7 +43,7 @@ import {
 } from './players.dto';
 import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
-import { UsersService } from '../users/users.service';
+import { actorOf, UsersService } from '../users/users.service';
 import { presentPlayer } from './utils/present-player';
 
 /** The account of a player, whether the user is read with him or only referenced. */
@@ -233,6 +233,7 @@ export class PlayersController {
   @ApiBadRequestResponse({ description: 'Invalid body or id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
   async update(
+    @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(UpdatePlayerDTO))
     { user: userBody, ...playerBody }: UpdatePlayerDTOOutput,
@@ -240,19 +241,22 @@ export class PlayersController {
     assertObjectId(id);
 
     // The user comes from the player, so the body cannot point to someone else
-    const userId = await this.playersService.findUserId(id);
-    if (!userId) {
+    const person = await this.playersService.personOf(id);
+    if (!person) {
       throw new NotFoundException('Player is not found');
     }
 
-    // The nickname is of the person (S10.155): until the player loses his, both carry it
-    const personBody = {
-      ...userBody,
-      ...(playerBody.nickname ? { nickname: playerBody.nickname } : {}),
-    };
-    if (Object.keys(personBody).length) {
-      await this.usersService.patch(userId, personBody);
-    }
+    // The nickname is of the person (S10.155): until the player loses his, both
+    // carry it. The form sends it always: the one the player has is no change
+    const { nickname } = playerBody;
+    await this.usersService.patchPerson(
+      person.userId,
+      {
+        ...userBody,
+        ...(nickname && nickname !== person.nickname ? { nickname } : {}),
+      },
+      actorOf(req),
+    );
     const updatedPlayer = await this.playersService.patch(id, playerBody);
 
     return updatedPlayer;
@@ -294,10 +298,10 @@ export class PlayersController {
   @ApiBadRequestResponse({ description: 'Invalid id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
   @ApiConflictResponse({ description: 'The player has games' })
-  async delete(@Param('id') id: string) {
+  async delete(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.delete(id);
+    return await this.playersService.delete(id, actorOf(req));
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.
@@ -306,10 +310,10 @@ export class PlayersController {
   @ApiOkResponse({ type: Player })
   @ApiBadRequestResponse({ description: 'Invalid id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
-  async anonymize(@Param('id') id: string) {
+  async anonymize(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.anonymize(id);
+    return await this.playersService.anonymize(id, actorOf(req));
   }
 
   // Not public: the global AuthGuard requires a token (S0.1)

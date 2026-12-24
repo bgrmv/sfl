@@ -28,6 +28,7 @@ import {
 import { GoogleAuthService } from './google-auth.service';
 import { clientUrl, InvitationsService } from './invitations.service';
 import { RegistrationService } from './registration.service';
+import { actorOf } from '../users/users.service';
 import { Can } from '../../shared/decorators/can.decorator';
 
 /** Links for connecting an account to a player, and the sign-in with Google (S8.13, ADR 0021). */
@@ -47,7 +48,7 @@ export class GoogleAuthController {
   @Post('invitations')
   @UsePipes(new ZodValidationPipe(invitationInputSchema))
   create(@Req() req: Request, @Body() { playerId }: { playerId: string }) {
-    return this.invitations.create(playerId, (req as any).user._id);
+    return this.invitations.create(playerId, actorOf(req));
   }
 
   @Can('players.edit')
