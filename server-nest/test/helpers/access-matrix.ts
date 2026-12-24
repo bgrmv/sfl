@@ -281,7 +281,8 @@ export const CLOSED: Case[] = [
     min: 'EDITOR',
     method: 'patch',
     path: t => `/players/${t.playerId}`,
-    body: t => ({ nickname: 'Matrix', user: { id: t.userId } }),
+    // The nickname of a person is unique (S10.155): one per player
+    body: t => ({ nickname: `Matrix-${t.playerId}`, user: { id: t.userId } }),
   },
   {
     name: 'PUT /players/:id/tournament/:season',
@@ -392,6 +393,12 @@ export const CLOSED: Case[] = [
     name: 'POST /migrations/drop-player-captain-flag',
     method: 'post',
     path: () => '/migrations/drop-player-captain-flag',
+    body: () => ({ apply: false }),
+  },
+  {
+    name: 'POST /migrations/copy-nickname-to-user',
+    method: 'post',
+    path: () => '/migrations/copy-nickname-to-user',
     body: () => ({ apply: false }),
   },
   {

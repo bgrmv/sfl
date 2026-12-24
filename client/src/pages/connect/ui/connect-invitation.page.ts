@@ -41,7 +41,13 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             <p>
               <span class="k-eyebrow">This is your player</span>
               <strong class="player">{{ nickname() }}</strong>
-              <span class="k-muted">{{ fullName() }}</span>
+              <span class="k-muted">
+                <sfl-person-name
+                  [name]="preview()?.player?.name ?? ''"
+                  [nickname]="nickname()"
+                  [surname]="preview()?.player?.surname ?? ''"
+                />
+              </span>
             </p>
             <a
               sflBtn
@@ -115,7 +121,7 @@ export class ConnectInvitationPageComponent {
         ? 'unavailable'
         : 'loading',
   );
-  private readonly preview = signal<InvitationPreview | null>(null);
+  protected readonly preview = signal<InvitationPreview | null>(null);
 
   protected readonly nickname = computed(
     () => this.preview()?.player.nickname ?? '',

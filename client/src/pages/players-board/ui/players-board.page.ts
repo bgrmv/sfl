@@ -242,7 +242,15 @@ import { KIT } from '@shared/ui/kit';
                         [bold]="true"
                       />
                       @if (r.person) {
-                        <div class="k-muted k-small">{{ r.person }}</div>
+                        <div class="k-muted k-small">
+                          <sfl-person-name
+                            [name]="r.who.name"
+                            [nickname]="r.who.nickname"
+                            [surname]="r.who.surname"
+                          >
+                            {{ r.person }}
+                          </sfl-person-name>
+                        </div>
                       }
                     </td>
                     <td>

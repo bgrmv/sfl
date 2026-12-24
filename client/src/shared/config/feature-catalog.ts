@@ -30,6 +30,9 @@ export const FEATURE_CATALOG = {
     'Split-flap digits of the score and the countdown',
   ),
   FF_DESIGN_SEASON_RIBBON: live('GamesStore: every Saturday of the season'),
+  FF_DESIGN_PERSON_NAME_TIP: live(
+    'The tooltip Name «Nickname» Surname over a shown name (S10.154)',
+  ),
 
   // ---- home
   FF_HOME_NEXT_GAME: dummy(

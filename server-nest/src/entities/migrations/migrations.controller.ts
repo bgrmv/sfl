@@ -283,6 +283,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.155. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('copy-nickname-to-user')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'Which nicknames of players go to their users, which stay because the user has an own one or another person has it',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async copyNicknameToUser(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.copyNicknameToUser(body);
+    if (body.apply)
+      await this.migrationsService.record('copy-nickname-to-user', report);
+    return report;
+  }
+
   // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('rename-football-terms')
   @ApiBody({

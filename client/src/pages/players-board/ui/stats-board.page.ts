@@ -911,7 +911,14 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                         [size]="36"
                       >
                         @if (r.person) {
-                          {{ r.no ? ' · ' : '' }}{{ r.person }}
+                          {{ r.no ? ' · ' : '' }}
+                          <sfl-person-name
+                            [name]="r.who.name"
+                            [nickname]="r.who.nickname"
+                            [surname]="r.who.surname"
+                          >
+                            {{ r.person }}
+                          </sfl-person-name>
                         }
                       </sfl-player-chip>
                       @if (r.isCaptain) {

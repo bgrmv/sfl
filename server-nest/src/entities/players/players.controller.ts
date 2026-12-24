@@ -245,8 +245,13 @@ export class PlayersController {
       throw new NotFoundException('Player is not found');
     }
 
-    if (userBody && Object.keys(userBody).length) {
-      await this.usersService.patch(userId, userBody);
+    // The nickname is of the person (S10.155): until the player loses his, both carry it
+    const personBody = {
+      ...userBody,
+      ...(playerBody.nickname ? { nickname: playerBody.nickname } : {}),
+    };
+    if (Object.keys(personBody).length) {
+      await this.usersService.patch(userId, personBody);
     }
     const updatedPlayer = await this.playersService.patch(id, playerBody);
 

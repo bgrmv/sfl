@@ -114,7 +114,13 @@ type Filter = (typeof FILTERS)[number];
               <tbody>
                 @for (r of requests(); track r.id) {
                   <tr>
-                    <td>{{ r.name }} {{ r.surname }}</td>
+                    <td>
+                      <sfl-person-name
+                        [name]="r.name"
+                        [nickname]="r.nickname ?? ''"
+                        [surname]="r.surname"
+                      />
+                    </td>
                     <td class="users-email">{{ r.email }}</td>
                     <td class="k-small">
                       {{ r.createdAt | date: 'd MMM y' }}
@@ -220,7 +226,14 @@ type Filter = (typeof FILTERS)[number];
                         />
                         <div>
                           <a [routerLink]="['/admin/users', u.id]">
-                            {{ fullName(u) }}
+                            <sfl-person-name
+                              [name]="u.name ?? ''"
+                              [nickname]="u.nickname ?? ''"
+                              [surname]="u.surname ?? ''"
+                              [focusable]="false"
+                            >
+                              {{ fullName(u) }}
+                            </sfl-person-name>
                           </a>
                           @if (u.id === me()?.id) {
                             <span class="k-muted k-small">· you</span>

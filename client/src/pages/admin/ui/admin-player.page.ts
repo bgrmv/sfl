@@ -11,6 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import {
   PlayerChipComponent,
+  personParts,
   PlayersService,
   type IPlayerDTO,
 } from '@entities/player';
@@ -104,7 +105,13 @@ import { PlayerProfileFormComponent } from './player-profile-form';
               [bold]="true"
             />
             @if (person()) {
-              <p class="pc-person">{{ person() }}</p>
+              <p class="pc-person">
+                <sfl-person-name
+                  [name]="who().name"
+                  [nickname]="who().nickname"
+                  [surname]="who().surname"
+                />
+              </p>
             }
           </div>
           <a
@@ -228,6 +235,10 @@ export class AdminPlayerPageComponent {
     const p = this.player();
     return p ? profileOf(p) : profileOf({ nickname: '' });
   });
+  /** The person part by part: the nickname is of the person (S10.155). */
+  protected readonly who = computed(() =>
+    personParts(this.player() ?? { id: '', nickname: '' }),
+  );
   protected readonly person = computed(() => {
     const f = this.fields();
     return [f.name, f.surname].filter(Boolean).join(' ');

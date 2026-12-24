@@ -50,7 +50,7 @@ import {
   careerForm,
   careerForms,
   matchesPosition,
-  nameWithNickname,
+  personParts,
   pairReason,
   playerOptions,
   positionCounts,
@@ -1501,9 +1501,9 @@ export class WizardState {
   nick(playerId: string) {
     return this.players().find(p => p.id === playerId)?.nickname ?? '';
   }
-  /** `Ivan "Vanya" Petrov` of a row, only for its tooltip: the list of the players has the person, the row may not. */
-  fullName(row: TPlayerStatisticFinal) {
-    return nameWithNickname(
+  /** The person of a row for its tooltip (S10.154): the list of the players has the person, the row may not. */
+  person(row: TPlayerStatisticFinal) {
+    return personParts(
       this.players().find(p => p.id === row.playerId) ?? row.playerData,
     );
   }

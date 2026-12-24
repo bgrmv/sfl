@@ -225,6 +225,8 @@ export class PlayersService {
       for (const { user: userBody, ...playerBody } of inputs) {
         const user = await this.usersService.createUser({
           ...userBody,
+          // The nickname is of the person (S10.155): until the player loses his, both carry it
+          nickname: playerBody.nickname,
           roles: roleIds,
         });
         const entry: { playerId?: string; userId: string } = {

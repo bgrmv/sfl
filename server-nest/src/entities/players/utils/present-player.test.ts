@@ -42,3 +42,11 @@ describe('presentPlayer: the picture of a person by the hash of the email (S10.3
     });
   });
 });
+
+describe('presentPlayer: the nickname of the person (S10.155)', () => {
+  it('a guest gets the nickname of the user: it is public, like the nickname of a player', () => {
+    expect(
+      presentPlayer(player({ name: 'Ivan', nickname: 'Vanya' }), false).user,
+    ).toEqual({ name: 'Ivan', nickname: 'Vanya' });
+  });
+});

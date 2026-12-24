@@ -469,11 +469,15 @@ const OUTCOME_WORDS: Record<string, string> = {
                         [size]="14"
                       />
                     }
-                    <span
-                      class="wz-nick"
-                      [title]="w.fullName(r)"
-                    >
-                      {{ r.playerData.nickname }}
+                    @let who = w.person(r);
+                    <span class="wz-nick">
+                      <sfl-person-name
+                        [name]="who.name"
+                        [nickname]="who.nickname"
+                        [surname]="who.surname"
+                      >
+                        {{ r.playerData.nickname }}
+                      </sfl-person-name>
                     </span>
                     @if (r.isDual) {
                       <span

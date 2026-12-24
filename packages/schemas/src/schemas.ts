@@ -165,7 +165,7 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 
 /**
  * The person behind a player. `id`, `email`, `surname` and `hasGoogle` are sent
- * to an ADMIN only; everybody else gets `name` and `avatar` (S8.10). The email is
+ * to an ADMIN only; everybody else gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
  * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
@@ -174,6 +174,8 @@ export const playerUserShape = z.object({
   hasGoogle: z.optional(z.boolean()),
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
+  /** The nickname of the person, public like the name (S10.155). */
+  nickname: z.optional(z.string()),
   avatar: z.optional(z.string()),
   /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
   gravatar: z.optional(z.string()),

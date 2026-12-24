@@ -42,7 +42,9 @@ const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
   number: i + 1,
   isCaptain: false,
   ...(id === 'b' ? { position: 'DEF' } : {}),
-  ...(id === 'a' ? { user: { name: 'Ivan', surname: 'Petrov' } } : {}),
+  ...(id === 'a'
+    ? { user: { name: 'Ivan', nickname: 'Vanya', surname: 'Petrov' } }
+    : {}),
 }));
 /** `a` and `b` have a season: a is strong, c and d have no history. */
 const season = (points: number) => ({
@@ -2698,10 +2700,19 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       e => e.textContent?.trim() === 'P-a',
     )!;
     expect(nick).toBeTruthy();
-    expect(nick.getAttribute('title')).toBe('Ivan "P-a" Petrov');
     expect(w.el.querySelector('table.wz-stats')?.textContent).not.toContain(
       'Ivan',
     );
+    nick
+      .querySelector('sfl-person-name')!
+      .dispatchEvent(new Event('mouseenter'));
+    w.fixture.detectChanges();
+    expect(
+      nick
+        .querySelector('[role="tooltip"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Ivan «Vanya» Petrov');
   });
 
   it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {

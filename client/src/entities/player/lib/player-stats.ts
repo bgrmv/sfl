@@ -71,7 +71,14 @@ export interface PlayerLike {
   metadata?: unknown;
   /** The person: a guest gets the name, the staff the surname too (S8.10). */
   user?:
-    | { name?: string; surname?: string; avatar?: string; gravatar?: string }
+    | {
+        name?: string;
+        surname?: string;
+        /** The nickname of the person (S10.155). */
+        nickname?: string;
+        avatar?: string;
+        gravatar?: string;
+      }
     | string;
   /** From `GET /stats/players`: played lately, and the role he started with most (S10.30). */
   active?: boolean;
@@ -89,12 +96,21 @@ export const RANGE = 'range';
 /** The period without its last game, read from `metadata.byPrevious`: the trend of the place. */
 export const PREVIOUS = 'previous';
 
+/** The person behind a player, part by part (S10.154). */
+export interface PersonParts {
+  name: string;
+  nickname: string;
+  surname: string;
+}
+
 export interface RankingRow {
   id: string;
   rank: number;
   name: string;
   /** The name of the person behind the player, as the answer gives it (S10.106). */
   person: string;
+  /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
+  who: PersonParts;
   ini: string;
   no: number | null;
   days: number;
@@ -262,12 +278,17 @@ export function personOf(p: PlayerLike): string {
     .join(' ');
 }
 
-/** `Ivan "Vanya" Petrov`; only `Vanya` when the answer has no person (the tooltip of a wizard row, owner 2026-12-22). */
-export function nameWithNickname(p: PlayerLike): string {
+/**
+ * The three parts of `sfl-person-name` (S10.154): trimmed, an absent part is empty. The
+ * nickname is of the person (`user.nickname`, S10.155), not of the player.
+ */
+export function personParts(p: PlayerLike): PersonParts {
   const user = typeof p.user === 'object' ? p.user : undefined;
-  const [name, surname] = [user?.name?.trim(), user?.surname?.trim()];
-  if (!name && !surname) return p.nickname;
-  return [name, `"${p.nickname}"`, surname].filter(Boolean).join(' ');
+  return {
+    name: user?.name?.trim() ?? '',
+    nickname: user?.nickname?.trim() ?? '',
+    surname: user?.surname?.trim() ?? '',
+  };
 }
 
 /** The picture of the person, else the Gravatar link made of the email by the server (S10.30). */
@@ -294,6 +315,7 @@ export function rankingRows(
           id: p.id,
           name: p.nickname,
           person: personOf(p),
+          who: personParts(p),
           ini: initials(p.nickname),
           no: p.number ?? null,
           days: m.totalGames,

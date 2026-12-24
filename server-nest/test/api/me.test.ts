@@ -57,7 +57,8 @@ describe('API: own profile /me (S10.90)', () => {
     expect(res.body.data).toMatchObject({
       name: 'Test',
       surname: 'Secret',
-      nickname: null,
+      // The nickname of the player goes to the person (S10.155)
+      nickname: player.nickname,
       player: {
         id: player.id,
         nickname: player.nickname,

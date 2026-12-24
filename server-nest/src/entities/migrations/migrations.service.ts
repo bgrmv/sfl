@@ -529,6 +529,90 @@ export class MigrationsService {
   }
 
   /**
+   * S10.155: the nickname is of the person, not of the player. The nickname of a player is
+   * copied to his user when the user has none. An own nickname of the user that differs
+   * stays (`conflicts`), a nickname another person already has is not copied (`taken`,
+   * the unique index ignores case), a "Former player ..." is not a nickname of anybody
+   * (`anonymized`). Idempotent; dry run unless `apply`.
+   */
+  async copyNicknameToUser({ apply }: { apply: boolean }) {
+    const players = await this.playerModel.collection
+      .find({ user: { $ne: null } }, { projection: { nickname: 1, user: 1 } })
+      .toArray();
+    const users = this.playerModel.db.collection('users');
+    const people = await users
+      .find({}, { projection: { nickname: 1 } })
+      .toArray();
+    const key = (v: unknown) => String(v);
+    const fold = (s: string) => s.trim().toLocaleLowerCase('en');
+    const nickOf = new Map(
+      people.map(u => [key(u._id), (u.nickname as string | undefined)?.trim()]),
+    );
+    const owner = new Map<string, string>();
+    for (const [id, nick] of nickOf) if (nick) owner.set(fold(nick), id);
+
+    const report = {
+      applied: apply,
+      players: players.length,
+      toCopy: 0,
+      same: 0,
+      anonymized: 0,
+      conflicts: [] as {
+        playerId: string;
+        nickname: string;
+        userNickname: string;
+      }[],
+      taken: [] as { playerId: string; nickname: string }[],
+      usersChanged: 0,
+    };
+    const copies: { userId: unknown; nickname: string }[] = [];
+    for (const p of players) {
+      const nickname = String(p.nickname ?? '').trim();
+      const userId = key(p.user);
+      const own = nickOf.get(userId);
+      if (!nickname || nickname.startsWith('Former player')) {
+        report.anonymized++;
+      } else if (own && fold(own) === fold(nickname)) {
+        report.same++;
+      } else if (own) {
+        report.conflicts.push({
+          playerId: String(p._id),
+          nickname,
+          userNickname: own,
+        });
+      } else if (
+        owner.has(fold(nickname)) &&
+        owner.get(fold(nickname)) !== userId
+      ) {
+        report.taken.push({ playerId: String(p._id), nickname });
+      } else {
+        owner.set(fold(nickname), userId);
+        copies.push({ userId: p.user, nickname });
+      }
+    }
+    report.toCopy = copies.length;
+
+    if (apply && copies.length) {
+      report.usersChanged = (
+        await users.bulkWrite(
+          copies.map(c => ({
+            updateOne: {
+              filter: { _id: c.userId as never },
+              update: { $set: { nickname: c.nickname } },
+            },
+          })),
+        )
+      ).modifiedCount;
+      this.logger.info('Nicknames copied to users', {
+        ...report,
+        conflicts: report.conflicts.length,
+        taken: report.taken.length,
+      });
+    }
+    return report;
+  }
+
+  /**
    * S10.97: BMW is yellow, HONDA red. The old colour `WHITE` becomes `YELLOW` in
    * `teams` and in the copies of the teams in `games`. Idempotent; dry run unless `apply`.
    */

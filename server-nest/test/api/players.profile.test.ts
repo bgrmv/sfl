@@ -134,4 +134,52 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
 
     expect(res.status).toBe(400);
   });
+
+  it('the nickname goes to the person too: on creation and on a rename (S10.155)', async () => {
+    const userOf = async () => {
+      const player = await t.model('Player').findById(playerId).lean();
+      return t.model('User').findById(player.user).lean();
+    };
+    expect((await userOf()).nickname).toBe('Twin');
+    const res = await t
+      .api()
+      .patch(`/rest/players/${playerId}`)
+      .set('Authorization', bearer(t))
+      .send({ nickname: 'Tall' });
+    expect(isSuccess(res.status)).toBe(true);
+    expect((await userOf()).nickname).toBe('Tall');
+    const guest = await card();
+    expect(guest.body.data.user.nickname).toBe('Tall');
+  });
+
+  it('a nickname another person has is refused with 409, nothing changes (S10.155)', async () => {
+    const other = await t
+      .api()
+      .post('/rest/players')
+      .set('Authorization', bearer(t))
+      .send({
+        players: [
+          { nickname: 'Other', user: { name: 'Anna', surname: 'Orlova' } },
+        ],
+      });
+    expect(isSuccess(other.status)).toBe(true);
+    const taken = await t
+      .api()
+      .post('/rest/players')
+      .set('Authorization', bearer(t))
+      .send({
+        players: [
+          { nickname: 'other', user: { name: 'Olga', surname: 'Popova' } },
+        ],
+      });
+    expect(taken.status).toBe(409);
+    const rename = await t
+      .api()
+      .patch(`/rest/players/${playerId}`)
+      .set('Authorization', bearer(t))
+      .send({ nickname: 'OTHER' });
+    expect(rename.status).toBe(409);
+    const player = await t.model('Player').findById(playerId).lean();
+    expect(player.nickname).not.toBe('OTHER');
+  });
 });

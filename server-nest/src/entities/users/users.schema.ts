@@ -13,6 +13,8 @@ export interface IUser {
   birthDate?: Date | null;
   country?: string | null;
   email?: string | null;
+  /** The nickname of the person (S10.90, S10.155). */
+  nickname?: string;
   roles: (typeof ObjectId)[];
 }
 

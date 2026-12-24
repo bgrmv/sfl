@@ -107,6 +107,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'the hand-set isCaptain leaves the player cards: the captain is who led a team in a game',
   },
   {
+    name: 'copy-nickname-to-user',
+    kind: 'once',
+    story: 'S10.155',
+    description:
+      'the nickname is of the person: players.nickname is copied to users.nickname when the user has none; an own one and a taken one stay',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

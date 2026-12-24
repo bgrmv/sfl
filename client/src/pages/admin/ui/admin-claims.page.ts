@@ -45,7 +45,13 @@ import { AdminClaimsQueue } from '../model/claims-queue';
               <li class="claim">
                 <div class="side">
                   <span class="k-label">Person</span>
-                  <b>{{ c.claimant?.name }} {{ c.claimant?.surname }}</b>
+                  <b>
+                    <sfl-person-name
+                      [name]="c.claimant?.name ?? ''"
+                      [nickname]="c.claimant?.nickname ?? ''"
+                      [surname]="c.claimant?.surname ?? ''"
+                    />
+                  </b>
                   @if (c.claimant?.google; as g) {
                     <span class="k-small k-muted">
                       Google: {{ g.name || '—' }} · {{ g.email }}
@@ -69,7 +75,11 @@ import { AdminClaimsQueue } from '../model/claims-queue';
                     }
                   </b>
                   <span class="k-small k-muted">
-                    {{ c.player.name }} {{ c.player.surname }}
+                    <sfl-person-name
+                      [name]="c.player.name ?? ''"
+                      [nickname]="c.player.nickname"
+                      [surname]="c.player.surname ?? ''"
+                    />
                   </span>
                 </div>
                 <div class="k-grow">

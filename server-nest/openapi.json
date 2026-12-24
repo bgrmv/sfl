@@ -3247,6 +3247,47 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/copy-nickname-to-user": {
+      "post": {
+        "operationId": "MigrationsController_copyNicknameToUser",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Which nicknames of players go to their users, which stay because the user has an own one or another person has it"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/rename-football-terms": {
       "post": {
         "operationId": "MigrationsController_renameFootballTerms",
@@ -3587,6 +3628,9 @@
                 "type": "string"
               },
               "surname": {
+                "type": "string"
+              },
+              "nickname": {
                 "type": "string"
               },
               "avatar": {
@@ -4306,6 +4350,9 @@
                       "type": "string"
                     },
                     "surname": {
+                      "type": "string"
+                    },
+                    "nickname": {
                       "type": "string"
                     },
                     "avatar": {

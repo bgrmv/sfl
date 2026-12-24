@@ -19,6 +19,8 @@ const publicUser = (user: any) =>
   user && typeof user === 'object'
     ? {
         name: user.name,
+        // The nickname is of the person and public (S10.155)
+        nickname: user.nickname,
         avatar: user.avatar,
         ...gravatarOf(user),
       }

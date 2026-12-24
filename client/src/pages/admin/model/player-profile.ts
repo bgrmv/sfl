@@ -1,7 +1,9 @@
 import {
   personOf,
+  personParts,
   ratingOf,
   seasonMetadata,
+  type PersonParts,
   type PlayerLike,
 } from '@entities/player';
 import type { RatingSystemName } from '@shared/store/rating-system.store';
@@ -93,6 +95,8 @@ export interface AdminPlayerRow {
   nickname: string;
   no: number | null;
   person: string;
+  /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
+  who: PersonParts;
   note: string;
   games: number;
   goals: number;
@@ -114,6 +118,7 @@ export function adminPlayerRows(
       nickname: p.nickname,
       no: p.number ?? null,
       person: personOf(p),
+      who: personParts(p),
       note: p.note ?? '',
       games: m?.totalGames ?? 0,
       goals: m?.totalGoals ?? 0,

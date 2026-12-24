@@ -62,6 +62,8 @@ export class UsersService {
 
   async createUser(user: {
     email?: string;
+    /** The nickname is of the person (S10.155); a taken one is 409. */
+    nickname?: string;
     name?: string;
     surname?: string;
     birthDate?: Date;

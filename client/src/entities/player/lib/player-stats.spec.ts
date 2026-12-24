@@ -15,7 +15,7 @@ import {
   playedSeasons,
   pointsPerGame,
   personOf,
-  nameWithNickname,
+  personParts,
   RANGE,
   PREVIOUS,
   rankingRows,
@@ -481,21 +481,25 @@ describe('personOf (S10.106)', () => {
   });
 });
 
-describe('nameWithNickname: the name, the nickname in quotes, the surname', () => {
-  it('Ivan "Vanya" Petrov; only the nickname without a person', () => {
+describe('personParts: the name, the nickname and the surname of a tooltip (S10.154)', () => {
+  it('the nickname of the person, not of the player (S10.155); trimmed', () => {
     expect(
-      nameWithNickname({
+      personParts({
         id: 'a',
-        nickname: 'Vanya',
-        user: { name: 'Ivan', surname: 'Petrov' },
+        nickname: 'Old',
+        user: { name: ' Ivan', nickname: ' Vanya ', surname: 'Petrov ' },
       }),
-    ).toBe('Ivan "Vanya" Petrov');
+    ).toEqual({ name: 'Ivan', nickname: 'Vanya', surname: 'Petrov' });
+  });
+
+  it('a person without a nickname, or no person: empty parts', () => {
     expect(
-      nameWithNickname({ id: 'a', nickname: 'Vanya', user: { name: 'Ivan' } }),
-    ).toBe('Ivan "Vanya"');
-    expect(nameWithNickname({ id: 'a', nickname: 'Vanya', user: 'u1' })).toBe(
-      'Vanya',
-    );
-    expect(nameWithNickname({ id: 'a', nickname: 'Vanya' })).toBe('Vanya');
+      personParts({ id: 'a', nickname: 'Old', user: { name: 'Ivan' } }),
+    ).toEqual({ name: 'Ivan', nickname: '', surname: '' });
+    expect(personParts({ id: 'a', nickname: 'Old', user: 'u1' })).toEqual({
+      name: '',
+      nickname: '',
+      surname: '',
+    });
   });
 });

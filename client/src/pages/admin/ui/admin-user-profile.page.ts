@@ -135,7 +135,15 @@ import {
             [size]="64"
           />
           <div>
-            <h1>{{ fullName() }}</h1>
+            <h1>
+              <sfl-person-name
+                [name]="p.name ?? ''"
+                [nickname]="p.nickname ?? ''"
+                [surname]="p.surname ?? ''"
+              >
+                {{ fullName() }}
+              </sfl-person-name>
+            </h1>
             <div class="k-row">
               <sfl-role-badge [roles]="p.roles" />
               @if (p.fanGames) {

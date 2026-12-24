@@ -187,8 +187,14 @@ import { adminPlayerRows } from '../model/player-profile';
                             class="ap-sub"
                             [attr.title]="p.note || null"
                           >
-                            {{ p.person }}{{ p.person && p.note ? ' · ' : ''
-                            }}{{ p.note }}
+                            <sfl-person-name
+                              [name]="p.who.name"
+                              [nickname]="p.who.nickname"
+                              [surname]="p.who.surname"
+                            />
+                            <span>
+                              {{ p.person && p.note ? '· ' : '' }}{{ p.note }}
+                            </span>
                           </span>
                         }
                       </div>

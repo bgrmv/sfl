@@ -14,6 +14,7 @@ export const DEV_FEATURES = {
   // ---- design features (docs/design/flip-board-and-ribbon.md)
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
+  FF_DESIGN_PERSON_NAME_TIP: true,
   // ---- home
   FF_HOME_NEXT_GAME: false,
   FF_HOME_LAST_GAME: false,
