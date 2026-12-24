@@ -1,3 +1,6 @@
+import { Logger } from '@nestjs/common';
+import { vi } from 'vitest';
+
 import configuration from './configuration';
 
 const ENV = {
@@ -52,6 +55,47 @@ describe('configuration: JWT secrets (S8.12)', () => {
         message: expect.not.stringContaining('sEcReT'),
       }),
     );
+  });
+});
+
+describe('configuration: secrets as long as the hash of HS512 (S13.3)', () => {
+  const before = { ...process.env };
+  afterEach(() => {
+    process.env = { ...before };
+    vi.restoreAllMocks();
+  });
+
+  const warnings = (access: string, refresh: string) => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    warn.mockClear();
+    process.env = {
+      ...before,
+      ...ENV,
+      ACCESS_TOKEN_SECRET: access,
+      REFRESH_TOKEN_SECRET: refresh,
+    };
+    configuration();
+    return warn.mock.calls.map(([message]) => String(message));
+  };
+
+  it('says nothing about two secrets of 64 characters', () => {
+    expect(warnings('a'.repeat(64), 'b'.repeat(64))).toEqual([]);
+  });
+
+  it('names the secret of 63 characters, and only it', () => {
+    expect(warnings('a'.repeat(63), 'b'.repeat(64))).toEqual([
+      expect.stringMatching(/^ACCESS_TOKEN_SECRET is shorter than 64/),
+    ]);
+    expect(warnings('a'.repeat(64), 'b'.repeat(63))).toEqual([
+      expect.stringMatching(/^REFRESH_TOKEN_SECRET is shorter than 64/),
+    ]);
+  });
+
+  it('does not put the secret into the warning', () => {
+    const [message] = warnings('sEcReT'.repeat(8), 'b'.repeat(64));
+    expect(message).not.toContain('sEcReT');
   });
 });
 

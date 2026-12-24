@@ -12,7 +12,7 @@
 - [ ] **Выкатить S13.1 сразу после пуша.** Исправление действует на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md)).
 - [ ] После выката: «Users and access», фильтр No Google — нет ли там людей с ролью выше USER. Есть — пусть войдут через Google или снять роль. S13.1
 - [ ] Убрать временный IP в Atlas (Network Access). S13.11
-- [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск. Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
+- [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
 - [ ] Остальное делает агент: P1 — [S13.2](backlog/E13-security-review/S13.2.md), [S13.14](backlog/E13-security-review/S13.14.md), [S13.4](backlog/E13-security-review/S13.4.md); затем S13.5–S13.8, S13.10, S13.12, S13.13, S13.15, S13.16 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
 

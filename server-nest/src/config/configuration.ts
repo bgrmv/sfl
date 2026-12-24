@@ -1,5 +1,9 @@
+import { Logger } from '@nestjs/common';
 import { bool, cleanEnv, num, str } from 'envalid';
-import { MIN_SECRET_LENGTH } from '../entities/auth/auth.constants';
+import {
+  HS512_SECRET_LENGTH,
+  MIN_SECRET_LENGTH,
+} from '../entities/auth/auth.constants';
 import { assertLocalDatabase } from '../shared/utils/local-database';
 
 export default () => {
@@ -61,6 +65,13 @@ export default () => {
     throw new Error(
       'ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET must be different',
     );
+  }
+  for (const name of ['ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET'] as const) {
+    if (env[name].length < HS512_SECRET_LENGTH) {
+      new Logger('Configuration').warn(
+        `${name} is shorter than ${HS512_SECRET_LENGTH} characters: change it (S13.3)`,
+      );
+    }
   }
 
   return { ...env };

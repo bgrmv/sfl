@@ -5,7 +5,10 @@ export const JWT_ISSUER = 'sfl-api';
 export const ACCESS_AUDIENCE = 'sfl-access';
 export const REFRESH_AUDIENCE = 'sfl-refresh';
 
+/** Shorter: the app does not start. Becomes 64 when the secrets of prod are changed (S13.3). */
 export const MIN_SECRET_LENGTH = 32;
+/** The key of HS512 is not shorter than its hash (RFC 7518, 3.2). Shorter: a warning. */
+export const HS512_SECRET_LENGTH = 64;
 
 /** Lifetime of a refresh token, and of a session after its last refresh. */
 export const REFRESH_TTL_SECONDS = 24 * 60 * 60;

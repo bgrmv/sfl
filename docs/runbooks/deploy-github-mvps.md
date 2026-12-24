@@ -83,11 +83,22 @@ ssh-copy-id -i sfl-deploy.pub deploy@<IP-сервера>     # или добав
 
 - `STAGE=production`, `PORT=3001`;
 - `DATABASE_URL`, `DATABASE_DB` — база окружения. Пока данные прода не обработаны, здесь остаётся прежняя база стека (`sfl_staging`); боевую базу `prod` не подключайте до решения владельца;
-- `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — по 32+ символа, разные, сгенерируйте `openssl rand -base64 48`;
+- `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — разные, каждый из своего `openssl rand -base64 64 | tr -d '\n'` (не короче 64 символов, [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)); замена — «[Ротация секретов JWT](#ротация-секретов-jwt)»;
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — в Google Cloud Console добавьте redirect URI с боевым доменом;
 - `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
 
 База: сначала MongoDB Atlas (`DATABASE_URL`), контейнер `mongodb` добавляется позже ([S6.9](../backlog/E06-data-migration/S6.9.md)). Перед первым переездом данных сделайте бэкап ([mongo-backup.md](mongo-backup.md)).
+
+### Ротация секретов JWT
+
+Когда: секреты короче 64 символов, утекли или их видел посторонний ([S13.3](../backlog/E13-security-review/S13.3.md)). Все выйдут из аккаунтов и войдут снова через Google; данные не меняются.
+
+1. На сервере дважды выполните `openssl rand -base64 64 | tr -d '\n'; echo` — по одному значению на секрет. Значения никуда не пересылайте.
+2. Впишите их в `/opt/sfl/prod/.env` вместо старых `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`, одной строкой каждое, без кавычек и пробелов.
+3. `cd /opt/sfl/prod && docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app` — `restart` не перечитывает `.env`.
+4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет строк `is shorter than 64 characters`, `/rest/version` отвечает. Войдите на сайт.
+
+Ошибка старта `must be at least` или `must be different`: проверьте, что значение вставлено целиком и секреты разные.
 
 ## Шаг 6. Edge-прокси (один раз)
 

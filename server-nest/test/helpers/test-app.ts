@@ -16,8 +16,10 @@ export const ADMIN_EMAIL = 'admin@sfl.test';
 export const MODERATOR_EMAIL = 'moderator@sfl.test';
 export const EDITOR_EMAIL = 'editor@sfl.test';
 export const USER_EMAIL = 'user@sfl.test';
-export const TEST_ACCESS_SECRET = 'test-access-secret-at-least-32-characters';
-export const TEST_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters';
+export const TEST_ACCESS_SECRET =
+  'test-access-secret-as-long-as-the-hash-of-hs512-at-least-64-characters';
+export const TEST_REFRESH_SECRET =
+  'test-refresh-secret-as-long-as-the-hash-of-hs512-at-least-64-characters';
 
 /**
  * A database of its own in the MongoDB of the run (test/helpers/mongo.global.ts):
