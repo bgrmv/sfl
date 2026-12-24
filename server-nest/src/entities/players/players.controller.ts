@@ -1,3 +1,5 @@
+import { toOpenApi } from 'src/shared/utils/to-open-api';
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   BadRequestException,
   Body,
@@ -119,8 +121,8 @@ export class PlayersController {
     required: false,
   })
   @ApiQuery({ name: 'ids', required: false, type: String, isArray: true })
-  @ApiOkResponse({ type: () => [Player] })
   @ApiBadRequestResponse({ description: 'Invalid ids' })
+  @Answers(['Player'])
   async find(
     @Req() req: Request,
     @Query('ids') ids?: string | string[],
@@ -164,6 +166,7 @@ export class PlayersController {
       'The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`',
   })
   @ApiBadRequestResponse({ description: 'Invalid season' })
+  @Answers('TournamentEntrants')
   async tournamentEntrants(@Param('season') season: string) {
     const year = seasonParam(season);
     return {
@@ -181,6 +184,7 @@ export class PlayersController {
     description:
       'Already 10 entrants, or too late: the pairs left do not fit the games left',
   })
+  @Answers('TournamentEntrants')
   async joinTournament(
     @Param('id') id: string,
     @Param('season') season: string,
@@ -198,6 +202,7 @@ export class PlayersController {
   @ApiOkResponse({ description: 'The entrants after the change' })
   @ApiBadRequestResponse({ description: 'Invalid id or season' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
+  @Answers('TournamentEntrants')
   async leaveTournament(
     @Param('id') id: string,
     @Param('season') season: string,
@@ -232,6 +237,8 @@ export class PlayersController {
   @Patch(':id')
   @ApiBadRequestResponse({ description: 'Invalid body or id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
+  @ApiBody({ schema: toOpenApi(UpdatePlayerDTO) })
+  @Answers('Player')
   async update(
     @Req() req: Request,
     @Param('id') id: string,
@@ -336,6 +343,7 @@ export class PlayersController {
   @ApiInternalServerErrorResponse({
     description: 'Recalculation failed for some players (see `failed`)',
   })
+  @Answers(null)
   async recalculateSeason(
     @Body(new ZodValidationPipe(RecalculateSeasonDTO))
     { seasonId, playerIds }: RecalculateSeasonDTOOutput,
@@ -380,6 +388,7 @@ export class PlayersController {
   @ApiConflictResponse({
     description: 'The games of the season kept changing, nothing was written',
   })
+  @Answers({ type: 'object', additionalProperties: true })
   async recalculateFullSeason(
     @Body(new ZodValidationPipe(RecalculateFullSeasonDTO))
     { seasonId, apply }: RecalculateFullSeasonDTOOutput,

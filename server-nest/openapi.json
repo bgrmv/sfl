@@ -7,7 +7,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -32,9 +39,31 @@
       "post": {
         "operationId": "AuthController_devSignIn",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevSignInInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -47,11 +76,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -61,7 +86,22 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/SessionUser"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -74,11 +114,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -88,7 +124,20 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "sign out (reset tokens)"
+            "description": "sign out (reset tokens)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -101,11 +150,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -113,9 +158,26 @@
       "post": {
         "operationId": "GoogleAuthController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -140,7 +202,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -176,7 +245,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -212,7 +289,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -225,11 +309,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -247,8 +327,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "302": {
+            "description": "To the sign-in page of Google"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -261,11 +341,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -299,8 +375,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "302": {
+            "description": "Back to the site: signed in, to the registration, or refused"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -313,11 +389,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -327,7 +399,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatus"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -340,19 +419,37 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       },
       "post": {
         "operationId": "GoogleAuthController_register",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registered": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -365,11 +462,7 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
         "tags": ["auth"]
       }
     },
@@ -386,9 +479,31 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPlayerInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -410,7 +525,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUser"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -428,9 +553,26 @@
       "post": {
         "operationId": "UsersController_invite",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInviteInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -452,7 +594,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoryAuthorOption"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -474,7 +626,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FanOption"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -496,7 +658,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TopFan"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -509,7 +681,8 @@
             }
           }
         },
-        "tags": ["users"]
+        "tags": ["users"],
+        "security": []
       }
     },
     "/rest/users/fans": {
@@ -528,7 +701,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanOption"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -559,7 +739,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -586,9 +773,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -617,9 +821,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRolesInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -650,7 +871,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -679,9 +908,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserBlockInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -712,7 +958,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -734,7 +987,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPermissions"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -756,7 +1016,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -774,9 +1041,26 @@
       "patch": {
         "operationId": "MeController_update",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -796,7 +1080,19 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -816,9 +1112,31 @@
       "post": {
         "operationId": "AccessRequestsController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -831,14 +1149,25 @@
             }
           }
         },
-        "tags": ["access-requests"]
+        "tags": ["access-requests"],
+        "security": []
       },
       "get": {
         "operationId": "AccessRequestsController_list",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequest"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -867,9 +1196,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestApproveInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -900,7 +1246,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -920,9 +1274,26 @@
       "post": {
         "operationId": "PlayerClaimsController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerClaimInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerClaim"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -942,7 +1313,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerClaim"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -964,7 +1345,19 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PlayerClaim"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -995,7 +1388,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerClaim"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1026,7 +1426,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerClaimDecision"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1055,9 +1462,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerClaimReject"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerClaim"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1089,7 +1513,14 @@
         },
         "responses": {
           "201": {
-            "description": "Create a role"
+            "description": "Create a role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1135,7 +1566,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Player"
+                  }
                 }
               }
             }
@@ -1154,7 +1588,8 @@
             }
           }
         },
-        "tags": ["players"]
+        "tags": ["players"],
+        "security": []
       },
       "post": {
         "operationId": "PlayersController_create",
@@ -1227,7 +1662,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`"
+            "description": "The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentEntrants"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid season"
@@ -1243,7 +1685,8 @@
             }
           }
         },
-        "tags": ["players"]
+        "tags": ["players"],
+        "security": []
       }
     },
     "/rest/players/{id}/tournament/{season}": {
@@ -1269,7 +1712,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The entrants after the change"
+            "description": "The entrants after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentEntrants"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid id or season"
@@ -1315,7 +1765,14 @@
         ],
         "responses": {
           "200": {
-            "description": "The entrants after the change"
+            "description": "The entrants after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentEntrants"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid id or season"
@@ -1378,7 +1835,8 @@
             }
           }
         },
-        "tags": ["players"]
+        "tags": ["players"],
+        "security": []
       },
       "patch": {
         "operationId": "PlayersController_update",
@@ -1392,7 +1850,93 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "DECEASED",
+                      "RETIRED",
+                      "INACTIVE",
+                      "INJURED",
+                      "ACTIVE"
+                    ]
+                  },
+                  "position": {
+                    "type": "string",
+                    "enum": ["GK", "DEF", "MID", "FWD"]
+                  },
+                  "positionDetail": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": ["SEA", "HOLD", "CENTER", "ATTACK", "DUNE"]
+                  },
+                  "user": {
+                    "type": "object",
+                    "properties": {
+                      "email": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "surname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "birthDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "country": {
+                        "nullable": true,
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Player"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid body or id"
           },
@@ -1530,7 +2074,15 @@
         },
         "responses": {
           "200": {
-            "description": "Recalculation is finished"
+            "description": "Recalculation is finished",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -1578,7 +2130,15 @@
         },
         "responses": {
           "200": {
-            "description": "The report: the players and fields where the stored statistics differ from the calculated ones"
+            "description": "The report: the players and fields where the stored statistics differ from the calculated ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -1669,7 +2229,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Get all games records"
+            "description": "Get all games records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Game"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1682,7 +2252,8 @@
             }
           }
         },
-        "tags": ["games"]
+        "tags": ["games"],
+        "security": []
       },
       "post": {
         "operationId": "GamesController_save",
@@ -1699,7 +2270,14 @@
         },
         "responses": {
           "201": {
-            "description": "The record has been successfully created."
+            "description": "The record has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1721,7 +2299,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The past Saturdays that wait for their game: the total and the numbers by season"
+            "description": "The past Saturdays that wait for their game: the total and the numbers by season",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingGames"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1743,7 +2328,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Game"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1774,7 +2369,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Get one game by id"
+            "description": "Get one game by id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1787,7 +2389,8 @@
             }
           }
         },
-        "tags": ["games"]
+        "tags": ["games"],
+        "security": []
       },
       "patch": {
         "operationId": "GamesController_update",
@@ -1802,8 +2405,9 @@
           },
           {
             "name": "if-match",
-            "required": true,
+            "required": false,
             "in": "header",
+            "description": "The version of the game the person saw; another one: 412",
             "schema": {
               "type": "string"
             }
@@ -1821,7 +2425,14 @@
         },
         "responses": {
           "200": {
-            "description": "The record has been partially updated"
+            "description": "The record has been partially updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1849,8 +2460,9 @@
           },
           {
             "name": "if-match",
-            "required": true,
+            "required": false,
             "in": "header",
+            "description": "The version of the game the person saw; another one: 412",
             "schema": {
               "type": "string"
             }
@@ -1868,7 +2480,14 @@
         },
         "responses": {
           "200": {
-            "description": "The record has been successfully replaced"
+            "description": "The record has been successfully replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1899,7 +2518,14 @@
         ],
         "responses": {
           "201": {
-            "description": "The game with the lease; 409 with the name of the editor if it is taken"
+            "description": "The game with the lease; 409 with the name of the editor if it is taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1928,7 +2554,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1969,7 +2603,14 @@
         },
         "responses": {
           "201": {
-            "description": "The game with the new open item of its to-do list"
+            "description": "The game with the new open item of its to-do list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2018,7 +2659,14 @@
         },
         "responses": {
           "200": {
-            "description": "Closes the item or opens it again; only its author changes the words (403)"
+            "description": "Closes the item or opens it again; only its author changes the words (403)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2048,8 +2696,9 @@
           },
           {
             "name": "if-match",
-            "required": true,
+            "required": false,
             "in": "header",
+            "description": "The version of the game the person saw; another one: 412",
             "schema": {
               "type": "string"
             }
@@ -2057,7 +2706,14 @@
         ],
         "responses": {
           "201": {
-            "description": "The game with the confirmation; the second one publishes it"
+            "description": "The game with the confirmation; the second one publishes it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2086,7 +2742,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2127,7 +2790,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2158,7 +2828,14 @@
         ],
         "responses": {
           "201": {
-            "description": "The deleted game as a draft; two confirmations publish it"
+            "description": "The deleted game as a draft; two confirmations publish it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2180,7 +2857,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Get all teams records"
+            "description": "Get all teams records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Team"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2193,7 +2880,8 @@
             }
           }
         },
-        "tags": ["teams"]
+        "tags": ["teams"],
+        "security": []
       },
       "post": {
         "operationId": "TeamsController_save",
@@ -2203,14 +2891,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Team"
+                "$ref": "#/components/schemas/TeamInput"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "The record has been successfully created."
+            "description": "The record has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2249,7 +2944,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2262,7 +2965,8 @@
             }
           }
         },
-        "tags": ["avatars"]
+        "tags": ["avatars"],
+        "security": []
       }
     },
     "/rest/players/{id}/photo": {
@@ -2303,7 +3007,19 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "photo": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2332,7 +3048,20 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "photo": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2374,7 +3103,19 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2394,7 +3135,20 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2416,7 +3170,19 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "avatar": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2473,7 +3239,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2628,7 +3401,8 @@
             }
           }
         },
-        "tags": ["media"]
+        "tags": ["media"],
+        "security": []
       }
     },
     "/rest/media/youtube": {
@@ -2647,7 +3421,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2689,7 +3470,8 @@
             }
           }
         },
-        "tags": ["media"]
+        "tags": ["media"],
+        "security": []
       }
     },
     "/rest/media/summary": {
@@ -2743,7 +3525,15 @@
         },
         "responses": {
           "200": {
-            "description": "The files without a record, the records without a file, how many files were erased"
+            "description": "The files without a record, the records without a file, how many files were erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2792,7 +3582,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "The picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2805,7 +3603,8 @@
             }
           }
         },
-        "tags": ["media"]
+        "tags": ["media"],
+        "security": []
       }
     },
     "/rest/media/{id}/original": {
@@ -2823,7 +3622,15 @@
         ],
         "responses": {
           "200": {
-            "description": "The uploaded file as it was"
+            "description": "The uploaded file as it was",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2894,9 +3701,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2925,7 +3749,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2970,7 +3802,8 @@
             }
           }
         },
-        "tags": ["tags"]
+        "tags": ["tags"],
+        "security": []
       },
       "post": {
         "operationId": "TagsController_create",
@@ -2987,7 +3820,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3038,7 +3878,8 @@
             }
           }
         },
-        "tags": ["tags"]
+        "tags": ["tags"],
+        "security": []
       }
     },
     "/rest/tags/{id}": {
@@ -3066,7 +3907,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3095,7 +3943,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3136,7 +3992,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3309,9 +4172,26 @@
       "post": {
         "operationId": "CommentsController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3363,7 +4243,8 @@
             }
           }
         },
-        "tags": ["comments"]
+        "tags": ["comments"],
+        "security": []
       }
     },
     "/rest/comments/queue": {
@@ -3411,9 +4292,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentModeration"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comment"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3442,7 +4340,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3542,7 +4448,38 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "actor": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "route": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "integer"
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3616,7 +4553,8 @@
             }
           }
         },
-        "tags": ["charts"]
+        "tags": ["charts"],
+        "security": []
       }
     },
     "/rest/stats/players": {
@@ -3674,7 +4612,8 @@
             }
           }
         },
-        "tags": ["stats"]
+        "tags": ["stats"],
+        "security": []
       }
     },
     "/rest/permissions": {
@@ -3683,7 +4622,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Permission"
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3712,9 +4661,26 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Permission"
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -3756,7 +4722,8 @@
             }
           }
         },
-        "tags": ["version"]
+        "tags": ["version"],
+        "security": []
       }
     },
     "/rest/migrations/recalculate-games": {
@@ -3781,7 +4748,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many games and players are (would be) changed, the skipped games with the reason and the failed batches"
+            "description": "How many games and players are (would be) changed, the skipped games with the reason and the failed batches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -3822,7 +4797,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many accounts there are, how many hold a password, how many emails go, how many admins can sign in"
+            "description": "How many accounts there are, how many hold a password, how many emails go, how many admins can sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body, or no administrator could sign in after it"
@@ -3863,7 +4846,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many players, games and statistic rows hold the old forward code FRWD and how many were changed to FWD"
+            "description": "How many players, games and statistic rows hold the old forward code FRWD and how many were changed to FWD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -3904,7 +4895,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many players and statistic rows hold each old direction (LB…RF), the values it does not know, and how many players and games were changed to SEA, HOLD, CENTER, ATTACK, DUNE"
+            "description": "How many players and statistic rows hold each old direction (LB…RF), the values it does not know, and how many players and games were changed to SEA, HOLD, CENTER, ATTACK, DUNE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -3945,7 +4944,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many games and statistic rows have no halves yet, and how many games got both halves in the position of the row"
+            "description": "How many games and statistic rows have no halves yet, and how many games got both halves in the position of the row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -3986,7 +4993,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many games have no author yet and how many got the first of their editors"
+            "description": "How many games have no author yet and how many got the first of their editors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4027,7 +5042,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many drafts are confirmed by their creator and how many went on review"
+            "description": "How many drafts are confirmed by their creator and how many went on review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4068,7 +5091,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many games still have the old text fields and how many got a review link and text"
+            "description": "How many games still have the old text fields and how many got a review link and text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4109,7 +5140,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many teams and games still have the colour WHITE and how many became YELLOW"
+            "description": "How many teams and games still have the colour WHITE and how many became YELLOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4150,7 +5189,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many player cards still have the hand-set captain flag and how many lost it"
+            "description": "How many player cards still have the hand-set captain flag and how many lost it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4191,7 +5238,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many photos have no copies yet, how many got them, and which files are lost or damaged"
+            "description": "How many photos have no copies yet, how many got them, and which files are lost or damaged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4232,7 +5287,15 @@
         },
         "responses": {
           "200": {
-            "description": "Which nicknames of players go to their users, which stay because the user has an own one or another person has it"
+            "description": "Which nicknames of players go to their users, which stay because the user has an own one or another person has it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4273,7 +5336,15 @@
         },
         "responses": {
           "200": {
-            "description": "How many games and statistic rows hold the old field names (passes, goalsByLeg, goalsByAuto, isTransfer) and how many games were changed"
+            "description": "How many games and statistic rows hold the old field names (passes, goalsByLeg, goalsByAuto, isTransfer) and how many games were changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4314,7 +5385,15 @@
         },
         "responses": {
           "200": {
-            "description": "Which roles of the hierarchy (ADMIN, EDITOR, MODERATOR, USER) are missing in the database and which were created"
+            "description": "Which roles of the hierarchy (ADMIN, EDITOR, MODERATOR, USER) are missing in the database and which were created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4355,7 +5434,15 @@
         },
         "responses": {
           "200": {
-            "description": "The people whose highest role is MODERATOR and how many became EDITOR; their sessions end"
+            "description": "The people whose highest role is MODERATOR and how many became EDITOR; their sessions end",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4396,7 +5483,15 @@
         },
         "responses": {
           "200": {
-            "description": "The people with several roles, the role each keeps, how many were changed; their sessions end"
+            "description": "The people with several roles, the role each keeps, how many were changed; their sessions end",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4437,7 +5532,15 @@
         },
         "responses": {
           "200": {
-            "description": "Which actions of the catalog have no threshold in the database and which got the default; the stored ones stay"
+            "description": "Which actions of the catalog have no threshold in the database and which got the default; the stored ones stay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid body"
@@ -4462,7 +5565,18 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Every known migration with its kind, whether it was applied, how many times and when"
+            "description": "Every known migration with its kind, whether it was applied, how many times and when",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -4632,31 +5746,6 @@
           }
         },
         "required": ["nickname", "user"]
-      },
-      "Team": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "color": {
-            "type": "string",
-            "enum": ["YELLOW", "RED", "WHITE"]
-          },
-          "description": {
-            "nullable": true,
-            "type": "string"
-          },
-          "logo": {
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": ["id", "name", "color"],
-        "additionalProperties": {}
       },
       "VersionDto": {
         "type": "object",
@@ -6057,6 +7146,31 @@
         },
         "required": ["into"]
       },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": ["YELLOW", "RED", "WHITE"]
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "logo": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "color"],
+        "additionalProperties": {}
+      },
       "StatsRange": {
         "type": "object",
         "properties": {
@@ -6886,6 +8000,987 @@
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
           }
         }
+      },
+      "AccessRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "nickname": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "surname", "nickname", "email", "createdAt"],
+        "additionalProperties": false
+      },
+      "AccessRequestApproveInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          }
+        },
+        "required": ["role"]
+      },
+      "AccessRequestInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "nickname": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 30
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "surname", "email"]
+      },
+      "AdminUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "picture": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastSignInAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasGoogle": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["at", "reason"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "surname",
+          "email",
+          "picture",
+          "lastSignInAt",
+          "roles",
+          "hasGoogle",
+          "blocked"
+        ],
+        "additionalProperties": false
+      },
+      "FanOption": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "playerId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["player", "user", "fan"]
+          },
+          "recent": {
+            "type": "boolean"
+          }
+        },
+        "required": ["userId", "label", "playerId", "kind", "recent"],
+        "additionalProperties": false
+      },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "token", "url", "expiresAt"],
+        "additionalProperties": false
+      },
+      "InvitationInput": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          }
+        },
+        "required": ["playerId"]
+      },
+      "InvitationList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "player": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "nickname": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "surname": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "nickname", "name", "surname"],
+                  "additionalProperties": false
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["active", "used", "expired", "revoked"]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "expiresAt": {
+                  "type": "string"
+                },
+                "usedAt": {
+                  "type": "string"
+                },
+                "revokedAt": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "player", "status", "createdAt", "expiresAt"],
+              "additionalProperties": false
+            }
+          },
+          "linkedPlayerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["items", "linkedPlayerIds"],
+        "additionalProperties": false
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "type": "object",
+            "properties": {
+              "nickname": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "surname": {
+                "type": "string"
+              }
+            },
+            "required": ["nickname", "name", "surname"],
+            "additionalProperties": false
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": ["player", "expiresAt"],
+        "additionalProperties": false
+      },
+      "LinkPlayerInput": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          }
+        },
+        "required": ["playerId"]
+      },
+      "MissingGames": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "numbers": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 53
+                  }
+                }
+              },
+              "required": ["season", "numbers"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["total", "seasons"],
+        "additionalProperties": false
+      },
+      "MyPermissions": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["keys"],
+        "additionalProperties": false
+      },
+      "Permission": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "min": {
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          },
+          "default": {
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          },
+          "fixed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["key", "label", "min", "default", "fixed"],
+        "additionalProperties": false
+      },
+      "PermissionInput": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          }
+        },
+        "required": ["min"]
+      },
+      "PlayerClaim": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected", "cancelled"]
+          },
+          "message": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "player": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nickname": {
+                "type": "string"
+              },
+              "number": {
+                "nullable": true,
+                "type": "number"
+              },
+              "name": {
+                "nullable": true,
+                "type": "string"
+              },
+              "surname": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": ["id", "nickname", "number", "name", "surname"],
+            "additionalProperties": false
+          },
+          "claimant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "surname": {
+                "type": "string"
+              },
+              "nickname": {
+                "nullable": true,
+                "type": "string"
+              },
+              "email": {
+                "nullable": true,
+                "type": "string"
+              },
+              "google": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "email": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "picture": {
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "email", "picture"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "surname",
+              "nickname",
+              "email",
+              "google"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "message",
+          "reason",
+          "createdAt",
+          "decidedAt",
+          "player"
+        ],
+        "additionalProperties": false
+      },
+      "PlayerClaimDecision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected", "cancelled"]
+          },
+          "message": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "player": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nickname": {
+                "type": "string"
+              },
+              "number": {
+                "nullable": true,
+                "type": "number"
+              },
+              "name": {
+                "nullable": true,
+                "type": "string"
+              },
+              "surname": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": ["id", "nickname", "number", "name", "surname"],
+            "additionalProperties": false
+          },
+          "claimant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "surname": {
+                "type": "string"
+              },
+              "nickname": {
+                "nullable": true,
+                "type": "string"
+              },
+              "email": {
+                "nullable": true,
+                "type": "string"
+              },
+              "google": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "email": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "picture": {
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "email", "picture"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "surname",
+              "nickname",
+              "email",
+              "google"
+            ],
+            "additionalProperties": false
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "message",
+          "reason",
+          "createdAt",
+          "decidedAt",
+          "player"
+        ],
+        "additionalProperties": {}
+      },
+      "PlayerClaimInput": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": ["playerId"]
+      },
+      "PlayerClaimReject": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["reason"]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "nickname": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "avatar": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fanGames": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "email": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "picture": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "linkedAt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "lastSignInAt": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "email",
+                "name",
+                "picture",
+                "linkedAt",
+                "lastSignInAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "player": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nickname": {
+                "type": "string"
+              },
+              "number": {
+                "nullable": true,
+                "type": "number"
+              }
+            },
+            "required": ["id", "nickname", "number"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "surname",
+          "nickname",
+          "email",
+          "roles",
+          "avatar",
+          "fanGames",
+          "identities",
+          "player"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "nickname": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30
+          }
+        },
+        "required": ["name", "surname", "nickname"]
+      },
+      "RegistrationInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["name", "surname", "consent"]
+      },
+      "RegistrationStatus": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "pending": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "picture": {
+                "type": "string"
+              },
+              "suggested": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "surname": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": ["email", "suggested"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["open", "pending"],
+        "additionalProperties": false
+      },
+      "StoryAuthorOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "additionalProperties": false
+      },
+      "TopFan": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playerId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "games": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["userId", "name", "playerId", "games"],
+        "additionalProperties": false
+      },
+      "TournamentEntrants": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "playerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["season", "playerIds"],
+        "additionalProperties": false
+      },
+      "UserBlockInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": ["reason"]
+      },
+      "UserInviteInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          }
+        },
+        "required": ["name", "surname", "email", "role"]
+      },
+      "UserRolesInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER"]
+          }
+        },
+        "required": ["role"]
+      },
+      "UserUpdateInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "surname": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "nickname": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 30
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["name", "surname", "nickname", "email"]
+      },
+      "SessionUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "email": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "picture": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "lastSignInAt": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider",
+                "email",
+                "name",
+                "picture",
+                "lastSignInAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "email", "roles", "identities"],
+        "additionalProperties": false
       },
       "ApiError": {
         "type": "object",

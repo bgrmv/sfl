@@ -1,6 +1,7 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { permissionInputSchema } from '@sfl/schemas';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
+import { openApiRef, permissionInputSchema } from '@sfl/schemas';
 import type { PermissionInput } from '@sfl/schemas';
 
 import { Can } from '../../shared/decorators/can.decorator';
@@ -15,11 +16,14 @@ export class PermissionsController {
   constructor(private readonly permissions: PermissionsService) {}
 
   @Get()
+  @Answers(['Permission'])
   list() {
     return this.permissions.list();
   }
 
   @Patch(':key')
+  @ApiBody({ schema: openApiRef('PermissionInput') })
+  @Answers('Permission')
   set(
     @Param('key') key: string,
     @Body(new ZodValidationPipe(permissionInputSchema))

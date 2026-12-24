@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -9,14 +10,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { addDays } from 'date-fns';
 import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { refreshCookieOptions } from './auth.cookies';
-import { devSignInSchema } from '@sfl/schemas';
+import { openApiRef, devSignInSchema } from '@sfl/schemas';
 import type { DevSignInInput } from '@sfl/schemas';
 import { AuthService } from './auth.service';
 import { isDevelopment } from './dev-only';
@@ -32,6 +33,7 @@ export class AuthController {
 
   @Roles() // any signed-in user
   @Get('whoami')
+  @Answers('SessionUser')
   async whoami(@Req() req: Request) {
     // The token holds only the id and the roles; the rest is read here
     const user = await this.authService.getUser({ _id: (req as any).user._id });
@@ -49,6 +51,8 @@ export class AuthController {
    */
   @Public({ ignoreAccessToken: true })
   @Post('dev-sign-in')
+  @ApiBody({ schema: openApiRef('DevSignInInput') })
+  @Answers({ type: 'object', properties: { accessToken: { type: 'string' } } })
   async devSignIn(
     @Res({ passthrough: true }) res: Response,
     @Body(new ZodValidationPipe(devSignInSchema)) { userId }: DevSignInInput,
@@ -73,6 +77,13 @@ export class AuthController {
    */
   @Public({ ignoreAccessToken: true })
   @Post('refresh')
+  @Answers({
+    type: 'object',
+    properties: {
+      accessToken: { type: 'string' },
+      user: openApiRef('SessionUser'),
+    },
+  })
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -101,6 +112,10 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'sign out (reset tokens)',
+  })
+  @Answers({
+    type: 'object',
+    properties: { accessToken: { nullable: true, enum: [null] } },
   })
   async signOut(
     @Req() req: Request,

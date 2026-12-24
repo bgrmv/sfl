@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -7,8 +8,12 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { playerClaimInputSchema, playerClaimRejectSchema } from '@sfl/schemas';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
+import {
+  openApiRef,
+  playerClaimInputSchema,
+  playerClaimRejectSchema,
+} from '@sfl/schemas';
 import type { PlayerClaimInput, PlayerClaimReject } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Can } from 'src/shared/decorators/can.decorator';
@@ -28,6 +33,8 @@ export class PlayerClaimsController {
 
   @Roles() // any signed-in person, for the own claim
   @Post()
+  @ApiBody({ schema: openApiRef('PlayerClaimInput') })
+  @Answers('PlayerClaim')
   create(
     @Req() req: Request,
     @Body(new ZodValidationPipe(playerClaimInputSchema))
@@ -38,6 +45,7 @@ export class PlayerClaimsController {
 
   @Roles()
   @Get('mine')
+  @Answers({ nullable: true, allOf: [openApiRef('PlayerClaim')] })
   mine(@Req() req: Request) {
     return this.claims.mine(me(req));
   }
@@ -45,12 +53,14 @@ export class PlayerClaimsController {
   @Roles()
   @Post(':id/cancel')
   @HttpCode(200)
+  @Answers('PlayerClaim')
   cancel(@Req() req: Request, @Param('id', ObjectIdPipe) id: string) {
     return this.claims.cancel(me(req), id);
   }
 
   @Can('claims.answer')
   @Get()
+  @Answers(['PlayerClaim'])
   queue() {
     return this.claims.queue();
   }
@@ -58,6 +68,7 @@ export class PlayerClaimsController {
   @Can('claims.answer')
   @Post(':id/approve')
   @HttpCode(200)
+  @Answers('PlayerClaimDecision')
   approve(@Req() req: Request, @Param('id', ObjectIdPipe) id: string) {
     return this.claims.approve(id, actorOf(req));
   }
@@ -65,6 +76,8 @@ export class PlayerClaimsController {
   @Can('claims.answer')
   @Post(':id/reject')
   @HttpCode(200)
+  @ApiBody({ schema: openApiRef('PlayerClaimReject') })
+  @Answers('PlayerClaim')
   reject(
     @Req() req: Request,
     @Param('id', ObjectIdPipe) id: string,

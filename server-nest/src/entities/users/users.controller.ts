@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   BadRequestException,
   Body,
@@ -57,6 +58,8 @@ export class UsersController {
   @Can('claims.answer')
   @Post(':id/player')
   @HttpCode(200)
+  @ApiBody({ schema: openApiRef('LinkPlayerInput') })
+  @Answers({ type: 'object', properties: { userId: { type: 'string' } } })
   async linkPlayer(
     @Req() req: Request,
     @Param('id') id: string,
@@ -72,6 +75,7 @@ export class UsersController {
   // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only
   @Can('users.roles')
   @Get()
+  @Answers(['AdminUser'])
   list() {
     return this.usersService.listForAdmin();
   }
@@ -79,6 +83,8 @@ export class UsersController {
   /** ADMIN only (S10.93): an account by the Google address, without a player. */
   @Can('users.edit')
   @Post()
+  @ApiBody({ schema: openApiRef('UserInviteInput') })
+  @Answers('AdminUser')
   invite(
     @Req() req: Request,
     @Body(new ZodValidationPipe(userInviteInputSchema)) input: UserInviteInput,
@@ -94,6 +100,7 @@ export class UsersController {
    */
   @Can('games.edit')
   @Get('story-authors')
+  @Answers(['StoryAuthorOption'])
   storyAuthors() {
     return this.usersService.storyAuthors();
   }
@@ -104,6 +111,7 @@ export class UsersController {
    */
   @Can('games.edit')
   @Get('fan-options')
+  @Answers(['FanOption'])
   fanOptions() {
     return this.usersService.fanOptions();
   }
@@ -114,6 +122,7 @@ export class UsersController {
    */
   @Public()
   @Get('top-fans')
+  @Answers(['TopFan'])
   topFans(
     @Query(new ZodValidationPipe(topFansQuerySchema)) query: TopFansQuery,
   ) {
@@ -127,6 +136,7 @@ export class UsersController {
   @Can('games.edit')
   @Post('fans')
   @ApiBody({ schema: openApiRef('FanInput') })
+  @Answers('FanOption')
   createFan(@Body(new ZodValidationPipe(fanInputSchema)) body: FanInput) {
     return this.usersService.createFan(body);
   }
@@ -134,6 +144,7 @@ export class UsersController {
   /** ADMIN only (S10.93): the card of an account, as the person sees the own profile. */
   @Can('users.roles')
   @Get(':id')
+  @Answers('Profile')
   card(@Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
@@ -144,6 +155,8 @@ export class UsersController {
   /** ADMIN only (S10.93): the own fields of the person and the Google address. */
   @Can('users.edit')
   @Patch(':id')
+  @ApiBody({ schema: openApiRef('UserUpdateInput') })
+  @Answers('Profile')
   update(
     @Req() req: Request,
     @Param('id') id: string,
@@ -159,6 +172,8 @@ export class UsersController {
   // A moderator and higher give a role below their own (ADR 0030)
   @Can('users.roles')
   @Patch(':id/roles')
+  @ApiBody({ schema: openApiRef('UserRolesInput') })
+  @Answers('AdminUser')
   async setRoles(
     @Req() req: Request,
     @Param('id') id: string,
@@ -179,6 +194,7 @@ export class UsersController {
   /** ADMIN only: the next sign-in with Google under the email links a new account (S8.19). */
   @Can('users.unlink')
   @Delete(':id/google')
+  @Answers(null)
   async detachGoogle(@Req() req: Request, @Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
@@ -193,6 +209,8 @@ export class UsersController {
   @Can('users.roles')
   @Post(':id/block')
   @HttpCode(200)
+  @ApiBody({ schema: openApiRef('UserBlockInput') })
+  @Answers('AdminUser')
   async block(
     @Req() req: Request,
     @Param('id') id: string,
@@ -209,6 +227,7 @@ export class UsersController {
   @Can('users.roles')
   @Post(':id/unblock')
   @HttpCode(200)
+  @Answers('AdminUser')
   async unblock(@Req() req: Request, @Param('id') id: string) {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');

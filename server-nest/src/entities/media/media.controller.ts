@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -92,6 +93,7 @@ export class MediaController {
       limits: { fileSize: MEDIA_MAX_BYTES, files: 1 },
     }),
   )
+  @Answers('Media')
   async create(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body(new ZodValidationPipe(uploadFields)) input: MediaInput,
@@ -102,6 +104,7 @@ export class MediaController {
   @Can('media.manage')
   @Post('youtube')
   @ApiBody({ schema: openApiRef('YoutubeInput') })
+  @Answers('Media')
   async youtube(
     @Body(new ZodValidationPipe(youtubeInputSchema)) input: YoutubeInput,
   ) {
@@ -180,6 +183,7 @@ export class MediaController {
     description:
       'The files without a record, the records without a file, how many files were erased',
   })
+  @Answers({ type: 'object', additionalProperties: true })
   async check(@Body(new ZodValidationPipe(checkBody)) body: CheckBody) {
     return await this.media.check(body);
   }
@@ -200,6 +204,10 @@ export class MediaController {
     description: '`key` of the record: opens a photo that is not public',
   })
   @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOkResponse({
+    description: 'The picture',
+    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+  })
   async file(
     @Param('id', ObjectIdPipe) id: string,
     @Query('size', new DefaultValuePipe(1280), ParseIntPipe) size: number,
@@ -223,7 +231,10 @@ export class MediaController {
   @Get(':id/original')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, no-store')
-  @ApiOkResponse({ description: 'The uploaded file as it was' })
+  @ApiOkResponse({
+    description: 'The uploaded file as it was',
+    content: { 'image/*': { schema: { type: 'string', format: 'binary' } } },
+  })
   async original(@Param('id', ObjectIdPipe) id: string) {
     const { stream, type, name } = await this.media.openOriginal(id);
     return new StreamableFile(stream, {
@@ -254,6 +265,8 @@ export class MediaController {
 
   @Can('media.manage')
   @Patch(':id')
+  @ApiBody({ schema: openApiRef('MediaInput') })
+  @Answers('Media')
   async update(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(mediaInputSchema)) input: MediaInput,
@@ -263,6 +276,7 @@ export class MediaController {
 
   @Can('media.manage')
   @Delete(':id')
+  @Answers(null)
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.media.delete(id);
   }

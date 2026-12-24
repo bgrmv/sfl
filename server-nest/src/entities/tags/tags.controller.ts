@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -62,6 +63,7 @@ export class TagsController {
   @Can('tags.manage')
   @Post('tags')
   @ApiBody({ schema: openApiRef('TagInput') })
+  @Answers('Tag')
   async create(@Body(new ZodValidationPipe(tagInputSchema)) input: TagInput) {
     return await this.tags.create(input);
   }
@@ -69,6 +71,7 @@ export class TagsController {
   @Can('tags.manage')
   @Patch('tags/:id')
   @ApiBody({ schema: openApiRef('TagPatch') })
+  @Answers('Tag')
   async update(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(tagPatchSchema)) patch: TagPatch,
@@ -78,6 +81,7 @@ export class TagsController {
 
   @Can('tags.manage')
   @Delete('tags/:id')
+  @Answers(null)
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.tags.delete(id);
   }
@@ -85,6 +89,7 @@ export class TagsController {
   @Can('tags.manage')
   @Post('tags/:id/merge')
   @ApiBody({ schema: openApiRef('TagMerge') })
+  @Answers('Tag')
   async merge(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(tagMergeSchema)) { into }: TagMerge,

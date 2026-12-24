@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   BadRequestException,
   Body,
@@ -11,7 +12,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   commentInputSchema,
   commentModerationSchema,
@@ -35,6 +36,8 @@ export class CommentsController {
   // the rate per address is limited by the `comment-ip` throttler
   @Roles()
   @Post()
+  @ApiBody({ schema: openApiRef('CommentInput') })
+  @Answers('Comment')
   async create(
     @Req() req: Request,
     @Body(new ZodValidationPipe(commentInputSchema)) input: CommentInput,
@@ -65,6 +68,8 @@ export class CommentsController {
 
   @Can('comments.moderate')
   @Patch(':id')
+  @ApiBody({ schema: openApiRef('CommentModeration') })
+  @Answers('Comment')
   async moderate(
     @Req() req: Request,
     @Param('id', ObjectIdPipe) id: string,
@@ -80,6 +85,7 @@ export class CommentsController {
 
   @Can('comments.moderate')
   @Delete(':id')
+  @Answers(null)
   async delete(@Param('id', ObjectIdPipe) id: string) {
     return await this.comments.delete(id);
   }

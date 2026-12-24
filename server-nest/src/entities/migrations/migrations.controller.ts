@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -35,6 +36,8 @@ export const RecalculateGamesDTO = z
 export const RecalculateGamesBody = RecalculateGamesDTO.prefault({});
 
 @ApiTags('migrations')
+// The report of every migration is its own: counts and ids
+@Answers({ type: 'object', additionalProperties: true })
 @Controller('migrations')
 @Can('migrations.run')
 export class MigrationsController {
@@ -459,6 +462,10 @@ export class MigrationsController {
   @ApiOkResponse({
     description:
       'Every known migration with its kind, whether it was applied, how many times and when',
+  })
+  @Answers({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
   })
   async status() {
     return await this.migrationsService.status();

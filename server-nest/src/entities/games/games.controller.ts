@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   BadRequestException,
   Body,
@@ -17,6 +18,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import {
+  ApiHeader,
   ApiBody,
   ApiParam,
   ApiQuery,
@@ -146,6 +148,7 @@ export class GamesController {
     status: HttpStatus.OK,
     description: 'Get all games records',
   })
+  @Answers(['Game'])
   async find(
     @Query('number', new ParseIntPipe({ optional: true }))
     number?: number | undefined,
@@ -211,6 +214,7 @@ export class GamesController {
     description:
       'The past Saturdays that wait for their game: the total and the numbers by season',
   })
+  @Answers('MissingGames')
   async missing() {
     return this.gamesService.missing();
   }
@@ -218,6 +222,7 @@ export class GamesController {
   // The games deleted before S10.156, there is no way to delete one now; before ':id'
   @Can('games.delete')
   @Get('deleted')
+  @Answers(['Game'])
   async deleted() {
     return this.gamesService.withStoryAuthors(
       (await this.gamesService.findDeleted()).map(game => present(game, true)!),
@@ -231,6 +236,7 @@ export class GamesController {
     status: HttpStatus.OK,
     description: 'Get one game by id',
   })
+  @Answers('Game')
   async findById(
     @Param('id')
     id: string,
@@ -253,6 +259,7 @@ export class GamesController {
     description: 'The record has been successfully created.',
   })
   @UsePipes(new ZodValidationPipe(SaveGameDTO))
+  @Answers('Game')
   async save(@Body() game: IGame, @Req() req: Request) {
     return this.shown(
       await this.gamesService.create(game, accountOf(req)),
@@ -267,6 +274,12 @@ export class GamesController {
     status: HttpStatus.OK,
     description: 'The record has been partially updated',
   })
+  @ApiHeader({
+    name: 'if-match',
+    required: false,
+    description: 'The version of the game the person saw; another one: 412',
+  })
+  @Answers('Game')
   async update(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(UpdateGameDTO)) game: IGame,
@@ -289,6 +302,12 @@ export class GamesController {
     status: 200,
     description: 'The record has been successfully replaced',
   })
+  @ApiHeader({
+    name: 'if-match',
+    required: false,
+    description: 'The version of the game the person saw; another one: 412',
+  })
+  @Answers('Game')
   async replace(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(SaveGameDTO)) game: IGame,
@@ -312,12 +331,14 @@ export class GamesController {
     description:
       'The game with the lease; 409 with the name of the editor if it is taken',
   })
+  @Answers('Game')
   async lock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return this.shown(await this.gamesService.lock(id, accountOf(req)), true);
   }
 
   @Can('games.edit')
   @Delete(':id/lock')
+  @Answers(null)
   async unlock(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return await this.gamesService.unlock(id, accountOf(req));
   }
@@ -330,6 +351,7 @@ export class GamesController {
     status: HttpStatus.CREATED,
     description: 'The game with the new open item of its to-do list',
   })
+  @Answers('Game')
   async addTodo(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(gameTodoInputSchema)) body: GameTodoInput,
@@ -349,6 +371,7 @@ export class GamesController {
     description:
       'Closes the item or opens it again; only its author changes the words (403)',
   })
+  @Answers('Game')
   async patchTodo(
     @Param('id', ObjectIdPipe) id: string,
     @Param('todoId') todoId: string,
@@ -368,6 +391,12 @@ export class GamesController {
     status: HttpStatus.CREATED,
     description: 'The game with the confirmation; the second one publishes it',
   })
+  @ApiHeader({
+    name: 'if-match',
+    required: false,
+    description: 'The version of the game the person saw; another one: 412',
+  })
+  @Answers('Game')
   async confirm(
     @Param('id', ObjectIdPipe) id: string,
     @Req() req: Request,
@@ -381,6 +410,7 @@ export class GamesController {
 
   @Can('games.confirm')
   @Delete(':id/confirm')
+  @Answers('Game')
   async unconfirm(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
     return this.shown(
       await this.gamesService.unconfirm(id, accountOf(req)),
@@ -392,6 +422,7 @@ export class GamesController {
   @Can('games.confirm')
   @Post(':id/revoke')
   @ApiBody({ schema: openApiRef('GameRevoke') })
+  @Answers('Game')
   async revoke(
     @Param('id', ObjectIdPipe) id: string,
     @Body(new ZodValidationPipe(gameRevokeSchema))
@@ -410,6 +441,7 @@ export class GamesController {
     status: HttpStatus.CREATED,
     description: 'The deleted game as a draft; two confirmations publish it',
   })
+  @Answers('Game')
   async restore(@Param('id', ObjectIdPipe) id: string) {
     return this.shown(await this.gamesService.restore(id), true);
   }

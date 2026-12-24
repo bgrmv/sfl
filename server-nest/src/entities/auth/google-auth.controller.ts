@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -11,10 +12,14 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiResponse, ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { addDays } from 'date-fns';
 import type { Request, Response } from 'express';
-import { invitationInputSchema, registrationInputSchema } from '@sfl/schemas';
+import {
+  openApiRef,
+  invitationInputSchema,
+  registrationInputSchema,
+} from '@sfl/schemas';
 import type { RegistrationInput } from '@sfl/schemas';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -47,18 +52,22 @@ export class GoogleAuthController {
   @Can('players.edit')
   @Post('invitations')
   @UsePipes(new ZodValidationPipe(invitationInputSchema))
+  @ApiBody({ schema: openApiRef('InvitationInput') })
+  @Answers('Invitation')
   create(@Req() req: Request, @Body() { playerId }: { playerId: string }) {
     return this.invitations.create(playerId, actorOf(req));
   }
 
   @Can('players.edit')
   @Get('invitations')
+  @Answers('InvitationList')
   list() {
     return this.invitations.list();
   }
 
   @Can('players.edit')
   @Delete('invitations/:id')
+  @Answers(null)
   async revoke(@Param('id') id: string) {
     await this.invitations.revoke(id);
   }
@@ -66,12 +75,14 @@ export class GoogleAuthController {
   /** The page of the link asks this; an unknown, spent, expired and revoked link answer alike. */
   @Public()
   @Get('invitations/:token')
+  @Answers('InvitationPreview')
   preview(@Param('token') token: string) {
     return this.invitations.preview(token);
   }
 
   @Public()
   @Get('google/start')
+  @ApiResponse({ status: 302, description: 'To the sign-in page of Google' })
   async start(@Res() res: Response, @Query('invitation') invitation?: string) {
     const { state, url } = await this.google.start(invitation);
 
@@ -85,6 +96,10 @@ export class GoogleAuthController {
 
   @Public()
   @Get('google/callback')
+  @ApiResponse({
+    status: 302,
+    description: 'Back to the site: signed in, to the registration, or refused',
+  })
   async callback(
     @Req() req: Request,
     @Res() res: Response,
@@ -119,6 +134,7 @@ export class GoogleAuthController {
   /** Is registration open, and what Google suggested for the registration of this browser (S8.20). */
   @Public()
   @Get('registration')
+  @Answers('RegistrationStatus')
   registration(@Req() req: Request) {
     return this.registrations.status(
       (req.cookies as any)?.[REGISTRATION_COOKIE],
@@ -128,6 +144,8 @@ export class GoogleAuthController {
   /** The registration form: a USER is made and signed in (S8.20); limited by `sign-in-ip`. */
   @Public()
   @Post('registration')
+  @ApiBody({ schema: openApiRef('RegistrationInput') })
+  @Answers({ type: 'object', properties: { registered: { type: 'boolean' } } })
   async register(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

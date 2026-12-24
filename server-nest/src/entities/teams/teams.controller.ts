@@ -1,3 +1,5 @@
+import { openApiRef } from '@sfl/schemas';
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -12,7 +14,7 @@ import { Can } from '../../shared/decorators/can.decorator';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { TeamSaveDTO } from './team.dto';
-import { ITeam, Team } from './team.schema';
+import { ITeam } from './team.schema';
 import { TeamsService } from './teams.service';
 
 @ApiTags('teams')
@@ -26,18 +28,20 @@ export class TeamsController {
     status: HttpStatus.OK,
     description: 'Get all teams records',
   })
+  @Answers(['Team'])
   async find() {
     return await this.teamsService.find();
   }
 
   @Can('teams.edit')
   @Post()
-  @ApiBody({ type: Team })
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: 'The record has been successfully created.',
   })
   @UsePipes(new ZodValidationPipe(TeamSaveDTO))
+  @ApiBody({ schema: openApiRef('TeamInput') })
+  @Answers('Team')
   async save(@Body() team: ITeam) {
     return await this.teamsService.save(team);
   }

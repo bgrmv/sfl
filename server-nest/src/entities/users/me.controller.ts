@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   BadRequestException,
   Body,
@@ -7,8 +8,8 @@ import {
   Patch,
   Req,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { profileInputSchema } from '@sfl/schemas';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
+import { openApiRef, profileInputSchema } from '@sfl/schemas';
 import type { ProfileInput } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
@@ -28,6 +29,7 @@ export class MeController {
   /** The actions open to the caller (S8.28): the client hides what the server would refuse. */
   @Roles()
   @Get('permissions')
+  @Answers('MyPermissions')
   async permissionsOf(@Req() req: Request) {
     return {
       keys: await this.permissions.keysOf((req as any).user.roles ?? []),
@@ -36,12 +38,15 @@ export class MeController {
 
   @Roles() // any signed-in user
   @Get()
+  @Answers('Profile')
   get(@Req() req: Request) {
     return this.users.profile((req as any).user._id);
   }
 
   @Roles()
   @Patch()
+  @ApiBody({ schema: openApiRef('ProfileInput') })
+  @Answers('Profile')
   update(
     @Req() req: Request,
     @Body(new ZodValidationPipe(profileInputSchema)) input: ProfileInput,
@@ -56,6 +61,7 @@ export class MeController {
    */
   @Roles()
   @Delete()
+  @Answers({ type: 'object', properties: { deleted: { type: 'boolean' } } })
   async leave(@Req() req: Request) {
     const user = (req as any).user;
     if ((user.roles ?? []).includes('ADMIN')) {

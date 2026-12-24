@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -7,8 +8,9 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
 import {
+  openApiRef,
   accessRequestApproveInputSchema,
   accessRequestInputSchema,
 } from '@sfl/schemas';
@@ -32,6 +34,8 @@ export class AccessRequestsController {
   // Open to visitors; the rate per address is limited by the `sign-in-ip` throttler
   @Public()
   @Post()
+  @ApiBody({ schema: openApiRef('AccessRequestInput') })
+  @Answers({ type: 'object', properties: { received: { type: 'boolean' } } })
   create(
     @Body(new ZodValidationPipe(accessRequestInputSchema))
     input: AccessRequestInput,
@@ -42,6 +46,7 @@ export class AccessRequestsController {
   // Thresholds from docs/access-matrix.md (ADR 0030); a route without @Roles is ADMIN only
   @Can('access-requests.answer')
   @Get()
+  @Answers(['AccessRequest'])
   list() {
     return this.requests.list();
   }
@@ -49,6 +54,8 @@ export class AccessRequestsController {
   /** ADMIN only: the account is made with the role, the request leaves. */
   @Can('access-requests.answer')
   @Post(':id/approve')
+  @ApiBody({ schema: openApiRef('AccessRequestApproveInput') })
+  @Answers('AdminUser')
   approve(
     @Req() req: Request,
     @Param('id', ObjectIdPipe) id: string,
@@ -64,6 +71,7 @@ export class AccessRequestsController {
   @Can('access-requests.answer')
   @Post(':id/reject')
   @HttpCode(200)
+  @Answers(null)
   async reject(@Param('id', ObjectIdPipe) id: string) {
     await this.requests.reject(id);
   }

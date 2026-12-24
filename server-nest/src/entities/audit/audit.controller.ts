@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Can } from '../../shared/decorators/can.decorator';
@@ -17,6 +18,20 @@ export class AuditController {
     name: 'userId',
     required: false,
     description: 'Only the actions of this account (the History of a profile)',
+  })
+  @Answers({
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        actor: { type: 'string' },
+        method: { type: 'string' },
+        route: { type: 'string' },
+        status: { type: 'integer' },
+        at: { type: 'string', format: 'date-time' },
+      },
+    },
   })
   async latest(@Query('userId') userId?: string) {
     if (userId !== undefined && !UUID_PATTERN.test(userId)) {

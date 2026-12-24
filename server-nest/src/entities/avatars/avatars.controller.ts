@@ -1,3 +1,4 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import {
   Body,
   Controller,
@@ -13,7 +14,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { avatarInputSchema, MEDIA_MAX_BYTES } from '@sfl/schemas';
 import type { AvatarInput } from '@sfl/schemas';
 import type { Request } from 'express';
@@ -63,6 +64,10 @@ export class AvatarsController {
   @Get('avatars/:key/:size')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'public, max-age=31536000, immutable')
+  @ApiOkResponse({
+    description: 'The picture',
+    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+  })
   async open(
     @Param('key') key: string,
     @Param('size', ParseIntPipe) size: number,
@@ -77,6 +82,7 @@ export class AvatarsController {
   @ApiConsumes('multipart/form-data')
   @body(false)
   @file()
+  @Answers({ type: 'object', properties: { photo: { type: 'string' } } })
   async setPhoto(
     @Param('id', ObjectIdPipe) id: string,
     @UploadedFile() upload: Express.Multer.File | undefined,
@@ -91,6 +97,10 @@ export class AvatarsController {
 
   @Can('players.edit')
   @Delete('players/:id/photo')
+  @Answers({
+    type: 'object',
+    properties: { photo: { type: 'string', nullable: true } },
+  })
   async removePhoto(@Param('id', ObjectIdPipe) id: string) {
     return await this.avatars.removePhoto(id);
   }
@@ -100,6 +110,7 @@ export class AvatarsController {
   @ApiConsumes('multipart/form-data')
   @body(true)
   @file()
+  @Answers({ type: 'object', properties: { avatar: { type: 'string' } } })
   async setOwn(
     @Req() req: Request,
     @UploadedFile() upload: Express.Multer.File | undefined,
@@ -110,12 +121,17 @@ export class AvatarsController {
 
   @Roles()
   @Post('me/avatar/google')
+  @Answers({ type: 'object', properties: { avatar: { type: 'string' } } })
   async takeGoogle(@Req() req: Request) {
     return await this.avatars.takeGoogle(idOf(req));
   }
 
   @Roles()
   @Delete('me/avatar')
+  @Answers({
+    type: 'object',
+    properties: { avatar: { type: 'string', nullable: true } },
+  })
   async removeOwn(@Req() req: Request) {
     return await this.avatars.removeOwn(idOf(req));
   }

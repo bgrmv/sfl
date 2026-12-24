@@ -1,5 +1,6 @@
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import { Body, Controller, HttpStatus, Post } from '@nestjs/common';
-import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { Role } from './roles.schema';
 import { RolesService } from './roles.service';
 import { Can } from '../../shared/decorators/can.decorator';
@@ -16,6 +17,7 @@ export class RolesController {
     status: HttpStatus.CREATED,
     description: 'Create a role',
   })
+  @Answers({ $ref: getSchemaPath(Role) })
   async createRole(@Body() body: { name: string; description?: string }) {
     return await this.rolesService.create(body);
   }
