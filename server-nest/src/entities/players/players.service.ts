@@ -275,18 +275,18 @@ export class PlayersService {
     const person = await this.personOf(id);
     if (!person) throw new NotFoundException('Player is not found');
     await this.usersService.guardAccount(person.userId, actor, 'edit');
-    await this.usersService.keepAnAdmin(person.userId);
 
-    const deletedPlayer = await this.playerModel
-      .findByIdAndDelete(id)
-      .populate('user')
-      .exec();
-
-    if (!deletedPlayer) {
-      throw new NotFoundException('Player is not found');
-    }
-
-    await this.usersService.deleteUserById(deletedPlayer.user.id.toString());
+    const deletedPlayer = await this.usersService.deleteWith(
+      person.userId,
+      async session => {
+        const player = await this.playerModel
+          .findByIdAndDelete(id, { session })
+          .populate('user')
+          .exec();
+        if (!player) throw new NotFoundException('Player is not found');
+        return player;
+      },
+    );
     await this.mediaModel.updateMany(
       { playerIds: new Types.ObjectId(id) },
       { $pull: { playerIds: new Types.ObjectId(id) } },

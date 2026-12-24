@@ -32,6 +32,13 @@ export class Role {
   @ApiProperty()
   @Prop()
   description?: string;
+
+  /**
+   * Counts the removals of an admin (S13.14): every one writes here, so that two
+   * at the same time conflict and the second sees what the first has done.
+   */
+  @Prop({ type: Number, select: false })
+  removals?: number;
 }
 
 export const RoleSchema = SchemaFactory.createForClass(Role);

@@ -24,7 +24,7 @@ import type {
   UserInviteInput,
 } from '@sfl/schemas';
 
-import mongoose, { Connection, Model } from 'mongoose';
+import mongoose, { ClientSession, Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { ImagesService } from 'src/shared/images/images.service';
@@ -250,26 +250,55 @@ export class UsersService {
   }
 
   /**
-   * The league keeps an admin who can sign in: refuses what would take the
-   * account `id` away when it is the last one. Nothing for other accounts.
+   * Runs `write`, which takes the account `id` away from the admins, and keeps
+   * an admin who can sign in: 400 when it is the last one. The check and the
+   * write are one transaction, so two admins who remove each other at once do
+   * not both pass (S13.14). `write` may run again and writes only by `session`.
    */
-  async keepAnAdmin(id: string | mongoose.Types.UUID): Promise<void> {
-    const userId = new mongoose.Types.UUID(id);
-    const adminRole = await this.roleModel.findOne({ name: 'ADMIN' }).lean();
-    if (
-      !adminRole ||
-      !(await this.userModel.exists({
-        _id: userId,
-        roles: adminRole._id as any,
-      }))
-    ) {
-      return;
-    }
-    const others = await this.userModel.countDocuments({
-      roles: adminRole._id as any,
-      _id: { $ne: userId },
-      blockedAt: { $exists: false },
+  async keepingAnAdmin<T>(
+    id: string | mongoose.Types.UUID,
+    write: (session: ClientSession) => Promise<T>,
+  ): Promise<T> {
+    let result!: T;
+    await this.connection.transaction(async session => {
+      await this.requireOtherAdmin(new mongoose.Types.UUID(id), session);
+      result = await write(session);
     });
+    return result;
+  }
+
+  private async requireOtherAdmin(
+    userId: mongoose.Types.UUID,
+    session: ClientSession,
+  ) {
+    const role = await this.roleModel
+      .findOne({ name: 'ADMIN' })
+      .session(session)
+      .lean();
+    if (!role) return;
+    const isAdmin = await this.userModel
+      .exists({ _id: userId, roles: role._id as any })
+      .session(session);
+    if (!isAdmin) return;
+
+    // The common point of every removal: a second one at once waits its turn here
+    await this.roleModel.updateOne(
+      { _id: role._id },
+      { $inc: { removals: 1 } },
+      { session },
+    );
+    const others = await this.userModel
+      .countDocuments({
+        roles: role._id as any,
+        _id: { $ne: userId },
+        blockedAt: { $exists: false },
+        // Nobody signs in to an account with neither
+        $or: [
+          { 'identities.provider': 'google' },
+          { email: { $type: 'string', $ne: '' } },
+        ],
+      } as any)
+      .session(session);
     if (!others) {
       throw new BadRequestException('The league needs at least one admin');
     }
@@ -455,25 +484,26 @@ export class UsersService {
     const user = await this.userModel.findById(userId).lean().exec();
     if (!user) throw new NotFoundException('User is not found');
 
-    await this.keepAnAdmin(userId);
-
-    await this.userModel
-      .updateOne(
-        { _id: userId },
-        {
-          $set: {
-            blockedAt: new Date(),
-            blockedBy: String(actorId),
-            blockReason: reason,
+    await this.keepingAnAdmin(userId, async session => {
+      await this.userModel
+        .updateOne(
+          { _id: userId },
+          {
+            $set: {
+              blockedAt: new Date(),
+              blockedBy: String(actorId),
+              blockReason: reason,
+            },
+            $inc: { tokenVersion: 1 },
           },
-          $inc: { tokenVersion: 1 },
-        },
-      )
-      .exec();
-    await this.connection
-      .model('Session')
-      .deleteMany({ userId: String(id) })
-      .exec();
+          { session },
+        )
+        .exec();
+      await this.connection
+        .model('Session')
+        .deleteMany({ userId: String(id) }, { session })
+        .exec();
+    });
     return this.adminRow(id);
   }
 
@@ -519,8 +549,6 @@ export class UsersService {
     });
     if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
 
-    if (!next.includes('ADMIN')) await this.keepAnAdmin(userId);
-
     // The address may have been set by a lower person: whoever signs in with it
     // gets the account, so it is checked before the role, not after (S13.1)
     if (
@@ -535,15 +563,20 @@ export class UsersService {
     }
 
     const roles = await this.findRoles(next);
-    await this.userModel
-      .updateOne(
-        { _id: userId },
-        {
-          $set: { roles: roles.map(role => role._id) },
-          $inc: { tokenVersion: 1 },
-        },
-      )
-      .exec();
+    const write = (session?: ClientSession) =>
+      this.userModel
+        .updateOne(
+          { _id: userId },
+          {
+            $set: { roles: roles.map(role => role._id) },
+            $inc: { tokenVersion: 1 },
+          },
+          { session },
+        )
+        .exec();
+    await (next.includes('ADMIN')
+      ? write()
+      : this.keepingAnAdmin(userId, write));
 
     return this.adminRow(id);
   }
@@ -629,26 +662,31 @@ export class UsersService {
    */
   async anonymize(id: string, actor: AccountActor): Promise<boolean> {
     await this.guardAccount(id, actor, 'edit');
-    await this.keepAnAdmin(id);
     const userId = new mongoose.Types.UUID(id);
-    const user = await this.userModel
-      .findByIdAndUpdate(userId, {
-        $set: { name: '', surname: '', avatar: '' },
-        // `age` and the password are fields of old schemas: documents that still have them lose them too
-        $unset: {
-          age: '',
-          birthDate: '',
-          country: '',
-          email: '',
-          identities: '',
-          nickname: '',
-          googleSub: '',
-          password: '',
-          passwordAlgorithm: '',
-        },
-        $inc: { tokenVersion: 1 },
-      })
-      .exec();
+    const user = await this.keepingAnAdmin(userId, session =>
+      this.userModel
+        .findByIdAndUpdate(
+          userId,
+          {
+            $set: { name: '', surname: '', avatar: '' },
+            // `age` and the password are fields of old schemas: documents that still have them lose them too
+            $unset: {
+              age: '',
+              birthDate: '',
+              country: '',
+              email: '',
+              identities: '',
+              nickname: '',
+              googleSub: '',
+              password: '',
+              passwordAlgorithm: '',
+            },
+            $inc: { tokenVersion: 1 },
+          },
+          { session },
+        )
+        .exec(),
+    );
     // `user` is the record before the change
     await this.images.removeAvatar(user?.avatar);
 
@@ -661,6 +699,26 @@ export class UsersService {
       .exec();
     await this.images.removeAvatar(user?.avatar);
     return user;
+  }
+
+  /**
+   * The account goes together with what `also` deletes, or nothing does; the
+   * last admin stays (S13.14).
+   */
+  async deleteWith<T>(
+    id: string,
+    also: (session: ClientSession) => Promise<T>,
+  ): Promise<T> {
+    const { result, user } = await this.keepingAnAdmin(id, async session => {
+      const result = await also(session);
+      const user = await this.userModel
+        .findByIdAndDelete(new mongoose.Types.UUID(id), { session })
+        .exec();
+      return { result, user };
+    });
+    // A file does not come back with the transaction, so it goes after it
+    await this.images.removeAvatar(user?.avatar);
+    return result;
   }
 }
 

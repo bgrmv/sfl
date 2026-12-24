@@ -15,9 +15,27 @@
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
 - [ ] После выката проверить заголовки (в терминале, адрес сайта вместо `<сайт>`): `curl -sI https://<сайт>/ | grep -iE "security-policy|permissions|cache-control"` — три строки, у страницы `no-cache`; `curl -sI https://<сайт>/rest/version | grep -i cache-control` — `no-store`. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] После выката открыть F12 → Console и пройти главную, админку, вход через Google, загрузку фото, видео в альбоме. Строки со словами `Content Security Policy` прислать агенту. S13.4
+- [ ] После выката проверить фото игроков: на сайте F12 → Console, скрипт только читает открытый список. Две пустые таблицы — всё хорошо, иначе прислать агенту. [S13.14](backlog/E13-security-review/S13.14.md)
+
+  ```js
+  await (async () => {
+    const { data } = await (await fetch('/rest/players')).json();
+    const all = data
+      .filter(p => p.user?.avatar)
+      .map(p => ({ id: p.id, avatar: p.user.avatar }));
+    const own = /^avatars\/[0-9a-f-]{36}$/;
+    console.log('Не наше фото:');
+    console.table(all.filter(x => !own.test(x.avatar)));
+    console.log('Одно фото у двух игроков:');
+    console.table(
+      all.filter(x => all.some(y => y !== x && y.avatar === x.avatar)),
+    );
+  })();
+  ```
+
 - [ ] Через неделю после выката без таких строк сказать агенту «CSP чистая»: он включит блокировку. S13.4
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
-- [ ] Остальное делает агент: P1 — [S13.2](backlog/E13-security-review/S13.2.md), [S13.14](backlog/E13-security-review/S13.14.md); затем S13.5–S13.8, S13.10, S13.12, S13.13, S13.15, S13.16 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
+- [ ] Остальное делает агент: P1 — [S13.2](backlog/E13-security-review/S13.2.md); затем S13.5–S13.8, S13.10, S13.12, S13.13, S13.15, S13.16 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
 
 ## 1. До выката
 

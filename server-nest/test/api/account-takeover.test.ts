@@ -356,13 +356,12 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
       },
     );
 
-    it('an editor does not change the name, the nickname or the photo of an admin', async () => {
+    it('an editor does not change the name or the nickname of an admin', async () => {
       const target = await playerOf('ADMIN');
       const before = await stored(target.userId);
 
       for (const body of [
         { user: { name: 'Other' } },
-        { user: { avatar: 'other.png' } },
         { user: { email: null } },
         { nickname: 'other-nickname' },
       ]) {

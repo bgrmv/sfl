@@ -58,7 +58,6 @@ export const UpdatePlayerDTO = z
         // Not emptied: a footballer keeps a name and a surname (S10.106)
         name: z.string().trim().min(1).max(60).optional(),
         surname: z.string().trim().min(1).max(60).optional(),
-        avatar: z.string().trim().optional(),
         // `null` clears the value: many dates are lost for good (S3.33)
         birthDate: birthDateSchema.nullable().optional(),
         country: z
