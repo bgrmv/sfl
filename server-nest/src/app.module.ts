@@ -21,6 +21,7 @@ import { MediaModule } from './entities/media/media.module';
 import { MigrationsModule } from './entities/migrations/migrations.module';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
+import { ServerLoadModule } from './entities/server-load/server-load.module';
 import { TagsModule } from './entities/tags/tags.module';
 import { TeamsModule } from './entities/teams/teams.module';
 import { User, UserSchema, UsersModule } from './entities/users';
@@ -136,6 +137,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     MediaModule,
     CommentsModule,
     TagsModule,
+    ServerLoadModule,
     AuditModule,
     ChartsModule,
     StatsModule,

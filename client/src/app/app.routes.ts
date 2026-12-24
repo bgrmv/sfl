@@ -419,6 +419,13 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminMediaPageComponent),
       },
       {
+        path: 'server',
+        title: 'Server',
+        canActivate: [permissionGuard('server.read')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminServerPageComponent),
+      },
+      {
         path: 'releases',
         title: 'Releases',
         canActivate: [authGuard],

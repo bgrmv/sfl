@@ -3450,6 +3450,74 @@
         "tags": ["comments"]
       }
     },
+    "/rest/server/status": {
+      "get": {
+        "operationId": "ServerLoadController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["server"]
+      }
+    },
+    "/rest/server/history": {
+      "get": {
+        "operationId": "ServerLoadController_history",
+        "parameters": [
+          {
+            "name": "range",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["hour", "day", "week", "month"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["server"]
+      }
+    },
     "/rest/audit": {
       "get": {
         "operationId": "AuditController_latest",
@@ -5351,6 +5419,260 @@
           "bytes",
           "limit"
         ],
+        "additionalProperties": false
+      },
+      "ServerStatus": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "uptime": {
+            "type": "number"
+          },
+          "cpu": {
+            "type": "object",
+            "properties": {
+              "cores": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "used": {
+                "type": "number"
+              },
+              "load": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": ["cores", "used", "load"],
+            "additionalProperties": false
+          },
+          "memory": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "used": {
+                "type": "number"
+              }
+            },
+            "required": ["total", "used"],
+            "additionalProperties": false
+          },
+          "app": {
+            "type": "object",
+            "properties": {
+              "memory": {
+                "type": "number"
+              },
+              "limit": {
+                "nullable": true,
+                "type": "number"
+              },
+              "uptime": {
+                "type": "number"
+              }
+            },
+            "required": ["memory", "limit", "uptime"],
+            "additionalProperties": false
+          },
+          "disk": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "used": {
+                "type": "number"
+              },
+              "free": {
+                "type": "number"
+              }
+            },
+            "required": ["total", "used", "free"],
+            "additionalProperties": false
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "dir": {
+                "type": "string"
+              },
+              "originals": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bytes": {
+                    "type": "number"
+                  }
+                },
+                "required": ["files", "bytes"],
+                "additionalProperties": false
+              },
+              "copies": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bytes": {
+                    "type": "number"
+                  }
+                },
+                "required": ["files", "bytes"],
+                "additionalProperties": false
+              },
+              "videos": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bytes": {
+                    "type": "number"
+                  }
+                },
+                "required": ["files", "bytes"],
+                "additionalProperties": false
+              },
+              "avatars": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bytes": {
+                    "type": "number"
+                  }
+                },
+                "required": ["files", "bytes"],
+                "additionalProperties": false
+              },
+              "unknown": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bytes": {
+                    "type": "number"
+                  }
+                },
+                "required": ["files", "bytes"],
+                "additionalProperties": false
+              },
+              "limit": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "dir",
+              "originals",
+              "copies",
+              "videos",
+              "avatars",
+              "unknown",
+              "limit"
+            ],
+            "additionalProperties": false
+          },
+          "database": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "storage": {
+                "type": "number"
+              },
+              "indexes": {
+                "type": "number"
+              }
+            },
+            "required": ["storage", "indexes"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "at",
+          "uptime",
+          "cpu",
+          "memory",
+          "app",
+          "disk",
+          "media",
+          "database"
+        ],
+        "additionalProperties": false
+      },
+      "ServerHistory": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "cpu": {
+                  "type": "number"
+                },
+                "memory": {
+                  "type": "number"
+                },
+                "disk": {
+                  "type": "number"
+                },
+                "netIn": {
+                  "type": "number"
+                },
+                "netOut": {
+                  "type": "number"
+                },
+                "diskRead": {
+                  "type": "number"
+                },
+                "diskWrite": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "at",
+                "cpu",
+                "memory",
+                "disk",
+                "netIn",
+                "netOut",
+                "diskRead",
+                "diskWrite"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["step", "points"],
         "additionalProperties": false
       },
       "YoutubeInput": {

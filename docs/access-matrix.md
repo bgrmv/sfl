@@ -24,6 +24,7 @@
 | Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |     —     |  ✅   | 🎯 карточка; роли ❓ |
 | Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  —   |    ✅     |  ✅   |          ✅          |
 | Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  —   |     —     |  ✅   |          ❓          |
+| Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |     —     |  ✅   |          —           |
 | Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |     —     |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
@@ -72,6 +73,7 @@
 | Фото и видео: загрузить, подписать, удалить, скачать оригинал         | `POST`/`PATCH`/`DELETE /media`, `GET /media/:id/original`                      |     —     |  ✅   |               ❓                |
 | Теги: создать, изменить, слить, удалить, поставить (S14.2)            | `POST`/`PATCH`/`DELETE /tags`, `PUT /games/:id/tags`, `PUT /players/:id/tags`  |     —     |  ✅   |               ✅                |
 | Проверка файлов фото (S15.12)                                         | `POST /media/check`                                                            |     —     |  ✅   |                —                |
+| Загрузка сервера (S9.3)                                               | `GET /server/status`, `GET /server/history`                                    |     —     |  ✅   |                —                |
 | Фото игрока (S15.4)                                                   | `POST`/`DELETE /players/:id/photo`                                             |     —     |  ✅   |               🎯                |
 | Свой аватар (S15.4)                                                   | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                           | ✅ (свой) |  ✅   |               ✅                |
 | Команды                                                               | `POST /teams`                                                                  |     —     |  ✅   |               ❓                |

@@ -538,6 +538,16 @@ export const CLOSED: Case[] = [
   },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
   {
+    name: 'GET /server/status',
+    method: 'get',
+    path: () => '/server/status',
+  },
+  {
+    name: 'GET /server/history',
+    method: 'get',
+    path: () => '/server/history',
+  },
+  {
     name: 'GET /comments/queue',
     min: 'MODERATOR',
     method: 'get',

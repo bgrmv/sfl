@@ -446,6 +446,71 @@ export const mediaSummarySchema = z.object({
   limit: z.number(),
 });
 
+// ---- The server (S9.3) ---------------------------------------------------------
+
+const fileSum = z.object({ files: z.int(), bytes: z.number() });
+
+/** `GET /server/status`: the whole machine now, not only the container. Sizes in bytes. */
+export const serverStatusSchema = z.object({
+  at: z.string(),
+  /** How long the machine is on, in seconds. */
+  uptime: z.number(),
+  cpu: z.object({
+    cores: z.int(),
+    /** 0..100, over the last moment. */
+    used: z.number(),
+    /** Processes that want the processor, over 1, 5 and 15 minutes. */
+    load: z.array(z.number()),
+  }),
+  memory: z.object({ total: z.number(), used: z.number() }),
+  /** The process of the site: its memory, the most it may take (`null`: no limit), its age. */
+  app: z.object({
+    memory: z.number(),
+    limit: z.nullable(z.number()),
+    uptime: z.number(),
+  }),
+  /** `used` and `free` as in `df`: together less than `total`, the system keeps a reserve. */
+  disk: z.object({ total: z.number(), used: z.number(), free: z.number() }),
+  /** The files of the site on that disk, and the most the album may take. */
+  media: z.object({
+    /** The one folder that is counted (`MEDIA_DIR`). */
+    dir: z.string(),
+    /** The photos as uploaded, and their copies. */
+    originals: fileSum,
+    copies: fileSum,
+    /** The pictures of YouTube videos with their copies. */
+    videos: fileSum,
+    avatars: fileSum,
+    /** Files no photo of the album knows. */
+    unknown: fileSum,
+    limit: z.number(),
+  }),
+  /** `null`: the database did not tell. */
+  database: z.nullable(z.object({ storage: z.number(), indexes: z.number() })),
+});
+
+export const SERVER_RANGES = ['hour', 'day', 'week', 'month'] as const;
+
+/** `GET /server/history`: each value is the highest of its interval, the oldest first. */
+export const serverHistorySchema = z.object({
+  /** The length of an interval in minutes: a longer distance between points is a gap. */
+  step: z.int(),
+  points: z.array(
+    z.object({
+      at: z.string(),
+      /** Shares of the machine, 0..100. */
+      cpu: z.number(),
+      memory: z.number(),
+      disk: z.number(),
+      /** Bytes a second: the network of the site, the disk of the whole machine. */
+      netIn: z.number(),
+      netOut: z.number(),
+      diskRead: z.number(),
+      diskWrite: z.number(),
+    }),
+  ),
+});
+
 /** The square cut from a photo for an avatar: shares of its width, height and short side (S15.4). */
 export const cropSchema = z.object({
   x: z.number().check(z.gte(0), z.lte(1)),
@@ -1688,6 +1753,11 @@ export const PERMISSIONS = {
     min: 'ADMIN',
   },
   'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
+  'server.read': {
+    label: 'The server: disk, memory, processor',
+    area: 'System',
+    min: 'ADMIN',
+  },
   'permissions.manage': {
     label: 'Roles and permissions',
     area: 'System',

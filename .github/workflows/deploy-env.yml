@@ -48,6 +48,7 @@ jobs:
         run: |
           ssh vps "cd /opt/sfl/${SFL_ENV} && \
             printf 'SFL_ENV=%s\nSFL_TAG=%s\n' '${SFL_ENV}' '${SFL_TAG}' > .deploy.env && \
+            docker volume create 'sfl-${SFL_ENV}_media' && \
             docker compose --env-file .env --env-file .deploy.env pull && \
             docker compose --env-file .env --env-file .deploy.env up -d --wait --wait-timeout 120"
 
@@ -55,3 +56,9 @@ jobs:
       # -a removes unused tagged images too; the running ones stay, a rollback pulls again (S7.17)
       - name: Clean old images
         run: ssh vps 'docker image prune -af --filter "until=168h"'
+
+      # The hoster has no API: the numbers of the VPS come over ssh into the summary of the run (S9.3)
+      - name: Report the state of the server
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: ssh vps 'bash -s' < scripts/server-report.sh >> "$GITHUB_STEP_SUMMARY"

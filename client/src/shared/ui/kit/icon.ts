@@ -141,6 +141,8 @@ const PATHS: Record<string, string> = {
     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="7" y="13" width="4" height="4" fill="currentColor" stroke="none"/>',
   career:
     '<rect x="7" y="7" width="14" height="14" rx="2"/><path d="M7 11h14M11 5v4M17 5v4M4 17V6a2 2 0 0 1 2-2h9"/>',
+  server:
+    '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
   score:
     '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12M7 12h.01M17 12h.01"/>',
   position:

@@ -19,6 +19,13 @@ export default () => {
     // The most the photos may take on the disk, which other projects use too (S15.12)
     MEDIA_LIMIT_GB: num({ default: 15 }),
 
+    // The disk the site may count on, when it is less than the real one (S9.3): in WSL the
+    // real one is a virtual disk of 1 TB. 0: the real disk
+    SERVER_DISK_GB: num({ default: 0 }),
+
+    // How often the load of the server is written down (S9.3), in minutes; 0: never
+    SERVER_SAMPLE_MIN: num({ default: 1 }),
+
     // Comments of visitors: a few per address in a window (S10.22)
     COMMENT_LIMIT: num({ default: 3 }),
     COMMENT_WINDOW_SEC: num({ default: 300 }),

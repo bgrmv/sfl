@@ -623,6 +623,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'MediaInput',
       'MediaSummary',
       'Player',
+      'ServerHistory',
+      'ServerStatus',
       'StatsRange',
       'Tag',
       'TagInput',

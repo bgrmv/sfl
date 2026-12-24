@@ -188,6 +188,9 @@ export const FEATURE_CATALOG = {
   FF_WIZARD_MEDIA: live('The step Media of the wizard (S15.8)'),
   FF_AVATAR_EDIT: live('Photos of people: the admin and the profile (S15.4)'),
   FF_WIZARD_TAGS: live('Tags of the game on the step Story (S14.3)'),
+  FF_ADMIN_SERVER: live(
+    'Disk, memory and processor of the server, the space for the archive (S9.3)',
+  ),
   FF_ADMIN_MEDIA: live(
     'Upload, caption, links to a game and a player (S10.19)',
   ),

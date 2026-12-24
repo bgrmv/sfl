@@ -18,3 +18,4 @@ export { AdminConnectPageComponent } from './ui/admin-connect.page';
 export { AdminUsersPageComponent } from './ui/admin-users.page';
 export { AdminUserProfilePageComponent } from './ui/admin-user-profile.page';
 export { AdminPermissionsPageComponent } from './ui/admin-permissions.page';
+export { AdminServerPageComponent } from './ui/admin-server.page';

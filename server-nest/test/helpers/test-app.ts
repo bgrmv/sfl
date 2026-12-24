@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
@@ -56,7 +59,10 @@ export interface TestApp {
 export async function createTestApp(
   env: Record<string, string> = {},
 ): Promise<TestApp> {
+  // Photos of a test never land in the folder of the dev server
+  const mediaDir = await mkdtemp(join(tmpdir(), 'sfl-media-'));
   Object.assign(process.env, {
+    MEDIA_DIR: mediaDir,
     STAGE: 'test',
     DATABASE_URL: inject('mongoUri'),
     DATABASE_DB: ownDatabase(),
@@ -69,6 +75,9 @@ export async function createTestApp(
     SIGN_IN_LIMIT: '1000',
     API_LIMIT: '100000',
     COMMENT_LIMIT: '100000',
+    // No timer: a test of the load writes the samples itself (S9.3)
+    SERVER_SAMPLE_MIN: '0',
+    SERVER_DISK_GB: '0',
     // Off as in prod; a test of registration turns it on (S8.20)
     REGISTRATION_OPEN: 'false',
     ...env,
@@ -144,6 +153,7 @@ export async function createTestApp(
       // The server lives on for the other files: its memory goes back now
       await app.get<Connection>(getConnectionToken()).dropDatabase();
       await app.close();
+      await rm(mediaDir, { recursive: true, force: true });
     },
   };
 }

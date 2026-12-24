@@ -33,7 +33,11 @@ services:
         max-file: '3'
 
 volumes:
+  # The photos. External: `docker compose down -v` leaves it alone. The name is the one compose
+  # gave it before, so the files stay; the deploy workflow creates it on a new server
   media:
+    external: true
+    name: sfl-${SFL_ENV:-prod}_media
 
 networks:
   edge:

@@ -14,6 +14,9 @@ import type {
   mediaFoldersSchema,
   mediaInputSchema,
   mediaSummarySchema,
+  SERVER_RANGES,
+  serverHistorySchema,
+  serverStatusSchema,
   youtubeInputSchema,
   mediaShape,
   gameInputSchema,
@@ -61,6 +64,8 @@ export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
 export type YoutubeInput = z.input<typeof youtubeInputSchema>;
 export type MediaFolders = z.infer<typeof mediaFoldersSchema>;
 export type MediaSummary = z.infer<typeof mediaSummarySchema>;
+export type ServerStatus = z.infer<typeof serverStatusSchema>;
+export type ServerHistory = z.infer<typeof serverHistorySchema>;
 
 export type TagDTO = z.infer<typeof tagShape>;
 export type TagPageDTO = z.infer<typeof tagPageSchema>;
@@ -78,3 +83,4 @@ export type StatsRangeDTO = z.infer<typeof statsRangeSchema>;
 export type CommentInQueueDTO = z.infer<typeof commentInQueueSchema>;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 export type CommentStage = (typeof COMMENT_STAGES)[number];
+export type ServerRange = (typeof SERVER_RANGES)[number];
