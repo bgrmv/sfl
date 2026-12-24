@@ -36,10 +36,11 @@ export const routes: Routes = [
   {
     path: 'players',
     title: 'Players',
-    canActivate: [featureGuard('FF_PAGE_PLAYERS')],
     children: [
       {
         path: '',
+        // On the list only: the page of a player has a flag of its own (S10.153)
+        canActivate: [featureGuard('FF_PAGE_PLAYERS')],
         loadComponent: () =>
           import('@pages/players-board').then(c => c.PlayersBoardPageComponent),
       },

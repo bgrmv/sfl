@@ -43,8 +43,22 @@ describe('app routes', () => {
       r => !open.includes(r.path ?? '') && r.redirectTo === undefined,
     );
     for (const r of pages) {
-      expect(r.canActivate?.length, r.path).toBeGreaterThan(0);
+      // Its own guard, or a guard on each page inside
+      const guarded = r.canActivate ? [r] : (r.children ?? []);
+      expect(guarded.length, r.path).toBeGreaterThan(0);
+      for (const page of guarded) {
+        expect(
+          page.canActivate?.length,
+          `${r.path}/${page.path}`,
+        ).toBeGreaterThan(0);
+      }
     }
+  });
+
+  it('the page of a player does not wait for the flag of the list of players', () => {
+    const players = routes.find(r => r.path === 'players');
+    expect(players?.canActivate).toBeUndefined();
+    expect(players?.children?.map(r => r.canActivate?.length)).toEqual([1, 1]);
   });
 
   it('the symbols live under the rules, the old address leads there (S10.113)', () => {
