@@ -1052,20 +1052,24 @@ export class StateComponent {
   `,
   template: `
     <div class="labels">
-      <span>{{ aLabel() }} {{ a() }}</span>
-      <span>{{ b() }} {{ bLabel() }}</span>
+      <span>{{ aLabel() }} {{ a() }}{{ unit() }}</span>
+      <span>{{ b() }}{{ unit() }} {{ bLabel() }}</span>
     </div>
     <div
       class="bar"
       role="img"
-      [attr.aria-label]="aLabel() + ' ' + a() + ', ' + bLabel() + ' ' + b()"
+      [attr.aria-label]="
+        aLabel() + ' ' + a() + unit() + ', ' + bLabel() + ' ' + b() + unit()
+      "
     >
       <div
         class="a"
+        [style.background]="aColor()"
         [style.flex]="a()"
       ></div>
       <div
         class="b"
+        [style.background]="bColor()"
         [style.flex]="b()"
       ></div>
     </div>
@@ -1076,4 +1080,8 @@ export class SplitBarComponent {
   readonly b = input.required<number>();
   readonly aLabel = input('Yellow');
   readonly bLabel = input('Red');
+  readonly unit = input('');
+  /** The colours of the teams, when the first one is not the yellow. */
+  readonly aColor = input<string | null>(null);
+  readonly bColor = input<string | null>(null);
 }

@@ -29,6 +29,7 @@ const PUBLIC_ROUTES = [
   'POST /rest/auth/sign-out',
   'GET /rest/games',
   'GET /rest/games/:id',
+  'GET /rest/games/duel',
   'GET /rest/players',
   'GET /rest/players/:id',
   'GET /rest/players/tournament/:season',

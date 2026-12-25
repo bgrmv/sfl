@@ -103,7 +103,6 @@ describe('authGuard', () => {
       expect(admin.canActivate).toEqual([staffGuard]);
       const actions: Record<string, PermissionKey> = {
         wizard: 'games.edit',
-        'wizard/:season/:number': 'games.edit',
         process: 'games.missing',
         schedule: 'games.missing',
         players: 'players.edit',
@@ -118,6 +117,10 @@ describe('authGuard', () => {
       for (const [path, key] of Object.entries(actions)) {
         expect(guardOf(path), path).toContain(permissionGuard(key));
       }
+      // Who only checks games opens a saved one too (S10.157)
+      expect(guardOf('wizard/:season/:number')).toContain(
+        permissionGuard('games.edit', 'games.confirm'),
+      );
       for (const path of ['games']) {
         expect(guardOf(path), path).toEqual([]);
       }
@@ -149,7 +152,10 @@ describe('authGuard', () => {
       const parent = routes.find(route => route.path === head);
       const child = parent?.children?.find(c => c.path === rest.join('/'));
       return (
-        child?.canActivate?.includes(permissionGuard('games.edit')) ?? false
+        [
+          permissionGuard('games.edit'),
+          permissionGuard('games.edit', 'games.confirm'),
+        ].some(guard => child?.canActivate?.includes(guard)) || false
       );
     };
 
