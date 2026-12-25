@@ -2184,6 +2184,8 @@ export class WizardState {
     const question = this.dialog.open(ConfirmDialogComponent, {
       data,
       role: 'alertdialog',
+      // What opened the wizard is gone, the fields are locked: the page itself (S11.15)
+      restoreFocus: '#main main',
     });
     this.busyQuestion = question;
     question.afterClosed().subscribe((back?: boolean) => {

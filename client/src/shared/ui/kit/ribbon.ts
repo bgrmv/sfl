@@ -74,7 +74,7 @@ const STATE_TEXT: Record<RibbonState, string> = {
       grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 20px 24px;
     }
-    h3 {
+    .name {
       margin: 0 0 6px;
       font: 700 14px var(--sfl-font-head);
       letter-spacing: 0.06em;
@@ -249,7 +249,7 @@ const STATE_TEXT: Record<RibbonState, string> = {
     <div class="months">
       @for (m of months(); track m.name) {
         <section class="month">
-          <h3>{{ m.name }}</h3>
+          <h2 class="name">{{ m.name }}</h2>
           <ol [attr.aria-label]="label() + ', ' + m.name">
             @for (c of m.cells; track c.number) {
               <li>
