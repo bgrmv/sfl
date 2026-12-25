@@ -1793,6 +1793,68 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe(true);
   });
 
+  it('the draft filters by "is / is not"; the rare switch and the chip "Active" are one choice (S10.84)', () => {
+    const recent = {
+      ...stored,
+      id: 'g0',
+      status: 'published',
+      playedAt: new Date(),
+      statistics: lineup.filter(l => l.playerId !== 'd'),
+    };
+    const w = setup('none', {}, [recent]);
+    captains(w);
+    w.click('3 · Draft');
+    w.click('Filters');
+    const names = () =>
+      [...w.el.querySelectorAll('.wz-pool-list li b')].map(b =>
+        b.textContent!.trim(),
+      );
+    const chip = (label: string) =>
+      [
+        ...w.el.querySelectorAll<HTMLButtonElement>(
+          '.wz-filters sfl-filter-chips button',
+        ),
+      ].find(
+        b =>
+          b.textContent!.trim() === label ||
+          b.getAttribute('aria-label')?.startsWith(label),
+      )!;
+    const press = (label: string) => {
+      chip(label).click();
+      w.fixture.detectChanges();
+    };
+    const rare = () =>
+      w.el.querySelector<HTMLInputElement>('.wz-filters [type="checkbox"]')!;
+    const dot = () =>
+      w.el.querySelector('button[aria-label="Filters"]')!.classList;
+    // The active ones by default: that is not a filter somebody set
+    expect(chip('Active').getAttribute('aria-pressed')).toBe('true');
+    expect(rare().checked).toBe(false);
+    expect(names()).toEqual(['P-b']);
+    expect(dot()).not.toContain('on');
+
+    press('Active: is,');
+    expect(names()).toEqual(['P-d']);
+    expect(rare().checked).toBe(true);
+    expect(dot()).toContain('on');
+    rare().click();
+    w.fixture.detectChanges();
+    expect(names()).toEqual(['P-b']);
+    expect(chip('Active').getAttribute('aria-pressed')).toBe('true');
+
+    press('Active');
+    expect(names()).toEqual(['P-b', 'P-d']);
+    expect(rare().checked).toBe(true);
+    press('Recent captain');
+    expect(names()).toEqual([]);
+    press('Recent captain: is,');
+    expect(names()).toEqual(['P-b', 'P-d']);
+    w.click('Reset filters');
+    expect(chip('Recent captain').getAttribute('aria-pressed')).toBe('false');
+    expect(rare().checked).toBe(true);
+    expect(dot()).not.toContain('on');
+  });
+
   it('the statistics step counts each number with − and + (board Stats), own goals too (S10.85)', () => {
     const w = setup();
     draft(w);
@@ -2455,7 +2517,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // The draft: no tile in the pool, none in the squads, no filter by position
     expect(w.el.querySelector('.wz-pool-list sfl-position-badge')).toBeNull();
     expect(w.el.querySelector('.wz-picks sfl-position-badge')).toBeNull();
-    expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+    expect(w.el.querySelector('.wz-pool sfl-position-select')).toBeNull();
     // The statistics: no column of the position, nobody misses one
     w.click('4 · Statistics');
     expect(w.el.querySelector('table.wz-stats sfl-position-select')).toBeNull();
@@ -2752,12 +2814,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).toEqual(['a', 'd', 'b']);
     });
 
-    it('narrows by the preferred position; a pick clears the search and keeps the position (S10.113)', () => {
+    /** A cell of the position picker of the panel; it opens when closed. */
+    const position = (w: ReturnType<typeof setup>, code: string) => {
+      const trigger = w.el.querySelector<HTMLButtonElement>(
+        '.wz-filters sfl-position-select button.trigger',
+      )!;
+      if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
+      w.fixture.detectChanges();
+      return document.querySelector<HTMLElement>(
+        `[role="gridcell"][data-code="${code}"]`,
+      )!;
+    };
+    const pickPosition = (w: ReturnType<typeof setup>, code: string) => {
+      position(w, code).click();
+      w.fixture.detectChanges();
+    };
+
+    it('narrows by the preferred positions; a pick clears the search and keeps the positions (S10.113)', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
       w.click('Filters');
-      w.click('DEF');
+      pickPosition(w, 'DEF:');
       expect(names(w)).toEqual(['P-b']);
       expect(w.el.textContent).toContain('Reset filters');
       w.click('Add P-b to Team P-c');
@@ -2766,41 +2844,25 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(names(w)).toEqual(['P-d']);
     });
 
-    it('narrows in two levels: a role, then a side of that role, without moving the bar (S10.113)', () => {
+    it('the filter is the position picker of the statistics, for several positions at once (S10.84)', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
       w.click('Filters');
-      const filter = () => w.el.querySelector('sfl-position-filter')!;
-      const sides = () =>
-        [...filter().querySelectorAll<HTMLButtonElement>('.dirs button')].map(
-          b => b.dataset['key'],
-        );
-      expect(filter().querySelector('.dirs')).not.toBeNull();
-      expect(sides()).toEqual([]);
-      w.click('DEF');
-      expect(sides()).toEqual(['DEF', 'DS', 'DC', 'DD']);
-      const side = (key: string) =>
-        filter().querySelector<HTMLButtonElement>(
-          `.dirs button[data-key="${key}"]`,
-        )!;
-      expect(side('DS').disabled).toBe(true);
-      const role = (key: string) =>
-        filter().querySelector<HTMLButtonElement>(
-          `.roles button[data-key="${key}"]`,
-        )!;
-      expect(role('MID').disabled).toBe(true);
-      role('DEF').click();
-      w.fixture.detectChanges();
-      expect(sides()).toEqual([]);
-      expect(filter().querySelector('.dirs')).not.toBeNull();
+      pickPosition(w, 'DEF:');
+      expect(names(w)).toEqual(['P-b']);
+      pickPosition(w, '');
+      expect(names(w)).toEqual(['P-b', 'P-d']);
+      // Nobody of the free players is a midfielder: the count says so
+      expect(position(w, 'MID:').getAttribute('aria-disabled')).toBe('true');
+      pickPosition(w, 'DEF:');
+      expect(names(w)).toEqual(['P-d']);
       const reset = () => w.el.querySelector<HTMLButtonElement>('.wz-reset')!;
-      w.click('Sort by points');
       expect(reset().disabled).toBe(false);
       reset().click();
       w.fixture.detectChanges();
-      expect(reset()).not.toBeNull();
       expect(reset().disabled).toBe(true);
+      expect(names(w)).toEqual(['P-b', 'P-d']);
     });
 
     it('keeps the filter and the order behind two icons next to the search (owner 2026-12-20)', () => {
@@ -2810,13 +2872,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const button = (label: string) =>
         w.el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
       expect(button('Filters')!.getAttribute('aria-expanded')).toBe('false');
-      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      expect(w.el.querySelector('sfl-filter-chips')).toBeNull();
       w.click('Filters');
       expect(button('Filters')!.getAttribute('aria-expanded')).toBe('true');
       expect(button('Filters')!.classList).not.toContain('on');
-      w.click('DEF');
+      pickPosition(w, 'DEF:');
       w.click('Filters');
-      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      expect(w.el.querySelector('sfl-filter-chips')).toBeNull();
       expect(button('Filters')!.classList).toContain('on');
       expect(names(w)).toEqual(['P-b']);
 
