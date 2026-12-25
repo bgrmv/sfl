@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leagueActivity } from '@sfl/domain';
+import { groupOptions } from '@shared/ui/kit';
 import {
   gamesToActivity,
   PLAYER_FILTERS,
@@ -53,6 +54,26 @@ describe('player options for sfl-select (S10.84)', () => {
     });
     expect(options.find(o => o.id === 'b')?.group).toBe('Others');
     expect(options.find(o => o.id === 'c')?.group).toBe('Others');
+  });
+
+  it('"Recent" stands above "Others" whoever comes first in the list of players', () => {
+    const activity = leagueActivity(
+      [
+        {
+          playedAt: day('2026-11-12'),
+          playerIds: ['a', 'c'],
+          captainIds: ['c'],
+        },
+      ],
+      TODAY,
+    );
+    const groups = groupOptions(
+      playerOptions(players, { activity, recent: 'captains' }),
+    );
+    expect(groups.map(g => [g.title, g.items.map(o => o.id)])).toEqual([
+      ['Recent', ['c']],
+      ['Others', ['a', 'b']],
+    ]);
   });
 
   it('disables a player of the other team with the reason', () => {

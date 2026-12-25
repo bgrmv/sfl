@@ -18,10 +18,7 @@ const PER_GAME: readonly (keyof RankingRow)[] = [
 /** The main position of the row against the filter of the wizard: a role, a code, `None`. */
 const matchesMain = (r: RankingRow, filter: string | null) =>
   !filter ||
-  matchesPosition(
-    { position: r.role, positionDetail: r.side },
-    filter === 'None' ? 'none' : filter,
-  );
+  matchesPosition({ position: r.role, positionDetail: r.side }, filter);
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

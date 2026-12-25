@@ -213,6 +213,12 @@ export const CLOSED: Case[] = [
     path: t => `/games/${t.gameId}/lock`,
   },
   {
+    name: 'GET /games/:id/history',
+    min: 'MODERATOR',
+    method: 'get',
+    path: t => `/games/${t.gameId}/history`,
+  },
+  {
     name: 'POST /games/:id/todos',
     min: 'MODERATOR',
     method: 'post',
@@ -753,6 +759,7 @@ export const PUBLIC = [
   'GET /auth/google/callback',
   'GET /games',
   'GET /games/:id',
+  'GET /games/duel',
   'GET /players',
   'GET /players/:id',
   'GET /players/tournament/:season',

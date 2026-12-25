@@ -38,11 +38,11 @@ export type SelectFilterState = Readonly<Record<string, SelectFilterChoice>>;
 const TRAITS: FilterField = { key: 'traits', label: 'Traits', type: 'choice' };
 
 /** All the chips that are on must hold, by the same rules as the filters of a table. */
-export function filterByTraits(
-  options: readonly SelectOption[],
+export function filterByTraits<T extends { traits?: readonly string[] }>(
+  options: readonly T[],
   filters: readonly SelectFilter[],
   state: SelectFilterState,
-): SelectOption[] {
+): T[] {
   return applyFilters(
     options,
     filters

@@ -22,7 +22,7 @@
 
 - Роли `ADMIN > EDITOR > MODERATOR > USER` (`ROLE_RANK` в [`@sfl/domain`](../../packages/domain/src/roles.ts)), у человека одна роль (`PATCH /users/:id/roles` принимает `{ role }`).
 - Каталог действий `PERMISSIONS` в [`@sfl/schemas`](../../packages/schemas/src/schemas.ts): ключ, название, порог по умолчанию, `fixed` для действий `ADMIN` (страница прав, роли, миграции). Пороги, которые сдвинул владелец, — коллекция `permissions`; недостающие ключи дописывает `ensure-permissions`, а до неё действуют умолчания каталога.
-- Сервер: `@Can('key')` ([can.decorator.ts](../../server-nest/src/shared/decorators/can.decorator.ts)) в [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts); `PermissionsService` держит пороги в памяти и сбрасывает копию при сохранении. `@Roles()` без роли — любой вошедший, без декоратора — только `ADMIN`. Черновики матчей видит тот, кому открыт `games.confirm`, полную запись игрока — кому открыт `players.edit`.
+- Сервер: `@Can('key')` (несколько ключей — достаточно любого, S10.158) ([can.decorator.ts](../../server-nest/src/shared/decorators/can.decorator.ts)) в [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts); `PermissionsService` держит пороги в памяти и сбрасывает копию при сохранении. `@Roles()` без роли — любой вошедший, без декоратора — только `ADMIN`. Черновики матчей видит тот, кому открыт `games.confirm`, полную запись игрока — кому открыт `players.edit`.
 - API: `GET /permissions`, `PATCH /permissions/:key` (`permissions.manage`, закреплённое отвечает 400), `GET /me/permissions` (любой вошедший). Изменение пишет журнал (`audit`).
 - Клиент: `AuthService.can(key)` из `GET /me/permissions` при каждой смене пользователя; `permissionGuard(key)` на страницах ([admin.guard.ts](../../client/src/app/admin.guard.ts)), меню по `PAGE_ACCESS` ([admin-layout.ts](../../client/src/pages/admin/ui/admin-layout.ts)), кнопки мастера и отзыва, профиль учётной записи (`accountRights`). Страница «Roles and permissions» (`/admin/permissions`, флаг `FF_ADMIN_PERMISSIONS`, на проде выключен): у действия один выбор «Open from», сохранение сразу.
 - Флаги `FF_*` при сборке (`features.dev.ts`, `environment.prod.ts`, [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts)), одинаковы для всех ролей (S8.29).
@@ -37,11 +37,11 @@
 
 ## Данные и миграции
 
-| Что                             | dev          | prod                                                             |
-| ------------------------------- | ------------ | ---------------------------------------------------------------- |
-| Коллекция `permissions`         | есть (S8.28) | нет, пока не запущена `ensure-permissions` (действуют умолчания) |
-| Миграция `ensure-permissions`   | есть         | запускает владелец                                               |
-| Аудитория флагов в базе (S8.29) | нет          | нет                                                              |
+| Что                             | dev          | prod                              |
+| ------------------------------- | ------------ | --------------------------------- |
+| Коллекция `permissions`         | есть (S8.28) | есть с 17.12.2026                 |
+| Миграция `ensure-permissions`   | есть         | 17.12.2026 и 25.12.2026, владелец |
+| Аудитория флагов в базе (S8.29) | нет          | нет                               |
 
 Состояние — `GET /rest/migrations/status` и [runbook](../runbooks/migrations.md).
 

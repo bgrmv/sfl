@@ -1,4 +1,7 @@
-import type { Connection, Schema } from 'mongoose';
+import { mongo, type Connection, type Schema } from 'mongoose';
+import { HISTORY_LIMIT } from '@sfl/domain';
+import { contentOf } from '../entities/games/game-history';
+import type { IGame } from '../entities/games/game.schema';
 
 /**
  * The audit of the data (S4.4): what the documents of each collection hold, how
@@ -184,6 +187,12 @@ export interface AuditReport {
   }[];
   outsideEnum: { model: string; path: string; documents: number }[];
   duplicates: Record<string, { groups: number; documents: number }>;
+  /** What the history of a game weighs in bytes (S10.158): one version, and a full history. */
+  gameHistory: {
+    games: number;
+    version: { average: number; max: number };
+    full: { average: number; max: number };
+  };
   accounts: {
     playersWithoutUser: number;
     usersWithoutPlayer: number;
@@ -192,6 +201,35 @@ export interface AuditReport {
 }
 
 const idOf = (value: unknown) => String(value);
+
+/** The weight of a version of each game as it is now, and of a history of `HISTORY_LIMIT` such. */
+export function gameHistorySize(
+  games: readonly Record<string, unknown>[],
+): AuditReport['gameHistory'] {
+  const sizes = games
+    .filter(g => g.playedAt)
+    .map(g => {
+      const at = new Date();
+      const version = {
+        n: HISTORY_LIMIT,
+        by: '00000000-0000-4000-8000-000000000000',
+        startedAt: at,
+        at,
+        closed: true,
+        content: contentOf(g as unknown as IGame),
+      };
+      const weigh = (count: number) =>
+        mongo.BSON.calculateObjectSize({ history: Array(count).fill(version) });
+      return { one: weigh(1), full: weigh(HISTORY_LIMIT) };
+    });
+  const of = (key: 'one' | 'full') => ({
+    average: sizes.length
+      ? Math.round(sizes.reduce((sum, s) => sum + s[key], 0) / sizes.length)
+      : 0,
+    max: sizes.reduce((max, s) => Math.max(max, s[key]), 0),
+  });
+  return { games: sizes.length, version: of('one'), full: of('full') };
+}
 
 /** The whole audit over a database; reads every document once per collection. */
 export async function auditData(connection: Connection): Promise<AuditReport> {
@@ -217,6 +255,7 @@ export async function auditData(connection: Connection): Promise<AuditReport> {
     brokenReferences: [],
     outsideEnum: [],
     duplicates: {},
+    gameHistory: gameHistorySize(docs.get('games') ?? []),
     accounts: {
       playersWithoutUser: 0,
       usersWithoutPlayer: 0,

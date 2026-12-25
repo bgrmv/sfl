@@ -189,6 +189,24 @@ export class GamesController {
     return this.shownAll(games, privileged);
   }
 
+  // The captains face to face; the same answer for everybody (S10.149); before ':id'
+  @Public()
+  @Get('duel')
+  @ApiQuery({ name: 'season', type: Number })
+  @ApiQuery({ name: 'number', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The captains of a published game or of a game still ahead by the games before it; `null` when there is nothing to tell',
+  })
+  @Answers('GameDuelAnswer')
+  async duel(
+    @Query('season', ParseIntPipe) season: number,
+    @Query('number', ParseIntPipe) number: number,
+  ) {
+    return { duel: await this.gamesService.duel(season, number) };
+  }
+
   // Saturdays in the past without a game (admin only by default); before ':id'
   @Can('games.missing')
   @Get('missing')
@@ -230,6 +248,19 @@ export class GamesController {
       throw new NotFoundException('Game is not found');
     }
     return this.shown(game, privileged);
+  }
+
+  // The versions of a game and what changed since my last vote (S10.158); not public
+  @Can('games.confirm', 'games.edit')
+  @Get(':id/history')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The versions of the game with their changes, and the changes since the last vote of the person who asks; no versions in a game not saved since the history began',
+  })
+  @Answers('GameHistory')
+  async history(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
+    return await this.gamesService.history(id, accountOf(req));
   }
 
   @Can('games.edit')

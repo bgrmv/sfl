@@ -6,6 +6,8 @@ import {
   hasPositionalSystem,
   hasPositions,
   MVP_MEDAL_NAMES,
+  type GameDuel,
+  type GameForecast,
   type MvpPlace,
 } from '@sfl/schemas';
 import {
@@ -203,6 +205,13 @@ export function gameView(
       : []),
   ];
 
+  // The snapshot goes in the order of the teams, the page in the order of the drafts
+  const snapshot = (meta.forecast as GameForecast | undefined)?.[
+    positional ? 'positional' : 'ancient'
+  ];
+  const drafted = ([x, y]: readonly [number, number]): [number, number] =>
+    game.teams[0]?.id === aTeam ? [x, y] : [y, x];
+
   const scores = halvesKnown ? halfScores(game as never) : null;
   const halves = scores
     ? ([0, 1] as const).map(i => ({
@@ -301,6 +310,10 @@ export function gameView(
     halves,
     goalKinds: kinds,
     legend,
+    /** Absent in a game published before the snapshots (S10.148). */
+    forecast: snapshot
+      ? { expected: drafted(snapshot.expected), real: drafted(snapshot.real) }
+      : null,
     a: {
       name: teamName(aTeam),
       score: meta.scoreFirstDraft ?? 0,
@@ -354,3 +367,30 @@ export function gameView(
 }
 
 export type GameView = ReturnType<typeof gameView>;
+
+/** The duel of the captains for the page (S10.149): the names, the colours, the chosen system. */
+export function duelView(
+  duel: GameDuel,
+  names: ReadonlyMap<string, string>,
+  system: RatingSystemName,
+) {
+  const key =
+    systemOfSeason(system, duel.season) === 'Positional' && duel.positional
+      ? 'positional'
+      : 'ancient';
+  const captain = (place: 0 | 1) => {
+    const { playerId, color } = duel.captains[place];
+    return {
+      name: names.get(playerId) ?? 'Unknown',
+      color: teamColorVar(color, place),
+    };
+  };
+  return {
+    date: format(new Date(duel.playedAt), 'EEEE, d MMMM yyyy'),
+    upcoming: duel.upcoming,
+    a: captain(0),
+    b: captain(1),
+    duel: duel[key] ?? duel.ancient,
+    expected: duel.expected?.[key] ?? null,
+  };
+}
