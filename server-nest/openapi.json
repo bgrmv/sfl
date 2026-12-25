@@ -5666,6 +5666,65 @@
         "security": []
       }
     },
+    "/rest/stats/compare": {
+      "get": {
+        "operationId": "StatsController_compare",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027",
+              "type": "string"
+            }
+          },
+          {
+            "name": "b",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "a",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayersCompare"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ids or season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
     "/rest/permissions": {
       "get": {
         "operationId": "PermissionsController_list",
@@ -9069,6 +9128,516 @@
           }
         },
         "required": ["positions", "ancient", "positional"],
+        "additionalProperties": false
+      },
+      "PlayersCompare": {
+        "type": "object",
+        "properties": {
+          "ancient": {
+            "type": "object",
+            "properties": {
+              "against": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "together": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "last": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "season": {
+                      "type": "number"
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "playedAt": {
+                      "type": "string"
+                    },
+                    "together": {
+                      "type": "boolean"
+                    },
+                    "scoreA": {
+                      "type": "number"
+                    },
+                    "scoreB": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "season",
+                    "number",
+                    "playedAt",
+                    "together",
+                    "scoreA",
+                    "scoreB"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "captains": {
+                "type": "object",
+                "properties": {
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "last": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "season": {
+                          "type": "number"
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "playedAt": {
+                          "type": "string"
+                        },
+                        "together": {
+                          "type": "boolean"
+                        },
+                        "scoreA": {
+                          "type": "number"
+                        },
+                        "scoreB": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "season",
+                        "number",
+                        "playedAt",
+                        "together",
+                        "scoreA",
+                        "scoreB"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["meetings", "last", "a", "b"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["against", "together", "last", "captains"],
+            "additionalProperties": false
+          },
+          "positional": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "against": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "together": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "last": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "season": {
+                      "type": "number"
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "playedAt": {
+                      "type": "string"
+                    },
+                    "together": {
+                      "type": "boolean"
+                    },
+                    "scoreA": {
+                      "type": "number"
+                    },
+                    "scoreB": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "season",
+                    "number",
+                    "playedAt",
+                    "together",
+                    "scoreA",
+                    "scoreB"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "captains": {
+                "type": "object",
+                "properties": {
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "last": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "season": {
+                          "type": "number"
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "playedAt": {
+                          "type": "string"
+                        },
+                        "together": {
+                          "type": "boolean"
+                        },
+                        "scoreA": {
+                          "type": "number"
+                        },
+                        "scoreB": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "season",
+                        "number",
+                        "playedAt",
+                        "together",
+                        "scoreA",
+                        "scoreB"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["meetings", "last", "a", "b"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["against", "together", "last", "captains"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["ancient", "positional"],
         "additionalProperties": false
       },
       "PlayerSeasonGames": {

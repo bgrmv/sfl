@@ -384,6 +384,82 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     });
   });
 
+  describe('GET /stats/compare: two players side by side (S10.59)', () => {
+    const compare = (query: Record<string, string>) =>
+      t.api().get('/rest/stats/compare').query(query);
+
+    it('the meetings are the games of the squads, the captains those of the stored career', async () => {
+      const games = await t
+        .model('Game')
+        .find({ status: 'published', deletedAt: null })
+        .lean();
+      const teamOf = (g: any, id: string) => {
+        const teams = new Set(
+          g.statistics
+            .filter((s: any) => String(s.playerId) === id)
+            .map((s: any) => String(s.teamId)),
+        );
+        return teams.size === 1 ? [...teams][0] : null;
+      };
+      const captains = [...stored]
+        .filter(([, m]) => m?.byCareer?.captainedGamesIds?.length)
+        .map(([id]) => id)
+        .slice(0, 4);
+      expect(captains.length).toBeGreaterThan(1);
+      let met = 0;
+      for (const a of captains)
+        for (const b of captains) {
+          if (a === b) continue;
+          const res = await compare({ a, b, season: 'all' });
+          expect(res.status).toBe(200);
+          const { ancient } = res.body.data;
+          const both = games.filter(g => teamOf(g, a) && teamOf(g, b));
+          const rivals = both.filter(g => teamOf(g, a) !== teamOf(g, b));
+          expect(ancient.against.games).toBe(rivals.length);
+          expect(ancient.together.games).toBe(both.length - rivals.length);
+          expect(ancient.against.won).toBe(
+            rivals.filter((g: any) => g.metadata.players[a].hasWon).length,
+          );
+          expect(ancient.last).toHaveLength(Math.min(5, both.length));
+          const led = stored.get(a).byCareer.captainedGamesIds.map(String);
+          const theirs = stored.get(b).byCareer.captainedGamesIds.map(String);
+          expect(
+            ancient.captains.a.first.games + ancient.captains.a.second.games,
+          ).toBe(led.length);
+          expect(ancient.captains.meetings.games).toBe(
+            led.filter((id: string) => theirs.includes(id)).length,
+          );
+          met += ancient.captains.meetings.games;
+        }
+      expect(met).toBeGreaterThan(0);
+    });
+
+    it('the positional system is of S26/27 only', async () => {
+      const [a, b] = [...stored]
+        .filter(([, m]) => m?.bySeason?.['2026'] && m?.bySeason?.['2027'])
+        .map(([id]) => id);
+      const of = async (season: string) =>
+        (await compare({ a, b, season })).body.data;
+      expect((await of('2026')).positional).toBeNull();
+      expect((await of('2027')).positional).not.toBeNull();
+      expect((await of('all')).positional).toEqual(
+        (await of('2027')).positional,
+      );
+    });
+
+    it('refuses one player twice, a wrong id and a wrong season', async () => {
+      const [a, b] = stored.keys();
+      for (const query of [
+        { a, b: a, season: 'all' },
+        { a, b: 'nobody', season: 'all' },
+        { a, season: 'all' },
+        { a, b },
+        { a, b, season: '26-27' },
+      ] as Record<string, string>[])
+        expect((await compare(query)).status).toBe(400);
+    });
+  });
+
   it('refuses a period that ends before it starts, or a round that is not one', async () => {
     expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
     expect((await range({ from: '27-5' })).status).toBe(400);

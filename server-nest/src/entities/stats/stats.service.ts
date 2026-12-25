@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
   colorRecords,
+  comparePlayers,
   compareRounds,
   leagueActivity,
   mainRoles,
@@ -14,6 +15,7 @@ import {
   styleOfPlay,
   withinRange,
   type ActivityGame,
+  type CompareGameInput,
   type ProfileGameInput,
   type RangeGameInput,
   type RatingSystemKey,
@@ -21,6 +23,7 @@ import {
 } from '@sfl/domain';
 import type {
   PlayerProfileDTO,
+  PlayersCompareDTO,
   PlayerSeasonGamesDTO,
   StatsRangeQuery,
 } from '@sfl/schemas';
@@ -42,8 +45,10 @@ const hasPositional = (g: RangeGameInput) =>
 /** How many periods are kept: a visitor may ask for any pair of rounds. */
 const MAX_PERIODS = 50;
 
+type LeagueGame = ProfileGameInput & CompareGameInput;
+
 interface Period {
-  games: ProfileGameInput[];
+  games: LeagueGame[];
   byPlayer: ReturnType<typeof rangePlayersMetadata>;
   previous: Round | null;
   byPrevious: ReturnType<typeof rangePlayersMetadata>;
@@ -54,7 +59,7 @@ interface Period {
 
 /** The games of the league and what is calculated from them. No person: names are read anew. */
 interface League {
-  games: ProfileGameInput[];
+  games: LeagueGame[];
   draftIds: Set<string>;
   rounds: { season: number; number: number; date: string; draft?: boolean }[];
   activity: ActivityGame[];
@@ -156,9 +161,7 @@ export class StatsService {
     const league = await this.publishedGames.get(() =>
       this.readLeague([EnumGameStatus.Published]),
     );
-    const from = season ? { season, number: 0 } : FIRST_ROUND;
-    const to = season ? { season, number: 99 } : LAST_ROUND;
-    const whole = this.period(league, from, to);
+    const { whole, positional } = this.bySystem(league, season);
     const profile = (period: Period, system: RatingSystemKey) => ({
       style: styleOfPlay(
         period.byPlayer,
@@ -169,14 +172,40 @@ export class StatsService {
       ...playerPairs(period.games, playerId, system),
       colors: colorRecords(period.games, playerId, system),
     });
-    // The positional system starts with S26/27: a career before it is not a part of it (S10.127)
-    const first = whole.games.find(hasPositional);
     return {
       positions: startingRoles(whole.games, playerId),
       ancient: profile(whole, 'ancient'),
-      positional: first
-        ? profile(this.period(league, first, to), 'positional')
+      positional: positional ? profile(positional, 'positional') : null,
+    };
+  }
+
+  /** Two players in the same games of a season or, without one, of the career (S10.59). */
+  async compare(
+    pair: readonly [string, string],
+    season: number | null,
+  ): Promise<PlayersCompareDTO> {
+    const league = await this.publishedGames.get(() =>
+      this.readLeague([EnumGameStatus.Published]),
+    );
+    const { whole, positional } = this.bySystem(league, season);
+    return {
+      ancient: comparePlayers(whole.games, pair, 'ancient'),
+      positional: positional
+        ? comparePlayers(positional.games, pair, 'positional')
         : null,
+    };
+  }
+
+  /** A season or the career, and the part of it the positional system counts. */
+  private bySystem(league: League, season: number | null) {
+    const from = season ? { season, number: 0 } : FIRST_ROUND;
+    const to = season ? { season, number: 99 } : LAST_ROUND;
+    const whole = this.period(league, from, to);
+    // The positional system starts with S26/27: a career before it is not a part of it (S10.127)
+    const first = whole.games.find(hasPositional);
+    return {
+      whole,
+      positional: first ? this.period(league, first, to) : null,
     };
   }
 
@@ -197,6 +226,7 @@ export class StatsService {
         id: String(g._id),
         season: g.season,
         number: g.number,
+        playedAt: new Date(g.playedAt).toISOString(),
         metadata: g.metadata as RangeGameInput['metadata'],
         // The first team of the game is the one of the first draft (GLOSSARY «Драфт»)
         colors: [g.teams?.[0]?.color ?? null, g.teams?.[1]?.color ?? null],
