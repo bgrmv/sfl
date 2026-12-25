@@ -52,6 +52,7 @@ import {
   personParts,
   pairReason,
   PLAYER_FILTERS,
+  offeredPlayers,
   playerOptions,
   positionCounts,
   PlayersService,
@@ -552,7 +553,7 @@ export class WizardState {
   }
   readonly free = computed(() => {
     const taken = new Set(this.rows().map(r => r.playerId));
-    return this.players().filter(p => !taken.has(p.id));
+    return offeredPlayers(this.players()).filter(p => !taken.has(p.id));
   });
   /** Without any history nobody can be called rare: then everyone is shown. */
   private readonly hasHistory = computed(() => this.activity().active.size > 0);
@@ -1684,7 +1685,9 @@ export class WizardState {
   /** "Recent" are the captains of the last six months (S10.84); a player of the other team is grey. */
   captainOptions(teamId: string) {
     const chips = this.captainChips();
-    return playerOptions(this.players(), {
+    // A captain archived since stays in his old game (S8.32)
+    const playing = new Set(this.rows().map(r => r.playerId));
+    return playerOptions(offeredPlayers(this.players(), playing), {
       activity: this.activity(),
       recent: 'captains',
       stats: id => chips.get(id) ?? [],

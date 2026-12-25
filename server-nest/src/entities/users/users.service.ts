@@ -8,13 +8,16 @@ import {
 } from '@nestjs/common';
 import {
   accountActionRefusal,
+  accountStateOf,
   hasAtLeast,
+  maySignIn,
   rankOf,
   roleChangeRefusal,
 } from '@sfl/domain';
 import type { AccountAction, RoleChangeRefusal } from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
+  AccountStateInput,
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
@@ -47,6 +50,7 @@ const SELF_REFUSALS: Record<AccountAction, string> = {
   block: 'You cannot block yourself',
   unblock: 'You cannot unblock yourself',
   'unlink-google': 'You cannot unlink your own Google account',
+  state: 'You cannot change the state of your own account',
 };
 
 const NOT_BELOW = 'You can act only on the accounts of people below your level';
@@ -244,7 +248,7 @@ export class UsersService {
       .exec();
     return (
       !!maker &&
-      !maker.blockedAt &&
+      maySignIn(maker) &&
       (maker.roles ?? []).some(role => role.name === 'ADMIN')
     );
   }
@@ -291,7 +295,9 @@ export class UsersService {
       .countDocuments({
         roles: role._id as any,
         _id: { $ne: userId },
-        blockedAt: { $exists: false },
+        blockedAt: null,
+        archivedAt: null,
+        deceasedAt: null,
         // Nobody signs in to an account with neither
         $or: [
           { 'identities.provider': 'google' },
@@ -461,6 +467,8 @@ export class UsersService {
             reason: u.blockReason ?? '',
           }
         : null,
+      state: accountStateOf(u),
+      stateAt: (u.deceasedAt ?? u.archivedAt)?.toISOString() ?? null,
     }));
   }
 
@@ -518,6 +526,71 @@ export class UsersService {
       .exec();
     if (!res.matchedCount) throw new NotFoundException('User is not found');
     return this.adminRow(id);
+  }
+
+  /**
+   * The state instead of deletion (S8.32): archived and deceased close the sign-in and end
+   * every session, `active` takes both away. A repeat keeps the first date; a block is
+   * separate and stays. Nobody changes the own state, and one admin who can sign in stays.
+   */
+  async setState(
+    id: string,
+    state: AccountStateInput['state'],
+    actor: AccountActor,
+  ): Promise<AdminUser> {
+    await this.guardAccount(id, actor, 'state');
+    if (state === 'active') {
+      await this.userModel
+        .updateOne(
+          { _id: new mongoose.Types.UUID(id) },
+          { $unset: { archivedAt: '', deceasedAt: '' } },
+        )
+        .exec();
+    } else if (state === 'archived') {
+      await this.close(id, 'archivedAt', { archivedAt: null }, 'deceasedAt');
+    } else {
+      await this.close(id, 'deceasedAt', { deceasedAt: null }, 'archivedAt');
+    }
+    return this.adminRow(id);
+  }
+
+  /**
+   * Into the archive instead of deletion (S8.32), by whoever removes players. The mark of a
+   * deceased person is not replaced: 409, only `setState` takes it away.
+   */
+  async archive(id: string, actor: AccountActor): Promise<void> {
+    const target = await this.guardAccount(id, actor, 'state');
+    if (target.deceasedAt) {
+      throw new ConflictException('The person is marked as deceased');
+    }
+    await this.close(id, 'archivedAt', { archivedAt: null, deceasedAt: null });
+  }
+
+  /** Closes the account at once: the date of the state, no other state, no session. */
+  private async close(
+    id: string,
+    set: 'archivedAt' | 'deceasedAt',
+    filter: Partial<Record<'archivedAt' | 'deceasedAt', null>>,
+    unset?: 'archivedAt' | 'deceasedAt',
+  ) {
+    const _id = new mongoose.Types.UUID(id);
+    await this.keepingAnAdmin(_id, async session => {
+      await this.userModel
+        .updateOne(
+          { _id, ...filter },
+          {
+            $set: { [set]: new Date() },
+            ...(unset ? { $unset: { [unset]: '' } } : {}),
+            $inc: { tokenVersion: 1 },
+          },
+          { session },
+        )
+        .exec();
+      await this.connection
+        .model('Session')
+        .deleteMany({ userId: String(id) }, { session })
+        .exec();
+    });
   }
 
   /**
@@ -693,32 +766,13 @@ export class UsersService {
     return !!user;
   }
 
+  /** Only the rollback of a failed creation (S8.32): nobody else is deleted, see `setState`. */
   async deleteUserById(id: string | mongoose.Types.UUID) {
     const user = await this.userModel
       .findByIdAndDelete(new mongoose.Types.UUID(id))
       .exec();
     await this.images.removeAvatar(user?.avatar);
     return user;
-  }
-
-  /**
-   * The account goes together with what `also` deletes, or nothing does; the
-   * last admin stays (S13.14).
-   */
-  async deleteWith<T>(
-    id: string,
-    also: (session: ClientSession) => Promise<T>,
-  ): Promise<T> {
-    const { result, user } = await this.keepingAnAdmin(id, async session => {
-      const result = await also(session);
-      const user = await this.userModel
-        .findByIdAndDelete(new mongoose.Types.UUID(id), { session })
-        .exec();
-      return { result, user };
-    });
-    // A file does not come back with the transaction, so it goes after it
-    await this.images.removeAvatar(user?.avatar);
-    return result;
   }
 }
 

@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { maySignIn } from '@sfl/domain';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model } from 'mongoose';
 import { Player } from '../players/players.schema';
@@ -173,6 +174,10 @@ export class GoogleAuthService {
     if (!player) throw new Refusal('the player of the link is gone');
     const playerUser = await this.users.findById(player.user).exec();
     if (!playerUser) throw new Refusal('the user of the player is gone');
+    // Before the link is spent and an account of Google is attached (S8.32)
+    if (!maySignIn(playerUser)) {
+      throw new Refusal('the account of the player is closed');
+    }
 
     if (owner) {
       // The account is already someone's: only its own player may use a link

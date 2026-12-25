@@ -93,6 +93,7 @@ function render(
               ['a', 'b', 'c', 'x'].map(id => ({
                 id,
                 nickname: id.toUpperCase(),
+                user: id === 'b' ? { deceased: true } : {},
               })),
             ),
           },
@@ -111,6 +112,26 @@ function render(
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
+
+describe('the ribbon of the people who died (S8.32)', () => {
+  it('stands in the squad, at the fan and at the author of the story', () => {
+    const el = render({
+      ...game(),
+      description: 'A windy day',
+      storyAuthor: 'Ivo',
+      storyAuthorDeceased: true,
+      fans: [
+        { name: 'Zane O.', playerId: null, deceased: true },
+        { name: 'Ann', playerId: null },
+      ],
+    } as never);
+    const marks = (selector: string) =>
+      el.querySelectorAll(`${selector} [data-memorial]`).length;
+    expect(marks('[data-squad]')).toBe(1);
+    expect(marks('[data-fans]')).toBe(1);
+    expect(marks('[data-story-author]')).toBe(1);
+  });
+});
 
 describe('GameBoardPageComponent: the goals', () => {
   it('names the season by both years in the path and under the title (S10.97)', () => {

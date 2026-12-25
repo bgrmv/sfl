@@ -20,9 +20,9 @@ import {
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { UsersAdminService } from '../api/users-admin.service';
-import { roleLabel } from '../model/account-rights';
+import { roleLabel, STATE_LABEL } from '../model/account-rights';
 
-const FILTERS = ['All', 'Staff', 'Blocked', 'No Google'] as const;
+const FILTERS = ['All', 'Staff', 'Blocked', 'Closed', 'No Google'] as const;
 type Filter = (typeof FILTERS)[number];
 
 /**
@@ -235,6 +235,9 @@ type Filter = (typeof FILTERS)[number];
                               {{ fullName(u) }}
                             </sfl-person-name>
                           </a>
+                          @if (u.state === 'deceased') {
+                            <sfl-memorial-ribbon />
+                          }
                           @if (u.id === me()?.id) {
                             <span class="k-muted k-small">· you</span>
                           }
@@ -252,6 +255,9 @@ type Filter = (typeof FILTERS)[number];
                     </td>
                     <td>
                       <div class="users-state">
+                        @if (stateLabel[u.state]; as words) {
+                          <sfl-badge tone="muted">{{ words }}</sfl-badge>
+                        }
                         @if (u.blocked) {
                           <sfl-badge
                             tone="neg"
@@ -290,6 +296,7 @@ export class AdminUsersPageComponent {
   protected readonly me = this.auth.user;
 
   protected readonly filters = FILTERS;
+  protected readonly stateLabel = STATE_LABEL;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly query = signal('');
@@ -330,9 +337,11 @@ export class AdminUsersPageComponent {
           ? rankOf(u.roles) >= rankOf(['MODERATOR'])
           : filter === 'Blocked'
             ? !!u.blocked
-            : filter === 'No Google'
-              ? !u.hasGoogle
-              : true,
+            : filter === 'Closed'
+              ? u.state === 'archived' || u.state === 'deceased'
+              : filter === 'No Google'
+                ? !u.hasGoogle
+                : true,
       )
       .filter(
         u =>

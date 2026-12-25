@@ -24,6 +24,7 @@ import {
   seasonMetadata,
   signed,
   RatingCardComponent,
+  isDeceased,
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
@@ -417,6 +418,9 @@ import { tournamentView } from '../model/tournament-view';
                     <td>{{ r.rank }}</td>
                     <td>
                       <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                      @if (r.deceased) {
+                        <sfl-memorial-ribbon />
+                      }
                     </td>
                     <td class="r">{{ r.games }}</td>
                     <td class="r">{{ r.w }}</td>
@@ -502,6 +506,9 @@ import { tournamentView } from '../model/tournament-view';
                       <tr>
                         <th scope="row">
                           <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                          @if (r.deceased) {
+                            <sfl-memorial-ribbon />
+                          }
                         </th>
                         @for (c of r.cells; track $index) {
                           <td
@@ -655,6 +662,7 @@ export class CaptainsBoardPageComponent {
           {
             id: p.id,
             name: p.nickname,
+            deceased: isDeceased(p),
             ini: initials(p.nickname),
             no: p.number ?? null,
             ...rec,

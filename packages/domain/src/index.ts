@@ -1,3 +1,4 @@
+export * from './account-state.js';
 export * from './metadata.js';
 export * from './game-metadata.js';
 export * from './player-common-metadata.js';

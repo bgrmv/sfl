@@ -1,5 +1,7 @@
 import {
   personOf,
+  isArchived,
+  isDeceased,
   personParts,
   ratingOf,
   seasonMetadata,
@@ -97,6 +99,9 @@ export interface AdminPlayerRow {
   person: string;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
+  /** The states of the account (S8.32). */
+  deceased: boolean;
+  archived: boolean;
   note: string;
   games: number;
   goals: number;
@@ -119,6 +124,8 @@ export function adminPlayerRows(
       no: p.number ?? null,
       person: personOf(p),
       who: personParts(p),
+      deceased: isDeceased(p),
+      archived: isArchived(p),
       note: p.note ?? '',
       games: m?.totalGames ?? 0,
       goals: m?.totalGoals ?? 0,
