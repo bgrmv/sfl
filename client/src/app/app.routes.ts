@@ -442,6 +442,16 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminPermissionsPageComponent),
       },
       {
+        path: 'features',
+        title: 'Feature flags',
+        canActivate: [
+          permissionGuard('permissions.manage'),
+          pageGuard('/admin/features'),
+        ],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminFeaturesPageComponent),
+      },
+      {
         path: 'schedule',
         title: 'Schedule',
         canActivate: [

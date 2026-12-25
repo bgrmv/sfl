@@ -63,8 +63,8 @@ export const authGuard: CanActivateFn = roleGuard('ADMIN');
 const ADMIN_HOMES: readonly [PagePath, PermissionKey | null][] = [
   ['/admin/games', null],
   ['/admin/comments', 'comments.moderate'],
-  // Its flag cannot be switched off: the admin always gets to the flags (ADR 0037)
-  ['/admin/permissions', 'permissions.manage'],
+  // Its flag cannot be switched off: the admin always gets to the flags (ADR 0038)
+  ['/admin/features', 'permissions.manage'],
 ];
 
 /**
