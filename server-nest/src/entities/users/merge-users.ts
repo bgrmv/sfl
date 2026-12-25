@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClientSession, Connection, mongo, Types } from 'mongoose';
-import { hasAtLeast } from '@sfl/domain';
+import { accountStateOf, hasAtLeast } from '@sfl/domain';
 import type { Identity } from './identity.schema';
 
 /**
@@ -54,6 +54,15 @@ export const USER_REFERENCES: readonly UserReference[] = [
     uniqueWith: ['gameId', 'kind'],
   },
   { model: 'Notification', path: 'by', id: 'string', shape: 'value' },
+  // The closing of a season (S10.140): who closed it, did its tasks, and its journal
+  { model: 'SeasonClosing', path: 'closedBy', id: 'string', shape: 'value' },
+  {
+    model: 'SeasonClosing',
+    path: 'records.by',
+    id: 'string',
+    shape: 'history',
+  },
+  { model: 'SeasonClosing', path: 'log.by', id: 'string', shape: 'history' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
@@ -118,6 +127,8 @@ interface StoredUser {
   identities?: Identity[];
   roles?: Types.ObjectId[];
   blockedAt?: Date;
+  archivedAt?: Date;
+  deceasedAt?: Date;
   [field: string]: unknown;
 }
 
@@ -261,8 +272,8 @@ async function moveReference(
  * is deleted. The roles of `into` stay as they are: a merge gives no rights
  * (S13.1). One transaction: all of it or nothing.
  *
- * Refused without a change: two accounts of one service, two players, a blocked
- * `from` (the block would be lost), a role of `from` above USER.
+ * Refused without a change: two accounts of one service, two players, a blocked, archived or
+ * deceased `from` (the state would be lost), an archived or deceased `into` (S8.32), a role of `from` above USER.
  * A repeat after `from` is gone moves the references left, if any.
  */
 export async function mergeUsers(
@@ -291,8 +302,13 @@ export async function mergeUsers(
       if (!target) throw new NotFoundException('The user to keep is not found');
 
       if (source) {
-        if (source.blockedAt) {
-          throw new ConflictException('The account to merge is blocked');
+        const state = accountStateOf(source);
+        if (state !== 'active') {
+          throw new ConflictException(`The account to merge is ${state}`);
+        }
+        const kept = accountStateOf(target);
+        if (kept === 'archived' || kept === 'deceased') {
+          throw new ConflictException(`The account to keep is ${kept}`);
         }
         const roles = await connection
           .model('Role')

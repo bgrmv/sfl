@@ -20,6 +20,7 @@ const player = {
 
 function setup(
   roles = ['ADMIN'],
+  over: object = {},
   answer = true,
   tournament: () => unknown = () =>
     of({ season: 2027, playerIds: ['p1', 'p2'] }),
@@ -27,7 +28,7 @@ function setup(
   const service = {
     tournamentEntrants: vi.fn(() => of({ season: 2027, playerIds: ['p2'] })),
     setTournament: vi.fn(tournament),
-    findOne: vi.fn(() => of(player)),
+    findOne: vi.fn(() => of({ ...player, ...over })),
     patch: vi.fn(() => of(player)),
     anonymize: vi.fn(() => of(player)),
     delete: vi.fn(() => of(null)),
@@ -93,7 +94,7 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
     });
   });
 
-  it('Anonymize and Delete live in the card, each after a confirmation', () => {
+  it('Anonymize and Archive live in the card, each after a confirmation', () => {
     const { service, button } = setup();
     const navigate = vi
       .spyOn(TestBed.inject(Router), 'navigate')
@@ -101,16 +102,32 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
 
     button('Anonymize')!.click();
     expect(service.anonymize).toHaveBeenCalledWith('p1');
-    button('Delete')!.click();
+    button('Archive')!.click();
     expect(service.delete).toHaveBeenCalledWith('p1');
     expect(navigate).toHaveBeenCalledWith(['/admin/players']);
+    expect(button('Delete')).toBeUndefined();
   });
 
-  it('who may not delete players sees no Anonymize and no Delete', () => {
+  it('a closed account is said so and not archived again (S8.32)', () => {
+    for (const [state, words] of [
+      ['archived', 'In the archive'],
+      ['deceased', 'Passed away'],
+    ]) {
+      const { el, button } = setup(undefined, {
+        user: { id: 'u1', name: 'Ivan', surname: 'Petrov', [state]: true },
+      });
+      expect(el.textContent).toContain(words);
+      expect(button('Archive')).toBeUndefined();
+      expect(button('Anonymize')).toBeDefined();
+      expect(el.querySelector('a[href="/admin/users/u1"]')).not.toBeNull();
+    }
+  });
+
+  it('who may not delete players sees no Anonymize and no Archive', () => {
     const { button } = setup(['EDITOR']);
 
     expect(button('Anonymize')).toBeUndefined();
-    expect(button('Delete')).toBeUndefined();
+    expect(button('Archive')).toBeUndefined();
   });
 
   describe('the captains tournament of the working season (S10.138)', () => {
@@ -133,7 +150,7 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
     });
 
     it('a refusal puts the box back', () => {
-      const { el, fixture } = setup(['ADMIN'], true, () =>
+      const { el, fixture } = setup(['ADMIN'], {}, true, () =>
         throwError(() => ({ status: 409, code: 'CONFLICT', message: 'full' })),
       );
       box(el)!.click();

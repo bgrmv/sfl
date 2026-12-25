@@ -89,6 +89,9 @@ export const FEATURE_CATALOG = {
   FF_GAME_PICK_ORDER: live(
     'The squads in the order of the draft with the number of the pick (S10.139)',
   ),
+  FF_MEMORIAL_RIBBON: live(
+    'The black ribbon next to the name of a person who died, everywhere (S8.32)',
+  ),
   FF_GAME_FANS: live('GamesStore: fans, people with the FAN mark (S10.141)'),
   FF_GAME_STORY: live('GamesStore: description'),
   FF_GAME_MEDIA: live('MediaService: photos of the game (S10.19)'),
@@ -191,6 +194,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_ADMIN_HISTORY: live(
     'GET /games/:id/history: Reviewer edits in "To check", the question before a change of a game on review (S10.158)',
+  ),
+  FF_SEASON_CLOSE: live(
+    'Close season: the list of tasks when a season is over, the kept results (S10.140)',
   ),
   FF_ADMIN_NEW_PLAYER: live(
     'Add player: a page of its own, the player and the person (S10.106)',

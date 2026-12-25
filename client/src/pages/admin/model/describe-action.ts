@@ -9,6 +9,7 @@ const NOUNS: [prefix: string, noun: string][] = [
   ['/rest/roles', 'a role'],
   ['/rest/users', 'a user'],
   ['/rest/migrations', 'data'],
+  ['/rest/seasons', 'a season'],
 ];
 
 /**
@@ -19,9 +20,19 @@ export function describeAction(method: string, route: string): string {
   const noun = NOUNS.find(([prefix]) => route.startsWith(prefix))?.[1];
   if (!noun) return `${method} ${route}`;
 
+  if (route.startsWith('/rest/seasons')) {
+    if (route.endsWith('/reopen')) return 'opened a closed season again';
+    if (route.endsWith('/closing')) return 'closed a season';
+    return 'did a task of the closing of a season';
+  }
   if (route.endsWith('/anonymize')) return `anonymized ${noun}`;
   if (route.includes('/recalculations')) return 'recalculated statistics';
   if (route.endsWith('/google')) return 'reset a Google account';
+  if (route.endsWith('/state')) return `changed the state of ${noun}`;
+  // Nobody is deleted from the league (S8.32)
+  if (method === 'DELETE' && route === '/rest/players/:id') {
+    return `archived ${noun}`;
+  }
   if (route.endsWith('/unblock')) return `unblocked ${noun}`;
   if (route.endsWith('/block')) return `blocked ${noun}`;
   if (route.startsWith('/rest/comments') && method === 'PATCH') {

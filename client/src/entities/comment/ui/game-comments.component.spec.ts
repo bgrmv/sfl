@@ -64,6 +64,11 @@ describe('GameCommentsComponent', () => {
     expect(setup([]).el.textContent).toContain('No comments yet.');
   });
 
+  it('the ribbon stands next to the name of an author who died (S8.32)', () => {
+    const { el } = setup([comment({ deceased: true }), comment({ id: 'c2' })]);
+    expect(el.querySelectorAll('[data-memorial]')).toHaveLength(1);
+  });
+
   it('shows tags and links as plain text, never as markup', () => {
     const { el } = setup([
       comment({ name: '<i>x</i>', text: '<b>bold</b> https://spam.example' }),

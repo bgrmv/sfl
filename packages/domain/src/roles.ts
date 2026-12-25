@@ -3,7 +3,12 @@
  * rights of every lower one. The database keeps only the names of roles;
  * the order lives here, so dev and prod cannot disagree about it.
  */
-export const ROLE_RANK = { USER: 1, MODERATOR: 2, EDITOR: 3, ADMIN: 4 } as const;
+export const ROLE_RANK = {
+  USER: 1,
+  MODERATOR: 2,
+  EDITOR: 3,
+  ADMIN: 4,
+} as const;
 
 export type RankedRole = keyof typeof ROLE_RANK;
 
@@ -64,7 +69,7 @@ export function roleChangeRefusal(change: {
 
 /** What is done to an account in Users and access (S8.28, ADR 0030). */
 export type AccountAction =
-  'edit' | 'email' | 'block' | 'unblock' | 'unlink-google';
+  'edit' | 'email' | 'block' | 'unblock' | 'unlink-google' | 'state';
 
 export type AccountActionRefusal = 'self' | 'target-not-below';
 
@@ -73,8 +78,8 @@ export type AccountActionRefusal = 'self' | 'target-not-below';
  * touches only the accounts of people of a lower rank: otherwise a person who
  * may edit accounts would put the own Google address on the account of an
  * admin and sign in as him (vertical escalation, OWASP A01). The top role acts
- * on any account. Nobody changes the own address, blocks or unblocks himself or
- * unlinks the own Google: that is how one locks himself out. The own name is
+ * on any account. Nobody changes the own address or state (S8.32), blocks or unblocks
+ * himself or unlinks the own Google: that is how one locks himself out. The own name is
  * edited freely.
  */
 export function accountActionRefusal(change: {

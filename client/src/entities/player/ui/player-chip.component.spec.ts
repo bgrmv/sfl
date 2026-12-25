@@ -35,6 +35,11 @@ import { PlayerChipComponent } from './player-chip.component';
       name="Owl"
       src="https://gravatar.com/avatar/x"
     />
+    <sfl-player-chip
+      id="gone"
+      name="Heron"
+      [deceased]="true"
+    />
   `,
 })
 class HostComponent {}
@@ -89,5 +94,16 @@ describe('PlayerChipComponent', () => {
     const el = render(false).querySelector('#linked') as HTMLElement;
     expect(el.querySelector('a')).toBeNull();
     expect(el.textContent).toContain('Falcon');
+  });
+
+  it('the ribbon stands next to the name of a person who died (S8.32)', () => {
+    const fixture = TestBed.configureTestingModule({
+      providers: [provideRouter([])],
+    }).createComponent(HostComponent);
+    fixture.detectChanges();
+    const marks = [
+      ...fixture.nativeElement.querySelectorAll('[data-memorial]'),
+    ] as HTMLElement[];
+    expect(marks.map(m => m.closest('sfl-player-chip')!.id)).toEqual(['gone']);
   });
 });

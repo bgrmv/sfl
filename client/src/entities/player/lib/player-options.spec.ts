@@ -3,6 +3,7 @@ import { leagueActivity } from '@sfl/domain';
 import { groupOptions } from '@shared/ui/kit';
 import {
   gamesToActivity,
+  offeredPlayers,
   PLAYER_FILTERS,
   playerOptions,
 } from './player-options';
@@ -16,6 +17,28 @@ const players = [
   { id: 'b', nickname: 'Boris' },
   { id: 'c', nickname: 'Chris' },
 ];
+
+describe('who is offered in a list of choice (S8.32)', () => {
+  const people = [
+    { id: 'a', nickname: 'Alex', user: { name: 'A' } },
+    { id: 'b', nickname: 'Boris', user: { archived: true } },
+    { id: 'c', nickname: 'Chris', user: { deceased: true } },
+    { id: 'd', nickname: 'Dan' },
+  ];
+
+  it('the archived are not, the deceased stay for the old games', () => {
+    expect(offeredPlayers(people).map(p => p.id)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('whoever is chosen already stays in the list', () => {
+    expect(offeredPlayers(people, new Set(['b'])).map(p => p.id)).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+  });
+});
 
 describe('player options for sfl-select (S10.84)', () => {
   it('turns published games into the input of the activity rule, drafts are skipped', () => {

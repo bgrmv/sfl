@@ -178,12 +178,16 @@ import { adminPlayerRows } from '../model/player-profile';
                         <a [routerLink]="['/admin/players', p.id]">
                           <sfl-player-chip
                             [name]="p.nickname"
+                            [deceased]="p.deceased"
                             [src]="pictureOf(p)"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
                           />
                         </a>
+                        @if (p.archived) {
+                          <sfl-badge tone="muted">In the archive</sfl-badge>
+                        }
                         @if (p.person || p.note) {
                           <span
                             class="ap-sub"

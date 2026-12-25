@@ -25,6 +25,7 @@ import {
   PhotoGridComponent,
 } from '@entities/media';
 import {
+  isDeceased,
   PlayerChipComponent,
   PlayersService,
   PlayersStore,
@@ -372,6 +373,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                 <sfl-player-chip
                   [playerId]="m.id"
                   [name]="m.name"
+                  [deceased]="m.deceased"
                   [size]="40"
                   [bold]="true"
                 >
@@ -470,6 +472,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                         </td>
                         <td>
                           <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
+                          @if (p.deceased) {
+                            <sfl-memorial-ribbon />
+                          }
                           @if (p.captain) {
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
@@ -532,6 +537,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
               [text]="v.story"
               [author]="v.storyAuthor"
               [authorFan]="v.storyAuthorFan"
+              [authorDeceased]="!!v.storyAuthorDeceased"
             />
           </sfl-section>
         }
@@ -559,6 +565,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                     <a [routerLink]="['/players', f.playerId]">{{ f.name }}</a>
                   } @else {
                     {{ f.name }}
+                  }
+                  @if (f.deceased) {
+                    <sfl-memorial-ribbon />
                   }
                 </li>
               }
@@ -712,12 +721,21 @@ export class GameBoardPageComponent {
   private readonly names = computed(
     () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
   );
+  private readonly deceased = computed(
+    () =>
+      new Set(
+        this.players
+          .playersEntities()
+          .filter(isDeceased)
+          .map(p => p.id),
+      ),
+  );
   protected readonly view = computed(() => {
     const game = this.game();
     if (!game || game.status !== 'published') {
       return null;
     }
-    return gameView(game, this.names(), this.system());
+    return gameView(game, this.names(), this.system(), this.deceased());
   });
 
   private readonly gameService = inject(GameService);

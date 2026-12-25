@@ -1,6 +1,7 @@
 // The access matrix (S2.4): every closed route with the roles let in. A new route
 // must be added to CLOSED, otherwise the completeness test of access.test.ts fails.
 // The checks are split over three files so that the workers run them at once (S2.9).
+import { SEASON_CLOSE_TASK_KEYS } from '@sfl/schemas';
 import { Types } from 'mongoose';
 import { afterAll, beforeAll, vi } from 'vitest';
 
@@ -50,6 +51,9 @@ export interface Target {
   /** A notification of the editor (S10.159). */
   notificationId: string;
   playerIds: [string, string];
+  /** A season that is over with every task of its closing settled, and a closed one (S10.140). */
+  openSeason: number;
+  closedSeason: number;
 }
 
 export interface Case {
@@ -513,6 +517,12 @@ export const CLOSED: Case[] = [
     path: t => `/users/${t.userId}/unblock`,
   },
   {
+    name: 'PUT /users/:id/state',
+    method: 'put',
+    path: t => `/users/${t.userId}/state`,
+    body: () => ({ state: 'active' }),
+  },
+  {
     name: 'POST /media',
     min: 'MODERATOR',
     method: 'post',
@@ -674,6 +684,45 @@ export const CLOSED: Case[] = [
     method: 'put',
     path: t => `/media/${t.mediaId}/tags`,
     body: () => ({ labels: ['matrixPhoto'] }),
+  },
+  // The closing of a season (S10.140)
+  {
+    name: 'GET /seasons/closing',
+    min: 'MODERATOR',
+    method: 'get',
+    path: () => '/seasons/closing',
+  },
+  {
+    name: 'GET /seasons/:season/closing',
+    method: 'get',
+    path: t => `/seasons/${t.openSeason}/closing`,
+  },
+  {
+    name: 'POST /seasons/:season/closing',
+    method: 'post',
+    path: t => `/seasons/${t.openSeason}/closing`,
+  },
+  {
+    name: 'POST /seasons/:season/closing/reopen',
+    method: 'post',
+    path: t => `/seasons/${t.closedSeason}/closing/reopen`,
+    body: () => ({ reason: 'The matrix opens it' }),
+  },
+  {
+    name: 'POST /seasons/:season/closing/tasks/:key',
+    method: 'post',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast`,
+  },
+  {
+    name: 'PUT /seasons/:season/closing/tasks/:key/skip',
+    method: 'put',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast/skip`,
+    body: () => ({ reason: 'The matrix skips it' }),
+  },
+  {
+    name: 'DELETE /seasons/:season/closing/tasks/:key/skip',
+    method: 'delete',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast/skip`,
   },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
   // "This is me" (S10.91)
@@ -984,41 +1033,75 @@ export function useMatrix() {
       };
     };
 
+    // Far from the seasons of the games of the matrix: a closed season takes no changes
+    const seasons = async () => {
+      const [openSeason, closedSeason] = [2016, 2017];
+      const records = SEASON_CLOSE_TASK_KEYS.map(key => ({
+        key,
+        skipped: true,
+        reason: 'Matrix',
+        by: 'matrix',
+        at: new Date(),
+      }));
+      for (const [season, closedAt] of [
+        [openSeason, null],
+        [closedSeason, new Date()],
+      ])
+        await t
+          .model('SeasonClosing')
+          .updateOne(
+            { _id: season },
+            { $set: { records, closedAt, closedBy: 'matrix' } },
+            { upsert: true },
+          );
+      return { openSeason, closedSeason };
+    };
+
     const newTag = async () => {
       const label = `tag${new Types.ObjectId().toHexString()}`;
       const tag = await t.model('Tag').create({ label, names: [label] });
       return String(tag._id);
     };
 
-    const [made, player, media, invitation, request, claimed, ofEditor] =
-      await Promise.all([
-        game(),
-        t.api().get(`/rest/players/${a.id}`).set('Authorization', bearer(t)),
-        t
-          .api()
-          .post('/rest/media')
-          .set('Authorization', bearer(t))
-          .attach('file', PNG, 'a.png'),
-        t
-          .api()
-          .post('/rest/auth/invitations')
-          .set('Authorization', bearer(t))
-          .send({ playerId: a.id }),
-        // Straight into the database: the public route is limited per address
-        t.model('AccessRequest').create({
-          name: 'Matrix',
-          surname: 'Request',
-          email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
-        }),
-        claimant(),
-        recordsOfEditor(),
-      ]);
+    const [
+      made,
+      player,
+      media,
+      invitation,
+      request,
+      claimed,
+      ofEditor,
+      ofSeasons,
+    ] = await Promise.all([
+      game(),
+      t.api().get(`/rest/players/${a.id}`).set('Authorization', bearer(t)),
+      t
+        .api()
+        .post('/rest/media')
+        .set('Authorization', bearer(t))
+        .attach('file', PNG, 'a.png'),
+      t
+        .api()
+        .post('/rest/auth/invitations')
+        .set('Authorization', bearer(t))
+        .send({ playerId: a.id }),
+      // Straight into the database: the public route is limited per address
+      t.model('AccessRequest').create({
+        name: 'Matrix',
+        surname: 'Request',
+        email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
+      }),
+      claimant(),
+      recordsOfEditor(),
+      seasons(),
+    ]);
     const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
 
     return {
       ...made,
       ...claimed,
       ...ofEditor,
+      ...ofSeasons,
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,

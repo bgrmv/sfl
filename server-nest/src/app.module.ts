@@ -29,6 +29,7 @@ import { NotificationsModule } from './entities/notifications/notifications.modu
 import { PlayersController } from './entities/players/players.controller';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
+import { SeasonsModule } from './entities/seasons/seasons.module';
 import { ServerLoadModule } from './entities/server-load/server-load.module';
 import { TagsModule } from './entities/tags/tags.module';
 import { TeamsModule } from './entities/teams/teams.module';
@@ -164,6 +165,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     CommentsModule,
     NotificationsModule,
     TagsModule,
+    SeasonsModule,
     ServerLoadModule,
     BackupsModule,
     AuditModule,

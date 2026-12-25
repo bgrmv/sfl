@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { PlayersService } from '@entities/player';
+import { canBeLinked, PlayersService } from '@entities/player';
 import {
   matchPlayers,
   PlayerClaimsService,
@@ -164,7 +164,7 @@ export class ClaimPlayerComponent {
         result.match({
           ok: list =>
             this.players.set(
-              list.map(p => ({
+              list.filter(canBeLinked).map(p => ({
                 id: p.id,
                 nickname: p.nickname,
                 number: p.number ?? null,
