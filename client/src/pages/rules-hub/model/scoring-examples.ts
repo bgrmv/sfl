@@ -1,19 +1,25 @@
-import { EnumPlayerPosition, halfBonus } from '@sfl/domain';
-import { type RuleRef, type ScoringSystem } from './scoring-table';
-
-const {
-  Goalkeeper: GK,
-  Defender: DEF,
-  Midfielder: MID,
-  Forward: FWD,
-} = EnumPlayerPosition;
+import {
+  EnumPlayerPosition,
+  halfScores,
+  playerGamePoints,
+  playerPointsBreakdown,
+  type GameInput,
+  type PointsLine,
+} from '@sfl/domain';
+import { EXAMPLES, gameOf } from '@sfl/domain/halves-examples';
+import {
+  ROLE_NAME,
+  signed,
+  type RuleRef,
+  type ScoringSystem,
+} from './scoring-table';
 
 export interface ExampleLine {
   label: string;
   value: number;
 }
 
-/** One worked game of a player: the points are the sum of the lines, never typed by hand. */
+/** One worked game of a player, every number counted by `@sfl/domain` (S10.70). */
 export interface ScoringExample {
   /** The example of docs/specs/halves.md (H-01…H-18), or a plain id. */
   id: string;
@@ -34,82 +40,156 @@ export interface ExampleCategory {
   examples: ScoringExample[];
 }
 
-type Draft = Omit<ScoringExample, 'points'>;
+type GoalsLine = Extract<PointsLine, { kind: 'goals' }>;
+type HalfLine = Extract<PointsLine, { kind: 'half' }>;
 
-const total = (lines: ExampleLine[]) => lines.reduce((s, l) => s + l.value, 0);
-const done = (d: Draft): ScoringExample => ({ ...d, points: total(d.lines) });
-
-/** The actions of a case: the same in both systems, so written once a case. */
-const ACTIONS = {
-  assist: { label: 'Действия · 1 передача', value: 1 },
-  goalFoot: { label: 'Действия · гол ногой', value: 1 },
-  goalAndAssist: { label: 'Действия · гол ногой и передача', value: 2 },
-  none: { label: 'Действия · ничего', value: 0 },
-  h12: {
-    label:
-      'Действия · передача перед голом головой +2, пенальти +1, автогол −1',
-    value: 2,
-  },
-} satisfies Record<string, ExampleLine>;
-
-const half = (
-  no: 1 | 2,
-  role: string,
-  outcome: 'won' | 'draw' | 'lost' | 'injured',
-  value: number,
-): ExampleLine => {
-  const word = {
-    won: 'победа',
-    draw: 'ничья',
-    lost: 'поражение',
-    injured: 'травма — 0',
-  }[outcome];
-  return { label: `${no}-й тайм · ${role} · ${word}`, value };
+const PLAYER = 'p';
+const TEAM_NAME: Record<string, string> = { red: 'Red', blue: 'Blue' };
+const OUTCOME: Record<HalfLine['outcome'], string> = {
+  won: 'победа',
+  draw: 'ничья',
+  lost: 'поражение',
+  injured: 'травма — 0',
 };
 
+const roleName = (role: EnumPlayerPosition | null) =>
+  role ? ROLE_NAME[role].toLowerCase() : 'без роли';
+
+/** `Действия · гол ногой +1, передача +1`: what the player did, the points of each if several. */
+function actionsLabel(line: GoalsLine): string {
+  const done = [
+    {
+      name: 'гол ногой',
+      count: line.goalsByFoot,
+      points: playerGamePoints({ goalsByFoot: line.goalsByFoot }, 0),
+    },
+    {
+      name: 'гол головой',
+      count: line.goalsByHead,
+      points: playerGamePoints({ goalsByHead: line.goalsByHead }, 0),
+    },
+    {
+      name: 'пенальти',
+      count: line.goalsByPenalty,
+      points: playerGamePoints({ goalsByPenalty: line.goalsByPenalty }, 0),
+    },
+    {
+      name: 'передача',
+      count: line.assists - line.assistsForHead,
+      points: playerGamePoints(
+        { assists: line.assists - line.assistsForHead },
+        0,
+      ),
+    },
+    {
+      name: 'передача перед голом головой',
+      count: line.assistsForHead,
+      points: playerGamePoints(
+        { assists: line.assistsForHead },
+        line.assistsForHead,
+      ),
+    },
+    {
+      name: 'автогол',
+      count: line.goalsByOwn,
+      points: playerGamePoints({ goalsByOwn: line.goalsByOwn }, 0),
+    },
+  ].filter(a => a.count > 0);
+  const words = done.map(a => {
+    const name = a.count > 1 ? `${a.count} × ${a.name}` : a.name;
+    return done.length > 1 ? `${name} ${signed(a.points)}` : name;
+  });
+  return `Действия · ${words.join(', ') || 'ничего'}`;
+}
+
+/** The team and the score of a half are named only when that half counts by its own score. */
+function halfLabel(line: HalfLine, transfer: boolean, byOwnScore: boolean) {
+  return [
+    `${line.half}-й тайм`,
+    transfer ? TEAM_NAME[line.teamId] : null,
+    roleName(line.role),
+    byOwnScore && line.outcome !== 'injured' && line.score
+      ? `тайм ${line.score.join(':')}`
+      : null,
+    OUTCOME[line.outcome],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function metaOf(game: GameInput, transfer: boolean, withHalves: boolean) {
+  const score = (by: Map<string, number>) =>
+    `${by.get('red') ?? 0}:${by.get('blue') ?? 0}`;
+  // With the divider before the first goal the second half is the whole game
+  const whole = score(halfScores({ ...game, halfTimeAfter: 0 })![1]);
+  const halves = withHalves ? halfScores(game) : null;
+  return (
+    (transfer && halves ? `Red ${whole} Blue` : whole) +
+    (halves ? ` (таймы ${halves.map(score).join(', ')})` : '')
+  );
+}
+
+function counted(
+  system: ScoringSystem,
+  id: string,
+  title: string,
+): ScoringExample {
+  const { rows } = EXAMPLES[id];
+  const game = gameOf(EXAMPLES[id]);
+  const breakdown = playerPointsBreakdown(game, PLAYER);
+  const result =
+    system === 'Positional' ? breakdown.positional : breakdown.ancient;
+  const transfer = rows.length > 1;
+  const byOwnScore = transfer || rows.some(r => r.injured);
+  return {
+    id,
+    title,
+    meta: metaOf(game, transfer, transfer || system === 'Positional'),
+    lines: result.lines.flatMap((line): ExampleLine[] => {
+      if (line.kind === 'goals')
+        return [{ label: actionsLabel(line), value: line.points }];
+      if (line.kind === 'half')
+        return [
+          { label: halfLabel(line, transfer, byOwnScore), value: line.points },
+        ];
+      return [{ label: 'Бонус за матч', value: line.points }];
+    }),
+    points: result.totalPoints,
+    plusMinus: result.plusMinus,
+    winLoss: result.lastResult,
+  };
+}
+
+/** A player without a row in the game: whatever the score, nothing. */
+function absent(system: ScoringSystem, label: string): ScoringExample {
+  const { ancient, positional } = playerPointsBreakdown(
+    gameOf(EXAMPLES['H-01']),
+    'nobody',
+  );
+  const result = system === 'Positional' ? positional : ancient;
+  return {
+    id: 'absent',
+    title: 'Не пришёл',
+    meta: 'любой счёт',
+    lines: [{ label, value: result.totalPoints }],
+    points: result.totalPoints,
+    plusMinus: result.plusMinus,
+    winLoss: result.lastResult,
+  };
+}
+
 function positional(): ExampleCategory[] {
+  const example = (id: string, title: string) =>
+    counted('Positional', id, title);
   return [
     {
       id: 'whole',
       title: 'Весь матч одной ролью',
       note: 'Два тайма одной ролью: полный бонус роли, ничья +0,5.',
       examples: [
-        done({
-          id: 'H-01',
-          title: 'Защитник, победа',
-          meta: '3:1 (таймы 2:0, 1:1)',
-          lines: [
-            ACTIONS.assist,
-            half(1, 'защитник', 'won', halfBonus(DEF, 'won')),
-            half(2, 'защитник', 'won', halfBonus(DEF, 'won')),
-          ],
-          plusMinus: 2,
-          winLoss: 1,
-        }),
-        done({
-          id: 'H-02',
-          title: 'Защитник, поражение',
-          meta: '1:2 (таймы 0:1, 1:1)',
-          lines: [
-            ACTIONS.none,
-            half(1, 'защитник', 'lost', halfBonus(DEF, 'lost')),
-            half(2, 'защитник', 'lost', halfBonus(DEF, 'lost')),
-          ],
-          plusMinus: -1,
-          winLoss: -1,
-        }),
-        done({
-          id: 'H-03',
-          title: 'Полузащитник, ничья',
-          meta: '2:2 (таймы 1:2, 1:0)',
-          lines: [
-            ACTIONS.goalFoot,
-            half(1, 'полузащитник', 'draw', halfBonus(MID, 'draw')),
-            half(2, 'полузащитник', 'draw', halfBonus(MID, 'draw')),
-          ],
-          plusMinus: 0,
-          winLoss: 0,
-        }),
+        example('H-01', 'Защитник, победа'),
+        example('H-02', 'Защитник, поражение'),
+        example('H-03', 'Полузащитник, ничья'),
       ],
     },
     {
@@ -117,83 +197,19 @@ function positional(): ExampleCategory[] {
       title: 'Смена позиции в перерыве',
       note: 'Результат — матча, роль — своя в каждом тайме.',
       examples: [
-        done({
-          id: 'H-04',
-          title: 'Защитник → нападающий, победа',
-          meta: '2:1 (таймы 1:1, 1:0)',
-          lines: [
-            ACTIONS.goalAndAssist,
-            half(1, 'защитник', 'won', halfBonus(DEF, 'won')),
-            half(2, 'нападающий', 'won', halfBonus(FWD, 'won')),
-          ],
-          plusMinus: 1,
-          winLoss: 1,
-        }),
-        done({
-          id: 'H-05',
-          title: 'Вратарь → полузащитник, поражение',
-          meta: '0:2 (таймы 0:1, 0:1)',
-          lines: [
-            ACTIONS.none,
-            half(1, 'вратарь', 'lost', halfBonus(GK, 'lost')),
-            half(2, 'полузащитник', 'lost', halfBonus(MID, 'lost')),
-          ],
-          plusMinus: -2,
-          winLoss: -1,
-        }),
+        example('H-04', 'Защитник → нападающий, победа'),
+        example('H-05', 'Вратарь → полузащитник, поражение'),
       ],
     },
     {
       id: 'injury',
       title: 'Травмы',
-      note: 'Тайм с травмой — 0, в ± и баланс не идёт. Голы и передачи до травмы засчитываются.',
+      note: 'Тайм с травмой — 0, в ± и баланс не идёт. Доигранный тайм — по счёту этого тайма. Голы и передачи до травмы засчитываются.',
       examples: [
-        done({
-          id: 'H-06',
-          title: 'Вратарь, травма во 2-м тайме',
-          meta: '3:1 (таймы 1:0, 2:1)',
-          lines: [
-            ACTIONS.none,
-            half(1, 'вратарь', 'won', halfBonus(GK, 'won')),
-            half(2, 'вратарь', 'injured', halfBonus(GK, 'injured')),
-          ],
-          plusMinus: 1,
-          winLoss: 0.5,
-        }),
-        done({
-          id: 'H-07',
-          title: 'Нападающий, гол и травма в 1-м тайме',
-          meta: '1:2 (таймы 1:1, 0:1)',
-          lines: [
-            ACTIONS.goalFoot,
-            half(1, 'нападающий', 'injured', halfBonus(FWD, 'injured')),
-          ],
-          plusMinus: 0,
-          winLoss: 0,
-        }),
-        done({
-          id: 'H-08',
-          title: 'Защитник, травма в перерыве',
-          meta: '1:1 (таймы 1:0, 0:1)',
-          lines: [
-            ACTIONS.none,
-            half(1, 'защитник', 'draw', halfBonus(DEF, 'draw')),
-          ],
-          plusMinus: 1,
-          winLoss: 0,
-        }),
-        done({
-          id: 'H-09',
-          title: 'Защитник → полузащитник, травма во 2-м тайме',
-          meta: '1:3 (таймы 1:1, 0:2)',
-          lines: [
-            ACTIONS.none,
-            half(1, 'защитник', 'lost', halfBonus(DEF, 'lost')),
-            half(2, 'полузащитник', 'injured', halfBonus(MID, 'injured')),
-          ],
-          plusMinus: 0,
-          winLoss: -0.5,
-        }),
+        example('H-06', 'Вратарь, травма во 2-м тайме'),
+        example('H-07', 'Нападающий, гол и травма в 1-м тайме'),
+        example('H-08', 'Защитник, травма в перерыве'),
+        example('H-09', 'Защитник → полузащитник, травма во 2-м тайме'),
       ],
     },
     {
@@ -201,67 +217,12 @@ function positional(): ExampleCategory[] {
       title: 'Переходящий игрок (игрок-трансфер) · особый случай',
       note: 'Каждый тайм — по счёту этого тайма для своей команды. ± и баланс — тоже по таймам.',
       examples: [
-        done({
-          id: 'H-10',
-          title: 'Red защитник → Blue полузащитник',
-          meta: 'Red 2:1 Blue (таймы 2:0, 0:1)',
-          lines: [
-            { label: 'Действия · 1 передача за Blue', value: 1 },
-            half(1, 'Red · защитник · тайм 2:0', 'won', halfBonus(DEF, 'won')),
-            half(
-              2,
-              'Blue · полузащитник · тайм 1:0',
-              'won',
-              halfBonus(MID, 'won'),
-            ),
-          ],
-          plusMinus: 3,
-          winLoss: 1,
-        }),
-        done({
-          id: 'H-11',
-          title: 'Red полузащитник → Blue нападающий',
-          meta: 'Red 1:2 Blue (таймы 0:1, 1:1)',
-          lines: [
-            ACTIONS.none,
-            half(
-              1,
-              'Red · полузащитник · тайм 0:1',
-              'lost',
-              halfBonus(MID, 'lost'),
-            ),
-            half(
-              2,
-              'Blue · нападающий · тайм 1:1',
-              'draw',
-              halfBonus(FWD, 'draw'),
-            ),
-          ],
-          plusMinus: -1,
-          winLoss: -0.5,
-        }),
-        done({
-          id: 'H-16',
-          title: 'Red защитник → Blue полузащитник, оба тайма проиграны',
-          meta: 'Red 6:6 Blue (таймы 2:3, 4:3)',
-          lines: [
-            ACTIONS.none,
-            half(
-              1,
-              'Red · защитник · тайм 2:3',
-              'lost',
-              halfBonus(DEF, 'lost'),
-            ),
-            half(
-              2,
-              'Blue · полузащитник · тайм 3:4',
-              'lost',
-              halfBonus(MID, 'lost'),
-            ),
-          ],
-          plusMinus: -2,
-          winLoss: -1,
-        }),
+        example('H-10', 'Red защитник → Blue полузащитник, передача за Blue'),
+        example('H-11', 'Red полузащитник → Blue нападающий'),
+        example(
+          'H-16',
+          'Red защитник → Blue полузащитник, оба тайма проиграны',
+        ),
       ],
     },
     {
@@ -269,59 +230,33 @@ function positional(): ExampleCategory[] {
       title: 'Действия игрока',
       note: 'Голы и передачи не зависят от результата: складываются с бонусом.',
       examples: [
-        done({
-          id: 'H-12',
-          title: 'Нападающий: передача на гол головой, пенальти, автогол',
-          meta: '4:3 (таймы 2:2, 2:1)',
-          lines: [
-            ACTIONS.h12,
-            half(1, 'нападающий', 'won', halfBonus(FWD, 'won')),
-            half(2, 'нападающий', 'won', halfBonus(FWD, 'won')),
-          ],
-          plusMinus: 1,
-          winLoss: 1,
-        }),
+        example(
+          'H-12',
+          'Нападающий: передача на гол головой, пенальти, автогол',
+        ),
       ],
     },
     {
       id: 'before',
       title: 'До S26/27 · новой системы нет',
       note: 'Позиций до S26/27 не было, поэтому новая система для старых сезонов не считается: их очки, ± и баланс — только по привычной системе, переключателя у них нет (решение владельца 21.12.2026, S10.127).',
-      examples: [
-        done({
-          id: 'absent',
-          title: 'Не пришёл',
-          meta: 'любой счёт',
-          lines: [{ label: 'Ничего, в том числе за ничью', value: 0 }],
-          plusMinus: 0,
-          winLoss: 0,
-        }),
-      ],
+      examples: [absent('Positional', 'Ничего, в том числе за ничью')],
     },
   ];
 }
 
 /** ANCIENT: the points are the actions; ± and the balance by the whole game, by the halves for a transfer. */
 function ancient(): ExampleCategory[] {
-  const only = (
-    id: string,
-    title: string,
-    meta: string,
-    action: ExampleLine,
-    plusMinus: number,
-    winLoss: number,
-    mark?: RuleRef,
-  ): ScoringExample =>
-    done({ id, title, meta, lines: [action], plusMinus, winLoss, mark });
+  const example = (id: string, title: string) => counted('Ancient', id, title);
   return [
     {
       id: 'whole',
       title: 'Весь матч',
       note: 'Результат в очки не идёт: только в ± и баланс.',
       examples: [
-        only('H-01', 'Защитник, победа', '3:1', ACTIONS.assist, 2, 1),
-        only('H-02', 'Защитник, поражение', '1:2', ACTIONS.none, -1, -1),
-        only('H-03', 'Полузащитник, ничья', '2:2', ACTIONS.goalFoot, 0, 0),
+        example('H-01', 'Защитник, победа'),
+        example('H-02', 'Защитник, поражение'),
+        example('H-03', 'Полузащитник, ничья'),
       ],
     },
     {
@@ -329,40 +264,12 @@ function ancient(): ExampleCategory[] {
       title: 'Смена позиции и травмы',
       note: 'Таймы ничего не меняют: ± и баланс — по всему матчу, как будто сыграл весь.',
       examples: [
-        only(
-          'H-04',
-          'Защитник → нападающий, победа',
-          '2:1',
-          ACTIONS.goalAndAssist,
-          1,
-          1,
-        ),
-        only(
-          'H-05',
-          'Вратарь → полузащитник, поражение',
-          '0:2',
-          ACTIONS.none,
-          -2,
-          -1,
-        ),
-        only('H-06', 'Вратарь, травма во 2-м тайме', '3:1', ACTIONS.none, 2, 1),
-        only(
-          'H-07',
-          'Нападающий, гол и травма в 1-м тайме',
-          '1:2',
-          ACTIONS.goalFoot,
-          -1,
-          -1,
-        ),
-        only('H-08', 'Защитник, травма в перерыве', '1:1', ACTIONS.none, 0, 0),
-        only(
-          'H-09',
-          'Защитник → полузащитник, травма',
-          '1:3',
-          ACTIONS.none,
-          -2,
-          -1,
-        ),
+        example('H-04', 'Защитник → нападающий, победа'),
+        example('H-05', 'Вратарь → полузащитник, поражение'),
+        example('H-06', 'Вратарь, травма во 2-м тайме'),
+        example('H-07', 'Нападающий, гол и травма в 1-м тайме'),
+        example('H-08', 'Защитник, травма в перерыве'),
+        example('H-09', 'Защитник → полузащитник, травма'),
       ],
     },
     {
@@ -370,70 +277,24 @@ function ancient(): ExampleCategory[] {
       title: 'Переходящий игрок · игрок-трансфер',
       note: 'Бонуса нет и здесь. ± и баланс — по таймам, каждый за свою команду; таймы не внесены (старые матчи) — 0.',
       examples: [
-        only(
-          'H-10',
-          'Red → Blue, выиграл оба тайма',
-          'Red 2:1 Blue (таймы 2:0, 0:1)',
-          { label: 'Действия · 1 передача за Blue', value: 1 },
-          3,
-          1,
-        ),
-        only(
-          'H-11',
-          'Red → Blue',
-          'Red 1:2 Blue (таймы 0:1, 1:1)',
-          ACTIONS.none,
-          -1,
-          -0.5,
-        ),
-        only(
-          'H-16',
-          'Red → Blue, оба тайма проиграл',
-          'Red 6:6 Blue (таймы 2:3, 4:3)',
-          ACTIONS.none,
-          -2,
-          -1,
-        ),
-        only(
-          'H-15',
-          'Переходящий, таймы не внесены, гол (до S26/27)',
-          '2:2',
-          ACTIONS.goalFoot,
-          0,
-          0,
-        ),
+        example('H-10', 'Red → Blue, выиграл оба тайма, передача за Blue'),
+        example('H-11', 'Red → Blue'),
+        example('H-16', 'Red → Blue, оба тайма проиграл'),
+        example('H-15', 'Переходящий, таймы не внесены, гол (до S26/27)'),
       ],
     },
     {
       id: 'actions',
       title: 'Действия игрока',
-      note: 'Единственный источник очков.',
+      note: 'Единственный источник очков. Автогол очко не отнимает: в привычной системе автоголов нет.',
       examples: [
-        only(
+        example(
           'H-12',
           'Нападающий: передача на гол головой, пенальти, автогол',
-          '4:3',
-          ACTIONS.h12,
-          1,
-          1,
         ),
-        only(
-          'H-13',
-          'Защитник, 1 передача (S25/26)',
-          '2:0',
-          ACTIONS.assist,
-          2,
-          1,
-        ),
-        only('H-14', 'Вратарь, ничего', '1:1', ACTIONS.none, 0, 0),
-        only(
-          'absent',
-          'Не пришёл',
-          'любой счёт',
-          { label: 'Ничего', value: 0 },
-          0,
-          0,
-        ),
+        example('H-13', 'Защитник, 1 передача (S25/26)'),
+        example('H-14', 'Вратарь, ничего'),
+        absent('Ancient', 'Ничего'),
       ],
     },
   ];

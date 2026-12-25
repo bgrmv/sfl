@@ -148,6 +148,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **Фото и видео, админка:** `FF_ADMIN_MEDIA`, `FF_WIZARD_MEDIA` — после `media-copies`. Работают файлы с компьютера и ссылки YouTube, импорта из Google Photos ещё нет. S15.8, S15.10
 - [ ] **Аватары:** `FF_AVATAR_EDIT` — после `media-copies`. Кнопки «взять из альбома» ещё нет. S15.4
 - [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
+- [ ] **Сравнение систем счёта:** `FF_PAGE_COMPARE_SYSTEMS` и `FF_COMPARE_SYSTEMS` (только вместе) — когда посмотрите страницу `/compare/systems` в dev. Без них ссылка «Сравнить системы» на проде уводит на главную. S10.70
 
 ## 6. Решить
 

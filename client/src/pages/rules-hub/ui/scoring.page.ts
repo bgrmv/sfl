@@ -277,7 +277,7 @@ export const ISSUE_GROUPS = (
   .map(g => ({ ...g, items: KNOWN_ISSUES.filter(i => i.mark === g.kind) }))
   .filter(g => g.items.length);
 
-/** DUMMY (FF_SCORING_PAGE): texts mirror GLOSSARY.md and docs/specs/halves.md; numbers come from @sfl/domain. */
+/** Texts mirror GLOSSARY.md and docs/specs/halves.md; numbers come from @sfl/domain. */
 @Component({
   selector: 'sfl-scoring-page',
   imports: [RouterLink, RulesTabsComponent, ...KIT],

@@ -105,6 +105,13 @@ describe('scoring table (docs/specs/halves.md)', () => {
     expect(actions.rows.map(r => r.id)).not.toContain('own-goal');
   });
 
+  it('an injured player is counted by the score of the half he finished, not of the game (S10.115)', () => {
+    const rows = scoringTable('Positional').flatMap(g => g.rows);
+    for (const id of ['injured-2', 'injured-break']) {
+      expect(rows.find(r => r.id === id)?.span).toContain('счёт этого тайма');
+    }
+  });
+
   it('marks what the code does not follow yet', () => {
     const positions = scoringTable('Positional').find(
       g => g.id === 'positions',
