@@ -43,6 +43,7 @@
 
 - [ ] `git push --follow-tags origin main` — отправляет накопленные коммиты. Делать, когда готовы сразу подтвердить выкат (раздел 0).
 - [ ] Скопировать оба файла бэкапа `prod-2026-12-24-2117` из `_backups/prod/` в облако или на внешний диск ([инструкция](runbooks/mongo-backup.md), шаг 4).
+- [ ] GitHub → Settings → Secrets and variables → Actions → **Variables** → `SITE_URL`: полный адрес сайта `https://…` без `/` в конце. Сейчас там не `https`-адрес, и ссылки в RSS ведут не туда. Действует со следующей сборки образа ([шаг 4](runbooks/deploy-github-mvps.md#шаг-4-github)). S7.14
 
 ## 2. Выкат
 

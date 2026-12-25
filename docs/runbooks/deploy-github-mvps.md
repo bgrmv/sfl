@@ -6,64 +6,95 @@
 push в main → GitHub Actions (check + сборка образа) → GHCR → ssh на VPS → docker compose pull && up -d
 ```
 
-**Статус (2026-11-18):** файлы готовы: [Dockerfile](../../Dockerfile), [docker-compose.yml](../../docker-compose.yml), [deploy/caddy/sfl.caddy](../../deploy/caddy/sfl.caddy), [infra/edge/](../../infra/edge/), [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml). Сборка образа в Docker и сам workflow ещё не запускались (в dev-container нет Docker): проверены сборка клиента и сервера и запуск прод-сборки с раздачей SPA, `GET /rest/version` (он же health-check) и JSON-404 на неизвестный `/rest/*`. Окружений два: dev (локально) и prod на VPS, staging убран ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). Первый деплой в `production` — проверка всей цепочки.
+**Статус (2026-12-25):** схема работает. Первый деплой на сервер прошёл 2026-11-18, первый деплой в `production` — 2026-12-06, с тех пор каждый push в `main` собирает образ и ждёт подтверждения владельца. Окружений два: dev (локально) и prod на VPS, staging убран ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). Ручной запуск workflow с прежним тегом (откат) описан, но ни разу не выполнялся ([S7.16](../backlog/E07-vps-hosting/S7.16.md)).
+
+Шаги 1–6 делаются один раз на новом сервере, шаг 7 — каждый деплой.
 
 ## Что делаю я (агент), что вы
 
-| Кто      | Что                                                                                                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Агент    | `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `deploy/caddy/sfl.caddy`, `infra/edge/`, workflow Actions, правка `main.ts` под HTTP за прокси, health-check, runbook. |
-| Владелец | Домен и DNS, ssh на сервер, установка Docker, ключи и секреты в GitHub, прод-значения `.env`, нажатие «Approve» на прод-деплой. Прод-базу и секреты агент не трогает.       |
+| Кто      | Что                                                                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Агент    | `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `deploy/caddy/sfl.caddy`, `infra/edge/`, workflow Actions, правка `main.ts` под HTTP за прокси, health-check, runbook.                   |
+| Владелец | Домен и DNS, firewall в панели MVPS, ssh на сервер, установка Docker, ключи и секреты в GitHub, прод-значения `.env`, нажатие «Approve» на прод-деплой. Прод-базу и секреты агент не трогает. |
 
-## Шаг 1. Домен (нужен до выпуска HTTPS)
+## Шаг 1. Адрес сайта
 
-1. Купите домен (открытый вопрос 5 в [README бэклога](../backlog/README.md)).
-2. В DNS создайте A-записи на IP VPS: `prod.example.com` (замените на свой; когда купите боевой домен, добавьте его и поменяйте `SFL_DOMAIN`). TTL поставьте 300 секунд.
+Caddy выпускает HTTPS-сертификат на имя, поэтому нужен адрес, который указывает на сервер. Голый IP не подходит.
+
+**Без своего домена** подходит `sslip.io`: бесплатный DNS, в котором имя само содержит IP. Регистрация и записи DNS не нужны. IP пишется через дефисы:
+
+```
+prod.203-0-113-10.sslip.io   →   203.0.113.10
+```
+
+Так сайт работает и сейчас (2026-12-25), сертификат Let's Encrypt Caddy выпустил сам ([S7.3](../backlog/E07-vps-hosting/S7.3.md)). Ограничение: при публикации приложения в Google Cloud адрес на `sslip.io` могут не принять, и для этого понадобится свой домен.
+
+**Со своим доменом** создайте в DNS A-запись на IP VPS, например `prod.example.com`, с TTL 300 секунд. Сайт уже работает на другом адресе — см. «[Переход на свой домен](#переход-на-свой-домен)».
 
 ## Шаг 2. Подготовка сервера (один раз, ~30–60 минут)
 
-Под root по ssh:
+Сервер — VPS у MVPS с Ubuntu 26.04 ([S4.1](../backlog/E04-migration-design/S4.1.md)).
+
+**Firewall в панели MVPS.** Создайте три разрешающих правила для входящих соединений: TCP 22 (ssh), TCP 80 и TCP 443 (сайт). Порт 80 нужен и при HTTPS: через него Caddy перенаправляет на `https://` и может подтверждать сертификат. Firewall нужен именно в панели: порты, которые публикует Docker, обходят правила `ufw` на самом сервере.
+
+Дальше под root по ssh:
 
 ```bash
 # 1. Обновить систему и поставить Docker из официального репозитория
 apt update && apt upgrade -y
 curl -fsSL https://get.docker.com | sh          # Docker Engine + compose plugin
+docker compose version                          # проверка: плагин compose на месте
 
-# 2. Пользователь для деплоя без sudo, в группе docker
-adduser --disabled-password --gecos "" deploy
+# 2. Пользователь для деплоя без sudo, в группе docker. Если он уже есть, остаётся прежним
+id deploy || adduser --disabled-password --gecos "" deploy
 usermod -aG docker deploy
 
-# 3. Папки
-mkdir -p /opt/edge /opt/sfl/prod
+# 3. Папки. sites нужна до первого деплоя: workflow копирует в неё маршруты и сам её не создаёт
+mkdir -p /opt/edge/sites /opt/sfl/prod
 chown -R deploy:deploy /opt/edge /opt/sfl
 
 # 4. Общая сеть для прокси и проектов
-docker network create edge
+docker network inspect edge >/dev/null 2>&1 || docker network create edge
 
-# 5. Firewall: только ssh, http, https
-ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw --force enable
-
-# 6. Ротация логов Docker (чтобы не забить диск)
+# 5. Ротация логов Docker (чтобы не забить диск). Файл уже есть — допишите ключи в него
 cat >/etc/docker/daemon.json <<'EOF'
 { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
 EOF
 systemctl restart docker
 ```
 
-Затем отключите вход по паролю и под root (`/etc/ssh/sshd_config`: `PasswordAuthentication no`, `PermitRootLogin no`), **только после** проверки входа под `deploy` по ключу.
+Скрипт `get.docker.com` подключает официальный репозиторий Docker и ставит пакеты через `apt`. На нынешнем сервере, по памяти владельца, Docker ставили через `apt`; точные команды не сохранились.
+
+После обновления ядра перезагрузите сервер (`reboot`): контейнеры поднимутся сами (`restart: unless-stopped`).
+
+Затем отключите вход по паролю и под root (`/etc/ssh/sshd_config`: `PasswordAuthentication no`, `PermitRootLogin no`), **только после** проверки входа под `deploy` по ключу (шаг 3).
 
 Примечание: группа `docker` фактически даёт root-права на машине. Это принятый компромисс для одного владельца; ключ деплоя храним только в GitHub Secrets.
 
 ## Шаг 3. Ключ деплоя
 
-На своей машине (не на сервере):
+На своей машине или в dev-container (не на сервере):
 
 ```bash
-ssh-keygen -t ed25519 -f sfl-deploy -C "sfl-github-deploy" -N ""
-ssh-copy-id -i sfl-deploy.pub deploy@<IP-сервера>     # или добавить .pub в ~deploy/.ssh/authorized_keys
+ssh-keygen -t ed25519 -f ~/.ssh/sfl-deploy -C "sfl-github-deploy" -N ""
+cat ~/.ssh/sfl-deploy.pub
 ```
 
-Приватный ключ `sfl-deploy` пойдёт в GitHub Secrets (шаг 4), потом удалите локальную копию.
+У `deploy` нет пароля, поэтому `ssh-copy-id` под ним не сработает. Публичный ключ добавьте на сервере под root:
+
+```bash
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+echo '<строка из sfl-deploy.pub>' >> /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
+```
+
+Проверка со своей машины, без `sudo` и без пароля:
+
+```bash
+ssh -i ~/.ssh/sfl-deploy deploy@<IP-сервера> 'docker ps && ls -ld /opt/edge/sites /opt/sfl/prod'
+```
+
+Приватный ключ `sfl-deploy` пойдёт в GitHub Secrets (шаг 4). После первого успешного деплоя удалите локальную копию ([S7.15](../backlog/E07-vps-hosting/S7.15.md)).
 
 ## Шаг 4. GitHub
 
@@ -74,27 +105,70 @@ ssh-copy-id -i sfl-deploy.pub deploy@<IP-сервера>     # или добав
    - `DEPLOY_HOST` — IP или домен сервера;
    - `DEPLOY_USER` — `deploy`;
    - `DEPLOY_SSH_KEY` — содержимое приватного ключа;
-   - `DEPLOY_KNOWN_HOSTS` — вывод `ssh-keyscan <IP>` (защита от подмены сервера).
-3. **Packages**: образ уходит в GHCR (`ghcr.io/bgrmv/sfl`) под `GITHUB_TOKEN`, отдельный токен для публикации не нужен. Для `docker pull` на сервере либо сделайте пакет публичным (в образе нет секретов), либо выпустите PAT с правом `read:packages` и выполните на сервере `docker login ghcr.io`.
+   - `DEPLOY_KNOWN_HOSTS` — вывод `ssh-keyscan <адрес>` (защита от подмены сервера). Адрес тот же, что в `DEPLOY_HOST`: записали там домен — сканируйте домен.
+3. **Переменная `SITE_URL`** (Settings → Secrets and variables → Actions → вкладка **Variables** → **Repository** variables): полный адрес сайта `https://…` без `/` в конце. Он попадает в ссылки RSS при сборке образа. Именно переменная репозитория: сборка идёт вне окружения `production` и его переменных не видит. Новое значение действует со следующей сборки.
+4. **Права Actions.** Нужные права перечислены в самих workflow (`permissions:` в [deploy.yml](../../.github/workflows/deploy.yml): чтение кода, запись пакетов), поэтому в Settings → Actions → General → Workflow permissions достаточно «Read repository contents and packages permissions». Выкат на прод подтверждает только владелец: это задаёт окружение `production`, а не эти права.
+5. **Packages**: образ уходит в GHCR (`ghcr.io/bgrmv/sfl`) под `GITHUB_TOKEN`, отдельный токен не нужен. Пакет публичный (проверено 2026-12-25), секретов в образе нет, и сервер скачивает его без `docker login`. Если сделать пакет приватным, на сервере понадобится `docker login ghcr.io` с PAT, у которого есть право `read:packages`.
 
 ## Шаг 5. Окружение приложения на сервере
 
 В `/opt/sfl/prod/.env` (права `chmod 600`, в git не попадают). Переменные — как в `server-nest/.env.example`:
 
-- `STAGE=production`, `PORT=3001`;
-- `DATABASE_URL`, `DATABASE_DB` — база окружения. Пока данные прода не обработаны, здесь остаётся прежняя база стека (`sfl_staging`); боевую базу `prod` не подключайте до решения владельца;
+- `STAGE=production`, `PORT=3001`, `CLIENT_PORT=443` (без `CLIENT_PORT` сервер не стартует);
+- `DATABASE_URL`, `DATABASE_DB` — строка подключения Atlas и имя базы, см. «[База в Atlas](#база-в-atlas)»;
 - `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — разные, каждый из своего `openssl rand -base64 64 | tr -d '\n'` (не короче 64 символов, [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)); замена — «[Ротация секретов JWT](#ротация-секретов-jwt)»;
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — в Google Cloud Console добавьте redirect URI с боевым доменом;
-- `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — см. «[Вход через Google](#вход-через-google)»; без них вход отвечает `503`;
+- `CLIENT_HOSTNAME` — полный адрес сайта со схемой, `https://prod.example.com`, без `/` в конце; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
 
-База: сначала MongoDB Atlas (`DATABASE_URL`), контейнер `mongodb` добавляется позже ([S6.9](../backlog/E06-data-migration/S6.9.md)). Перед первым переездом данных сделайте бэкап ([mongo-backup.md](mongo-backup.md)).
+### Записать значения без nano
+
+На сервере под `deploy`. Функция заменяет строку в `.env` или добавляет новую. Значение вводится без вывода на экран и не попадает в историю shell:
+
+```bash
+cd /opt/sfl/prod
+set_env() (
+  umask 077; touch .env
+  IFS= read -rsp "$1: " value; echo
+  [ -n "$value" ] || { echo "пусто, $1 не изменён" >&2; exit 1; }
+  { grep -v "^$1=" .env; printf "%s='%s'\n" "$1" "$value"; } > .env.new && mv .env.new .env
+)
+set_env GOOGLE_CLIENT_ID
+set_env GOOGLE_CLIENT_SECRET
+set_env GOOGLE_REDIRECT_URI
+```
+
+Так же записываются `DATABASE_URL`, `DATABASE_DB` и остальные. Одинарные кавычки функция ставит сама, чтобы Compose не принял `$` в значении за переменную; самой одинарной кавычки в значении быть не должно.
+
+Проверить, какие переменные записаны, не показывая значений: `cut -d= -f1 .env`.
+
+Приложение перечитывает `.env` только при пересоздании контейнера, `restart` не помогает. До первого деплоя команда не нужна:
+
+```bash
+docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app
+```
+
+### База в Atlas
+
+Сначала база живёт в MongoDB Atlas, контейнер `mongodb` добавляется позже ([S6.9](../backlog/E06-data-migration/S6.9.md)).
+
+1. **Database Access** → новый пользователь только для сайта, с правом `readWrite` на одну базу окружения (Specific Privileges), а не на весь кластер. Пароль из букв и цифр, иначе символы `@ : / ? # %` в строке подключения придётся кодировать.
+2. **Network Access** → добавьте IP сервера.
+3. **Connect → Drivers** → скопируйте строку `mongodb+srv://…`, подставьте пользователя и пароль и запишите: `set_env DATABASE_URL`, затем `set_env DATABASE_DB`.
+
+Прод работает на базе `prod` (`DATABASE_DB=prod`, 2026-12-25). Перед сменой базы сделайте бэкап ([mongo-backup.md](mongo-backup.md)).
+
+### Вход через Google
+
+1. Google Cloud Console → **APIs & Services → Credentials** → OAuth client типа «Web application».
+2. В **Authorized redirect URIs** добавьте `https://<адрес сайта>/rest/auth/google/callback`.
+3. Запишите `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` и `GOOGLE_REDIRECT_URI` функцией `set_env`. Последнее значение должно совпасть с адресом из пункта 2 до символа, иначе Google ответит `redirect_uri_mismatch`.
 
 ### Ротация секретов JWT
 
 Когда: секреты короче 64 символов, утекли или их видел посторонний ([S13.3](../backlog/E13-security-review/S13.3.md)). Все выйдут из аккаунтов и войдут снова через Google; данные не меняются.
 
 1. На сервере дважды выполните `openssl rand -base64 64 | tr -d '\n'; echo` — по одному значению на секрет. Значения никуда не пересылайте.
-2. Впишите их в `/opt/sfl/prod/.env` вместо старых `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`, одной строкой каждое, без кавычек и пробелов.
+2. Впишите их в `/opt/sfl/prod/.env` вместо старых `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`, одной строкой каждое, без пробелов (или функцией `set_env` выше).
 3. `cd /opt/sfl/prod && docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app` — `restart` не перечитывает `.env`.
 4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет строк `is shorter than 64 characters`, `/rest/version` отвечает. Войдите на сайт.
 
@@ -111,9 +185,20 @@ ACME_EMAIL=you@example.com
 
 Basic Auth нет: сайт открыт, API и админка защищены собственным входом и ролями ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). `/rest/version` проверяет деплой.
 
-Порядок: сначала поменяйте `/opt/edge/.env` (уберите `SFL_STAGING_*`, `SFL_DOMAIN` поставьте на бывший адрес staging), потом выкатывайте этот коммит. Иначе шаг «Reload edge proxy» упадёт, а старые маршруты продолжат работать.
+Caddy слушает 80/443 и сам выпускает сертификаты Let's Encrypt, адрес из шага 1 должен уже указывать на сервер. `ACME_EMAIL` можно не задавать.
 
-Caddy слушает 80/443 и сам выпускает сертификаты Let's Encrypt, DNS из шага 1 должен уже указывать на сервер.
+### Переход на свой домен
+
+Caddy обслуживает один адрес, поэтому после перехода старый перестанет открываться, а всем нужно войти заново. Подготовьте пункты 1–2 заранее.
+
+1. DNS: A-запись нового домена на IP сервера, TTL 300. Проверка: `getent hosts <домен>` показывает IP сервера.
+2. Google Cloud Console: **добавьте** redirect URI с новым доменом, старый пока оставьте.
+3. `/opt/edge/.env`: две строки, `SFL_DOMAIN=<домен>` и `ACME_EMAIL=<почта>`. Затем `cd /opt/edge && docker compose up -d`: контейнер пересоздаётся с новым адресом (`caddy reload` переменные не перечитывает).
+4. `/opt/sfl/prod/.env`: `CLIENT_HOSTNAME=https://<домен>` и `GOOGLE_REDIRECT_URI=https://<домен>/rest/auth/google/callback`, затем пересоздайте `app` (команда в шаге 5).
+5. GitHub: переменная `SITE_URL=https://<домен>`, действует со следующей сборки.
+6. Проверьте `https://<домен>/rest/version` и вход через Google, потом уберите старый redirect URI.
+
+Не открывается — верните прежние значения в обоих `.env` и повторите команды из пунктов 3 и 4. Перенаправление с `www` добавляется в [sfl.caddy](../../deploy/caddy/sfl.caddy), место отмечено комментарием.
 
 ### Первый администратор
 
@@ -130,16 +215,9 @@ node .devcontainer/seed.cjs
 
 Seed на непустой базе ничего не делает, а `--reset` на удалённой базе отказывает. Чтобы вписать или сменить адрес Google администратора в уже заполненной базе, ничего не удаляя: те же переменные плюс `node .devcontainer/set-admin-email.cjs` (единственный ADMIN или тот, чей адрес в `OLD_ADMIN_EMAIL`). Скрипт записывает адрес, забывает прежнюю привязку Google, закрывает сессии этого пользователя и требует явные `DATABASE_URL` и `DATABASE_DB`.
 
-### Переход со staging на prod (один раз, делает владелец)
+### Переход со staging на prod
 
-Работающий стек `/opt/sfl/staging` становится prod. Данные базы `sfl_staging` не копируются и не теряются: стек продолжает использовать ту же базу, пока вы сами не решите иначе.
-
-1. В GitHub создайте окружение `production` (с reviewer) и перенесите в него `DEPLOY_*` из окружения `staging`.
-2. На сервере: `cp /opt/sfl/staging/.env /opt/sfl/prod/.env`, в нём `DATABASE_DB` остаётся прежней (`sfl_staging`), `CLIENT_HOSTNAME` — новый адрес. Старый стек остановите (`cd /opt/sfl/staging && docker compose down`) и удалите каталог после проверки. Том с фото называется по имени проекта (`sfl-staging_media` → `sfl-prod_media`): скопируйте файлы в новый том, если фото нужны.
-3. В `/opt/edge/.env` уберите `SFL_STAGING_*`, `SFL_DOMAIN` поставьте на бывший адрес staging (`prod.<домен>`).
-4. Слейте изменение в `main`: workflow соберёт образ и ждёт подтверждения в окружении `production`.
-5. После успешного деплоя удалите окружение `staging` в GitHub и `staging.*` в DNS.
-6. Базу прода (`prod` в Atlas) подключайте к стеку только после обработки данных: для разработки её копия берётся командой `pnpm db:pull-prod` ([development.md](../development.md)).
+Сделан: деплой в `production` впервые прошёл 2026-12-06, работает стек `sfl-prod` из `/opt/sfl/prod`. Окружение `staging` в GitHub, каталог `/opt/sfl/staging` и запись в DNS удалены (владелец, 2026-12-25). На новом сервере этот раздел не нужен, прежние шаги остались в истории git.
 
 ## Шаг 7. Обычный деплой
 
@@ -167,28 +245,40 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 ### Откат
 
+Обычный путь — Actions → «Deploy» → **Run workflow** с тегом `sha-<полный коммит>` прошлого успешного запуска и подтверждение. Если GitHub недоступен, то же на сервере:
+
 ```bash
 ssh deploy@<сервер>
 cd /opt/sfl/prod
-# в .env или compose заменить тег на предыдущий sha-<коммит>
-docker compose pull && docker compose up -d
+sed -i 's/^SFL_TAG=.*/SFL_TAG=sha-<коммит>/' .deploy.env    # тег образа лежит здесь, не в .env
+docker compose --env-file .env --env-file .deploy.env pull
+docker compose --env-file .env --env-file .deploy.env up -d --wait
 ```
-
-Или перезапустить workflow деплоя на предыдущий коммит.
 
 ### Диагностика
 
 ```bash
 docker compose -f /opt/sfl/prod/docker-compose.yml ps
 docker compose -f /opt/sfl/prod/docker-compose.yml logs --tail=100 app
-curl -fsS https://<домен>/rest/health
+docker compose -f /opt/edge/docker-compose.yml logs --tail=100 caddy     # сертификаты и маршруты
+curl -fsS https://<адрес>/rest/version
 ```
 
-## Чек-лист перед первым выкатом
+### Ошибки сборки образа, которые уже были
 
-- [ ] Домен куплен, DNS указывает на VPS.
-- [ ] Docker, `deploy`, firewall, ssh только по ключу.
-- [ ] Секреты и окружения в GitHub настроены, у `production` включено подтверждение.
+| Что в журнале                                                              | Причина                                                                                                                    | Решение                                                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` … `autoInstallPeers` на `pnpm install` | В `Dockerfile` не копировался `client/.npmrc` с `auto-install-peers=false`, и настройка не совпала с lockfile (18.11.2026) | `.npmrc` пакета копируется вместе с его `package.json` и lockfile, до `pnpm install` |
+| `ENOENT … scandir '/repo/docs/releases'` на сборке клиента                 | `.dockerignore` исключал весь `docs`, а клиент собирает страницу релизов и RSS из `docs/releases` (18.11.2026)             | В `.dockerignore` стоит `docs/*` и исключение `!docs/releases`                       |
+
+Общее правило: файл, который читает установка или сборка, должен быть и в контексте (`.dockerignore`), и в `COPY` до этого шага. Локально такая ошибка не видна, её ловит задание `image` на PR.
+
+## Чек-лист перед первым выкатом на новый сервер
+
+- [ ] Адрес (`sslip.io` или свой домен) указывает на VPS.
+- [ ] Три правила в firewall панели, Docker, `deploy`, папка `/opt/edge/sites`, сеть `edge`, ssh только по ключу.
+- [ ] В GitHub: окружение `production` с подтверждением, четыре секрета `DEPLOY_*`, переменная `SITE_URL`.
+- [ ] `/opt/edge/.env` создан: `SFL_DOMAIN`, по желанию `ACME_EMAIL`.
 - [ ] `.env` на сервере заполнен, `DATABASE_DB` указывает на ожидаемую базу.
 - [ ] Сделан бэкап прод-базы, настроены регулярные ([S7.8](../backlog/E07-vps-hosting/S7.8.md)).
-- [ ] Redirect URI Google OAuth содержит боевой домен.
+- [ ] Redirect URI в Google Cloud Console совпадает с `GOOGLE_REDIRECT_URI`.
