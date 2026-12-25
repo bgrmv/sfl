@@ -161,6 +161,7 @@ export const ICON_NAMES = Object.keys(PATHS);
   selector: 'sfl-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- eslint-disable no-restricted-syntax -- drawings of this file, not data of people -->
     <svg
       aria-hidden="true"
       [attr.width]="size()"
@@ -185,6 +186,7 @@ export class IconComponent {
   // Static, trusted constants from this file only.
   private readonly sanitizer = inject(DomSanitizer);
   readonly svg = computed(() =>
+    // eslint-disable-next-line no-restricted-syntax -- PATHS of this file, not data of people
     this.sanitizer.bypassSecurityTrustHtml(PATHS[this.name()] ?? ''),
   );
 }

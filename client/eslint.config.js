@@ -64,6 +64,15 @@ function fsdBoundaries() {
   ];
 }
 
+const RAW_HTML =
+  'Data of people is shown as text, not as HTML (S8.6). A constant of the code: disable the line and say why.';
+const noRawHtml = selectors => ({
+  'no-restricted-syntax': [
+    'error',
+    ...selectors.map(selector => ({ selector, message: RAW_HTML })),
+  ],
+});
+
 module.exports = tseslint.config(
   { ignores: ['dist/**', '.angular/**', 'projects/**'] },
   {
@@ -75,6 +84,10 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      ...noRawHtml([
+        'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
+        'CallExpression > MemberExpression.callee[property.name=/^(insertAdjacentHTML|bypassSecurityTrust\\w+)$/]',
+      ]),
       '@angular-eslint/directive-selector': [
         'error',
         { type: 'attribute', prefix: 'sfl', style: 'camelCase' },
@@ -101,6 +114,8 @@ module.exports = tseslint.config(
       ...angular.configs.templateRecommended,
       ...angular.configs.templateAccessibility,
     ],
-    rules: {},
+    rules: noRawHtml([
+      'BoundAttribute[name=/^(innerHTML|outerHTML|srcdoc)$/i]',
+    ]),
   },
 );

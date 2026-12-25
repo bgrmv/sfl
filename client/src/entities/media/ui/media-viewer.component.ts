@@ -332,6 +332,7 @@ export class MediaViewerComponent {
   /** The id is of 11 safe characters: the server checked it when the video was added. */
   protected readonly player = computed(() => {
     const id = this.item()?.videoId ?? '';
+    // eslint-disable-next-line no-restricted-syntax -- the id is checked below, the site is ours to choose
     return this.sanitizer.bypassSecurityTrustResourceUrl(
       /^[\w-]{11}$/.test(id)
         ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`

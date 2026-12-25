@@ -98,6 +98,21 @@ describe('ProfilePageComponent (S10.90)', () => {
     expect(setup(profile()).el.querySelector('[data-fan-badge]')).toBeNull();
   });
 
+  it.each([
+    ['https://lh3.googleusercontent.com/a/ivan', 1],
+    ['http://lh3.googleusercontent.com/a/ivan', 0],
+    ['data:image/svg+xml,<svg/>', 0],
+  ])(
+    'the picture of the account: %s is shown %i times (S8.6)',
+    (src, times) => {
+      const [google] = profile().identities;
+      const { el } = setup(
+        profile({ identities: [{ ...google, picture: src }] }),
+      );
+      expect(el.querySelectorAll(`img[src="${src}"]`).length).toBe(times);
+    },
+  );
+
   it('fills the own fields and shows what Google said, read-only', () => {
     const { el, field } = setup(profile());
 
