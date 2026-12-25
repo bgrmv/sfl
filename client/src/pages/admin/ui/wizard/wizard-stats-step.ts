@@ -7,12 +7,13 @@ import {
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { WizardScoreCheckComponent } from './wizard-score-check';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /** Step 4 (board Stats): the totals of every player, the source of the goal order. */
 @Component({
   selector: 'sfl-wizard-stats-step',
-  imports: [WizardStatsTableComponent, ...KIT],
+  imports: [WizardScoreCheckComponent, WizardStatsTableComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -98,6 +99,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       </p>
     }
     <sfl-wizard-stats-table />
+    <sfl-wizard-score-check *sflFeature="'FF_WIZARD_SCORE_CHECK'" />
   `,
 })
 export class WizardStatsStepComponent {

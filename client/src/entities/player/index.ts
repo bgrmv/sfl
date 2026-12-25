@@ -20,6 +20,7 @@ export { careerForm, careerForms, periodForm } from './lib/forecast-input';
 export {
   gamesToActivity,
   PLAYER_FILTERS,
+  playerFace,
   playerOptions,
 } from './lib/player-options';
 export { pairReason } from './lib/captain-pairs';
