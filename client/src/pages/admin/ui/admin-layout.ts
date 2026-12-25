@@ -20,6 +20,7 @@ import {
   MissingGamesStore,
   SeasonStore,
 } from '@entities/game';
+import { NotificationBellComponent } from '@entities/notification';
 import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
@@ -90,6 +91,7 @@ const GROUP_ICONS: Record<string, string> = {
   imports: [
     IconComponent,
     NgTemplateOutlet,
+    NotificationBellComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -161,6 +163,21 @@ const GROUP_ICONS: Record<string, string> = {
       padding: 16px 12px;
       align-items: center;
     }
+    /* The bell stands between the name and the button: the name gives it the room (S10.159) */
+    .top.with-bell {
+      gap: 0;
+    }
+    .with-bell .brand {
+      flex: 1;
+      gap: 8px;
+    }
+    .with-bell .brand span:last-child {
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+    aside.collapsed .top.with-bell {
+      gap: 8px;
+    }
     aside.collapsed .top {
       flex-direction: column;
     }
@@ -203,6 +220,7 @@ const GROUP_ICONS: Record<string, string> = {
     }
     .logo {
       display: inline-flex;
+      flex: none;
       width: 40px;
       height: 40px;
       align-items: center;
@@ -354,7 +372,10 @@ const GROUP_ICONS: Record<string, string> = {
   `,
   template: `
     <aside [class.collapsed]="collapsed()">
-      <div class="top">
+      <div
+        class="top"
+        [class.with-bell]="bellOn"
+      >
         <div class="brand">
           <a
             class="logo"
@@ -365,6 +386,9 @@ const GROUP_ICONS: Record<string, string> = {
           </a>
           <span>Dashboard</span>
         </div>
+        @if (bellOn) {
+          <sfl-notification-bell />
+        }
         @if (canCollapse) {
           <button
             type="button"
@@ -503,6 +527,7 @@ export class AdminLayoutComponent {
   protected readonly user = inject(AuthService).user;
 
   private readonly features = inject(FeatureService);
+  protected readonly bellOn = this.features.isOn('FF_NOTIFICATIONS');
   protected readonly canCollapse = this.features.isOn(
     'FF_ADMIN_SIDEBAR_COLLAPSE',
   );

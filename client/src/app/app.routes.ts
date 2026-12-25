@@ -4,6 +4,7 @@ import {
   adminHomeGuard,
   authGuard,
   permissionGuard,
+  roleGuard,
   staffGuard,
 } from './admin.guard';
 import { featureGuard } from './feature.guard';
@@ -229,6 +230,14 @@ export const routes: Routes = [
     title: 'My profile',
     loadComponent: () =>
       import('@pages/profile').then(c => c.ProfilePageComponent),
+  },
+  {
+    path: 'notifications',
+    // Of the signed-in person only (S10.159)
+    canActivate: [featureGuard('FF_NOTIFICATIONS'), roleGuard('USER')],
+    title: 'Notifications',
+    loadComponent: () =>
+      import('@pages/notifications').then(c => c.NotificationsPageComponent),
   },
   // Google sends a new person here when registration is open (S8.20)
   {

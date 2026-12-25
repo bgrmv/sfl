@@ -121,7 +121,10 @@ import { WizardState } from '../../model/wizard.state';
     }
   `,
   template: `
-    <details data-reviewer-edits>
+    <details
+      data-reviewer-edits
+      [open]="w.askedCheck() === 'edits'"
+    >
       <summary class="head">
         <sfl-icon
           class="arrow"

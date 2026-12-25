@@ -80,6 +80,7 @@ const OWNED_MODELS = [
   'Game',
   'Invitation',
   'Media',
+  'Notification',
   'OAuthState',
   'Player',
   'Role',

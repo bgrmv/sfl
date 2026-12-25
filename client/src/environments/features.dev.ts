@@ -137,6 +137,7 @@ export const DEV_FEATURES = {
   FF_PAGE_SCORING: true,
   FF_PAGE_SYMBOLS: true,
   FF_PAGE_PROFILE: true,
+  FF_NOTIFICATIONS: true,
   FF_ADMIN_CLAIMS: true,
   FF_PROFILE_CLAIM: true,
   FF_PAGE_REGISTER: true,

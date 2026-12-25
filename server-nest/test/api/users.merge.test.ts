@@ -252,6 +252,42 @@ describe('mergeUsers (S8.22)', () => {
     ]);
   });
 
+  it('moves the notifications; of two about one game the newer stays (S10.159)', async () => {
+    const into = await makeUser({ name: 'Иван' });
+    const from = await makeUser({ name: 'Ваня' });
+    const [same, other] = [new Types.ObjectId(), new Types.ObjectId()];
+    const line = (accountId: string, gameId: Types.ObjectId, day: number) => ({
+      accountId,
+      gameId,
+      kind: 'changed',
+      by: 'someone-else',
+      count: day,
+      at: new Date(Date.UTC(2026, 0, day)),
+      readAt: null,
+    });
+    await t
+      .model('Notification')
+      .insertMany([
+        line(into, same, 1),
+        line(from, same, 2),
+        line(from, other, 3),
+        { ...line('third', other, 4), by: from },
+      ]);
+
+    await merge(from, into);
+
+    const left = await t
+      .model('Notification')
+      .find({ gameId: { $in: [same, other] } })
+      .sort({ at: 1 })
+      .lean<any[]>();
+    expect(left.map(n => [n.accountId, n.count, n.by])).toEqual([
+      [into, 2, 'someone-else'],
+      [into, 3, 'someone-else'],
+      ['third', 4, into],
+    ]);
+  });
+
   it('refuses two Google accounts and changes nothing', async () => {
     const into = await makeUser({ name: 'A', identities: [google('sub-a')] });
     const from = await makeUser({ name: 'B', identities: [google('sub-b')] });
