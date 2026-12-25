@@ -32,6 +32,12 @@ import {
   sectorLines,
   type PositionCell,
 } from './position-grid';
+import {
+  chosenPosition,
+  NO_POSITION,
+  positionKey,
+  togglePosition,
+} from './position-choice';
 import { PositionTileComponent } from './position-tile';
 
 export interface PositionOption {
@@ -46,6 +52,8 @@ export const POSITIONS: readonly PositionOption[] = POSITION_ROLES.map(r => ({
   name: r.name,
   icon: r.icon,
 }));
+
+type PositionPair = Pick<PositionCell, 'role' | 'detail'>;
 
 /** The pitch is drawn under the rows of the sides: the row of roles stays above it. */
 const PITCH_LINE = 2;
@@ -91,6 +99,9 @@ let seq = 0;
  * opens in an overlay, so no scroll box clips it, and turns up when the space below is short.
  * On a phone it is replaced with a row of large buttons (S10.28). The tile never carries the
  * meaning alone: the name is in the label of the cell and in its tooltip.
+ *
+ * With `multiple` it is a filter (S10.84): the popup stays open, `values` holds the keys of the
+ * chosen roles, directions and "no position" (`position-choice.ts`), empty means every position.
  */
 @Component({
   selector: 'sfl-position-select',
@@ -154,6 +165,13 @@ let seq = 0;
     .name {
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-sm);
+    }
+    .tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      padding: 6px 0;
     }
     .err {
       display: block;
@@ -220,6 +238,8 @@ let seq = 0;
     .cell {
       z-index: 1;
       display: flex;
+      flex-direction: column;
+      gap: 3px;
       align-items: center;
       justify-content: center;
       min-width: 48px;
@@ -234,6 +254,29 @@ let seq = 0;
     .cell.active,
     .cell:hover {
       background: color-mix(in srgb, var(--sfl-text) 14%, transparent);
+    }
+    .cell[aria-disabled='true'] {
+      opacity: 0.4;
+      cursor: default;
+    }
+    /* How many players the choice has, under its tile */
+    .n {
+      color: var(--sfl-text);
+      font-size: var(--sfl-fs-label);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .big .n,
+    .chip .n {
+      color: inherit;
+    }
+    .big[aria-checked='mixed'] {
+      border-color: var(--sfl-accent);
+    }
+    .big:disabled,
+    .chip:disabled {
+      opacity: 0.4;
+      cursor: default;
     }
     .cell[aria-selected='true'] {
       box-shadow: inset 0 0 0 2px var(--sfl-accent);
@@ -296,6 +339,15 @@ let seq = 0;
       }
       .row {
         display: flex;
+        flex-wrap: wrap;
+      }
+      /* The four roles and "None" of a filter stay on one line */
+      .row.many {
+        gap: 6px;
+      }
+      .many .big {
+        flex: 1 1 0;
+        min-width: 40px;
       }
       .details {
         display: flex;
@@ -315,14 +367,28 @@ let seq = 0;
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-activedescendant]="open() ? uid + '-' + active() : null"
-      [attr.aria-label]="label() + ': ' + (title() || empty())"
-      [attr.title]="title() || null"
+      [attr.aria-label]="label() + ': ' + (names() || empty())"
+      [attr.title]="names() || null"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [disabled]="disabled()"
       (click)="toggle()"
       (keydown)="onKey($event)"
     >
-      @if (current(); as c) {
+      @if (chosen().length) {
+        <span class="tiles">
+          @for (c of chosen(); track c.key) {
+            @if (c.role) {
+              <sfl-position-tile
+                class="code"
+                [role]="c.role"
+                [detail]="c.detail"
+              />
+            } @else {
+              <span class="name">{{ c.key }}</span>
+            }
+          }
+        </span>
+      } @else if (current(); as c) {
         <sfl-position-tile
           class="code"
           [role]="c.role"
@@ -346,6 +412,7 @@ let seq = 0;
         #panel
         class="field"
         role="grid"
+        [attr.aria-multiselectable]="multiple() ? 'true' : null"
         [id]="uid + '-list'"
         [attr.aria-label]="label()"
         [style.grid-template-columns]="columns"
@@ -392,7 +459,8 @@ let seq = 0;
                 [style.grid-column]="c.gridColumn"
                 [class.active]="c.index === active()"
                 [attr.aria-selected]="isChosen(c)"
-                [attr.aria-label]="c.name"
+                [attr.aria-disabled]="isOff(c) ? 'true' : null"
+                [attr.aria-label]="withCount(c.name, c.role, c.detail)"
                 [attr.title]="c.name"
                 [attr.data-code]="c.role ? c.role + ':' + c.detail : ''"
                 (click)="pickCell(c)"
@@ -406,6 +474,14 @@ let seq = 0;
                 } @else {
                   <span aria-hidden="true">—</span>
                 }
+                @if (countOf(c.role, c.detail); as n) {
+                  <span
+                    class="n"
+                    aria-hidden="true"
+                  >
+                    {{ n }}
+                  </span>
+                }
               </div>
             }
           </div>
@@ -414,8 +490,9 @@ let seq = 0;
     </ng-template>
     <div
       class="row"
+      [class.many]="multiple()"
       [class.bad]="invalid()"
-      role="radiogroup"
+      [attr.role]="multiple() ? 'group' : 'radiogroup'"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-label]="label()"
@@ -424,38 +501,81 @@ let seq = 0;
         <button
           type="button"
           class="big"
-          role="radio"
-          [attr.aria-checked]="o.code === value()"
-          [attr.aria-label]="o.name"
-          [disabled]="disabled()"
+          [attr.role]="multiple() ? 'checkbox' : 'radio'"
+          [attr.aria-checked]="roleState(o.code)"
+          [attr.aria-label]="withCount(o.name, o.code, '')"
+          [disabled]="
+            disabled() ||
+            (roleState(o.code) === 'false' &&
+              isOff({ role: o.code, detail: '' }))
+          "
           (click)="pick(o.code)"
         >
           <sfl-position-tile [role]="o.code" />
+          @if (countOf(o.code, ''); as n) {
+            <span
+              class="n"
+              aria-hidden="true"
+            >
+              {{ n }}
+            </span>
+          }
+        </button>
+      }
+      @if (multiple()) {
+        <button
+          type="button"
+          class="big"
+          role="checkbox"
+          [attr.aria-checked]="isChosen(nobody) ? 'true' : 'false'"
+          [attr.aria-label]="withCount('No position', '', '')"
+          [disabled]="disabled() || isOff(nobody)"
+          (click)="pick('')"
+        >
+          {{ nobodyKey }}
+          @if (countOf('', ''); as n) {
+            <span
+              class="n"
+              aria-hidden="true"
+            >
+              {{ n }}
+            </span>
+          }
         </button>
       }
     </div>
     @if (detailOptions().length) {
       <div
         class="details"
-        role="radiogroup"
+        [attr.role]="multiple() ? 'group' : 'radiogroup'"
         aria-label="Direction"
       >
-        @for (d of detailOptions(); track d.code) {
+        @for (d of detailOptions(); track d.short) {
           <button
             type="button"
             class="chip"
-            role="radio"
-            [attr.aria-checked]="d.code === detail()"
-            [attr.aria-label]="d.name"
+            [attr.role]="multiple() ? 'checkbox' : 'radio'"
+            [attr.aria-checked]="
+              isChosen({ role: d.role, detail: d.code }) ? 'true' : 'false'
+            "
+            [attr.aria-label]="withCount(d.name, d.role, d.code)"
             [attr.title]="d.name"
-            [disabled]="disabled()"
-            (click)="pickDetail(d.code)"
+            [disabled]="disabled() || isOff({ role: d.role, detail: d.code })"
+            (click)="pickDetail(d.role, d.code)"
           >
             <sfl-position-tile
               class="chip-code"
               [role]="d.role"
               [detail]="d.code"
             />
+            @if (countOf(d.role, d.code); as n) {
+              <span
+                class="n"
+                aria-hidden="true"
+              >
+                {{ n }}
+              </span>
+            }
           </button>
         }
       </div>
@@ -483,6 +603,12 @@ export class PositionSelectComponent {
   readonly value = model('');
   /** Direction inside the role (SEA, HOLD, CENTER, ATTACK, DUNE), empty string when none. */
   readonly detail = model('');
+  /** Several positions for a filter: `values` instead of `value` and `detail`. */
+  readonly multiple = input(false);
+  /** Keys of the chosen: a role (`DEF`), a code of a direction (`DS`) or `None`; empty is every position. */
+  readonly values = model<readonly string[]>([]);
+  /** Players of each key: shown in the cells, and a key without players cannot be added. */
+  readonly counts = input<Readonly<Record<string, number>> | null>(null);
   readonly label = input('Position');
   /** Text of the button with no position: a filter tells «no filter» from «players without one». */
   readonly placeholder = input('—');
@@ -554,9 +680,20 @@ export class PositionSelectComponent {
     .map(c => ({ role: c.role, gridColumn: c.gridColumn }));
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
-  protected readonly detailOptions = computed(() =>
-    detailsOf(this.value() as EnumPlayerPosition),
+  protected readonly nobody = { role: '', detail: '' };
+  protected readonly nobodyKey = NO_POSITION;
+  /** The chosen of several, in the order they were picked. */
+  protected readonly chosen = computed(() =>
+    this.multiple() ? this.values().map(chosenPosition) : [],
   );
+  /** Of several: the directions of every role that is chosen, whole or by a direction. */
+  protected readonly detailOptions = computed(() => {
+    if (!this.multiple()) return detailsOf(this.value() as EnumPlayerPosition);
+    const roles = new Set(this.chosen().map(c => c.role));
+    return POSITION_ROLES.filter(r => roles.has(r.code)).flatMap(r =>
+      detailsOf(r.code),
+    );
+  });
   /** What the button shows: the direction when there is one, else the role. */
   protected readonly current = computed(() => {
     const role = roleInfo(this.value());
@@ -570,7 +707,10 @@ export class PositionSelectComponent {
   });
   protected readonly missingDetail = computed(
     () =>
-      this.requireDetail() && this.detailOptions().length > 0 && !this.detail(),
+      !this.multiple() &&
+      this.requireDetail() &&
+      this.detailOptions().length > 0 &&
+      !this.detail(),
   );
   protected readonly title = computed(() =>
     this.value()
@@ -579,6 +719,13 @@ export class PositionSelectComponent {
           (this.detail() || null) as EnumPlayerPositionDetail | null,
         )
       : '',
+  );
+  protected readonly names = computed(() =>
+    this.multiple()
+      ? this.chosen()
+          .map(c => c.name)
+          .join(', ')
+      : this.title(),
   );
   /** Read out when empty: the placeholder, or «none» when it is only a dash. */
   protected readonly empty = computed(() =>
@@ -609,8 +756,39 @@ export class PositionSelectComponent {
     else this.show();
   }
 
-  protected isChosen(c: PositionCell) {
+  protected isChosen(c: PositionPair) {
+    if (this.multiple())
+      return this.values().includes(positionKey(c.role, c.detail));
     return c.role === this.value() && c.detail === this.detail();
+  }
+
+  /** Of a role on a phone: `mixed` when only some of its directions are chosen. */
+  protected roleState(role: string): 'true' | 'false' | 'mixed' {
+    if (!this.multiple()) return role === this.value() ? 'true' : 'false';
+    if (this.values().includes(role)) return 'true';
+    return this.chosen().some(c => c.role === role) ? 'mixed' : 'false';
+  }
+
+  protected countOf(role: string, detail: string) {
+    return this.counts()?.[positionKey(role, detail)] ?? 0;
+  }
+
+  protected withCount(name: string, role: string, detail: string) {
+    if (!this.counts()) return name;
+    const n = this.countOf(role, detail);
+    return `${name}, ${n} ${n === 1 ? 'player' : 'players'}`;
+  }
+
+  /** Nobody has it: it cannot be added, a chosen one can still be taken away. */
+  protected isOff(c: PositionPair) {
+    return (
+      !!this.counts() && !this.countOf(c.role, c.detail) && !this.isChosen(c)
+    );
+  }
+
+  private toggleKey(role: string, detail: string) {
+    if (this.isOff({ role, detail })) return;
+    this.values.update(v => togglePosition(v, positionKey(role, detail)));
   }
 
   protected pickCell(c: PositionCell) {
@@ -619,6 +797,7 @@ export class PositionSelectComponent {
 
   /** Without `detail` the direction stays when it still belongs to the new role, else it goes. */
   protected pick(code: string, detail?: string) {
+    if (this.multiple()) return this.toggleKey(code, detail ?? '');
     this.value.set(code);
     this.open.set(false);
     const keep =
@@ -634,7 +813,8 @@ export class PositionSelectComponent {
   }
 
   /** The chosen direction is clicked again: the choice is cleared (the direction is optional). */
-  protected pickDetail(code: string) {
+  protected pickDetail(role: string, code: string) {
+    if (this.multiple()) return this.toggleKey(role, code);
     const next = this.detail() === code ? '' : code;
     this.detail.set(next);
     this.picked.emit({ role: this.value(), detail: next });

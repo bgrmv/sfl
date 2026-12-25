@@ -12,6 +12,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
+  captainsDuel,
   GameMetadataError,
   afterEdit,
   afterUnconfirm,
@@ -33,6 +34,8 @@ import {
   seasonLabel,
   seasonOf,
   statusAfterConfirmation,
+  upcomingForecast,
+  type RangeGameInput,
   versionSteps,
   type GameNews,
   type GameVersion,
@@ -42,6 +45,8 @@ import { randomUUID } from 'node:crypto';
 import {
   gameRuleViolations,
   GAME_RULE_MESSAGES,
+  hasPositions,
+  type GameDuel,
   type GameHistoryDTO,
   type GameTodoInput,
   GAME_TODO_REPLIES_MAX,
@@ -185,6 +190,100 @@ export class GamesService {
       .sort(game.season ? { number: dir } : { season: dir, number: dir })
       .skip(offset ?? 0);
     return await (cap ? query.limit(cap) : query).exec();
+  }
+
+  /**
+   * The captains of a game face to face by the published games before it (S10.149): a published
+   * game, or one still ahead (its day has not passed), of which only the captains and the
+   * forecast are told. `null` for everything else, so a draft stays unknown to the public.
+   */
+  async duel(
+    season: number,
+    number: number,
+    today = new Date(),
+  ): Promise<GameDuel | null> {
+    const game = await this.gameModel
+      .findOne(
+        { season, number, deletedAt: null },
+        {
+          season: 1,
+          number: 1,
+          playedAt: 1,
+          status: 1,
+          teams: 1,
+          statistics: 1,
+        },
+      )
+      .lean()
+      .exec();
+    if (!game) return null;
+    const published = game.status === EnumGameStatus.Published;
+    const startOfToday = new Date(today).setUTCHours(0, 0, 0, 0);
+    if (
+      !published &&
+      (game.status === EnumGameStatus.Skipped ||
+        new Date(game.playedAt).getTime() < startOfToday)
+    ) {
+      return null;
+    }
+
+    const squads = game.teams.map(team =>
+      game.statistics.filter(s => String(s.teamId) === String(team.id)),
+    );
+    const captains = squads.map(rows => rows.find(s => s.isCaptain)?.playerId);
+    if (squads.length !== 2 || !captains[0] || !captains[1]) return null;
+    const ids: [string, string] = [String(captains[0]), String(captains[1])];
+
+    const [before, careers] = await Promise.all([
+      this.gameModel
+        .find(
+          {
+            status: EnumGameStatus.Published,
+            deletedAt: null,
+            'statistics.playerId': { $in: ids },
+            $or: [
+              { season: { $lt: season } },
+              { season, number: { $lt: number } },
+            ],
+          },
+          {
+            season: 1,
+            number: 1,
+            'metadata.scoreFirstDraft': 1,
+            'metadata.scoreSecondDraft': 1,
+            [`metadata.players.${ids[0]}`]: 1,
+            [`metadata.players.${ids[1]}`]: 1,
+          },
+        )
+        .lean()
+        .exec(),
+      // A captain alone is not a squad: the forecast waits for the players of both teams
+      !published && squads.every(rows => rows.length > 1)
+        ? this.playerMetadata.careerForms()
+        : null,
+    ]);
+    const games = before.map(g => ({
+      id: String(g._id),
+      season: g.season,
+      number: g.number,
+      metadata: (g.metadata ?? {}) as RangeGameInput['metadata'],
+    }));
+
+    return {
+      season,
+      number,
+      playedAt: new Date(game.playedAt).toISOString(),
+      upcoming: !published,
+      captains: [
+        { playerId: ids[0], color: game.teams[0].color },
+        { playerId: ids[1], color: game.teams[1].color },
+      ],
+      ancient: captainsDuel(games, ids, 'ancient'),
+      ...(hasPositions(season)
+        ? { positional: captainsDuel(games, ids, 'positional') }
+        : {}),
+      ...(careers ? { expected: upcomingForecast(game, careers) } : {}),
+    };
   }
 
   /** Past Saturdays that wait for their game, season by season (`@sfl/domain`). */

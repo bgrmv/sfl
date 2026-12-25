@@ -21,6 +21,7 @@ export * from './outcomes.js';
 export * from './story-author.js';
 export * from './fan-tally.js';
 export * from './captains-tournament.js';
+export * from './captains-duel.js';
 export * from './captains-calendar.js';
 export * from './captains-playoff.js';
 export * from './draft-picks.js';

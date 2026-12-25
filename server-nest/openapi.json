@@ -2293,6 +2293,53 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/duel": {
+      "get": {
+        "operationId": "GamesController_duel",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "number",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The captains of a published game or of a game still ahead by the games before it; `null` when there is nothing to tell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameDuelAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
     "/rest/games/missing": {
       "get": {
         "operationId": "GamesController_missing",
@@ -8910,6 +8957,470 @@
           }
         },
         "required": ["userId", "label", "playerId", "kind", "recent"],
+        "additionalProperties": false
+      },
+      "GameDuelAnswer": {
+        "type": "object",
+        "properties": {
+          "duel": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "playedAt": {
+                "type": "string"
+              },
+              "upcoming": {
+                "type": "boolean"
+              },
+              "captains": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "playerId": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": ["YELLOW", "RED", "WHITE"]
+                        }
+                      },
+                      "required": ["playerId", "color"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "playerId": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": ["YELLOW", "RED", "WHITE"]
+                        }
+                      },
+                      "required": ["playerId", "color"],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "ancient": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "difference": {
+                    "nullable": true,
+                    "type": "number"
+                  },
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "aWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "bWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["games", "aWins", "draws", "bWins"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["a", "b", "difference", "meetings"],
+                "additionalProperties": false
+              },
+              "positional": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "difference": {
+                    "nullable": true,
+                    "type": "number"
+                  },
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "aWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "bWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["games", "aWins", "draws", "bWins"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["a", "b", "difference", "meetings"],
+                "additionalProperties": false
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "ancient": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "positional": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": ["ancient"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "season",
+              "number",
+              "playedAt",
+              "upcoming",
+              "captains",
+              "ancient"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["duel"],
         "additionalProperties": false
       },
       "Invitation": {

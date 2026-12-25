@@ -348,3 +348,38 @@ describe('gameView: the fans of the game (S10.141)', () => {
     expect(gameView(game(), names).storyAuthorFan).toBe(false);
   });
 });
+
+describe('the forecast of a game (S10.149)', () => {
+  const forecast = {
+    ancient: { expected: [60, 40], real: [70, 30] },
+    positional: { expected: [55, 45], real: [90, 10] },
+  };
+  const metadata = {
+    captainFirstDraft: 'a',
+    captainSecondDraft: 'x',
+    forecast,
+  };
+
+  it('is of the chosen system', () => {
+    const g = game({ metadata });
+    expect(gameView(g, new Map()).forecast?.expected).toEqual([60, 40]);
+    expect(gameView(g, new Map(), 'Positional').forecast?.real).toEqual([
+      90, 10,
+    ]);
+  });
+
+  it('turns with the teams when the first draft is the second team', () => {
+    const g = game({
+      metadata: {
+        ...metadata,
+        captainFirstDraft: 'x',
+        captainSecondDraft: 'a',
+      },
+    });
+    expect(gameView(g, new Map()).forecast?.expected).toEqual([40, 60]);
+  });
+
+  it('is absent in a game without a snapshot', () => {
+    expect(gameView(game({ metadata: {} }), new Map()).forecast).toBeNull();
+  });
+});

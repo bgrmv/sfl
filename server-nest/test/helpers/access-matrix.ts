@@ -789,6 +789,7 @@ export const PUBLIC = [
   'GET /auth/google/callback',
   'GET /games',
   'GET /games/:id',
+  'GET /games/duel',
   'GET /players',
   'GET /players/:id',
   'GET /players/tournament/:season',

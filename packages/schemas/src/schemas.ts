@@ -857,6 +857,69 @@ export const gameForecastSchema = z.object({
 });
 export type GameForecast = z.infer<typeof gameForecastSchema>;
 
+/** A captain before a game, in one scoring system (GLOSSARY: Очки капитана). */
+const captainSideSchema = z.object({
+  /** The published games before it that the system counts, and the points in them. */
+  games: z.int(),
+  points: z.number(),
+  /** The part of them where he led a team. */
+  captainGames: z.int(),
+  captainPoints: z.number(),
+  won: z.int(),
+  draws: z.int(),
+  lost: z.int(),
+  /** The percent of won games as captain. */
+  rate: z.int(),
+  /** The last outcomes, the newest last. */
+  form: z.array(z.enum(['W', 'D', 'L', 'I', '?'])),
+  winStreak: z.int(),
+});
+export type CaptainSide = z.infer<typeof captainSideSchema>;
+
+const systemDuelSchema = z.object({
+  /** The captain of the first team; `null`: he has no published games before it. */
+  a: z.nullable(captainSideSchema),
+  b: z.nullable(captainSideSchema),
+  /** Разница капитанов: the points of captain of the first minus the second. */
+  difference: z.nullable(z.number()),
+  meetings: z.object({
+    games: z.int(),
+    aWins: z.int(),
+    draws: z.int(),
+    bWins: z.int(),
+  }),
+});
+export type SystemDuel = z.infer<typeof systemDuelSchema>;
+
+/**
+ * The captains of a published game, or of a game still ahead, face to face (S10.149). Of a game
+ * that is not published nothing else is told: no squads, no notes.
+ */
+export const gameDuelSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  playedAt: z.string(),
+  /** Not published and not played yet: the announcement. */
+  upcoming: z.boolean(),
+  captains: z.tuple([
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+  ]),
+  ancient: systemDuelSchema,
+  /** From S26/27. */
+  positional: z.optional(systemDuelSchema),
+  /** The forecast of a game ahead, once both squads are there. */
+  expected: z.optional(
+    z.object({ ancient: percentPair, positional: z.optional(percentPair) }),
+  ),
+});
+export type GameDuel = z.infer<typeof gameDuelSchema>;
+/** `GET /games/duel`; `null`: no such game, or nothing to tell about it yet. */
+export const gameDuelAnswerSchema = z.object({
+  duel: z.nullable(gameDuelSchema),
+});
+export type GameDuelAnswer = z.infer<typeof gameDuelAnswerSchema>;
+
 /** Checked at run time; the type stays `any`: the domain package describes the metadata. */
 const gameMetadataSchema: z.ZodMiniType<any> = z.catchall(
   z.object({ forecast: z.optional(gameForecastSchema) }),
