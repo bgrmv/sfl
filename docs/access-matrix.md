@@ -8,24 +8,24 @@
 
 ## Страницы админки (`/admin`)
 
-| Страница                       | Маршрут              | Флаг                  | prod | MODERATOR | ADMIN |  Цель для MODERATOR  |
-| ------------------------------ | -------------------- | --------------------- | :--: | :-------: | :---: | :------------------: |
-| Вход «Admin dashboard» в шапке | —                    | —                     |  ✅  |    ✅     |  ✅   |          ✅          |
-| Overview                       | `/admin`             | `FF_ADMIN_DASHBOARD`  |  —   |    ✅     |  ✅   |          ✅          |
-| New game / Edit game (мастер)  | `/admin/wizard`      | —                     |  ✅  |     —     |  ✅   |          🎯          |
-| Games on review                | `/admin/review`      | `FF_ADMIN_CONFIRM`    |  ✅  |    ✅     |  ✅   |          ✅          |
-| Season games                   | `/admin/games`       | `FF_ADMIN_CONFIRM`    |  ✅  |    ✅     |  ✅   |          ✅          |
-| Missing games                  | `/admin/missing`     | `FF_ADMIN_MISSING`    |  ✅  |     —     |  ✅   |          🎯          |
-| Process games                  | `/admin/process`     | `FF_ADMIN_PROCESS`    |  —   |     —     |  ✅   |          🎯          |
-| Schedule                       | `/admin/schedule`    | `FF_ADMIN_SCHEDULE`   |  —   |     —     |  ✅   |          🎯          |
-| Players                        | `/admin/players`     | `FF_ADMIN_PLAYERS`    |  —   |     —     |  ✅   |          🎯          |
-| New player                     | `/admin/players/new` | `FF_ADMIN_NEW_PLAYER` |  —   |     —     |  ✅   |          🎯          |
-| Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |     —     |  ✅   |          🎯          |
-| Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |     —     |  ✅   | 🎯 карточка; роли ❓ |
-| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |    ✅     |  ✅   |          ✅          |
-| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |     —     |  ✅   |          ❓          |
-| Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |     —     |  ✅   |          —           |
-| Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |     —     |  ✅   |          ❓          |
+| Страница                       | Маршрут              | Флаг                  | prod |        MODERATOR        | ADMIN |  Цель для MODERATOR  |
+| ------------------------------ | -------------------- | --------------------- | :--: | :---------------------: | :---: | :------------------: |
+| Вход «Admin dashboard» в шапке | —                    | —                     |  ✅  |           ✅            |  ✅   |          ✅          |
+| Overview                       | `/admin`             | `FF_ADMIN_DASHBOARD`  |  —   |           ✅            |  ✅   |          ✅          |
+| New game / Edit game (мастер)  | `/admin/wizard`      | —                     |  ✅  | 👁 просмотр и «To check» |  ✅   |          🎯          |
+| Games on review                | `/admin/review`      | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Season games                   | `/admin/games`       | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Missing games                  | `/admin/missing`     | `FF_ADMIN_MISSING`    |  ✅  |            —            |  ✅   |          🎯          |
+| Process games                  | `/admin/process`     | `FF_ADMIN_PROCESS`    |  —   |            —            |  ✅   |          🎯          |
+| Schedule                       | `/admin/schedule`    | `FF_ADMIN_SCHEDULE`   |  —   |            —            |  ✅   |          🎯          |
+| Players                        | `/admin/players`     | `FF_ADMIN_PLAYERS`    |  —   |            —            |  ✅   |          🎯          |
+| New player                     | `/admin/players/new` | `FF_ADMIN_NEW_PLAYER` |  —   |            —            |  ✅   |          🎯          |
+| Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |            —            |  ✅   |          🎯          |
+| Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |            —            |  ✅   | 🎯 карточка; роли ❓ |
+| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
+| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
+| Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |            —            |  ✅   |          —           |
+| Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
 
@@ -46,39 +46,39 @@
 
 ## Действия на сервере (API)
 
-| Действие                                                              | Маршрут                                                                        | MODERATOR | ADMIN |       Цель для MODERATOR        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ | :-------: | :---: | :-----------------------------: |
-| Видеть черновики матчей                                               | `GET /games` (со статусами)                                                    |    ✅     |  ✅   |               ✅                |
-| Учесть черновики в статистике и в списке Games (предпросмотр)         | `GET /stats/players?drafts=1`, `GET /games?drafts=1`                           |    ✅     |  ✅   |               ✅                |
-| Создать и править матч                                                | `POST /games`, `PATCH`/`PUT /games/:id`                                        |     —     |  ✅   |               🎯                |
-| Блокировка матча на время правки                                      | `POST`/`DELETE /games/:id/lock`                                                |     —     |  ✅   |               🎯                |
-| Чек-лист матча: добавить пункт, закрыть или открыть снова             | `POST /games/:id/todos`, `PATCH /games/:id/todos/:todoId`                      |     —     |  ✅   |               🎯                |
-| Болельщики: кандидаты и записать нового (S10.141)                     | `GET /users/fan-options`, `POST /users/fans`                                   |     —     |  ✅   |               🎯                |
-| Лучшие болельщики за карьеру или сезон (S10.141; публично, и гостю)   | `GET /users/top-fans`                                                          |    ✅     |  ✅   |               ✅                |
-| Подтвердить матч / снять своё подтверждение                           | `POST`/`DELETE /games/:id/confirm`                                             |    ✅     |  ✅   |               ✅                |
-| Отозвать публикацию                                                   | `POST /games/:id/revoke`                                                       |     —     |  ✅   |               ❓                |
-| Пропущенные субботы                                                   | `GET /games/missing`                                                           |     —     |  ✅   |               🎯                |
-| Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)    | `GET /games/deleted`, `POST /games/:id/restore`                                |     —     |  ✅   |               ❓                |
-| Создать и править игрока                                              | `POST /players`, `PATCH /players/:id`                                          |     —     |  ✅   |               🎯                |
-| Удалить и обезличить игрока                                           | `DELETE /players/:id`, `POST …/anonymize`                                      |     —     |  ✅   |               ❓                |
-| Пересчёт статистики                                                   | `POST /players/recalculations[/full]`                                          |     —     |  ✅   |               ❓                |
-| Список пользователей, карточка, правка имени и адреса                 | `GET /users`, `GET`/`PATCH /users/:id`                                         |     —     |  ✅   |               🎯                |
-| Выдать и снять роли                                                   | `PATCH /users/:id/roles`                                                       |     —     |  ✅   | ❓ (по иерархии: только `USER`) |
-| Блокировать и разблокировать, отвязать Google                         | `POST /users/:id/block`, `/unblock`, `DELETE …/google`                         |     —     |  ✅   |               ❓                |
-| Заявки на доступ: список, одобрить, отклонить                         | `/access-requests/*`                                                           |     —     |  ✅   |               ❓                |
-| «Это я»: очередь, подтвердить, отклонить, связать без заявки (S10.91) | `GET /claims`, `POST /claims/:id/approve`, `/reject`, `POST /users/:id/player` |     —     |  ✅   |               🎯                |
-| «Это я»: своя заявка, отмена (S10.91)                                 | `POST /claims`, `GET /claims/mine`, `POST /claims/:id/cancel`                  | ✅ (свою) |  ✅   |               ✅                |
-| Ссылки-приглашения игроку                                             | `/auth/invitations*`                                                           |     —     |  ✅   |               🎯                |
-| Очередь комментариев, проверить, удалить                              | `GET /comments/queue`, `PATCH`/`DELETE /comments/:id`                          |    ✅     |  ✅   |               ✅                |
-| Фото и видео: загрузить, подписать, удалить, скачать оригинал         | `POST`/`PATCH`/`DELETE /media`, `GET /media/:id/original`                      |     —     |  ✅   |               ❓                |
-| Теги: создать, изменить, слить, удалить, поставить (S14.2)            | `POST`/`PATCH`/`DELETE /tags`, `PUT /games/:id/tags`, `PUT /players/:id/tags`  |     —     |  ✅   |               ✅                |
-| Проверка файлов фото (S15.12)                                         | `POST /media/check`                                                            |     —     |  ✅   |                —                |
-| Загрузка сервера (S9.3)                                               | `GET /server/status`, `GET /server/history`                                    |     —     |  ✅   |                —                |
-| Фото игрока (S15.4)                                                   | `POST`/`DELETE /players/:id/photo`                                             |     —     |  ✅   |               🎯                |
-| Свой аватар (S15.4)                                                   | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                           | ✅ (свой) |  ✅   |               ✅                |
-| Команды                                                               | `POST /teams`                                                                  |     —     |  ✅   |               ❓                |
-| Журнал действий                                                       | `GET /audit`                                                                   |     —     |  ✅   |               ❓                |
-| Роли в базе, миграции                                                 | `POST /roles`, `/migrations/*`                                                 |     —     |  ✅   |      — (остаётся `ADMIN`)       |
+| Действие                                                                | Маршрут                                                                                            | MODERATOR | ADMIN |       Цель для MODERATOR        |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | :-------: | :---: | :-----------------------------: |
+| Видеть черновики матчей                                                 | `GET /games` (со статусами)                                                                        |    ✅     |  ✅   |               ✅                |
+| Учесть черновики в статистике и в списке Games (предпросмотр)           | `GET /stats/players?drafts=1`, `GET /games?drafts=1`                                               |    ✅     |  ✅   |               ✅                |
+| Создать и править матч                                                  | `POST /games`, `PATCH`/`PUT /games/:id`                                                            |     —     |  ✅   |               🎯                |
+| Блокировка матча на время правки                                        | `POST`/`DELETE /games/:id/lock`                                                                    |     —     |  ✅   |               🎯                |
+| Чек-лист матча: пункт, ответ, закрыть своё (чужое — `ADMIN` с причиной) | `POST /games/:id/todos`, `POST /games/:id/todos/:todoId/replies`, `PATCH /games/:id/todos/:todoId` |    ✅     |  ✅   |               🎯                |
+| Болельщики: кандидаты и записать нового (S10.141)                       | `GET /users/fan-options`, `POST /users/fans`                                                       |     —     |  ✅   |               🎯                |
+| Лучшие болельщики за карьеру или сезон (S10.141; публично, и гостю)     | `GET /users/top-fans`                                                                              |    ✅     |  ✅   |               ✅                |
+| Подтвердить матч / снять своё подтверждение                             | `POST`/`DELETE /games/:id/confirm`                                                                 |    ✅     |  ✅   |               ✅                |
+| Отозвать публикацию                                                     | `POST /games/:id/revoke`                                                                           |     —     |  ✅   |               ❓                |
+| Пропущенные субботы                                                     | `GET /games/missing`                                                                               |     —     |  ✅   |               🎯                |
+| Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)      | `GET /games/deleted`, `POST /games/:id/restore`                                                    |     —     |  ✅   |               ❓                |
+| Создать и править игрока                                                | `POST /players`, `PATCH /players/:id`                                                              |     —     |  ✅   |               🎯                |
+| Удалить и обезличить игрока                                             | `DELETE /players/:id`, `POST …/anonymize`                                                          |     —     |  ✅   |               ❓                |
+| Пересчёт статистики                                                     | `POST /players/recalculations[/full]`                                                              |     —     |  ✅   |               ❓                |
+| Список пользователей, карточка, правка имени и адреса                   | `GET /users`, `GET`/`PATCH /users/:id`                                                             |     —     |  ✅   |               🎯                |
+| Выдать и снять роли                                                     | `PATCH /users/:id/roles`                                                                           |     —     |  ✅   | ❓ (по иерархии: только `USER`) |
+| Блокировать и разблокировать, отвязать Google                           | `POST /users/:id/block`, `/unblock`, `DELETE …/google`                                             |     —     |  ✅   |               ❓                |
+| Заявки на доступ: список, одобрить, отклонить                           | `/access-requests/*`                                                                               |     —     |  ✅   |               ❓                |
+| «Это я»: очередь, подтвердить, отклонить, связать без заявки (S10.91)   | `GET /claims`, `POST /claims/:id/approve`, `/reject`, `POST /users/:id/player`                     |     —     |  ✅   |               🎯                |
+| «Это я»: своя заявка, отмена (S10.91)                                   | `POST /claims`, `GET /claims/mine`, `POST /claims/:id/cancel`                                      | ✅ (свою) |  ✅   |               ✅                |
+| Ссылки-приглашения игроку                                               | `/auth/invitations*`                                                                               |     —     |  ✅   |               🎯                |
+| Очередь комментариев, проверить, удалить                                | `GET /comments/queue`, `PATCH`/`DELETE /comments/:id`                                              |    ✅     |  ✅   |               ✅                |
+| Фото и видео: загрузить, подписать, удалить, скачать оригинал           | `POST`/`PATCH`/`DELETE /media`, `GET /media/:id/original`                                          |     —     |  ✅   |               ❓                |
+| Теги: создать, изменить, слить, удалить, поставить (S14.2)              | `POST`/`PATCH`/`DELETE /tags`, `PUT /games/:id/tags`, `PUT /players/:id/tags`                      |     —     |  ✅   |               ✅                |
+| Проверка файлов фото (S15.12)                                           | `POST /media/check`                                                                                |     —     |  ✅   |                —                |
+| Загрузка сервера (S9.3)                                                 | `GET /server/status`, `GET /server/history`                                                        |     —     |  ✅   |                —                |
+| Фото игрока (S15.4)                                                     | `POST`/`DELETE /players/:id/photo`                                                                 |     —     |  ✅   |               🎯                |
+| Свой аватар (S15.4)                                                     | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                                               | ✅ (свой) |  ✅   |               ✅                |
+| Команды                                                                 | `POST /teams`                                                                                      |     —     |  ✅   |               ❓                |
+| Журнал действий                                                         | `GET /audit`                                                                                       |     —     |  ✅   |               ❓                |
+| Роли в базе, миграции                                                   | `POST /roles`, `/migrations/*`                                                                     |     —     |  ✅   |      — (остаётся `ADMIN`)       |
 
 ## Решение
 
