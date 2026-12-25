@@ -87,6 +87,9 @@ export interface GameTodoRecord {
   text: string;
   step?: number;
   place: string;
+  /** What it is about, narrower than the step (S10.100). */
+  playerId?: string;
+  goal?: number;
   createdBy: string;
   createdByName: string;
   createdAt: Date;
@@ -383,6 +386,8 @@ export class Game implements IGame {
         text: String,
         step: Number,
         place: String,
+        playerId: String,
+        goal: Number,
         createdBy: String,
         createdByName: String,
         createdAt: Date,

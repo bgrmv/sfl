@@ -3593,6 +3593,137 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       });
       expect(panel(w).textContent).toContain('To check · all done');
     });
+
+    const flag = (w: ReturnType<typeof setup>, about: string) =>
+      w.el.querySelector(`[data-todo-flag="${about}"]`) as HTMLElement;
+    const press = (w: ReturnType<typeof setup>, el: HTMLElement) => {
+      el.click();
+      w.fixture.detectChanges();
+    };
+
+    it('the flag of a player opens "To check" at his item (S10.100)', () => {
+      const w = savedGame({
+        todos: [todo({ id: 'q0' }), todo({ playerId: 'b', kind: 'comment' })],
+      });
+      for (const step of ['3 · Draft', '4 · Statistics', '8 · Review']) {
+        w.click(step);
+        expect(flag(w, 'b').getAttribute('aria-label')).toBe(
+          '1 open item about P-b: show in To check',
+        );
+        expect(flag(w, 'a').getAttribute('aria-label')).toBe('Ask about P-a');
+      }
+      expect(panel(w).hidden).toBe(true);
+
+      press(w, flag(w, 'b'));
+      expect(panel(w).hidden).toBe(false);
+      expect(head(w, 'comment').getAttribute('aria-expanded')).toBe('true');
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(row(w, 'q1'));
+    });
+
+    it('the flag of a player without items asks about him; the item goes with the player', () => {
+      const w = savedGame();
+      w.click('4 · Statistics');
+      press(w, flag(w, 'b'));
+      expect(document.activeElement?.id).toBe('wz-todo-new');
+      expect(panel(w).querySelector('[data-about]')!.textContent).toContain(
+        'Statistics · P-b',
+      );
+
+      ask(w, 'A goalkeeper?');
+      expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
+        text: 'A goalkeeper?',
+        step: 3,
+        place: 'Statistics · P-b',
+        playerId: 'b',
+      });
+      // The next item is about the step again
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+    });
+
+    it('the choice of a player is dropped by its button and on another step', () => {
+      const w = savedGame();
+      w.click('4 · Statistics');
+      press(w, flag(w, 'b'));
+      w.click('Not about P-b');
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+
+      press(w, flag(w, 'b'));
+      w.click('3 · Draft');
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+    });
+
+    it('a goal of the order has its flag', () => {
+      const w = savedGame({
+        statistics: complete.statistics.map(l =>
+          l.playerId === 'b' ? { ...l, goalsByFoot: 1 } : l,
+        ),
+        events: [
+          { n: 1, kind: 'goal', teamId: 't1', authorId: 'b', assistIds: [] },
+        ],
+        todos: [todo({ goal: 1, step: 4 })],
+      });
+      w.click('5 · Goal order');
+      press(w, flag(w, 'goal-1'));
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(row(w, 'q1'));
+    });
+
+    it('who may not change the game still uses the flags', () => {
+      const w = savedGame(
+        { status: 'review', createdBy: 'ann' },
+        ['MODERATOR'],
+        'none',
+      );
+      w.click('4 · Statistics');
+      // A form control would be switched off by the lock of the step
+      expect(flag(w, 'b').tagName).not.toBe('BUTTON');
+      expect(flag(w, 'b').tabIndex).toBe(0);
+      flag(w, 'b').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter' }),
+      );
+      w.fixture.detectChanges();
+      expect(panel(w).hidden).toBe(false);
+    });
+
+    it('the author changes the words of his open item, nobody else has the button', () => {
+      const w = savedGame({
+        todos: [todo({ createdBy: 'me' }), todo({ id: 'q2' })],
+      });
+      const edit = (id: string) =>
+        row(w, id).querySelector(
+          'button[aria-label^="Edit"]',
+        ) as HTMLButtonElement;
+      expect(edit('q2')).toBeNull();
+      icon(w).click();
+      press(w, head(w, 'question'));
+
+      press(w, edit('q1'));
+      const field = () =>
+        row(w, 'q1').querySelector(
+          '[data-edit] textarea',
+        ) as HTMLTextAreaElement;
+      expect(field().value).toBe('Who passed?');
+      expect(document.activeElement).toBe(field());
+      // Escape leaves the words, not the whole menu
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      w.fixture.detectChanges();
+      expect(field()).toBeNull();
+      expect(w.games.patchTodo).not.toHaveBeenCalled();
+
+      press(w, edit('q1'));
+      field().value = 'Who passed for #2?';
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
+      );
+      w.fixture.detectChanges();
+      expect(w.games.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+        text: 'Who passed for #2?',
+      });
+    });
   });
 
   describe('MVP medals from the season S26/27 (S10.101)', () => {

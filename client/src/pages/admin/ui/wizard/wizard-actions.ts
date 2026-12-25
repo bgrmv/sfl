@@ -18,6 +18,7 @@ import {
   type WizardAction,
   type WizardMenuId,
 } from '../../model/wizard-actions';
+import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
 import { WizardHistoryComponent } from './wizard-history';
 import { WizardStoryComponent } from './wizard-story';
@@ -644,6 +645,7 @@ import { WizardTodosComponent } from './wizard-todos';
 })
 export class WizardActionsComponent {
   protected readonly w = inject(WizardState);
+  private readonly todos = inject(WizardTodos);
   protected readonly save = this.w.saveStatus;
   protected readonly stage = computed(() => GAME_STAGES[this.w.stage()]);
   protected readonly reviewOpen = computed(
@@ -687,6 +689,11 @@ export class WizardActionsComponent {
     effect(() => {
       if (!this.w.askInstead()) return;
       untracked(() => this.openMenu('todos'));
+    });
+    // The flag of a player or a goal (S10.100): the list itself moves the focus to the item
+    effect(() => {
+      if (!this.todos.asked()) return;
+      untracked(() => this.chosen.set('todos'));
     });
   }
 

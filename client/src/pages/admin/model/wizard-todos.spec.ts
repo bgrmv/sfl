@@ -170,4 +170,61 @@ describe('WizardTodos (S10.99)', () => {
     todos.reply(todo(), '  ');
     expect(api.replyTodo).toHaveBeenCalledTimes(1);
   });
+
+  it('an item goes with its player or its goal, and the flag counts the open ones (S10.100)', () => {
+    const { todos, api } = setup('g1', [
+      todo({ playerId: 'p1' }),
+      todo({ id: 't2', goal: 2, doneAt: '2026-12-18T11:00:00.000Z' }),
+    ]);
+    expect(todos.about({ playerId: 'p1' }).map(t => t.id)).toEqual(['t1']);
+    expect(todos.about({ goal: 2 })).toEqual([]);
+
+    todos.add('By head?', 4, 'Goal order · #2', 'question', { goal: 2 });
+    expect(api.addTodo).toHaveBeenCalledWith('g1', {
+      kind: 'question',
+      text: 'By head?',
+      step: 4,
+      place: 'Goal order · #2',
+      goal: 2,
+    });
+  });
+
+  it('an item of a new game keeps its player until it is sent', () => {
+    const { todos, api, game } = setup(undefined);
+    todos.add('In BMW?', 2, 'Draft · Kaspars', 'question', { playerId: 'p1' });
+    expect(todos.about({ playerId: 'p1' })).toHaveLength(1);
+
+    game.set({ id: 'g9', todos: [] });
+    TestBed.tick();
+    expect(api.addTodo).toHaveBeenCalledWith(
+      'g9',
+      expect.objectContaining({ playerId: 'p1' }),
+    );
+  });
+
+  it('the author changes the words of his item; the same or empty words are not sent', () => {
+    const mine = todo({ createdBy: 'me' });
+    const { todos, api } = setup('g1', [mine]);
+    const saved = vi.fn();
+
+    todos.edit(mine, '  ', saved);
+    expect(saved).not.toHaveBeenCalled();
+    todos.edit(mine, mine.text, saved);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(api.patchTodo).not.toHaveBeenCalled();
+
+    todos.edit(mine, ' Who passed for #3? ', saved);
+    expect(api.patchTodo).toHaveBeenCalledWith('g1', 't1', {
+      text: 'Who passed for #3?',
+    });
+    expect(saved).toHaveBeenCalledTimes(2);
+  });
+
+  it('the words of an item of a new game change in the page', () => {
+    const { todos, api } = setup(undefined);
+    todos.add('Is it Kaspar?', 3, 'Statistics');
+    todos.edit(todos.items()[0], 'Is it Kaspars?');
+    expect(todos.items()[0].text).toBe('Is it Kaspars?');
+    expect(api.patchTodo).not.toHaveBeenCalled();
+  });
 });

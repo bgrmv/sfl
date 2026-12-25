@@ -738,6 +738,10 @@ export const gameTodoShape = z.object({
   step: z.optional(z.int()),
   /** Where exactly, as words: "Goals · #2", "Draft · Kaspars". */
   place: z._default(z.string(), ''),
+  /** The player it is about (S10.100). */
+  playerId: z.optional(z.string()),
+  /** The goal it is about: its number in the order of the goals when the item was written. */
+  goal: z.optional(z.int()),
   createdBy: z.string(),
   createdByName: z._default(z.string(), ''),
   createdAt: z.string(),
@@ -760,13 +764,21 @@ const todoText = z
 const todoStep = z.int().check(z.gte(0), z.lte(GAME_TODO_LAST_STEP));
 const todoPlace = text.check(z.maxLength(80));
 
-/** `POST /games/:id/todos`: a new open item. */
-export const gameTodoInputSchema = z.object({
-  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
-  text: todoText,
-  step: z.optional(todoStep),
-  place: z._default(todoPlace, ''),
-});
+/** `POST /games/:id/todos`: a new open item, about the game, a player or a goal (S10.100). */
+export const gameTodoInputSchema = z
+  .object({
+    kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
+    text: todoText,
+    step: z.optional(todoStep),
+    place: z._default(todoPlace, ''),
+    playerId: z.optional(objectIdText),
+    goal: z.optional(z.int().check(z.gte(1))),
+  })
+  .check(
+    z.refine(todo => todo.playerId === undefined || todo.goal === undefined, {
+      message: 'An item is about a player or a goal, not both',
+    }),
+  );
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
 /** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */

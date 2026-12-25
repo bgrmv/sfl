@@ -16,10 +16,17 @@ import {
 import { PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 @Component({
   selector: 'sfl-wizard-draft-step',
-  imports: [CdkDropList, CdkDrag, CdkDragHandle, ...KIT],
+  imports: [
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    WizardTodoFlagComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 3: draft (board Draft) */
@@ -730,6 +737,10 @@ import { WizardState } from '../../model/wizard.state';
                     />
                   </span>
                 }
+                <sfl-wizard-todo-flag
+                  [playerId]="r.playerId"
+                  [name]="r.playerData.nickname"
+                />
                 @if (!r.isCaptain && !r.isDual) {
                   <button
                     class="wz-act"
