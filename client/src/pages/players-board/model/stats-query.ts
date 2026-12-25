@@ -11,7 +11,7 @@ import {
   POSITION_DETAILS,
   POSITION_ROLES,
 } from '@sfl/schemas';
-import type { RatingSystem } from '@entities/player';
+import { ALL_TIME, type RatingSystem, type SeasonKey } from '@entities/player';
 import type { Preferences } from '@sfl/schemas';
 import type { Sort } from '@shared/lib/table-query';
 import { dayText } from '@shared/lib/dates';
@@ -263,6 +263,14 @@ export function apiRange(
     ...(q.drafts && canDrafts ? { drafts: '1' as const } : {}),
   };
 }
+
+/** The same request for a season as a key (`2027`) or the career (`all`). */
+export const seasonRange = (
+  season: SeasonKey,
+): { from?: string; to?: string } =>
+  season === ALL_TIME
+    ? {}
+    : { from: `${season}-1`, to: `${season}-${LAST_WEEK}` };
 
 /** Another mode or season counts all its games again. */
 export const withScope = (q: StatsQuery, scope: Scope): StatsQuery => ({
