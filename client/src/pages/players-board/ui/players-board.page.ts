@@ -10,7 +10,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { placeShifts, type PlaceShift } from '@sfl/domain';
+import { catchError, of, startWith, switchMap } from 'rxjs';
 import {
   PlayersService,
   PlayersStatsStore,
@@ -20,6 +23,9 @@ import {
   signed,
   PlayerChipComponent,
   RatingCardComponent,
+  PlaceShiftComponent,
+  PREVIOUS,
+  RANGE,
 } from '@entities/player';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
@@ -30,16 +36,29 @@ import {
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
+import { seasonRange } from '../model/stats-query';
+import { shiftRows } from '../model/stats-rows';
 
 /**
- * Ranking of players. LIVE (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata).
- * Still dummy here: the arrow of the place (change since the previous game) needs the ranking history.
+ * Ranking of players (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata), the shift
+ * of the place since the previous game from `GET /stats/players` (S10.57).
  */
 @Component({
   selector: 'sfl-players-board-page',
-  imports: [PlayerChipComponent, RatingCardComponent, FormsModule, ...KIT],
+  imports: [
+    PlayerChipComponent,
+    PlaceShiftComponent,
+    RatingCardComponent,
+    FormsModule,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PlayersService, PlayersStatsStore],
+  styles: `
+    .place {
+      white-space: nowrap;
+    }
+  `,
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
@@ -259,8 +278,9 @@ import { KIT } from '@shared/ui/kit';
               <tbody>
                 @for (r of rows(); track r.id) {
                   <tr>
-                    <td>
+                    <td class="place">
                       {{ r.rank }}
+                      <sfl-place-shift [shift]="shifts().get(r.id)" />
                     </td>
                     <td>
                       <sfl-player-chip
@@ -316,6 +336,7 @@ import { KIT } from '@shared/ui/kit';
                 <div class="k-muted k-small">
                   {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
                   {{ r.mvp }}
+                  <sfl-place-shift [shift]="shifts().get(r.id)" />
                 </div>
                 <sfl-form-dots
                   [form]="r.form"
@@ -330,7 +351,8 @@ import { KIT } from '@shared/ui/kit';
           </div>
         }
         <p class="k-hint">
-          Arrow next to the place: change since the previous game. OG is own
+          The mark next to the place is its change since the previous game: ▲
+          up, ▼ down, – the same, NEW without a place before it. OG is own
           goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
           loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
           Every number follows the rating system chosen above the table; a
@@ -347,6 +369,7 @@ import { KIT } from '@shared/ui/kit';
 })
 export class PlayersBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
+  private readonly service = inject(PlayersService);
   protected readonly loading = steadyLoading(this.store.loading);
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [
@@ -405,6 +428,26 @@ export class PlayersBoardPageComponent {
       this.system(),
     ),
   );
+  /** The tables with and without the last game of the season; `null` while there is no answer. */
+  private readonly period = toSignal(
+    toObservable(this.seasonKey).pipe(
+      switchMap(season =>
+        this.service.range(seasonRange(season)).pipe(
+          // The ranking stays without the marks
+          catchError(() => of(null)),
+          startWith(null),
+        ),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly shifts = computed(() => {
+    const p = this.period();
+    if (!p) return new Map<string, PlaceShift>();
+    const table = (key: string) =>
+      shiftRows(rankingRows(p.players, key, this.system()));
+    return placeShifts(table(RANGE), p.previous ? table(PREVIOUS) : null);
+  });
   protected readonly total = computed(
     () => this.store.playersEntities().length,
   );

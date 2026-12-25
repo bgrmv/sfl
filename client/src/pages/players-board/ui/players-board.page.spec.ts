@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PlayersStatsStore } from '@entities/player';
+import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { METRICS } from '@shared/config/metric-catalog';
-import { describe, expect, it } from 'vitest';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayersBoardPageComponent } from './players-board.page';
 
 const season = {
@@ -29,6 +30,24 @@ const season = {
   positionalRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: 14 },
 };
 
+const range = vi.fn();
+const service = { provide: PlayersService, useValue: { range } };
+
+/** The numbers of the season with other points. */
+const withPoints = (points: number, positional = points) => ({
+  ...season,
+  ancientRatingSystem: { ...season.ancientRatingSystem, totalPoints: points },
+  positionalRatingSystem: {
+    ...season.positionalRatingSystem,
+    totalPoints: positional,
+  },
+});
+
+beforeEach(() => {
+  range.mockReset();
+  range.mockReturnValue(of({ previous: null, players: [] }));
+});
+
 describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () => {
   it('every column of a metric has the hint of the catalog; LR is Balance', () => {
     const store = {
@@ -44,7 +63,9 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     // The page provides its own store: the test replaces it there
     TestBed.overrideComponent(PlayersBoardPageComponent, {
-      set: { providers: [{ provide: PlayersStatsStore, useValue: store }] },
+      set: {
+        providers: [service, { provide: PlayersStatsStore, useValue: store }],
+      },
     });
     const fixture = TestBed.createComponent(PlayersBoardPageComponent);
     fixture.detectChanges();
@@ -80,6 +101,7 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     TestBed.overrideComponent(PlayersBoardPageComponent, {
       set: {
         providers: [
+          service,
           {
             provide: PlayersStatsStore,
             useValue: {
@@ -120,5 +142,89 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     const state = el.querySelector('sfl-state');
     expect(state?.textContent).toContain('No players yet');
     expect(state?.textContent).toContain('The next Saturday is');
+  });
+
+  describe('the shift of the place since the previous game (S10.57)', () => {
+    const person = (
+      id: string,
+      nickname: string,
+      now: object,
+      before: object | null,
+    ) => ({
+      id,
+      nickname,
+      metadata: {
+        bySeason: { '2027': now, '2026': season },
+        byCareer: now,
+        byRange: now,
+        byPrevious: before,
+      },
+    });
+    // Ancient: Boris passed Anna. Positional: nobody moved. Cleo came to the last game only
+    const people = [
+      person('a', 'Anna', withPoints(10, 12), withPoints(9, 11)),
+      person('b', 'Boris', withPoints(11, 5), withPoints(6, 4)),
+      person('c', 'Cleo', withPoints(1, 1), null),
+    ];
+    const marks = (el: HTMLElement) =>
+      [...el.querySelectorAll('tbody tr')].map(tr => [
+        tr.querySelector('sfl-player-chip')?.textContent?.trim(),
+        tr.querySelector('td sfl-place-shift')?.textContent?.trim(),
+      ]);
+    const choose = (el: HTMLElement, label: string) =>
+      [...el.querySelectorAll('button')]
+        .find(b => b.textContent?.trim() === label)!
+        .click();
+
+    it('every row has the arrow and the number of the chosen system', () => {
+      range.mockReturnValue(of({ previous: '2027-4', players: people }));
+      const { fixture, el } = render(people);
+      choose(el, 'Ancient');
+      fixture.detectChanges();
+      expect(marks(el).map(m => m[1])).toEqual(['▲1', '▼1', 'NEW']);
+      choose(el, 'Positional');
+      fixture.detectChanges();
+      expect(marks(el).map(m => m[1])).toEqual(['–', '–', 'NEW']);
+    });
+
+    it('the search and the cards keep the shift', () => {
+      range.mockReturnValue(of({ previous: '2027-4', players: people }));
+      const { fixture, el } = render(people);
+      choose(el, 'Ancient');
+      const input = el.querySelector<HTMLInputElement>('#q')!;
+      input.value = 'boris';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(marks(el).map(m => m[1])).toEqual(['▲1']);
+      choose(el, 'Cards');
+      fixture.detectChanges();
+      expect(
+        el.querySelector('sfl-rating-card sfl-place-shift')?.textContent,
+      ).toContain('▲1');
+    });
+
+    it('the season is asked whole, all time without ends', () => {
+      const { fixture, el } = render(people);
+      expect(range.mock.calls.at(-1)![0]).toEqual({
+        from: '2027-1',
+        to: '2027-53',
+      });
+      choose(el, 'All time');
+      fixture.detectChanges();
+      expect(range.mock.calls.at(-1)![0]).toEqual({});
+    });
+
+    it('one game in the season: no marks', () => {
+      range.mockReturnValue(of({ previous: null, players: people }));
+      const { el } = render(people);
+      expect(marks(el).every(m => m[1] === '')).toBe(true);
+    });
+
+    it('the table stays when the shifts are not available', () => {
+      range.mockReturnValue(throwError(() => new Error('down')));
+      const { el } = render(people);
+      expect(marks(el).length).toBe(3);
+      expect(marks(el).every(m => m[1] === '')).toBe(true);
+    });
   });
 });
