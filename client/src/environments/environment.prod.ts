@@ -99,6 +99,7 @@ export const environment = {
     FF_ADMIN_PROCESS: false,
     FF_ADMIN_PLAYERS: true,
     FF_ADMIN_TODO: true,
+    FF_ADMIN_HISTORY: false,
     FF_ADMIN_NEW_PLAYER: true,
     FF_ADMIN_CONNECT: false,
     FF_ADMIN_USERS: true,

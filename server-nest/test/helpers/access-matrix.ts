@@ -213,6 +213,12 @@ export const CLOSED: Case[] = [
     path: t => `/games/${t.gameId}/lock`,
   },
   {
+    name: 'GET /games/:id/history',
+    min: 'MODERATOR',
+    method: 'get',
+    path: t => `/games/${t.gameId}/history`,
+  },
+  {
     name: 'POST /games/:id/todos',
     min: 'MODERATOR',
     method: 'post',

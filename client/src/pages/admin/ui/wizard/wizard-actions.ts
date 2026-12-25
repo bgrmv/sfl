@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   signal,
+  untracked,
 } from '@angular/core';
 import { GAME_STAGES } from '@entities/game';
 import { KIT } from '@shared/ui/kit';
@@ -17,6 +19,7 @@ import {
   type WizardMenuId,
 } from '../../model/wizard-actions';
 import { WizardState } from '../../model/wizard.state';
+import { WizardHistoryComponent } from './wizard-history';
 import { WizardStoryComponent } from './wizard-story';
 import { WizardTodosComponent } from './wizard-todos';
 
@@ -33,7 +36,12 @@ import { WizardTodosComponent } from './wizard-todos';
  */
 @Component({
   selector: 'sfl-wizard-actions',
-  imports: [WizardStoryComponent, WizardTodosComponent, ...KIT],
+  imports: [
+    WizardHistoryComponent,
+    WizardStoryComponent,
+    WizardTodosComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'escape()',
@@ -422,6 +430,12 @@ import { WizardTodosComponent } from './wizard-todos';
           @switch (m.id) {
             @case ('todos') {
               <sfl-wizard-todos (fixed)="close()" />
+              @if (w.historyOn) {
+                <sfl-wizard-history
+                  [active]="opened() === 'todos'"
+                  (opened)="close()"
+                />
+              }
             }
             @case ('note') {
               <sfl-wizard-story [inMenu]="true" />
@@ -668,11 +682,20 @@ export class WizardActionsComponent {
     }),
   );
 
+  constructor() {
+    // The checker would rather ask than change the game (S10.158)
+    effect(() => {
+      if (!this.w.askInstead()) return;
+      untracked(() => this.openMenu('todos'));
+    });
+  }
+
   protected toggle(id: WizardMenuId) {
-    if (this.opened() === id) {
-      this.close();
-      return;
-    }
+    if (this.opened() === id) this.close();
+    else this.openMenu(id);
+  }
+
+  private openMenu(id: WizardMenuId) {
     this.chosen.set(id);
     this.shown.set(null);
     // The field of the menu takes the cursor once the panel is shown

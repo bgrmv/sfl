@@ -540,6 +540,8 @@ export class PlayerMetadataService {
             },
           },
         },
+        // Up to 50 versions in a game (S10.158); an aggregation knows no `select: false`
+        { $unset: ['history', 'historyVotes'] },
       ],
       { maxTimeMS: 60000, allowDiskUse: true, session },
     )) as (IGame & { _id: Types.ObjectId })[];

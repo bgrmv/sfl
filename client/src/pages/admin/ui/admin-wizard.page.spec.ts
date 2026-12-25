@@ -194,6 +194,9 @@ function setup(
     ),
     replyTodo: vi.fn(() => of({ ...stored, todos: [] })),
     patchTodo: vi.fn(() => of({ ...stored, todos: [] })),
+    history: vi.fn<(id: string) => unknown>(() =>
+      of({ versions: [], votedFor: null, since: null }),
+    ),
     confirm: vi.fn((id: string) =>
       of({
         ...complete,
@@ -1389,6 +1392,199 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         'Anna',
       );
       expect(confirmButton(w).disabled).toBe(true);
+    });
+  });
+
+  describe('reviewer edits (S10.158)', () => {
+    const review = {
+      ...complete,
+      status: 'review',
+      createdBy: 'ann',
+      version: 4,
+      confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+    };
+    const change = (after: number) => ({
+      field: 'goalsByFoot',
+      playerId: 'a',
+      teamId: 't1',
+      before: 0,
+      after,
+    });
+    const history = {
+      versions: [
+        {
+          n: 1,
+          by: 'me',
+          name: 'Me',
+          startedAt: '2026-11-21T10:00:00.000Z',
+          at: '2026-11-21T10:00:00.000Z',
+          changes: null,
+        },
+        {
+          n: 2,
+          by: 'bob',
+          name: 'Bob',
+          startedAt: '2026-11-21T11:00:00.000Z',
+          at: '2026-11-21T11:00:00.000Z',
+          changes: [change(2)],
+        },
+      ],
+      votedFor: 1,
+      since: [{ ...change(2), n: 2 }],
+    };
+    const open = (game: object, answer: object = history) => {
+      const w = setup('held', { season: '2026', number: '3' }, [game]);
+      w.games.history.mockReturnValue(of(answer));
+      return w;
+    };
+    const openPanel = (w: ReturnType<typeof setup>) => {
+      (
+        w.el.querySelector('[data-menu-button="todos"]') as HTMLButtonElement
+      ).click();
+      w.fixture.detectChanges();
+      return w.el.querySelector('[data-reviewer-edits]') as HTMLDetailsElement;
+    };
+    const confirmButton = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('.wz-vote button') as HTMLButtonElement;
+
+    it('are read once "To check" is opened: folded, with a counter and who changed what', () => {
+      const w = open({ ...complete, createdBy: 'me' });
+      expect(w.games.history).not.toHaveBeenCalled();
+
+      const section = openPanel(w);
+      expect(w.games.history).toHaveBeenCalledExactlyOnceWith('g1');
+      expect(section.open).toBe(false);
+      expect(section.querySelector('.count')?.textContent?.trim()).toBe('1');
+      const line = section.querySelector('[data-change]') as HTMLButtonElement;
+      expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'P-a · goals by foot: 0 → 2 · Bob',
+      );
+      // Information only: the vote is not stopped by it
+      expect(confirmButton(w).disabled).toBe(false);
+
+      line.click();
+      w.fixture.detectChanges();
+      expect(w.state.step()).toBe(3);
+    });
+
+    it('before the first vote the whole history is shown by versions, mine as "you"', () => {
+      const w = open(
+        { ...complete, createdBy: 'me' },
+        { ...history, votedFor: null, since: null },
+      );
+      const section = openPanel(w);
+      expect(section.textContent).toContain('You have not voted yet');
+      const versions = [...section.querySelectorAll('[data-version]')].map(v =>
+        v.querySelector('summary')!.textContent!.trim(),
+      );
+      expect(versions[0]).toMatch(/^Bob · .* · 1 change$/);
+      expect(versions[1]).toMatch(/^you · .* · created the game$/);
+    });
+
+    it('a game saved before the history says so', () => {
+      const w = open(complete, { versions: [], votedFor: null, since: null });
+      expect(openPanel(w).textContent).toContain('No history yet');
+    });
+
+    it('a failed read is told and tried again', () => {
+      const w = open(complete);
+      w.games.history.mockReturnValueOnce(throwError(() => new Error('down')));
+      const section = openPanel(w);
+      expect(section.textContent).toContain('was not loaded');
+      w.click('Try again');
+      expect(section.querySelector('[data-change]')).not.toBeNull();
+    });
+
+    describe('the first change of a game somebody else sent to review', () => {
+      const edit = (w: ReturnType<typeof setup>, text = 'A fix') => {
+        w.store.updateGameFields({ kornatovskyNote: text });
+        w.fixture.detectChanges();
+      };
+
+      it('is asked about and not saved until the answer', () => {
+        vi.useFakeTimers();
+        try {
+          const w = open(review);
+          expect(w.dialog.open).not.toHaveBeenCalled();
+          edit(w);
+          expect(w.dialog.open).toHaveBeenCalledTimes(1);
+          expect(JSON.stringify(w.dialog.open.mock.calls[0][1])).toContain(
+            'goes back to its author',
+          );
+          vi.advanceTimersByTime(10_000);
+          expect(w.games.update).not.toHaveBeenCalled();
+
+          w.answer.next(true);
+          w.fixture.detectChanges();
+          expect(w.games.update).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('"Ask a question" drops the change and opens "To check"', () => {
+        const w = open(review);
+        edit(w);
+        w.answer.next(false);
+        w.fixture.detectChanges();
+        expect(w.store.hasChanges()).toBe(false);
+        expect(w.games.update).not.toHaveBeenCalled();
+        expect(
+          (w.el.querySelector('[data-menu-panel="todos"]') as HTMLElement)
+            .hidden,
+        ).toBe(false);
+      });
+
+      it('once agreed it is not asked again; the own game is never asked about', () => {
+        const w = open(review);
+        edit(w);
+        w.games.update.mockReturnValue(new Subject());
+        w.answer.next(true);
+        edit(w, 'Another fix');
+        expect(w.dialog.open).toHaveBeenCalledTimes(1);
+
+        const own = open({ ...review, createdBy: 'me' });
+        edit(own);
+        expect(own.dialog.open).not.toHaveBeenCalled();
+      });
+    });
+
+    it('after my change the button sends the game back to the author', () => {
+      const w = open({
+        ...review,
+        status: 'draft',
+        confirmations: [],
+        editors: ['ann', 'me'],
+        returnedBy: 'me',
+      });
+      expect(confirmButton(w).textContent?.trim()).toBe(
+        'Send back to the author',
+      );
+      expect(confirmButton(w).disabled).toBe(false);
+      w.games.confirm.mockReturnValue(
+        of({
+          ...review,
+          confirmations: [{ accountId: 'me', name: 'Me', at: 'x' }],
+        }) as never,
+      );
+      confirmButton(w).click();
+      w.fixture.detectChanges();
+      expect(w.games.confirm).toHaveBeenCalledWith('g1', 4);
+      expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith(
+        'Sent back to the author',
+        undefined,
+        expect.anything(),
+      );
+    });
+
+    it('the author publishes the game sent back to him', () => {
+      const w = open({
+        ...review,
+        createdBy: 'me',
+        confirmations: [{ accountId: 'bob', name: 'Bob', at: 'x' }],
+      });
+      expect(confirmButton(w).textContent?.trim()).toBe('Confirm');
+      expect(confirmButton(w).title).toContain('publishes the game');
     });
   });
 

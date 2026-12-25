@@ -232,6 +232,19 @@ export class GamesController {
     return this.shown(game, privileged);
   }
 
+  // The versions of a game and what changed since my last vote (S10.158); not public
+  @Can('games.confirm', 'games.edit')
+  @Get(':id/history')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The versions of the game with their changes, and the changes since the last vote of the person who asks; no versions in a game not saved since the history began',
+  })
+  @Answers('GameHistory')
+  async history(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
+    return await this.gamesService.history(id, accountOf(req));
+  }
+
   @Can('games.edit')
   @Post()
   @ApiBody({ schema: openApiRef('GameInput') })
