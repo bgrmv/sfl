@@ -79,6 +79,11 @@ const STEPS = [
     cmd: 'node --test scripts/edge-headers.test.mjs scripts/container-logs.test.mjs',
   },
   {
+    id: 'containers',
+    cwd: '.',
+    cmd: 'node --test scripts/containers.test.mjs',
+  },
+  {
     id: 'client:build-info',
     cwd: 'client',
     cmd: 'node --test scripts/build-info.test.mjs',
