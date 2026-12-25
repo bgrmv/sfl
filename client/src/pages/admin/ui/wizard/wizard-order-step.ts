@@ -174,6 +174,12 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
         grid-template-columns: minmax(0, 1fr);
       }
     }
+    /* The floating note takes its 336px of the page (S10.40) */
+    @media (max-width: 1435px) {
+      :host-context([data-note-docked]) .wz-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     .wz-seq,
     .wz-aside {
       display: flex;

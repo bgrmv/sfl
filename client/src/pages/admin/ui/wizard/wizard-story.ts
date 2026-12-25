@@ -62,6 +62,17 @@ import { WizardState } from '../../model/wizard.state';
       the pitch: the teams, the goals by halves. Not published, only the staff
       sees it.
     </span>
+    @if (inMenu() && w.canFloatNote()) {
+      <button
+        sflBtn
+        size="sm"
+        variant="ghost"
+        type="button"
+        (click)="w.floatNote()"
+      >
+        Keep it beside every page
+      </button>
+    }
   `,
 })
 export class WizardStoryComponent {
