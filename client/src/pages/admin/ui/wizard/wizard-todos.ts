@@ -1,15 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
+  Injector,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { GAME_TODO_MAX, type GameTodo, type GameTodoKind } from '@sfl/schemas';
 import { FeatureService, KIT } from '@shared/ui/kit';
-import { WizardTodos } from '../../model/wizard-todos';
+import { WizardTodos, type TodoAsked } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
 import { WizardChecksComponent } from './wizard-checks';
 
@@ -92,7 +97,7 @@ type SectionId = 'required' | GameTodoKind;
       display: flex;
       gap: 8px;
       align-items: flex-start;
-      padding: 8px 0;
+      padding: 8px;
       border-bottom: 1px solid var(--sfl-border);
     }
     .item > input {
@@ -101,6 +106,11 @@ type SectionId = 'required' | GameTodoKind;
       height: 18px;
       margin: 2px 0 0;
       accent-color: var(--sfl-note);
+    }
+    /* The item a flag led to; inside, the panel cuts what is outside */
+    .item:focus {
+      outline: 2px solid var(--sfl-note);
+      outline-offset: -2px;
     }
     .text {
       display: flex;
@@ -143,6 +153,13 @@ type SectionId = 'required' | GameTodoKind;
       flex: 1 1 auto;
       min-width: 0;
     }
+    .edit {
+      flex-wrap: wrap;
+    }
+    .edit textarea {
+      flex: 1 1 100%;
+      box-sizing: border-box;
+    }
     details summary {
       padding: 8px 4px;
       font-size: var(--sfl-fs-sm);
@@ -161,6 +178,10 @@ type SectionId = 'required' | GameTodoKind;
       gap: 6px;
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);
+    }
+    p.about {
+      margin: 0;
+      color: var(--sfl-note);
     }
     .empty {
       margin: 0;
@@ -262,18 +283,54 @@ type SectionId = 'required' | GameTodoKind;
         class="item"
         [class.done]="item.doneAt"
         [attr.data-todo]="item.id"
+        tabindex="-1"
       >
         @if (right === 'own') {
           <input
             type="checkbox"
             [id]="'wz-todo-' + item.id"
             [checked]="!!item.doneAt"
+            [attr.aria-label]="editing() === item.id ? item.text : null"
             [disabled]="t.busy().has(item.id)"
             (change)="t.toggle(item)"
           />
         }
         <div class="text">
-          @if (right === 'own') {
+          @if (editing() === item.id) {
+            <form
+              class="line edit"
+              data-edit
+              (submit)="saveWords($event, item, words.value)"
+              (keydown.escape)="$event.stopPropagation(); stopEdit(item)"
+            >
+              <textarea
+                #words
+                class="k-textarea"
+                rows="3"
+                [attr.aria-label]="'New words of: ' + item.text"
+                [attr.maxlength]="max"
+                [value]="item.text"
+                (keydown.enter)="saveWords($event, item, words.value)"
+              ></textarea>
+              <button
+                sflBtn
+                size="sm"
+                type="submit"
+                [disabled]="t.busy().has(item.id)"
+              >
+                Save
+              </button>
+              <button
+                sflBtn
+                size="sm"
+                variant="ghost"
+                type="button"
+                (click)="stopEdit(item)"
+              >
+                Cancel
+              </button>
+            </form>
+          } @else if (right === 'own') {
             <label
               class="words"
               [for]="'wz-todo-' + item.id"
@@ -303,6 +360,20 @@ type SectionId = 'required' | GameTodoKind;
               <span class="answered">answered</span>
             }
           </span>
+          @if (right === 'own' && !item.doneAt && editing() !== item.id) {
+            <div>
+              <button
+                sflBtn
+                size="sm"
+                variant="ghost"
+                type="button"
+                [attr.aria-label]="'Edit: ' + item.text"
+                (click)="startEdit(item)"
+              >
+                Edit
+              </button>
+            </div>
+          }
           @if (item.replies?.length) {
             <ul
               class="replies"
@@ -412,14 +483,37 @@ type SectionId = 'required' | GameTodoKind;
           [value]="draft()"
           (input)="draft.set($any($event.target).value)"
         />
-        <label class="about">
-          <input
-            type="checkbox"
-            [checked]="aboutStep()"
-            (change)="aboutStep.set($any($event.target).checked)"
-          />
-          About this step: {{ w.steps[w.step()] }}
-        </label>
+        @if (about(); as a) {
+          <p
+            class="about"
+            data-about
+          >
+            <sfl-icon
+              name="flag"
+              [size]="14"
+            />
+            About: {{ placeOf(a) }}
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              [attr.aria-label]="'Not about ' + a.name"
+              (click)="t.asked.set(null)"
+            >
+              ×
+            </button>
+          </p>
+        } @else {
+          <label class="about">
+            <input
+              type="checkbox"
+              [checked]="aboutStep()"
+              (change)="aboutStep.set($any($event.target).checked)"
+            />
+            About this step: {{ w.steps[w.step()] }}
+          </label>
+        }
       </form>
     }
   `,
@@ -436,9 +530,38 @@ export class WizardTodosComponent {
   protected readonly draft = signal('');
   protected readonly kind = signal<'Question' | 'Comment'>('Question');
   protected readonly aboutStep = signal(true);
-  protected readonly opened = signal<ReadonlySet<SectionId>>(new Set());
+  /** Closed at first, but for the sections a notification leads to (S10.159). */
+  protected readonly opened = signal<ReadonlySet<SectionId>>(
+    new Set(this.w.askedCheck() === 'questions' ? ['question', 'comment'] : []),
+  );
   /** The item the admin closes or opens for its author: its field of the reason is shown. */
   protected readonly forcing = signal<string | null>(null);
+
+  /** The own item whose words are being changed (S10.100). */
+  protected readonly editing = signal<string | null>(null);
+  /** The player or the goal of the pressed flag; another step forgets it. */
+  protected readonly about = computed(() => {
+    const asked = this.t.asked();
+    return asked?.step === this.w.step() ? asked : null;
+  });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    // A pressed flag: its section opens and its first item takes the focus, or the field of a new one
+    effect(() => {
+      const asked = this.t.asked();
+      if (!asked) return;
+      untracked(() => {
+        const first = this.t.about(asked.target)[0];
+        if (first) {
+          const section = first.kind === 'comment' ? 'comment' : 'question';
+          this.opened.update(set => new Set(set).add(section));
+        }
+        this.focus(first ? `[data-todo="${first.id}"]` : '#wz-todo-new');
+      });
+    });
+  }
 
   protected readonly sections = computed(() => {
     const left = this.w.toCheck();
@@ -488,11 +611,58 @@ export class WizardTodosComponent {
     event.preventDefault();
     if (!this.draft().trim()) return;
     const kind = this.kind() === 'Comment' ? 'comment' : 'question';
-    const step = this.aboutStep() ? this.w.step() : undefined;
-    this.t.add(this.draft(), step, this.w.steps[this.w.step()], kind);
+    const about = this.about();
+    if (about) {
+      this.t.add(
+        this.draft(),
+        about.step,
+        this.placeOf(about),
+        kind,
+        about.target,
+      );
+      this.t.asked.set(null);
+    } else {
+      const step = this.aboutStep() ? this.w.step() : undefined;
+      this.t.add(this.draft(), step, this.w.steps[this.w.step()], kind);
+    }
     this.draft.set('');
     // The new item is seen where it went
     this.opened.update(set => new Set(set).add(kind));
+  }
+
+  /** "Statistics · Kaspars", "Goal order · #2"; the API takes up to 80 characters. */
+  protected placeOf({ target, name, step }: TodoAsked) {
+    const what = 'goal' in target ? `#${target.goal}` : name;
+    return `${this.w.steps[step]} · ${what}`.slice(0, 80);
+  }
+
+  protected startEdit(item: GameTodo) {
+    this.editing.set(item.id);
+    this.focus(`[data-todo="${item.id}"] [data-edit] textarea`);
+  }
+
+  protected stopEdit(item: GameTodo) {
+    if (this.editing() !== item.id) return;
+    this.editing.set(null);
+    this.focus(`[data-todo="${item.id}"] button[aria-label^="Edit"]`);
+  }
+
+  protected saveWords(event: Event, item: GameTodo, words: string) {
+    event.preventDefault();
+    // The field stays until the server has the words
+    this.t.edit(item, words, () => this.stopEdit(item));
+  }
+
+  private focus(selector: string) {
+    afterNextRender(
+      () => {
+        const el = this.host.nativeElement.querySelector<HTMLElement>(selector);
+        // A long list scrolls inside the panel
+        el?.scrollIntoView?.({ block: 'nearest' });
+        el?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected reply(event: Event, item: GameTodo, field: HTMLInputElement) {

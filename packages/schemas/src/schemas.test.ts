@@ -702,6 +702,9 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'MediaSummary',
       'MissingGames',
       'MyPermissions',
+      'NotificationCounts',
+      'NotificationPage',
+      'NotificationReadAll',
       'Permission',
       'PermissionInput',
       'Player',
@@ -907,8 +910,24 @@ describe('the to-do list of a game (S10.99)', () => {
     ['an empty text', { text: '   ' }],
     ['a text over 500 characters', { text: 'a'.repeat(501) }],
     ['a step after Review', { text: 'a', step: 8 }],
+    ['a player that is not an id', { text: 'a', playerId: 'Kaspars' }],
+    ['a goal before the first', { text: 'a', goal: 0 }],
+    [
+      'a player and a goal at once',
+      { text: 'a', playerId: '64b7f0f0f0f0f0f0f0f0ffff', goal: 1 },
+    ],
   ])('refuses %s', (_, body) => {
     expect(gameTodoInputSchema.safeParse(body).success).toBe(false);
+  });
+
+  it('an item may be about one player or one goal (S10.100)', () => {
+    const playerId = '64b7f0f0f0f0f0f0f0f0ffff';
+    expect(gameTodoInputSchema.parse({ text: 'a', playerId })).toMatchObject({
+      playerId,
+    });
+    expect(gameTodoInputSchema.parse({ text: 'a', goal: 2 })).toMatchObject({
+      goal: 2,
+    });
   });
 
   it('a change gives the text or done', () => {

@@ -56,6 +56,8 @@ export interface IGame {
   events?: GameEvent[];
   /** The half-time divider (S10.104): goals of the order before the break. */
   halfTimeAfter?: number | null;
+  /** The final score written down for the check of the table (S10.85): not published. */
+  finalScore?: (number | null)[] | null;
   /** Who confirmed the draft (S10.35). */
   confirmations?: { accountId: string; name?: string; at: Date }[];
   /** Who saved the game (S10.35): they alone do not publish it. */
@@ -87,6 +89,9 @@ export interface GameTodoRecord {
   text: string;
   step?: number;
   place: string;
+  /** What it is about, narrower than the step (S10.100). */
+  playerId?: string;
+  goal?: number;
   createdBy: string;
   createdByName: string;
   createdAt: Date;
@@ -314,6 +319,13 @@ export class Game implements IGame {
   halfTimeAfter?: number | null;
 
   /**
+   * The final score written down for the check of the table (S10.85), in the order of `teams`;
+   * the score of the game is always counted from the statistics. Never published.
+   */
+  @Prop({ type: [Number], required: false, default: undefined })
+  finalScore?: (number | null)[] | null;
+
+  /**
    * Who confirmed the draft (S10.35): two different people publish it. Any change
    * of the content clears them. `accountId` is the id of the user.
    */
@@ -383,6 +395,8 @@ export class Game implements IGame {
         text: String,
         step: Number,
         place: String,
+        playerId: String,
+        goal: Number,
         createdBy: String,
         createdByName: String,
         createdAt: Date,

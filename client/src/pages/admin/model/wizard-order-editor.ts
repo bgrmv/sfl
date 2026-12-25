@@ -1,6 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { playerFace } from '@entities/player';
 import { renumber } from '@features/game-edit';
 import type { GameEvent, GameEventKind } from '@sfl/schemas';
+import type { SelectOption } from '@shared/ui/kit';
 import { freeAssists, goalsToPlace, type GoalToPlace } from './goal-pool';
 import {
   halfTimeAfterRemoval,
@@ -26,6 +28,25 @@ const FIELD = {
   penalty: 'goalsByPenalty',
   own: 'goalsByOwn',
 } as const;
+
+/** The icon and the weight of the kinds a scorer can have. */
+const KIND_OPTIONS = [
+  { id: 'goal', icon: 'goal', meta: '+1 on the score' },
+  { id: 'head', icon: 'goal-head', meta: '+2 on the score' },
+  { id: 'penalty', icon: 'penalty', meta: '+1 on the score' },
+] as const;
+
+/** An option of the scorer: what the goal gets when it is chosen. */
+interface ScorerOption extends SelectOption {
+  authorId: string;
+  kind: GameEventKind | 'live';
+  /** The team the goal counts for. */
+  teamId: string;
+}
+
+/** A transfer is in both teams, so the team is a part of the id. */
+const scorerId = (authorId: string, kind: string, teamId: string) =>
+  `${authorId}|${kind}|${teamId}`;
 
 @Injectable()
 export class WizardOrderEditor {
@@ -91,70 +112,101 @@ export class WizardOrderEditor {
   /** "Live scorer": every goal changes the totals of its players, the order stays complete. */
   readonly live = computed(() => this.w.orderMode() === 'Live scorer');
   /** The value of the scorer select for the goal in the editor. */
-  readonly scorerValue = computed(() =>
-    this.live() && this.goalKind() !== 'own'
-      ? `${this.goalAuthor()}|live`
-      : `${this.goalAuthor()}|${this.goalKind()}`,
-  );
+  readonly scorerValue = computed(() => {
+    const kind = this.goalKind();
+    return this.goalAuthor()
+      ? scorerId(
+          this.goalAuthor(),
+          this.live() && kind !== 'own' ? 'live' : kind,
+          this.goalTeam(),
+        )
+      : null;
+  });
   /**
    * The scorers the editor offers: from totals, the goals left of the team of the goal and the
    * own goals of the rivals; live, every player of the team and every rival for an own goal.
+   * They stand under the team the goal counts for, the own goals last (S10.85).
    */
-  readonly scorerOptions = computed(() => {
-    if (this.live()) {
-      return this.w.teams().flatMap(t => [
-        ...this.w.rowsOf(t.id).map(r => ({
-          value: `${r.playerId}|live`,
-          own: false,
-          teamId: t.id,
-          label: `${r.playerData.nickname} (${this.w.teamName(t.id)})`,
-        })),
-        ...this.w.rowsOf(t.id).map(r => ({
-          value: `${r.playerId}|own`,
-          own: true,
-          teamId: this.w.rivalOf(t.id),
-          label: `${r.playerData.nickname} (${this.w.teamName(t.id)}) · own goal`,
-        })),
-      ]);
-    }
-    return goalsToPlace(this.w.rows(), this.others(), this.w.teamIds()).map(
-      g => {
-        const owner = g.kind === 'own' ? this.w.rivalOf(g.teamId) : g.teamId;
-        return {
-          value: `${g.authorId}|${g.kind}`,
-          own: g.kind === 'own',
+  readonly scorerOptions = computed<ScorerOption[]>(() => {
+    const goals = this.live()
+      ? this.w.teams().flatMap(t =>
+          this.w.rowsOf(t.id).flatMap(r => [
+            {
+              authorId: r.playerId,
+              kind: 'live' as const,
+              teamId: t.id,
+              meta: '',
+            },
+            {
+              authorId: r.playerId,
+              kind: 'own' as const,
+              teamId: this.w.rivalOf(t.id),
+              meta: 'own goal',
+            },
+          ]),
+        )
+      : goalsToPlace(this.w.rows(), this.others(), this.w.teamIds()).map(g => ({
+          authorId: g.authorId,
+          kind: g.kind,
           teamId: g.teamId,
-          label:
+          meta: `${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left} left`,
+        }));
+    const options = this.w.teams().flatMap(t =>
+      goals
+        .filter(g => g.teamId === t.id)
+        .map(g => ({
+          ...g,
+          id: scorerId(g.authorId, g.kind, g.teamId),
+          ...this.face(g.authorId),
+          group:
             g.kind === 'own'
-              ? `${this.w.nick(g.authorId)} (${this.w.teamName(owner)}) · own goal · ${g.left} left`
-              : `${this.w.nick(g.authorId)} (${this.w.teamName(owner)}) · ${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left} left`,
-        };
-      },
+              ? `Own goal for ${this.w.teamName(t.id)}`
+              : this.w.teamName(t.id),
+        })),
     );
+    // The select shows the groups in the order they first appear
+    return [
+      ...options.filter(o => o.kind !== 'own'),
+      ...options.filter(o => o.kind === 'own'),
+    ];
   });
-  /** Assisters (or the people of an own goal): teammates of the team of the goal, not the scorer. */
-  readonly passOptions = computed(() => {
+  /** Live: the kinds of a goal of a teammate. */
+  readonly kindOptions: readonly SelectOption[] = KIND_OPTIONS.map(k => ({
+    ...k,
+    label: this.w.kindLabel[k.id],
+  }));
+  /** How many players a goal names besides its scorer. */
+  readonly passMax = computed(() => (this.goalKind() === 'own' ? 4 : 3));
+  /**
+   * Assisters (or the people of an own goal): teammates of the team of the goal, not the scorer.
+   * Who cannot be chosen is grey with the reason; a chosen one can always be taken back.
+   */
+  readonly passOptions = computed<SelectOption[]>(() => {
     const team = this.goalTeam();
     const free = freeAssists(this.w.rows(), this.others());
-    const own = this.goalKind() === 'own';
+    const counted = this.goalKind() !== 'own' && !this.live();
+    const chosen = this.goalAssists();
+    const full = chosen.length >= this.passMax();
     return this.w
       .rows()
       .filter(r => r.teamId === team && r.playerId !== this.goalAuthor())
       .map(r => {
         const left = free.get(`${team}|${r.playerId}`) ?? 0;
+        const reason = chosen.includes(r.playerId)
+          ? ''
+          : counted && left <= 0
+            ? 'No free assist'
+            : full
+              ? `${this.passMax()} is the most`
+              : '';
         return {
           id: r.playerId,
-          label:
-            own || this.live()
-              ? r.playerData.nickname
-              : `${r.playerData.nickname} · ${left} free`,
-          free: own || this.live() || left > 0,
+          ...this.face(r.playerId),
+          ...(counted ? { meta: `${left} free` } : null),
+          ...(reason ? { disabled: reason } : null),
         };
       });
   });
-  readonly passSlots = computed(() =>
-    this.goalKind() === 'own' ? [0, 1, 2, 3] : [0, 1, 2],
-  );
   /** "Wolf (Yellow) · header ×2 · assists Falcon, Lynx · 3 people" of the goal in the editor. */
   readonly goalPreview = computed(() => {
     const author = this.goalAuthor();
@@ -195,29 +247,35 @@ export class WizardOrderEditor {
     this.closeGoal();
     this.w.store.setEvents(null);
   }
-  /** One player assists once in a goal: a player of another slot is taken. */
-  takenElsewhere(slot: number, playerId: string): boolean {
-    return this.goalAssists().some((id, i) => id === playerId && i !== slot);
+  private face(playerId: string) {
+    return playerFace(
+      this.w.players().find(p => p.id === playerId) ?? {
+        id: playerId,
+        nickname: this.w.nick(playerId),
+      },
+    );
   }
-  setAssist(slot: number, playerId: string) {
-    if (playerId && this.takenElsewhere(slot, playerId)) return;
-    const next = [...this.goalAssists()];
-    next[slot] = playerId;
-    // Slots stay in order: "No one" in the middle closes the gap
-    this.goalAssists.set(next.filter(Boolean));
-  }
-  /** `playerId|kind`: the kind comes from the totals of the scorer; live, it is chosen apart. */
-  setScorer(value: string) {
-    const [author, kind] = value.split('|');
+  /** An option of `scorerOptions`: the kind comes from the totals; live, it is chosen apart. */
+  setScorer(id: string | null) {
+    const option = this.scorerOptions().find(o => o.id === id);
+    const team = option?.teamId ?? '';
+    const kind =
+      option?.kind !== 'live'
+        ? (option?.kind ?? this.goalKind())
+        : this.goalKind() === 'own'
+          ? 'goal'
+          : this.goalKind();
+    // Another team or an own goal: the people named before do not belong to this goal
+    if (
+      team !== this.goalTeam() ||
+      (kind === 'own') !== (this.goalKind() === 'own')
+    )
+      this.goalAssists.set([]);
     // The team is not chosen: it follows from the scorer (an own goal counts for the rivals)
-    const option = this.scorerOptions().find(o => o.value === value);
-    if (option) this.goalTeam.set(option.teamId);
-    else if (!author) this.goalTeam.set('');
-    this.goalAuthor.set(author ?? '');
-    if (kind === 'live') {
-      if (this.goalKind() === 'own') this.goalKind.set('goal');
-    } else if (kind) this.goalKind.set(kind as GameEventKind);
-    this.goalAssists.set(this.goalAssists().filter(id => id !== author));
+    this.goalTeam.set(team);
+    this.goalKind.set(kind);
+    this.goalAuthor.set(option?.authorId ?? '');
+    this.goalAssists.update(ids => ids.filter(x => x !== option?.authorId));
   }
   /** Live: the kind of the goal of a teammate (an own goal is chosen as the scorer). */
   setKind(kind: GameEventKind) {

@@ -21,6 +21,7 @@ export {
   gamesToActivity,
   offeredPlayers,
   PLAYER_FILTERS,
+  playerFace,
   playerOptions,
 } from './lib/player-options';
 export { pairReason } from './lib/captain-pairs';

@@ -63,6 +63,7 @@ import {
   calculateGameMetadata,
   confirmationRefusal,
   sendsBack,
+  scoreMismatches,
   statusAfterConfirmation,
   gameAuthor,
   ancientGamePoints,
@@ -851,6 +852,26 @@ export class WizardState {
           step: 3,
         },
       );
+    if (this.scoreCheckOn || this.scoreWritten()) {
+      const differ = this.scoreMismatches();
+      out.push({
+        id: 'score',
+        text: 'The final score',
+        state: state(this.scoreWritten() && !differ.length, differ.length > 0),
+        hint: differ.length
+          ? differ
+              .map(
+                m =>
+                  `${this.teamName(m.teamId)}: statistics ${m.table}, final score ${m.written}`,
+              )
+              .join(' · ')
+          : this.scoreWritten()
+            ? 'The same as the score of the statistics'
+            : 'Optional: write it on the statistics step to check the table',
+        optional: !this.scoreWritten(),
+        step: 3,
+      });
+    }
     out.push({
       id: 'order',
       text: 'The goal order',
@@ -951,6 +972,49 @@ export class WizardState {
       return null;
     }
   });
+  // ---- the final score written down against the table (GLOSSARY: Сверка счёта, S10.85)
+  private readonly scoreCheckOn = inject(FeatureService).isOn(
+    'FF_WIZARD_SCORE_CHECK',
+  );
+  private readonly scoreWritten = computed(
+    () => this.game().finalScore?.some(n => n !== null) ?? false,
+  );
+  private readonly scoreMismatches = computed(() =>
+    scoreMismatches({
+      teams: this.teams(),
+      statistics: this.rows(),
+      finalScore: this.game().finalScore,
+    }),
+  );
+  /** Each team with the score of its table and the written one. */
+  readonly scoreSides = computed(() =>
+    this.summary().sides.map((side, i) => {
+      const written = this.game().finalScore?.[i] ?? null;
+      return {
+        id: side.id,
+        name: side.name,
+        color: side.color,
+        table: side.goals,
+        written,
+        differs: this.scoreMismatches().some(m => m.teamId === side.id),
+      };
+    }),
+  );
+  /** Empty: the team is not checked. What is not a score is not taken. */
+  setFinalScore(place: number, value: string) {
+    const text = value.trim();
+    if (text && !/^\d{1,2}$/.test(text)) return;
+    const next = [0, 1].map(i =>
+      i === place
+        ? text
+          ? Number(text)
+          : null
+        : (this.game().finalScore?.[i] ?? null),
+    );
+    this.store.updateGameFields({
+      finalScore: next.some(n => n !== null) ? next : null,
+    });
+  }
   /** Some goal, own goal or assist is entered; a 0:0 game has none. */
   readonly hasScoring = computed(() =>
     this.rows().some(
@@ -1255,12 +1319,14 @@ export class WizardState {
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
       this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
-    // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
+    // `?step=3`: the game created by a move between the steps opens on that step (S10.126);
+    // `?step=review`: a notification that waits for the vote (S10.159)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
         return;
       this.stepAsked = true;
-      const asked = Number(this.address()?.get('step'));
+      const step = this.address()?.get('step');
+      const asked = step === 'review' ? this.steps.length - 1 : Number(step);
       untracked(() => {
         if (Number.isInteger(asked) && this.open()[asked]) this.step.set(asked);
       });
@@ -1605,6 +1671,11 @@ export class WizardState {
   );
   /** Grows when the person would rather ask than change: the toolbar opens "To check". */
   readonly askInstead = signal(0);
+  /** `?check=questions|edits`: the part of "To check" a notification leads to (S10.159). */
+  readonly askedCheck = computed(() => {
+    const asked = this.address()?.get('check');
+    return asked === 'questions' || asked === 'edits' ? asked : null;
+  });
 
   private askEdit() {
     const data: ConfirmDialogData = {
@@ -1932,6 +2003,9 @@ export class WizardState {
   swapSquads() {
     if (!this.store.swapEnabled() || this.locked()) return;
     this.store.swapStatistics();
+    const written = this.game().finalScore;
+    if (written)
+      this.store.updateGameFields({ finalScore: [...written].reverse() });
     const events = this.game().events;
     if (events?.length)
       this.store.setEvents(

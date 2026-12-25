@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
 import {
   confirmationRefusal,
+  openTodos,
   seasonLabel,
   sendsBack,
   statusAfterConfirmation,
@@ -57,6 +58,7 @@ import {
   type GamesView,
 } from '../model/games-view';
 import { closersOf, toCheckText } from '../model/to-check';
+import { OpenTodosComponent, type TodoClose } from './open-todos';
 
 /**
  * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
@@ -120,7 +122,7 @@ const MARKS: readonly GameMark[] = [
 
 @Component({
   selector: 'sfl-admin-games-page',
-  imports: [RouterLink, NgTemplateOutlet, ...KIT],
+  imports: [RouterLink, NgTemplateOutlet, OpenTodosComponent, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -416,6 +418,27 @@ const MARKS: readonly GameMark[] = [
                             </a>
                           }
                         } @else if (r.statusKey !== 'skipped') {
+                          @if (r.asked) {
+                            <button
+                              sflBtn
+                              size="sm"
+                              variant="ghost"
+                              type="button"
+                              data-todos-toggle
+                              [attr.aria-expanded]="reading() === r.id"
+                              [attr.aria-controls]="
+                                reading() === r.id ? 'todos-' + r.id : null
+                              "
+                              (click)="
+                                reading.set(reading() === r.id ? null : r.id!)
+                              "
+                            >
+                              {{ r.asked }} to check
+                              <span class="k-visually-hidden">
+                                in game {{ r.number }}
+                              </span>
+                            </button>
+                          }
                           <a
                             sflBtn
                             size="sm"
@@ -462,6 +485,17 @@ const MARKS: readonly GameMark[] = [
                       </div>
                     </td>
                   </tr>
+                  @if (r.asked && reading() === r.id) {
+                    <tr [id]="'todos-' + r.id">
+                      <td colspan="5">
+                        <sfl-open-todos
+                          [game]="r.game!"
+                          [busy]="!!busy()"
+                          (closed)="closeTodo(r.id!, $event)"
+                        />
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -592,6 +626,13 @@ const MARKS: readonly GameMark[] = [
               </li>
             }
           </ul>
+        }
+        @if (g.asked) {
+          <sfl-open-todos
+            [game]="i.game"
+            [busy]="!!busy()"
+            (closed)="closeTodo(g.id, $event)"
+          />
         }
         @if (g.revokedReason) {
           <p class="k-hint">Revoked: {{ g.revokedReason }}</p>
@@ -856,6 +897,7 @@ export class AdminGamesPageComponent {
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
           toVote: !!i.game && isOnReview(i.game),
+          asked: i.game ? this.askedOf(i.game) : 0,
           note: i.game ? noteOf(i.game, me) : '',
           back: !!i.game && !!me && sendsBack(i.game, me),
         })),
@@ -900,12 +942,31 @@ export class AdminGamesPageComponent {
   });
 
   protected readonly busy = signal<string | null>(null);
+  /** The game whose open items are shown under its row of the table (S10.100). */
+  protected readonly reading = signal<string | null>(null);
   protected readonly revoking = signal<string | null>(null);
   protected readonly reason = signal('');
   protected readonly typed = signal('');
 
   protected dateOf(at: string | Date) {
     return format(at, 'EEE d MMM');
+  }
+
+  private readonly todosOn = this.features.isOn('FF_ADMIN_TODO');
+  /** The open questions and comments of a game that is not published yet. */
+  private askedOf(g: IGameDTO) {
+    return this.todosOn && isOnReview(g) ? openTodos(g.todos) : 0;
+  }
+
+  protected closeTodo(gameId: string, { id, reason }: TodoClose) {
+    this.run(
+      gameId,
+      this.service.patchTodo(gameId, id, {
+        done: true,
+        ...(reason ? { reason } : {}),
+      }),
+      'Item closed',
+    );
   }
 
   /** What a card of a game shows. */
@@ -926,6 +987,7 @@ export class AdminGamesPageComponent {
       revokedReason: g.status === 'draft' ? g.revoked?.reason : undefined,
       /** Not published yet: a draft or a game on review (S10.142). */
       draft: g.status === 'draft' || g.status === 'review',
+      asked: this.askedOf(g),
       checklist: checklistOf(g),
       ready: checklistOf(g).every(c => c.ok),
       /** Ready and waiting for the signed-in person: the card calls for it. */

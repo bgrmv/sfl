@@ -77,6 +77,7 @@ function fixture() {
           id: 't1',
           text: 'Did OtherNick pass for #2?',
           place: 'Draft · OtherNick',
+          playerId: OTHER,
           createdBy: OTHER,
           createdByName: 'Othername',
           doneBy: OWNER,
@@ -244,6 +245,7 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
         id: 't1',
         text: '',
         place: '',
+        playerId: OTHER,
         createdBy: OTHER,
         createdByName: '',
         doneBy: OWNER,
@@ -271,6 +273,31 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
       { n: 1, by: OTHER, content: { number: 3, marks: {} } },
     ]);
     expect(out[1].historyVotes).toEqual([{ accountId: OWNER, n: 1 }]);
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('keeps the ids and times of the notifications and drops a field it does not know (S10.159)', () => {
+    const dir = fixture();
+    const line = {
+      _id: 'n1',
+      accountId: OTHER,
+      gameId: 'g2',
+      kind: 'question',
+      by: OWNER,
+      count: 2,
+      at: '2026-12-25',
+      readAt: null,
+    };
+    writeFileSync(
+      join(dir, 'prod.notifications.json'),
+      JSON.stringify([{ ...line, text: 'OtherNick did it' }]),
+    );
+    const { log } = run(dir, {});
+    const out = readFileSync(
+      join(`${dir}-out`, 'prod.notifications.json'),
+      'utf8',
+    );
+    expect(JSON.parse(out)).toEqual([line]);
     expect(log).toContain('leaks: 0');
   });
 

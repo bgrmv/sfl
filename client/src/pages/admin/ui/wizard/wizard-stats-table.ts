@@ -10,6 +10,7 @@ import { KIT, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 /**
  * The table of the players of the game (board Stats): one block per team, the captain first.
@@ -33,7 +34,7 @@ const OUTCOME_WORDS: Record<string, string> = {
 
 @Component({
   selector: 'sfl-wizard-stats-table',
-  imports: [...KIT],
+  imports: [WizardTodoFlagComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -490,6 +491,10 @@ const OUTCOME_WORDS: Record<string, string> = {
                     @if (r.isCaptain) {
                       <span class="k-visually-hidden">(captain)</span>
                     }
+                    <sfl-wizard-todo-flag
+                      [playerId]="r.playerId"
+                      [name]="r.playerData.nickname"
+                    />
                   </div>
                 </td>
                 @if (w.hasPositions()) {

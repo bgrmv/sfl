@@ -76,6 +76,26 @@ describe('API: the to-do list of a game', () => {
     expect(Date.parse(todo.createdAt)).not.toBeNaN();
   });
 
+  it('an item is kept with its player or its goal; both or a wrong one are refused (S10.100)', async () => {
+    const { id } = await draft();
+    await add(id, { text: 'A goalkeeper?', step: 3, playerId: ids[0] });
+    const res = await add(id, { text: 'Who passed?', step: 4, goal: 2 });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const [player, goal] = (await gameOf(id, mod())).todos;
+    expect(player.playerId).toBe(ids[0]);
+    expect(player.goal).toBeUndefined();
+    expect(goal.goal).toBe(2);
+    expect(goal.playerId).toBeUndefined();
+
+    for (const wrong of [
+      { playerId: 'Kaspars' },
+      { goal: 0 },
+      { playerId: ids[0], goal: 1 },
+    ])
+      expect((await add(id, { text: 'a', ...wrong })).status).toBe(400);
+  });
+
   it('a question by default, or a comment (S10.157)', async () => {
     const { id } = await draft();
     await add(id, { text: 'Who passed?' });

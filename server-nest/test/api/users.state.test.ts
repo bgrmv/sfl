@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   bearer,
   createPlayers,
+  editor,
   gameBody,
   lockGame,
   postGame,
@@ -51,6 +52,47 @@ describe('API: the states of an account instead of deletion (S8.32)', () => {
   }
 
   describe('setting a state', () => {
+    it.each(['archived', 'deceased'])(
+      '%s: a moderator is told of nothing more, what waited is dropped (S10.159)',
+      async state => {
+        const { userId } = await person();
+        const role = await t.model('Role').findOne({ name: 'MODERATOR' });
+        await t
+          .model('User')
+          .updateOne({ _id: uuid(userId) }, { roles: [role._id] });
+        const waiting = () =>
+          t.model('Notification').countDocuments({ accountId: userId });
+        const toReview = async () => {
+          const players = await createPlayers(t, 2);
+          const draft = await send(
+            'post',
+            '/games',
+            gameBody([players[0].id, players[1].id], {
+              number: 40 + ++n,
+              status: 'draft',
+            }),
+            editor(t),
+          );
+          expect(draft.status, JSON.stringify(draft.body)).toBe(201);
+          const res = await send(
+            'post',
+            `/games/${draft.body.data.id}/confirm`,
+            undefined,
+            editor(t),
+          );
+          expect(res.status, JSON.stringify(res.body)).toBe(201);
+        };
+
+        await toReview();
+        expect(await waiting()).toBe(1);
+
+        await setState(userId, state);
+        expect(await waiting()).toBe(0);
+        await toReview();
+        expect(await waiting()).toBe(0);
+      },
+    );
+
     it.each(['archived', 'deceased'])(
       '%s: the sessions end, nobody signs in; active lets in again',
       async state => {

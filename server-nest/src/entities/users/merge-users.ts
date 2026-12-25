@@ -26,6 +26,8 @@ export interface UserReference {
   shape: 'value' | 'list' | 'objects' | 'history';
   remove?: boolean;
   mixed?: boolean;
+  /** With these fields the id is a unique key: of two records of one key the newer stays. */
+  uniqueWith?: readonly string[];
 }
 
 export const USER_REFERENCES: readonly UserReference[] = [
@@ -43,6 +45,15 @@ export const USER_REFERENCES: readonly UserReference[] = [
   { model: 'PlayerClaim', path: 'userId', id: 'string', shape: 'value' },
   { model: 'PlayerClaim', path: 'decidedBy', id: 'string', shape: 'value' },
   { model: 'Comment', path: 'review.by', id: 'string', shape: 'history' },
+  // The notifications (S10.159): whose, one for a kind and a game, and who did it
+  {
+    model: 'Notification',
+    path: 'accountId',
+    id: 'string',
+    shape: 'value',
+    uniqueWith: ['gameId', 'kind'],
+  },
+  { model: 'Notification', path: 'by', id: 'string', shape: 'value' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
@@ -161,6 +172,36 @@ const replaceInList = (
   ];
 };
 
+/** Of two records of one key the older goes: the unique index would refuse the move. */
+async function dropTwins(
+  connection: Connection,
+  session: ClientSession,
+  ref: UserReference,
+  from: string,
+  into: string,
+) {
+  const { collection } = connection.model(ref.model);
+  const twins = await collection
+    .aggregate<{ ids: Types.ObjectId[] }>(
+      [
+        { $match: { [ref.path]: { $in: [from, into] } } },
+        { $sort: { at: -1, _id: -1 } },
+        {
+          $group: {
+            _id: ref.uniqueWith!.map(field => `$${field}`),
+            ids: { $push: '$_id' },
+          },
+        },
+        { $match: { 'ids.1': { $exists: true } } },
+      ],
+      { session },
+    )
+    .toArray();
+  if (!twins.length) return;
+  const older = twins.flatMap(({ ids }) => ids.slice(1));
+  await collection.deleteMany({ _id: { $in: older } }, { session });
+}
+
 async function moveReference(
   connection: Connection,
   session: ClientSession,
@@ -173,6 +214,7 @@ async function moveReference(
   const intoId = ref.id === 'uuid' ? new Types.UUID(into) : into;
   const filter = { [ref.path]: fromId };
 
+  if (ref.uniqueWith) await dropTwins(connection, session, ref, from, into);
   if (ref.remove) {
     return (await collection.deleteMany(filter, { session })).deletedCount;
   }

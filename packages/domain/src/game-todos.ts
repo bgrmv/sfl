@@ -8,6 +8,22 @@ export function openTodos(todos: readonly TodoState[] | null | undefined) {
   return (todos ?? []).filter(todo => !todo.doneAt).length;
 }
 
+/** What an item is about, narrower than a step: a player or a goal by its number (S10.100). */
+export type TodoTarget = { playerId: string } | { goal: number };
+
+/** The open items about this player or this goal: the flag of its row. */
+export function openTodosAbout<
+  T extends TodoState & { playerId?: string; goal?: number },
+>(todos: readonly T[] | null | undefined, target: TodoTarget): T[] {
+  return (todos ?? []).filter(
+    todo =>
+      !todo.doneAt &&
+      ('goal' in target
+        ? todo.goal === target.goal
+        : todo.playerId === target.playerId),
+  );
+}
+
 /** An item with its author and the replies under it (S10.157). */
 export interface TodoThread extends TodoState {
   createdBy?: string;

@@ -315,6 +315,27 @@ const games = collections.games.docs.map(game => {
   return copy;
 });
 
+// The notifications (S10.159) hold ids, a kind and times. Only the known fields are copied, so a
+// text added to them later cannot slip through
+const NOTIFICATION_KEPT = [
+  '_id',
+  'accountId',
+  'gameId',
+  'kind',
+  'by',
+  'count',
+  'at',
+  'readAt',
+  'sitting',
+];
+if (collections.notifications) {
+  collections.notifications.docs = collections.notifications.docs.map(doc =>
+    Object.fromEntries(
+      NOTIFICATION_KEPT.filter(key => key in doc).map(key => [key, doc[key]]),
+    ),
+  );
+}
+
 const output = {
   users: users.map(u => u.result),
   players,

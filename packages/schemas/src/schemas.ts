@@ -775,6 +775,10 @@ export const gameTodoShape = z.object({
   step: z.optional(z.int()),
   /** Where exactly, as words: "Goals · #2", "Draft · Kaspars". */
   place: z._default(z.string(), ''),
+  /** The player it is about (S10.100). */
+  playerId: z.optional(z.string()),
+  /** The goal it is about: its number in the order of the goals when the item was written. */
+  goal: z.optional(z.int()),
   createdBy: z.string(),
   createdByName: z._default(z.string(), ''),
   createdAt: z.string(),
@@ -797,13 +801,21 @@ const todoText = z
 const todoStep = z.int().check(z.gte(0), z.lte(GAME_TODO_LAST_STEP));
 const todoPlace = text.check(z.maxLength(80));
 
-/** `POST /games/:id/todos`: a new open item. */
-export const gameTodoInputSchema = z.object({
-  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
-  text: todoText,
-  step: z.optional(todoStep),
-  place: z._default(todoPlace, ''),
-});
+/** `POST /games/:id/todos`: a new open item, about the game, a player or a goal (S10.100). */
+export const gameTodoInputSchema = z
+  .object({
+    kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
+    text: todoText,
+    step: z.optional(todoStep),
+    place: z._default(todoPlace, ''),
+    playerId: z.optional(objectIdText),
+    goal: z.optional(z.int().check(z.gte(1))),
+  })
+  .check(
+    z.refine(todo => todo.playerId === undefined || todo.goal === undefined, {
+      message: 'An item is about a player or a goal, not both',
+    }),
+  );
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
 /** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */
@@ -996,6 +1008,8 @@ export const gameShape = z.object({
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): how many goals of the order were before the break. */
   halfTimeAfter: z.nullish(z.int()),
+  /** The final score written down for the check of the table (S10.85): only for the staff. */
+  finalScore: z.nullish(z.array(z.nullable(z.int()))),
   /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   kornatovskyLink: z._default(z.string(), ''),
   /** The whole text of the review, plain text. */
@@ -1084,6 +1098,78 @@ export const gameHistorySchema = z.object({
 });
 export type GameHistoryDTO = z.infer<typeof gameHistorySchema>;
 
+// ---- Notifications (S10.159) ------------------------------------------------
+
+/** The folders of the page, in its order. */
+export const NOTIFICATION_FOLDERS = [
+  'waiting',
+  'questions',
+  'changes',
+  'published',
+] as const;
+export type NotificationFolder = (typeof NOTIFICATION_FOLDERS)[number];
+
+/** The folder of every kind (GLOSSARY: Уведомление): a new kind or folder is a line here. */
+export const NOTIFICATION_KIND_FOLDERS = {
+  confirm: 'waiting',
+  returned: 'waiting',
+  question: 'questions',
+  reply: 'questions',
+  closed: 'questions',
+  changed: 'changes',
+  'vote-lost': 'changes',
+  published: 'published',
+  revoked: 'published',
+} as const satisfies Record<string, NotificationFolder>;
+export type NotificationKind = keyof typeof NOTIFICATION_KIND_FOLDERS;
+export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND_FOLDERS) as [
+  NotificationKind,
+  ...NotificationKind[],
+];
+
+/** One notification: a line for the person, the kind and the game. */
+export const notificationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(NOTIFICATION_KINDS),
+  game: z.object({ id: z.string(), number: z.number(), season: z.number() }),
+  /** Who did it last, by name. */
+  by: z.string(),
+  /** How many times since it was read last. */
+  count: z.int(),
+  at: z.string(),
+  read: z.boolean(),
+});
+export type NotificationDTO = z.infer<typeof notificationSchema>;
+
+/** `GET /notifications`: a portion, the newest first; `next` asks for the following one. */
+export const notificationPageSchema = z.object({
+  items: z.array(notificationSchema),
+  next: z.nullable(z.string()),
+});
+export type NotificationPage = z.infer<typeof notificationPageSchema>;
+
+/** `GET /notifications/counts`: the unread ones, in all and by folder. */
+export const notificationCountsSchema = z.object({
+  total: z.int(),
+  folders: z.object({
+    waiting: z.int(),
+    questions: z.int(),
+    changes: z.int(),
+    published: z.int(),
+  }),
+});
+export type NotificationCounts = z.infer<typeof notificationCountsSchema>;
+
+/**
+ * `POST /notifications/read`: everything of a folder, or of all without one. What came after
+ * `until`, the time of the newest line on the screen, stays unread.
+ */
+export const notificationReadAllSchema = z.object({
+  folder: z.optional(z.enum(NOTIFICATION_FOLDERS)),
+  until: z.optional(z.iso.datetime()),
+});
+export type NotificationReadAll = z.infer<typeof notificationReadAllSchema>;
+
 /** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
 export const missingGamesSchema = z.object({
   total: z.int().check(z.gte(0)),
@@ -1126,6 +1212,9 @@ export function reviewLinkProblem(link: string): string | null {
   return host === REVIEW_HOST ? null : `The link leads to ${REVIEW_HOST}`;
 }
 
+/** A score as people write it: two digits are more than any game had. */
+const writtenScore = z.nullable(z.int().check(z.gte(0), z.lte(99)));
+
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
   season: z.int().check(z.gte(2010)),
@@ -1159,6 +1248,14 @@ const gameInputFields = {
   halfTimeAfter: z.pipe(
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
+  ),
+  /**
+   * The final score as it is written on the field, in the order of the teams (GLOSSARY: Сверка
+   * счёта, S10.85); `null` for a team that is not checked. It is not the score of the game.
+   */
+  finalScore: z.pipe(
+    z.nullish(z.tuple([writtenScore, writtenScore])),
+    z.transform(value => (value?.some(score => score !== null) ? value : null)),
   ),
 };
 

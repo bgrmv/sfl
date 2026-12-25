@@ -180,6 +180,43 @@ interface AggregatedStatistic {
   positionDetail: EnumPlayerPositionDetail | null;
 }
 
+const scoredGoals = (
+  stat: Pick<
+    GamePlayerStatistic,
+    'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty'
+  >,
+): number =>
+  (stat.goalsByFoot ?? 0) +
+  (stat.goalsByHead ?? 0) * 2 +
+  (stat.goalsByPenalty ?? 0);
+
+/**
+ * The score of the game from the table of the players, in the order of the teams: a head goal
+ * weighs 2, an own goal goes to the opponent (GLOSSARY: «Счёт»).
+ */
+export function tableScore(game: {
+  teams: readonly { id: IdLike }[];
+  statistics: readonly Pick<
+    GamePlayerStatistic,
+    'teamId' | 'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn'
+  >[];
+}): [number, number] {
+  const ids = game.teams.map(team => team.id.toString());
+  const score: [number, number] = [0, 0];
+  for (const stat of game.statistics) {
+    const side = ids.indexOf(stat.teamId.toString());
+    if (side !== 0 && side !== 1) {
+      throw new GameMetadataError(
+        'UNKNOWN_TEAM',
+        'Unexpected error occurred while calculating score metadata',
+      );
+    }
+    score[side] += scoredGoals(stat);
+    score[1 - side] += stat.goalsByOwn ?? 0;
+  }
+  return score;
+}
+
 export function calculateGameMetadata(game: GameInput): IGameMetadata {
   const teamFirstIdHelper = game.teams.at(0)!.id.toString();
   const teamSecondIdHelper = game.teams.at(1)!.id.toString();
@@ -190,10 +227,6 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
     pick: (stat: GamePlayerStatistic) => number | undefined,
   ): number =>
     game.statistics.reduce((curr, stat) => curr + (pick(stat) ?? 0), 0);
-  const scoredGoals = (stat: GamePlayerStatistic): number =>
-    (stat.goalsByFoot ?? 0) +
-    (stat.goalsByHead ?? 0) * 2 +
-    (stat.goalsByPenalty ?? 0);
 
   const totalPlayers: number = new Set(
     game.statistics.map(s => s.playerId.toString()),
@@ -204,25 +237,7 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   const totalGoalsByOwn: number = sumOf(s => s.goalsByOwn);
   const totalAssists: number = sumOf(s => s.assists);
 
-  // Score
-  const score: [number, number] = [0, 0];
-  for (const next of game.statistics) {
-    const own = scoredGoals(next);
-    const auto = next.goalsByOwn ?? 0;
-
-    if (next.teamId.toString() === teamFirstIdHelper) {
-      score[0] += own;
-      score[1] += auto;
-    } else if (next.teamId.toString() === teamSecondIdHelper) {
-      score[0] += auto;
-      score[1] += own;
-    } else {
-      throw new GameMetadataError(
-        'UNKNOWN_TEAM',
-        'Unexpected error occurred while calculating score metadata',
-      );
-    }
-  }
+  const score = tableScore(game);
   const scoreIsDraw: boolean = score[0] === score[1];
   const scoreFirstDraft: number = score[0];
   const scoreSecondDraft: number = score[1];

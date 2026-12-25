@@ -17,6 +17,7 @@ import {
   GamesStore,
 } from '@entities/game';
 import { duelView, gameView } from '../model/game-view';
+import { GameStoryComponent } from './game-story';
 import { GameCommentsComponent } from '@entities/comment';
 import {
   type MediaNames,
@@ -48,6 +49,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
     CaptainsDuelComponent,
     GameCommentsComponent,
     GameForecastComponent,
+    GameStoryComponent,
     PhotoGridComponent,
     PlayerChipComponent,
     RouterLink,
@@ -531,26 +533,12 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             flag="FF_GAME_STORY"
             title="Story of the game"
           >
-            <p
-              class="k-prose"
-              style="white-space: pre-line"
-            >
-              {{ v.story }}
-            </p>
-            @if (v.storyAuthor) {
-              <p
-                class="k-hint"
-                data-story-author
-              >
-                — {{ v.storyAuthor }}
-                @if (v.storyAuthorDeceased) {
-                  <sfl-memorial-ribbon [size]="14" />
-                }
-                @if (v.storyAuthorFan) {
-                  <sfl-fan-mark [size]="14" />
-                }
-              </p>
-            }
+            <sfl-game-story
+              [text]="v.story"
+              [author]="v.storyAuthor"
+              [authorFan]="v.storyAuthorFan"
+              [authorDeceased]="!!v.storyAuthorDeceased"
+            />
           </sfl-section>
         }
 

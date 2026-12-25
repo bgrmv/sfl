@@ -123,6 +123,13 @@ describe('sfl-select (S10.83)', () => {
     expect(fixture.componentInstance.value()).toBeNull();
   });
 
+  it('has no "Clear" when a value is always needed (S10.85)', () => {
+    const { el, fixture } = setup('1');
+    fixture.componentRef.setInput('clearable', false);
+    fixture.detectChanges();
+    expect(el.querySelector('button.clear')).toBeNull();
+  });
+
   it('shows the error on the field', () => {
     const { fixture, input, el } = setup();
     fixture.componentRef.setInput('error', 'Choose a captain');
