@@ -4,7 +4,13 @@ import {
   computed,
   input,
 } from '@angular/core';
+import {
+  positionName,
+  type EnumPlayerPosition,
+  type EnumPlayerPositionDetail,
+} from '@sfl/schemas';
 import { FlipDigitsComponent } from './flip';
+import { PositionTileComponent } from './position-tile';
 
 /** Every chart is `role="img"` with a text alternative (audit of the canvas, finding 5). */
 
@@ -216,11 +222,17 @@ export interface PitchPlayer {
   readonly y: number; // 0..100 (0 = north, sea)
   readonly team: 'a' | 'b';
   readonly captain?: boolean;
+  readonly position?: `${EnumPlayerPosition}` | null;
+  readonly positionDetail?: `${EnumPlayerPositionDetail}` | null;
 }
 
-/** Line-up map: the sea in the north, the dunes in the south. */
+/**
+ * Line-up map: the sea in the north, the dunes in the south. The label of a player has the tile
+ * of the position (S10.28); the names and the positions are read from the label of the picture.
+ */
 @Component({
   selector: 'sfl-pitch',
+  imports: [PositionTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .pitch {
@@ -251,6 +263,12 @@ export interface PitchPlayer {
       align-items: center;
       font-size: 11px;
     }
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
     .dot {
       width: 26px;
       height: 26px;
@@ -268,12 +286,18 @@ export interface PitchPlayer {
       background: var(--sfl-team-red);
       color: #0d0c0a;
     }
+    /* A taller pitch on a phone: the labels with a tile do not cover the players */
+    @media (max-width: 640px) {
+      .pitch {
+        aspect-ratio: 1;
+      }
+    }
   `,
   template: `
     <div
       class="pitch"
       role="img"
-      [attr.aria-label]="'Line-up map, ' + players().length + ' players'"
+      [attr.aria-label]="summary()"
     >
       <span
         class="zone"
@@ -295,7 +319,21 @@ export interface PitchPlayer {
           [style.top.%]="p.y"
         >
           <span class="dot">{{ p.captain ? 'C' : p.n }}</span>
-          <span>{{ p.name }}</span>
+          <span class="label">
+            @if (p.position) {
+              <sfl-position-tile
+                [role]="p.position"
+                [detail]="p.positionDetail"
+                [team]="
+                  p.team === 'a'
+                    ? 'var(--sfl-team-yellow)'
+                    : 'var(--sfl-team-red)'
+                "
+                [dense]="true"
+              />
+            }
+            {{ p.name }}
+          </span>
         </div>
       }
     </div>
@@ -303,6 +341,17 @@ export interface PitchPlayer {
 })
 export class PitchComponent {
   readonly players = input.required<readonly PitchPlayer[]>();
+  protected readonly summary = computed(() => {
+    const names = this.players().map(p =>
+      p.position
+        ? `${p.name} (${positionName(
+            p.position as EnumPlayerPosition,
+            p.positionDetail as EnumPlayerPositionDetail | null | undefined,
+          )})`
+        : p.name,
+    );
+    return `Line-up map, ${names.length} players: ${names.join(', ')}`;
+  });
 }
 
 /** Score board with the two team shields. */

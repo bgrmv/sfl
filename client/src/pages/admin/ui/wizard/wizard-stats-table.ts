@@ -509,6 +509,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                           [fill]="true"
                           [bottomInset]="overToolbar"
                           [label]="'Position of ' + r.playerData.nickname"
+                          [invalid]="w.missesPosition(r)"
                           [value]="r.position ?? ''"
                           [detail]="r.positionDetail ?? ''"
                           (picked)="
@@ -546,6 +547,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                               halfName(no) +
                               ' half'
                             "
+                            [invalid]="!h.position"
                             [value]="h.position ?? ''"
                             [detail]="h.positionDetail ?? ''"
                             (picked)="

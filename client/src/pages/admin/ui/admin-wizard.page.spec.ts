@@ -2382,6 +2382,45 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     );
   });
 
+  it('the pool and the picks of the draft show the tile of the position (S10.28)', () => {
+    const w = setup();
+    captains(w);
+    w.click('3 · Draft');
+    const code = (box: string) =>
+      w.el.querySelector(`${box} sfl-position-tile`)?.getAttribute('data-code');
+    expect(code('.wz-pool-list')).toBe('DEF');
+    w.click('Add P-b to Team P-a');
+    expect(code('.wz-picks')).toBe('DEF');
+  });
+
+  it('a player without a position has the error on the picker of each half, until it is chosen (S10.28)', () => {
+    const w = setup();
+    draft(w);
+    w.click('4 · Statistics');
+    const invalid = (half: string) =>
+      w.el
+        .querySelector(
+          `button[aria-label^="Position of P-d in the ${half} half"]`,
+        )!
+        .getAttribute('aria-invalid');
+    expect([invalid('1st'), invalid('2nd')]).toEqual(['true', 'true']);
+    // b has the position he prefers
+    expect(
+      w.el
+        .querySelector('button[aria-label^="Position of P-b in the 1st half"]')!
+        .getAttribute('aria-invalid'),
+    ).toBeNull();
+    expect(w.state.checks().find(c => c.id === 'positions')).toMatchObject({
+      state: 'pending',
+      hint: expect.stringContaining('without one'),
+    });
+
+    const row = w.store.statisticsEntities().find(r => r.playerId === 'd')!;
+    w.state.changeHalf(row, 1, 'MID' as never, null);
+    w.fixture.detectChanges();
+    expect([invalid('1st'), invalid('2nd')]).toEqual([null, null]);
+  });
+
   it('the actions of a squad row are icons of the kit with a tooltip (S10.127)', () => {
     const w = setup();
     draft(w);

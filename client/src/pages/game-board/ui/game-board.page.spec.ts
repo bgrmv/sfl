@@ -54,7 +54,7 @@ const game = (events?: unknown[]) => ({
   ...(events ? { events } : {}),
 });
 
-function render(g: ReturnType<typeof game>, staff = false) {
+function render(g: ReturnType<typeof game>, staff = false, season = '2026') {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -97,7 +97,7 @@ function render(g: ReturnType<typeof game>, staff = false) {
     },
   });
   const fixture = TestBed.createComponent(GameBoardPageComponent);
-  fixture.componentRef.setInput('season', '2026');
+  fixture.componentRef.setInput('season', season);
   fixture.componentRef.setInput('number', '7');
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
@@ -154,6 +154,19 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
         td.textContent!.trim(),
       ),
     ).toEqual(['', '1', '3']);
+  });
+
+  it('the squads show the tile of the position with its full name from S26/27 (S10.28)', () => {
+    const g = { ...game(), season: 2027 };
+    g.statistics = g.statistics.map(s =>
+      s.playerId === 'a' ? { ...s, position: 'DEF', positionDetail: 'SEA' } : s,
+    );
+    const el = render(g, false, '2027');
+    const badge = el.querySelector('[data-squad] sfl-position-badge')!;
+    expect(
+      badge.querySelector('sfl-position-tile')?.getAttribute('data-code'),
+    ).toBe('DS');
+    expect(badge.textContent).toContain('Sea defender');
   });
 
   it('lists the MVPs with their medals, gold first; the hint no longer gives MVP to the leaders', () => {

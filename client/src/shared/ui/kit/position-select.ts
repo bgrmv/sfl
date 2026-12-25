@@ -143,7 +143,8 @@ let seq = 0;
       outline: 2px solid var(--sfl-accent);
       outline-offset: 2px;
     }
-    .trigger.bad {
+    .trigger.bad,
+    .row.bad .big {
       border-color: var(--sfl-neg);
     }
     .code {
@@ -413,6 +414,7 @@ let seq = 0;
     </ng-template>
     <div
       class="row"
+      [class.bad]="invalid()"
       role="radiogroup"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
@@ -469,10 +471,9 @@ let seq = 0;
     @if (invalid()) {
       <span
         class="err"
-        role="alert"
         [id]="uid + '-err'"
       >
-        No position
+        Choose a position
       </span>
     }
   `,
