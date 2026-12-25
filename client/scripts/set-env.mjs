@@ -1,11 +1,18 @@
 // Writes src/environments/api-url.generated.ts from APP_ENV and API_URL, and
 // src/environments/build-info.generated.ts (version, commit, date; ADR 0022),
-// releases.generated.ts and assets/releases.xml (RSS) from docs/releases.
+// releases.generated.ts, latest-release.generated.ts and assets/releases.xml (RSS) from
+// docs/releases; “What is next” also reads the statuses of docs/backlog.
 // local (default) uses the dev server from the README; every other environment
 // takes API_URL, or the same origin (`/rest`) when it is not set.
 import { writeFileSync } from 'node:fs';
 import { buildInfoSource, readBuildInfo } from './build-info.mjs';
-import { loadReleases, releasesSource, rssFeed } from './releases.mjs';
+import {
+  latestSource,
+  loadReleases,
+  releasesSource,
+  rssFeed,
+} from './releases.mjs';
+import { loadRoadmap } from './roadmap.mjs';
 
 const ENVS = ['local', 'preview', 'production'];
 const LOCAL_API_URL = 'https://sfl.com:3001/rest';
@@ -39,17 +46,23 @@ const siteUrl = (process.env.SITE_URL || 'http://localhost:4200').replace(
   /\/$/,
   '',
 );
-const notes = loadReleases(
-  new URL('../../docs/releases', import.meta.url).pathname,
-);
+const docs = new URL('../../docs', import.meta.url).pathname;
+const notes = {
+  ...loadReleases(`${docs}/releases`),
+  next: loadRoadmap(docs),
+};
 writeFileSync(
   new URL('../src/environments/releases.generated.ts', import.meta.url),
   releasesSource(notes),
+);
+writeFileSync(
+  new URL('../src/environments/latest-release.generated.ts', import.meta.url),
+  latestSource(notes.releases),
 );
 writeFileSync(
   new URL('../src/assets/releases.xml', import.meta.url),
   rssFeed({ releases: notes.releases, siteUrl }),
 );
 console.log(
-  `releases: ${notes.releases.length}, early stages: ${notes.early.length}`,
+  `releases: ${notes.releases.length}, early stages: ${notes.early.length}, next: ${notes.next.length}`,
 );

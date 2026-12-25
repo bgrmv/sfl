@@ -101,6 +101,7 @@ sfl-ssr-keep/
 /client/src/environments/api-url.generated.ts
 /client/src/environments/build-info.generated.ts
 /client/src/environments/releases.generated.ts
+/client/src/environments/latest-release.generated.ts
 /client/src/assets/releases.xml
 
 # Nx cache

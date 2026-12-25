@@ -19,3 +19,4 @@ client/src/environments/*.generated.ts
 client/src/assets/releases.xml
 docs/*
 !docs/releases
+!docs/backlog
