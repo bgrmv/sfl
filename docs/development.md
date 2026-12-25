@@ -183,9 +183,11 @@ Client variables (`APP_ENV`, `API_URL`) are listed in [client/.env.example](../c
 Для работы над экранами (прежде всего админкой) на настоящих данных без локального сервера, MongoDB и Rancher ([S11.14](backlog/E11-dx-docs/S11.14.md)):
 
 ```bash
-PROD_URL=https://<адрес прода> pnpm dev:client:prod-data
+pnpm dev:client:prod-data https://<адрес прода>
 ```
 
+- Адрес можно передать и переменной `PROD_URL`; аргумент важнее. Команда ([client/scripts/dev-prod-data.mjs](../client/scripts/dev-prod-data.mjs)) одинакова в контейнере, в Linux и в PowerShell на Windows.
+- **Без контейнера** нужен Node.js `^22.22.3` на самой машине. Один раз в корне репозитория: `corepack enable` (на Windows — в PowerShell от администратора), затем `pnpm install --filter "sfl-client..."` (только клиент и общие пакеты). Если папки `ssl/` нет, dev-сервер сам сделает временный сертификат; браузер один раз предупредит о нём, это ожидаемо для `localhost`.
 - Работает только `ng serve` (https://localhost:4200). Dev-сервер пересылает `/rest` на `PROD_URL` ([client/scripts/prod-proxy.mjs](../client/scripts/prod-proxy.mjs)), и браузер видит один origin. Прод при этом не меняется: CORS, кука `SameSite=Strict` и Caddy остаются как есть.
 - **Только чтение.** На прод уходят `GET`/`HEAD` и два маршрута сессии: `POST /rest/auth/refresh` и `/rest/auth/sign-out`. Остальное dev-сервер отклоняет сам с кодом 405, до прода такие запросы не доходят. Сохранение в мастере игры падает — это ожидаемо.
 - **Вход.** Через Google в этом режиме войти нельзя: прод возвращает Google на свой домен, поэтому прокси отвечает 403. Сессию переносят руками:
