@@ -50,7 +50,7 @@ import { WizardTodosComponent } from './wizard-todos';
   styles: `
     :host {
       position: fixed;
-      right: var(--sfl-gap);
+      right: calc(var(--sfl-gap) + var(--sfl-note-room, 0px));
       bottom: calc(var(--sfl-gap) + env(safe-area-inset-bottom, 0px));
       z-index: 60;
     }

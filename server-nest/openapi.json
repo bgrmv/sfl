@@ -2738,6 +2738,99 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/queue": {
+      "get": {
+        "operationId": "GamesController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "How many past Saturdays wait, are in work and are done, by season, and the next one to process",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessQueue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
+    "/rest/games/queue/weeks": {
+      "get": {
+        "operationId": "GamesController_queueWeeks",
+        "parameters": [
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["waiting", "note", "no-note", "started", "processed"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 500, 20 by default",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A portion of the queue, the newest week first, with the beginning of each note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueWeeks"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/deleted": {
       "get": {
         "operationId": "GamesController_deleted",
@@ -5422,6 +5515,39 @@
         "tags": ["permissions"]
       }
     },
+    "/rest/health": {
+      "get": {
+        "operationId": "HealthController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The site cannot work now: the database does not answer"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["health"],
+        "security": []
+      }
+    },
     "/rest/version": {
       "get": {
         "operationId": "VersionController_get",
@@ -6637,6 +6763,17 @@
           }
         },
         "required": ["nickname", "user"]
+      },
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": ["ok"]
+          }
+        },
+        "required": ["status"]
       },
       "VersionDto": {
         "type": "object",
@@ -10758,6 +10895,117 @@
         },
         "required": ["reason"]
       },
+      "ProcessQueue": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "started": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "published": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "withNote": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "archive": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "waiting": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "started": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "published": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "season",
+                "waiting",
+                "started",
+                "published",
+                "skipped"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 53
+              }
+            },
+            "required": ["season", "number"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "waiting",
+          "started",
+          "published",
+          "skipped",
+          "total",
+          "withNote",
+          "archive",
+          "seasons",
+          "next"
+        ],
+        "additionalProperties": false
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -10886,6 +11134,49 @@
           }
         },
         "required": ["name", "surname", "nickname"]
+      },
+      "QueueWeeks": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 53
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["waiting", "started", "published", "skipped"]
+                },
+                "gameId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": ["season", "number", "state", "gameId", "note"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["total", "weeks"],
+        "additionalProperties": false
       },
       "RegistrationInput": {
         "type": "object",

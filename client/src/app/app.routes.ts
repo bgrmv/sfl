@@ -353,6 +353,14 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminProcessPageComponent),
       },
       {
+        path: 'process/:season/:number',
+        title: 'Old game: note',
+        canActivate: [permissionGuard('games.edit')],
+        canDeactivate: [canLeaveGuard],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminProcessNotePageComponent),
+      },
+      {
         path: 'players',
         title: 'Players',
         canActivate: [permissionGuard('players.edit')],

@@ -14,6 +14,7 @@ import {
 import { GameService, SeasonStore, WORKING_SEASON_KEY } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
+import { GameNoteStore } from '@features/game-note';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import {
@@ -2492,6 +2493,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.store.game().staffNote).toBe('Ask Nik about the 2nd goal');
     expect(w.store.game().kornatovskyNote).toBe('');
     expect(w.el.textContent).toContain('Not published');
+  });
+
+  it('the note of a saved game goes beside every page and follows its text (S10.40)', () => {
+    sessionStorage.clear();
+    const w = setup('held', { season: '2027', number: '3' }, [
+      { ...complete, season: 2027, staffNote: 'Reds 5:4' },
+    ]);
+    const floating = TestBed.inject(GameNoteStore);
+    w.click('4 · Statistics');
+    w.el.querySelector<HTMLButtonElement>('[data-menu-button="note"]')!.click();
+    w.fixture.detectChanges();
+    w.click('Keep it beside every page');
+    expect(floating.game()).toMatchObject({
+      season: 2027,
+      number: 3,
+      note: 'Reds 5:4',
+    });
+    w.type('wz-note-menu', 'Reds 6:4');
+    TestBed.tick();
+    expect(floating.game()?.note).toBe('Reds 6:4');
   });
 
   describe('the menus of the toolbar (S10.124)', () => {
