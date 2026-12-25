@@ -134,6 +134,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'A player, the radar; needs FF_PLAYER_CHARTS',
     '/stats',
   ),
+  FF_PLAYER_TEAMS: element(
+    'A player, positions and team colours; needs FF_PLAYER_CHARTS',
+    '/stats',
+  ),
   FF_PLAYER_RIVALS: block('A player, rivals and allies', '/stats'),
   FF_PLAYER_CAPTAIN_TAB: block(
     'A player, the tab Captain: the results',
@@ -261,7 +265,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_ADMIN_RELEASES: page('Admin, Releases', '/admin/releases'),
   FF_ADMIN_COMMENTS: page('Admin, Comments', '/admin/comments'),
   FF_ADMIN_SCHEDULE: page(
-    'Admin, Schedule; not in the menu, only by the address',
+    'Admin, Schedule, in the group Games of the menu',
     '/admin/schedule',
   ),
   FF_ADMIN_TAGS: page(

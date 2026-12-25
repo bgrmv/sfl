@@ -114,9 +114,14 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_CHARTS: live(
     'Points per game and Saturdays from GET /stats/players/:id/games (S10.163), form and sources of points from the metadata',
   ),
-  FF_PLAYER_RADAR: dummy('Radar: league averages per axis (S10.58)'),
-  FF_PLAYER_RIVALS: dummy(
-    'Opponents and allies from the history of games with squads',
+  FF_PLAYER_RADAR: live(
+    'Six axes against the league from GET /stats/players/:id/profile (S10.58)',
+  ),
+  FF_PLAYER_TEAMS: live(
+    'Starting positions and wins by team colour from GET /stats/players/:id/profile (S10.58)',
+  ),
+  FF_PLAYER_RIVALS: live(
+    'Opponents and allies from GET /stats/players/:id/profile (S10.58)',
   ),
   FF_PLAYER_CAPTAIN_TAB: live('Results as captain by season'),
   FF_PLAYER_CAPTAIN_H2_H: dummy(
@@ -221,7 +226,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),
-  FF_ADMIN_SCHEDULE: dummy('Schedule, skipped weeks, dual players (S10.18)'),
+  FF_ADMIN_SCHEDULE: live(
+    'Every Saturday of the season, a skipped week with its reason (S10.32)',
+  ),
   FF_ADMIN_TAGS: live('Rename, merge and delete tags (S14.6)'),
   FF_WIZARD_MEDIA: live('The step Media of the wizard (S15.8)'),
   FF_AVATAR_EDIT: live('Photos of people: the admin and the profile (S15.4)'),
@@ -333,8 +340,9 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: false,
   FF_PLAYER_CHARTS: true,
-  FF_PLAYER_RADAR: false,
-  FF_PLAYER_RIVALS: false,
+  FF_PLAYER_RADAR: true,
+  FF_PLAYER_TEAMS: true,
+  FF_PLAYER_RIVALS: true,
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
@@ -471,8 +479,9 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: true,
   FF_PLAYER_CHARTS: true,
-  FF_PLAYER_RADAR: false,
-  FF_PLAYER_RIVALS: false,
+  FF_PLAYER_RADAR: true,
+  FF_PLAYER_TEAMS: true,
+  FF_PLAYER_RIVALS: true,
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
@@ -520,7 +529,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_PERMISSIONS: true,
   FF_ADMIN_RELEASES: false,
   FF_ADMIN_COMMENTS: true,
-  FF_ADMIN_SCHEDULE: false,
+  FF_ADMIN_SCHEDULE: true,
   FF_ADMIN_TAGS: true,
   FF_WIZARD_MEDIA: true,
   FF_AVATAR_EDIT: true,

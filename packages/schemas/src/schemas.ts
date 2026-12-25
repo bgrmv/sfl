@@ -341,6 +341,52 @@ export const playerSeasonGamesSchema = z.object({
   ),
 });
 
+/** `GET /stats/players/:id/profile`: a season as its end year, or `all` for the career. */
+export const playerProfileQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^(\d{4}|all)$/, 'A season is its end year, 2027, or all')),
+});
+
+/** Games and their outcomes; an injury or an unknown outcome is only in `games`. */
+const recordShape = {
+  games: z.number(),
+  won: z.number(),
+  draws: z.number(),
+  lost: z.number(),
+};
+export const playerRecordSchema = z.object(recordShape);
+
+/** The outcomes of the player in the games with another one. */
+export const playerPairSchema = z.object({
+  playerId: z.string(),
+  ...recordShape,
+});
+
+/** An axis of the radar: 1 is the best of the league (GLOSSARY «Стиль игры»). */
+export const playerStyleAxisSchema = z.object({
+  axis: z.enum(['goals', 'assists', 'headers', 'wins', 'mvp', 'presence']),
+  value: z.number(),
+  average: z.number(),
+});
+
+const systemProfileSchema = z.object({
+  style: z.array(playerStyleAxisSchema),
+  opponents: z.array(playerPairSchema),
+  allies: z.array(playerPairSchema),
+  /** The colours of the teams: BMW is yellow, HONDA is red. */
+  colors: z.object({ yellow: playerRecordSchema, red: playerRecordSchema }),
+});
+
+/** How a player plays, by the published games of a season or the career (S10.58). */
+export const playerProfileSchema = z.object({
+  /** The starting roles, the most often first; empty without games of S26/27. */
+  positions: z.array(z.object({ role: z.string(), games: z.number() })),
+  ancient: systemProfileSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemProfileSchema),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
@@ -1032,6 +1078,8 @@ export const gameShape = z.object({
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
    */
   staffNote: z.optional(z.string()),
+  /** Why there was no game that week (S10.32): only in a skipped week, empty without a reason. */
+  skipReason: z.optional(z.string()),
   /** The accounts of the fans as the game keeps them (S10.141): only for the staff. */
   fanIds: z.optional(z.array(z.string())),
   /** The fans of the game: public, they count for nothing. */
@@ -1241,6 +1289,18 @@ export type StoryAuthorOption = z.infer<typeof storyAuthorOptionSchema>;
 /** The longest note of the staff on a game (S10.103): a pasted page fits. */
 export const STAFF_NOTE_MAX = 20000;
 
+/** The longest public reason of a skipped week (S10.32): one line. */
+export const SKIP_REASON_MAX = 200;
+/** `GET /games/skipped?season=`: the weeks without a game, for everybody; the oldest first. */
+export const skippedWeekSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  /** Empty when nobody wrote it. */
+  reason: z.string(),
+});
+export const skippedWeeksSchema = z.array(skippedWeekSchema);
+export type SkippedWeek = z.infer<typeof skippedWeekSchema>;
+
 /** Why the link of a round review is refused, or null; an empty link is fine. */
 export function reviewLinkProblem(link: string): string | null {
   const value = link.trim();
@@ -1283,6 +1343,8 @@ const gameInputFields = {
     z.transform(value => value ?? null),
   ),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
+  /** Why there is no game that week (S10.32): public; kept only in a skipped week. */
+  skipReason: z._default(text.check(z.maxLength(SKIP_REASON_MAX)), ''),
   /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
   fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),

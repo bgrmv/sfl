@@ -77,4 +77,17 @@ describe('ConfirmDialogComponent', () => {
     confirm.click();
     expect(close).toHaveBeenCalledWith('spam in comments');
   });
+
+  it('an optional reason does not hold the action; no words close it with an empty text (S10.32)', () => {
+    const { el, close } = setup({
+      reason: { label: 'Reason (optional)', optional: true, max: 200 },
+    });
+    const confirm = [...el.querySelectorAll('button')].at(
+      -1,
+    ) as HTMLButtonElement;
+    expect(el.querySelector('textarea')?.maxLength).toBe(200);
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+    expect(close).toHaveBeenCalledWith('');
+  });
 });

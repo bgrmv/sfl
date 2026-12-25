@@ -38,6 +38,17 @@ const STEPS = [
     cwd: '.',
     cmd: 'pnpm --filter "./packages/*" run test',
   },
+  // *:test and packages:coverage also fail when the coverage falls below coverage-thresholds.json (S2.7)
+  {
+    id: 'packages:coverage',
+    cwd: 'server-nest',
+    cmd: 'pnpm run test:coverage:domain',
+  },
+  {
+    id: 'coverage',
+    cwd: '.',
+    cmd: 'node --test scripts/coverage-summary.test.mjs',
+  },
   {
     id: 'client:lint',
     cwd: 'client',
@@ -124,7 +135,7 @@ const STEPS = [
   {
     id: 'client:test',
     cwd: 'client',
-    cmd: 'node scripts/set-env.mjs && pnpm exec ng test --watch=false',
+    cmd: 'pnpm run test:coverage',
   },
   { id: 'client:build', cwd: 'client', cmd: 'pnpm build:prod' },
   // What the libraries bring: keys and other sites in the files of the build (S8.16)
@@ -139,7 +150,7 @@ const STEPS = [
     cwd: 'server-nest',
     cmd: 'pnpm exec tsc --noEmit -p tsconfig.json',
   },
-  { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run' },
+  { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run --coverage' },
   { id: 'server:build', cwd: 'server-nest', cmd: 'pnpm build' },
   { id: 'audit:root', cwd: '.', cmd: 'pnpm audit --audit-level high' },
   { id: 'audit:client', cwd: 'client', cmd: 'pnpm audit --audit-level high' },
