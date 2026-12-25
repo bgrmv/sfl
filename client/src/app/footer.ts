@@ -150,8 +150,8 @@ const RULES: readonly FooterLink[] = [
           <div class="origin__text">
             <h2 id="footer-origin">We honour our traditions</h2>
             <p class="k-muted">
-              Read the original stories and articles of the league, published
-              since 2010, on the original site of the league.
+              Read the original articles and game reviews, published since 2010,
+              on the first site of the league.
             </p>
           </div>
           <a
