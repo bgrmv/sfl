@@ -105,12 +105,11 @@ function setup(
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
-  it('the made up preferences and data export are shown only with FF_PROFILE_PAGE', () => {
+  it('the made up data export is shown only with FF_PROFILE_PAGE', () => {
     const text = (preferences: boolean) =>
       setup(profile(), vi.fn(), { preferences }).el.textContent;
     expect(text(true)).toContain('Download my data');
     expect(text(false)).not.toContain('Download my data');
-    expect(text(false)).not.toContain('Preferences');
     expect(text(false)).toContain('Delete my account');
   });
 

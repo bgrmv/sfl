@@ -32,7 +32,9 @@ import { KIT } from '@shared/ui/kit';
               with your first name. A birth date and a country can be stored for
               a future profile; nobody sees them yet, and you will choose who
               may. The league keeps no passwords: you sign in with Google, and
-              of your Google account only its address and its id are stored.
+              of your Google account only its address and its id are stored. How
+              the pages open for you (the preferences of your profile) is kept
+              with the account and seen by you alone.
             </li>
             <li>
               <b>Request for access.</b>

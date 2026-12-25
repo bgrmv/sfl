@@ -168,6 +168,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PROFILE_ACCOUNT: block('My profile, the own fields', '/profile'),
   FF_PROFILE_PLAYER: block('My profile, My player', '/profile'),
   FF_PROFILE_SIGN_IN: block('My profile, the ways to sign in', '/profile'),
+  FF_PROFILE_PREFERENCES: block(
+    'My profile, Preferences: how the pages open',
+    '/profile',
+  ),
   FF_PROFILE_PAGE: block('My profile, preferences and my data', '/profile'),
   FF_RELEASES_PAGE: page('Release notes, the content of the page', '/releases'),
   FF_RELEASES_NEXT: block('Release notes, What is next', '/releases'),
