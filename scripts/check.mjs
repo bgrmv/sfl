@@ -63,6 +63,12 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/theme-boot.test.mjs',
   },
+  // Every key and cookie is on the list the visitor reads (S8.16); the build is checked below
+  {
+    id: 'client:storage',
+    cwd: 'client',
+    cmd: 'node --test scripts/browser-storage.test.mjs',
+  },
   {
     id: 'release',
     cwd: '.',
@@ -115,6 +121,12 @@ const STEPS = [
     cmd: 'node scripts/set-env.mjs && pnpm exec ng test --watch=false',
   },
   { id: 'client:build', cwd: 'client', cmd: 'pnpm build:prod' },
+  // What the libraries bring: keys and other sites in the files of the build (S8.16)
+  {
+    id: 'client:storage-build',
+    cwd: 'client',
+    cmd: 'node scripts/browser-storage.mjs',
+  },
   { id: 'server:lint', cwd: 'server-nest', cmd: 'pnpm lint:check' },
   {
     id: 'server:types',
