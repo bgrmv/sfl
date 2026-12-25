@@ -58,6 +58,9 @@ export default () => {
     SIGN_IN_WINDOW_SEC: num({ default: 60 }),
     API_LIMIT: num({ default: 300 }), // requests per window, per IP
     API_WINDOW_SEC: num({ default: 60 }),
+    // The routes that send the statistics of every player (S13.8): per window, per IP and route
+    STATS_LIMIT: num({ default: 60 }),
+    STATS_WINDOW_SEC: num({ default: 60 }),
   });
 
   // setInterval overflows past 24.8 days and fires without a pause
