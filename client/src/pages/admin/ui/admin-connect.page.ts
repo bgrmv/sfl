@@ -12,6 +12,7 @@ import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
 import { InvitationsService } from '../api/invitations.service';
+import { dateTimeText } from '@shared/lib/dates';
 
 const FILTERS = ['All', 'Active', 'Used', 'Expired', 'Revoked'] as const;
 const MAX_MATCHES = 8;
@@ -424,12 +425,7 @@ export class AdminConnectPageComponent {
   }
 
   protected day(iso: string): string {
-    return new Date(iso).toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return dateTimeText(iso);
   }
 
   protected statusText(item: InvitationListItem): string {

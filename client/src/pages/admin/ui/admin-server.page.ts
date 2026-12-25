@@ -17,7 +17,6 @@ import {
   type ServerRange,
 } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
-import { format } from 'date-fns';
 import {
   catchError,
   combineLatest,
@@ -31,6 +30,7 @@ import { ServerLoadService } from '../api/server-load.service';
 import { space } from '../model/media-bulk';
 import { photoSize, placeFor, STORE_NAMES } from '../model/server-plan';
 import { UsageChartComponent } from './usage-chart.component';
+import { dateTimeText } from '@shared/lib/dates';
 
 const MB = 1024 ** 2;
 const HOUR = 3600;
@@ -380,7 +380,8 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
               The mean photo of the album today: {{ mb(z.original) }} MB and
               {{ mb(z.copies) }} MB of copies.
             }
-            A fifth of the disk stays free. Prices of mvps.net on 24 Dec 2026.
+            A fifth of the disk stays free. Prices of mvps.net on 24 December
+            2026.
           </p>
         </sfl-card>
       }
@@ -549,6 +550,6 @@ export class AdminServerPageComponent {
   }
 
   protected when(iso: string): string {
-    return format(new Date(iso), 'd MMM, HH:mm');
+    return dateTimeText(iso);
   }
 }

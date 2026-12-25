@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { DISK_SAFE_SHARE } from '@sfl/domain';
-import { format } from 'date-fns';
+import { dateTimeText } from '@shared/lib/dates';
 
 export interface UsagePoint {
   readonly at: string;
@@ -309,6 +309,6 @@ export class UsageChartComponent {
   }
 
   private when(time: number): string {
-    return format(time, 'd MMM, HH:mm');
+    return dateTimeText(time);
   }
 }

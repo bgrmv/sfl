@@ -354,9 +354,9 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     )!;
     expect([...from.options].map(o => o.textContent?.trim())).toEqual([
       'First game',
-      'Game 1 · 5 Dec',
-      'Game 2 · 12 Dec',
-      'Game 3 · 19 Dec',
+      'Game 1 · 5 December 2026',
+      'Game 2 · 12 December 2026',
+      'Game 3 · 19 December 2026',
     ]);
     from.value = '2027-2';
     from.dispatchEvent(new Event('change'));

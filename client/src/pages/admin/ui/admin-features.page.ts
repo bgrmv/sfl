@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,6 +27,7 @@ import { KIT } from '@shared/ui/kit';
 import { FeatureAudiencesService } from '../api/feature-audiences.service';
 import { FEATURE_GROUPS, featureGroup } from '../model/feature-groups';
 import { FEATURE_PLACES, partnersOf } from '../model/feature-places';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 const LABELS: Readonly<Record<FeatureAudience, string>> = {
   ADMIN: 'Admin only',
@@ -64,7 +64,7 @@ function seenBy(who: string, roles: readonly string[]) {
  */
 @Component({
   selector: 'sfl-admin-features-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   providers: [FeatureAudiencesService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -277,7 +277,7 @@ function seenBy(who: string, roles: readonly string[]) {
                             data-since
                           >
                             since
-                            {{ f.changedAt | date: 'd MMMM y, HH:mm' }}
+                            {{ f.changedAt | sflDate: 'time' }}
                           </div>
                         }
                       </td>

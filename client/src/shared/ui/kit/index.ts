@@ -21,6 +21,7 @@ export * from './select';
 export * from './filter-chips';
 export * from './icon-select';
 export * from './season-list';
+export * from './date-input';
 export * from './select-options';
 export * from './rule-mark';
 export * from './metric-tile';
@@ -87,6 +88,7 @@ import { SelectComponent } from './select';
 import { FilterChipsComponent } from './filter-chips';
 import { IconSelectComponent } from './icon-select';
 import { SeasonListComponent } from './season-list';
+import { DateInputComponent } from './date-input';
 import {
   FilterBarComponent,
   SortHeaderComponent,
@@ -150,4 +152,5 @@ export const KIT = [
   FilterChipsComponent,
   IconSelectComponent,
   SeasonListComponent,
+  DateInputComponent,
 ] as const;

@@ -5,12 +5,8 @@ import {
   input,
   model,
 } from '@angular/core';
-import { format } from 'date-fns';
 import { seasonLabel, seasonStart, weeksInSeason } from '@sfl/domain';
-
-/** A UTC midnight date as the same calendar day in the local zone, for `format`. */
-const local = (d: Date) =>
-  new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+import { dayText, utcDay } from '../../lib/dates';
 
 /**
  * The seasons of the league, the given order (the latest first): the label, the first and the last
@@ -99,7 +95,7 @@ export class SeasonListComponent {
       return {
         season,
         label: seasonLabel(season),
-        range: `${format(local(seasonStart(season)), 'd MMM yyyy')} – ${format(local(last), 'd MMM yyyy')}`,
+        range: `${dayText(utcDay(seasonStart(season)))} – ${dayText(utcDay(last))}`,
         weeks: weeksInSeason(season),
       };
     }),

@@ -16,7 +16,7 @@ import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameNoteStore } from '@features/game-note';
 import { GameLease, NewGameStore } from '@features/game-edit';
-import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
+import { differenceInCalendarMonths, parse, parseISO } from 'date-fns';
 import {
   gameWeek,
   saturdaysOfSeason,
@@ -334,7 +334,7 @@ function setup(
       fixture.detectChanges();
     }
     const day = [...el.querySelectorAll<HTMLButtonElement>('.day.sat')].find(
-      b => b.firstChild?.textContent?.trim() === format(wanted, 'd'),
+      b => b.firstChild?.textContent?.trim() === String(wanted.getDate()),
     )!;
     day.click();
     fixture.detectChanges();
@@ -3100,7 +3100,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const { season, number } = w.store.game();
       expect(where.textContent?.replace(/\s+/g, ' ').trim()).toMatch(
         new RegExp(
-          `^Season ${seasonLabel(season!)} · Sat \\d{1,2} \\w{3} · Game ${number}$`,
+          `^Season ${seasonLabel(season!)} · Sat \\d{1,2} \\w+ \\d{4} · Game ${number}$`,
         ),
       );
       const head = w.el.querySelector('sfl-page-head')!;
