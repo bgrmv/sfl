@@ -68,6 +68,12 @@ export const FEATURE_CATALOG = {
   FF_GAME_EVENTS: live(
     'The goals in order, by halves when the half-time is known (S10.27, S10.104)',
   ),
+  FF_GAME_GOAL_CHART: live(
+    'The course of the score from the order of the goals (S10.150)',
+  ),
+  FF_GAME_GOAL_KINDS: live(
+    'The goals by kind of each team from the statistics (S10.150)',
+  ),
   FF_GAME_MAP: dummy('Positions on the pitch (S10.38)'),
   FF_GAME_SQUADS: live(
     'GamesStore + PlayersStore: team colours, G+A, medals, transfers, injuries',

@@ -17,24 +17,6 @@
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
 - [ ] После выката проверить заголовки (в терминале, адрес сайта вместо `<сайт>`): `curl -sI https://<сайт>/ | grep -iE "security-policy|permissions|cache-control"` — три строки, у страницы `no-cache`; `curl -sI https://<сайт>/rest/version | grep -i cache-control` — `no-store`. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] После выката открыть F12 → Console и пройти главную, админку, вход через Google, загрузку фото, видео в альбоме. Строки со словами `Content Security Policy` прислать агенту. S13.4
-- [ ] После выката проверить фото игроков: на сайте F12 → Console, скрипт только читает открытый список. Две пустые таблицы — всё хорошо, иначе прислать агенту. [S13.14](backlog/E13-security-review/S13.14.md)
-
-  ```js
-  await (async () => {
-    const { data } = await (await fetch('/rest/players')).json();
-    const all = data
-      .filter(p => p.user?.avatar)
-      .map(p => ({ id: p.id, avatar: p.user.avatar }));
-    const own = /^avatars\/[0-9a-f-]{36}$/;
-    console.log('Не наше фото:');
-    console.table(all.filter(x => !own.test(x.avatar)));
-    console.log('Одно фото у двух игроков:');
-    console.table(
-      all.filter(x => all.some(y => y !== x && y.avatar === x.avatar)),
-    );
-  })();
-  ```
-
 - [ ] Через неделю после выката без таких строк сказать агенту «CSP чистая»: он включит блокировку. S13.4
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
 - [ ] Остальное делает агент: S13.10, S13.12, S13.13 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
@@ -163,6 +145,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **Аватары:** `FF_AVATAR_EDIT` — после `media-copies`. Кнопки «взять из альбома» ещё нет. S15.4
 - [ ] **Release notes:** `FF_PAGE_RELEASES`, `FF_RELEASES_PAGE`, `FF_RELEASES_NEXT` — посмотреть страницу `/releases` в dev, на сервере готовить нечего. S10.51
 - [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
+- [ ] **Ход матча:** `FF_GAME_EVENTS`, `FF_GAME_GOAL_CHART`, `FF_GAME_GOAL_KINDS` — посмотреть страницу матча в dev, на сервере готовить нечего. У матчей без порядка голов видны только авторы и голы по видам. S10.150
 - [ ] **Сравнение систем счёта:** `FF_PAGE_COMPARE_SYSTEMS` и `FF_COMPARE_SYSTEMS` (только вместе) — когда посмотрите страницу `/compare/systems` в dev. Без них ссылка «Сравнить системы» на проде уводит на главную. S10.70
 
 ## 6. Решить
@@ -185,6 +168,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — фото игроков на проде проверены после выката 1.88.0: 244 игрока, чужих и повторных фото нет. S13.14
 - 25.12.2026 — папка `~/sfl-private/` скопирована вне компьютера, не в GitHub.
 - 25.12.2026 — оба файла бэкапа `prod-2026-12-24-2117` скопированы вне компьютера.
 - 25.12.2026 — `SITE_URL` в GitHub исправлен на адрес с `https://`, действует со следующей сборки образа. S7.14
