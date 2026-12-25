@@ -44,6 +44,8 @@ export const environment = {
     FF_GAME_EVENTS: true,
     FF_GAME_GOAL_CHART: true,
     FF_GAME_GOAL_KINDS: true,
+    FF_GAME_FORECAST: false,
+    FF_GAME_DUEL: false,
     FF_GAME_MAP: false,
     FF_GAME_SQUADS: true,
     FF_GAME_PICK_ORDER: true,

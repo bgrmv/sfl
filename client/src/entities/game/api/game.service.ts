@@ -1,5 +1,6 @@
 import { inject, Service } from '@angular/core';
 import {
+  gameDuelAnswerSchema,
   gameSchema,
   gamesSchema,
   fanOptionSchema,
@@ -9,6 +10,7 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type GameDuel,
   type GameTodoInput,
   type GameTodoPatch,
   type MissingGames,
@@ -75,6 +77,14 @@ export class GameService {
         ...(drafts ? { drafts: '1' } : {}),
       })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
+  }
+
+  /** The captains of a published game or of a game ahead; `null`: nothing to tell (S10.149). */
+  public duel(season: number, number: number): Observable<GameDuel | null> {
+    return this.httpService.get<unknown>('games/duel', { season, number }).pipe(
+      checkedResponse(gameDuelAnswerSchema, 'GET games/duel'),
+      map(answer => answer.duel),
+    );
   }
 
   /** The past Saturdays that wait for their game, by season (admin). */

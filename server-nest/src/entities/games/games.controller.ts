@@ -186,6 +186,24 @@ export class GamesController {
     return this.shownAll(games, privileged);
   }
 
+  // The captains face to face; the same answer for everybody (S10.149); before ':id'
+  @Public()
+  @Get('duel')
+  @ApiQuery({ name: 'season', type: Number })
+  @ApiQuery({ name: 'number', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The captains of a published game or of a game still ahead by the games before it; `null` when there is nothing to tell',
+  })
+  @Answers('GameDuelAnswer')
+  async duel(
+    @Query('season', ParseIntPipe) season: number,
+    @Query('number', ParseIntPipe) number: number,
+  ) {
+    return { duel: await this.gamesService.duel(season, number) };
+  }
+
   // Saturdays in the past without a game (admin only by default); before ':id'
   @Can('games.missing')
   @Get('missing')
