@@ -254,7 +254,7 @@ flowchart LR
 |   ❌   | [S6.7](E06-data-migration/S6.7.md)   | Переключение с Azure на MVPS и план отката          |    P4     |   M    | [S7.3](E07-vps-hosting/S7.3.md), [S7.5](E07-vps-hosting/S7.5.md), [S7.6](E07-vps-hosting/S7.6.md), [S7.8](E07-vps-hosting/S7.8.md), [S2.6](E02-tests-ci/S2.6.md) |
 |   ❌   | [S6.8](E06-data-migration/S6.8.md)   | Отключение Azure                                    |    P4     |   S    | [S6.7](E06-data-migration/S6.7.md)                                                                                                                               |
 |   ❌   | [S6.9](E06-data-migration/S6.9.md)   | Перенос MongoDB из Atlas в compose на MVPS          |    P4     |   M    | [S6.8](E06-data-migration/S6.8.md), [S7.8](E07-vps-hosting/S7.8.md)                                                                                              |
-|   ❌   | [S6.10](E06-data-migration/S6.10.md) | Автоматический дамп базы по расписанию              |    P2     |   S    | [S6.1](E06-data-migration/S6.1.md)                                                                                                                               |
+|   ✅   | [S6.10](E06-data-migration/S6.10.md) | Автоматический дамп базы по расписанию              |    P2     |   S    | [S6.1](E06-data-migration/S6.1.md)                                                                                                                               |
 |   ✅   | [S6.11](E06-data-migration/S6.11.md) | `pnpm db:pull-prod`: обезличенная копия прода в dev |    P2     |   M    | [S11.2](E11-dx-docs/S11.2.md), [S8.18](E08-security-privacy/S8.18.md)                                                                                            |
 
 ## Эпик 7 — Хостинг на VPS

@@ -128,3 +128,34 @@ describe('configuration: the database outside production (ADR 0023)', () => {
     ).toContain('mongodb+srv');
   });
 });
+
+describe('configuration: dumps by schedule (S6.10)', () => {
+  const before = { ...process.env };
+  afterEach(() => {
+    process.env = { ...before };
+  });
+
+  const load = (overrides: Record<string, string> = {}) => {
+    process.env = { ...before, ...ENV, ...overrides };
+    return configuration();
+  };
+
+  it('is off by default: every 7 days, 8 dumps', () => {
+    expect(load()).toMatchObject({
+      BACKUP_ENABLED: false,
+      BACKUP_EVERY_DAYS: 7,
+      BACKUP_KEEP: 8,
+    });
+  });
+
+  // A timer longer than 24.8 days overflows and fires at once, again and again
+  it.each(['0', '-1', '25'])('refuses an interval of %s days', days => {
+    expect(() => load({ BACKUP_EVERY_DAYS: days })).toThrow(
+      /BACKUP_EVERY_DAYS/,
+    );
+  });
+
+  it.each(['0', '-1', '1.5'])('refuses to keep %s dumps', keep => {
+    expect(() => load({ BACKUP_KEEP: keep })).toThrow(/BACKUP_KEEP/);
+  });
+});

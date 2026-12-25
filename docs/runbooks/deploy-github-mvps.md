@@ -118,7 +118,8 @@ ssh -i ~/.ssh/sfl-deploy deploy@<IP-сервера> 'docker ps && ls -ld /opt/ed
 - `DATABASE_URL`, `DATABASE_DB` — строка подключения Atlas и имя базы, см. «[База в Atlas](#база-в-atlas)»;
 - `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — разные, каждый из своего `openssl rand -base64 64 | tr -d '\n'` (не короче 64 символов, [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)); замена — «[Ротация секретов JWT](#ротация-секретов-jwt)»;
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — см. «[Вход через Google](#вход-через-google)»; без них вход отвечает `503`;
-- `CLIENT_HOSTNAME` — полный адрес сайта со схемой, `https://prod.example.com`, без `/` в конце; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
+- `CLIENT_HOSTNAME` — полный адрес сайта со схемой, `https://prod.example.com`, без `/` в конце; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`. То же с `BACKUP_DIR`;
+- `BACKUP_ENABLED=true` — автоматический дамп базы ([mongo-backup.md](mongo-backup.md#автоматический-дамп-на-сервере)), по умолчанию выключен.
 
 ### Записать значения без nano
 
