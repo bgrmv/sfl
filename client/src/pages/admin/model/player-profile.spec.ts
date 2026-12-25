@@ -90,6 +90,8 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       no: 14,
       person: 'Ivan Petrov',
       who: { name: 'Ivan', nickname: '', surname: 'Petrov' },
+      deceased: false,
+      archived: false,
       note: 'The tall one',
       games: 5,
       goals: 3,

@@ -14,6 +14,7 @@ import { nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { SeasonCloseBannerComponent } from './season-close-banner';
 import { describeAction } from '../model/describe-action';
 
 /**
@@ -23,7 +24,7 @@ import { describeAction } from '../model/describe-action';
  */
 @Component({
   selector: 'sfl-admin-dashboard-page',
-  imports: [RouterLink, ...KIT],
+  imports: [RouterLink, SeasonCloseBannerComponent, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -144,6 +145,7 @@ import { describeAction } from '../model/describe-action';
           Create game
         </a>
       </sfl-page-head>
+      <sfl-season-close-banner />
 
       <ul class="kpis">
         <li class="accent">

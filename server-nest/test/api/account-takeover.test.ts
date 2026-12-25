@@ -476,7 +476,7 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
   });
 
   describe('the last admin', () => {
-    it('does not erase or delete the own account through the own player', async () => {
+    it('does not erase or archive the own account through the own player', async () => {
       const adminRole = await roleId('ADMIN');
       const admin = await t
         .model('User')
@@ -522,7 +522,7 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
     });
     afterAll(() => threshold('ADMIN'));
 
-    it('an editor does not erase or delete the account of an admin', async () => {
+    it('an editor does not erase or archive the account of an admin', async () => {
       const target = await playerOf('ADMIN');
       const before = await stored(target.userId);
       const player = await t.model('Player').findById(target.id).lean();
@@ -538,7 +538,7 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
       );
     });
 
-    it('an editor erases and deletes the account of a USER', async () => {
+    it('an editor erases and archives the account of a USER', async () => {
       const target = await playerOf('USER');
 
       const erased = await send('post', `/players/${target.id}/anonymize`);
@@ -546,7 +546,7 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
 
       expect([200, 201]).toContain(erased.status);
       expect(deleted.status).toBe(200);
-      expect(await stored(target.userId)).toBeNull();
+      expect((await stored(target.userId)).archivedAt).toBeInstanceOf(Date);
     });
   });
 });

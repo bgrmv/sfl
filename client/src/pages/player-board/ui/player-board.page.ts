@@ -33,6 +33,7 @@ import {
   signed,
   PlayerChipComponent,
   PlayerHeaderComponent,
+  isDeceased,
   pictureOf,
 } from '@entities/player';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
@@ -184,6 +185,7 @@ type SeasonLoad =
           <sfl-player-header
             class="k-grow"
             [name]="p.nickname"
+            [deceased]="isDeceased(p)"
             [src]="pictureOf(p)"
             [size]="96"
             [accent]="true"
@@ -743,6 +745,7 @@ export class PlayerBoardPageComponent {
   );
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly pictureOf = pictureOf;
+  protected readonly isDeceased = isDeceased;
   protected readonly loading = this.store.loading;
   protected readonly failed = computed(() => !!this.store.error());
   private readonly chosen = inject(RatingSystemStore).system;

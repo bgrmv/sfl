@@ -10,7 +10,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { GameService, GamesStore } from '@entities/game';
 import { type MediaFilter, MediaService, mediaUrl } from '@entities/media';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { offeredPlayers, PlayersService, PlayersStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import { MediaUploadComponent } from './media-upload.component';
 import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
@@ -465,7 +465,10 @@ export class AdminMediaPageComponent {
       new Map(this.playersStore.playersEntities().map(p => [p.id, p.nickname])),
   );
   protected readonly playerOptions = computed<SelectOption[]>(() =>
-    [...this.nicknames()].map(([id, label]) => ({ id, label })),
+    offeredPlayers(
+      this.playersStore.playersEntities(),
+      new Set(this.bulk().players),
+    ).map(p => ({ id: p.id, label: p.nickname })),
   );
 
   constructor() {

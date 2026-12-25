@@ -905,6 +905,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                       <sfl-player-chip
                         [playerId]="r.id"
                         [name]="r.name"
+                        [deceased]="r.deceased"
                         [number]="r.no"
                         [src]="r.avatar"
                         [bold]="true"

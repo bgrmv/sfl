@@ -58,12 +58,14 @@ function read(): Kept | null {
 @Service()
 export class GameNoteStore {
   private readonly auth = inject(AuthService);
-  private readonly on = inject(FeatureService).isOn('FF_ADMIN_PROCESS');
+  private readonly features = inject(FeatureService);
+  /** The flag may open with the sign-in of the person (S8.29). */
+  private readonly on = computed(() => this.features.isOn('FF_ADMIN_PROCESS'));
   private readonly kept = signal<Kept | null>(read());
 
   private readonly mine = computed(() => {
     const kept = this.kept();
-    return this.on &&
+    return this.on() &&
       kept &&
       kept.owner === this.auth.user()?.id &&
       this.auth.can('games.edit')
@@ -89,7 +91,7 @@ export class GameNoteStore {
 
   start(game: ProcessedGame) {
     const owner = this.auth.user()?.id;
-    if (!this.on || !owner) return;
+    if (!this.on() || !owner) return;
     this.write({
       owner,
       game,

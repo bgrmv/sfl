@@ -3,7 +3,7 @@ import type { PermissionKey } from '@sfl/schemas';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
-import { FEATURE_FLAGS } from '@shared/config/feature-flags';
+import { FeatureState } from '@shared/config/feature-state';
 
 /**
  * The page is for the role or a higher one (thresholds: docs/access-matrix.md, ADR 0030).
@@ -62,9 +62,15 @@ export const authGuard: CanActivateFn = roleGuard('ADMIN');
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
  * would be an empty page: it opens Games, which every staff member has.
  */
-export const adminHomeGuard: CanActivateFn = () =>
-  inject(FEATURE_FLAGS).FF_ADMIN_DASHBOARD.enabled ||
-  inject(Router).parseUrl('/admin/games');
+export const adminHomeGuard: CanActivateFn = async () => {
+  const features = inject(FeatureState);
+  const router = inject(Router);
+  await features.ready();
+  return (
+    features.flags().FF_ADMIN_DASHBOARD.enabled ||
+    router.parseUrl('/admin/games')
+  );
+};
 
 /**
  * The admin area is for the staff: a moderator or higher (S10.35). A page for a

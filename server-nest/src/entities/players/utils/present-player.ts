@@ -16,7 +16,7 @@ function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
 }
 
 /** What anyone may see about the person behind a player (S8.10). */
-const publicUser = (user: any, photo?: string) =>
+const publicUser = (user: any, photo?: string, signedIn = false) =>
   user && typeof user === 'object'
     ? {
         name: user.name,
@@ -24,6 +24,9 @@ const publicUser = (user: any, photo?: string) =>
         nickname: user.nickname,
         avatar: user.avatar,
         ...gravatarOf(user, photo),
+        // The ribbon is public; the archive only for the lists of the signed-in (S8.32)
+        ...(user.deceased ? { deceased: true } : {}),
+        ...(signedIn && user.archived ? { archived: true } : {}),
       }
     : user;
 
@@ -37,13 +40,14 @@ export function presentPlayer<T extends PlayerLike>(
   player: T,
   admin: boolean,
   birthDate?: string,
+  signedIn = admin,
 ) {
   const json = typeof player.toJSON === 'function' ? player.toJSON() : player;
 
   if (!admin) {
     const rest = { ...json };
     delete rest.note;
-    return { ...rest, user: publicUser(json.user, json.photo) };
+    return { ...rest, user: publicUser(json.user, json.photo, signedIn) };
   }
   if (!json.user || typeof json.user !== 'object') return json;
   return {

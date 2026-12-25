@@ -43,9 +43,12 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
     }
 
     <mat-dialog-content>
-      <h1 mat-dialog-title>Delete player</h1>
+      <h1 mat-dialog-title>Archive player</h1>
       <h2 [style.marginLeft.px]="26">
-        {{ data.subtitle ?? 'Are you sure you want to delete this player?' }}
+        {{
+          data.subtitle ??
+            'The person cannot sign in and leaves the lists of choice. The games stay.'
+        }}
       </h2>
 
       <form>
@@ -147,7 +150,7 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
           <mat-progress-spinner></mat-progress-spinner>
         } @else {
         } -->
-        Delete
+        Archive
       </button>
     </mat-dialog-actions>
   `,

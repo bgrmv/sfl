@@ -14,14 +14,16 @@ const game: ProcessedGame = {
 };
 const user = signal<{ id: string } | null>(null);
 const rights = signal(true);
+const flag = signal(true);
 
 /** A page opened anew: what is kept comes from the storage of the tab only. */
 function open(on = true) {
+  flag.set(on);
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       { provide: AuthService, useValue: { user, can: () => rights() } },
-      { provide: FeatureService, useValue: { isOn: () => on } },
+      { provide: FeatureService, useValue: { isOn: () => flag() } },
     ],
   });
   const store = TestBed.inject(GameNoteStore);
@@ -93,6 +95,14 @@ describe('GameNoteStore (S10.40)', () => {
     expect(store.game()).toBeNull();
     rights.set(true);
     expect(open(false).game()).toBeNull();
+  });
+
+  it('follows a flag that opens with the sign-in (S8.29)', () => {
+    open().start(game);
+    const store = open(false);
+    expect(store.game()).toBeNull();
+    flag.set(true);
+    expect(store.game()).toEqual(game);
   });
 
   it('takes the new text of the same game only', () => {

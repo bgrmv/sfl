@@ -31,7 +31,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
-import { FIRST_SEASON } from '@sfl/domain';
+import { seasonParam } from 'src/shared/utils/season-param';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import {
   CreatePlayersDTO,
@@ -47,6 +47,10 @@ import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
 import { presentPlayer } from './utils/present-player';
+
+/** A valid token names the caller on the public routes too (S8.10). */
+const signedIn = (req: object): boolean =>
+  Boolean((req as { user?: unknown }).user);
 
 /** The account of a player, whether the user is read with him or only referenced. */
 const userIdOf = (player: { user?: unknown }): string => {
@@ -77,15 +81,6 @@ export class PlayerCreationDTO {
 
 // TODO: look the USER role up by name instead of a fixed id
 const USER_ROLE_ID = '658ddee2f71a72e6d8ea95f8';
-
-/** A season is its end year, from the first season with statistics on. */
-function seasonParam(value: string): number {
-  const year = Number(value);
-  if (!/^\d{4}$/.test(value) || year < FIRST_SEASON || year > 2100) {
-    throw new BadRequestException('Invalid season');
-  }
-  return year;
-}
 
 function assertObjectId(id: string, name = 'id'): void {
   if (!Types.ObjectId.isValid(id) || id.length !== 24) {
@@ -153,7 +148,7 @@ export class PlayersController {
       players.map(p => userIdOf(p)).filter(Boolean),
     );
     return players.map(player => {
-      const shown = presentPlayer(player, admin);
+      const shown = presentPlayer(player, admin, undefined, signedIn(req));
       const fanGames = tallies.get(userIdOf(player));
       return fanGames ? { ...shown, fanGames } : shown;
     });
@@ -182,7 +177,7 @@ export class PlayersController {
   @ApiNotFoundResponse({ description: 'Player is not found' })
   @ApiConflictResponse({
     description:
-      'Already 10 entrants, or too late: the pairs left do not fit the games left',
+      'Already 10 entrants, too late (the pairs left do not fit the games left), or the season is closed',
   })
   @Answers('TournamentEntrants')
   async joinTournament(
@@ -202,6 +197,7 @@ export class PlayersController {
   @ApiOkResponse({ description: 'The entrants after the change' })
   @ApiBadRequestResponse({ description: 'Invalid id or season' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
+  @ApiConflictResponse({ description: 'The season is closed' })
   @Answers('TournamentEntrants')
   async leaveTournament(
     @Param('id') id: string,
@@ -230,6 +226,7 @@ export class PlayersController {
       player,
       admin,
       admin ? await this.playersService.birthDayOf(id) : undefined,
+      signedIn(req),
     );
   }
 
@@ -299,16 +296,17 @@ export class PlayersController {
     return created;
   }
 
+  /** Into the archive (S8.32): the player and the account stay, the person leaves the lists. */
   @Can('players.delete')
   @Delete(':id')
   @ApiOkResponse({ type: Player })
   @ApiBadRequestResponse({ description: 'Invalid id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
-  @ApiConflictResponse({ description: 'The player has games' })
+  @ApiConflictResponse({ description: 'The person is marked as deceased' })
   async delete(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.delete(id, actorOf(req));
+    return await this.playersService.archive(id, actorOf(req));
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.

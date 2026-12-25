@@ -13,6 +13,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import {
   PlayerChipComponent,
+  isArchived,
+  isDeceased,
   personParts,
   PlayersService,
   type IPlayerDTO,
@@ -108,6 +110,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
             <h1 class="k-visually-hidden">{{ p.nickname }}</h1>
             <sfl-player-chip
               [name]="p.nickname"
+              [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
               [number]="p.number ?? null"
               [size]="48"
@@ -192,9 +195,21 @@ import { PlayerProfileFormComponent } from './player-profile-form';
           <sfl-card title="Remove">
             <div class="pc-danger">
               <p class="k-small k-muted">
-                Anonymize: the person leaves, the games and the numbers stay.
-                Delete: the player goes for good. Neither can be undone.
+                Archive: the person leaves the lists of choice and cannot sign
+                in, the games and the numbers stay; an admin can bring him back.
+                Anonymize: the name, the picture and the address are erased,
+                this cannot be undone.
               </p>
+              @if (closed(); as words) {
+                <p class="k-small">
+                  {{ words }}.
+                  @if (accountId(); as account) {
+                    <a [routerLink]="['/admin/users', account]">
+                      Change it in the account
+                    </a>
+                  }
+                </p>
+              }
               <div class="k-row">
                 <button
                   sflBtn
@@ -205,15 +220,17 @@ import { PlayerProfileFormComponent } from './player-profile-form';
                 >
                   Anonymize
                 </button>
-                <button
-                  sflBtn
-                  variant="danger"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="remove()"
-                >
-                  Delete
-                </button>
+                @if (!closed()) {
+                  <button
+                    sflBtn
+                    variant="danger"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="archive()"
+                  >
+                    Archive
+                  </button>
+                }
               </div>
             </div>
           </sfl-card>
@@ -236,8 +253,20 @@ export class AdminPlayerPageComponent {
   protected readonly canDelete = computed(() =>
     this.auth.can('players.delete'),
   );
+  /** The state of the account in words, empty for an open one (S8.32). */
+  protected readonly closed = computed(() => {
+    const p = this.player();
+    if (!p) return '';
+    if (isDeceased(p)) return 'Passed away';
+    return isArchived(p) ? 'In the archive' : '';
+  });
+  protected readonly accountId = computed(() => {
+    const user = this.player()?.user;
+    return typeof user === 'object' ? (user?.id ?? null) : null;
+  });
   // ---- the photo an admin sets (S15.4)
   protected readonly pictureOf = pictureOf;
+  protected readonly isDeceased = isDeceased;
   protected readonly initialsOf = initials;
   protected readonly savingPhoto = signal(false);
   private readonly photoEditor = viewChild(AvatarEditorComponent);
@@ -387,14 +416,15 @@ export class AdminPlayerPageComponent {
     );
   }
 
-  protected remove() {
+  /** Instead of deletion (S8.32): the player stays in the games. */
+  protected archive() {
     const p = this.player();
     if (!p) return;
     this.confirm(
       {
-        title: `Delete ${p.nickname}?`,
-        text: 'The player and the person behind him are removed for good. This cannot be undone.',
-        confirmLabel: 'Delete',
+        title: `Archive ${p.nickname}?`,
+        text: 'The person cannot sign in and is not offered in the lists of choice. The games and the numbers stay. An admin can bring the person back.',
+        confirmLabel: 'Archive',
       },
       () =>
         this.act(this.players.delete(p.id), () =>

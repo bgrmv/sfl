@@ -139,7 +139,9 @@ export class NotificationsService {
       .model('User')
       .find({
         roles: { $in: roles.map(r => r._id) },
-        blockedAt: { $exists: false },
+        blockedAt: null,
+        archivedAt: null,
+        deceasedAt: null,
       })
       .select('_id')
       .session(session)

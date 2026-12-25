@@ -62,11 +62,12 @@
 | Очередь старых матчей: итоги и недели (S10.40)                          | `GET /games/queue`, `GET /games/queue/weeks`                                                       |     —     |  ✅   |               🎯                |
 | Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)      | `GET /games/deleted`, `POST /games/:id/restore`                                                    |     —     |  ✅   |               ❓                |
 | Создать и править игрока                                                | `POST /players`, `PATCH /players/:id`                                                              |     —     |  ✅   |               🎯                |
-| Удалить и обезличить игрока                                             | `DELETE /players/:id`, `POST …/anonymize`                                                          |     —     |  ✅   |               ❓                |
+| Перевести в архив и обезличить игрока                                   | `DELETE /players/:id`, `POST …/anonymize`                                                          |     —     |  ✅   |               ❓                |
 | Пересчёт статистики                                                     | `POST /players/recalculations[/full]`                                                              |     —     |  ✅   |               ❓                |
 | Список пользователей, карточка, правка имени и адреса                   | `GET /users`, `GET`/`PATCH /users/:id`                                                             |     —     |  ✅   |               🎯                |
 | Выдать и снять роли                                                     | `PATCH /users/:id/roles`                                                                           |     —     |  ✅   | ❓ (по иерархии: только `USER`) |
 | Блокировать и разблокировать, отвязать Google                           | `POST /users/:id/block`, `/unblock`, `DELETE …/google`                                             |     —     |  ✅   |               ❓                |
+| Состояние «в архиве» и «умер», вернуть (S8.32; порог закреплён)         | `PUT /users/:id/state`                                                                             |     —     |  ✅   |                —                |
 | Заявки на доступ: список, одобрить, отклонить                           | `/access-requests/*`                                                                               |     —     |  ✅   |               ❓                |
 | «Это я»: очередь, подтвердить, отклонить, связать без заявки (S10.91)   | `GET /claims`, `POST /claims/:id/approve`, `/reject`, `POST /users/:id/player`                     |     —     |  ✅   |               🎯                |
 | «Это я»: своя заявка, отмена (S10.91)                                   | `POST /claims`, `GET /claims/mine`, `POST /claims/:id/cancel`                                      | ✅ (свою) |  ✅   |               ✅                |
@@ -96,6 +97,8 @@
 | Фото и видео                                                                                 | `MODERATOR`                |
 | Выдать роль и блокировать (только тех, кто ниже, и только роль ниже своей)                   | `MODERATOR`                |
 | Участники турнира капитанов сезона (`PUT`/`DELETE /players/:id/tournament/:season`, S10.138) | `MODERATOR`                |
+| Закрыть сезон и открыть снова, дела закрытия (`/seasons/:season/closing…`, S10.140)          | `ADMIN`                    |
+| Какой сезон ждёт закрытия (`GET /seasons/closing`, S10.140)                                  | `MODERATOR`                |
 | Мастер: создать и править матч, аренда правки                                                | `EDITOR`                   |
 | Вернуть матч, удалённый раньше; корзина                                                      | `EDITOR`                   |
 | Missing games, Process games, расписание                                                     | `EDITOR`                   |

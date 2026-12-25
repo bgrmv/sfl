@@ -16,6 +16,8 @@ export interface IUser {
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
   blockedAt?: Date;
+  archivedAt?: Date;
+  deceasedAt?: Date;
   roles: (typeof ObjectId)[];
 }
 
@@ -42,6 +44,11 @@ const transform = (_doc, ret: Record<string, any>) => {
   delete ret.blockedAt;
   delete ret.blockedBy;
   delete ret.blockReason;
+  // The fact without the date (S8.32); `presentPlayer` decides who gets `archived`
+  if (ret.deceasedAt) ret.deceased = true;
+  if (ret.archivedAt) ret.archived = true;
+  delete ret.deceasedAt;
+  delete ret.archivedAt;
   return ret;
 };
 
@@ -139,6 +146,16 @@ export class User implements IUser {
 
   @Prop({ type: String })
   blockReason?: string;
+
+  /**
+   * The states instead of deletion (S8.32), one of the two at a time: no sign-in, the
+   * person stays in the games. Archived: out of the lists of choice. Deceased: the ribbon.
+   */
+  @Prop({ type: Date })
+  archivedAt?: Date;
+
+  @Prop({ type: Date })
+  deceasedAt?: Date;
 
   /** Raised on a change of roles and when the Google account is detached: every refresh token issued before is void (S8.12). */
   @Prop({ type: Number, default: 0 })

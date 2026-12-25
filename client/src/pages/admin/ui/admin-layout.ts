@@ -36,6 +36,7 @@ import { isOnReview } from '../model/confirm-queue';
  */
 import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { SeasonClosingState } from '../model/season-closing';
 
 /** The narrow menu is kept in this browser (S10.134): `collapsed` or nothing. */
 export const ADMIN_SIDEBAR_KEY = 'sfl.adminSidebar';
@@ -57,6 +58,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/wizard': 'games.edit',
   '/admin/process': 'games.missing',
   '/admin/schedule': 'games.missing',
+  '/admin/season-close': 'season.close',
   '/admin/players': 'players.edit',
   '/admin/players/new': 'players.edit',
   '/admin/connect': 'players.edit',
@@ -403,7 +405,7 @@ const GROUP_ICONS: Record<string, string> = {
     <aside [class.collapsed]="collapsed()">
       <div
         class="top"
-        [class.with-bell]="bellOn"
+        [class.with-bell]="bellOn()"
       >
         <div class="brand">
           <a
@@ -415,10 +417,10 @@ const GROUP_ICONS: Record<string, string> = {
           </a>
           <span>Dashboard</span>
         </div>
-        @if (bellOn) {
+        @if (bellOn()) {
           <sfl-notification-bell />
         }
-        @if (canCollapse) {
+        @if (canCollapse()) {
           <button
             type="button"
             class="collapse"
@@ -577,20 +579,26 @@ export class AdminLayoutComponent {
   protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
   private readonly claims = inject(AdminClaimsQueue);
+  private readonly closing = inject(SeasonClosingState);
   protected readonly user = inject(AuthService).user;
 
   private readonly features = inject(FeatureService);
-  protected readonly bellOn = this.features.isOn('FF_NOTIFICATIONS');
-  protected readonly canCollapse = this.features.isOn(
-    'FF_ADMIN_SIDEBAR_COLLAPSE',
+  protected readonly bellOn = computed(() =>
+    this.features.isOn('FF_NOTIFICATIONS'),
+  );
+  protected readonly canCollapse = computed(() =>
+    this.features.isOn('FF_ADMIN_SIDEBAR_COLLAPSE'),
+  );
+  private readonly rail = signal(
+    localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
   );
   /** The rail of icons instead of the wide menu (S10.134), as left in this browser. */
-  protected readonly collapsed = signal(
-    this.canCollapse && localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
+  protected readonly collapsed = computed(
+    () => this.canCollapse() && this.rail(),
   );
   protected toggleCollapsed(): void {
     const next = !this.collapsed();
-    this.collapsed.set(next);
+    this.rail.set(next);
     if (next) localStorage.setItem(ADMIN_SIDEBAR_KEY, 'collapsed');
     else localStorage.removeItem(ADMIN_SIDEBAR_KEY);
   }
@@ -613,6 +621,9 @@ export class AdminLayoutComponent {
     });
     this.comments.load();
     if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
+    // The season to work in is the same for the whole staff (S10.140)
+    if (this.features.isOn('FF_SEASON_CLOSE') && this.auth.can('games.confirm'))
+      this.closing.ensure();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
     // A game saved or a season changed: the missing Saturdays of the page Games are asked again
     effect(() => {
@@ -706,6 +717,16 @@ export class AdminLayoutComponent {
       flag: 'FF_ADMIN_PROCESS',
       count: this.oldGames(),
       exact: false,
+      group: 'Games',
+    },
+    {
+      label: 'Close season',
+      icon: 'season',
+      href: '/admin/season-close',
+      flag: 'FF_SEASON_CLOSE',
+      count: this.closing.pending() ? 1 : 0,
+      countOf: 'season to close',
+      exact: true,
       group: 'Games',
     },
     // Footballers are not accounts: a group of their own (S10.106)

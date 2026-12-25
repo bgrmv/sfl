@@ -339,6 +339,13 @@ export const routes: Routes = [
           }),
       })),
       {
+        path: 'season-close',
+        title: 'Close season',
+        canActivate: [permissionGuard('season.close')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminSeasonClosePageComponent),
+      },
+      {
         path: 'process',
         title: 'Process games',
         canActivate: [permissionGuard('games.missing')],

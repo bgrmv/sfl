@@ -92,6 +92,7 @@ import { KIT } from '@shared/ui/kit';
                       class="k-grow"
                       [playerId]="p.id"
                       [name]="p.name"
+                      [deceased]="p.deceased"
                       [size]="40"
                     />
                     <span class="k-muted k-small">
@@ -114,6 +115,9 @@ import { KIT } from '@shared/ui/kit';
                       [routerLink]="['/players', a.id]"
                     >
                       {{ a.name }}
+                      @if (a.deceased) {
+                        <sfl-memorial-ribbon />
+                      }
                     </a>
                     <span class="k-muted k-small">{{ a.v }}</span>
                   </li>
@@ -244,7 +248,15 @@ export class SeasonsPageComponent {
     ) => {
       const r = rows.slice().sort((a, b) => pick(b) - pick(a))[0];
       return r && pick(r) > 0
-        ? [{ t, id: r.id, name: r.name, v: `${pick(r)} ${unit}` }]
+        ? [
+            {
+              t,
+              id: r.id,
+              name: r.name,
+              deceased: r.deceased,
+              v: `${pick(r)} ${unit}`,
+            },
+          ]
         : [];
     };
     return [
