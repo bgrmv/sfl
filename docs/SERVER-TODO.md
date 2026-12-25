@@ -12,12 +12,8 @@
 
 - [ ] **Выкатить S13.1, S13.2 и S13.7 сразу после пуша.** Исправления действуют на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md), [S13.2](backlog/E13-security-review/S13.2.md), [S13.7](backlog/E13-security-review/S13.7.md)). После выката S13.2 все один раз входят заново, это ожидаемо.
 - [ ] Выкатить [S13.17](backlog/E13-security-review/S13.17.md): действует на проде только после выката. Настраивать ничего не нужно.
-- [ ] После выката: «Users and access», фильтр No Google — нет ли там людей с ролью выше USER. Есть — пусть войдут через Google или снять роль. S13.1
-- [ ] Убрать временный IP в Atlas (Network Access). S13.11
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
-- [ ] После выката проверить заголовки (в терминале, адрес сайта вместо `<сайт>`): `curl -sI https://<сайт>/ | grep -iE "security-policy|permissions|cache-control"` — три строки, у страницы `no-cache`; `curl -sI https://<сайт>/rest/version | grep -i cache-control` — `no-store`. [S13.4](backlog/E13-security-review/S13.4.md)
-- [ ] После выката открыть F12 → Console и пройти главную, админку, вход через Google, загрузку фото, видео в альбоме. Строки со словами `Content Security Policy` прислать агенту. S13.4
-- [ ] Через неделю после выката без таких строк сказать агенту «CSP чистая»: он включит блокировку. S13.4
+- [ ] 01.01.2027 ещё раз открыть F12 → Console и пройти главную, матч, админку, вход через Google (загрузку фото и видео в альбоме, если их флаги уже включены). Строк со словами `Content Security Policy` нет — сказать агенту «CSP чистая»: он включит блокировку. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
 - [ ] Остальное делает агент: S13.10, S13.12, S13.13 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
 
@@ -41,7 +37,9 @@ globalThis.sfl = async (method, path, body) => {
   const auth = await fetch('/rest/auth/refresh', { method: 'POST' });
   if (!auth.ok)
     return console.error('Нет сессии: войдите на сайт', auth.status);
-  const { accessToken } = await auth.json();
+  const {
+    data: { accessToken },
+  } = await auth.json();
   const res = await fetch(`/rest/${path}`, {
     method,
     headers: {
@@ -63,33 +61,6 @@ globalThis.sfl = async (method, path, body) => {
 
 Дальше по одной команде. Первая строка — пробный запуск, он ничего не пишет. Вторую запускайте, только когда отчёт первой понятен.
 
-- [ ] Состояние: что уже `applied: true`, пропустить и отметить.
-
-  ```js
-  await sfl('GET', 'migrations/status');
-  ```
-
-- [ ] `drop-player-captain-flag`. S10.135
-
-  ```js
-  await sfl('POST', 'migrations/drop-player-captain-flag', {});
-  await sfl('POST', 'migrations/drop-player-captain-flag', { apply: true });
-  ```
-
-- [ ] `game-review-status`. S10.142
-
-  ```js
-  await sfl('POST', 'migrations/game-review-status', {});
-  await sfl('POST', 'migrations/game-review-status', { apply: true });
-  ```
-
-- [ ] `copy-nickname-to-user` — до `apply` разобрать `conflicts` и `taken`. S10.155
-
-  ```js
-  await sfl('POST', 'migrations/copy-nickname-to-user', {});
-  await sfl('POST', 'migrations/copy-nickname-to-user', { apply: true });
-  ```
-
 - [ ] `forecast-backfill` — прогноз для уже опубликованных игр; `skipped` должен быть пуст. S10.148
 
   ```js
@@ -98,26 +69,6 @@ globalThis.sfl = async (method, path, body) => {
   ```
 
 - [ ] Игры на проверке подтверждать **от старых к новым**: прогноз каждой игры считается по тем, что опубликованы раньше. S10.148
-
-- [ ] `media-copies` — до включения флагов фото. Том и коллекция `media` пусты, поэтому в пробном запуске ожидается `photos: 0`; иначе остановиться и сказать агенту. S15.2, S15.3
-
-  ```js
-  await sfl('POST', 'migrations/media-copies', {});
-  await sfl('POST', 'migrations/media-copies', { apply: true });
-  ```
-
-- [ ] `media/check` — после `media-copies`, только пробный запуск; `recordsWithoutFile` должен быть пуст. S15.12
-
-  ```js
-  await sfl('POST', 'media/check', {});
-  ```
-
-- [ ] `ensure-permissions` **×3** — новые права `claims.answer`, `tags.manage`, `server.read`. S10.91, S14.2, S9.3
-
-  ```js
-  await sfl('POST', 'migrations/ensure-permissions', {});
-  await sfl('POST', 'migrations/ensure-permissions', { apply: true });
-  ```
 
 - [ ] Ещё раз состояние: скопировать ответ и прислать агенту, он заполнит колонку prod в [таблице миграций](runbooks/migrations.md#состояние).
 
@@ -215,6 +166,11 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — список адресов Atlas приведён в порядок: сервер сайта записан отдельно, лишний доступ убран, сайт работает. S13.11
+- 25.12.2026 — первая проверка консоли на проде после выката 1.88.0: жалоб CSP нет. Загрузка фото и видео не проверялись, их флаги выключены. S13.4
+- 25.12.2026 — миграции после выката 1.88.0 применены, невыполненных нет: `drop-player-captain-flag` (244 карточки), `game-review-status` (51 игра на проверке, чужих голосов не было), `copy-nickname-to-user` (242 ника, у двух людей остался свой), `media-copies` (фото нет), `ensure-permissions` (`claims.answer`, `tags.manage`, `server.read`, `tournament.entrants`); `media/check` пуст. S10.135, S10.142, S10.155, S15.2, S15.3, S15.12, S10.91, S14.2, S9.3
+- 25.12.2026 — заголовки прода проверены после выката 1.88.0: CSP (Report-Only), Permissions-Policy, `no-cache` у страницы, `no-store` у API. S13.4
+- 25.12.2026 — «Users and access», фильтр No Google: у всех роль USER. S13.1
 - 25.12.2026 — после миграций `copy-nickname-to-user`, `ensure-permissions` и `media-copies` включены в prod профиль, теги, фото и видео в админке, аватары; на сайте появятся со следующим выкатом. S10.90, S10.91, S14.3, S14.6, S15.4, S15.8, S15.10
 - 25.12.2026 — владелец попросил включить все готовые флаги. В prod включены release notes, сравнение систем счёта, ход матча (лента голов, ход счёта, голы по видам), комментарии к матчам с модерацией; на сайте появятся со следующим выкатом. S10.51, S10.70, S10.150, S10.22, S10.92
 - 25.12.2026 — фото игроков на проде проверены после выката 1.88.0: 244 игрока, чужих и повторных фото нет. S13.14
