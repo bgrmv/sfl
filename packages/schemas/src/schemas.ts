@@ -389,6 +389,60 @@ export const playerProfileSchema = z.object({
   positional: z.nullable(systemProfileSchema),
 });
 
+/** `GET /stats/compare`: two players and a season as its end year, or `all` for the career. */
+export const playersCompareQuerySchema = z
+  .object({
+    a: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    b: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    season: playerProfileQuerySchema.shape.season,
+  })
+  .check(
+    z.refine(q => q.a.toLowerCase() !== q.b.toLowerCase(), {
+      path: ['b'],
+      error: 'Two different players are needed',
+    }),
+  );
+
+/** A game both players were in; `scoreA` is of the team of the first, `scoreB` of its rival. */
+export const meetingGameSchema = z.object({
+  id: z.string(),
+  season: z.number(),
+  number: z.number(),
+  playedAt: z.string(),
+  together: z.boolean(),
+  scoreA: z.number(),
+  scoreB: z.number(),
+});
+
+/** The games a player captained: with the first draft and with the second. */
+export const captainResultsSchema = z.object({
+  first: playerRecordSchema,
+  second: playerRecordSchema,
+  goalsFor: z.number(),
+  goalsAgainst: z.number(),
+});
+
+/** The records are from the side of the first player, by the score of the game. */
+export const systemComparisonSchema = z.object({
+  against: playerRecordSchema,
+  together: playerRecordSchema,
+  /** The last five, the newest first. */
+  last: z.array(meetingGameSchema),
+  captains: z.object({
+    meetings: playerRecordSchema,
+    last: z.array(meetingGameSchema),
+    a: captainResultsSchema,
+    b: captainResultsSchema,
+  }),
+});
+
+/** Two players in the published games of a season or the career (S10.59). */
+export const playersCompareSchema = z.object({
+  ancient: systemComparisonSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemComparisonSchema),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
