@@ -1,5 +1,3 @@
-import type { FeatureAudience } from './schemas.js';
-
 /**
  * The feature flags: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>` (docs/design/feature-flags.md).
  * Who sees a feature is kept in the database and changed on the site (S10.171, ADR 0038). The
@@ -539,7 +537,3 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PAGE_CONNECT: false,
   FF_PAGE_LEGACY: false,
 };
-
-/** The audience a flag starts with: everyone or nobody. */
-export const startAudience = (on: boolean): FeatureAudience =>
-  on ? 'EVERYONE' : 'NOBODY';

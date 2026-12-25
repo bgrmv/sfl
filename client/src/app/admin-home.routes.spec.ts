@@ -57,7 +57,7 @@ describe('the admin dashboard', () => {
 
   it('without Games too the admin still gets to the flags, a moderator to the comments (S10.170)', async () => {
     const off = ['FF_ADMIN_CONFIRM', 'FF_ADMIN_COMMENTS'];
-    expect(await openAdminHome(false, { off })).toBe('/admin/permissions');
+    expect(await openAdminHome(false, { off })).toBe('/admin/features');
     expect(
       await openAdminHome(false, { off: [off[0]], roles: ['MODERATOR'] }),
     ).toBe('/admin/comments');

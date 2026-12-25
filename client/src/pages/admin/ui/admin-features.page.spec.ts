@@ -8,13 +8,22 @@ import { FEATURE_KEYS } from '@shared/config/feature-catalog';
 import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { FeatureAudiencesService } from '../api/feature-audiences.service';
-import { AdminFeatureFlagsComponent } from './admin-feature-flags';
+import { AdminFeaturesPageComponent } from './admin-features.page';
+
+const flag = (
+  key: string,
+  row: Partial<FeatureAudienceRow> = {},
+): FeatureAudienceRow => ({
+  key,
+  enabled: true,
+  audience: 'EVERYONE',
+  changedAt: new Date().toISOString(),
+  ...row,
+});
 
 /** What the server answers: every flag, the given ones moved. */
 const audiences = (moved: FeatureAudienceRow[]): FeatureAudienceRow[] =>
-  FEATURE_KEYS.map(
-    key => moved.find(r => r.key === key) ?? { key, audience: 'EVERYONE' },
-  );
+  FEATURE_KEYS.map(key => moved.find(r => r.key === key) ?? flag(key));
 
 function setup(
   set: unknown = vi.fn(),
@@ -24,7 +33,7 @@ function setup(
   const ask = vi.fn(() => ({ afterClosed: () => of(agreed) }));
   const reload = vi.fn();
   TestBed.resetTestingModule();
-  TestBed.overrideComponent(AdminFeatureFlagsComponent, {
+  TestBed.overrideComponent(AdminFeaturesPageComponent, {
     set: {
       providers: [
         {
@@ -41,7 +50,7 @@ function setup(
       { provide: AuthService, useValue: { loadFeatures: reload } },
     ],
   });
-  const fixture = TestBed.createComponent(AdminFeatureFlagsComponent);
+  const fixture = TestBed.createComponent(AdminFeaturesPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const row = (key: string) => el.querySelector(`[data-flag="${key}"]`)!;
@@ -52,25 +61,53 @@ function setup(
     select(key).dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
+  const toggle = (key: string) =>
+    row(key).querySelector<HTMLInputElement>('input[role=switch]')!;
+  const turn = (key: string) => {
+    toggle(key).click();
+    fixture.detectChanges();
+  };
+  const names = () =>
+    [...el.querySelectorAll('[data-flag]')].map(r =>
+      r.getAttribute('data-flag'),
+    );
+  const show = (value: string) => {
+    const by = el.querySelector<HTMLSelectElement>('select[aria-label=Show]')!;
+    by.value = value;
+    by.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  };
   const search = (text: string) => {
     const input = el.querySelector<HTMLInputElement>('input[type=search]')!;
     input.value = text;
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
   };
-  return { el, row, select, choose, search, fixture, reload, ask };
+  return {
+    el,
+    row,
+    select,
+    choose,
+    toggle,
+    turn,
+    names,
+    show,
+    search,
+    fixture,
+    reload,
+    ask,
+  };
 }
 
-describe('AdminFeatureFlagsComponent (S8.29)', () => {
+describe('AdminFeaturesPageComponent (S8.29, S10.171)', () => {
   it('lists every flag of the catalog once, each with its audience', () => {
     const { el, select } = setup(undefined, [
-      { key: 'FF_PAGE_TAGS', audience: 'MODERATOR' },
+      flag('FF_PAGE_TAGS', { audience: 'MODERATOR' }),
     ]);
 
     expect(el.querySelectorAll('[data-flag]').length).toBe(FEATURE_KEYS.length);
     expect(select('FF_PAGE_TAGS').value).toBe('MODERATOR');
     expect([...select('FF_PAGE_TAGS').options].map(o => o.value)).toEqual([
-      'NOBODY',
       'ADMIN',
       'EDITOR',
       'MODERATOR',
@@ -107,40 +144,95 @@ describe('AdminFeatureFlagsComponent (S8.29)', () => {
     expect(row('FF_PAGE_TAGS').querySelector('a[href]')).toBeNull();
   });
 
+  it('the switch says since when, and keeps who sees the feature', () => {
+    const off = flag('FF_PAGE_TAGS', {
+      enabled: false,
+      audience: 'USER',
+      changedAt: '2026-12-25T12:00:00.000Z',
+    });
+    const set = vi.fn(() => of({ ...off, enabled: true }));
+    const { row, toggle, turn, select } = setup(set, [off]);
+    expect(toggle('FF_PAGE_TAGS').checked).toBe(false);
+    expect(row('FF_PAGE_TAGS').textContent).toContain('Off');
+    expect(
+      row('FF_PAGE_TAGS').querySelector('[data-since]')?.textContent,
+    ).toMatch(/since\s+25 December 2026, \d\d:\d\d/);
+
+    turn('FF_PAGE_TAGS');
+    expect(set).toHaveBeenCalledWith('FF_PAGE_TAGS', { enabled: true });
+    expect(toggle('FF_PAGE_TAGS').checked).toBe(true);
+    expect(select('FF_PAGE_TAGS').value).toBe('USER');
+  });
+
   it('made up data is asked about before the players see it', () => {
-    const set = vi.fn(() => of({ key: 'FF_VOTE_PAGE', audience: 'USER' }));
-    const start: FeatureAudienceRow[] = [
-      { key: 'FF_VOTE_PAGE', audience: 'NOBODY' },
-    ];
+    const start = [flag('FF_VOTE_PAGE', { enabled: false })];
+    const forAdmin = [flag('FF_VOTE_PAGE', { audience: 'ADMIN' })];
+    const set = vi.fn((key: string, input: object) =>
+      of({ ...forAdmin[0], ...input }),
+    );
     const no = setup(set, start, false);
-    no.choose('FF_VOTE_PAGE', 'EVERYONE');
+    no.turn('FF_VOTE_PAGE');
     expect(no.ask).toHaveBeenCalledOnce();
     expect(set).not.toHaveBeenCalled();
-    expect(no.select('FF_VOTE_PAGE').value).toBe('NOBODY');
+    expect(no.toggle('FF_VOTE_PAGE').checked).toBe(false);
 
-    const yes = setup(set, start);
-    yes.choose('FF_VOTE_PAGE', 'ADMIN');
+    const yes = setup(set, forAdmin);
+    yes.turn('FF_VOTE_PAGE');
+    yes.turn('FF_VOTE_PAGE');
     expect(yes.ask).not.toHaveBeenCalled();
     yes.choose('FF_VOTE_PAGE', 'USER');
     expect(yes.ask).toHaveBeenCalledOnce();
-    expect(set).toHaveBeenLastCalledWith('FF_VOTE_PAGE', 'USER');
+    expect(set).toHaveBeenLastCalledWith('FF_VOTE_PAGE', { audience: 'USER' });
+  });
+
+  it('a flag on for everyone for three months can go: a badge and their number', () => {
+    const changedAt = '2020-01-01T00:00:00.000Z';
+    const { el, row, names } = setup(undefined, [
+      flag('FF_PAGE_TAGS', { changedAt }),
+      flag('FF_PAGE_GAMES', { changedAt, audience: 'USER' }),
+      flag('FF_VOTE_PAGE', { changedAt }),
+      flag('FF_ADMIN_PERMISSIONS', { changedAt }),
+    ]);
+    expect(row('FF_PAGE_TAGS').textContent).toContain('long active');
+    expect(row('FF_PAGE_GAMES').textContent).not.toContain('long active');
+
+    const badge = el.querySelector<HTMLButtonElement>('[data-long]')!;
+    expect(badge.textContent).toContain('Long active (1)');
+    badge.click();
+    TestBed.tick();
+    expect(names()).toEqual(['FF_PAGE_TAGS']);
+  });
+
+  it('shows what a guest or a role sees', () => {
+    const { names, show } = setup(undefined, [
+      flag('FF_PAGE_TAGS', { audience: 'MODERATOR' }),
+      flag('FF_PAGE_GAMES', { enabled: false }),
+    ]);
+    show('guest');
+    expect(names()).not.toContain('FF_PAGE_TAGS');
+    expect(names()).toContain('FF_PAGE_STATS');
+    show('moderator');
+    expect(names()).toContain('FF_PAGE_TAGS');
+    expect(names()).not.toContain('FF_PAGE_GAMES');
+    show('off');
+    expect(names()).toEqual(['FF_PAGE_GAMES']);
   });
 
   it('a choice is saved at once, the row waits, then the own site follows', () => {
     const answer = new Subject<FeatureAudienceRow>();
     const set = vi.fn(() => answer);
-    const { row, select, choose, fixture, reload } = setup(set);
+    const { select, choose, fixture, reload } = setup(set);
 
     choose('FF_PAGE_TAGS', 'ADMIN');
-    expect(set).toHaveBeenCalledWith('FF_PAGE_TAGS', 'ADMIN');
+    expect(set).toHaveBeenCalledWith('FF_PAGE_TAGS', { audience: 'ADMIN' });
     expect(select('FF_PAGE_TAGS').disabled).toBe(true);
     expect(reload).not.toHaveBeenCalled();
 
-    answer.next({ key: 'FF_PAGE_TAGS', audience: 'ADMIN' });
+    answer.next(flag('FF_PAGE_TAGS', { audience: 'ADMIN' }));
     answer.complete();
     fixture.detectChanges();
     expect(select('FF_PAGE_TAGS').disabled).toBe(false);
-    expect(row('FF_PAGE_TAGS').textContent).toContain('At first: Everyone');
+    expect(select('FF_PAGE_TAGS').value).toBe('ADMIN');
     expect(reload).toHaveBeenCalledOnce();
   });
 
@@ -155,9 +247,10 @@ describe('AdminFeatureFlagsComponent (S8.29)', () => {
   });
 
   it('the flag of this page cannot be moved', () => {
-    const { row, select } = setup();
+    const { row, select, toggle } = setup();
 
     expect(select('FF_ADMIN_PERMISSIONS').disabled).toBe(true);
+    expect(toggle('FF_ADMIN_PERMISSIONS').disabled).toBe(true);
     expect(row('FF_ADMIN_PERMISSIONS').textContent).toContain(
       'nobody locks the admin out',
     );
@@ -171,11 +264,7 @@ describe('AdminFeatureFlagsComponent (S8.29)', () => {
   });
 
   it('the search finds a flag by its name and by what it is', () => {
-    const { el, search } = setup();
-    const names = () =>
-      [...el.querySelectorAll('[data-flag]')].map(r =>
-        r.getAttribute('data-flag'),
-      );
+    const { el, names, search } = setup();
 
     search('page tags');
     expect(names()).toContain('FF_PAGE_TAGS');

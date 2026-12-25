@@ -229,7 +229,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Admin, Users and access, and the page of an account',
     '/admin/users',
   ),
-  FF_ADMIN_PERMISSIONS: page('Admin, this page', '/admin/permissions'),
+  FF_ADMIN_PERMISSIONS: page(
+    'Admin, Roles and permissions and this page',
+    '/admin/permissions',
+  ),
   FF_ADMIN_RELEASES: page('Admin, Releases', '/admin/releases'),
   FF_ADMIN_COMMENTS: page('Admin, Comments', '/admin/comments'),
   FF_ADMIN_SCHEDULE: page(

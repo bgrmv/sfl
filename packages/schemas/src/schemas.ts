@@ -2317,9 +2317,8 @@ export type MyPermissions = z.infer<typeof myPermissionsSchema>;
 
 // ---- Feature flags by role (S8.29, ADR 0038) ----------------------------------
 
-/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+/** Who sees a feature that is on, from the admin down the ladder of roles to every visitor. */
 export const FEATURE_AUDIENCES = [
-  'NOBODY',
   'ADMIN',
   'EDITOR',
   'MODERATOR',
@@ -2346,15 +2345,27 @@ export const featuresSchema = z.object({
 });
 export type Features = z.infer<typeof featuresSchema>;
 
-/** The audience of one flag. */
+/** One flag as the admin sees it: the switch, who sees it when it is on, and since when it is so. */
 export const featureAudienceSchema = z.object({
   key: z.string(),
+  enabled: z.boolean(),
   audience: z.enum(FEATURE_AUDIENCES),
+  changedAt: z.nullable(z.string()),
 });
 export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
 export const featureAudiencesSchema = z.array(featureAudienceSchema);
 
-export const featureAudienceInputSchema = z.object({
-  audience: z.enum(FEATURE_AUDIENCES),
-});
+/** The switch, the audience or both; what is not sent stays as it is. */
+export const featureAudienceInputSchema = z
+  .object({
+    enabled: z.optional(z.boolean()),
+    audience: z.optional(z.enum(FEATURE_AUDIENCES)),
+  })
+  .check(
+    z.refine(
+      ({ enabled, audience }) =>
+        enabled !== undefined || audience !== undefined,
+      'Send enabled or audience',
+    ),
+  );
 export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

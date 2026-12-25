@@ -9,13 +9,12 @@ import { isInAudience } from '@sfl/domain';
 import {
   DEV_FEATURES,
   FEATURE_KEYS,
-  type FeatureAudience,
+  type FeatureAudienceInput,
   type FeatureAudienceRow,
   type FeatureKey,
   type Features,
   FIXED_FEATURES,
   PROD_FEATURES,
-  startAudience,
 } from '@sfl/schemas';
 import { Model } from 'mongoose';
 
@@ -41,12 +40,18 @@ export class FeaturesService implements OnApplicationBootstrap {
   /** The site works without the rows (`list` fills the gaps), so a failure only warns. */
   async onApplicationBootstrap(): Promise<void> {
     try {
+      await this.splitOldRows();
+      const now = new Date();
       const { upsertedCount } = await this.model.bulkWrite(
         FEATURE_KEYS.map(key => ({
           updateOne: {
             filter: { _id: key },
             update: {
-              $setOnInsert: { audience: startAudience(this.start[key]) },
+              $setOnInsert: {
+                ...this.startOf(key),
+                createdAt: now,
+                changedAt: now,
+              },
             },
             upsert: true,
           },
@@ -68,11 +73,19 @@ export class FeaturesService implements OnApplicationBootstrap {
       .lean()
       .exec()
       .then(rows => {
-        const stored = new Map(rows.map(r => [String(r._id), r.audience]));
-        return FEATURE_KEYS.map(key => ({
-          key,
-          audience: stored.get(key) ?? startAudience(this.start[key]),
-        }));
+        const stored = new Map(rows.map(r => [String(r._id), r]));
+        return FEATURE_KEYS.map(key => {
+          const row = stored.get(key);
+          // A row the start could not bring to the new form counts as missing
+          if (typeof row?.enabled !== 'boolean')
+            return { key, ...this.startOf(key), changedAt: null };
+          return {
+            key,
+            enabled: row.enabled,
+            audience: row.audience,
+            changedAt: row.changedAt?.toISOString() ?? null,
+          };
+        });
       })
       .catch(error => {
         this.cache = null;
@@ -84,26 +97,61 @@ export class FeaturesService implements OnApplicationBootstrap {
   /** The flags as a person with these roles sees them. */
   async seenBy(roles: readonly string[]): Promise<Features> {
     const seen: Features = { on: [], off: [] };
-    for (const { key, audience } of await this.list()) {
-      seen[isInAudience(roles, audience) ? 'on' : 'off'].push(key);
+    for (const { key, enabled, audience } of await this.list()) {
+      seen[enabled && isInAudience(roles, audience) ? 'on' : 'off'].push(key);
     }
     return seen;
   }
 
+  /** The time moves only with a real change: it tells how long the feature is as it is. */
   async set(
     key: string,
-    audience: FeatureAudience,
+    input: FeatureAudienceInput,
   ): Promise<FeatureAudienceRow> {
-    if (!FEATURE_KEYS.includes(key as FeatureKey)) {
+    const before = (await this.list()).find(row => row.key === key);
+    if (!before) {
       throw new BadRequestException('There is no such feature flag');
     }
     if (FIXED_FEATURES.includes(key)) {
       throw new BadRequestException('This page stays on for the admin');
     }
+    const enabled = input.enabled ?? before.enabled;
+    const audience = input.audience ?? before.audience;
+    if (enabled === before.enabled && audience === before.audience) {
+      return before;
+    }
+    const changedAt = new Date();
     await this.model
-      .updateOne({ _id: key }, { $set: { audience } }, { upsert: true })
+      .updateOne(
+        { _id: key },
+        {
+          $set: { enabled, audience, changedAt },
+          $setOnInsert: { createdAt: changedAt },
+        },
+        { upsert: true },
+      )
       .exec();
     this.cache = null;
-    return { key, audience };
+    return { key, enabled, audience, changedAt: changedAt.toISOString() };
+  }
+
+  private startOf(key: FeatureKey) {
+    return { enabled: this.start[key], audience: 'EVERYONE' as const };
+  }
+
+  /** S8.29 kept only an audience, with NOBODY for off: the switch now stands apart. */
+  private async splitOldRows(): Promise<void> {
+    await this.model.collection.updateMany({ enabled: { $exists: false } }, [
+      {
+        $set: {
+          enabled: { $ne: ['$audience', 'NOBODY'] },
+          audience: {
+            $cond: [{ $eq: ['$audience', 'NOBODY'] }, 'EVERYONE', '$audience'],
+          },
+          changedAt: { $ifNull: ['$updatedAt', '$$NOW'] },
+        },
+      },
+      { $unset: 'updatedAt' },
+    ]);
   }
 }

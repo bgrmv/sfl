@@ -49,6 +49,7 @@ export const PAGE_FLAGS = {
   '/admin/users': ['FF_ADMIN_USERS'],
   '/admin/users/:id': ['FF_ADMIN_USERS'],
   '/admin/permissions': ['FF_ADMIN_PERMISSIONS'],
+  '/admin/features': ['FF_ADMIN_PERMISSIONS'],
   '/admin/schedule': ['FF_ADMIN_SCHEDULE'],
   '/admin/claims': ['FF_ADMIN_CLAIMS'],
   '/admin/comments': ['FF_ADMIN_COMMENTS'],
