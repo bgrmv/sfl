@@ -10,7 +10,7 @@
 
 ## 2. Пуш и выкат
 
-1. В терминале WSL, в папке проекта: `git push --follow-tags origin main`. Или попросите агента запушить.
+1. Исправление приходит в `main` через PR: агент сливает его сам после зелёных проверок ([AGENT.md](../../AGENT.md), «Ветки, PR и слияние»). Копии из шага 1 сделайте до этого.
 2. GitHub → репозиторий → **Actions** → верхний запуск **Deploy**. Сначала идут `check` и `image`, дождитесь зелёных.
 3. Запуск остановится на «Waiting for review». Нажмите **Review deployments** → отметьте `production` → **Approve and deploy**.
 4. Дождитесь зелёного `Deploy to production`. Откройте `https://<сайт>/rest/version`: версия та же, что в корневом `package.json`.
