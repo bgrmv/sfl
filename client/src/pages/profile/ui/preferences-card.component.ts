@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import type { PreferencesInput } from '@sfl/schemas';
+import { ThemeSwitchComponent } from '@features/theme-switch';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { PreferencesStore } from '@shared/store/preferences.store';
@@ -14,6 +15,7 @@ import {
   RatingSystemStore,
   type RatingSystemName,
 } from '@shared/store/rating-system.store';
+import { ThemeStore } from '@shared/store/theme.store';
 import { KIT } from '@shared/ui/kit';
 
 /** The options of a switch: the first is the site's own way, kept as no choice at all. */
@@ -36,7 +38,7 @@ const labelOf = (options: Record<string, string | null>, value?: string) =>
 /** How the pages open for me (S10.169). Every switch is saved at once. */
 @Component({
   selector: 'sfl-preferences-card',
-  imports: [...KIT],
+  imports: [...KIT, ThemeSwitchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sfl-card
@@ -90,6 +92,14 @@ const labelOf = (options: Record<string, string | null>, value?: string) =>
           this too.
         </span>
       </div>
+      <div
+        *sflFeature="'FF_SHELL_THEME_SWITCH'"
+        class="k-field"
+      >
+        <span class="k-label">Theme</span>
+        <sfl-theme-switch />
+        <span class="k-hint">Auto: as your device has it.</span>
+      </div>
       <div class="k-row">
         <button
           sflBtn
@@ -121,6 +131,7 @@ const labelOf = (options: Record<string, string | null>, value?: string) =>
 export class PreferencesCardComponent {
   private readonly store = inject(PreferencesStore);
   protected readonly rating = inject(RatingSystemStore);
+  private readonly theme = inject(ThemeStore);
 
   protected readonly seasons = Object.keys(SEASONS);
   protected readonly views = Object.keys(VIEWS);
@@ -137,7 +148,9 @@ export class PreferencesCardComponent {
   );
   protected readonly untouched = computed(
     () =>
-      !Object.keys(this.current()).length && this.rating.system() === 'Ancient',
+      !Object.keys(this.current()).length &&
+      this.rating.system() === 'Ancient' &&
+      this.theme.choice() === 'dark',
   );
 
   protected readonly saved = signal(false);
@@ -162,12 +175,14 @@ export class PreferencesCardComponent {
 
   protected reset() {
     this.rating.keepInBrowser('Ancient');
+    this.theme.keepInBrowser('dark');
     this.save({
       season: null,
       lastSeason: null,
       view: null,
       values: null,
       system: null,
+      theme: null,
     });
   }
 

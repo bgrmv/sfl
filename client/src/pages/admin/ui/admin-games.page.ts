@@ -255,8 +255,8 @@ const MARKS: readonly GameMark[] = [
     }
     .slot.filled {
       border: 1px solid var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-weight: 700;
     }
     .pub-by {

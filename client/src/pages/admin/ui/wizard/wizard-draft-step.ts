@@ -42,8 +42,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       margin: 0;
       padding: var(--sfl-gap);
       border-radius: var(--sfl-radius);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-sm);
     }
     .wz-draft {

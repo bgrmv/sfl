@@ -31,4 +31,10 @@ describe('sfl-shirt (S10.182)', () => {
     expect(el.querySelector('text')).toBeNull();
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('keeps the colours of the dark theme on a light page (S10.50)', () => {
+    expect(render({}).querySelector('svg')?.getAttribute('data-theme')).toBe(
+      'dark',
+    );
+  });
 });

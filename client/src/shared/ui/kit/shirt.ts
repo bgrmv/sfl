@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /**
  * A shirt in the colour of the team with the number of the player (S10.182, item 7 of the design
  * review). A player without a number has a plain shirt. A picture next to the name: a screen
- * reader hears the number only with `named`.
+ * reader hears the number only with `named`. The cloth keeps the colour of the team in both themes
+ * (S10.50): the light one darkens the yellow for lines and text; the outline shows on a light page.
  */
 @Component({
   selector: 'sfl-shirt',
@@ -17,6 +18,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     svg {
       display: block;
     }
+    path {
+      stroke: var(--sfl-on-team-red);
+      stroke-width: 1.5;
+    }
     text {
       font: 700 21px var(--sfl-font-head);
       fill: var(--sfl-on-team-red);
@@ -25,6 +30,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
   template: `
     <svg
+      data-theme="dark"
       viewBox="0 0 64 60"
       [attr.width]="size()"
       [attr.height]="(size() * 60) / 64"

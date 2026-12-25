@@ -39,13 +39,16 @@ const MVP_ROWS = 5;
       font-size: var(--sfl-fs-sm);
       color: var(--sfl-muted);
     }
+    /* A board, dark in both themes: a dimmed red on beige would be pink */
     .plot {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: minmax(31px, 76px);
       gap: 4px;
       overflow-x: auto;
-      padding: 4px 3px 8px;
+      padding: 12px 4px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
     }
     .game {
       display: flex;
@@ -215,6 +218,7 @@ const MVP_ROWS = 5;
       <div
         #plot
         class="plot"
+        data-theme="dark"
       >
         @for (g of games(); track g.number) {
           <button

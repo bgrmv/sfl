@@ -179,7 +179,8 @@ export interface RadarAxis {
       />
       <polygon
         [attr.points]="poly('a')"
-        fill="rgba(255,210,31,.25)"
+        fill="var(--sfl-accent)"
+        fill-opacity=".25"
         stroke="var(--sfl-accent)"
         stroke-width="2"
       />
@@ -299,12 +300,13 @@ export interface PitchPlayer {
       font-weight: 700;
     }
     .a .dot {
-      background: var(--sfl-team-yellow);
-      color: var(--sfl-on-team-yellow);
+      background: var(--sfl-fill);
+      box-shadow: inset 0 0 0 1px var(--sfl-team-yellow);
+      color: var(--sfl-on-fill);
     }
     .b .dot {
       background: var(--sfl-team-red);
-      color: #0d0c0a;
+      color: var(--sfl-on-team-red);
     }
     /* A taller pitch on a phone: the labels with a tile do not cover the players */
     @media (max-width: 640px) {
@@ -391,7 +393,7 @@ export class PitchComponent {
     }
     .board {
       background: var(--sfl-score-bg);
-      color: #f6f1e4;
+      color: var(--sfl-text);
       padding: 20px;
       border-radius: var(--sfl-radius);
     }
@@ -430,7 +432,7 @@ export class PitchComponent {
       line-height: 1;
     }
     .sub {
-      color: #b3aa94;
+      color: var(--sfl-muted);
       font-size: 13px;
     }
     @media (max-width: 640px) {
@@ -461,7 +463,10 @@ export class PitchComponent {
     }
   `,
   template: `
-    <div class="board">
+    <div
+      class="board"
+      data-theme="dark"
+    >
       <div
         class="sb"
         role="group"
@@ -559,8 +564,8 @@ export interface CalendarCell {
       background: var(--sfl-chip);
     }
     .c.next {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-weight: 700;
     }
     .c.planned {

@@ -359,8 +359,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       width: 22px;
       height: 22px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-xs);
     }
     .wz-team-pick {
@@ -491,8 +491,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       gap: 6px;
       padding: 4px 10px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-sm);
     }
     .wz-left-n {

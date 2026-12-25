@@ -213,6 +213,7 @@ export interface GoalFeedHalf {
           >
             <span
               class="score"
+              data-theme="dark"
               [style.--team]="g.color"
             >
               {{ g.score }}
