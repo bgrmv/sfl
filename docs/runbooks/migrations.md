@@ -98,6 +98,17 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 3. `{"apply": true}`: `usersChanged` равно `toCopy`.
 4. Повторный `{"apply": true}` отвечает `toCopy: 0`.
 
+## Прогноз в старых играх (S10.148)
+
+Опубликованные игры без `metadata.forecast` получают прогноз по карьерам до каждой игры. Запускать после выката кода S10.148 и после `recalculate-games`, если он тоже нужен. Ничего, кроме этого поля, не меняется.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. `POST /rest/migrations/forecast-backfill`: `{}` — сухой прогон. `games` — сколько игр опубликовано, `missing` — сколько без прогноза; `skipped` должен быть пуст: в нём игры без посчитанных метаданных, им сначала нужен `recalculate-games`.
+3. `{"apply": true}`: `gamesChanged` равно `missing`.
+4. Повторный `{"apply": true}` отвечает `missing: 0`.
+
+Игры, опубликованные после выката, получают прогноз сами.
+
 ## Роли иерархии (S8.24)
 
 После выката S8.24: войдите админом, `POST /rest/migrations/ensure-roles` с `{}` (в `missing` на проде ожидается `MODERATOR`), затем `{"apply": true}`. До неё выдача роли `MODERATOR` отвечает 500 с текстом «run the migration ensure-roles» и ничего не меняет. Повторяемая: запускать можно в любой момент, существующие роли и их `_id` не трогаются.
@@ -149,6 +160,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории)      | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                       | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |
 | `copy-nickname-to-user`        | однократная | [S10.155](../backlog/E10-product-features/S10.155.md) (ник — признак человека: `players.nickname` копируется в `users.nickname`, если у человека ника нет; свой и занятый остаются) | в `db:adapt`   |                                              |
+| `forecast-backfill`            | однократная | [S10.148](../backlog/E10-product-features/S10.148.md) (опубликованные игры без `metadata.forecast` получают прогноз по карьерам до игры; готовый не перезаписывается)               | в `db:adapt`   |                                              |
 | `drop-player-captain-flag`     | однократная | [S10.135](../backlog/E10-product-features/S10.135.md) (ручной флаг `isCaptain` снимается с карточек `players`; капитаны матчей остаются)                                            | в `db:adapt`   |                                              |
 | `game-review-status`           | однократная | [S10.142](../backlog/E10-product-features/S10.142.md) (черновик с голосом создателя → `review`, прежние голоса других снимаются; ничего не публикует)                               | в `db:adapt`   |                                              |
 | `rename-football-terms`        | однократная | [S10.87](../backlog/E10-product-features/S10.87.md) (`passes`, `goalsByLeg`, `goalsByAuto`, `isTransfer` → футбольные термины)                                                      | в `db:adapt`   | 16.12.2026, владелец                         |
