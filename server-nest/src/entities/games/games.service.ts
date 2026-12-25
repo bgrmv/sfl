@@ -31,6 +31,7 @@ import {
   returnedAfterEdit,
   todoClosing,
   savedGameStatus,
+  scoreMismatches,
   seasonLabel,
   seasonOf,
   statusAfterConfirmation,
@@ -729,6 +730,8 @@ export class GamesService {
       text: input.text,
       ...(input.step === undefined ? {} : { step: input.step }),
       place: input.place ?? '',
+      ...(input.playerId === undefined ? {} : { playerId: input.playerId }),
+      ...(input.goal === undefined ? {} : { goal: input.goal }),
       createdBy: accountId,
       createdByName: await this.nameOf(accountId),
       createdAt: new Date(),
@@ -941,6 +944,15 @@ export class GamesService {
           [...new Set(violations.map(v => GAME_RULE_MESSAGES[v.rule]))].join(
             '; ',
           ),
+        );
+      }
+      // The written final score against the table (GLOSSARY: Сверка счёта, S10.85)
+      const mismatches = scoreMismatches(plain);
+      if (mismatches.length) {
+        throw new BadRequestException(
+          `The final score differs from the statistics: ${mismatches
+            .map(m => `statistics ${m.table}, final score ${m.written}`)
+            .join('; ')}`,
         );
       }
 

@@ -767,6 +767,10 @@ export const gameTodoShape = z.object({
   step: z.optional(z.int()),
   /** Where exactly, as words: "Goals · #2", "Draft · Kaspars". */
   place: z._default(z.string(), ''),
+  /** The player it is about (S10.100). */
+  playerId: z.optional(z.string()),
+  /** The goal it is about: its number in the order of the goals when the item was written. */
+  goal: z.optional(z.int()),
   createdBy: z.string(),
   createdByName: z._default(z.string(), ''),
   createdAt: z.string(),
@@ -789,13 +793,21 @@ const todoText = z
 const todoStep = z.int().check(z.gte(0), z.lte(GAME_TODO_LAST_STEP));
 const todoPlace = text.check(z.maxLength(80));
 
-/** `POST /games/:id/todos`: a new open item. */
-export const gameTodoInputSchema = z.object({
-  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
-  text: todoText,
-  step: z.optional(todoStep),
-  place: z._default(todoPlace, ''),
-});
+/** `POST /games/:id/todos`: a new open item, about the game, a player or a goal (S10.100). */
+export const gameTodoInputSchema = z
+  .object({
+    kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
+    text: todoText,
+    step: z.optional(todoStep),
+    place: z._default(todoPlace, ''),
+    playerId: z.optional(objectIdText),
+    goal: z.optional(z.int().check(z.gte(1))),
+  })
+  .check(
+    z.refine(todo => todo.playerId === undefined || todo.goal === undefined, {
+      message: 'An item is about a player or a goal, not both',
+    }),
+  );
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
 /** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */
@@ -986,6 +998,8 @@ export const gameShape = z.object({
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): how many goals of the order were before the break. */
   halfTimeAfter: z.nullish(z.int()),
+  /** The final score written down for the check of the table (S10.85): only for the staff. */
+  finalScore: z.nullish(z.array(z.nullable(z.int()))),
   /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   kornatovskyLink: z._default(z.string(), ''),
   /** The whole text of the review, plain text. */
@@ -1186,6 +1200,9 @@ export function reviewLinkProblem(link: string): string | null {
   return host === REVIEW_HOST ? null : `The link leads to ${REVIEW_HOST}`;
 }
 
+/** A score as people write it: two digits are more than any game had. */
+const writtenScore = z.nullable(z.int().check(z.gte(0), z.lte(99)));
+
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
   season: z.int().check(z.gte(2010)),
@@ -1219,6 +1236,14 @@ const gameInputFields = {
   halfTimeAfter: z.pipe(
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
+  ),
+  /**
+   * The final score as it is written on the field, in the order of the teams (GLOSSARY: Сверка
+   * счёта, S10.85); `null` for a team that is not checked. It is not the score of the game.
+   */
+  finalScore: z.pipe(
+    z.nullish(z.tuple([writtenScore, writtenScore])),
+    z.transform(value => (value?.some(score => score !== null) ? value : null)),
   ),
 };
 

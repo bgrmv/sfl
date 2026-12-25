@@ -46,7 +46,7 @@ export const DEV_FEATURES = {
   FF_GAME_SQUADS: true,
   FF_GAME_PICK_ORDER: true,
   FF_GAME_FANS: true,
-  FF_GAME_STORY: false,
+  FF_GAME_STORY: true,
   FF_GAME_MEDIA: true,
   FF_GAME_COMMENTS: true,
   // ---- players, captains
@@ -110,6 +110,7 @@ export const DEV_FEATURES = {
   FF_WIZARD_MEDIA: true,
   FF_AVATAR_EDIT: true,
   FF_WIZARD_TAGS: true,
+  FF_WIZARD_SCORE_CHECK: true,
   FF_ADMIN_SERVER: true,
   FF_ADMIN_MEDIA: true,
   // ---- shell (added with the environments)

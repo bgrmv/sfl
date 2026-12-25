@@ -180,6 +180,7 @@ export const NewGameStore = signalStore(
           staffNote,
           events,
           halfTimeAfter,
+          finalScore,
           fanIds,
         } = store.game() as IGameDTO;
         // The accounts of the players of the squads: a fan put into a squad is no longer one
@@ -212,6 +213,8 @@ export const NewGameStore = signalStore(
           ...(events?.length && orderSendable(events) ? { events } : null),
           // The half-time divider (S10.104): goals of the order before the break
           halfTimeAfter: halfTimeAfter ?? null,
+          // The final score written down for the check of the table (S10.85)
+          finalScore: finalScore ?? null,
           teams: store.teamsEntities(),
           // The starting position is derived by the server from the halves (ADR 0031)
           statistics: store

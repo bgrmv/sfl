@@ -114,6 +114,7 @@ export const environment = {
     FF_WIZARD_MEDIA: true,
     FF_AVATAR_EDIT: true,
     FF_WIZARD_TAGS: true,
+    FF_WIZARD_SCORE_CHECK: true,
     FF_ADMIN_SERVER: true,
     FF_ADMIN_MEDIA: true,
     // ---- shell (added with the environments)

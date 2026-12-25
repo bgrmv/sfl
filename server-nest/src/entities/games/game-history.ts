@@ -40,9 +40,15 @@ export function contentOf(game: IGame) {
     teams,
     statistics,
     events,
-    marks: Object.fromEntries(
-      MARKED.map(field => [field, fingerprint(game[field])]),
-    ),
+    marks: {
+      ...Object.fromEntries(
+        MARKED.map(field => [field, fingerprint(game[field])]),
+      ),
+      // Only when there is one: a version made before S10.85 has no such mark
+      ...(game.finalScore?.length && {
+        finalScore: fingerprint(game.finalScore.map(n => n ?? '-').join(':')),
+      }),
+    },
   });
 }
 

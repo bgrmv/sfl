@@ -45,6 +45,7 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   storyAuthorId: game.storyAuthorId ?? null,
   staffNote: game.staffNote?.trim() ?? '',
   halfTimeAfter: game.halfTimeAfter ?? null,
+  finalScore: game.finalScore ?? null,
   fanIds: game.fanIds ?? [],
   teamIds: teams.map(team => team.id),
 });

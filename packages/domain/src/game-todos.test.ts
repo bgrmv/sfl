@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { confirmationRefusal } from './game-confirmation.js';
-import { openTodos, todoAnswered, todoClosing } from './game-todos.js';
+import {
+  openTodos,
+  openTodosAbout,
+  todoAnswered,
+  todoClosing,
+} from './game-todos.js';
 
 describe('openTodos (GLOSSARY: Чек-лист игры)', () => {
   it('counts the items nobody has closed', () => {
@@ -90,5 +95,30 @@ describe('todoAnswered: the item waits for its author (S10.157)', () => {
         replies: by('cat'),
       }),
     ).toBe(false);
+  });
+});
+
+describe('openTodosAbout: the items of a player or of a goal (S10.100)', () => {
+  const done = '2026-12-25T10:00:00Z';
+  const list = [
+    { id: 'a', playerId: 'kaspars' },
+    { id: 'b', playerId: 'kaspars', doneAt: done },
+    { id: 'c', goal: 2 },
+    { id: 'd' },
+  ];
+  const ids = (found: { id: string }[]) => found.map(t => t.id);
+
+  it('finds the open items of the player, the closed ones do not count', () => {
+    expect(ids(openTodosAbout(list, { playerId: 'kaspars' }))).toEqual(['a']);
+    expect(openTodosAbout(list, { playerId: 'ivo' })).toEqual([]);
+  });
+
+  it('finds the open items of the goal by its number in the order', () => {
+    expect(ids(openTodosAbout(list, { goal: 2 }))).toEqual(['c']);
+    expect(openTodosAbout(list, { goal: 1 })).toEqual([]);
+  });
+
+  it('a game without a list has none', () => {
+    expect(openTodosAbout(undefined, { goal: 1 })).toEqual([]);
   });
 });
