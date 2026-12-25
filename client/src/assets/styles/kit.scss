@@ -421,6 +421,8 @@ p {
   background: var(--sfl-surface-2);
 }
 .k-scroll {
+  // Holds the hidden captions and labels inside: without it they widen the page (S10.165)
+  position: relative;
   overflow-x: auto;
   background: var(--sfl-surface);
   border: 1px solid var(--sfl-border);

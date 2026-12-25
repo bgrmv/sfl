@@ -272,4 +272,30 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
     expect(button(el, 'Player')).toBeDefined();
     expect(button(el, 'As captain')).toBeUndefined();
   });
+
+  it('all time says what the charts show and opens the last season (S10.167)', () => {
+    const { el, detect } = open(null, [captain], service);
+    button(el, 'All time')!.click();
+    detect();
+    expect(el.textContent).toContain('One season at a time');
+    expect(el.textContent).not.toContain('is shown for one season');
+    const show = button(el, 'Show S26/27');
+    expect(show).toBeDefined();
+    show!.click();
+    detect();
+    expect(el.textContent).not.toContain('One season at a time');
+  });
+
+  it('a player without games: what will be here, when, and where to go (S10.167)', () => {
+    const newcomer = {
+      ...captain,
+      metadata: { bySeason: {}, byCareer: undefined },
+    };
+    const { el } = open(null, [newcomer], service);
+    const state = [...el.querySelectorAll('sfl-state')].find(s =>
+      s.textContent?.includes('No games yet'),
+    );
+    expect(state?.textContent).toContain('The next Saturday is');
+    expect(state?.querySelector('a[href="/games"]')).not.toBeNull();
+  });
 });

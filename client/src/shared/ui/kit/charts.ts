@@ -156,7 +156,7 @@ export interface RadarAxis {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg
-      viewBox="-120 -110 240 220"
+      viewBox="-140 -124 280 248"
       width="100%"
       style="max-width: 320px"
       role="img"
