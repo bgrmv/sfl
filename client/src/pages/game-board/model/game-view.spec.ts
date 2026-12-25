@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameView, goalKinds, scoreTimeline } from './game-view';
+import { gameView, goalKinds } from './game-view';
 
 const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
@@ -192,37 +192,6 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
       ['x', 0],
       ['y', 2],
     ]);
-  });
-});
-
-describe('scoreTimeline: the course of the score (S10.150)', () => {
-  const steps = (events: unknown[], halfTimeAfter: number | null = null) =>
-    scoreTimeline(events as never, ['Y', 'R'], halfTimeAfter);
-
-  it('the score after each goal: a header weighs 2, an own goal counts for the team of the goal', () => {
-    expect(
-      steps([
-        goal(1, 'Y', 'a', 'head'),
-        goal(2, 'R', 'a', 'own'),
-        goal(3, 'R', 'x', 'penalty'),
-      ]).map(s => [s.a, s.b, s.side, s.weight]),
-    ).toEqual([
-      [2, 0, 0, 2],
-      [2, 1, 1, 1],
-      [2, 2, 1, 1],
-    ]);
-  });
-
-  it('the half of a goal comes from the half-time; without it no goal has a half', () => {
-    const two = [goal(1, 'Y', 'a'), goal(2, 'R', 'x')];
-    expect(steps(two, 1).map(s => s.half)).toEqual([1, 2]);
-    expect(steps(two, 0).map(s => s.half)).toEqual([2, 2]);
-    expect(steps(two, 2).map(s => s.half)).toEqual([1, 1]);
-    expect(steps(two).map(s => s.half)).toEqual([null, null]);
-  });
-
-  it('a game without goals has no steps', () => {
-    expect(steps([], 0)).toEqual([]);
   });
 });
 

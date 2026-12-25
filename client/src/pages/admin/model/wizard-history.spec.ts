@@ -91,7 +91,7 @@ describe('changeLine: a change of a game in words (S10.158)', () => {
       }),
     ).toEqual({
       place: 'Game',
-      text: 'date: 9 Jan 2027 → 16 Jan 2027',
+      text: 'date: 9 January 2027 → 16 January 2027',
       step: 0,
     });
     expect(line({ field: 'halfTimeAfter', after: 0 })).toEqual({

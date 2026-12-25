@@ -2,7 +2,6 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import {
   NgClass,
   NgTemplateOutlet,
-  DatePipe,
   LowerCasePipe,
   UpperCasePipe,
 } from '@angular/common';
@@ -29,6 +28,7 @@ import { PlayersService } from '@entities/player';
 import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
 import { omit } from 'lodash-es';
 import { filter, map, switchMap } from 'rxjs';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 @Component({
   selector: 'sfl-game-details',
@@ -40,7 +40,7 @@ import { filter, map, switchMap } from 'rxjs';
     NilToDashPipe,
     MatTableModule,
     MatTooltipModule,
-    DatePipe,
+    DateTextPipe,
     LowerCasePipe,
     NgClass,
     NgTemplateOutlet,

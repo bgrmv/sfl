@@ -9,6 +9,22 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 const STROKE = { bold: 2.4, regular: 1.8, light: 1.3 } as const;
 
+/** Lines at 45° between the number and the outline of a medal; the number stays on a plain field. */
+const MEDAL_HATCH =
+  'M4.8 14L11.5 7.3M5 16.4L7 14.4M11.9 9.5L13.9 7.5M5.8 18.2L7.4 16.5M14 9.9L15.7 8.3M6.9 19.6L8.5 18M15.5 11L17.1 9.4M8.3 20.7L10 19.1M16.6 12.5L18.2 10.8M10.1 21.5L12.1 19.5M17 14.6L19 12.6M12.5 21.7L19.2 15';
+
+/** A medal: the ribbon, the disc, the outline, the hatching and the place written on it. */
+function medal(place: number): string {
+  const on = 'var(--icon-on, var(--sfl-on-medal, #0D0C0A))';
+  return (
+    '<path d="M7 1.5l3 5.5M17 1.5l-3 5.5" stroke-width="2.4"/>' +
+    '<circle cx="12" cy="14.5" r="8.5" fill="currentColor" stroke="none"/>' +
+    `<path data-hatch d="${MEDAL_HATCH}" stroke="${on}" stroke-width=".7" stroke-opacity=".6"/>` +
+    `<circle data-outline cx="12" cy="14.5" r="7.2" stroke="${on}" stroke-width=".9"/>` +
+    `<text x="12" y="18.3" text-anchor="middle" font-size="10.5" font-weight="800" font-family="sans-serif" fill="${on}" stroke="none">${place}</text>`
+  );
+}
+
 const PATHS: Record<string, string> = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   theme:
@@ -117,14 +133,10 @@ const PATHS: Record<string, string> = {
     '<path d="M3 3.5h18V16H3z"/><circle cx="12" cy="10" r="2.8"/><path d="M12 19.5v2.5"/>',
   assist: '<path d="M4 12h13M12 6l6 6-6 6"/>',
   mvp: '<path fill="currentColor" stroke="none" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
-  // The medals of MVP (S10.101): the place is written on the disc, not told by the colour only
-  'medal-1':
-    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">1</text>',
-  'medal-2':
-    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">2</text>',
-  'medal-3':
-    '<path d="M8 2.5l3 6M16 2.5l-3 6"/><circle cx="12" cy="15" r="6.5" fill="currentColor" stroke="none"/><text x="12" y="18.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="sans-serif" fill="var(--icon-on, var(--sfl-on-medal, #0D0C0A))" stroke="none">3</text>',
-  // A crutch: the injury of a player in a half (S10.104)
+  // The medals of MVP (S10.101, S10.178): `sfl-mvp-medal` gives them their colour
+  'medal-1': medal(1),
+  'medal-2': medal(2),
+  'medal-3': medal(3),
   injury:
     '<path d="M8.5 3h7M9.5 3L12 14M14.5 3L12 14M10.4 8.5h3.2M12 14v7M10.5 21h3"/>',
   captain:

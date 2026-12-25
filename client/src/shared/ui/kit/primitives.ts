@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
-import { FeatureService } from './feature';
+import { FeatureService, PageDirective } from './feature';
 import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
@@ -40,7 +40,7 @@ export class ButtonDirective {
 /** Block container: heading, optional "see all" link and the dummy ribbon. */
 @Component({
   selector: 'sfl-card',
-  imports: [RouterLink],
+  imports: [PageDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // `title` is an input: without this the host keeps it as a native tooltip over the whole card
   host: { '[attr.title]': 'null' },
@@ -104,7 +104,7 @@ export class ButtonDirective {
       padding: 20px;
       gap: 14px;
       background: var(--sfl-score-bg);
-      color: #f6f1e4;
+      color: var(--sfl-text);
       border-color: transparent;
     }
     header {
@@ -129,6 +129,7 @@ export class ButtonDirective {
     <section
       class="card"
       [class.score]="tone() === 'score'"
+      [attr.data-theme]="tone() === 'score' ? 'dark' : null"
       [class.done]="state() === 'done'"
       [class.attention]="state() === 'attention'"
       [attr.aria-label]="title()"
@@ -153,6 +154,7 @@ export class ButtonDirective {
             @if (link() && linkLabel()) {
               <a
                 class="k-link"
+                *sflPage="link()!"
                 [routerLink]="link()"
               >
                 {{ linkLabel() }}
@@ -190,7 +192,7 @@ export class CardComponent {
 /** Page section of the boards: an h2 with an optional link, no frame. */
 @Component({
   selector: 'sfl-section',
-  imports: [RouterLink],
+  imports: [PageDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -239,6 +241,7 @@ export class CardComponent {
           @if (link() && linkLabel()) {
             <a
               class="k-link"
+              *sflPage="link()!"
               [routerLink]="link()"
             >
               {{ linkLabel() }}
@@ -283,8 +286,8 @@ export class SectionComponent {
       white-space: nowrap;
     }
     :host(.accent) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     :host(.outline) {
@@ -329,8 +332,8 @@ export class BadgeComponent {
       letter-spacing: 0.04em;
     }
     :host(.accent) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     img {
       width: 100%;
@@ -400,8 +403,8 @@ export class AvatarComponent {
       background: var(--sfl-chip);
     }
     .W {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .L {
       background: transparent;
@@ -596,12 +599,39 @@ export class StatComponent {
       cursor: pointer;
     }
     button[aria-checked='true'] {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
+    /* One frame around all: the ways to look at the same thing (S10.181) */
+    :host(.joined) {
+      flex-wrap: nowrap;
+      gap: 0;
+      border: 1px solid var(--sfl-muted);
+      border-radius: var(--sfl-radius);
+      overflow: hidden;
+    }
+    :host(.joined) button {
+      flex: 1;
+      justify-content: center;
+      min-height: 42px;
+      border: 0;
+      border-radius: 0;
+      font-size: var(--sfl-fs-sm);
+    }
+    :host(.joined) button[aria-checked='true'] {
+      background: var(--sfl-text);
+      color: var(--sfl-bg);
+    }
+    :host(.joined) button:focus-visible {
+      outline-offset: -4px;
+    }
   `,
-  host: { role: 'radiogroup', '[attr.aria-label]': 'label()' },
+  host: {
+    role: 'radiogroup',
+    '[attr.aria-label]': 'label()',
+    '[class.joined]': 'joined()',
+  },
   template: `
     @for (o of options(); track o) {
       <button
@@ -627,6 +657,8 @@ export class SegmentedComponent {
   readonly label = input('Options');
   /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
   readonly icons = input<Readonly<Record<string, string>>>({});
+  /** One frame, the chosen part is white: the views of one page, not a filter. */
+  readonly joined = input(false);
   readonly changed = output<string>();
 }
 
@@ -1035,6 +1067,8 @@ export class StateComponent {
       border-radius: 2px;
       overflow: hidden;
       gap: 2px;
+      /* A bar is not a text: the yellow team is yellow on beige too (S10.50) */
+      --sfl-team-yellow: var(--sfl-fill);
     }
     .a {
       background: var(--sfl-team-yellow);

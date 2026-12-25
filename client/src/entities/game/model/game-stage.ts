@@ -1,5 +1,5 @@
 import { isSameDay } from 'date-fns';
-import { nextSaturday } from '@shared/lib/saturdays';
+import { nextSaturday } from '@shared/lib/dates/saturdays';
 
 /**
  * The stage of a game, one word everywhere (S10.145): Next, No game yet, Draft, On review,

@@ -6,10 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { addMonths, format } from 'date-fns';
+import { addMonths } from 'date-fns';
 import { GameService, GamesStore } from '@entities/game';
-import { monthCells, nextSaturday } from '@shared/lib/saturdays';
+import { monthCells, nextSaturday } from '@shared/lib/dates/saturdays';
 import { KIT } from '@shared/ui/kit';
+import { monthTitle } from '@shared/lib/dates';
 
 /**
  * Calendar. LIVE (FF_CALENDAR_PAGE): the Saturdays of the month are computed (the league plays
@@ -90,14 +91,14 @@ import { KIT } from '@shared/ui/kit';
           <!-- DUMMY (FF_CALENDAR_EVENTS): birthdays (S10.44) and ends of votes (S10.35) are made up -->
           <ul class="k-list">
             <li>
-              <div style="width: 44px; text-align: center">
+              <div style="width: 124px; text-align: center">
                 <b
                   class="k-head"
                   style="font-size: 22px"
                 >
                   {{ nextDay }}
                 </b>
-                <div class="k-eyebrow">{{ nextMon }}</div>
+                <div class="k-eyebrow">{{ nextMonth }}</div>
               </div>
               <div class="k-grow">
                 <b>Next game</b>
@@ -108,14 +109,14 @@ import { KIT } from '@shared/ui/kit';
             </li>
             @for (u of upcoming; track u.t) {
               <li>
-                <div style="width: 44px; text-align: center">
+                <div style="width: 124px; text-align: center">
                   <b
                     class="k-head"
                     style="font-size: 22px"
                   >
                     {{ u.day }}
                   </b>
-                  <div class="k-eyebrow">{{ u.mon }}</div>
+                  <div class="k-eyebrow">{{ u.month }}</div>
                 </div>
                 <div class="k-grow">
                   <b>{{ u.t }}</b>
@@ -145,9 +146,10 @@ export class CalendarPageComponent {
   protected readonly cursor = signal(
     new Date(this.today.getFullYear(), this.today.getMonth(), 1),
   );
-  protected readonly label = computed(() => format(this.cursor(), 'MMMM yyyy'));
-  protected readonly nextDay = format(nextSaturday(this.today), 'd');
-  protected readonly nextMon = format(nextSaturday(this.today), 'MMM');
+  protected readonly label = computed(() => monthTitle(this.cursor()));
+  private readonly next = nextSaturday(this.today);
+  protected readonly nextDay = this.next.getDate();
+  protected readonly nextMonth = monthTitle(this.next);
 
   constructor() {
     effect(() =>
@@ -173,10 +175,10 @@ export class CalendarPageComponent {
 
   // DUMMY (FF_CALENDAR_EVENTS)
   protected readonly upcoming = [
-    { day: 19, mon: 'Nov', t: 'Lynx turns 32', s: 'Birthday' },
+    { day: 19, month: 'November 2026', t: 'Lynx turns 32', s: 'Birthday' },
     {
       day: 24,
-      mon: 'Nov',
+      month: 'November 2026',
       t: 'Vote ends',
       s: 'Clean sheet bonus for the goalkeeper',
     },

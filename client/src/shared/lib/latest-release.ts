@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { format, parseISO } from 'date-fns';
 import { LATEST_RELEASE } from '../../environments/latest-release.generated';
+import { dayText } from './dates';
 
 /**
  * What every page needs of the releases: the line of the footer and the dot of the menu. The
@@ -13,18 +13,14 @@ export interface LatestRelease {
 
 export const LATEST = LATEST_RELEASE as LatestRelease | null;
 
-/** "2026-11-18" -> "18 Nov 2026" */
-export const releaseDate = (date: string): string =>
-  format(parseISO(date), 'd MMM yyyy');
-
-/** "Release 1.0.0 · 18 Nov 2026": the footer line; the date comes from the notes of that release. */
+/** "Release 1.0.0 · 18 November 2026": the footer line; the date comes from the notes of that release. */
 export function releaseLine(
   version: string,
   latest: LatestRelease | null,
 ): string {
   const head = `Release ${version}`;
   return latest?.version === version
-    ? `${head} · ${releaseDate(latest.date)}`
+    ? `${head} · ${dayText(latest.date)}`
     : head;
 }
 

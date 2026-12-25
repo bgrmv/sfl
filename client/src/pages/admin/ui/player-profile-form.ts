@@ -217,14 +217,11 @@ const MESSAGES: Record<Field, Record<string, string>> = {
           </div>
           <div class="k-field">
             <label for="pf-birth">Date of birth</label>
-            <input
-              id="pf-birth"
-              class="k-input"
-              type="date"
-              min="1900-01-01"
-              [attr.max]="today"
-              [attr.aria-invalid]="!!shown().birthDate"
-              [attr.aria-describedby]="'pf-birth-hint'"
+            <sfl-date-input
+              inputId="pf-birth"
+              label="Date of birth"
+              describedBy="pf-birth-hint"
+              [invalid]="!!shown().birthDate"
               formControlName="birthDate"
             />
             <span
@@ -265,7 +262,6 @@ export class PlayerProfileFormComponent {
   readonly saved = output<PlayerProfileFields>();
 
   protected readonly noteMax = PLAYER_NOTE_MAX;
-  protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly form = new FormGroup({
     nickname: new FormControl('', {
       nonNullable: true,

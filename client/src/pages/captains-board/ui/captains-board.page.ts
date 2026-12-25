@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
@@ -31,7 +35,7 @@ import {
   isDeceased,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -184,6 +188,7 @@ import { tournamentView } from '../model/tournament-view';
         "
       >
         <a
+          *sflPage="'/compare'"
           sflBtn
           variant="ghost"
           routerLink="/compare"
@@ -196,14 +201,14 @@ import { tournamentView } from '../model/tournament-view';
           label="Season"
           [options]="seasons()"
           [value]="season()"
-          (changed)="picked.set(seasonKeyOf($event))"
+          (changed)="pick(seasonKeyOf($event))"
         />
         <sfl-system-switch [season]="key()" />
         <sfl-segmented
           label="View"
           [options]="views"
           [value]="view()"
-          (changed)="view.set($event)"
+          (changed)="pickedView.set($event)"
         />
       </div>
 
@@ -311,6 +316,7 @@ import { tournamentView } from '../model/tournament-view';
               "
             >
               <a
+                *sflPage="'/games'"
                 sflBtn
                 size="sm"
                 routerLink="/games"
@@ -454,7 +460,9 @@ import { tournamentView } from '../model/tournament-view';
                   <tr>
                     <td>{{ r.rank }}</td>
                     <td>
-                      <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                      <a [routerLink]="['/players', r.id] | sflPage">
+                        {{ r.name }}
+                      </a>
                       @if (r.deceased) {
                         <sfl-memorial-ribbon />
                       }
@@ -499,7 +507,7 @@ import { tournamentView } from '../model/tournament-view';
                   sflBtn
                   size="sm"
                   type="button"
-                  (click)="picked.set(last)"
+                  (click)="pick(last)"
                 >
                   Show {{ label(last) }}
                 </button>
@@ -553,7 +561,9 @@ import { tournamentView } from '../model/tournament-view';
                     @for (r of t.rows; track r.id) {
                       <tr>
                         <th scope="row">
-                          <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                          <a [routerLink]="['/players', r.id] | sflPage">
+                            {{ r.name }}
+                          </a>
                           @if (r.deceased) {
                             <sfl-memorial-ribbon />
                           }
@@ -675,7 +685,11 @@ export class CaptainsBoardPageComponent {
     systemOfSeason(this.chosen(), this.key()),
   );
   protected readonly views = ['Cards', 'Table'];
-  protected readonly view = signal('Cards');
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly pickedView = signal<string | null>(null);
+  protected readonly view = computed(
+    () => this.pickedView() ?? this.preferences.view('Cards'),
+  );
   protected readonly picked = signal<string | null>(null);
 
   private readonly keys = computed(() => [
@@ -683,7 +697,14 @@ export class CaptainsBoardPageComponent {
     'all',
   ]);
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
   protected readonly label = seasonLabel;
   /** The season an all-time view offers for what is kept by season (S10.167). */
   protected readonly lastSeason = computed(
@@ -754,11 +775,12 @@ export class CaptainsBoardPageComponent {
   // ---- the captains tournament of the season (S10.136)
   private readonly gameApi = inject(GameService);
   private readonly playersApi = inject(PlayersService);
-  private readonly tournamentOn = inject(FeatureService).isOn(
-    'FF_CAPTAINS_TOURNAMENT',
+  private readonly features = inject(FeatureService);
+  private readonly tournamentOn = computed(() =>
+    this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
   );
-  private readonly rankingOn = inject(FeatureService).isOn(
-    'FF_CAPTAINS_RANKING',
+  private readonly rankingOn = computed(() =>
+    this.features.isOn('FF_CAPTAINS_RANKING'),
   );
   private readonly today = new Date();
   private readonly currentSeason = seasonOf(this.today);
@@ -791,7 +813,10 @@ export class CaptainsBoardPageComponent {
   constructor() {
     effect(onCleanup => {
       const season = Number(this.key());
-      if (!(this.tournamentOn || this.rankingOn) || !Number.isInteger(season))
+      if (
+        !(this.tournamentOn() || this.rankingOn()) ||
+        !Number.isInteger(season)
+      )
         return;
       const find = (y: number) => this.gameApi.find({ season: y });
       const sub = forkJoin([

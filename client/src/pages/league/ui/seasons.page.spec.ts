@@ -5,10 +5,10 @@ import { of } from 'rxjs';
 import { expect, it } from 'vitest';
 import { SeasonsPageComponent } from './seasons.page';
 
-it('the card of a season names it by both years (S10.97)', () => {
-  const player = {
-    id: 'a',
-    nickname: 'Wolf',
+const open = (...nicknames: string[]) => {
+  const players = nicknames.map(nickname => ({
+    id: nickname,
+    nickname,
     active: true,
     mainRole: null,
     metadata: {
@@ -21,20 +21,32 @@ it('the card of a season names it by both years (S10.97)', () => {
         },
       },
     },
-  };
+  }));
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   TestBed.overrideComponent(SeasonsPageComponent, {
     set: {
       providers: [
         PlayersStatsStore,
-        { provide: PlayersService, useValue: { find: () => of([player]) } },
+        { provide: PlayersService, useValue: { find: () => of(players) } },
       ],
     },
   });
   const fixture = TestBed.createComponent(SeasonsPageComponent);
   fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+};
 
-  const text = (fixture.nativeElement as HTMLElement).textContent;
+it('the card of a season names it by both years (S10.97)', () => {
+  const text = open('Wolf').textContent;
   expect(text).toContain('Season S26/27');
   expect(text).not.toContain('Season 2027');
+});
+
+it('equal points share the first place, in the top and among the winners (S10.177)', () => {
+  const el = open('Wolf', 'Otter');
+  const places = [...el.querySelectorAll('.k-list li b.k-head')]
+    .map(b => b.textContent.trim())
+    .slice(0, 2);
+  expect(places).toEqual(['1', '1']);
+  expect(el.querySelector('table tbody')?.textContent).toContain('Otter, Wolf');
 });

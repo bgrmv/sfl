@@ -1,10 +1,12 @@
-import { format, isSameDay } from 'date-fns';
-import { nextSaturday } from '@shared/lib/saturdays';
+import { isSameDay } from 'date-fns';
+import { EnumTeamColor } from '@entities/team/@x/game';
+import { nextSaturday } from '@shared/lib/dates/saturdays';
 import type { RibbonCell } from '@shared/ui/kit';
 import { EnumGameStatus } from '../model/game-status';
 import type { IGameDTO } from '../model/game';
 import { buildSeasonCards } from '../model/season-cards';
 import { teamLabels } from './team-label';
+import { dayText, monthTitle } from '@shared/lib/dates';
 
 /**
  * The season as a ribbon of Saturdays: a played game with its score and winner, a draft,
@@ -23,8 +25,8 @@ export function seasonRibbon(
   return buildSeasonCards([...real], season).map(card => {
     const base = {
       number: card.number,
-      date: format(card.playedAt, 'd MMM'),
-      month: format(card.playedAt, 'MMM yyyy'),
+      date: dayText(card.playedAt),
+      month: monthTitle(card.playedAt),
     };
 
     if (card.status === EnumGameStatus.Published) {
@@ -43,7 +45,7 @@ export function seasonRibbon(
         score: `${m.scoreFirstDraft ?? 0}:${m.scoreSecondDraft ?? 0}`,
         mark: (nick || team?.name) ?? '=',
         ...(winner ? { winner } : {}),
-        side: at === 0 ? (0 as const) : at === 1 ? (1 as const) : null,
+        side: team ? sideOf(team.color, at) : null,
         link: `/games/details/${season}/${card.number}`,
       };
     }
@@ -72,4 +74,11 @@ export function seasonRibbon(
         : ('missed' as const);
     return { ...base, state, score: null, mark: '', link: null };
   });
+}
+
+/** The colour of the cell is the colour of the team, not its place (S10.181): 0 yellow, 1 red. */
+function sideOf(color: string | null | undefined, place: number): 0 | 1 {
+  if (color === EnumTeamColor.Red) return 1;
+  if (color === EnumTeamColor.Yellow || color === EnumTeamColor.White) return 0;
+  return place === 0 ? 0 : 1;
 }

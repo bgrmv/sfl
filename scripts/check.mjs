@@ -58,16 +58,35 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/contrast.test.mjs',
   },
-  { id: 'release', cwd: '.', cmd: 'node --test scripts/release.test.mjs' },
+  {
+    id: 'client:theme-boot',
+    cwd: 'client',
+    cmd: 'node --test scripts/theme-boot.test.mjs',
+  },
+  {
+    id: 'release',
+    cwd: '.',
+    cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs scripts/deploy-queue.test.mjs',
+  },
   {
     id: 'pull-prod',
     cwd: '.',
     cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs scripts/child-errors.test.mjs',
   },
   {
+    id: 'dependabot',
+    cwd: '.',
+    cmd: 'node --test scripts/dependabot-stories.test.mjs',
+  },
+  {
     id: 'edge',
     cwd: '.',
     cmd: 'node --test scripts/edge-headers.test.mjs scripts/container-logs.test.mjs',
+  },
+  {
+    id: 'containers',
+    cwd: '.',
+    cmd: 'node --test scripts/containers.test.mjs',
   },
   {
     id: 'client:build-info',

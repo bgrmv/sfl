@@ -22,7 +22,7 @@ import {
 import { STAFF_NOTE_MAX, type ApiError } from '@sfl/schemas';
 import { GamesStore, SeasonStore, type IGameDTO } from '@entities/game';
 import { PlayersService } from '@entities/player';
-import { dayLabel, GameNoteStore } from '@features/game-note';
+import { GameNoteStore } from '@features/game-note';
 import type { CanLeave } from '@shared/lib/can-leave';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import {
@@ -36,6 +36,7 @@ import {
   saturdayOf,
   WeekTakenError,
 } from '../model/process-notes';
+import { dayText } from '@shared/lib/dates';
 
 /**
  * The step Note of an old game (S10.40): the text copied by hand from the old site and what the
@@ -49,7 +50,7 @@ import {
   host: { '(window:beforeunload)': 'onUnload($event)' },
   styles: `
     .date {
-      max-width: 220px;
+      max-width: 340px;
     }
     .note {
       min-height: 220px;
@@ -83,7 +84,12 @@ import {
       class="k-page k-page--narrow"
       *sflFeature="'FF_ADMIN_PROCESS'"
     >
-      <a routerLink="/admin/process">Back to the queue</a>
+      <a
+        *sflPage="'/admin/process'"
+        routerLink="/admin/process"
+      >
+        Back to the queue
+      </a>
       <sfl-page-head
         title="Old game · note"
         [lead]="
@@ -128,17 +134,13 @@ import {
       } @else {
         <div class="k-field date">
           <label for="process-date">Date of the game</label>
-          <input
-            id="process-date"
-            class="k-input"
-            type="date"
-            step="7"
-            min="2010-12-04"
-            [max]="today"
-            [value]="day()"
-            [attr.aria-invalid]="dateProblem() ? 'true' : null"
-            aria-describedby="process-date-hint"
-            (change)="pickDate($any($event.target).value)"
+          <sfl-date-input
+            inputId="process-date"
+            label="Date of the game"
+            describedBy="process-date-hint"
+            [value]="day()!"
+            [invalid]="!!dateProblem()"
+            (committed)="pickDate($event)"
           />
           <span
             id="process-date-hint"
@@ -251,7 +253,7 @@ export class AdminProcessNotePageComponent implements CanLeave {
     const day = saturdayOf({ season, number });
     return day && day <= this.today ? day : null;
   });
-  protected readonly dayText = computed(() => dayLabel(this.day()!));
+  protected readonly dayText = computed(() => dayText(this.day()!));
   protected readonly seasonName = seasonLabel;
   protected readonly max = STAFF_NOTE_MAX;
 

@@ -1806,6 +1806,45 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+// ---- Own preferences (S10.169) ------------------------------------------------
+
+/** The season the pages open with: of today, the one opened last, the whole career. */
+export const PREFERRED_SEASONS = ['current', 'last', 'career'] as const;
+export type PreferredSeason = (typeof PREFERRED_SEASONS)[number];
+
+const preferenceFields = {
+  season: z.enum(PREFERRED_SEASONS),
+  view: z.enum(['table', 'cards']),
+  values: z.enum(['total', 'game']),
+  system: z.enum(['Ancient', 'Positional']),
+  /** `auto`: as the device has it (S10.50). */
+  theme: z.enum(['light', 'dark', 'auto']),
+  /** The season opened last, by its end year: what `season: 'last'` means. */
+  lastSeason: z.int().check(z.gte(2011), z.lte(2100)),
+};
+
+/** How the pages open for the person. A field that is not there: as the site does. */
+export const preferencesSchema = z.object({
+  season: z.optional(preferenceFields.season),
+  view: z.optional(preferenceFields.view),
+  values: z.optional(preferenceFields.values),
+  system: z.optional(preferenceFields.system),
+  theme: z.optional(preferenceFields.theme),
+  lastSeason: z.optional(preferenceFields.lastSeason),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+/** A change of some preferences; `null` gives the choice back to the site. */
+export const preferencesInputSchema = z.strictObject({
+  season: z.optional(z.nullable(preferenceFields.season)),
+  view: z.optional(z.nullable(preferenceFields.view)),
+  values: z.optional(z.nullable(preferenceFields.values)),
+  system: z.optional(z.nullable(preferenceFields.system)),
+  theme: z.optional(z.nullable(preferenceFields.theme)),
+  lastSeason: z.optional(z.nullable(preferenceFields.lastSeason)),
+});
+export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
+
 // ---- Open registration (S8.20, ADR 0027) ------------------------------------------
 
 /**
@@ -2315,11 +2354,10 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
 
-// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+// ---- Feature flags by role (S8.29, ADR 0038) ----------------------------------
 
-/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+/** Who sees a feature that is on, from the admin down the ladder of roles to every visitor. */
 export const FEATURE_AUDIENCES = [
-  'NOBODY',
   'ADMIN',
   'EDITOR',
   'MODERATOR',
@@ -2331,14 +2369,14 @@ export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
 /** The flag of the page that turns the flags: hidden, it could not be brought back. */
 export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
 
-/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+/** `FF_<NAME>`; the server also asks for a flag of the catalog. */
 export const featureFlagSchema = z
   .string()
   .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
 
 /**
- * The flags the owner moved, for the person who asks: on and off. A flag that is
- * in neither list stays as the release has it.
+ * Every flag of the server for the person who asks: on and off. A flag that is in
+ * neither list (a client newer than the server) stays as the build has it.
  */
 export const featuresSchema = z.object({
   on: z.array(z.string()),
@@ -2346,15 +2384,27 @@ export const featuresSchema = z.object({
 });
 export type Features = z.infer<typeof featuresSchema>;
 
-/** The audience of one flag; null: the owner moved nothing, the release decides. */
+/** One flag as the admin sees it: the switch, who sees it when it is on, and since when it is so. */
 export const featureAudienceSchema = z.object({
   key: z.string(),
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+  enabled: z.boolean(),
+  audience: z.enum(FEATURE_AUDIENCES),
+  changedAt: z.nullable(z.string()),
 });
 export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
 export const featureAudiencesSchema = z.array(featureAudienceSchema);
 
-export const featureAudienceInputSchema = z.object({
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
-});
+/** The switch, the audience or both; what is not sent stays as it is. */
+export const featureAudienceInputSchema = z
+  .object({
+    enabled: z.optional(z.boolean()),
+    audience: z.optional(z.enum(FEATURE_AUDIENCES)),
+  })
+  .check(
+    z.refine(
+      ({ enabled, audience }) =>
+        enabled !== undefined || audience !== undefined,
+      'Send enabled or audience',
+    ),
+  );
 export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

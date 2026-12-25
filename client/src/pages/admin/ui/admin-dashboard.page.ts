@@ -7,15 +7,15 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
-import { format } from 'date-fns';
 import { GamesStore, scoreLine, SeasonStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
-import { nextSaturday } from '@shared/lib/saturdays';
+import { nextSaturday } from '@shared/lib/dates/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
 import { AdminCommentsQueue } from '../model/comments-queue';
 import { SeasonCloseBannerComponent } from './season-close-banner';
 import { describeAction } from '../model/describe-action';
+import { dateTimeText, weekdayText } from '@shared/lib/dates';
 
 /**
  * Overview (board Dashboard). LIVE (FF_ADMIN_DASHBOARD): the next Saturday, games to publish, the
@@ -43,8 +43,8 @@ import { describeAction } from '../model/describe-action';
       padding: 14px 16px;
     }
     .kpis li.accent {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     .kpis .l {
@@ -98,8 +98,8 @@ import { describeAction } from '../model/describe-action';
       color: var(--sfl-muted);
     }
     .chain li[aria-current='step'] {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .cards {
       list-style: none;
@@ -244,6 +244,7 @@ import { describeAction } from '../model/describe-action';
               </ol>
               <div class="k-row">
                 <a
+                  *sflPage="g.secondaryLink"
                   sflBtn
                   variant="ghost"
                   [routerLink]="g.secondaryLink"
@@ -251,6 +252,7 @@ import { describeAction } from '../model/describe-action';
                   {{ g.secondary }}
                 </a>
                 <a
+                  *sflPage="g.primaryLink"
                   sflBtn
                   [routerLink]="g.primaryLink"
                 >
@@ -319,6 +321,7 @@ import { describeAction } from '../model/describe-action';
             </ul>
             @if (queue().length > firstComments().length) {
               <a
+                *sflPage="'/admin/comments'"
                 class="k-link"
                 routerLink="/admin/comments"
               >
@@ -358,7 +361,7 @@ export class AdminDashboardPageComponent {
   protected readonly seasonName = inject(SeasonStore).label;
   protected readonly steps = ['New', 'Draft', 'Published'];
   private readonly next = nextSaturday(new Date());
-  protected readonly nextLabel = format(this.next, 'EEE d MMM');
+  protected readonly nextLabel = weekdayText(this.next);
 
   protected readonly published = computed(() =>
     this.games.gamesEntities().filter(g => g.status === 'published'),
@@ -407,7 +410,7 @@ export class AdminDashboardPageComponent {
           key: g.id,
           number: g.number,
           teams: scoreLine(g, id => names.get(id)),
-          date: format(g.playedAt, 'EEE d MMM'),
+          date: weekdayText(g.playedAt),
           problem: isNew ? 'no squads yet' : 'ready to check and publish',
           step: isNew ? 0 : 1,
           secondary: isNew ? 'Open' : 'Check',
@@ -423,7 +426,7 @@ export class AdminDashboardPageComponent {
         key: 'next',
         number: nextNumber,
         teams: 'Yellow — Red',
-        date: format(this.next, 'EEE d MMM'),
+        date: weekdayText(this.next),
         problem: 'no squads yet',
         step: 0,
         secondary: 'Open',
@@ -458,6 +461,6 @@ export class AdminDashboardPageComponent {
   }
 
   protected when(iso: string | undefined): string {
-    return iso ? format(new Date(iso), 'd MMM, HH:mm') : '';
+    return dateTimeText(iso);
   }
 }

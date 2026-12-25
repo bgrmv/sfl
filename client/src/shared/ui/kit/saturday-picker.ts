@@ -14,21 +14,8 @@ import {
   seasonOf,
   seasonStart,
 } from '@sfl/domain';
+import { monthName } from '../../lib/dates';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 interface Cell {
@@ -294,7 +281,7 @@ export class SaturdayPickerComponent {
   });
 
   protected readonly title = computed(
-    () => `${MONTHS[this.view().month]} ${this.view().year}`,
+    () => `${monthName(this.view().month)} ${this.view().year}`,
   );
 
   protected readonly cells = computed<Cell[]>(() => {
@@ -324,7 +311,7 @@ export class SaturdayPickerComponent {
       const saturday = isGameDay(date);
       const season = seasonOf(date);
       const week = gameWeek(date);
-      const text = `${day} ${MONTHS[month]} ${year}`;
+      const text = `${day} ${monthName(month)} ${year}`;
       const busy =
         saturday && date.getTime() !== chosen && taken.has(date.getTime());
       const game = `game ${week} of season ${seasonLabel(season)}`;

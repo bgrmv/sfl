@@ -1,49 +1,5 @@
 // Design tokens of the "Табло" direction (docs/design/canvas, brief.md).
-// Dark is the only theme until S10.50; the light set is kept for the substitution.
 :root {
-  color-scheme: dark;
-
-  --sfl-bg: #0d0c0a;
-  --sfl-surface: #16140f;
-  --sfl-surface-2: #1f1c15;
-  --sfl-border: #2e2a20;
-  --sfl-chip: #3a3629;
-  --sfl-text: #f6f1e4;
-  --sfl-muted: #b3aa94;
-  --sfl-accent: #ffd21f;
-  --sfl-on-accent: #0d0c0a;
-  --sfl-neg: #ff8a7f;
-  --sfl-on-neg: #0d0c0a;
-  /* Done, nothing open: the to-do list of a game (S10.103) */
-  --sfl-pos: #6fd08c;
-  --sfl-link: #ffd21f;
-  --sfl-score-bg: #000;
-  --sfl-team-yellow: #ffd21f;
-  --sfl-on-team-yellow: #0d0c0a;
-  --sfl-team-red: #ff6a5f;
-  // The sides of the pitch in the tile of a position (S10.113): sea blue, dune muted sand
-  // (apart from the yellow team), the centre neutral like the digits of the board; red is a team
-  --sfl-side-sea: #5aa9e6;
-  --sfl-on-side-sea: #0d0c0a;
-  --sfl-side-dune: #c9ad7a;
-  --sfl-on-side-dune: #0d0c0a;
-  --sfl-side-center: #e8e4da;
-  --sfl-on-side-center: #0d0c0a;
-  // The sectors of the roles on the pitch of the position picker (S10.129): a light tint only
-  --sfl-sector-def: #6fd08c;
-  --sfl-sector-mid: #ffd21f;
-  --sfl-sector-fwd: #ff6a5f;
-  // The to-do list of a game (S10.99): attention, not a team; amber, apart from the yellow team
-  --sfl-note: #ff9f43;
-  --sfl-on-note: #0d0c0a;
-  // The medals of MVP from the season S26/27 (S10.101); the place is written on them too
-  --sfl-gold: #f0b429;
-  --sfl-silver: #c4cad3;
-  --sfl-bronze: #d4894a;
-  --sfl-on-medal: #0d0c0a;
-  --sfl-sea: #123a4a;
-  --sfl-dune: #3a3118;
-
   --sfl-font-head: 'Oswald', 'Arial Narrow', sans-serif;
   --sfl-font-body: 'Inter', system-ui, sans-serif;
   --sfl-font-mono: ui-monospace, monospace;
@@ -73,9 +29,69 @@
   --sfl-target: 40px;
 }
 
-// Reference light set (S10.50): :root[data-theme='light']
+// The dark theme is the main one (S10.50). A piece that stays dark on a light page (the board of
+// the score) wears data-theme="dark" itself and gets these colours with everything inside it.
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --sfl-bg: #0d0c0a;
+  --sfl-surface: #16140f;
+  --sfl-surface-2: #1f1c15;
+  --sfl-border: #2e2a20;
+  --sfl-chip: #3a3629;
+  --sfl-text: #f6f1e4;
+  --sfl-muted: #b3aa94;
+  --sfl-accent: #ffd21f;
+  --sfl-on-accent: #0d0c0a;
+  // The yellow of a filled button, the logo and a chosen switch: the same in both themes. The
+  // accent is what is drawn or written on the page: yellow on beige cannot be read (brief.md)
+  --sfl-fill: #ffd21f;
+  --sfl-on-fill: #0d0c0a;
+  --sfl-neg: #ff8a7f;
+  --sfl-on-neg: #0d0c0a;
+  /* Done, nothing open: the to-do list of a game (S10.103) */
+  --sfl-pos: #6fd08c;
+  --sfl-link: #ffd21f;
+  --sfl-score-bg: #000;
+  // The shadow of what slides under a pinned column
+  --sfl-shade: rgb(0 0 0 / 0.55);
+  --sfl-team-yellow: #ffd21f;
+  --sfl-on-team-yellow: #0d0c0a;
+  // RED of the team in the database (S10.181): a true red, light enough to read as text
+  --sfl-team-red: #ff2828;
+  --sfl-on-team-red: #0d0c0a;
+  // The sides of the pitch in the tile of a position (S10.113): sea blue, dune muted sand
+  // (apart from the yellow team), the centre neutral like the digits of the board; red is a team
+  --sfl-side-sea: #5aa9e6;
+  --sfl-on-side-sea: #0d0c0a;
+  --sfl-side-dune: #c9ad7a;
+  --sfl-on-side-dune: #0d0c0a;
+  --sfl-side-center: #e8e4da;
+  --sfl-on-side-center: #0d0c0a;
+  // The sectors of the roles on the pitch of the position picker (S10.129): a light tint only
+  --sfl-sector-def: #6fd08c;
+  --sfl-sector-mid: #ffd21f;
+  --sfl-sector-fwd: #ff6a5f;
+  // The to-do list of a game (S10.99): attention, not a team; amber, apart from the yellow team
+  --sfl-note: #ff9f43;
+  --sfl-on-note: #0d0c0a;
+  // The medals of MVP from the season S26/27 (S10.101); the place is written on them too
+  --sfl-gold: #f0b429;
+  --sfl-silver: #c4cad3;
+  --sfl-bronze: #d4894a;
+  --sfl-on-medal: #0d0c0a;
+  --sfl-sea: #123a4a;
+  --sfl-dune: #3a3118;
+}
+[data-theme='dark'] {
+  color: var(--sfl-text);
+}
+
+// The light theme (S10.50): data-theme is set by assets/theme-boot.js and ThemeStore
 :root[data-theme='light'] {
   color-scheme: light;
+
   --sfl-bg: #f2ebdc;
   --sfl-surface: #fbf8f0;
   --sfl-surface-2: #e8dfcb;
@@ -83,14 +99,17 @@
   --sfl-chip: #d9cfb8;
   --sfl-text: #15130f;
   --sfl-muted: #5a5246;
-  --sfl-on-accent: #15130f;
+  --sfl-accent: #6b5400;
+  --sfl-on-accent: #fbf8f0;
   --sfl-neg: #a8281e;
   --sfl-on-neg: #fbf8f0;
   --sfl-pos: #1f6b3a;
   --sfl-link: #6b5400;
-  --sfl-score-bg: #15130f;
-  --sfl-team-yellow: #15130f;
-  --sfl-on-team-yellow: #f2ebdc;
+  --sfl-shade: rgb(21 19 15 / 0.2);
+  --sfl-team-yellow: #745800;
+  --sfl-on-team-yellow: #fbf8f0;
+  --sfl-team-red: #c41414;
+  --sfl-on-team-red: #fbf8f0;
   --sfl-side-sea: #1d5f99;
   --sfl-on-side-sea: #fbf8f0;
   --sfl-side-dune: #7a6233;
@@ -106,4 +125,6 @@
   --sfl-silver: #5b6470;
   --sfl-bronze: #8c4a14;
   --sfl-on-medal: #fbf8f0;
+  --sfl-sea: #cfe0e4;
+  --sfl-dune: #e6d8b0;
 }

@@ -212,6 +212,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       }
       @if (w.game().id) {
         <a
+          *sflPage="'/admin/games'"
           sflBtn
           variant="ghost"
           routerLink="/admin/review"

@@ -8,9 +8,10 @@ import { RouterLink } from '@angular/router';
 // Straight from the files, not the index of the kit: the bar is in the first bundle (S12.3)
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
-import { dayLabel, GameNoteStore } from '../model/game-note.store';
+import { GameNoteStore } from '../model/game-note.store';
+import { dayText } from '@shared/lib/dates';
 
-/** "Processing: game of 14 Nov 2015" and the button of its note, in the header (S10.40). */
+/** "Processing: game of 14 November 2015" and the button of its note, in the header (S10.40). */
 @Component({
   selector: 'sfl-game-note-bar',
   imports: [ButtonDirective, IconComponent, RouterLink],
@@ -102,7 +103,7 @@ import { dayLabel, GameNoteStore } from '../model/game-note.store';
 })
 export class GameNoteBarComponent {
   protected readonly store = inject(GameNoteStore);
-  protected readonly day = computed(() => dayLabel(this.store.game()!.day));
+  protected readonly day = computed(() => dayText(this.store.game()!.day));
   protected readonly shown = computed(
     () => this.store.open() && !this.store.minimised(),
   );

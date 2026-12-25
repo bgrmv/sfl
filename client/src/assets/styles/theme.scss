@@ -6,7 +6,7 @@ html {
   @include mat.theme(
     (
       color: (
-        theme-type: dark,
+        theme-type: color-scheme,
         primary: mat.$yellow-palette,
       ),
       typography: (
@@ -46,7 +46,11 @@ html {
   --mat-sys-corner-large: var(--sfl-radius);
   --mat-sys-corner-extra-large: var(--sfl-radius);
 
-  // Dialogs: light title and text on the dark surface, the kit's heading font
+  // The main button is yellow in both themes, as .k-btn
+  --mat-button-filled-container-color: var(--sfl-fill);
+  --mat-button-filled-label-text-color: var(--sfl-on-fill);
+
+  // Dialogs: the title and the text of the theme on its surface, the kit's heading font
   --mat-dialog-container-color: var(--sfl-surface);
   --mat-dialog-subhead-color: var(--sfl-text);
   --mat-dialog-subhead-font: var(--sfl-font-head);

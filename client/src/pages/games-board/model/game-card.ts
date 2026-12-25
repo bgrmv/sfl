@@ -1,0 +1,171 @@
+import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
+import type { MvpPlace } from '@sfl/schemas';
+import { EnumGameStatus, teamLabels, type IGameDTO } from '@entities/game';
+import { teamColorVar } from '@entities/team';
+import { dayText } from '@shared/lib/dates';
+
+export interface GameSide {
+  /** "Team Andy", or the colour of a team without a captain. */
+  label: string;
+  /** The nickname of the captain, where the space is narrow. */
+  name: string;
+  /** The CSS colour of the team itself, and of the text on it. */
+  color: string;
+  ink: string;
+  score: number;
+  /** "Kris ×2, Machine (pen.)"; empty without goals. */
+  scorers: string;
+}
+
+export interface CourseGoal extends GoalStep {
+  name: string;
+  /** Goals ahead of the first draft after this goal; below zero the second is ahead. */
+  lead: number;
+}
+
+/** A game as the views of the games page draw it (S10.181): the first draft, then the second. */
+export interface GameCard {
+  number: number;
+  season: number;
+  link: (string | number)[];
+  date: string;
+  ts: number;
+  draft: boolean;
+  sides: [GameSide, GameSide];
+  score: [number, number];
+  /** The place of the winner in `sides`; null in a draw. */
+  winner: 0 | 1 | null;
+  mvps: { id: string; name: string; place: MvpPlace | null }[];
+  /** The goals in order; empty when the order is unknown or does not give the score. */
+  course: CourseGoal[];
+  /** Goals before the break; null when the half-time is unknown. */
+  halfTimeAfter: number | null;
+  comeback: number;
+  /** What the game is remembered by: a comeback, a clean sheet, a draw; empty for the others. */
+  note: string;
+}
+
+/** A comeback is worth words when the winner was behind by two or more (GLOSSARY: Камбэк). */
+const COMEBACK_NOTED = 2;
+
+export function isUnpublished(status: string) {
+  return status === EnumGameStatus.Draft || status === EnumGameStatus.Review;
+}
+
+function scorersOf(
+  game: IGameDTO,
+  teamId: string | undefined,
+  nameOf: (id: string) => string,
+): string {
+  const rows = game.statistics.flatMap(s => {
+    const own = s.goalsByOwn ?? 0;
+    if (s.teamId !== teamId)
+      // An own goal counts for the other team (GLOSSARY: Автогол)
+      return own
+        ? [{ text: `${nameOf(s.playerId)} (own goal)`, goals: 0 }]
+        : [];
+    const head = s.goalsByHead ?? 0;
+    const penalty = s.goalsByPenalty ?? 0;
+    const goals = (s.goalsByFoot ?? 0) + head + penalty;
+    if (!goals) return [];
+    const count = (n: number, word: string) =>
+      n ? [n === goals && n === 1 ? word : `${n} ${word}`] : [];
+    const kinds = [...count(head, 'header'), ...count(penalty, 'pen.')];
+    return [
+      {
+        text:
+          nameOf(s.playerId) +
+          (goals > 1 ? ` ×${goals}` : '') +
+          (kinds.length ? ` (${kinds.join(', ')})` : ''),
+        goals,
+      },
+    ];
+  });
+  return rows
+    .sort((x, y) => y.goals - x.goals)
+    .map(r => r.text)
+    .join(', ');
+}
+
+export function gameCard(
+  game: IGameDTO,
+  names: ReadonlyMap<string, string>,
+): GameCard {
+  const nameOf = (id: string) => names.get(id) ?? 'Unknown';
+  const meta = game.metadata ?? {};
+  const statistics = game.statistics ?? [];
+  const aId =
+    statistics.find(s => s.playerId === meta.captainFirstDraft && s.isCaptain)
+      ?.teamId ?? game.teams[0]?.id;
+  const bId = game.teams.find(t => t.id !== aId)?.id;
+  const labels = teamLabels({ ...game, statistics }, id => names.get(id));
+  const score: [number, number] = [
+    meta.scoreFirstDraft ?? 0,
+    meta.scoreSecondDraft ?? 0,
+  ];
+  const side = (id: string | undefined, at: 0 | 1): GameSide => {
+    const place = game.teams.findIndex(t => t.id === id);
+    const color = teamColorVar(
+      game.teams[place]?.color,
+      place < 0 ? at : place,
+    );
+    const label = (id && labels.get(id)) || '?';
+    return {
+      label,
+      name: label.replace(/^Team /, ''),
+      color,
+      ink: color.replace('--sfl-', '--sfl-on-'),
+      score: score[at],
+      scorers: scorersOf({ ...game, statistics }, id, nameOf),
+    };
+  };
+
+  const events = game.events ?? [];
+  const steps = scoreTimeline(events, [aId, bId], game.halfTimeAfter ?? null);
+  const last = steps.at(-1);
+  // An old game may have only a part of its goals in order: half a course would lie
+  const whole = !!last && last.a === score[0] && last.b === score[1];
+  const course = whole
+    ? steps.map((step, i) => ({
+        ...step,
+        name: nameOf(events[i].authorId),
+        lead: step.a - step.b,
+      }))
+    : [];
+  const comeback = comebackFrom(course);
+  const winner = score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1;
+  // The score at the worst moment, the goals of the winner first
+  const deep = course.find(s => Math.abs(s.lead) === comeback && s.lead);
+  const worst = deep && [deep.a, deep.b].sort((x, y) => x - y).join(':');
+  const places = new Map(statistics.map(s => [s.playerId, s.mvpPlace]));
+
+  return {
+    number: game.number,
+    season: game.season,
+    link: ['/games/details', game.season, game.number],
+    date: dayText(game.playedAt),
+    ts: game.playedAt.getTime(),
+    draft: isUnpublished(game.status),
+    sides: [side(aId, 0), side(bId, 1)],
+    score,
+    winner,
+    mvps: ((meta.mvpListIds ?? []) as string[])
+      .flatMap(id => {
+        const name = names.get(id);
+        const place = (places.get(id) ?? null) as MvpPlace | null;
+        return name ? [{ id, name, place }] : [];
+      })
+      .sort((x, y) => (x.place ?? 9) - (y.place ?? 9)),
+    course,
+    halfTimeAfter: whole ? (game.halfTimeAfter ?? null) : null,
+    comeback,
+    note:
+      comeback >= COMEBACK_NOTED
+        ? `Comeback from ${worst}`
+        : winner === null
+          ? 'Draw'
+          : Math.min(...score) === 0
+            ? 'Clean sheet'
+            : '',
+  };
+}

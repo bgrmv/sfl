@@ -21,9 +21,9 @@ import {
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { FeatureService, KIT } from '@shared/ui/kit';
-import { format } from 'date-fns';
 import { forkJoin, type Subscription } from 'rxjs';
 import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
+import { dateTimeText } from '@shared/lib/dates';
 
 /**
  * The notifications of the signed-in person (S10.159): the folders with their unread, kept in the
@@ -62,8 +62,8 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
     }
     .folders a[aria-current] {
       border-color: var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     a:focus-visible {
       outline: 2px solid var(--sfl-text);
@@ -74,15 +74,15 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
       padding: 0 5px;
       box-sizing: border-box;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 700 var(--sfl-fs-label) / 20px var(--sfl-font-body);
       font-variant-numeric: tabular-nums;
       text-align: center;
     }
     [aria-current] .count {
-      background: var(--sfl-on-accent);
-      color: var(--sfl-accent);
+      background: var(--sfl-on-fill);
+      color: var(--sfl-fill);
     }
     .tools {
       display: flex;
@@ -160,6 +160,7 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
           @for (f of folders(); track f.id) {
             <li>
               <a
+                *sflPage="'/notifications'"
                 routerLink="/notifications"
                 [queryParams]="{ folder: f.id }"
                 [attr.aria-current]="f.id === folder() ? 'page' : null"
@@ -233,7 +234,7 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
                   <a
                     class="line"
                     [class.unread]="!l.read"
-                    [routerLink]="l.link"
+                    [routerLink]="l.link | sflPage"
                     [queryParams]="l.query"
                     (click)="read(l.id, l.read)"
                   >
@@ -289,7 +290,10 @@ export class NotificationsPageComponent {
   private readonly api = inject(NotificationsService);
   private readonly counts = inject(NotificationCountsStore);
   private readonly notify = injectNotifier();
-  private readonly gamePageOn = inject(FeatureService).isOn('FF_PAGE_GAME');
+  private readonly features = inject(FeatureService);
+  private readonly gamePageOn = computed(() =>
+    this.features.isOn('FF_PAGE_GAME'),
+  );
 
   private readonly address = toSignal(inject(ActivatedRoute).queryParamMap);
   /** An unknown folder in the address is All. */
@@ -323,11 +327,11 @@ export class NotificationsPageComponent {
 
   protected readonly lines = computed(() =>
     this.items().map(n => ({
-      ...notificationLine(n, this.gamePageOn),
+      ...notificationLine(n, this.gamePageOn()),
       id: n.id,
       read: n.read,
       at: n.at,
-      when: format(new Date(n.at), 'd MMM yyyy, HH:mm'),
+      when: dateTimeText(n.at),
     })),
   );
 

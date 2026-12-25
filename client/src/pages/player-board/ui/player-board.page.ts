@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -36,7 +40,7 @@ import {
   isDeceased,
   pictureOf,
 } from '@entities/player';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -92,15 +96,6 @@ type SeasonLoad =
       margin: 0 0 0 6px;
       font-size: var(--sfl-fs-xs);
     }
-    .medal-1 {
-      color: var(--sfl-gold);
-    }
-    .medal-2 {
-      color: var(--sfl-silver);
-    }
-    .medal-3 {
-      color: var(--sfl-bronze);
-    }
     .medals b {
       color: var(--sfl-text);
     }
@@ -128,8 +123,8 @@ type SeasonLoad =
       border-color: transparent;
     }
     .sat li.played.win {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .sat li.missed {
       color: var(--sfl-muted);
@@ -144,7 +139,7 @@ type SeasonLoad =
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/stats">Players</a>
+        <a [routerLink]="'/stats' | sflPage">Players</a>
         / {{ player()?.nickname ?? '…' }}
       </nav>
 
@@ -170,6 +165,7 @@ type SeasonLoad =
           text="The link is old or the player was removed."
         >
           <a
+            *sflPage="'/stats'"
             sflBtn
             routerLink="/stats"
           >
@@ -221,7 +217,7 @@ type SeasonLoad =
             }
           </div>
           <a
-            *sflFeature="'FF_PAGE_COMPARE'"
+            *sflPage="'/compare'"
             sflBtn
             variant="ghost"
             routerLink="/compare"
@@ -241,7 +237,7 @@ type SeasonLoad =
             label="Season"
             [options]="seasons()"
             [value]="season()"
-            (changed)="picked.set(seasonKeyOf($event))"
+            (changed)="pick(seasonKeyOf($event))"
           />
           <sfl-system-switch [season]="key()" />
         </div>
@@ -261,7 +257,7 @@ type SeasonLoad =
                 [people]="people()"
               />
               <a
-                *sflFeature="'FF_PAGE_MEDIA'"
+                *sflPage="'/media'"
                 class="k-link"
                 routerLink="/media"
                 [queryParams]="{ players: id() }"
@@ -280,6 +276,7 @@ type SeasonLoad =
               "
             >
               <a
+                *sflPage="'/games'"
                 sflBtn
                 size="sm"
                 routerLink="/games"
@@ -311,10 +308,10 @@ type SeasonLoad =
                 >
                   @for (m of medals(); track m.place) {
                     <li>
-                      <sfl-icon
-                        [class]="'medal-' + m.place"
-                        [name]="'medal-' + m.place"
-                        [size]="22"
+                      <sfl-mvp-medal
+                        [place]="m.place"
+                        [size]="24"
+                        [decorative]="true"
                       />
                       <b>{{ m.count }}</b>
                       <span class="k-muted">{{ m.name }}</span>
@@ -373,7 +370,7 @@ type SeasonLoad =
                         sflBtn
                         size="sm"
                         type="button"
-                        (click)="picked.set(last)"
+                        (click)="pick(last)"
                       >
                         Show {{ label(last) }}
                       </button>
@@ -438,7 +435,7 @@ type SeasonLoad =
                         sflBtn
                         size="sm"
                         type="button"
-                        (click)="picked.set(last)"
+                        (click)="pick(last)"
                       >
                         Show {{ label(last) }}
                       </button>
@@ -644,10 +641,10 @@ type SeasonLoad =
                             @for (m of s.medals; track m.place) {
                               @if (m.count) {
                                 <span>
-                                  <sfl-icon
-                                    [class]="'medal-' + m.place"
-                                    [name]="'medal-' + m.place"
-                                    [size]="14"
+                                  <sfl-mvp-medal
+                                    [place]="m.place"
+                                    [size]="18"
+                                    [decorative]="true"
                                   />
                                   {{ m.count }}
                                 </span>
@@ -741,14 +738,21 @@ export class PlayerBoardPageComponent {
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
-  private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
+  private readonly features = inject(FeatureService);
+  private readonly chartsOn = computed(() =>
+    this.features.isOn('FF_PLAYER_CHARTS'),
+  );
   /** The captain tab opens only when a block of it is on. */
-  private readonly captainTabOn =
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_TAB') ||
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_H2_H');
+  private readonly captainTabOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_CAPTAIN_TAB') ||
+      this.features.isOn('FF_PLAYER_CAPTAIN_H2_H'),
+  );
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
-    toObservable(this.id).pipe(
+    toObservable(
+      computed(() => (this.features.isOn('FF_PLAYER_MEDIA') ? this.id() : '')),
+    ).pipe(
       switchMap(playerId =>
         playerId
           ? this.mediaService.find({ playerIds: [playerId], limit: 12 })
@@ -758,13 +762,14 @@ export class PlayerBoardPageComponent {
     ),
     { initialValue: [] as MediaDTO[] },
   );
+  private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    inject(FeatureService).isOn('FF_PAGE_TAGS')
-      ? inject(TagsService)
-          .list()
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+      switchMap(on =>
+        on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly tags = computed(() => {
@@ -808,7 +813,7 @@ export class PlayerBoardPageComponent {
     return p ? captainedIn(p) : false;
   });
   protected readonly tabs = computed(() =>
-    this.captainTabOn && this.isCaptain()
+    this.captainTabOn() && this.isCaptain()
       ? ['Player', 'As captain']
       : ['Player'],
   );
@@ -817,7 +822,15 @@ export class PlayerBoardPageComponent {
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
   protected readonly label = seasonLabel;
   /** The season an all-time view offers for what is drawn by season (S10.167). */
   protected readonly lastSeason = computed(
@@ -865,7 +878,7 @@ export class PlayerBoardPageComponent {
   private readonly seasonGames = toSignal(
     toObservable(this.seasonAsked).pipe(
       switchMap(({ id, season }) =>
-        id && this.chartsOn
+        id && this.chartsOn()
           ? this.playersService.seasonGames(id, season).pipe(
               map((data): SeasonLoad => ({ state: 'ok', data })),
               catchError(() => of<SeasonLoad>({ state: 'error' })),

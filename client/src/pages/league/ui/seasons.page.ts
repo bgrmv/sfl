@@ -14,7 +14,7 @@ import {
   seasonTotals,
   PlayerChipComponent,
 } from '@entities/player';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -49,6 +49,7 @@ import { KIT } from '@shared/ui/kit';
           "
         >
           <a
+            *sflPage="'/games'"
             sflBtn
             size="sm"
             routerLink="/games"
@@ -125,7 +126,7 @@ import { KIT } from '@shared/ui/kit';
                     <sfl-badge tone="accent">{{ a.t }}</sfl-badge>
                     <a
                       class="k-grow"
-                      [routerLink]="['/players', a.id]"
+                      [routerLink]="['/players', a.id] | sflPage"
                     >
                       {{ a.name }}
                       @if (a.deceased) {
@@ -289,7 +290,12 @@ export class SeasonsPageComponent {
         y: seasonLabel(y),
         g: games,
         gg: games ? Number((goals / games).toFixed(1)) : 0,
-        w: rows[0]?.name ?? '–',
+        // Equal points share the first place (S10.177)
+        w:
+          rows
+            .filter(r => r.rank === 1)
+            .map(r => r.name)
+            .join(', ') || '–',
       };
     }),
   );
