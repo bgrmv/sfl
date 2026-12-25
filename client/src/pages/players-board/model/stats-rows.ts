@@ -1,4 +1,5 @@
 import { matchesPosition, withPlaces, type RankingRow } from '@entities/player';
+import { placeShifts, type PlaceShift, type ShiftRow } from '@sfl/domain';
 import { effectiveMin, effectiveRole, type StatsQuery } from './stats-query';
 
 /** Numbers of a row that per game divides by the games. */
@@ -63,26 +64,22 @@ export function statsRows(
   );
 }
 
-/** The move of the place since the previous game: up is positive; `new`: no place before. */
-export type Trend = number | 'new';
-
 /**
- * The trend of every ranked player: the place in the same range without its last game
- * minus the place now, both by `statsRows` with the same filters; the search keeps the
- * places, so it is left out. `null` before: one game, no trend.
+ * The trend of every ranked player: the place against the same range without its last game,
+ * both by `statsRows` with the same filters; the search keeps the places, so it is left out.
+ * `null` before: one game, no trend.
  */
 export function placeTrends(
   now: readonly RankingRow[],
   before: readonly RankingRow[] | null,
   q: StatsQuery,
-): Map<string, Trend> {
-  if (!before) return new Map();
+): Map<string, PlaceShift> {
   const all = { ...q, q: '' };
-  const places = new Map(statsRows(before, all).map(r => [r.id, r.rank]));
-  return new Map(
-    statsRows(now, all).map(r => {
-      const was = places.get(r.id);
-      return [r.id, was === undefined ? 'new' : was - r.rank];
-    }),
-  );
+  const table = (rows: readonly RankingRow[]) =>
+    shiftRows(statsRows(rows, all));
+  return placeShifts(table(now), before && table(before));
 }
+
+/** The rows of a table as the rule of the shift reads them. */
+export const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
+  rows.map(r => ({ id: r.id, points: r.pts }));

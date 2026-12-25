@@ -105,8 +105,8 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- players, captains
-  FF_PLAYERS_RANKING: dummy(
-    'Ranking by season and system (PlayersStore + statistics)',
+  FF_PLAYERS_RANKING: live(
+    'Ranking by season and system (PlayersStatsStore), the shift of the place from GET /stats/players (S10.57)',
   ),
   FF_PLAYER_HEADER: live('PlayersStatsStore'),
   FF_PLAYER_NUMBERS: live('PlayersStatsStore'),
@@ -114,9 +114,14 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_CHARTS: live(
     'Points per game and Saturdays from GET /stats/players/:id/games (S10.163), form and sources of points from the metadata',
   ),
-  FF_PLAYER_RADAR: dummy('Radar: league averages per axis (S10.58)'),
-  FF_PLAYER_RIVALS: dummy(
-    'Opponents and allies from the history of games with squads',
+  FF_PLAYER_RADAR: live(
+    'Six axes against the league from GET /stats/players/:id/profile (S10.58)',
+  ),
+  FF_PLAYER_TEAMS: live(
+    'Starting positions and wins by team colour from GET /stats/players/:id/profile (S10.58)',
+  ),
+  FF_PLAYER_RIVALS: live(
+    'Opponents and allies from GET /stats/players/:id/profile (S10.58)',
   ),
   FF_PLAYER_CAPTAIN_TAB: live('Results as captain by season'),
   FF_PLAYER_CAPTAIN_H2_H: dummy(
@@ -335,8 +340,9 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: false,
   FF_PLAYER_CHARTS: true,
-  FF_PLAYER_RADAR: false,
-  FF_PLAYER_RIVALS: false,
+  FF_PLAYER_RADAR: true,
+  FF_PLAYER_TEAMS: true,
+  FF_PLAYER_RIVALS: true,
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
@@ -468,13 +474,14 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: true,
   FF_GAME_COMMENTS: true,
-  FF_PLAYERS_RANKING: false,
+  FF_PLAYERS_RANKING: true,
   FF_PLAYER_HEADER: true,
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: true,
   FF_PLAYER_CHARTS: true,
-  FF_PLAYER_RADAR: false,
-  FF_PLAYER_RIVALS: false,
+  FF_PLAYER_RADAR: true,
+  FF_PLAYER_TEAMS: true,
+  FF_PLAYER_RIVALS: true,
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
@@ -532,7 +539,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_MEDIA: true,
   FF_PAGE_GAMES: true,
   FF_PAGE_GAME: true,
-  FF_PAGE_PLAYERS: false,
+  FF_PAGE_PLAYERS: true,
   FF_PAGE_PLAYER: true,
   FF_PAGE_CAPTAINS: true,
   FF_PAGE_COMPARE: false,

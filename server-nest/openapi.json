@@ -5615,6 +5615,57 @@
         "security": []
       }
     },
+    "/rest/stats/players/{id}/profile": {
+      "get": {
+        "operationId": "StatsController_playerProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
     "/rest/permissions": {
       "get": {
         "operationId": "PermissionsController_list",
@@ -8736,6 +8787,288 @@
           "positionalGames",
           "players"
         ],
+        "additionalProperties": false
+      },
+      "PlayerProfile": {
+        "type": "object",
+        "properties": {
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "games": {
+                  "type": "number"
+                }
+              },
+              "required": ["role", "games"],
+              "additionalProperties": false
+            }
+          },
+          "ancient": {
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "axis": {
+                      "type": "string",
+                      "enum": [
+                        "goals",
+                        "assists",
+                        "headers",
+                        "wins",
+                        "mvp",
+                        "presence"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "average": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["axis", "value", "average"],
+                  "additionalProperties": false
+                }
+              },
+              "opponents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "allies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "yellow": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "red": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["yellow", "red"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["style", "opponents", "allies", "colors"],
+            "additionalProperties": false
+          },
+          "positional": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "axis": {
+                      "type": "string",
+                      "enum": [
+                        "goals",
+                        "assists",
+                        "headers",
+                        "wins",
+                        "mvp",
+                        "presence"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "average": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["axis", "value", "average"],
+                  "additionalProperties": false
+                }
+              },
+              "opponents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "allies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "yellow": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "red": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["yellow", "red"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["style", "opponents", "allies", "colors"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positions", "ancient", "positional"],
         "additionalProperties": false
       },
       "PlayerSeasonGames": {

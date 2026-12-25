@@ -134,6 +134,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'A player, the radar; needs FF_PLAYER_CHARTS',
     '/stats',
   ),
+  FF_PLAYER_TEAMS: element(
+    'A player, positions and team colours; needs FF_PLAYER_CHARTS',
+    '/stats',
+  ),
   FF_PLAYER_RIVALS: block('A player, rivals and allies', '/stats'),
   FF_PLAYER_CAPTAIN_TAB: block(
     'A player, the tab Captain: the results',
