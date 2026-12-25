@@ -729,6 +729,14 @@ export class AdminLayoutComponent {
       group: 'Games',
     },
     {
+      label: 'Schedule',
+      icon: 'calendar',
+      href: '/admin/schedule',
+      count: 0,
+      exact: true,
+      group: 'Games',
+    },
+    {
       label: 'Process games',
       icon: 'inbox',
       href: '/admin/process',

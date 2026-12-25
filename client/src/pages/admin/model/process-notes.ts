@@ -46,8 +46,20 @@ export class ProcessNotes {
     return this.write(week, { staffNote }, seen);
   }
 
-  skip(week: Week) {
-    return this.write(week, { status: EnumGameStatus.Skipped });
+  /** `skipReason` is public (S10.32). */
+  skip(week: Week, skipReason = '') {
+    return this.write(week, { status: EnumGameStatus.Skipped, skipReason });
+  }
+
+  /** A skipped week waits for its game again; the server drops the reason (S10.32). */
+  restore(week: Week): Observable<IGameDTO> {
+    return this.find(week).pipe(
+      switchMap(game =>
+        game?.status === EnumGameStatus.Skipped
+          ? this.update(game, { status: EnumGameStatus.New, skipReason: '' })
+          : throwError(() => new WeekTakenError('This week is not skipped')),
+      ),
+    );
   }
 
   /** `seen`: the version the person looked at; the server refuses a save of an old one. */

@@ -17,6 +17,8 @@ export function seasonRibbon(
   season: number,
   today: Date,
   nickOf: (playerId: string) => string | undefined = () => undefined,
+  /** The skipped weeks as everybody reads them: a visitor gets no games of them (S10.32). */
+  skipped: readonly number[] = [],
 ): RibbonCell[] {
   const next = nextSaturday(today);
   // Placeholders already in the store are dropped: the cards are rebuilt from real games
@@ -49,7 +51,10 @@ export function seasonRibbon(
         link: `/games/details/${season}/${card.number}`,
       };
     }
-    if (card.status === EnumGameStatus.Skipped) {
+    if (
+      card.status === EnumGameStatus.Skipped ||
+      (card.status === EnumGameStatus.Furture && skipped.includes(card.number))
+    ) {
       return {
         ...base,
         state: 'skipped' as const,

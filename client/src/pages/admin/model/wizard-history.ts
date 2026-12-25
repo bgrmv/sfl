@@ -120,6 +120,11 @@ const TEXTS: Record<string, ChangeLine> = {
     step: STATISTICS,
   },
   staffNote: { place: 'Game', text: 'the note was changed', step: GAME },
+  skipReason: {
+    place: 'Game',
+    text: 'the reason of the skipped week was changed',
+    step: GAME,
+  },
   description: { place: 'Story', text: 'the story was changed', step: STORY },
   storyAuthorId: {
     place: 'Story',

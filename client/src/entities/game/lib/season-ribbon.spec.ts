@@ -85,6 +85,12 @@ describe('seasonRibbon', () => {
     expect(cell(4).link).toBe('/games/details/2026/4');
   });
 
+  it('a visitor, who gets no game of a skipped week, sees it marked too (S10.32)', () => {
+    const own = seasonRibbon([], 2026, today, undefined, [2]);
+    expect(own[1].state).toBe('skipped');
+    expect(own[0].state).toBe('missed');
+  });
+
   it('a skipped week is marked, has no score and no link', () => {
     expect(cell(3)).toMatchObject({
       state: 'skipped',
