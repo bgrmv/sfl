@@ -1,3 +1,5 @@
+import { sharedPlaces } from './places.js';
+
 export interface ShiftGame {
   points: number;
   goals: number;
@@ -44,13 +46,14 @@ function standings(
       b.goals - a.goals ||
       a.name.localeCompare(b.name),
   );
-  return new Map(rows.map((r, i) => [r.id, i + 1]));
+  const places = sharedPlaces(rows.map(r => r.points));
+  return new Map(rows.map((r, i) => [r.id, places[i]]));
 }
 
 /**
  * Shift of the place since the previous game: the place before the last game of the
  * season minus the place after it (positive: the player rose). A player who has no place
- * before the last game gets no entry. Ties break as in the ranking: points, goals, name.
+ * before the last game gets no entry. Equal points share a place, as in the ranking.
  */
 export function placeShifts(
   players: readonly ShiftPlayer[],

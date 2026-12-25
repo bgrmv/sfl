@@ -875,7 +875,7 @@ const WIDE = {
                     [query]="tq"
                     rowspan="2"
                     class="c pin pin-rank"
-                    title="Place: by the points of the chosen system, then the goals"
+                    title="Place: by the points of the chosen system, equal points share it"
                   >
                     <sfl-icon
                       name="podium"
@@ -1160,8 +1160,8 @@ const WIDE = {
         Only published games count. The small mark at the points is the move of
         the place since the previous game: ▲ up, ▼ down, NEW without a place
         before it. Form: the last five outcomes, W win, D draw, L loss, ✚
-        injured. The place follows the points, then the goals; the search and
-        the filters keep it.
+        injured. The place follows the points: equal points share a place, and
+        the next one counts everybody above (1, 2, 2, 4). The search keeps it.
       </p>
     </div>
 
