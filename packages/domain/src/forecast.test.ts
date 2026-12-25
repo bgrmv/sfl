@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   FORECAST_PRIOR_GAMES,
   FORECAST_SCALE,
+  careerFormOf,
   exposureOf,
   expectedPercent,
+  formAfterGame,
+  gameForecast,
   gameShare,
   leagueMean,
   matchPercent,
@@ -14,7 +17,12 @@ import {
   type CareerForm,
   type ForecastPlayer,
 } from './forecast.js';
-import type { GameInput } from './game-metadata.js';
+import {
+  calculateGameMetadata,
+  calculatePlayerGameResultMetadata,
+  type GameInput,
+} from './game-metadata.js';
+import type { IPlayerMetadata } from './metadata.js';
 
 const form = (games: number, points: number, injured = 0): CareerForm => ({
   games,
@@ -181,5 +189,100 @@ describe('realPercent and teamGamePoints', () => {
     // POSITIONAL: the own goal is −1, the winner gets the bonus of his role, the loser loses it
     expect(pa).toBeGreaterThan(4);
     expect(pb).toBeLessThan(-1);
+  });
+});
+
+describe('the snapshot of a game (S10.148)', () => {
+  const row = (playerId: string, teamId: string, goalsByFoot = 0) => ({
+    playerId,
+    teamId,
+    goalsByFoot,
+    goalsByHead: 0,
+    goalsByPenalty: 0,
+    goalsByOwn: 0,
+    assists: 0,
+    isMVP: false,
+    isDual: false,
+    isCaptain: true,
+    position: null,
+    positionDetail: null,
+  });
+  const game = (season: number, goals: [number, number] = [2, 1]): GameInput =>
+    ({
+      season,
+      teams: [{ id: 'A' }, { id: 'B' }],
+      statistics: [row('a', 'A', goals[0]), row('b', 'B', goals[1])],
+    }) as unknown as GameInput;
+  const both = (f: CareerForm) => ({ ancient: f, positional: f });
+
+  it('the form of a career: its games, points and injuries in the system', () => {
+    const career = {
+      totalGames: 3,
+      ancientRatingSystem: { totalPoints: 7, gamesOutcomes: [1, 0, -1] },
+      positionalRatingSystem: {
+        totalPoints: 4.5,
+        gamesOutcomes: [1],
+        gamesInjured: [0],
+      },
+    } as unknown as IPlayerMetadata;
+
+    expect(careerFormOf(career, 'ancient')).toEqual(form(3, 7));
+    expect(careerFormOf(career, 'positional')).toEqual(form(1, 4.5, 1));
+  });
+
+  it('a career without outcomes counts its games in ANCIENT, a career without the positional system has none in it', () => {
+    const career = {
+      totalGames: 3,
+      ancientRatingSystem: { totalPoints: 7 },
+    } as unknown as IPlayerMetadata;
+
+    expect(careerFormOf(career, 'ancient')).toEqual(form(3, 7));
+    expect(careerFormOf(career, 'positional')).toEqual(form(0, 0));
+    expect(careerFormOf(undefined, 'ancient')).toEqual(form(0, 0));
+  });
+
+  it('nobody has a career: the forecast is 50/50, the reality is what they made', () => {
+    expect(gameForecast(game(2026), new Map())).toEqual({
+      ancient: { expected: [50, 50], real: realPercent([2, 1], 'ancient') },
+    });
+  });
+
+  it('the stronger career is expected to win, the mean is of the whole league', () => {
+    const forms = new Map([
+      ['a', both(form(10, 40))],
+      ['b', both(form(10, 10))],
+      ['c', both(form(30, 90))],
+    ]);
+
+    const { ancient } = gameForecast(game(2026, [0, 3]), forms);
+
+    const players = [...squad('A', form(10, 40)), ...squad('B', form(10, 10))];
+    expect(ancient.expected).toEqual(
+      expectedPercent(players, ['A', 'B'], 140 / 50, 'ancient'),
+    );
+    expect(ancient.expected[0]).toBeGreaterThan(50);
+    expect(ancient.real[0]).toBeLessThan(50);
+  });
+
+  it('the positional system is in it from S26/27 only', () => {
+    expect(gameForecast(game(2026), new Map()).positional).toBeUndefined();
+    expect(gameForecast(game(2027), new Map()).positional?.expected).toEqual([
+      50, 50,
+    ]);
+  });
+
+  it('the form grows by the contribution of a game, as the career does', () => {
+    const input = game(2026);
+    const metadata = calculateGameMetadata(input);
+    const player = calculatePlayerGameResultMetadata('a', {
+      ...input,
+      metadata,
+    });
+
+    const after = formAfterGame(both(form(4, 10)), player, metadata);
+
+    expect(after.ancient).toEqual(form(5, 12));
+    // No positional system before S26/27
+    expect(after.positional).toEqual(form(4, 10));
   });
 });

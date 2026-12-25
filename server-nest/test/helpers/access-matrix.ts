@@ -406,6 +406,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/forecast-backfill',
+    method: 'post',
+    path: () => '/migrations/forecast-backfill',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/rename-football-terms',
     method: 'post',
     path: () => '/migrations/rename-football-terms',

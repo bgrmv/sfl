@@ -1410,6 +1410,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('not a bet');
   });
 
+  it('the review of a published game shows the forecast of its publication (S10.148)', () => {
+    const w = setup('busy', { season: '2026', number: '3' }, [
+      {
+        ...complete,
+        status: 'published',
+        playedAt: new Date(complete.playedAt),
+        metadata: {
+          forecast: { ancient: { expected: [23, 77], real: [53, 47] } },
+        },
+      },
+    ]);
+    w.click('8 · Review');
+
+    const text = w.el.querySelector(
+      '[aria-label="Win chance estimate"]',
+    )!.textContent!;
+    const percents = [...text.matchAll(/(\d+)%/g)].map(m => m[1]);
+    expect(percents.slice(0, 2)).toEqual(['23', '77']);
+  });
+
   describe('a game another admin is editing (S10.143)', () => {
     const open = (lease: 'held' | 'busy' = 'busy') =>
       setup(lease, { season: '2026', number: '3' }, [complete]);
@@ -2412,6 +2432,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(chips).toContain('Points');
     expect(chips).toContain('Goals');
     expect(chips).toContain('Balance');
+  });
+
+  it('the select of a captain has the chips "Active" and "Recent captain" (S10.83)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const input = w.el.querySelector(
+      'input[aria-label="Captain · Yellow"]',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    const chips = [
+      ...w.el.querySelectorAll('sfl-filter-chips [aria-pressed]'),
+    ].map(b => b.textContent?.trim());
+    expect(chips).toEqual(['Active', 'Recent captain']);
   });
 
   it('a game before S26/27 shows no positions anywhere and needs none (S10.127)', () => {

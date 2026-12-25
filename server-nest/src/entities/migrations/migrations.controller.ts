@@ -337,6 +337,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.148. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('forecast-backfill')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many published games have no forecast, how many got one by the careers before them; skipped: games without calculated metadata',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async forecastBackfill(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.forecastBackfill(body);
+    if (body.apply)
+      await this.migrationsService.record('forecast-backfill', report);
+    return report;
+  }
+
   // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('rename-football-terms')
   @ApiBody({
