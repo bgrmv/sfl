@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 368, из них отменено: 23.
+Всего историй: 369, из них отменено: 23.
 
 ---
 
@@ -507,6 +507,7 @@ flowchart LR
 |   ✅   | [S10.176](E10-product-features/S10.176.md) | Таблица статистики при прокрутке вбок: имя сжимается до аватарки                                |    P1     |   S    | [S10.30](E10-product-features/S10.30.md), [S10.154](E10-product-features/S10.154.md)                                                                                                                             |
 |   ✅   | [S10.177](E10-product-features/S10.177.md) | Равные очки делят одно место                                                                    |    P1     |   S    | [S10.30](E10-product-features/S10.30.md), [S10.140](E10-product-features/S10.140.md)                                                                                                                             |
 |   ✅   | [S10.178](E10-product-features/S10.178.md) | Медаль MVP одинаковая на всём сайте                                                             |    P1     |   S    | [S10.162](E10-product-features/S10.162.md)                                                                                                                                                                       |
+|   ✅   | [S10.181](E10-product-features/S10.181.md) | Страница Games: афиши, сезон и ход игры                                                         |    P1     |   M    | [S10.178](E10-product-features/S10.178.md)                                                                                                                                                                       |
 |   ❌   | [S10.183](E10-product-features/S10.183.md) | Новый выкат сам заменяет старый, который ждёт подтверждения                                     |    P1     |   S    | [S10.172](E10-product-features/S10.172.md)                                                                                                                                                                       |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |

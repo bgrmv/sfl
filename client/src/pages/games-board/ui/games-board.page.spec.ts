@@ -1,6 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
@@ -37,11 +41,16 @@ function render(
   findPublished = vi.fn((_: number, offset: number) =>
     loading ? NEVER : of(games.slice(offset, offset + 10)),
   ),
+  view = 'table',
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap({ view }) } },
+      },
       // The staff: everything the server gives it must still stay out of the public list
       { provide: AuthService, useValue: { can: () => true, user: () => null } },
     ],
@@ -112,13 +121,15 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
 
   it('names the seasons as every other page, S26/27 and not 2027 (S10.166)', () => {
     const el = render([game(1, 'published')]);
-    const group = el.querySelector('sfl-segmented')!;
+    const select = el.querySelector<HTMLSelectElement>(
+      'select[aria-label="Season"]',
+    )!;
     const names = [0, 1, 2].map(i => seasonLabel(season - i));
-    const buttons = [...group.querySelectorAll('button')];
-    expect(buttons.map(b => b.textContent?.trim())).toEqual(names);
+    expect([...select.options].map(o => o.text.trim())).toEqual(names);
 
     // The choice still asks the server by the year
-    buttons[1].click();
+    select.value = String(season - 1);
+    select.dispatchEvent(new Event('change'));
     el.fixture.detectChanges();
     TestBed.tick();
     expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
@@ -290,5 +301,165 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     );
     expect(el.textContent).toContain('The games did not load');
     expect(el.textContent).not.toContain('No games yet');
+  });
+});
+
+describe('GamesBoardPageComponent: the views (S10.181)', () => {
+  const goal = (n: number, teamId: string, authorId: string) => ({
+    n,
+    kind: 'goal',
+    teamId,
+    authorId,
+    assistIds: [],
+  });
+  /** Otter's team was 0:1 behind and won 2:1; the second game is a win of the other team. */
+  const games = [
+    {
+      ...game(2, 'published'),
+      metadata: { scoreFirstDraft: 0, scoreSecondDraft: 4, mvpListIds: [] },
+    },
+    {
+      ...game(1, 'published'),
+      teams: [
+        { id: 'T1', name: 'HONDA', color: 'RED' },
+        { id: 'T2', name: 'BMW', color: 'YELLOW' },
+      ],
+      statistics: [
+        { playerId: 'p1', teamId: 'T1', isCaptain: true, mvpPlace: 1 },
+        { playerId: 'p2', teamId: 'T2', isCaptain: true },
+      ],
+      metadata: {
+        scoreFirstDraft: 2,
+        scoreSecondDraft: 1,
+        captainFirstDraft: 'p1',
+        captainSecondDraft: 'p2',
+        mvpListIds: ['p1'],
+      },
+      events: [goal(1, 'T2', 'p2'), goal(2, 'T1', 'p1'), goal(3, 'T1', 'p1')],
+      halfTimeAfter: 1,
+    },
+    game(3, 'draft'),
+  ];
+  const open = (view: string) => render(games, false, undefined, view);
+  const text = (el: Element | null | undefined) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+  it('opens on the posters: a link per published game, the draft stays out', () => {
+    const el = open('');
+    const posters = [...el.querySelectorAll('[data-poster]')];
+    expect(posters.map(p => p.getAttribute('href'))).toEqual([
+      `/games/details/${season}/2`,
+      `/games/details/${season}/1`,
+    ]);
+    expect(el.querySelector('table')).toBeNull();
+    expect(text(posters[1])).toContain('Otter');
+    expect(posters[1].querySelector('sfl-mvp-medal')).not.toBeNull();
+    // The field has the colour of the team that won: HONDA is red though it stands first
+    const field = posters[1].querySelector<HTMLElement>('.field')!;
+    expect(field.style.background).toBe('var(--sfl-team-red)');
+  });
+
+  it('the switch changes the view and keeps it in the address', () => {
+    const el = open('');
+    const views = [
+      ...el.querySelectorAll<HTMLButtonElement>('sfl-segmented button'),
+    ];
+    expect(views.map(text)).toEqual(['Posters', 'Season', 'Goals', 'Table']);
+    views[3].click();
+    el.fixture.detectChanges();
+    expect(el.querySelector('table')).not.toBeNull();
+    expect(el.querySelector('sfl-filter-bar')).not.toBeNull();
+    expect(views[3].getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('the season: a column per game oldest first, a press shows the game, records and medals', () => {
+    const el = open('season');
+    const columns = [
+      ...el.querySelectorAll<HTMLButtonElement>('[data-column]'),
+    ];
+    expect(columns.map(c => text(c.querySelector('.score')))).toEqual([
+      '2:1',
+      '0:4',
+    ]);
+    // The newest game is open first
+    expect(text(el.querySelector('[data-picked]'))).toContain('Game 2');
+    columns[0].click();
+    el.fixture.detectChanges();
+    expect(text(el.querySelector('[data-picked]'))).toContain('Game 1,');
+    expect(columns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(columns[0].getAttribute('aria-label')).toContain(
+      'Team Otter 2:1 Team Wolf',
+    );
+    const records = [...el.querySelectorAll('.record')].map(text);
+    expect(records[0]).toMatch(/^0:4 ?Biggest win/);
+    expect(records[1]).toMatch(/^2:1 ?Best comeback/);
+    expect(records[2]).toMatch(/^0:4 ?Highest score/);
+    expect(text(el.querySelector('[data-tally]'))).toContain('MVP medalsOtter');
+  });
+
+  it('the course: a step per goal with its score in words; without the order it says so', () => {
+    const el = open('goals');
+    const cards = [...el.querySelectorAll('[data-course]')];
+    expect(text(cards[0])).toContain(
+      'The order of the goals of this game is not known.',
+    );
+    expect(cards[1].querySelectorAll('[data-step]')).toHaveLength(3);
+    expect(
+      cards[1]
+        .querySelector('[role="img"][aria-label]')!
+        .getAttribute('aria-label'),
+    ).toBe('The course of the score: Wolf 0:1, Otter 1:1, Otter 2:1');
+  });
+
+  it.each([
+    ['', '[data-poster]'],
+    ['season', '[data-column]'],
+    ['goals', '[data-course]'],
+  ])('the boards of "%s" are dark in the light theme too', (view, item) => {
+    const el = open(view);
+    expect(el.querySelector(item)).not.toBeNull();
+    for (const one of el.querySelectorAll(item))
+      expect(
+        one.closest('[data-theme="dark"]') ??
+          one.querySelector(':scope > [data-theme="dark"]'),
+      ).not.toBeNull();
+  });
+
+  it('the view of the season asks no portions: it has the whole season already', () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = observe;
+        disconnect() {}
+      },
+    );
+    try {
+      open('season');
+      TestBed.tick();
+      expect(observe).not.toHaveBeenCalled();
+      open('');
+      TestBed.tick();
+      expect(observe).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('names that do not fit the steps of a phone give way to numbers with a list', () => {
+    const long = {
+      ...games[1],
+      events: Array.from({ length: 20 }, (_, i) => goal(i + 1, 'T1', 'p1')),
+      metadata: {
+        scoreFirstDraft: 20,
+        scoreSecondDraft: 0,
+        captainFirstDraft: 'p1',
+        mvpListIds: [],
+      },
+    };
+    const many = (list: unknown[]) =>
+      render(list, false, undefined, 'goals').querySelector('.named.many');
+    expect(many([long])?.querySelectorAll('li')).toHaveLength(20);
+    expect(many([games[1]])).toBeNull();
   });
 });

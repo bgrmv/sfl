@@ -603,8 +603,35 @@ export class StatComponent {
       color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
+    /* One frame around all: the ways to look at the same thing (S10.181) */
+    :host(.joined) {
+      flex-wrap: nowrap;
+      gap: 0;
+      border: 1px solid var(--sfl-muted);
+      border-radius: var(--sfl-radius);
+      overflow: hidden;
+    }
+    :host(.joined) button {
+      flex: 1;
+      justify-content: center;
+      min-height: 42px;
+      border: 0;
+      border-radius: 0;
+      font-size: var(--sfl-fs-sm);
+    }
+    :host(.joined) button[aria-checked='true'] {
+      background: var(--sfl-text);
+      color: var(--sfl-bg);
+    }
+    :host(.joined) button:focus-visible {
+      outline-offset: -4px;
+    }
   `,
-  host: { role: 'radiogroup', '[attr.aria-label]': 'label()' },
+  host: {
+    role: 'radiogroup',
+    '[attr.aria-label]': 'label()',
+    '[class.joined]': 'joined()',
+  },
   template: `
     @for (o of options(); track o) {
       <button
@@ -630,6 +657,8 @@ export class SegmentedComponent {
   readonly label = input('Options');
   /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
   readonly icons = input<Readonly<Record<string, string>>>({});
+  /** One frame, the chosen part is white: the views of one page, not a filter. */
+  readonly joined = input(false);
   readonly changed = output<string>();
 }
 

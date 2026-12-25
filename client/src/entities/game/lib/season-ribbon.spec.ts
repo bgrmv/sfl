@@ -68,6 +68,14 @@ describe('seasonRibbon', () => {
     });
   });
 
+  it('the colour of a cell is the colour of the team, not its place (S10.181)', () => {
+    const g = game(5, EnumGameStatus.Published, 4, 1, 't1');
+    g.teams[0].color = 'RED' as never;
+    g.teams[1].color = 'YELLOW' as never;
+    const won = seasonRibbon([g], 2026, today).find(c => c.number === 5);
+    expect(won).toMatchObject({ side: 1 });
+  });
+
   it('marks a draw with a sign, not with colour', () => {
     expect(cell(6)).toMatchObject({ state: 'played', score: '2:2', mark: '=' });
   });

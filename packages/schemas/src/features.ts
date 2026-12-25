@@ -63,6 +63,9 @@ export const FEATURE_CATALOG = {
   FF_GAMES_LIST: live(
     'GameService.findPublished: portions of 10 newest first, MVP and medal filters (S10.102)',
   ),
+  FF_GAMES_VIEWS: live(
+    'Posters, the season and the course of each game next to the table (S10.181)',
+  ),
   FF_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
   ),
@@ -304,6 +307,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_HOME_EXPLORE: false,
   FF_HOME_JOIN: false,
   FF_GAMES_LIST: true,
+  FF_GAMES_VIEWS: true,
   FF_GAME_SCOREBOARD: true,
   FF_GAME_MVP: true,
   FF_GAME_EVENTS: true,
@@ -440,6 +444,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_HOME_EXPLORE: false,
   FF_HOME_JOIN: false,
   FF_GAMES_LIST: true,
+  FF_GAMES_VIEWS: true,
   FF_GAME_SCOREBOARD: true,
   FF_GAME_MVP: true,
   FF_GAME_EVENTS: true,

@@ -17,12 +17,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
+import { MVP_MEDAL_NAMES } from '@sfl/schemas';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { boardQuery, parseBoardQuery } from '../model/board-query';
+import {
+  boardQuery,
+  GAMES_VIEWS,
+  parseBoardQuery,
+  type GamesView,
+} from '../model/board-query';
+import { gameCard, isUnpublished } from '../model/game-card';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
-import { seasonKeyOf } from '@shared/lib/season-label';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import {
   EnumGameStatus,
@@ -34,18 +39,28 @@ import {
 } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { KIT } from '@shared/ui/kit';
-import { dayText } from '@shared/lib/dates';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { GamesCourseComponent } from './games-course';
+import { GamesPostersComponent } from './games-posters';
+import { GamesSeasonComponent } from './games-season';
 
 /**
  * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season, newest first,
- * in portions of 10 as the reader scrolls (`GamesFeed`, S10.102); the ribbon of the season
- * reads the whole season (GamesStore). No status and no editing here: drafts live in the
- * admin area, and the staff may tick Drafts to see them here too (S10.30). The filters work on the games loaded so far.
+ * in portions of 10 as the reader scrolls (`GamesFeed`, S10.102): as posters, as the course of
+ * each game or as a table (S10.181, FF_GAMES_VIEWS); the ribbon of the season
+ * and the view Season read the whole season (GamesStore). No status and no editing here: drafts live in the
+ * admin area, and the staff may tick Drafts to see them here too (S10.30). The filters stand over the
+ * table and work on the games loaded so far.
  */
 @Component({
   selector: 'sfl-games-board-page',
-  imports: [RouterLink, ...KIT],
+  imports: [
+    RouterLink,
+    GamesPostersComponent,
+    GamesSeasonComponent,
+    GamesCourseComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* The day and the month stay on one line on a phone (S10.175) */
@@ -57,6 +72,37 @@ import { dayText } from '@shared/lib/dates';
       min-height: 40px;
       margin-top: var(--sfl-gap);
     }
+    .views {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .views .k-select {
+      width: auto;
+      min-height: 44px;
+      font-weight: 600;
+    }
+    .views sfl-segmented {
+      width: 100%;
+      max-width: 440px;
+      justify-self: end;
+    }
+    .views .k-check {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 560px) {
+      .views {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .views .k-select {
+        width: 100%;
+      }
+    }
+    sfl-filter-bar {
+      display: block;
+      margin-bottom: 12px;
+    }
     /* A name and its medal stay together (S10.165) */
     .mvp {
       display: inline-flex;
@@ -67,24 +113,43 @@ import { dayText } from '@shared/lib/dates';
   `,
   providers: [GameService, GamesStore, PlayersService, PlayersStore],
   template: `
-    <div class="k-page k-page--narrow k-compact">
+    <div
+      class="k-page k-compact"
+      [class.k-page--narrow]="!views()"
+    >
       <sfl-page-head
         title="Games"
-        lead="Published games of the season, newest first."
+        lead="Published games of the season."
       />
 
-      <sfl-card
+      <section
         *sflFeature="'FF_GAMES_LIST'"
-        flag="FF_GAMES_LIST"
+        aria-label="Games of the season"
       >
-        <div class="k-row">
-          <span class="k-label">Season</span>
-          <sfl-segmented
-            label="Season"
-            [options]="seasonNames"
-            [value]="seasonName()"
-            (changed)="pickSeason(seasonKeyOf($event))"
-          />
+        <div class="views">
+          <select
+            class="k-select"
+            aria-label="Season"
+            (change)="pickSeason($any($event.target).value)"
+          >
+            @for (s of seasons; track s) {
+              <option
+                [value]="s"
+                [selected]="s === season()"
+              >
+                {{ seasonNames[$index] }}
+              </option>
+            }
+          </select>
+          @if (views()) {
+            <sfl-segmented
+              label="How to show the games"
+              [joined]="true"
+              [options]="viewNames"
+              [value]="viewName()"
+              (changed)="choose($event)"
+            />
+          }
           @if (canDrafts()) {
             <label
               class="k-check"
@@ -104,8 +169,10 @@ import { dayText } from '@shared/lib/dates';
           [cells]="ribbon()"
           [label]="'Saturdays of ' + seasonName()"
         />
-        <sfl-filter-bar [query]="tq()" />
-        @if (loading()) {
+        @if (shown() === 'table') {
+          <sfl-filter-bar [query]="tq()" />
+        }
+        @if (loading() || (shown() === 'season' && wholeLoading())) {
           <sfl-state
             kind="loading"
             title="Loading games…"
@@ -136,6 +203,12 @@ import { dayText } from '@shared/lib/dates';
               Show {{ current() ? seasonNames[1] : seasonNames[0] }}
             </button>
           </sfl-state>
+        } @else if (shown() === 'posters') {
+          <sfl-games-posters [games]="published()" />
+        } @else if (shown() === 'season') {
+          <sfl-games-season [games]="whole()" />
+        } @else if (shown() === 'goals') {
+          <sfl-games-course [games]="published()" />
         } @else if (!rows().length) {
           <sfl-state
             icon="search"
@@ -227,6 +300,7 @@ import { dayText } from '@shared/lib/dates';
         <div
           #end
           class="k-row feed-end"
+          [style.display]="shown() === 'season' ? 'none' : null"
           data-feed-end
         >
           @if (feed.error()) {
@@ -256,7 +330,7 @@ import { dayText } from '@shared/lib/dates';
             </span>
           }
         </div>
-      </sfl-card>
+      </section>
     </div>
   `,
 })
@@ -276,7 +350,6 @@ export class GamesBoardPageComponent {
   protected readonly seasonNames = this.seasons.map(s =>
     seasonLabel(Number(s)),
   );
-  protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly nextSaturday = nextSaturdayText(new Date());
   protected readonly current = computed(
     () => this.season() === this.seasons[0],
@@ -293,6 +366,7 @@ export class GamesBoardPageComponent {
     {
       season: this.route.snapshot.queryParamMap.get('season'),
       drafts: this.route.snapshot.queryParamMap.get('drafts'),
+      view: this.route.snapshot.queryParamMap.get('view'),
     },
     this.seasons,
     this.own,
@@ -305,6 +379,22 @@ export class GamesBoardPageComponent {
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
+  private readonly features = inject(FeatureService);
+  /** The posters, the season and the course of the games (S10.181); without the flag, the table. */
+  protected readonly views = computed(() =>
+    this.features.isOn('FF_GAMES_VIEWS'),
+  );
+  protected readonly view = signal<GamesView>(this.initial.view);
+  protected readonly shown = computed<GamesView>(() =>
+    this.views() ? this.view() : 'table',
+  );
+  protected readonly viewNames = Object.values(VIEW_NAMES);
+  protected readonly viewName = computed(() => VIEW_NAMES[this.view()]);
+  protected choose(name: string) {
+    this.view.set(
+      GAMES_VIEWS.find(v => VIEW_NAMES[v] === name) ?? GAMES_VIEWS[0],
+    );
+  }
   private readonly service = inject(GameService);
   private readonly auth = inject(AuthService);
   /** The drafts are for those who confirm games: a preview of the list (S10.30). */
@@ -345,6 +435,10 @@ export class GamesBoardPageComponent {
       const watch = effect(
         () => {
           observer.disconnect();
+          // Watched anew after each portion: a short one may leave the end in sight
+          this.feed.items();
+          // Under the skeleton the end is always in sight: it would load the whole season
+          if (this.loading() || this.shown() === 'season') return;
           const el = this.end()?.nativeElement;
           if (el) observer.observe(el);
         },
@@ -363,6 +457,7 @@ export class GamesBoardPageComponent {
           this.seasons[0],
           this.showDrafts(),
           this.own,
+          this.view(),
         ),
         queryParamsHandling: 'merge',
         replaceUrl: true,
@@ -424,70 +519,58 @@ export class GamesBoardPageComponent {
    * Only published games leave the admin area: a draft is the staff's work in progress,
    * shown only to them when they tick Drafts (S10.30).
    */
-  protected readonly published = computed(() =>
-    this.feed
-      .items()
+  protected readonly published = computed(() => this.cards(this.feed.items()));
+  /** The whole season, oldest first; the store has it for the ribbon too. */
+  protected readonly whole = computed(() => {
+    const all = this.cards(this.store.gamesEntities());
+    // The whole season did not come: what the list has is better than nothing
+    return (all.length ? all : [...this.published()]).sort(
+      (a, b) => a.number - b.number,
+    );
+  });
+  protected readonly wholeLoading = steadyLoading(this.store.loading);
+
+  private cards(games: readonly IGameDTO[]) {
+    const names = this.nicks();
+    return games
       .filter(
         g =>
           g.status === EnumGameStatus.Published ||
           (this.showDrafts() && isUnpublished(g.status)),
-      ),
-  );
+      )
+      .map(g => gameCard(g, names));
+  }
+
   private readonly mvpOptions = computed(() =>
     [...new Set(this.list().flatMap(g => g.mvp))].sort((a, b) =>
       a.localeCompare(b),
     ),
   );
 
-  private readonly list = computed(() => {
-    const names = this.nicks();
-    return this.published().map(g => {
-      const mvps = mvpsOf(g, names);
-      return {
-        number: g.number,
-        season: g.season,
-        date: dayText(g.playedAt),
-        a: g.metadata?.scoreFirstDraft ?? 0,
-        b: g.metadata?.scoreSecondDraft ?? 0,
-        ts: g.playedAt.getTime(),
-        goals:
-          (g.metadata?.scoreFirstDraft ?? 0) +
-          (g.metadata?.scoreSecondDraft ?? 0),
-        mvps,
-        mvp: mvps.map(m => m.name),
-        medals: mvps.flatMap(m => m.medal ?? []),
-        draft: isUnpublished(g.status),
-      };
-    });
-  });
+  private readonly list = computed(() =>
+    this.published().map(g => ({
+      number: g.number,
+      season: g.season,
+      date: g.date,
+      a: g.score[0],
+      b: g.score[1],
+      ts: g.ts,
+      goals: g.score[0] + g.score[1],
+      mvps: g.mvps,
+      mvp: g.mvps.map(m => m.name),
+      medals: g.mvps.flatMap(m => (m.place ? MVP_MEDAL_NAMES[m.place] : [])),
+      draft: g.draft,
+    })),
+  );
   protected readonly rows = computed(() => this.tq().apply(this.list()));
 }
 
 /** MVP medals are given from the season S26/27 (S10.101). */
 const MEDALS_SINCE = 2027;
 
-/** The MVPs of a game, each with their own medal, gold first (S10.165). */
-function mvpsOf(g: IGameDTO, names: Map<string, string>) {
-  const places = new Map(
-    (g.statistics ?? []).map(s => [
-      s.playerId,
-      s.mvpPlace as MvpPlace | null | undefined,
-    ]),
-  );
-  return ((g.metadata?.mvpListIds ?? []) as string[])
-    .flatMap(id => {
-      const name = names.get(id);
-      return name ? [{ name, place: places.get(id) ?? null }] : [];
-    })
-    .sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
-    .map(({ name, place }) => ({
-      name,
-      place,
-      medal: place ? MVP_MEDAL_NAMES[place] : null,
-    }));
-}
-
-/** A draft or a game on review (S10.142): the staff see both with the mark Draft. */
-function isUnpublished(status: string) {
-  return status === EnumGameStatus.Draft || status === EnumGameStatus.Review;
-}
+const VIEW_NAMES: Record<GamesView, string> = {
+  posters: 'Posters',
+  season: 'Season',
+  goals: 'Goals',
+  table: 'Table',
+};

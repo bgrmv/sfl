@@ -73,6 +73,7 @@ describe('contrast of the themes (WCAG 2.2 AA)', () => {
     // The colours of the teams: the red shirt as text and the white one under its label
     ['team-red', 'bg', 4.5],
     ['team-red', 'surface', 4.5],
+    ['team-red', 'surface-2', 4.5],
     ['team-yellow', 'bg', 4.5],
     ['team-yellow', 'surface', 4.5],
     ['team-yellow', 'surface-2', 4.5],
@@ -116,6 +117,14 @@ describe('contrast of the themes (WCAG 2.2 AA)', () => {
     // The board and the yellow of a filled button are the same in both
     assert.deepEqual(same.sort(), ['fill', 'on-fill', 'score-bg']);
   });
+
+  for (const [name, theme] of Object.entries(THEMES))
+    it(`${name}: the red of the team is red, not pink (S10.181)`, () => {
+      const [r, g, b] = [0, 2, 4].map(i =>
+        parseInt(theme['team-red'].slice(i, i + 2), 16),
+      );
+      assert.ok(r > 190 && g < 60 && b < 60, `${r} ${g} ${b}`);
+    });
 
   it('computes the ratio like the references: black on white is 21:1', () => {
     const black = luminance('000000');

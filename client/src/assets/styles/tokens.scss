@@ -58,7 +58,8 @@
   --sfl-shade: rgb(0 0 0 / 0.55);
   --sfl-team-yellow: #ffd21f;
   --sfl-on-team-yellow: #0d0c0a;
-  --sfl-team-red: #ff6a5f;
+  // RED of the team in the database (S10.181): a true red, light enough to read as text
+  --sfl-team-red: #ff2828;
   --sfl-on-team-red: #0d0c0a;
   // The sides of the pitch in the tile of a position (S10.113): sea blue, dune muted sand
   // (apart from the yellow team), the centre neutral like the digits of the board; red is a team
@@ -107,7 +108,7 @@
   --sfl-shade: rgb(21 19 15 / 0.2);
   --sfl-team-yellow: #745800;
   --sfl-on-team-yellow: #fbf8f0;
-  --sfl-team-red: #a8281e;
+  --sfl-team-red: #c41414;
   --sfl-on-team-red: #fbf8f0;
   --sfl-side-sea: #1d5f99;
   --sfl-on-side-sea: #fbf8f0;

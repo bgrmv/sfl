@@ -77,6 +77,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_GAMES_LIST: page('Games, the content of the page', '/games'),
+  FF_GAMES_VIEWS: block(
+    'Games, posters, season and goals above the table',
+    '/games',
+  ),
   FF_GAME_SCOREBOARD: block(
     'A game, the score and the score of the halves',
     '/games',
