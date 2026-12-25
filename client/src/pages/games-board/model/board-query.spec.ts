@@ -40,4 +40,13 @@ describe('games list in the URL (S10.1)', () => {
     expect(parseBoardQuery({ drafts: '1' }, seasons).drafts).toBe(true);
     expect(parseBoardQuery({}, seasons).drafts).toBe(false);
   });
+
+  it('my own season opens an empty address and is always written (S10.169)', () => {
+    expect(parseBoardQuery({}, seasons, '2025').season).toBe('2025');
+    expect(parseBoardQuery({ season: '2026' }, seasons, '2025').season).toBe(
+      '2026',
+    );
+    expect(boardQuery('2026', seasons[0], false, '2025').season).toBe('2026');
+    expect(boardQuery('2025', seasons[0], false, '2025').season).toBe('2025');
+  });
 });
