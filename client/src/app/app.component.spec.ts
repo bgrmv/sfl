@@ -1,6 +1,6 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, PendingTasks } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
@@ -95,6 +95,43 @@ describe('AppComponent: the footer (S10.174)', () => {
     );
     await fixture.whenStable();
     expect(el.querySelector('footer')).toBeNull();
+  });
+});
+
+describe('AppComponent: the footer waits for the page (S12.3)', () => {
+  it('is not seen until the data of a new page came, a filter of the page hides nothing', async () => {
+    const fixture = render(null);
+    const router = TestBed.inject(Router);
+    const waits = () =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('sfl-footer')!
+        .classList.contains('waits');
+    const app = TestBed.inject(ApplicationRef);
+    const tasks = TestBed.inject(PendingTasks);
+    router.resetConfig([{ path: '**', children: [] }]);
+    expect(waits()).toBe(true);
+
+    let done = tasks.add();
+    await router.navigateByUrl('/games');
+    fixture.detectChanges();
+    expect(waits()).toBe(true);
+    done();
+    await app.whenStable();
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
+
+    done = tasks.add();
+    await router.navigateByUrl('/games?season=2026');
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
+
+    await router.navigateByUrl('/players');
+    fixture.detectChanges();
+    expect(waits()).toBe(true);
+    done();
+    await app.whenStable();
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
   });
 });
 

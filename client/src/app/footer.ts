@@ -89,7 +89,7 @@ const RULES: readonly FooterLink[] = [
     }
     .origin p {
       margin: 6px 0 0;
-      max-width: 65ch;
+      max-width: 32.5em;
     }
     h2 {
       margin: 0 0 4px;
