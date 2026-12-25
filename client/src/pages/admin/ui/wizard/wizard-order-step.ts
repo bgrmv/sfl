@@ -160,7 +160,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
     .wz-head p {
       flex: 1 1 360px;
       margin: 0;
-      max-width: 72ch;
+      max-width: 36em;
       color: var(--sfl-muted);
     }
     .wz-layout {

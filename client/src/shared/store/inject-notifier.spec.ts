@@ -1,3 +1,4 @@
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,5 +53,22 @@ describe('injectNotifier', () => {
       'sfl-snack-error',
       'sfl-snack-success',
     ]);
+  });
+
+  it('still speaks when the screen that asked is gone before the snack bar arrives (S12.3)', async () => {
+    const screen = createEnvironmentInjector(
+      [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    // As on a page opened a moment ago: the file of the snack bar is not here yet
+    vi.resetModules();
+    const { injectNotifier: early } = await import('./inject-notifier');
+    const notify = screen.runInContext(() => early());
+    notify.success('Saved');
+    expect(open).not.toHaveBeenCalled();
+    screen.destroy();
+    await vi.waitFor(() =>
+      expect(open).toHaveBeenCalledWith('Saved', undefined, expect.anything()),
+    );
   });
 });

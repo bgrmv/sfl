@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  DOCUMENT,
   ErrorHandler,
   inject,
   provideAppInitializer,
@@ -7,6 +8,7 @@ import {
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
+import { preloadFirstPage } from './first-page';
 import {
   provideHttpClient,
   withInterceptors,
@@ -37,6 +39,7 @@ export const appConfig: ApplicationConfig = {
     // The session comes back from the refresh cookie before the first screen
     // and with it the features open to the role (S8.29)
     provideAppInitializer(async () => {
+      preloadFirstPage(routes, inject(DOCUMENT).location.pathname);
       const auth = inject(AuthService);
       const features = inject(FeatureState);
       await lastValueFrom(auth.restoreSession(), { defaultValue: undefined });

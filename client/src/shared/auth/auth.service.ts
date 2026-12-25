@@ -20,6 +20,7 @@ import {
   map,
   Observable,
   of,
+  ReplaySubject,
   share,
   switchMap,
   tap,
@@ -114,10 +115,14 @@ export class AuthService {
     });
   }
 
+  /** What a guest may see, asked at the start together with the session (S12.3). */
+  #guestFeatures$: Observable<Features> | null = null;
+
   /** The feature flags for the role of the current person, a guest too (S8.29). */
   public loadFeatures(): void {
+    const asked$ = this.user() ? null : this.#guestFeatures$;
     this.features.follow(
-      this.httpService.get<Features>('features'),
+      asked$ ?? this.httpService.get<Features>('features'),
       this.user()?.id ?? 'guest',
     );
   }
@@ -180,6 +185,10 @@ export class AuthService {
   /**
    * At the start of the app: a valid refresh cookie gives the session back,
    * no cookie means a guest. Never fails, so the app always starts.
+   *
+   * The features of a guest are asked at the same time, a guest waits for one trip
+   * to the server instead of two (S12.3). They come into force only when the server
+   * has said that there is no session: a signed-in person never sees the site of a guest.
    */
   restoreSession(): Observable<void> {
     // Before S8.12 the token lay in localStorage: clean up what is left there
@@ -189,9 +198,15 @@ export class AuthService {
       // storage is not available: nothing to clean
     }
 
+    const answer = new ReplaySubject<Features>(1);
+    this.#guestFeatures$ = answer;
+    const asking = this.httpService.get<Features>('features').subscribe(answer);
+
     return this.refresh().pipe(
+      tap(() => asking.unsubscribe()),
       map(() => undefined),
       catchError(() => EMPTY),
+      finalize(() => (this.#guestFeatures$ = null)),
     );
   }
 

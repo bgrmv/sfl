@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SeasonStore } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminPlayersPageComponent } from './admin-players.page';
@@ -12,19 +12,28 @@ const season = {
   totalGoals: 4,
   totalAssists: 3,
   totalMvp: 2,
+  captainedGamesIds: ['g1', 'g2'],
   ancientRatingSystem: { totalPoints: 51 },
   positionalRatingSystem: { totalPoints: 47 },
 };
+const range = vi.fn(() => of({ players: [{ id: 'a', active: true }] }));
 const players = [
   {
     id: 'a',
     nickname: 'Twin',
+    position: 'DEF',
     number: 14,
     note: 'The tall one',
     user: { name: 'Ivan', surname: 'Petrov' },
     metadata: { bySeason: { '2027': season } },
   },
   { id: 'b', nickname: 'Newbie', user: { name: 'Olga' }, metadata: {} },
+  {
+    id: 'c',
+    nickname: 'Gone',
+    user: { name: 'Max', archived: true },
+    metadata: {},
+  },
 ];
 
 function setup() {
@@ -33,7 +42,10 @@ function setup() {
   TestBed.overrideComponent(AdminPlayersPageComponent, {
     set: {
       providers: [
-        { provide: PlayersService, useValue: { find: () => of(players) } },
+        {
+          provide: PlayersService,
+          useValue: { find: () => of(players), range },
+        },
         PlayersStatsStore,
       ],
     },
@@ -64,6 +76,59 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
       c.textContent?.trim(),
     );
     expect(cells).toEqual(['–', '', '', '', '']);
+  });
+
+  it('a row says the position, the captain, the account and the status (S10.184)', () => {
+    const { el } = setup();
+    const cell = (id: string, name: string) =>
+      el
+        .querySelector(`tr[data-id="${id}"] [data-cell="${name}"]`)
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+
+    expect(cell('a', 'position')).toContain('Defender');
+    expect(cell('a', 'captain')).toContain('2');
+    expect(cell('a', 'status')).toBe('Active');
+    expect(cell('b', 'status')).toBe('Rare');
+    expect(cell('b', 'account')).toBe('None');
+    expect(cell('c', 'status')).toBe('In the archive');
+  });
+
+  it('the views narrow the table and the number of players is said (S10.184)', () => {
+    const { el, fixture } = setup();
+    const shown = () =>
+      [...el.querySelectorAll('tbody tr[data-id]')].map(r =>
+        r.getAttribute('data-id'),
+      );
+    const view = (name: string) => {
+      [...el.querySelectorAll<HTMLElement>('[role=radio]')]
+        .find(b => b.textContent?.trim() === name)!
+        .click();
+      fixture.detectChanges();
+    };
+
+    expect(shown()).toHaveLength(3);
+    view('Captains');
+    expect(shown()).toEqual(['a']);
+    expect(el.querySelector('[role=status]')?.textContent).toContain('1 of 3');
+    view('Archive');
+    expect(shown()).toEqual(['c']);
+    view('Active');
+    expect(shown()).toEqual(['a']);
+    view('All');
+    expect(shown()).toHaveLength(3);
+  });
+
+  it('without the answer about who played lately nobody is called rare (S10.184)', () => {
+    range.mockReturnValueOnce(throwError(() => new Error('down')));
+    const { el, fixture } = setup();
+
+    expect(el.textContent).not.toContain('Rare');
+    [...el.querySelectorAll<HTMLElement>('[role=radio]')]
+      .find(b => b.textContent?.trim() === 'Active')!
+      .click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('It is not known who played lately');
   });
 
   it('no buttons in the rows: a row opens the card of the player', () => {
@@ -108,7 +173,7 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     TestBed.overrideComponent(AdminPlayersPageComponent, {
       set: {
         providers: [
-          { provide: PlayersService, useValue: { find } },
+          { provide: PlayersService, useValue: { find, range } },
           PlayersStatsStore,
         ],
       },

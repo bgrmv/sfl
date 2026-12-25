@@ -158,8 +158,8 @@ export const FEATURE_CATALOG = {
   FF_SCORING_PAGE: live('Texts from GLOSSARY.md, numbers from @sfl/domain'),
   FF_COMPARE_SYSTEMS: live('Scoring systems table from @sfl/domain'),
   FF_COMPARE_PEOPLE: live('Numbers and form from PlayersStatsStore'),
-  FF_COMPARE_TOGETHER: dummy(
-    'Games together and against each other: needs squads of every game',
+  FF_COMPARE_TOGETHER: live(
+    'Meetings, games in one team and the captains from GET /stats/compare (S10.59)',
   ),
   FF_MEDIA_PAGE: live('MediaService: photos of the league (S10.23)'),
   FF_HISTORY_PAGE: dummy('History written by the owner (S10.24)'),
@@ -205,7 +205,7 @@ export const FEATURE_CATALOG = {
     'GET /games/queue: the queue of old games, the step Note and the floating note (S10.40)',
   ),
   FF_ADMIN_PLAYERS: live(
-    'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
+    'The players with views, position, captain, account and status, and the card of a player (S10.106, S10.184)',
   ),
   FF_ADMIN_TODO: live(
     'To-do list of a game in the wizard; open items stop the confirmation (S10.99)',
@@ -360,7 +360,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SCORING_PAGE: true,
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: false,
-  FF_COMPARE_TOGETHER: false,
+  FF_COMPARE_TOGETHER: true,
   FF_MEDIA_PAGE: false,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -498,8 +498,8 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SUGGEST_PAGE: false,
   FF_SCORING_PAGE: true,
   FF_COMPARE_SYSTEMS: true,
-  FF_COMPARE_PEOPLE: false,
-  FF_COMPARE_TOGETHER: false,
+  FF_COMPARE_PEOPLE: true,
+  FF_COMPARE_TOGETHER: true,
   FF_MEDIA_PAGE: true,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -542,7 +542,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PAGE_PLAYERS: true,
   FF_PAGE_PLAYER: true,
   FF_PAGE_CAPTAINS: true,
-  FF_PAGE_COMPARE: false,
+  FF_PAGE_COMPARE: true,
   FF_PAGE_COMPARE_SYSTEMS: true,
   FF_PAGE_SEASONS: false,
   FF_PAGE_CALENDAR: false,
