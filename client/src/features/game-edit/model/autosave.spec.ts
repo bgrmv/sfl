@@ -5,6 +5,7 @@ import { EnumGameMode } from './game-mode';
 const ready: AutosaveInput = {
   mode: EnumGameMode.Edit,
   lease: 'held',
+  published: false,
   valid: true,
   changed: true,
   saving: false,
@@ -38,6 +39,9 @@ describe('autosaveLabel', () => {
     );
     expect(autosaveLabel({ ...ready, saving: true })).toBe('Saving…');
     expect(autosaveLabel({ ...ready, lease: 'busy' })).toContain('Read only');
+    expect(autosaveLabel({ ...ready, lease: 'busy', published: true })).toBe(
+      'Read only: the game is published',
+    );
     expect(autosaveLabel({ ...ready, mode: EnumGameMode.Create })).toBe('');
   });
 });
