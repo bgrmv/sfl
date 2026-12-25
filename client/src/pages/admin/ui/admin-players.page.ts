@@ -65,7 +65,7 @@ import { adminPlayerRows } from '../model/player-profile';
     .ap-sub {
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-xs);
-      max-width: 36ch;
+      max-width: 18em;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

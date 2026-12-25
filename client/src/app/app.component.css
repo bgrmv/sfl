@@ -134,6 +134,10 @@
 main {
   flex: 1;
 }
+/* Its place is kept, so nothing moves when it is shown (S12.3) */
+sfl-footer.waits {
+  visibility: hidden;
+}
 /* The floating note stands beside the page, not over it (S10.40); the admin has its own main */
 main:not(.in-admin) {
   padding-right: var(--sfl-note-room, 0);

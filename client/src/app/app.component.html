@@ -143,5 +143,8 @@
 }
 
 @if (!adminArea()) {
-  <sfl-footer *sflFeature="'FF_SHELL_FOOTER'" />
+  <sfl-footer
+    *sflFeature="'FF_SHELL_FOOTER'"
+    [class.waits]="!settled()"
+  />
 }

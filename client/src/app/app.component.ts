@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   Component,
   inject,
   ChangeDetectionStrategy,
@@ -6,7 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs';
+import {
+  concat,
+  defer,
+  distinctUntilChanged,
+  filter,
+  from,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import {
   NavigationEnd,
   Router,
@@ -28,6 +38,7 @@ import {
   ThemeSwitchComponent,
 } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
+import { preloadNotifier } from '@shared/store/inject-notifier';
 import { ThemeStore } from '@shared/store/theme.store';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
@@ -88,6 +99,7 @@ interface NavLink {
 })
 export class AppComponent {
   private readonly router = inject(Router);
+  private readonly app = inject(ApplicationRef);
   private readonly authService = inject(AuthService);
   readonly userSignal = this.authService.user;
   /** The admin is open to a moderator and higher (`staffGuard`), so is its link. */
@@ -111,6 +123,25 @@ export class AppComponent {
       map(e => e.urlAfterRedirects),
     ),
     { initialValue: this.router.url },
+  );
+  /**
+   * The page has its data. Until then the footer keeps its place but is not seen: the data
+   * push it down the screen, and it jumped before the eyes (S12.3). A new address only, not
+   * a new tab or filter of the same page.
+   */
+  protected readonly settled = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects.split(/[?#]/)[0]),
+      distinctUntilChanged(),
+      switchMap(() =>
+        concat(
+          of(false),
+          defer(() => from(this.app.whenStable())).pipe(map(() => true)),
+        ),
+      ),
+    ),
+    { initialValue: false },
   );
   protected readonly inSection = (l: NavLink) =>
     !!l.section?.some(p => this.url().split(/[?#]/)[0] === p);
@@ -215,6 +246,10 @@ export class AppComponent {
   protected readonly links = computed(() =>
     this.allLinks().filter(l => isPageOn(this.features, l.href)),
   );
+
+  constructor() {
+    void this.app.whenStable().then(preloadNotifier);
+  }
 
   private readonly betaWelcome = inject(BetaWelcomeService);
   protected readonly welcomeDue = computed(() =>

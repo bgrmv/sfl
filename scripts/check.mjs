@@ -63,6 +63,12 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/theme-boot.test.mjs',
   },
+  // A font face without its range is loaded by every page (S12.3)
+  {
+    id: 'client:fonts',
+    cwd: 'client',
+    cmd: 'node --test scripts/fonts.test.mjs',
+  },
   // Every key and cookie is on the list the visitor reads (S8.16); the build is checked below
   {
     id: 'client:storage',
