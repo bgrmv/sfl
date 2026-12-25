@@ -108,7 +108,7 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_RIVALS: dummy(
     'Opponents and allies from the history of games with squads',
   ),
-  FF_PLAYER_CAPTAIN_TAB: live('Results by season, first and second draft'),
+  FF_PLAYER_CAPTAIN_TAB: live('Results as captain by season'),
   FF_PLAYER_CAPTAIN_H2_H: dummy(
     'Head to head of captains and first picks (S10.5)',
   ),

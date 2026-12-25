@@ -5,6 +5,11 @@ import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import {
+  FEATURE_FLAGS,
+  FEATURES,
+  type FeatureKey,
+} from '@shared/config/feature-flags';
+import {
   RATING_SYSTEM_KEY,
   RatingSystemStore,
 } from '@shared/store/rating-system.store';
@@ -16,12 +21,22 @@ function open(
   error: string | null,
   players: { id: string }[] = [],
   service: object = {},
+  off: FeatureKey[] = [],
 ) {
   const load = vi.fn();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: TagsService, useValue: { list: () => of([]) } },
+      {
+        provide: FEATURE_FLAGS,
+        useValue: {
+          ...FEATURES,
+          ...Object.fromEntries(
+            off.map(flag => [flag, { ...FEATURES[flag], enabled: false }]),
+          ),
+        },
+      },
     ],
   });
   TestBed.overrideComponent(PlayerBoardPageComponent, {
@@ -162,5 +177,99 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
     )!.click();
     detect();
     expect(el.querySelectorAll('sfl-bars .bar')).toHaveLength(2);
+  });
+});
+
+describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)', () => {
+  afterEach(() => localStorage.removeItem(RATING_SYSTEM_KEY));
+
+  const metadata = (points: number, extra: object = {}) => ({
+    totalGames: 2,
+    totalWonGames: 1,
+    totalDraws: 0,
+    totalLostGames: 1,
+    totalGoals: 4,
+    totalAssists: 0,
+    totalMvp: 0,
+    totalPlayedAsFirstDraft: 2,
+    totalPlayedAsSecondDraft: 0,
+    gamesIds: ['g1', 'g2'],
+    gamesResults: [1, -1],
+    captainedGamesIds: ['g1'],
+    ancientRatingSystem: {
+      plusMinus: 3,
+      lastResult: 1,
+      totalPoints: points,
+      gamesOutcomes: ['W', 'L'],
+    },
+    ...extra,
+  });
+  const positional = {
+    plusMinus: 5,
+    lastResult: 2,
+    totalPoints: 21,
+    gamesOutcomes: ['L', 'L'],
+  };
+  const captain = {
+    id: 'boris',
+    nickname: 'Boris',
+    metadata: {
+      bySeason: {
+        '2027': metadata(8, { positionalRatingSystem: positional }),
+        '2026': metadata(13),
+      },
+      byCareer: metadata(21, { positionalRatingSystem: positional }),
+    },
+  };
+  const service = { seasonGames: () => of(null) };
+  const button = (el: HTMLElement, text: string) =>
+    [...el.querySelectorAll<HTMLElement>('button, [role="tab"], label')].find(
+      x => x.textContent?.trim() === text,
+    );
+  const seasonRows = (el: HTMLElement) =>
+    [...el.querySelectorAll('tbody tr')].map(tr =>
+      [...tr.querySelectorAll('td')].map(td => td.textContent?.trim()),
+    );
+
+  it('the link to compare goes away with the page it opens', () => {
+    expect(
+      open(null, [captain], service).el.querySelector('a[href="/compare"]'),
+    ).not.toBeNull();
+    TestBed.resetTestingModule();
+    const { el } = open(null, [captain], service, ['FF_PAGE_COMPARE']);
+    expect(el.querySelector('h1')?.textContent).toContain('Boris');
+    expect(el.querySelector('a[href="/compare"]')).toBeNull();
+  });
+
+  it('a season before S26/27 keeps its ancient numbers when the positional system is chosen', () => {
+    localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+    const { el } = open(null, [captain], service);
+    const rows = seasonRows(el);
+    expect(rows.map(r => r[4])).toEqual(['21', '13']);
+    expect(rows[1][5]).toBe('+3');
+  });
+
+  it('the captain tab counts each season in its own system and has no draft of the player', () => {
+    localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+    const { el, detect } = open(null, [captain], service, [
+      'FF_PLAYER_CAPTAIN_H2_H',
+    ]);
+    button(el, 'As captain')!.click();
+    detect();
+    const lines = [...el.querySelectorAll('.k-list li')].map(li =>
+      li.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(lines[0]).toContain('0 W · 0 D · 1 L · 0%');
+    expect(lines[1]).toContain('1 W · 0 D · 0 L · 100%');
+    expect(el.querySelector('sfl-split-bar')).toBeNull();
+  });
+
+  it('there is no captain tab when nothing is on in it', () => {
+    const { el } = open(null, [captain], service, [
+      'FF_PLAYER_CAPTAIN_TAB',
+      'FF_PLAYER_CAPTAIN_H2_H',
+    ]);
+    expect(button(el, 'Player')).toBeDefined();
+    expect(button(el, 'As captain')).toBeUndefined();
   });
 });
