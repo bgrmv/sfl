@@ -80,12 +80,14 @@ import { PlayerHeaderComponent } from '@entities/player';
             </ul>
             <div class="k-row">
               <a
+                *sflPage="'/profile'"
                 sflBtn
                 routerLink="/profile"
               >
                 Open my profile
               </a>
               <a
+                *sflPage="'/players/lynx'"
                 sflBtn
                 variant="ghost"
                 routerLink="/players/lynx"

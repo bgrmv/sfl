@@ -129,7 +129,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/games">Games</a>
+        <a [routerLink]="'/games' | sflPage">Games</a>
         / {{ seasonName() }} / Game
         {{ number() }}
       </nav>
@@ -207,6 +207,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           [text]="missing().text"
         >
           <a
+            *sflPage="'/games'"
             sflBtn
             routerLink="/games"
           >
@@ -264,6 +265,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         @if (v.halves) {
           <!-- The score of each half from the goal order and the half-time (S10.104) -->
           <p
+            *sflFeature="'FF_GAME_SCOREBOARD'"
             class="k-row halves-score"
             data-halves-score
           >
@@ -481,7 +483,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                           {{ p.captain ? '' : p.pick }}
                         </td>
                         <td>
-                          <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
+                          <a [routerLink]="['/players', p.id] | sflPage">
+                            {{ p.name }}
+                          </a>
                           @if (p.deceased) {
                             <sfl-memorial-ribbon />
                           }
@@ -564,7 +568,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                 <li>
                   <sfl-fan-mark />
                   @if (f.playerId) {
-                    <a [routerLink]="['/players', f.playerId]">{{ f.name }}</a>
+                    <a [routerLink]="['/players', f.playerId] | sflPage">
+                      {{ f.name }}
+                    </a>
                   } @else {
                     {{ f.name }}
                   }
@@ -588,7 +594,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
               [people]="people()"
             />
             <a
-              *sflFeature="'FF_PAGE_MEDIA'"
+              *sflPage="'/media'"
               class="k-link"
               routerLink="/media"
               [queryParams]="{ season: photos()[0].season, game: gameId() }"
@@ -616,7 +622,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           @if (Number(number()) > 1) {
             <a
               class="k-link"
-              [routerLink]="['/games/details', season(), Number(number()) - 1]"
+              [routerLink]="
+                ['/games/details', season(), Number(number()) - 1] | sflPage
+              "
             >
               ← Game {{ Number(number()) - 1 }}
             </a>
@@ -625,7 +633,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           }
           <a
             class="k-link"
-            [routerLink]="['/games/details', season(), Number(number()) + 1]"
+            [routerLink]="
+              ['/games/details', season(), Number(number()) + 1] | sflPage
+            "
           >
             Game {{ Number(number()) + 1 }} →
           </a>
@@ -680,7 +690,11 @@ export class GameBoardPageComponent {
   );
   /** The photos of the game; loaded again when another game is opened. */
   protected readonly photos = toSignal(
-    toObservable(this.gameId).pipe(
+    toObservable(
+      computed(() =>
+        this.features.isOn('FF_GAME_MEDIA') ? this.gameId() : undefined,
+      ),
+    ).pipe(
       switchMap(gameId =>
         gameId ? this.mediaService.find({ gameId, sort: 'old' }) : of([]),
       ),
@@ -689,13 +703,14 @@ export class GameBoardPageComponent {
     { initialValue: [] },
   );
 
+  private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    inject(FeatureService).isOn('FF_PAGE_TAGS')
-      ? inject(TagsService)
-          .list()
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+      switchMap(on =>
+        on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly tags = computed(() => {
@@ -769,10 +784,11 @@ export class GameBoardPageComponent {
   });
 
   private readonly gameService = inject(GameService);
-  private readonly duelOn = inject(FeatureService).isOn('FF_GAME_DUEL');
+  private readonly features = inject(FeatureService);
+  private readonly duelOn = computed(() => this.features.isOn('FF_GAME_DUEL'));
   /** The address to ask the duel of: a published game or a Saturday that has not passed. */
   private readonly duelOf = computed(() => {
-    if (!this.duelOn || this.loading() || this.failed()) return '';
+    if (!this.duelOn() || this.loading() || this.failed()) return '';
     const day = this.games
       .gamesEntities()
       .find(g => g.number === Number(this.number()));

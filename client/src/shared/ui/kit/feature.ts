@@ -1,6 +1,8 @@
 import {
   Directive,
   Injectable,
+  Pipe,
+  PipeTransform,
   TemplateRef,
   ViewContainerRef,
   computed,
@@ -14,6 +16,7 @@ import {
   FeatureKey,
   SHOW_DUMMY_MARKERS,
 } from '@shared/config/feature-flags';
+import { flagsOfPage, type PageLink } from '@shared/config/page-flags';
 
 /**
  * Reads a signal, so inside `computed` and templates the answer follows the choice
@@ -36,16 +39,20 @@ export class FeatureService {
   }
 }
 
-/** `<section *sflFeature="'FF_HOME_VOTE'">`: renders the block only when its flag is enabled. */
-@Directive({ selector: '[sflFeature]' })
-export class FeatureDirective {
-  private readonly features = inject(FeatureService);
+/** Is the page behind the link open to the person (S10.170). */
+export const isPageOn = (features: FeatureService, link: PageLink): boolean =>
+  flagsOfPage(link).every(key => features.isOn(key));
+
+/** Draws the block while `on` is true. */
+@Directive()
+abstract class ShownWhile {
   private readonly tpl = inject(TemplateRef<unknown>);
   private readonly vcr = inject(ViewContainerRef);
-  readonly sflFeature = input.required<FeatureKey>();
+  protected readonly features = inject(FeatureService);
+  protected abstract isOn(): boolean;
 
-  /** Of its own flag only: a change of another one does not draw the block anew. */
-  private readonly on = computed(() => this.features.isOn(this.sflFeature()));
+  /** Of its own flags only: a change of another one does not draw the block anew. */
+  private readonly on = computed(() => this.isOn());
 
   constructor() {
     effect(() => {
@@ -55,5 +62,36 @@ export class FeatureDirective {
         this.vcr.createEmbeddedView(this.tpl);
       }
     });
+  }
+}
+
+/** `<section *sflFeature="'FF_HOME_VOTE'">`: renders the block only when its flag is enabled. */
+@Directive({ selector: '[sflFeature]' })
+export class FeatureDirective extends ShownWhile {
+  readonly sflFeature = input.required<FeatureKey>();
+  protected isOn() {
+    return this.features.isOn(this.sflFeature());
+  }
+}
+
+/** `<a *sflPage="'/compare'" routerLink="/compare">`: a button into a page that is off is not there. */
+@Directive({ selector: '[sflPage]' })
+export class PageDirective extends ShownWhile {
+  readonly sflPage = input.required<PageLink>();
+  protected isOn() {
+    return isPageOn(this.features, this.sflPage());
+  }
+}
+
+/**
+ * `[routerLink]="['/players', id] | sflPage"`: a name stays as text without its page.
+ * Impure: the link is the same when the flags change.
+ */
+@Pipe({ name: 'sflPage', pure: false })
+export class PageLinkPipe implements PipeTransform {
+  private readonly features = inject(FeatureService);
+
+  transform<T extends PageLink>(link: T | null): T | null {
+    return link && isPageOn(this.features, link) ? link : null;
   }
 }

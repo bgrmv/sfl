@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   input,
+  computed,
 } from '@angular/core';
 import { FeatureService } from './feature';
 import { IconComponent } from './icon';
@@ -37,7 +38,7 @@ import { IconComponent } from './icon';
     }
   `,
   template: `
-    @if (on && text()) {
+    @if (on() && text()) {
       <span
         class="badge"
         data-fan-badge
@@ -48,7 +49,7 @@ import { IconComponent } from './icon';
         />
         {{ text() }}
       </span>
-    } @else if (on) {
+    } @else if (on()) {
       <span
         role="img"
         aria-label="Fan"
@@ -67,7 +68,8 @@ export class FanMarkComponent {
   /** The words of the badge; empty: the icon alone, named "Fan". */
   readonly text = input('');
   readonly size = input(16);
-  protected readonly on = inject(FeatureService).isOn('FF_GAME_FANS');
+  private readonly features = inject(FeatureService);
+  protected readonly on = computed(() => this.features.isOn('FF_GAME_FANS'));
 }
 
 /** The words of the badge of a fan (S10.141): the games he came to, `Fan · 1 game`. */
