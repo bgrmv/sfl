@@ -96,15 +96,6 @@ type SeasonLoad =
       margin: 0 0 0 6px;
       font-size: var(--sfl-fs-xs);
     }
-    .medal-1 {
-      color: var(--sfl-gold);
-    }
-    .medal-2 {
-      color: var(--sfl-silver);
-    }
-    .medal-3 {
-      color: var(--sfl-bronze);
-    }
     .medals b {
       color: var(--sfl-text);
     }
@@ -317,10 +308,10 @@ type SeasonLoad =
                 >
                   @for (m of medals(); track m.place) {
                     <li>
-                      <sfl-icon
-                        [class]="'medal-' + m.place"
-                        [name]="'medal-' + m.place"
-                        [size]="22"
+                      <sfl-mvp-medal
+                        [place]="m.place"
+                        [size]="24"
+                        [decorative]="true"
                       />
                       <b>{{ m.count }}</b>
                       <span class="k-muted">{{ m.name }}</span>
@@ -650,10 +641,10 @@ type SeasonLoad =
                             @for (m of s.medals; track m.place) {
                               @if (m.count) {
                                 <span>
-                                  <sfl-icon
-                                    [class]="'medal-' + m.place"
-                                    [name]="'medal-' + m.place"
-                                    [size]="14"
+                                  <sfl-mvp-medal
+                                    [place]="m.place"
+                                    [size]="18"
+                                    [decorative]="true"
                                   />
                                   {{ m.count }}
                                 </span>

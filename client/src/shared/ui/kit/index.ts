@@ -25,6 +25,7 @@ export * from './date-input';
 export * from './select-options';
 export * from './rule-mark';
 export * from './metric-tile';
+export * from './mvp-medal';
 export * from './metric-hint';
 export * from './stat-chips';
 export * from './system-switch';
@@ -66,6 +67,7 @@ import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
 import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
 import { FanMarkComponent } from './fan-mark';
+import { MvpMedalComponent } from './mvp-medal';
 import { MemorialRibbonComponent } from './memorial-ribbon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
@@ -130,6 +132,7 @@ export const KIT = [
   MonthComponent,
   IconComponent,
   FanMarkComponent,
+  MvpMedalComponent,
   MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,

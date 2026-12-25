@@ -59,8 +59,10 @@ import { dayText } from '@shared/lib/dates';
     }
     /* A name and its medal stay together (S10.165) */
     .mvp {
-      display: inline-block;
-      margin-right: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: 12px;
     }
   `,
   providers: [GameService, GamesStore, PlayersService, PlayersStore],
@@ -206,10 +208,10 @@ import { dayText } from '@shared/lib/dates';
                     <td>
                       @for (m of g.mvps; track $index; let last = $last) {
                         <span class="mvp">
-                          {{ m.name + (m.medal || last ? '' : ',') }}
-                          @if (m.medal) {
-                            <sfl-badge tone="outline">{{ m.medal }}</sfl-badge>
+                          @if (m.place) {
+                            <sfl-mvp-medal [place]="m.place" />
                           }
+                          {{ m.name + (m.place || last ? '' : ',') }}
                         </span>
                       } @empty {
                         –
@@ -480,6 +482,7 @@ function mvpsOf(g: IGameDTO, names: Map<string, string>) {
     .sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
     .map(({ name, place }) => ({
       name,
+      place,
       medal: place ? MVP_MEDAL_NAMES[place] : null,
     }));
 }

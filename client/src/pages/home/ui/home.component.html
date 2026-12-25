@@ -85,6 +85,9 @@
             >
               {{ m.name }}
             </a>
+            @if (m.place) {
+              <sfl-mvp-medal [place]="m.place" />
+            }
           }
         </div>
         @if (g.story) {
