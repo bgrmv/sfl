@@ -247,7 +247,7 @@ describe('the table', () => {
     const confirm = row.querySelector(
       'button[aria-label^="Confirm game 7"]',
     ) as HTMLButtonElement;
-    expect(review.getAttribute('href')).toBe('/games/2026/7');
+    expect(review.getAttribute('href')).toBe('/games/details/2026/7');
     expect(edit.getAttribute('href')).toBe('/admin/wizard/2026/7');
     expect(review.classList).toContain('k-btn--ghost');
     expect(edit.classList).toContain('k-btn--secondary');
@@ -344,6 +344,14 @@ describe('the cards', () => {
     const fill = el.querySelector('article.missing a')!;
     expect(fill.textContent?.trim()).toBe('Fill this week');
     expect(fill.getAttribute('href')).toMatch(/^\/admin\/wizard\?date=/);
+  });
+
+  it('the link to the game opens its page (S10.120)', () => {
+    const { el } = setup([game({ id: 'g1', number: 7 })], { view: 'cards' });
+    const links = [...el.querySelectorAll('a')].map(a =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain('/games/details/2026/7');
   });
 
   it('a game on review shows its score, the confirmations and a button to confirm', () => {
