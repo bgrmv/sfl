@@ -41,6 +41,13 @@ const ratio = (a, b) => {
 };
 
 describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
+  it('the red of the team is red, not pink (S10.181)', () => {
+    const [r, g, b] = [0, 2, 4].map(i =>
+      parseInt(token('team-red').slice(i, i + 2), 16),
+    );
+    assert.ok(r > 200 && g < 60 && b < 60, `${r} ${g} ${b}`);
+  });
+
   // [text, background, minimum]: 4.5 for text, 3 for large text and borders of controls
   const pairs = [
     ['text', 'bg', 4.5],
@@ -62,6 +69,8 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     // The colours of the teams: the red shirt as text and the white one under its label
     ['team-red', 'bg', 4.5],
     ['team-red', 'surface', 4.5],
+    ['team-red', 'surface-2', 4.5],
+    ['on-team-red', 'team-red', 4.5],
     ['on-team-yellow', 'team-yellow', 4.5],
     ['note', 'surface', 4.5],
     ['note', 'surface-2', 4.5],

@@ -1,7 +1,12 @@
 import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
-import { draftPicks, goalMoments, halfScores } from '@sfl/domain';
+import {
+  draftPicks,
+  goalMoments,
+  halfScores,
+  scoreTimeline,
+} from '@sfl/domain';
 import {
   hasPositionalSystem,
   hasPositions,
@@ -18,37 +23,6 @@ import type { GoalFeedRow } from '@shared/ui/kit';
 
 /** The two teams of the page: the first draft, then the second. */
 type Sides = readonly [string | undefined, string | undefined];
-
-export interface GoalStep {
-  /** The half of the goal when the half-time is known. */
-  half: 1 | 2 | null;
-  /** The score of both teams after the goal. */
-  a: number;
-  b: number;
-  side: 0 | 1;
-  weight: number;
-}
-
-/**
- * The course of the score (S10.27, S10.150): a header weighs 2, an own goal counts for the team
- * of the event.
- */
-export function scoreTimeline(
-  events: NonNullable<IGameDTO['events']>,
-  [aTeam]: Sides,
-  halfTimeAfter: number | null,
-): GoalStep[] {
-  let a = 0;
-  let b = 0;
-  return events.map((event, index) => {
-    const weight = event.kind === 'head' ? 2 : 1;
-    const side = event.teamId === aTeam ? 0 : 1;
-    if (side === 0) a += weight;
-    else b += weight;
-    const half = halfTimeAfter === null ? null : index < halfTimeAfter ? 1 : 2;
-    return { half, a, b, side, weight };
-  });
-}
 
 const KINDS = [
   { kind: 'goal', label: 'Goal', field: 'goalsByFoot' },

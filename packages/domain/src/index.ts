@@ -18,6 +18,7 @@ export * from './roles.js';
 export * from './feature-audience.js';
 export * from './comment-review.js';
 export * from './goal-moments.js';
+export * from './game-course.js';
 export * from './score-check.js';
 export * from './halves.js';
 export * from './outcomes.js';

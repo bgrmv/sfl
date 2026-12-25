@@ -20,7 +20,9 @@
   --sfl-score-bg: #000;
   --sfl-team-yellow: #ffd21f;
   --sfl-on-team-yellow: #0d0c0a;
-  --sfl-team-red: #ff6a5f;
+  // RED of the team in the database (S10.181): a true red, light enough to read as text
+  --sfl-team-red: #ff2828;
+  --sfl-on-team-red: #0d0c0a;
   // The sides of the pitch in the tile of a position (S10.113): sea blue, dune muted sand
   // (apart from the yellow team), the centre neutral like the digits of the board; red is a team
   --sfl-side-sea: #5aa9e6;
