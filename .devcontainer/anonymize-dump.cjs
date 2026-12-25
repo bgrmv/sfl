@@ -204,7 +204,13 @@ const players = collections.players.docs.map(player => {
 // every top-level string except the ones listed here is blanked. `createdBy` is
 // the id of a user (S10.89, set-game-author), `storyAuthorId` too (S10.132): kept
 // as ids are everywhere else
-const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy', 'storyAuthorId']);
+const GAME_STRINGS_KEPT = new Set([
+  'status',
+  'id',
+  'createdBy',
+  'storyAuthorId',
+  'returnedBy',
+]);
 // A link to a round review (S10.98) is public and names the round and the score,
 // not people: it is kept when it leads to the league's news over https
 const REVIEW_LINK_FIELDS = new Set(['link', 'kornatovskyLink']);
@@ -238,16 +244,43 @@ const games = collections.games.docs.map(game => {
   if (Array.isArray(game.todos)) {
     copy.todos = game.todos.map(todo => {
       const item = { ...todo };
-      for (const key of ['text', 'place', 'createdByName', 'doneByName']) {
+      for (const key of [
+        'text',
+        'place',
+        'createdByName',
+        'doneByName',
+        'doneReason',
+      ]) {
         if (key === 'place' && isStepName(todo.place)) continue;
         if (typeof todo[key] === 'string') {
           remember(todo[key], `games.todos.${key}`);
           item[key] = '';
         }
       }
+      // The replies under it (S10.157)
+      if (Array.isArray(todo.replies)) {
+        item.replies = todo.replies.map(reply => {
+          const line = { ...reply };
+          for (const key of ['text', 'createdByName']) {
+            if (typeof reply[key] === 'string') {
+              remember(reply[key], `games.todos.replies.${key}`);
+              line[key] = '';
+            }
+          }
+          return line;
+        });
+      }
       return item;
     });
     if (game.todos.length) blankedGameFields.add('todos');
+  }
+  // The versions (S10.158) hold ids and numbers; the fingerprints of the texts are dropped, a
+  // short text could be guessed by its fingerprint
+  if (Array.isArray(game.history)) {
+    copy.history = game.history.map(v => ({
+      ...v,
+      content: { ...v.content, marks: {} },
+    }));
   }
   // Who confirmed the draft (S10.35) and who holds the lease (S10.54): the
   // account id stays, the copied name follows the account

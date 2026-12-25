@@ -681,10 +681,13 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'FanInput',
       'FanOption',
       'Game',
+      'GameDuelAnswer',
+      'GameHistory',
       'GameInput',
       'GameRevoke',
       'GameTodoInput',
       'GameTodoPatch',
+      'GameTodoReplyInput',
       'GameUpdateInput',
       'Invitation',
       'InvitationInput',
@@ -891,7 +894,12 @@ describe('the to-do list of a game (S10.99)', () => {
   it('an item is a trimmed text with an optional step and place', () => {
     expect(
       gameTodoInputSchema.parse({ text: '  Who passed for #2?  ', step: 4 }),
-    ).toEqual({ text: 'Who passed for #2?', step: 4, place: '' });
+    ).toEqual({
+      kind: 'question',
+      text: 'Who passed for #2?',
+      step: 4,
+      place: '',
+    });
   });
 
   it.each([
@@ -946,9 +954,22 @@ describe('MVP medals from the season S26/27 (S10.101)', () => {
     ]);
   });
 
-  it('no medal is fine: they are optional', () => {
-    const parsed = gameInputSchema.parse(medalGame([null, null]));
+  it('a draft without a medal is saved, the publication needs an MVP (S10.157)', () => {
+    const draft = { ...medalGame([null, null]), status: 'draft' };
+    const parsed = gameInputSchema.parse(draft);
     expect(parsed.statistics.map(s => s.mvpPlace)).toEqual([null, null]);
+
+    const missing = GAME_RULE_MESSAGES['mvp-missing'];
+    expect(messagesOf(gameInputSchema, medalGame([null, null]))).toContain(
+      missing,
+    );
+    expect(messagesOf(gameInputSchema, medalGame([3, null]))).not.toContain(
+      missing,
+    );
+    // Before S26/27 an MVP is optional
+    expect(
+      messagesOf(gameInputSchema, medalGame([null, null], 2026)),
+    ).not.toContain(missing);
   });
 
   it('refuses a medal before the season S26/27', () => {

@@ -2293,6 +2293,53 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/duel": {
+      "get": {
+        "operationId": "GamesController_duel",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "number",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The captains of a published game or of a game still ahead by the games before it; `null` when there is nothing to tell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameDuelAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
     "/rest/games/missing": {
       "get": {
         "operationId": "GamesController_missing",
@@ -2503,6 +2550,44 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/{id}/history": {
+      "get": {
+        "operationId": "GamesController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The versions of the game with their changes, and the changes since the last vote of the person who asks; no versions in a game not saved since the history began",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/{id}/lock": {
       "post": {
         "operationId": "GamesController_lock",
@@ -2626,6 +2711,62 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/{id}/todos/{todoId}/replies": {
+      "post": {
+        "operationId": "GamesController_replyTodo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "todoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameTodoReplyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The game with the reply under the open item; 409 if closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/{id}/todos/{todoId}": {
       "patch": {
         "operationId": "GamesController_patchTodo",
@@ -2659,7 +2800,7 @@
         },
         "responses": {
           "200": {
-            "description": "Closes the item or opens it again; only its author changes the words (403)",
+            "description": "Its author closes the item, opens it again or changes the words (403 for others); the admin closes or opens it with a reason (400 without)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5958,6 +6099,10 @@
           "createdBy": {
             "type": "string"
           },
+          "returnedBy": {
+            "nullable": true,
+            "type": "string"
+          },
           "revoked": {
             "type": "object",
             "properties": {
@@ -5978,6 +6123,11 @@
               "properties": {
                 "id": {
                   "type": "string"
+                },
+                "kind": {
+                  "default": "question",
+                  "type": "string",
+                  "enum": ["question", "comment"]
                 },
                 "text": {
                   "type": "string"
@@ -6012,15 +6162,54 @@
                 "doneAt": {
                   "nullable": true,
                   "type": "string"
+                },
+                "doneReason": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "replies": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "createdBy": {
+                        "type": "string"
+                      },
+                      "createdByName": {
+                        "default": "",
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "text",
+                      "createdBy",
+                      "createdByName",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
                 "id",
+                "kind",
                 "text",
                 "place",
                 "createdBy",
                 "createdByName",
-                "createdAt"
+                "createdAt",
+                "replies"
               ],
               "additionalProperties": false
             }
@@ -7901,9 +8090,284 @@
         },
         "required": ["reason"]
       },
+      "GameHistory": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "by": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "changes": {
+                  "nullable": true,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "playerId": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "goal": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "before": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["goal", "head", "penalty", "own"]
+                              },
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "assistIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "teamId",
+                              "authorId",
+                              "assistIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [null]
+                          }
+                        ]
+                      },
+                      "after": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["goal", "head", "penalty", "own"]
+                              },
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "assistIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "teamId",
+                              "authorId",
+                              "assistIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [null]
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["field", "before", "after"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["n", "by", "name", "startedAt", "at", "changes"],
+              "additionalProperties": false
+            }
+          },
+          "votedFor": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "since": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "teamId": {
+                  "type": "string"
+                },
+                "goal": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["goal", "head", "penalty", "own"]
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "authorId": {
+                          "type": "string"
+                        },
+                        "assistIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kind", "teamId", "authorId", "assistIds"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  ]
+                },
+                "after": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["goal", "head", "penalty", "own"]
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "authorId": {
+                          "type": "string"
+                        },
+                        "assistIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kind", "teamId", "authorId", "assistIds"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  ]
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["field", "before", "after", "n"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["versions", "votedFor", "since"],
+        "additionalProperties": false
+      },
       "GameTodoInput": {
         "type": "object",
         "properties": {
+          "kind": {
+            "default": "question",
+            "type": "string",
+            "enum": ["question", "comment"]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -7922,6 +8386,17 @@
         },
         "required": ["text"]
       },
+      "GameTodoReplyInput": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["text"]
+      },
       "GameTodoPatch": {
         "type": "object",
         "properties": {
@@ -7932,6 +8407,11 @@
           },
           "done": {
             "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           }
         }
       },
@@ -8423,6 +8903,470 @@
           }
         },
         "required": ["userId", "label", "playerId", "kind", "recent"],
+        "additionalProperties": false
+      },
+      "GameDuelAnswer": {
+        "type": "object",
+        "properties": {
+          "duel": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "number": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "playedAt": {
+                "type": "string"
+              },
+              "upcoming": {
+                "type": "boolean"
+              },
+              "captains": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "playerId": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": ["YELLOW", "RED", "WHITE"]
+                        }
+                      },
+                      "required": ["playerId", "color"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "playerId": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": ["YELLOW", "RED", "WHITE"]
+                        }
+                      },
+                      "required": ["playerId", "color"],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "ancient": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "difference": {
+                    "nullable": true,
+                    "type": "number"
+                  },
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "aWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "bWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["games", "aWins", "draws", "bWins"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["a", "b", "difference", "meetings"],
+                "additionalProperties": false
+              },
+              "positional": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "captainGames": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "captainPoints": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lost": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "form": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["W", "D", "L", "I", "?"]
+                        }
+                      },
+                      "winStreak": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "games",
+                      "points",
+                      "captainGames",
+                      "captainPoints",
+                      "won",
+                      "draws",
+                      "lost",
+                      "rate",
+                      "form",
+                      "winStreak"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "difference": {
+                    "nullable": true,
+                    "type": "number"
+                  },
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "aWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "draws": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "bWins": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["games", "aWins", "draws", "bWins"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["a", "b", "difference", "meetings"],
+                "additionalProperties": false
+              },
+              "expected": {
+                "type": "object",
+                "properties": {
+                  "ancient": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "positional": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": ["ancient"],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "season",
+              "number",
+              "playedAt",
+              "upcoming",
+              "captains",
+              "ancient"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["duel"],
         "additionalProperties": false
       },
       "Invitation": {

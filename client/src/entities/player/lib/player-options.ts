@@ -40,6 +40,17 @@ export const PLAYER_FILTERS: readonly SelectFilter[] = [
   { key: 'recentCaptain', label: 'Recent captain' },
 ];
 
+/**
+ * What is known of a player, by the keys of `PLAYER_FILTERS`. Without the history of the games
+ * nobody is known to be rare, so everybody counts as active.
+ */
+export function playerTraits(id: string, activity: LeagueActivity): string[] {
+  return [
+    ...(!activity.active.size || activity.active.has(id) ? ['active'] : []),
+    ...(activity.recentCaptains.has(id) ? ['recentCaptain'] : []),
+  ];
+}
+
 /** Player to the option of `sfl-select`: "Recent" group first, an initial as the avatar. */
 export function playerOptions(
   players: readonly PlayerLike[],
@@ -47,10 +58,12 @@ export function playerOptions(
 ): SelectOption[] {
   const recentSet =
     recent === 'captains' ? activity.recentCaptains : activity.active;
-  // Without the history of the games nobody is known to be rare, as in the draft
-  const isActive = (id: string) =>
-    !activity.active.size || activity.active.has(id);
-  return players.map(p => {
+  // The select shows the groups in the order they first appear
+  const ordered = [
+    ...players.filter(p => recentSet.has(p.id)),
+    ...players.filter(p => !recentSet.has(p.id)),
+  ];
+  return ordered.map(p => {
     const reason = disabledReason?.(p.id) ?? null;
     const chips = stats?.(p.id) ?? [];
     return {
@@ -58,10 +71,7 @@ export function playerOptions(
       label: p.nickname,
       avatar: p.nickname.trim().charAt(0).toUpperCase(),
       ...(pictureOf(p) ? { photo: pictureOf(p) } : null),
-      traits: [
-        ...(isActive(p.id) ? ['active'] : []),
-        ...(activity.recentCaptains.has(p.id) ? ['recentCaptain'] : []),
-      ],
+      traits: playerTraits(p.id, activity),
       group: recentSet.has(p.id) ? 'Recent' : 'Others',
       ...(reason ? { disabled: reason } : null),
       ...(chips.length ? { stats: chips } : null),

@@ -1,6 +1,12 @@
 import { positionCode } from '@sfl/schemas';
+import type { LeagueActivity } from '@sfl/domain';
 import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
-import type { StatChip } from '@shared/ui/kit';
+import {
+  filterByTraits,
+  NO_POSITION,
+  type SelectFilterState,
+  type StatChip,
+} from '@shared/ui/kit';
 import {
   ALL_TIME,
   ratingOf,
@@ -10,9 +16,7 @@ import {
   type RatingSystem,
   type SeasonKey,
 } from './player-stats';
-
-/** Active are the players with a game in the last six months (GLOSSARY: Active player). */
-export type DraftStatus = 'active' | 'rare' | 'any';
+import { PLAYER_FILTERS, playerTraits } from './player-options';
 
 export interface DraftStats {
   goals: number;
@@ -30,7 +34,8 @@ export interface DraftRow {
   position: string | null;
   /** The direction inside the role (SEA, CENTER...) the player prefers, null when unknown. */
   positionDetail: string | null;
-  active: boolean;
+  /** By the keys of `PLAYER_FILTERS`: `active`, `recentCaptain`. */
+  traits: readonly string[];
   /** Games and points of the season in the chosen system; 0 without games. */
   games: number;
   points: number;
@@ -40,65 +45,61 @@ export interface DraftRow {
 }
 
 export interface DraftPoolConfig {
-  active: ReadonlySet<string>;
+  activity: LeagueActivity;
   system: RatingSystem;
   season: SeasonKey;
-  status: DraftStatus;
+  /** The chips "is / is not" of `PLAYER_FILTERS`; everybody when left out. */
+  filters?: SelectFilterState;
   query: string;
-  /** A preferred role or direction (`DEF`, `LB`), `none` for the players without a role; all when left out. */
-  position?: string;
   sort?: 'name' | 'points';
 }
 
 /**
- * Players for the draft: searched by nickname, narrowed by "is active / is not active" and
+ * Players for the draft: searched by nickname or number, narrowed by the chips "is / is not" and
  * with the numbers of the season next to the name. Without any history nobody is rare, so
- * nobody is hidden.
+ * "Active" hides nobody.
  */
 export function draftPool(
   players: readonly PlayerLike[],
-  { active, system, season, status, query, position, sort }: DraftPoolConfig,
+  { activity, system, season, filters, query, sort }: DraftPoolConfig,
 ): DraftRow[] {
   const q = query.trim().toLocaleLowerCase();
   const byNumber = /^\d+$/.test(q);
-  const hasHistory = active.size > 0;
-  return players
-    .map(p => {
-      const m = seasonMetadata(p, season);
-      const rating = m && m.totalGames > 0 ? ratingOf(m, system) : null;
-      const career = seasonMetadata(p, ALL_TIME);
-      const pref = (p as { position?: string | null }).position ?? null;
-      const prefDetail =
-        (p as { positionDetail?: string | null }).positionDetail ?? null;
-      return {
-        id: p.id,
-        nickname: p.nickname,
-        number: p.number ?? null,
-        position: pref,
-        positionDetail: prefDetail,
-        active: !hasHistory || active.has(p.id),
-        games: rating ? m!.totalGames : 0,
-        points: rating?.totalPoints ?? 0,
-        careerPoints: career ? ratingOf(career, system).totalPoints : 0,
-        stats:
-          m && rating
-            ? {
-                goals: m.totalGoals,
-                assists: m.totalAssists,
-                pm: rating.plusMinus,
-                lr: rating.lastResult,
-              }
-            : null,
-      };
-    })
+  const rows = players.map(p => {
+    const m = seasonMetadata(p, season);
+    const rating = m && m.totalGames > 0 ? ratingOf(m, system) : null;
+    const career = seasonMetadata(p, ALL_TIME);
+    const pref = (p as { position?: string | null }).position ?? null;
+    const prefDetail =
+      (p as { positionDetail?: string | null }).positionDetail ?? null;
+    return {
+      id: p.id,
+      nickname: p.nickname,
+      number: p.number ?? null,
+      position: pref,
+      positionDetail: prefDetail,
+      traits: playerTraits(p.id, activity),
+      games: rating ? m!.totalGames : 0,
+      points: rating?.totalPoints ?? 0,
+      careerPoints: career ? ratingOf(career, system).totalPoints : 0,
+      stats:
+        m && rating
+          ? {
+              goals: m.totalGoals,
+              assists: m.totalAssists,
+              pm: rating.plusMinus,
+              lr: rating.lastResult,
+            }
+          : null,
+    };
+  });
+  return filterByTraits(rows, PLAYER_FILTERS, filters ?? {})
     .filter(
       r =>
-        (status === 'any' || (status === 'active') === r.active) &&
-        matchesPosition(r, position) &&
-        (!q ||
-          (byNumber
-            ? String(r.number ?? '').startsWith(q)
-            : r.nickname.toLocaleLowerCase().includes(q))),
+        !q ||
+        (byNumber
+          ? String(r.number ?? '').startsWith(q)
+          : r.nickname.toLocaleLowerCase().includes(q)),
     )
     .sort((a, b) =>
       sort === 'points'
@@ -109,21 +110,29 @@ export function draftPool(
     );
 }
 
-/** A preferred role or code (`DEF`, `DS`), `none` for no role; everybody when left out. */
+/** A preferred role or code (`DEF`, `DS`), `None` for no role. */
 export function matchesPosition(
   row: Pick<DraftRow, 'position' | 'positionDetail'>,
-  position?: string,
+  position: string,
 ): boolean {
-  if (!position) return true;
-  if (position === 'none') return !row.position;
+  if (position === NO_POSITION) return !row.position;
   return (
     row.position === position ||
     positionCode(row.position, row.positionDetail) === position
   );
 }
 
+/** The players of any of the positions; everybody when none is chosen (S10.84). */
+export function byPositions<
+  T extends Pick<DraftRow, 'position' | 'positionDetail'>,
+>(rows: readonly T[], positions: readonly string[]): T[] {
+  return rows.filter(
+    r => !positions.length || positions.some(p => matchesPosition(r, p)),
+  );
+}
+
 /**
- * How many players each chip of the position filter would leave (S10.113): `All`, every role,
+ * How many players each choice of the position filter has (S10.113): `All`, every role,
  * every code of a role with a side (`DS`), `None` for the players without a role. Keys with
  * nobody are left out.
  */
@@ -134,7 +143,7 @@ export function positionCounts(
   const add = (key: string) => (counts[key] = (counts[key] ?? 0) + 1);
   for (const r of rows) {
     if (!r.position) {
-      add('None');
+      add(NO_POSITION);
       continue;
     }
     add(r.position);

@@ -4,11 +4,7 @@
  * only picked, ordered and formatted.
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
-import {
-  captainsMeetings as meetingsOf,
-  careerFormOf,
-  type CareerForm,
-} from '@sfl/domain';
+import { careerFormOf, type CareerForm } from '@sfl/domain';
 import {
   MVP_MEDAL_NAMES,
   MVP_PLACES,
@@ -529,8 +525,10 @@ export function captainRecord(
   system: RatingSystem = 'Ancient',
 ) {
   const outcomes = outcomesOf(m, system).outcomes;
+  // In a career the positional system has outcomes of its own games only, the last ones
+  const before = m.gamesIds.length - outcomes.length;
   const results = m.captainedGamesIds
-    .map(id => m.gamesIds.indexOf(id))
+    .map(id => m.gamesIds.indexOf(id) - before)
     .filter(i => i >= 0)
     .map(i => outcomes[i]);
   const w = results.filter(r => r === 'W').length;
@@ -539,13 +537,6 @@ export function captainRecord(
   const games = results.length;
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
-
-/** Meetings of two captains in their period (`@sfl/domain`), by the outcomes of the system. */
-export const captainsMeetings = (
-  a: MetadataView,
-  b: MetadataView,
-  system: RatingSystem = 'Ancient',
-) => meetingsOf({ ...a, outcomes: outcomesOf(a, system).outcomes }, b);
 
 export interface SaturdayCell {
   n: number;

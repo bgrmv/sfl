@@ -735,8 +735,23 @@ export const gameConfirmationShape = z.object({
 
 /** The longest item of the to-do list of a game (S10.99). */
 export const GAME_TODO_MAX = 500;
+/** The most replies under one item (S10.157). */
+export const GAME_TODO_REPLIES_MAX = 50;
+/** A question or a comment; both stop the confirmation. */
+export const GAME_TODO_KINDS = ['question', 'comment'] as const;
+export type GameTodoKind = (typeof GAME_TODO_KINDS)[number];
 /** The steps of the match wizard an item points to: 0 is Game, 7 is Review. */
 export const GAME_TODO_LAST_STEP = 7;
+
+/** A reply under an item of the to-do list (S10.157): a flat list, the oldest first. */
+export const gameTodoReplyShape = z.object({
+  id: z.string(),
+  text: z.string(),
+  createdBy: z.string(),
+  createdByName: z._default(z.string(), ''),
+  createdAt: z.string(),
+});
+export type GameTodoReply = z.infer<typeof gameTodoReplyShape>;
 
 /**
  * An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99): a question or a
@@ -745,6 +760,8 @@ export const GAME_TODO_LAST_STEP = 7;
  */
 export const gameTodoShape = z.object({
   id: z.string(),
+  /** An item saved before S10.157 has no kind: a question. */
+  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
   text: z.string(),
   /** The step of the wizard it is about; absent: the whole game. */
   step: z.optional(z.int()),
@@ -756,6 +773,9 @@ export const gameTodoShape = z.object({
   doneBy: z.nullish(z.string()),
   doneByName: z.nullish(z.string()),
   doneAt: z.nullish(z.string()),
+  /** Why the admin closed the item of somebody else. */
+  doneReason: z.nullish(z.string()),
+  replies: z._default(z.array(gameTodoReplyShape), []),
 });
 export type GameTodo = z.infer<typeof gameTodoShape>;
 
@@ -771,17 +791,26 @@ const todoPlace = text.check(z.maxLength(80));
 
 /** `POST /games/:id/todos`: a new open item. */
 export const gameTodoInputSchema = z.object({
+  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
   text: todoText,
   step: z.optional(todoStep),
   place: z._default(todoPlace, ''),
 });
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
-/** `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. */
+/** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */
+export const gameTodoReplyInputSchema = z.object({ text: todoText });
+export type GameTodoReplyInput = z.input<typeof gameTodoReplyInputSchema>;
+
+/**
+ * `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. The `reason` is
+ * for the admin who closes or opens the item of somebody else (S10.157).
+ */
 export const gameTodoPatchSchema = z
   .object({
     text: z.optional(todoText),
     done: z.optional(z.boolean()),
+    reason: z.optional(todoText),
   })
   .check(
     z.refine(patch => patch.text !== undefined || patch.done !== undefined, {
@@ -857,6 +886,69 @@ export const gameForecastSchema = z.object({
 });
 export type GameForecast = z.infer<typeof gameForecastSchema>;
 
+/** A captain before a game, in one scoring system (GLOSSARY: Очки капитана). */
+const captainSideSchema = z.object({
+  /** The published games before it that the system counts, and the points in them. */
+  games: z.int(),
+  points: z.number(),
+  /** The part of them where he led a team. */
+  captainGames: z.int(),
+  captainPoints: z.number(),
+  won: z.int(),
+  draws: z.int(),
+  lost: z.int(),
+  /** The percent of won games as captain. */
+  rate: z.int(),
+  /** The last outcomes, the newest last. */
+  form: z.array(z.enum(['W', 'D', 'L', 'I', '?'])),
+  winStreak: z.int(),
+});
+export type CaptainSide = z.infer<typeof captainSideSchema>;
+
+const systemDuelSchema = z.object({
+  /** The captain of the first team; `null`: he has no published games before it. */
+  a: z.nullable(captainSideSchema),
+  b: z.nullable(captainSideSchema),
+  /** Разница капитанов: the points of captain of the first minus the second. */
+  difference: z.nullable(z.number()),
+  meetings: z.object({
+    games: z.int(),
+    aWins: z.int(),
+    draws: z.int(),
+    bWins: z.int(),
+  }),
+});
+export type SystemDuel = z.infer<typeof systemDuelSchema>;
+
+/**
+ * The captains of a published game, or of a game still ahead, face to face (S10.149). Of a game
+ * that is not published nothing else is told: no squads, no notes.
+ */
+export const gameDuelSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  playedAt: z.string(),
+  /** Not published and not played yet: the announcement. */
+  upcoming: z.boolean(),
+  captains: z.tuple([
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+  ]),
+  ancient: systemDuelSchema,
+  /** From S26/27. */
+  positional: z.optional(systemDuelSchema),
+  /** The forecast of a game ahead, once both squads are there. */
+  expected: z.optional(
+    z.object({ ancient: percentPair, positional: z.optional(percentPair) }),
+  ),
+});
+export type GameDuel = z.infer<typeof gameDuelSchema>;
+/** `GET /games/duel`; `null`: no such game, or nothing to tell about it yet. */
+export const gameDuelAnswerSchema = z.object({
+  duel: z.nullable(gameDuelSchema),
+});
+export type GameDuelAnswer = z.infer<typeof gameDuelAnswerSchema>;
+
 /** Checked at run time; the type stays `any`: the domain package describes the metadata. */
 const gameMetadataSchema: z.ZodMiniType<any> = z.catchall(
   z.object({ forecast: z.optional(gameForecastSchema) }),
@@ -884,6 +976,8 @@ export const gameShape = z.object({
   editors: z.optional(z.array(z.string())),
   /** Who created the game; set once. */
   createdBy: z.optional(z.string()),
+  /** The checker whose change made a draft of a game on review: he may send it back (S10.158). */
+  returnedBy: z.nullish(z.string()),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
   /** The to-do list (S10.99): only for who edits or confirms games. */
   todos: z.optional(z.array(gameTodoShape)),
@@ -926,6 +1020,57 @@ export const gameSchema = z.looseObject({
   statistics: z.array(z.looseObject(playerStatisticSchema.shape)),
 });
 export const gamesSchema = z.array(gameSchema);
+
+// ---- The history of a game (S10.158, GLOSSARY: Версия матча) ----------------
+
+const gameChangeValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.object({
+    kind: z.enum(GAME_EVENT_KINDS),
+    teamId: z.string(),
+    authorId: z.string(),
+    assistIds: z.array(z.string()),
+  }),
+  z.null(),
+]);
+/**
+ * One change of a game: the field and its place (a player, a team, a goal of the order), was, is.
+ * A long text and the fans have no values, only the fact.
+ */
+export const gameChangeSchema = z.object({
+  field: z.string(),
+  playerId: z.optional(z.string()),
+  teamId: z.optional(z.string()),
+  goal: z.optional(z.int()),
+  before: gameChangeValueSchema,
+  after: gameChangeValueSchema,
+});
+export type GameChangeDTO = z.infer<typeof gameChangeSchema>;
+
+/** `GET /games/:id/history`: the versions, the oldest first; none in a game not saved since. */
+export const gameHistorySchema = z.object({
+  versions: z.array(
+    z.object({
+      n: z.int(),
+      /** The account; `null`: the game as it was before its history began. */
+      by: z.nullable(z.string()),
+      name: z.string(),
+      startedAt: z.string(),
+      at: z.string(),
+      /** Against the version before; `null` for the first one kept. */
+      changes: z.nullable(z.array(gameChangeSchema)),
+    }),
+  ),
+  /** The version the person who asks voted for last. */
+  votedFor: z.nullable(z.int()),
+  /** What changed since that vote, each with the version that changed it last. */
+  since: z.nullable(
+    z.array(z.object({ ...gameChangeSchema.shape, n: z.int() })),
+  ),
+});
+export type GameHistoryDTO = z.infer<typeof gameHistorySchema>;
 
 /** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
 export const missingGamesSchema = z.object({
@@ -1020,6 +1165,7 @@ export type GameToCheck = {
     playerId: string;
     teamId: string;
     isCaptain: boolean;
+    isMVP?: boolean;
     mvpPlace?: MvpPlace | null;
     position?: EnumPlayerPosition | null;
     positionDetail?: EnumPlayerPositionDetail | null;
@@ -1043,6 +1189,7 @@ export const GAME_RULE_MESSAGES = {
   team: 'A statistic refers to a team that is not in the game',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
+  'mvp-missing': 'From the season S26/27 a game needs an MVP',
   'fan-twice': 'A fan is named once in a game',
   ...HALVES_RULE_MESSAGES,
 } as const;
@@ -1123,6 +1270,14 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
   }
 
   if (game.status === EnumGameStatus.Published) {
+    // From S26/27 somebody is MVP (S10.157), with a medal or, saved before the medals, without
+    if (
+      game.season !== undefined &&
+      game.season >= MVP_MEDALS_FROM_SEASON &&
+      !game.statistics.some(stat => stat.isMVP || stat.mvpPlace)
+    ) {
+      violations.push({ rule: 'mvp-missing' });
+    }
     const halvesGame = {
       halfTimeAfter: game.halfTimeAfter,
       goals: game.statistics.reduce(

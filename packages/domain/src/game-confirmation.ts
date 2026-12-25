@@ -5,7 +5,8 @@ import { openTodos, type TodoState } from './game-todos.js';
 /**
  * Why a person may not confirm a game (GLOSSARY: confirmation, S10.35, S10.142): it is not a
  * draft or on review, he confirmed it already, its to-do list has open items (S10.99), or it
- * is a draft and he is not its creator (the creator sends it to review with the first vote).
+ * is a draft and he is not its creator (the creator sends it to review with the first vote),
+ * unless he sends his own change of a returned game back to the creator (S10.158).
  */
 export type ConfirmationRefusal = 'status' | 'twice' | 'todos' | 'author-first';
 
@@ -17,6 +18,8 @@ export interface GameToConfirm {
   createdBy?: string;
   /** Who saved the game; a game saved before the record has none. */
   editors?: readonly string[];
+  /** The checker whose change made a draft of a game on review, while it is the last change. */
+  returnedBy?: string | null;
   /** The to-do list of the game: an open item stops the confirmation. */
   todos?: readonly TodoState[];
 }
@@ -51,11 +54,39 @@ export function confirmationRefusal(
   if (
     game.status !== EnumGameStatus.Review &&
     author !== undefined &&
-    author !== accountId
+    author !== accountId &&
+    game.returnedBy !== accountId
   ) {
     return 'author-first';
   }
   return null;
+}
+
+/**
+ * The vote of this person sends his own change back to the creator (S10.158): the game is a
+ * draft because he changed it on review. It counts as his vote, the creator's one publishes.
+ */
+export function sendsBack(game: GameToConfirm, accountId: string): boolean {
+  return (
+    game.status === EnumGameStatus.Draft &&
+    game.returnedBy === accountId &&
+    gameAuthor(game) !== accountId
+  );
+}
+
+/**
+ * Who may send the game back after `editorId` changed the content: a checker who changed a game
+ * on review or one already returned; nobody once the creator changes it himself.
+ */
+export function returnedAfterEdit(
+  game: GameToConfirm,
+  editorId: string,
+): string | null {
+  const author = gameAuthor(game);
+  if (author === undefined || editorId === author) return null;
+  return game.status === EnumGameStatus.Review || game.returnedBy
+    ? editorId
+    : null;
 }
 
 /**

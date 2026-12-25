@@ -283,6 +283,7 @@ describe('API: games', () => {
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
+      body.statistics[0] = { ...body.statistics[0], isMVP: true };
       body.statistics[1] = { ...body.statistics[1], position: null };
       const created = await post(body);
 
@@ -315,6 +316,7 @@ describe('API: games', () => {
           .set('Authorization', bearer(t));
       };
 
+      body.statistics[0] = { ...body.statistics[0], isMVP: true };
       // The red captain plays forward: a draft is saved, the confirmation answers 400
       const res = await confirm(body);
       expect(res.status).toBe(400);

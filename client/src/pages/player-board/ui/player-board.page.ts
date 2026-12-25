@@ -879,7 +879,10 @@ export class PlayerBoardPageComponent {
           { t: 'Goals by head (×2 points)', v: m.totalGoalsByHead },
           { t: 'Penalties', v: m.totalGoalsByPenalty },
           { t: 'Assists', v: m.totalAssists },
-          { t: 'Own goals (−1 each)', v: m.totalGoalsByOwn },
+          // The ancient system knows no own goals (GLOSSARY «Автогол»)
+          ...(this.system() === 'Positional'
+            ? [{ t: 'Own goals (−1 each)', v: m.totalGoalsByOwn }]
+            : []),
         ]
       : [];
   });

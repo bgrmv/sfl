@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { SelectFilterState } from '@shared/ui/kit';
 import {
+  byPositions,
   draftPool,
   draftStatChips,
   draftStatLine,
+  matchesPosition,
   positionCounts,
 } from './draft-pool';
 
@@ -29,30 +32,45 @@ const PLAYERS = [
   player('b', 'Boris'),
   player('c', 'Chris', season(0, 1, -2, -1)),
 ];
-const ACTIVE = new Set(['a', 'c']);
+const ACTIVITY = {
+  active: new Set(['a', 'c']),
+  recentCaptains: new Set(['c']),
+};
+const NO_HISTORY = {
+  active: new Set<string>(),
+  recentCaptains: new Set<string>(),
+};
 
 const ids = (rows: { id: string }[]) => rows.map(r => r.id);
 
 describe('draft pool (S10.84)', () => {
-  it('shows the active players by default, the rare ones when asked', () => {
-    const base = { active: ACTIVE, system: 'Ancient' as const, season: '2026' };
-    expect(
-      ids(draftPool(PLAYERS, { ...base, status: 'active', query: '' })),
-    ).toEqual(['a', 'c']);
-    expect(
-      ids(draftPool(PLAYERS, { ...base, status: 'rare', query: '' })),
-    ).toEqual(['b']);
-    expect(
-      ids(draftPool(PLAYERS, { ...base, status: 'any', query: '' })),
-    ).toEqual(['a', 'b', 'c']);
+  it('filters by "is / is not": the active, the rare, the recent captains, both at once', () => {
+    const pool = (filters: SelectFilterState) =>
+      ids(
+        draftPool(PLAYERS, {
+          activity: ACTIVITY,
+          system: 'Ancient',
+          season: '2026',
+          query: '',
+          filters,
+        }),
+      );
+    const is = { on: true, op: 'is' } as const;
+    const isNot = { on: true, op: 'isNot' } as const;
+    expect(pool({ active: is })).toEqual(['a', 'c']);
+    expect(pool({ active: isNot })).toEqual(['b']);
+    expect(pool({ active: { on: false, op: 'is' } })).toEqual(['a', 'b', 'c']);
+    expect(pool({})).toEqual(['a', 'b', 'c']);
+    expect(pool({ recentCaptain: is })).toEqual(['c']);
+    expect(pool({ active: is, recentCaptain: isNot })).toEqual(['a']);
   });
 
   it('shows everybody when there is no history to tell who is active', () => {
     const rows = draftPool(PLAYERS, {
-      active: new Set(),
+      activity: NO_HISTORY,
       system: 'Ancient',
       season: '2026',
-      status: 'active',
+      filters: { active: { on: true, op: 'is' } },
       query: '',
     });
     expect(ids(rows)).toEqual(['a', 'b', 'c']);
@@ -60,10 +78,9 @@ describe('draft pool (S10.84)', () => {
 
   it('searches the nickname without case and sorts by name', () => {
     const rows = draftPool(PLAYERS, {
-      active: ACTIVE,
+      activity: ACTIVITY,
       system: 'Ancient',
       season: '2026',
-      status: 'any',
       query: ' ch ',
     });
     expect(ids(rows)).toEqual(['c']);
@@ -71,9 +88,8 @@ describe('draft pool (S10.84)', () => {
 
   it('carries the goals, assists, plus-minus and last result of the season in the chosen system', () => {
     const base = {
-      active: ACTIVE,
+      activity: ACTIVITY,
       season: '2026',
-      status: 'any' as const,
       query: '',
     };
     const [alex] = draftPool(PLAYERS, { ...base, system: 'Ancient' });
@@ -92,10 +108,9 @@ describe('draft pool (S10.84)', () => {
 
   it('has no numbers for a player without a game in the season', () => {
     const rows = draftPool(PLAYERS, {
-      active: ACTIVE,
+      activity: ACTIVITY,
       system: 'Ancient',
       season: '2026',
-      status: 'any',
       query: '',
     });
     expect(rows.find(r => r.id === 'b')?.stats).toBeNull();
@@ -108,10 +123,9 @@ describe('draft pool (S10.84)', () => {
       { ...player('c', 'Chris', season(0, 1, -2, -1)), number: 9 },
     ];
     const base = {
-      active: ACTIVE,
+      activity: ACTIVITY,
       system: 'Ancient' as const,
       season: '2026',
-      status: 'any' as const,
       query: '',
     };
 
@@ -120,13 +134,23 @@ describe('draft pool (S10.84)', () => {
       expect(ids(draftPool(SQUAD, { ...base, query: '1' }))).toEqual(['b']);
     });
 
-    it('narrows by the preferred position; a player without one is found by "none"', () => {
-      expect(ids(draftPool(SQUAD, { ...base, position: 'DEF' }))).toEqual([
-        'b',
-      ]);
-      expect(ids(draftPool(SQUAD, { ...base, position: 'none' }))).toEqual([
-        'c',
-      ]);
+    const at = (squad: Parameters<typeof draftPool>[0], ...keys: string[]) =>
+      ids(
+        draftPool(squad, base).filter(r =>
+          keys.some(key => matchesPosition(r, key)),
+        ),
+      );
+
+    it('narrows by the preferred position; a player without one is found by "None"', () => {
+      expect(at(SQUAD, 'DEF')).toEqual(['b']);
+      expect(at(SQUAD, 'None')).toEqual(['c']);
+    });
+
+    it('several positions together leave the players of any of them, none chosen leaves all (S10.84)', () => {
+      const rows = draftPool(SQUAD, base);
+      expect(ids(byPositions(rows, ['DEF', 'None']))).toEqual(['b', 'c']);
+      expect(ids(byPositions(rows, ['GK', 'DS']))).toEqual(['a']);
+      expect(ids(byPositions(rows, []))).toEqual(['a', 'b', 'c']);
     });
 
     it('narrows by the code of the preferred position as by the role (S10.88, S10.113)', () => {
@@ -136,13 +160,9 @@ describe('draft pool (S10.84)', () => {
         { ...player('e', 'Egor'), position: 'DEF' },
         { ...player('f', 'Fedor'), position: 'FWD', positionDetail: 'SEA' },
       ];
-      expect(ids(draftPool(squad, { ...base, position: 'DS' }))).toEqual(['b']);
-      expect(ids(draftPool(squad, { ...base, position: 'FS' }))).toEqual(['f']);
-      expect(ids(draftPool(squad, { ...base, position: 'DEF' }))).toEqual([
-        'b',
-        'd',
-        'e',
-      ]);
+      expect(at(squad, 'DS')).toEqual(['b']);
+      expect(at(squad, 'FS')).toEqual(['f']);
+      expect(at(squad, 'DEF')).toEqual(['b', 'd', 'e']);
       expect(draftPool(squad, base).find(r => r.id === 'b')).toMatchObject({
         position: 'DEF',
         positionDetail: 'SEA',

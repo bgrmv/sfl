@@ -136,6 +136,7 @@ describe('API: OpenAPI contract', () => {
     const query: Record<string, string> = {
       '/rest/comments': '?gameId=64b7f0f0f0f0f0f0f0f0f0f0',
       '/rest/charts/top-players': '?system=ancient&season=2024',
+      '/rest/games/duel': '?season=2024&number=1',
     };
     const resolve = (schema: any): any =>
       schema?.$ref
