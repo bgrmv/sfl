@@ -16,6 +16,7 @@ export * from './position-grid';
 export * from './beach-pitch';
 export * from './role-badge';
 export * from './select';
+export * from './filter-chips';
 export * from './icon-select';
 export * from './season-list';
 export * from './select-options';
@@ -76,6 +77,7 @@ import { MetricHintComponent } from './metric-hint';
 import { StatChipsComponent } from './stat-chips';
 import { SystemSwitchComponent } from './system-switch';
 import { SelectComponent } from './select';
+import { FilterChipsComponent } from './filter-chips';
 import { IconSelectComponent } from './icon-select';
 import { SeasonListComponent } from './season-list';
 import {
@@ -131,6 +133,7 @@ export const KIT = [
   MetricTileComponent,
   MetricHintComponent,
   SelectComponent,
+  FilterChipsComponent,
   IconSelectComponent,
   SeasonListComponent,
 ] as const;

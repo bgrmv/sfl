@@ -223,8 +223,9 @@ type Queue = (typeof QUEUES)[number];
                   label="Add players"
                   placeholder="Find a player"
                   [options]="playerOptions()"
-                  [value]="null"
-                  (valueChange)="addPlayer($event)"
+                  [multiple]="true"
+                  [values]="bulk().players"
+                  (valuesChange)="choose({ players: [...$event] })"
                 />
               </div>
               <div class="k-field">
@@ -252,31 +253,17 @@ type Queue = (typeof QUEUES)[number];
                 }
               </div>
             </div>
-            @if (bulk().players.length || squad().length) {
+            @if (squad().length) {
               <div class="k-row">
-                @for (id of bulk().players; track id) {
-                  <button
-                    sflBtn
-                    size="sm"
-                    variant="ghost"
-                    type="button"
-                    [attr.aria-label]="'Do not add ' + nickname(id)"
-                    (click)="dropPlayer(id)"
-                  >
-                    {{ nickname(id) }} ×
-                  </button>
-                }
-                @if (squad().length) {
-                  <button
-                    sflBtn
-                    size="sm"
-                    variant="ghost"
-                    type="button"
-                    (click)="choose({ players: squad() })"
-                  >
-                    Everybody of the game ({{ squad().length }})
-                  </button>
-                }
+                <button
+                  sflBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  (click)="choose({ players: squad() })"
+                >
+                  Everybody of the game ({{ squad().length }})
+                </button>
               </div>
             }
             <div class="k-row">
@@ -478,9 +465,7 @@ export class AdminMediaPageComponent {
       new Map(this.playersStore.playersEntities().map(p => [p.id, p.nickname])),
   );
   protected readonly playerOptions = computed<SelectOption[]>(() =>
-    [...this.nicknames()]
-      .filter(([id]) => !this.bulk().players.includes(id))
-      .map(([id, label]) => ({ id, label })),
+    [...this.nicknames()].map(([id, label]) => ({ id, label })),
   );
 
   constructor() {
@@ -649,14 +634,6 @@ export class AdminMediaPageComponent {
 
   protected choose(change: Partial<BulkChoice>) {
     this.bulk.update(old => ({ ...old, ...change }));
-  }
-
-  protected addPlayer(id: string | null) {
-    if (id) this.choose({ players: [...this.bulk().players, id] });
-  }
-
-  protected dropPlayer(id: string) {
-    this.choose({ players: this.bulk().players.filter(x => x !== id) });
   }
 
   protected apply(status: MediaDTO['status']) {

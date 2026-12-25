@@ -1,6 +1,6 @@
 import { pictureOf } from './player-stats';
 import type { ActivityGame, LeagueActivity } from '@sfl/domain';
-import type { SelectOption, StatChip } from '@shared/ui/kit';
+import type { SelectFilter, SelectOption, StatChip } from '@shared/ui/kit';
 
 interface GameLike {
   status: string;
@@ -34,6 +34,12 @@ export interface PlayerOptionsConfig {
   stats?: (playerId: string) => readonly StatChip[];
 }
 
+/** The filter chips of a list of players (S10.83); the keys are the traits of `playerOptions`. */
+export const PLAYER_FILTERS: readonly SelectFilter[] = [
+  { key: 'active', label: 'Active' },
+  { key: 'recentCaptain', label: 'Recent captain' },
+];
+
 /** Player to the option of `sfl-select`: "Recent" group first, an initial as the avatar. */
 export function playerOptions(
   players: readonly PlayerLike[],
@@ -41,6 +47,9 @@ export function playerOptions(
 ): SelectOption[] {
   const recentSet =
     recent === 'captains' ? activity.recentCaptains : activity.active;
+  // Without the history of the games nobody is known to be rare, as in the draft
+  const isActive = (id: string) =>
+    !activity.active.size || activity.active.has(id);
   return players.map(p => {
     const reason = disabledReason?.(p.id) ?? null;
     const chips = stats?.(p.id) ?? [];
@@ -49,6 +58,10 @@ export function playerOptions(
       label: p.nickname,
       avatar: p.nickname.trim().charAt(0).toUpperCase(),
       ...(pictureOf(p) ? { photo: pictureOf(p) } : null),
+      traits: [
+        ...(isActive(p.id) ? ['active'] : []),
+        ...(activity.recentCaptains.has(p.id) ? ['recentCaptain'] : []),
+      ],
       group: recentSet.has(p.id) ? 'Recent' : 'Others',
       ...(reason ? { disabled: reason } : null),
       ...(chips.length ? { stats: chips } : null),
