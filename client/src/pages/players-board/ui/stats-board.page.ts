@@ -17,13 +17,14 @@ import {
   PREVIOUS,
   RANGE,
   RatingCardComponent,
+  PlaceShiftComponent,
   rankingRows,
   signed,
   type RatingSystem,
 } from '@entities/player';
 import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
-import { seasonLabel } from '@sfl/domain';
+import { seasonLabel, type PlaceShift } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
@@ -56,7 +57,7 @@ import {
   type Scope,
   type StatsQuery,
 } from '../model/stats-query';
-import { placeTrends, statsRows, type Trend } from '../model/stats-rows';
+import { placeTrends, statsRows } from '../model/stats-rows';
 import { strengths, withStrength } from '../model/stats-strength';
 
 type Load =
@@ -94,6 +95,7 @@ const WIDE = {
   imports: [
     NgTemplateOutlet,
     PlayerChipComponent,
+    PlaceShiftComponent,
     RatingCardComponent,
     RouterLink,
     ...KIT,
@@ -251,7 +253,7 @@ const WIDE = {
       vertical-align: middle;
       line-height: 0;
     }
-    .mark .trend {
+    .mark sfl-place-shift {
       position: relative;
       top: -8px;
     }
@@ -282,30 +284,8 @@ const WIDE = {
     .board tbody tr.first td {
       background: color-mix(in srgb, var(--sfl-accent) 7%, transparent);
     }
-    .trend {
-      font-size: var(--sfl-fs-xs);
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .trend.up {
-      color: var(--sfl-pos);
-    }
-    .trend.down {
-      color: var(--sfl-neg);
-    }
-    .trend.same {
-      color: var(--sfl-muted);
-    }
-    .trend.new {
-      padding: 1px 6px;
-      border: 1px solid var(--sfl-border);
-      border-radius: var(--sfl-radius-pill);
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-label);
-      letter-spacing: 0.06em;
-    }
     /* NEW lies over the corner of the points and takes no width of the column (owner 2026-12-25) */
-    .mark .trend.new {
+    .mark sfl-place-shift.new {
       position: absolute;
       top: 4px;
       left: -2px;
@@ -1068,12 +1048,7 @@ const WIDE = {
                     <td class="pts">{{ r.pts }}</td>
                     <td class="mark">
                       <sup>
-                        <ng-container
-                          *ngTemplateOutlet="
-                            trendMark;
-                            context: { $implicit: trends().get(r.id) }
-                          "
-                        />
+                        <sfl-place-shift [shift]="trends().get(r.id)" />
                       </sup>
                     </td>
                     @if (strengthOn()) {
@@ -1119,12 +1094,7 @@ const WIDE = {
                   · {{ r.role }}
                 }
                 ·
-                <ng-container
-                  *ngTemplateOutlet="
-                    trendMark;
-                    context: { $implicit: trends().get(r.id) }
-                  "
-                />
+                <sfl-place-shift [shift]="trends().get(r.id)" />
               </div>
               <sfl-form-dots
                 [form]="r.form"
@@ -1191,36 +1161,6 @@ const WIDE = {
             </option>
           }
         }
-      }
-    </ng-template>
-
-    <ng-template
-      #trendMark
-      let-t
-    >
-      @if (t === 'new') {
-        <span class="trend new">NEW</span>
-      } @else if (t > 0) {
-        <span
-          class="trend up"
-          [attr.aria-label]="'Up ' + t"
-        >
-          ▲{{ t }}
-        </span>
-      } @else if (t < 0) {
-        <span
-          class="trend down"
-          [attr.aria-label]="'Down ' + -t"
-        >
-          ▼{{ -t }}
-        </span>
-      } @else if (t === 0) {
-        <span
-          class="trend same"
-          aria-label="Same place"
-        >
-          –
-        </span>
       }
     </ng-template>
   `,
@@ -1448,7 +1388,7 @@ export class StatsBoardPageComponent {
       ),
     ),
   );
-  protected readonly trends = computed((): Map<string, Trend> => {
+  protected readonly trends = computed((): Map<string, PlaceShift> => {
     const d = this.data();
     const before = d?.previous
       ? rankingRows(d.players, PREVIOUS, this.system())
