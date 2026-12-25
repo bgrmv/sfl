@@ -154,6 +154,14 @@ export class PlayersController {
     });
   }
 
+  /** Who has a birthday today or in the coming week, by the own consent (S10.180). Before ':id'. */
+  @Public()
+  @Get('birthdays')
+  @Answers(['ShownBirthday'])
+  birthdays() {
+    return this.playersService.birthdays();
+  }
+
   @Public()
   @Get('tournament/:season')
   @ApiOkResponse({

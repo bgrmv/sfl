@@ -451,12 +451,6 @@ export const COMMENTS = [
   },
 ] as const;
 
-export const BIRTHDAYS = [
-  { name: 'Lynx', date: '19 November 2026', age: '32' },
-  { name: 'Hawk', date: '2 December 2026', age: '29' },
-  { name: 'Otter', date: '14 December 2026', age: '35' },
-] as const;
-
 /** November 2026 starts on Sunday; Saturdays 7, 14, 21, 28. */
 export const NOV_2026 = Array.from({ length: 35 }, (_, i) => {
   const d = i - 5;

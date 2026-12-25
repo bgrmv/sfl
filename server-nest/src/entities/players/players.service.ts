@@ -12,6 +12,7 @@ import {
   canJoinTournament,
   tournamentGames,
 } from '@sfl/domain';
+import type { ShownBirthdayDTO } from '@sfl/schemas';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { SeasonLockService } from '../seasons/season-lock.service';
@@ -64,6 +65,24 @@ export class PlayersService {
       .exec();
     const date = player?.user?.birthDate;
     return date instanceof Date ? date.toISOString().slice(0, 10) : undefined;
+  }
+
+  /** The birthdays of the coming week, of the players who agreed to show them (S10.180). */
+  async birthdays(): Promise<ShownBirthdayDTO[]> {
+    const shown = await this.usersService.birthdays();
+    if (!shown.length) return [];
+    // Not `lean()`: the id of the account is a UUID, a plain read gives it as binary
+    const players = await this.playerModel
+      .find(
+        { user: { $in: shown.map(b => new mongoose.Types.UUID(b.id)) } },
+        'user',
+      )
+      .exec();
+    const playerOf = new Map(players.map(p => [String(p.user), String(p._id)]));
+    return shown.flatMap(({ id, ...birthday }) => {
+      const playerId = playerOf.get(id);
+      return playerId ? [{ playerId, ...birthday }] : [];
+    });
   }
 
   /** The user behind the player and the nickname of the player, or null if there is no such player. */

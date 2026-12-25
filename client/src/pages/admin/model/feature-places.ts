@@ -60,7 +60,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_HOME_HOT: block('Home, Hot right now', '/home'),
   FF_HOME_FORM: block('Home, goals and wins of the teams', '/home'),
   FF_HOME_ON_THIS_DAY: block('Home, On this day', '/home'),
-  FF_HOME_BIRTHDAYS: block('Home, Birthdays', '/home'),
+  FF_HOME_BIRTHDAYS: block(
+    'Home, Birthdays of the coming week, with the consent of the player',
+    '/home',
+  ),
   FF_HOME_MINI_CALENDAR: block('Home, the calendar of the month', '/home'),
   FF_HOME_VOTE: block('Home, the open vote', '/home'),
   FF_HOME_CAPTAINS: block('Home, Captains', '/home'),
@@ -182,6 +185,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PROFILE_ACCOUNT: block('My profile, the own fields', '/profile'),
   FF_PROFILE_PLAYER: block('My profile, My player', '/profile'),
   FF_PROFILE_SIGN_IN: block('My profile, the ways to sign in', '/profile'),
+  FF_PROFILE_BIRTHDAY: block(
+    'My profile, Birthday; only with a linked player',
+    '/profile',
+  ),
   FF_PROFILE_PREFERENCES: block(
     'My profile, Preferences: how the pages open',
     '/profile',

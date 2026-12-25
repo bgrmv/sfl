@@ -33,6 +33,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/games/duel',
   'GET /rest/players',
   'GET /rest/players/:id',
+  'GET /rest/players/birthdays',
   'GET /rest/players/tournament/:season',
   'GET /rest/users/top-fans',
   'GET /rest/teams',

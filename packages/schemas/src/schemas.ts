@@ -1806,6 +1806,50 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+// ---- Birthdays (S10.180) -----------------------------------------------------------
+
+/** Who is told the birthday: nobody, or everybody the day and the month, or with the age. */
+export const BIRTHDAY_VISIBILITIES = ['hidden', 'day', 'age'] as const;
+export type BirthdayVisibility = (typeof BIRTHDAY_VISIBILITIES)[number];
+
+/** The own birthday, for the person alone: `PUT /me/birthday`. */
+export const birthdayInputSchema = z.object({
+  /** `1991-03-02`; `null` removes the date, and the choice with it. */
+  birthDate: z.nullable(
+    z.iso
+      .date()
+      .check(
+        z.refine(
+          day => day >= '1900-01-01' && Date.parse(day) <= Date.now(),
+          'A birth date between 1900 and today',
+        ),
+      ),
+  ),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type BirthdayInput = z.infer<typeof birthdayInputSchema>;
+
+/** The own birthday as stored; `hidden` until the person chooses. */
+export const birthdaySchema = z.object({
+  birthDate: z.nullable(z.string()),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type Birthday = z.infer<typeof birthdaySchema>;
+
+/**
+ * A birthday the site tells about, for everybody: only of who agreed, today or in a week at
+ * most. No year of birth; `turns` only of who shows the age.
+ */
+export const shownBirthdaySchema = z.object({
+  playerId: z.string(),
+  /** The day of the coming birthday, `2026-12-28`. */
+  on: z.string(),
+  inDays: z.int(),
+  turns: z.optional(z.int()),
+});
+export const shownBirthdaysSchema = z.array(shownBirthdaySchema);
+export type ShownBirthdayDTO = z.infer<typeof shownBirthdaySchema>;
+
 // ---- Own preferences (S10.169) ------------------------------------------------
 
 /** The season the pages open with: of today, the one opened last, the whole career. */

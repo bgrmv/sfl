@@ -1,6 +1,12 @@
 import { inject, Service } from '@angular/core';
-import { profileSchema } from '@sfl/schemas';
-import type { CropInput, Profile, ProfileInput } from '@sfl/schemas';
+import { birthdaySchema, profileSchema } from '@sfl/schemas';
+import type {
+  Birthday,
+  BirthdayInput,
+  CropInput,
+  Profile,
+  ProfileInput,
+} from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
@@ -15,6 +21,19 @@ export class ProfileService {
       checkedResponse(profileSchema, 'GET me'),
       map(profile => profile as Profile),
     );
+  }
+
+  /** The own birth date and who is told (S10.180); no other answer carries it. */
+  birthday(): Observable<Birthday> {
+    return this.http
+      .get<unknown>('me/birthday')
+      .pipe(checkedResponse(birthdaySchema, 'GET me/birthday'));
+  }
+
+  setBirthday(input: BirthdayInput): Observable<Birthday> {
+    return this.http
+      .put<unknown>('me/birthday', input)
+      .pipe(checkedResponse(birthdaySchema, 'PUT me/birthday'));
   }
 
   /** The person leaves (S8.20): the account is anonymized, every session ends. */

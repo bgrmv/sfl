@@ -21,6 +21,7 @@ import {
   KIT,
   pictureSource,
 } from '@shared/ui/kit';
+import { BirthdayCardComponent } from './birthday-card.component';
 import { ClaimPlayerComponent } from './claim-player.component';
 import { PreferencesCardComponent } from './preferences-card.component';
 import { ProfileService } from '../api/profile.service';
@@ -29,13 +30,15 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 /**
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
  * said (read-only, next to them), the linked player and the accounts of
- * services, from `GET /me`; the preferences (S10.169). DUMMY (FF_PROFILE_PAGE): the
- * data export is S10.33, its button does nothing yet.
+ * services, from `GET /me`; the birthday of a player (S10.180); the preferences
+ * (S10.169). DUMMY (FF_PROFILE_PAGE): the data export is S10.33, its button does
+ * nothing yet.
  */
 @Component({
   selector: 'sfl-profile-page',
   imports: [
     AvatarEditorComponent,
+    BirthdayCardComponent,
     DateTextPipe,
     RouterLink,
     ClaimPlayerComponent,
@@ -213,6 +216,9 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
             }
           }
         </sfl-card>
+        @if (p.player) {
+          <sfl-birthday-card *sflFeature="'FF_PROFILE_BIRTHDAY'" />
+        }
         <sfl-card
           *sflFeature="'FF_PROFILE_SIGN_IN'"
           flag="FF_PROFILE_SIGN_IN"
