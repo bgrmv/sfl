@@ -436,7 +436,10 @@ export class WizardTodosComponent {
   protected readonly draft = signal('');
   protected readonly kind = signal<'Question' | 'Comment'>('Question');
   protected readonly aboutStep = signal(true);
-  protected readonly opened = signal<ReadonlySet<SectionId>>(new Set());
+  /** Closed at first, but for the sections a notification leads to (S10.159). */
+  protected readonly opened = signal<ReadonlySet<SectionId>>(
+    new Set(this.w.askedCheck() === 'questions' ? ['question', 'comment'] : []),
+  );
   /** The item the admin closes or opens for its author: its field of the reason is shown. */
   protected readonly forcing = signal<string | null>(null);
 

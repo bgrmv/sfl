@@ -915,6 +915,22 @@
       "h": 2400,
       "expand": "fill",
       "title": "Карта поля: расстановка и все обозначения игроков (плашки позиций, S10.113) 1440 · тёмная"
+    },
+    "Notifications.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "title": "Уведомления 1280 · тёмная",
+      "w": 1280,
+      "x": 0,
+      "y": 120300
+    },
+    "NotificationsPhone.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "Уведомления 360 · тёмная",
+      "w": 360,
+      "x": 1360,
+      "y": 120300
     }
   },
   "createdOnFiles": {
@@ -964,7 +980,8 @@
     "t10",
     "n7",
     "t11",
-    "n8"
+    "n8",
+    "t12"
   ],
   "notes": {
     "n1": {
@@ -1270,6 +1287,14 @@
       "w": 240,
       "x": 0,
       "y": 117400
+    },
+    "t12": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "12. Уведомления: колокольчик и страница с папками (S10.159, 2026-12-25)",
+      "w": 240,
+      "x": 0,
+      "y": 120000
     }
   },
   "order": [
@@ -1386,7 +1411,9 @@
     "CaptainsPosterPhone.dc.html",
     "SmartSelect.dc.html",
     "SaturdayPicker.dc.html",
-    "PitchMarks.dc.html"
+    "PitchMarks.dc.html",
+    "Notifications.dc.html",
+    "NotificationsPhone.dc.html"
   ],
   "pages": [
     {

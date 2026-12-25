@@ -242,6 +242,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_SCORING: live('How points work'),
   FF_PAGE_SYMBOLS: live('Symbols: every icon and mark of the site'),
   FF_PAGE_PROFILE: live('My profile'),
+  FF_NOTIFICATIONS: live(
+    'The bell with the unread and the page of the notifications (S10.159)',
+  ),
   FF_PAGE_CONNECT: live('Connect an account'),
   FF_ADMIN_CLAIMS: live('"This is me" claims: the queue of the staff (S10.91)'),
   FF_PROFILE_CLAIM: live('"This is me" in the profile (S10.91)'),

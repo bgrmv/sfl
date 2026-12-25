@@ -37,6 +37,7 @@ import {
   upcomingForecast,
   type RangeGameInput,
   versionSteps,
+  type GameNews,
   type GameVersion,
   type VersionVote,
 } from '@sfl/domain';
@@ -53,6 +54,7 @@ import {
   type GameTodoReplyInput,
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
+import { NotificationsService } from '../notifications/notifications.service';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { assertFans, namedFans, peopleOf } from '../users/fans';
 import { IUser, User } from '../users/users.schema';
@@ -125,6 +127,8 @@ export class GamesService {
 
     private readonly transactions: TransactionService,
     private readonly publishedGames: PublishedGamesCache,
+
+    private readonly notifications: NotificationsService,
 
     private readonly logger: FileLoggerService,
 
@@ -398,7 +402,7 @@ export class GamesService {
           }) as unknown as WithId<IGame>,
           session,
           null,
-          this.historyAfterSave(null, createdGame, accountId),
+          this.historyAfterSave(null, createdGame, accountId).set,
         );
       });
     } catch (error) {
@@ -589,13 +593,16 @@ export class GamesService {
           .session(session)
           .exec();
 
+        const history = this.historyAfterSave(kept, updated, editor.accountId);
+        await this.tellSaved(stored, updated, editor, history.sitting, session);
+
         return await this.runMetadataFlow(
           updated.toJSON({
             flattenObjectIds: false,
           }) as unknown as WithId<IGame>,
           session,
           toSnapshot(before),
-          this.historyAfterSave(kept, updated, editor.accountId),
+          history.set,
         );
       });
     } catch (error) {
@@ -660,6 +667,15 @@ export class GamesService {
           .session(session)
           .exec();
 
+        const history = this.historyAfterSave(kept, replaced, editor.accountId);
+        await this.tellSaved(
+          stored,
+          replaced,
+          editor,
+          history.sitting,
+          session,
+        );
+
         return await this.runMetadataFlow(
           replaced.toJSON({
             flattenObjectIds: false,
@@ -667,7 +683,7 @@ export class GamesService {
           session,
           toSnapshot(updatedGame),
           // Not in the body: written anew with the replaced game
-          this.historyAfterSave(kept, replaced, editor.accountId),
+          history.set,
         );
       });
     } catch (error) {
@@ -710,7 +726,11 @@ export class GamesService {
       doneReason: null,
       replies: [],
     };
-    return await this.withTodos(_id, { $push: { todos: todo } }, {});
+    return await this.withTodos(_id, { $push: { todos: todo } }, {}, game => ({
+      type: 'item',
+      actor: accountId,
+      game,
+    }));
   }
 
   private async todoOf(_id: string, todoId: string) {
@@ -753,6 +773,12 @@ export class GamesService {
       _id,
       { $push: { 'todos.$.replies': reply } },
       { 'todos.id': todoId },
+      game => ({
+        type: 'reply',
+        actor: accountId,
+        game,
+        itemBy: todo.createdBy,
+      }),
     );
   }
 
@@ -808,24 +834,46 @@ export class GamesService {
       _id,
       { $set: set, ...(Object.keys(push).length ? { $push: push } : {}) },
       { 'todos.id': todoId },
+      game =>
+        'todos.$.doneAt' in set
+          ? {
+              // Opened again by the admin: his reason is a reply under the item
+              type: patch.done ? 'closed' : 'reply',
+              actor: accountId,
+              game,
+              itemBy: todo.createdBy,
+            }
+          : null,
     );
   }
 
+  /** Writes the list, and in the same transaction who is told of it (S10.159). */
   private async withTodos(
     _id: string,
     update: mongoose.UpdateQuery<Game> | null,
     filter: Record<string, unknown>,
+    newsOf: (game: IGame) => GameNews | null = () => null,
   ) {
-    const game = update
-      ? await this.gameModel
-          .findOneAndUpdate({ _id, deletedAt: null, ...filter }, update, {
-            returnDocument: 'after',
-            timestamps: false,
-          })
-          .exec()
-      : await this.gameModel.findOne({ _id, deletedAt: null }).exec();
-    if (!game) throw new NotFoundException('Game is not found');
-    return game;
+    if (!update) {
+      const game = await this.gameModel
+        .findOne({ _id, deletedAt: null })
+        .exec();
+      if (!game) throw new NotFoundException('Game is not found');
+      return game;
+    }
+    return await this.transactions.run(async session => {
+      const game = await this.gameModel
+        .findOneAndUpdate({ _id, deletedAt: null, ...filter }, update, {
+          returnDocument: 'after',
+          timestamps: false,
+          session,
+        })
+        .exec();
+      if (!game) throw new NotFoundException('Game is not found');
+      const news = newsOf(game);
+      if (news) await this.notifications.tell(_id, news, session);
+      return game;
+    });
   }
 
   /**
@@ -915,6 +963,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -961,6 +1010,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -1000,6 +1050,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -1081,29 +1132,68 @@ export class GamesService {
     } | null,
     saved: IGame,
     accountId: string,
-  ): Partial<IGame> {
+  ): { set: Partial<IGame>; sitting: string | null } {
     const versions = kept?.versions ?? [];
+    const at = new Date().toISOString();
     const next = recordVersion(
       versions,
       {
         content: contentOf(saved),
         by: accountId,
-        at: new Date().toISOString(),
+        at,
       },
       kept?.votes.map(v => v.n),
     );
+    const last = next.at(-1);
     return {
-      history: next.map(recordOf),
-      historyVotes: kept?.votes ?? [],
-      ...(kept
-        ? {
-            returnedBy:
-              next === versions
-                ? (kept.game.returnedBy ?? null)
-                : returnedAfterEdit(kept.game, accountId),
-          }
-        : null),
+      // The version this save went into; none when it changed nothing or took its changes back
+      sitting:
+        last && last.by === accountId && last.at === at
+          ? `${last.by}|${last.startedAt}`
+          : null,
+      set: {
+        history: next.map(recordOf),
+        historyVotes: kept?.votes ?? [],
+        ...(kept
+          ? {
+              returnedBy:
+                next === versions
+                  ? (kept.game.returnedBy ?? null)
+                  : returnedAfterEdit(kept.game, accountId),
+            }
+          : null),
+      },
     };
+  }
+
+  /** Who is told of a save (S10.159), in its transaction. */
+  private async tellSaved(
+    before: IGame,
+    after: IGame,
+    { accountId }: Editor,
+    sitting: string | null,
+    session: ClientSession,
+  ) {
+    await this.notifications.tell(
+      String((after as StoredGame)._id),
+      { type: 'saved', actor: accountId, before, after, changed: !!sitting },
+      session,
+      sitting ?? undefined,
+    );
+  }
+
+  /** Who is told of a vote, of a vote taken back and of a revoke. */
+  private async tellState(
+    before: IGame,
+    after: IGame,
+    actor: string,
+    session: ClientSession,
+  ) {
+    await this.notifications.tell(
+      String((after as StoredGame)._id),
+      { type: 'state', actor, before, after },
+      session,
+    );
   }
 
   /** The versions of a game with their changes, and what changed since my last vote (S10.158). */

@@ -24,6 +24,7 @@ import { AvatarsModule } from './entities/avatars/avatars.module';
 import { ImagesModule } from './shared/images/images.module';
 import { MediaModule } from './entities/media/media.module';
 import { MigrationsModule } from './entities/migrations/migrations.module';
+import { NotificationsModule } from './entities/notifications/notifications.module';
 import { PlayersController } from './entities/players/players.controller';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
@@ -160,6 +161,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     AvatarsModule,
     MediaModule,
     CommentsModule,
+    NotificationsModule,
     TagsModule,
     ServerLoadModule,
     BackupsModule,
