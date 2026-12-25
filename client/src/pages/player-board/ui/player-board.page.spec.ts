@@ -131,7 +131,7 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
       [...el.querySelectorAll('sfl-bars .k-num')].map(x => x.textContent);
     expect(values()).toEqual(['3', '1']);
     // The ancient system takes no points for an own goal
-    expect(el.textContent).not.toContain('Own goals');
+    expect(el.textContent).not.toContain('Own goals (−1 each)');
     const cells = [...el.querySelectorAll('.sat li')];
     expect(cells.slice(0, 4).map(x => x.className.trim())).toEqual([
       'played win',

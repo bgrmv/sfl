@@ -54,7 +54,7 @@
 | Captains: служебная строка с именами видна всем | Посетитель видит список имён из календаря, которые не нашлись среди игроков.                                                                                           | [captains-tournament](../specs/captains-tournament.md), 10 |
 | Seasons: неверное число суббот                  | Берётся самый частый игрок, а не игры: 7 вместо 9. Отсюда 6,9 гола за игру вместо 5,4. Страница пока выключена.                                                        | [statistics](../specs/statistics.md), 6                    |
 | Игрок: графики всегда пустые                    | Сервер не присылает данные по играм, «Points per game» и «Saturdays of the season» не заполняются. Исправлено в [S10.163](../backlog/E10-product-features/S10.163.md). | [statistics](../specs/statistics.md)                       |
-| Игрок: подпись «Own goals (−1 each)»            | Показана и для Ancient, где автогол очков не отнимает. Блок пока выключен.                                                                                             | [player-profile](../specs/player-profile.md), 12           |
+| Игрок: подпись «Own goals (−1 each)»            | Показана и для Ancient, где автогол очков не отнимает. Исправлено в [S10.163](../backlog/E10-product-features/S10.163.md).                                             | [player-profile](../specs/player-profile.md)               |
 | Игрок: подписи радара обрезаны                  | «Goals» и «Wins» видны наполовину. Блок пока выключен.                                                                                                                 | [player-profile](../specs/player-profile.md), 13           |
 
 ## Что оставить как есть
