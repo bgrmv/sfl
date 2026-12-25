@@ -306,6 +306,35 @@ export const statsRangeSchema = z.object({
   ),
 });
 
+/** `GET /stats/players/:id/games`: the season as its end year, `2027` is S26/27. */
+export const playerSeasonGamesQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^\d{4}$/, 'A season is its end year: 2027')),
+});
+
+/** The points of one game in one rating system and its outcome (GLOSSARY «Исход»). */
+const gamePointsSchema = z.object({
+  totalPoints: z.number(),
+  outcome: z.enum(['W', 'D', 'L', 'I', '?']),
+});
+
+/** The published games of a player in a season, by number (S10.163). */
+export const playerSeasonGamesSchema = z.object({
+  season: z.number(),
+  /** The last published game of the season, whoever played it; 0 without games. */
+  lastNumber: z.number(),
+  games: z.array(
+    z.object({
+      id: z.string(),
+      number: z.number(),
+      ancient: gamePointsSchema,
+      /** `null` before S26/27: the season has no positional system. */
+      positional: z.nullable(gamePointsSchema),
+    }),
+  ),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
@@ -1054,6 +1083,78 @@ export const gameHistorySchema = z.object({
   ),
 });
 export type GameHistoryDTO = z.infer<typeof gameHistorySchema>;
+
+// ---- Notifications (S10.159) ------------------------------------------------
+
+/** The folders of the page, in its order. */
+export const NOTIFICATION_FOLDERS = [
+  'waiting',
+  'questions',
+  'changes',
+  'published',
+] as const;
+export type NotificationFolder = (typeof NOTIFICATION_FOLDERS)[number];
+
+/** The folder of every kind (GLOSSARY: Уведомление): a new kind or folder is a line here. */
+export const NOTIFICATION_KIND_FOLDERS = {
+  confirm: 'waiting',
+  returned: 'waiting',
+  question: 'questions',
+  reply: 'questions',
+  closed: 'questions',
+  changed: 'changes',
+  'vote-lost': 'changes',
+  published: 'published',
+  revoked: 'published',
+} as const satisfies Record<string, NotificationFolder>;
+export type NotificationKind = keyof typeof NOTIFICATION_KIND_FOLDERS;
+export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND_FOLDERS) as [
+  NotificationKind,
+  ...NotificationKind[],
+];
+
+/** One notification: a line for the person, the kind and the game. */
+export const notificationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(NOTIFICATION_KINDS),
+  game: z.object({ id: z.string(), number: z.number(), season: z.number() }),
+  /** Who did it last, by name. */
+  by: z.string(),
+  /** How many times since it was read last. */
+  count: z.int(),
+  at: z.string(),
+  read: z.boolean(),
+});
+export type NotificationDTO = z.infer<typeof notificationSchema>;
+
+/** `GET /notifications`: a portion, the newest first; `next` asks for the following one. */
+export const notificationPageSchema = z.object({
+  items: z.array(notificationSchema),
+  next: z.nullable(z.string()),
+});
+export type NotificationPage = z.infer<typeof notificationPageSchema>;
+
+/** `GET /notifications/counts`: the unread ones, in all and by folder. */
+export const notificationCountsSchema = z.object({
+  total: z.int(),
+  folders: z.object({
+    waiting: z.int(),
+    questions: z.int(),
+    changes: z.int(),
+    published: z.int(),
+  }),
+});
+export type NotificationCounts = z.infer<typeof notificationCountsSchema>;
+
+/**
+ * `POST /notifications/read`: everything of a folder, or of all without one. What came after
+ * `until`, the time of the newest line on the screen, stays unread.
+ */
+export const notificationReadAllSchema = z.object({
+  folder: z.optional(z.enum(NOTIFICATION_FOLDERS)),
+  until: z.optional(z.iso.datetime()),
+});
+export type NotificationReadAll = z.infer<typeof notificationReadAllSchema>;
 
 /** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
 export const missingGamesSchema = z.object({

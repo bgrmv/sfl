@@ -1,7 +1,24 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
-import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { openApiRef, statsRangeQuerySchema } from '@sfl/schemas';
-import type { StatsRangeQuery } from '@sfl/schemas';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiOkResponse,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  openApiRef,
+  playerSeasonGamesQuerySchema,
+  statsRangeQuerySchema,
+} from '@sfl/schemas';
+import type { PlayerSeasonGamesQuery, StatsRangeQuery } from '@sfl/schemas';
+import { Answers } from 'src/shared/decorators/answers.decorator';
 import { Public } from 'src/shared/decorators/public.decorator';
 import type { Request } from 'express';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -39,5 +56,20 @@ export class StatsController {
       query.drafts === '1' &&
       (await this.permissions.allows(roles, 'games.confirm'));
     return await this.stats.range(query, drafts);
+  }
+
+  // The charts of the player page: published games only, as on the page itself (S10.163)
+  @Public()
+  @Get('players/:id/games')
+  @ApiQuery({ name: 'season', required: true, type: String, example: '2027' })
+  @ApiBadRequestResponse({ description: 'Invalid id or season' })
+  @Answers('PlayerSeasonGames')
+  async playerGames(
+    @Param('id') id: string,
+    @Query(new ZodValidationPipe(playerSeasonGamesQuerySchema))
+    { season }: PlayerSeasonGamesQuery,
+  ) {
+    if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
+    return await this.stats.playerSeason(id.toLowerCase(), Number(season));
   }
 }

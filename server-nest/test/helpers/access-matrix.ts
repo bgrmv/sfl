@@ -47,6 +47,8 @@ export interface Target {
   claimId: string;
   /** A pending claim of the editor: only its owner cancels it. */
   editorClaimId: string;
+  /** A notification of the editor (S10.159). */
+  notificationId: string;
   playerIds: [string, string];
 }
 
@@ -685,6 +687,34 @@ export const CLOSED: Case[] = [
     as: 'editor',
     userStatus: 404,
   },
+  // The own notifications (S10.159); the one of the editor does not exist for others
+  {
+    name: 'GET /notifications',
+    method: 'get',
+    path: () => '/notifications',
+    anyRole: true,
+  },
+  {
+    name: 'GET /notifications/counts',
+    method: 'get',
+    path: () => '/notifications/counts',
+    anyRole: true,
+  },
+  {
+    name: 'POST /notifications/read',
+    method: 'post',
+    path: () => '/notifications/read',
+    body: () => ({}),
+    anyRole: true,
+  },
+  {
+    name: 'POST /notifications/:id/read',
+    method: 'post',
+    path: t => `/notifications/${t.notificationId}/read`,
+    anyRole: true,
+    as: 'editor',
+    userStatus: 404,
+  },
   { name: 'GET /claims', min: 'EDITOR', method: 'get', path: () => '/claims' },
   {
     name: 'POST /claims/:id/approve',
@@ -767,6 +797,7 @@ export const PUBLIC = [
   'GET /teams',
   'GET /charts/top-players',
   'GET /stats/players',
+  'GET /stats/players/:id/games',
   'GET /version',
   'GET /media',
   'GET /media/:id/file',
@@ -912,7 +943,7 @@ export function useMatrix() {
       return { claimantId: String(id), claimId: String(claim._id) };
     };
 
-    const editorClaim = async () => {
+    const recordsOfEditor = async () => {
       // Read once: DELETE /me later takes the address of the editor away
       editorId ??= String(
         (await t.model('User').findOne({ email: EDITOR_EMAIL }).lean<any>())
@@ -927,7 +958,18 @@ export function useMatrix() {
       const claim = await t
         .model('PlayerClaim')
         .create({ userId: editorId, playerId: b.id });
-      return String(claim._id);
+      const notification = await t.model('Notification').create({
+        accountId: editorId,
+        kind: 'question',
+        gameId: new Types.ObjectId(),
+        by: 'matrix',
+        count: 1,
+        at: new Date(),
+      });
+      return {
+        editorClaimId: String(claim._id),
+        notificationId: String(notification._id),
+      };
     };
 
     const newTag = async () => {
@@ -936,7 +978,7 @@ export function useMatrix() {
       return String(tag._id);
     };
 
-    const [made, player, media, invitation, request, claimed, editorClaimId] =
+    const [made, player, media, invitation, request, claimed, ofEditor] =
       await Promise.all([
         game(),
         t.api().get(`/rest/players/${a.id}`).set('Authorization', bearer(t)),
@@ -957,14 +999,14 @@ export function useMatrix() {
           email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
         }),
         claimant(),
-        editorClaim(),
+        recordsOfEditor(),
       ]);
     const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
 
     return {
       ...made,
       ...claimed,
-      editorClaimId,
+      ...ofEditor,
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,

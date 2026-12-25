@@ -7,6 +7,7 @@ import {
   MissingGamesStore,
   WORKING_SEASON_KEY,
 } from '@entities/game';
+import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
@@ -32,6 +33,10 @@ function setup(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: NotificationCountsStore,
+        useValue: { total: () => 3, watch: vi.fn() },
+      },
       ...(flagsOn === true
         ? []
         : [
@@ -81,6 +86,17 @@ function setup(
 }
 
 describe('AdminLayoutComponent', () => {
+  it('has the bell: the header of the site is not shown here (S10.159)', () => {
+    const bell = (on: boolean) =>
+      setup(key => key !== 'FF_NOTIFICATIONS' || on).querySelector(
+        'sfl-notification-bell a',
+      );
+    expect(bell(true)?.getAttribute('aria-label')).toBe(
+      'Notifications, 3 unread',
+    );
+    expect(bell(false)).toBeNull();
+  });
+
   it('gives the floating panels of the page the left edge of main, to stand in its corner (owner 2026-12-20)', async () => {
     const rect = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')

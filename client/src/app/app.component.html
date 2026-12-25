@@ -98,6 +98,7 @@
       </div>
 
       @if (userSignal()) {
+        <sfl-notification-bell *sflFeature="'FF_NOTIFICATIONS'" />
         <sfl-user-menu />
       } @else {
         <a

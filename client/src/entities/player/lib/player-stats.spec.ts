@@ -1,10 +1,10 @@
 import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
+import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   pictureOf,
   captainedIn,
   captainRecord,
-  lastPlayedGame,
   seasonSaturdays,
   formLetters,
   formInjuredOf,
@@ -23,6 +23,23 @@ import {
   type MetadataView,
   type PlayerLike,
 } from './player-stats';
+
+type SeasonGame = PlayerSeasonGamesDTO['games'][number];
+
+const seasonGames: SeasonGame[] = [
+  {
+    id: 'g1',
+    number: 1,
+    ancient: { totalPoints: 3, outcome: 'W' },
+    positional: { totalPoints: 5.5, outcome: 'W' },
+  },
+  {
+    id: 'g3',
+    number: 3,
+    ancient: { totalPoints: 0, outcome: 'L' },
+    positional: { totalPoints: -4, outcome: 'L' },
+  },
+];
 
 const meta = (over: Partial<MetadataView> = {}): MetadataView => ({
   totalGames: 3,
@@ -297,22 +314,21 @@ describe('player page helpers', () => {
     ).toBe('10');
   });
 
-  it('takes points per game of one season in game order', () => {
-    const p: PlayerLike = {
-      id: 'a',
-      nickname: 'A',
-      metadata: {
-        byGame: {
-          '2026:2': { totalPoints: 1, hasWon: false },
-          '2026:1': { totalPoints: 3, hasWon: true },
-          '2025:1': { totalPoints: 9 },
-        },
-      },
-    };
-    expect(pointsPerGame(p, '2026')).toEqual([
+  it('takes points per game in the chosen system, a loss of points as it is (S10.163)', () => {
+    expect(pointsPerGame(seasonGames, 'Ancient')).toEqual([
       { v: 3, win: true, label: '1' },
-      { v: 1, win: false, label: '2' },
+      { v: 0, win: false, label: '3' },
     ]);
+    expect(pointsPerGame(seasonGames, 'Positional')).toEqual([
+      { v: 5.5, win: true, label: '1' },
+      { v: -4, win: false, label: '3' },
+    ]);
+  });
+
+  it('a game without the positional system is not in its chart (S10.127)', () => {
+    const old = seasonGames.map(g => ({ ...g, positional: null }));
+    expect(pointsPerGame(old, 'Positional')).toEqual([]);
+    expect(pointsPerGame(old, 'Ancient')).toHaveLength(2);
   });
 
   it('reads the outcomes of the chosen system, the results of the games for an old record (S10.116)', () => {
@@ -383,30 +399,8 @@ describe('player page helpers', () => {
 });
 
 describe('Saturdays of the season', () => {
-  const p: PlayerLike = {
-    id: 'a',
-    nickname: 'A',
-    metadata: {
-      byGame: {
-        '2026:1': { totalPoints: 3, hasWon: true },
-        '2026:3': { totalPoints: 0, hasWon: false },
-        '2025:2': { totalPoints: 9, hasWon: true },
-      },
-    },
-  };
-  const other: PlayerLike = {
-    id: 'b',
-    nickname: 'B',
-    metadata: { byGame: { '2026:4': { totalPoints: 1 } } },
-  };
-
-  it('finds the last played game of the league in the season', () => {
-    expect(lastPlayedGame([p, other], '2026')).toBe(4);
-    expect(lastPlayedGame([p, other], '2030')).toBe(0);
-  });
-
   it('marks every Saturday: played with points, missed, not played yet', () => {
-    const cells = seasonSaturdays(p, '2026', 6, 4);
+    const cells = seasonSaturdays(seasonGames, 'Ancient', 6, 4);
     expect(cells.map(c => c.state)).toEqual([
       'played',
       'missed',

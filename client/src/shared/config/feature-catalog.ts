@@ -102,13 +102,13 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_NUMBERS: live('PlayersStatsStore'),
   FF_PLAYER_MEDIA: live('MediaService: photos of the player (S10.19)'),
   FF_PLAYER_CHARTS: live(
-    'Points per game, form, sources of points from the metadata',
+    'Points per game and Saturdays from GET /stats/players/:id/games (S10.163), form and sources of points from the metadata',
   ),
   FF_PLAYER_RADAR: dummy('Radar: league averages per axis (S10.58)'),
   FF_PLAYER_RIVALS: dummy(
     'Opponents and allies from the history of games with squads',
   ),
-  FF_PLAYER_CAPTAIN_TAB: live('Results by season, first and second draft'),
+  FF_PLAYER_CAPTAIN_TAB: live('Results as captain by season'),
   FF_PLAYER_CAPTAIN_H2_H: dummy(
     'Head to head of captains and first picks (S10.5)',
   ),
@@ -242,6 +242,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_SCORING: live('How points work'),
   FF_PAGE_SYMBOLS: live('Symbols: every icon and mark of the site'),
   FF_PAGE_PROFILE: live('My profile'),
+  FF_NOTIFICATIONS: live(
+    'The bell with the unread and the page of the notifications (S10.159)',
+  ),
   FF_PAGE_CONNECT: live('Connect an account'),
   FF_ADMIN_CLAIMS: live('"This is me" claims: the queue of the staff (S10.91)'),
   FF_PROFILE_CLAIM: live('"This is me" in the profile (S10.91)'),

@@ -77,6 +77,13 @@ describe('httpErrorInterceptor', () => {
     expect(error.status).toBe(503);
   });
 
+  it('stays silent when a background question fails (S10.159)', () => {
+    expect(fail('/rest/notifications/counts', 503).status).toBe(503);
+    expect(open).not.toHaveBeenCalled();
+    fail('/rest/notifications', 503);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it('stays silent for a 4xx: the screen that asked reports it', () => {
     expect(fail('/x', 404).status).toBe(404);
     expect(fail('/y', 400).status).toBe(400);
