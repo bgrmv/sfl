@@ -19,6 +19,7 @@ export { PlayersStatsStore } from './model/players-stats.store';
 export { careerForm, careerForms, periodForm } from './lib/forecast-input';
 export {
   gamesToActivity,
+  offeredPlayers,
   PLAYER_FILTERS,
   playerFace,
   playerOptions,

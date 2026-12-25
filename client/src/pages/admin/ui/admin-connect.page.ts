@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { PlayersService } from '@entities/player';
+import { canBeLinked, PlayersService } from '@entities/player';
 import type { InvitationDTO, InvitationListItem } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -334,6 +334,7 @@ export class AdminConnectPageComponent {
     this.players.find().subscribe(list =>
       this.everyone.set(
         list
+          .filter(canBeLinked)
           .map(p => {
             const user = (p as { user?: { name?: string; surname?: string } })
               .user;

@@ -6,7 +6,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { paragraphsOf, textPreview } from '@entities/game';
-import { FanMarkComponent } from '@shared/ui/kit';
+import { FanMarkComponent, MemorialRibbonComponent } from '@shared/ui/kit';
 
 /** About six lines on a desktop: a longer story opens by the button. */
 const PREVIEW = 400;
@@ -14,7 +14,7 @@ const PREVIEW = 400;
 /** The story of a game (S10.39): plain text, its links are not active. */
 @Component({
   selector: 'sfl-game-story',
-  imports: [FanMarkComponent],
+  imports: [FanMarkComponent, MemorialRibbonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -56,6 +56,9 @@ const PREVIEW = 400;
         data-story-author
       >
         Written by {{ author() }}
+        @if (authorDeceased()) {
+          <sfl-memorial-ribbon [size]="14" />
+        }
         @if (authorFan()) {
           <sfl-fan-mark [size]="14" />
         }
@@ -87,6 +90,7 @@ export class GameStoryComponent {
   readonly text = input.required<string>();
   readonly author = input('');
   readonly authorFan = input(false);
+  readonly authorDeceased = input(false);
 
   /** Another game on the same page starts closed. */
   protected readonly open = linkedSignal({

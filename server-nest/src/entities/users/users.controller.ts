@@ -8,12 +8,14 @@ import {
   HttpCode,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   NotFoundException,
   Param,
 } from '@nestjs/common';
 import {
+  accountStateInputSchema,
   adminUserUpdateInputSchema,
   fanInputSchema,
   openApiRef,
@@ -24,6 +26,7 @@ import {
   userRolesInputSchema,
 } from '@sfl/schemas';
 import type {
+  AccountStateInput,
   AdminUserUpdateInput,
   FanInput,
   LinkPlayerInput,
@@ -221,6 +224,23 @@ export class UsersController {
       throw new BadRequestException('Invalid user id');
     }
     return this.usersService.block(id, reason, actorOf(req));
+  }
+
+  /** ADMIN only (S8.32): archived, deceased or active again; nobody is deleted. */
+  @Can('users.state')
+  @Put(':id/state')
+  @ApiBody({ schema: openApiRef('AccountStateInput') })
+  @Answers('AdminUser')
+  async setState(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(accountStateInputSchema))
+    { state }: AccountStateInput,
+  ) {
+    if (!UUID_PATTERN.test(id)) {
+      throw new BadRequestException('Invalid user id');
+    }
+    return this.usersService.setState(id, state, actorOf(req));
   }
 
   /** ADMIN only (S8.21). */

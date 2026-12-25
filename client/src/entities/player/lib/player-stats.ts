@@ -84,6 +84,9 @@ export interface PlayerLike {
         nickname?: string;
         avatar?: string;
         gravatar?: string;
+        /** The states of the account (S8.32). */
+        deceased?: boolean;
+        archived?: boolean;
       }
     | string;
   /** From `GET /stats/players`: played lately, and the role he started with most (S10.30). */
@@ -117,6 +120,8 @@ export interface RankingRow {
   person: string;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
+  /** The person has died: the ribbon (S8.32). */
+  deceased: boolean;
   ini: string;
   no: number | null;
   days: number;
@@ -262,6 +267,20 @@ export const initials = (name: string): string =>
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
+type WithState = { user?: PlayerLike['user'] };
+
+/** The person has died (S8.32): the ribbon stands next to the name. */
+export const isDeceased = (p: WithState): boolean =>
+  typeof p.user === 'object' && !!p.user?.deceased;
+
+/** The account is in the archive (S8.32); a guest is not told. */
+export const isArchived = (p: WithState): boolean =>
+  typeof p.user === 'object' && !!p.user?.archived;
+
+/** An account can be joined to the player: not archived, not of a person who died (S8.32). */
+export const canBeLinked = (p: WithState): boolean =>
+  !isArchived(p) && !isDeceased(p);
+
 /** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
 export function personOf(p: PlayerLike): string {
   const user = typeof p.user === 'object' ? p.user : undefined;
@@ -312,6 +331,7 @@ export function rankingRows(
           name: p.nickname,
           person: personOf(p),
           who: personParts(p),
+          deceased: isDeceased(p),
           ini: initials(p.nickname),
           no: p.number ?? null,
           days: m.totalGames,

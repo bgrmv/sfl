@@ -5,6 +5,7 @@ import {
 } from '@sfl/domain';
 import {
   ASSIGNABLE_ROLES,
+  type AdminUser,
   type AssignableRole,
   type PermissionKey,
 } from '@sfl/schemas';
@@ -17,6 +18,8 @@ export interface AccountRights {
   block: boolean;
   /** Unlinking Google (`users.unlink`). */
   unlink: boolean;
+  /** The archive and "passed away" (`users.state`, S8.32). */
+  state: boolean;
   /** The roles that may be given; empty: the role is not changed here. */
   roles: AssignableRole[];
   /** Why parts of the profile are closed: the own profile, or a person not below. */
@@ -53,11 +56,20 @@ export function accountRights(change: {
     edit: editor && may('edit'),
     email: editor && may('email'),
     block: moderator && may('block'),
+    state: can('users.state') && may('state'),
     unlink: can('users.unlink') && may('unlink-google'),
     roles,
     readOnly: self ? 'self' : may('edit') ? null : 'above',
   };
 }
+
+/** A closed account in words (S8.32); an open or a blocked one has its own signs. */
+export const STATE_LABEL: Readonly<Record<AdminUser['state'], string>> = {
+  active: '',
+  blocked: '',
+  archived: 'In the archive',
+  deceased: 'Passed away',
+};
 
 /** The name of a role as people read it. */
 export function roleLabel(role: string): string {

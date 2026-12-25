@@ -135,7 +135,14 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     });
     expect(by(yellow, 'a').halves).toBe('');
     expect(v.mvp).toEqual([
-      { id: 'x', name: 'Xan', place: 1, medal: 'Gold', reason: '' },
+      {
+        id: 'x',
+        name: 'Xan',
+        place: 1,
+        medal: 'Gold',
+        reason: '',
+        deceased: false,
+      },
     ]);
   });
 
@@ -327,8 +334,8 @@ describe('gameView: the fans of the game (S10.141)', () => {
       new Map([...names, ['f', 'Fred']]),
     );
     expect(v.fans).toEqual([
-      { key: 0, name: 'Fred', playerId: 'f' },
-      { key: 1, name: 'Anna O.', playerId: null },
+      { key: 0, name: 'Fred', playerId: 'f', deceased: false },
+      { key: 1, name: 'Anna O.', playerId: null, deceased: false },
     ]);
   });
 
@@ -337,7 +344,9 @@ describe('gameView: the fans of the game (S10.141)', () => {
       game({ fans: [{ userId: 'u-z', name: 'Former player', playerId: 'z' }] }),
       names,
     );
-    expect(v.fans).toEqual([{ key: 0, name: 'Former player', playerId: 'z' }]);
+    expect(v.fans).toEqual([
+      { key: 0, name: 'Former player', playerId: 'z', deceased: false },
+    ]);
     expect(gameView(game(), names).fans).toEqual([]);
   });
 

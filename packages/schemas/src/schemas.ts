@@ -185,6 +185,10 @@ export const playerUserShape = z.object({
   avatar: z.optional(z.string()),
   /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
   gravatar: z.optional(z.string()),
+  /** The person has died (S8.32): the ribbon next to the name; for everybody. Absent: no. */
+  deceased: z.optional(z.boolean()),
+  /** In the archive (S8.32): not offered in the lists of choice; for the signed-in only. */
+  archived: z.optional(z.boolean()),
   /** `1991-03-02`: only in the card of a player, for who keeps players (S10.106). */
   birthDate: z.optional(z.string()),
 });
@@ -206,6 +210,8 @@ export const topFanSchema = z.object({
   name: z.string(),
   playerId: z.nullable(z.string()),
   games: z.int(),
+  /** The person has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export const topFansSchema = z.array(topFanSchema);
 export type TopFan = z.infer<typeof topFanSchema>;
@@ -645,6 +651,8 @@ export const commentShape = z.object({
   text: z.string(),
   status: z.enum(COMMENT_STATUSES),
   createdAt: z.optional(z.string()),
+  /** The author has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export const commentSchema = z.looseObject(commentShape.shape);
 export const commentsSchema = z.array(commentSchema);
@@ -842,6 +850,8 @@ export const gameFanSchema = z.object({
   userId: z.optional(z.string()),
   name: z.string(),
   playerId: z.nullable(z.string()),
+  /** The person has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export type GameFan = z.infer<typeof gameFanSchema>;
 
@@ -1015,6 +1025,8 @@ export const gameShape = z.object({
   storyAuthor: z._default(z.string(), ''),
   /** The author of the story is a fan of this game (S10.141): the scarf next to the name. */
   storyAuthorFan: z.optional(z.boolean()),
+  /** The author of the story has died (S8.32). */
+  storyAuthorDeceased: z.optional(z.boolean()),
   /**
    * A note of the staff while the game is filled (S10.103): never published, sent only to who
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
@@ -1713,6 +1725,20 @@ export const userBlockInputSchema = z.object({
 });
 export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
 
+/** The states of an account (S8.32, GLOSSARY: Состояние учётной записи). */
+export const ACCOUNT_STATES = [
+  'active',
+  'blocked',
+  'archived',
+  'deceased',
+] as const;
+
+/** What an admin sets instead of deleting (S8.32); a block has its own route and a reason. */
+export const accountStateInputSchema = z.object({
+  state: z.enum(['active', 'archived', 'deceased']),
+});
+export type AccountStateInput = z.infer<typeof accountStateInputSchema>;
+
 // ---- Own profile (S10.90, ADR 0027) ------------------------------------------
 
 /** What a person changes about himself: the own fields. Accounts of services are not here. */
@@ -1817,6 +1843,10 @@ export const adminUserSchema = z.object({
   hasGoogle: z.boolean(),
   /** Set while the account is blocked (S8.21): when and why. */
   blocked: z.nullable(z.object({ at: z.string(), reason: z.string() })),
+  /** The state in force (S8.32); a block stays under "archived" and "deceased". */
+  state: z.enum(ACCOUNT_STATES),
+  /** Since when the account is archived or its person is marked as deceased. */
+  stateAt: z.nullable(z.string()),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.array(adminUserSchema);
@@ -2058,7 +2088,7 @@ export const PERMISSIONS = {
     min: 'EDITOR',
   },
   'players.delete': {
-    label: 'Delete and anonymize players, recalculate statistics',
+    label: 'Archive and anonymize players, recalculate statistics',
     area: 'Players',
     min: 'ADMIN',
   },
@@ -2066,6 +2096,13 @@ export const PERMISSIONS = {
     label: 'Unlink a Google account',
     area: 'Accounts and access',
     min: 'ADMIN',
+  },
+  // Fixed: nobody but an admin takes the ribbon off (S8.32)
+  'users.state': {
+    label: 'Accounts: the archive and the mark "passed away"',
+    area: 'Accounts and access',
+    min: 'ADMIN',
+    fixed: true,
   },
   'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
   'server.read': {

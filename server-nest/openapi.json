@@ -943,6 +943,54 @@
         "tags": ["users"]
       }
     },
+    "/rest/users/{id}/state": {
+      "put": {
+        "operationId": "UsersController_setState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountStateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["users"]
+      }
+    },
     "/rest/users/{id}/unblock": {
       "post": {
         "operationId": "UsersController_unblock",
@@ -1986,7 +2034,7 @@
             "description": "Player is not found"
           },
           "409": {
-            "description": "The player has games"
+            "description": "The person is marked as deceased"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -6131,6 +6179,12 @@
               "gravatar": {
                 "type": "string"
               },
+              "deceased": {
+                "type": "boolean"
+              },
+              "archived": {
+                "type": "boolean"
+              },
               "birthDate": {
                 "type": "string"
               }
@@ -6540,6 +6594,9 @@
           "storyAuthorFan": {
             "type": "boolean"
           },
+          "storyAuthorDeceased": {
+            "type": "boolean"
+          },
           "staffNote": {
             "type": "string"
           },
@@ -6563,6 +6620,9 @@
                 "playerId": {
                   "nullable": true,
                   "type": "string"
+                },
+                "deceased": {
+                  "type": "boolean"
                 }
               },
               "required": ["name", "playerId"],
@@ -6715,6 +6775,9 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "deceased": {
+            "type": "boolean"
           }
         },
         "required": ["id", "gameId", "name", "text", "status"],
@@ -6741,6 +6804,9 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "deceased": {
+            "type": "boolean"
           },
           "authorId": {
             "type": "string"
@@ -7872,6 +7938,12 @@
                     },
                     "gravatar": {
                       "type": "string"
+                    },
+                    "deceased": {
+                      "type": "boolean"
+                    },
+                    "archived": {
+                      "type": "boolean"
                     },
                     "birthDate": {
                       "type": "string"
@@ -9100,6 +9172,14 @@
             },
             "required": ["at", "reason"],
             "additionalProperties": false
+          },
+          "state": {
+            "type": "string",
+            "enum": ["active", "blocked", "archived", "deceased"]
+          },
+          "stateAt": {
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -9111,7 +9191,9 @@
           "lastSignInAt",
           "roles",
           "hasGoogle",
-          "blocked"
+          "blocked",
+          "state",
+          "stateAt"
         ],
         "additionalProperties": false
       },
@@ -10401,6 +10483,9 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "deceased": {
+            "type": "boolean"
           }
         },
         "required": ["userId", "name", "playerId", "games"],
@@ -10423,6 +10508,16 @@
         },
         "required": ["season", "playerIds"],
         "additionalProperties": false
+      },
+      "AccountStateInput": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["active", "archived", "deceased"]
+          }
+        },
+        "required": ["state"]
       },
       "UserBlockInput": {
         "type": "object",

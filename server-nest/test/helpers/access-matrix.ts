@@ -502,6 +502,12 @@ export const CLOSED: Case[] = [
     path: t => `/users/${t.userId}/unblock`,
   },
   {
+    name: 'PUT /users/:id/state',
+    method: 'put',
+    path: t => `/users/${t.userId}/state`,
+    body: () => ({ state: 'active' }),
+  },
+  {
     name: 'POST /media',
     min: 'MODERATOR',
     method: 'post',

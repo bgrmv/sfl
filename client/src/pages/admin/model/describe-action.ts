@@ -22,6 +22,11 @@ export function describeAction(method: string, route: string): string {
   if (route.endsWith('/anonymize')) return `anonymized ${noun}`;
   if (route.includes('/recalculations')) return 'recalculated statistics';
   if (route.endsWith('/google')) return 'reset a Google account';
+  if (route.endsWith('/state')) return `changed the state of ${noun}`;
+  // Nobody is deleted from the league (S8.32)
+  if (method === 'DELETE' && route === '/rest/players/:id') {
+    return `archived ${noun}`;
+  }
   if (route.endsWith('/unblock')) return `unblocked ${noun}`;
   if (route.endsWith('/block')) return `blocked ${noun}`;
   if (route.startsWith('/rest/comments') && method === 'PATCH') {

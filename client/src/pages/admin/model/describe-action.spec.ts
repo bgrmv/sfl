@@ -15,6 +15,9 @@ describe('describeAction', () => {
     ['DELETE', '/rest/users/:id/google', 'reset a Google account'],
     ['POST', '/rest/users/:id/block', 'blocked a user'],
     ['POST', '/rest/users/:id/unblock', 'unblocked a user'],
+    ['PUT', '/rest/users/:id/state', 'changed the state of a user'],
+    ['DELETE', '/rest/players/:id', 'archived a player'],
+    ['DELETE', '/rest/players/:id/photo', 'deleted a player'],
   ])('%s %s is "%s"', (method, route, words) => {
     expect(describeAction(method, route)).toBe(words);
   });
