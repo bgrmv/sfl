@@ -46,7 +46,7 @@ export const DEV_FEATURES = {
   FF_GAME_FANS: true,
   FF_GAME_STORY: false,
   FF_GAME_MEDIA: true,
-  FF_GAME_COMMENTS: false,
+  FF_GAME_COMMENTS: true,
   // ---- players, captains
   FF_PLAYERS_RANKING: false,
   FF_PLAYER_HEADER: false,
@@ -100,7 +100,7 @@ export const DEV_FEATURES = {
   FF_ADMIN_USERS: true,
   FF_ADMIN_PERMISSIONS: true,
   FF_ADMIN_RELEASES: false,
-  FF_ADMIN_COMMENTS: false,
+  FF_ADMIN_COMMENTS: true,
   FF_ADMIN_SCHEDULE: false,
   FF_ADMIN_TAGS: true,
   FF_WIZARD_MEDIA: true,
