@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
@@ -72,7 +76,7 @@ import { KIT } from '@shared/ui/kit';
             label="View"
             [options]="views"
             [value]="view()"
-            (changed)="view.set($event)"
+            (changed)="pickedView.set($event)"
           />
         </div>
         <div class="k-row">
@@ -336,7 +340,11 @@ export class PlayersBoardPageComponent {
   ];
   protected readonly views = ['Cards', 'Table'];
   private readonly chosen = inject(RatingSystemStore).system;
-  protected readonly view = signal('Table');
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly pickedView = signal<string | null>(null);
+  protected readonly view = computed(
+    () => this.pickedView() ?? this.preferences.view('Table'),
+  );
   protected readonly q = signal('');
   protected activeOnly = true;
   protected readonly signed = signed;
@@ -348,10 +356,13 @@ export class PlayersBoardPageComponent {
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
   private readonly picked = signal<string | null>(null);
   protected readonly season = computed(() =>
-    seasonLabel(this.picked() ?? this.keys()[0]),
+    seasonLabel(
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+    ),
   );
   protected pick(label: string) {
     this.picked.set(seasonKeyOf(label));
+    this.preferences.opened(seasonKeyOf(label));
   }
   protected readonly seasonKey = computed(() => seasonKeyOf(this.season()));
   /** Two systems from S26/27 only (S10.127): an older season is ancient. */

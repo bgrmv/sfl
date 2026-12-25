@@ -24,6 +24,7 @@ import {
 import type { StatsRangeDTO } from '@sfl/schemas';
 import { seasonLabel } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
@@ -37,6 +38,8 @@ import {
   effectiveSystem,
   hasPositionalScope,
   parseQuery,
+  PERSONAL_PARAMS,
+  personalDefaults,
   roundGroups,
   roundKey,
   roundLabel,
@@ -490,7 +493,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   label="Scoring system"
                   [options]="systemOptions"
                   [value]="system()"
-                  (changed)="set({ system: $any($event) })"
+                  (changed)="pickSystem($any($event))"
                 />
               } @else {
                 <span class="fixed"><b>Ancient</b></span>
@@ -1116,6 +1119,7 @@ export class StatsBoardPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PlayersService);
   private readonly ratingSystem = inject(RatingSystemStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly features = inject(FeatureService);
   private readonly auth = inject(AuthService);
   /** Drafts are a preview for those who confirm games, as in the list of games. */
@@ -1181,11 +1185,20 @@ export class StatsBoardPageComponent {
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
+  /** What an empty address means for this person (S10.169). */
+  private readonly own = computed(() =>
+    personalDefaults(
+      this.preferences.current(),
+      this.ratingSystem.system(),
+      this.today,
+    ),
+  );
   protected readonly q = computed(() => {
     const p = this.params();
     return parseQuery(
       Object.fromEntries(p.keys.map(k => [k, p.get(k) ?? undefined])),
       this.today,
+      this.own(),
     );
   });
   protected readonly positional = computed(() => hasPositionalScope(this.q()));
@@ -1368,18 +1381,33 @@ export class StatsBoardPageComponent {
         if (!sameSort(sort, this.q().sort)) this.go({ ...this.q(), sort });
       });
     });
-    // Another choice starts from the first page; the system is the same on other pages
+    // Another choice starts from the first page
     effect(() => {
       this.q();
       untracked(() => this.limit.set(PAGE));
     });
+    // What my preferences opened is written to the address, so a copied link says it too
     effect(() => {
-      const system = this.system();
-      untracked(() => {
-        if (this.positional() && this.ratingSystem.system() !== system)
-          this.ratingSystem.choose(system);
-      });
+      const params = this.params();
+      const all = toParams(this.q(), this.today, this.own());
+      const missing = PERSONAL_PARAMS.filter(k => all[k] && !params.has(k));
+      if (!missing.length) return;
+      untracked(
+        () =>
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: Object.fromEntries(missing.map(k => [k, all[k]])),
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          }),
+      );
     });
+  }
+
+  /** The system is the same on the other pages; a link that names one changes no choice. */
+  protected pickSystem(system: RatingSystem) {
+    this.set({ system });
+    this.ratingSystem.choose(system);
   }
 
   protected set(patch: Partial<StatsQuery>) {
@@ -1422,8 +1450,10 @@ export class StatsBoardPageComponent {
     const role = effectiveRole(next);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: toParams({ ...next, role }, this.today),
+      queryParams: toParams({ ...next, role }, this.today, this.own()),
     });
+    if (next.scope === 'season' && next.season !== this.q().season)
+      this.preferences.opened(next.season);
   }
 
   private describe(): string {

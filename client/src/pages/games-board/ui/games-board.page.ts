@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
@@ -66,7 +70,7 @@ import { KIT } from '@shared/ui/kit';
             label="Season"
             [options]="seasons"
             [value]="season()"
-            (changed)="season.set($event)"
+            (changed)="pickSeason($event)"
           />
           @if (canDrafts()) {
             <label
@@ -235,14 +239,25 @@ export class GamesBoardPageComponent {
   ];
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(PreferencesStore);
+  /** The season an empty address opens for this person (S10.169). */
+  private readonly own = openingSeason(
+    this.preferences.current(),
+    this.seasons,
+  );
   private readonly initial = parseBoardQuery(
     {
       season: this.route.snapshot.queryParamMap.get('season'),
       drafts: this.route.snapshot.queryParamMap.get('drafts'),
     },
     this.seasons,
+    this.own,
   );
   protected readonly season = signal(this.initial.season);
+  protected pickSeason(season: string) {
+    this.season.set(season);
+    this.preferences.opened(season);
+  }
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
@@ -303,6 +318,7 @@ export class GamesBoardPageComponent {
           this.season(),
           this.seasons[0],
           this.showDrafts(),
+          this.own,
         ),
         queryParamsHandling: 'merge',
         replaceUrl: true,

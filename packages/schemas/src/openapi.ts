@@ -69,6 +69,8 @@ import {
   playerClaimInputSchema,
   playerClaimRejectSchema,
   profileSchema,
+  preferencesInputSchema,
+  preferencesSchema,
   profileInputSchema,
   registrationInputSchema,
   registrationStatusSchema,
@@ -96,6 +98,7 @@ const sessionUserSchema = z.object({
   surname: z.optional(z.string()),
   avatar: z.optional(z.string()),
   roles: z.array(z.string()),
+  preferences: preferencesSchema,
   identities: z.array(
     z.object({
       provider: z.string(),
@@ -171,6 +174,8 @@ const COMPONENTS = {
   PlayerClaimInput: { schema: playerClaimInputSchema, io: 'input' },
   PlayerClaimReject: { schema: playerClaimRejectSchema, io: 'input' },
   ProcessQueue: { schema: processQueueSchema, io: 'output' },
+  Preferences: { schema: preferencesSchema, io: 'output' },
+  PreferencesInput: { schema: preferencesInputSchema, io: 'input' },
   Profile: { schema: profileSchema, io: 'output' },
   ProfileInput: { schema: profileInputSchema, io: 'input' },
   QueueWeeks: { schema: queueWeeksSchema, io: 'output' },

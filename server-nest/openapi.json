@@ -1156,6 +1156,45 @@
         "tags": ["me"]
       }
     },
+    "/rest/me/preferences": {
+      "patch": {
+        "operationId": "MeController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
     "/rest/access-requests": {
       "post": {
         "operationId": "AccessRequestsController_create",
@@ -10962,6 +11001,65 @@
         ],
         "additionalProperties": false
       },
+      "Preferences": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "string",
+            "enum": ["current", "last", "career"]
+          },
+          "view": {
+            "type": "string",
+            "enum": ["table", "cards"]
+          },
+          "values": {
+            "type": "string",
+            "enum": ["total", "game"]
+          },
+          "system": {
+            "type": "string",
+            "enum": ["Ancient", "Positional"]
+          },
+          "lastSeason": {
+            "type": "integer",
+            "minimum": 2011,
+            "maximum": 2100
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreferencesInput": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["current", "last", "career"]
+          },
+          "view": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["table", "cards"]
+          },
+          "values": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["total", "game"]
+          },
+          "system": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["Ancient", "Positional"]
+          },
+          "lastSeason": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 2011,
+            "maximum": 2100
+          }
+        },
+        "additionalProperties": false
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -11634,6 +11732,33 @@
               "type": "string"
             }
           },
+          "preferences": {
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "string",
+                "enum": ["current", "last", "career"]
+              },
+              "view": {
+                "type": "string",
+                "enum": ["table", "cards"]
+              },
+              "values": {
+                "type": "string",
+                "enum": ["total", "game"]
+              },
+              "system": {
+                "type": "string",
+                "enum": ["Ancient", "Positional"]
+              },
+              "lastSeason": {
+                "type": "integer",
+                "minimum": 2011,
+                "maximum": 2100
+              }
+            },
+            "additionalProperties": false
+          },
           "identities": {
             "type": "array",
             "items": {
@@ -11670,7 +11795,7 @@
             }
           }
         },
-        "required": ["id", "email", "roles", "identities"],
+        "required": ["id", "email", "roles", "preferences", "identities"],
         "additionalProperties": false
       },
       "ApiError": {
