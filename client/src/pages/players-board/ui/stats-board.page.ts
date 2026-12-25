@@ -237,15 +237,20 @@ const WIDE = {
       white-space: nowrap;
     }
     .board td.mark {
+      position: relative;
+      min-width: 24px;
       padding-left: 4px;
       text-align: left;
       white-space: nowrap;
     }
     .mark sup {
-      position: relative;
-      top: -8px;
+      position: static;
       vertical-align: middle;
       line-height: 0;
+    }
+    .mark .trend {
+      position: relative;
+      top: -8px;
     }
 
     /* The table: the place and the points read first, every number in the middle of its column */
@@ -295,6 +300,13 @@ const WIDE = {
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-label);
       letter-spacing: 0.06em;
+    }
+    /* NEW lies over the corner of the points and takes no width of the column (owner 2026-12-25) */
+    .mark .trend.new {
+      position: absolute;
+      top: 4px;
+      left: -2px;
+      line-height: 1.2;
     }
     /* The deck: the filters and the rules stay under the header of the site while the table scrolls */
     .deck {
