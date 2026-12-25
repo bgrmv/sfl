@@ -184,7 +184,7 @@ SFL_DOMAIN=prod.example.com
 ACME_EMAIL=you@example.com
 ```
 
-Basic Auth нет: сайт открыт, API и админка защищены собственным входом и ролями ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). `/rest/version` проверяет деплой.
+Basic Auth нет: сайт открыт, API и админка защищены собственным входом и ролями ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). `/rest/version` проверяет деплой, `/rest/health` — ещё и базу.
 
 Caddy слушает 80/443 и сам выпускает сертификаты Let's Encrypt, адрес из шага 1 должен уже указывать на сервер. `ACME_EMAIL` можно не задавать.
 
@@ -266,8 +266,35 @@ docker compose --env-file .env --env-file .deploy.env up -d --wait
 docker compose -f /opt/sfl/prod/docker-compose.yml ps
 docker compose -f /opt/sfl/prod/docker-compose.yml logs --tail=100 app
 docker compose -f /opt/edge/docker-compose.yml logs --tail=100 caddy     # сертификаты и маршруты
-curl -fsS https://<адрес>/rest/version
+curl -fsS https://<адрес>/rest/version      # сервер запущен, какая версия
+curl -sS https://<адрес>/rest/health        # сервер запущен и база отвечает
 ```
+
+Только за последний час: `logs --since=1h` вместо `--tail=100`. Следить на ходу: добавьте `-f`, выход — Ctrl+C.
+
+**Что говорит `/rest/health`** ([S9.2](../backlog/E09-observability/S9.2.md)). `200` и `"status":"ok"` — всё работает. `503` — сервер жив, но база за 2 секунды не ответила: причина в логе `app`, строка `The database does not answer` (одна на весь сбой). Чаще всего это список адресов в Atlas (Network Access) или остановленный кластер. `502` отвечает сам Caddy: не работает `app`. Нет ответа совсем — не работает Caddy или сервер. Адрес открыт всем, поэтому причину сбоя он не называет.
+
+**Логи не заполняют диск.** Docker хранит у каждого контейнера не больше трёх файлов по 10 МБ (`logging` в [docker-compose.yml](../../docker-compose.yml) и [infra/edge/docker-compose.yml](../../infra/edge/docker-compose.yml)), старое стирается само. При пересоздании контейнера, то есть и при выкате, прежние логи `app` исчезают: нужны — сохраните заранее.
+
+### Перезапуск сервисов
+
+Команды безопасны: база в Atlas, фото, дампы и сертификаты лежат в томах. Сайт недоступен несколько секунд. Перед перезапуском посмотрите логи, иначе причина сбоя может потеряться.
+
+```bash
+# Приложение
+cd /opt/sfl/prod
+docker compose --env-file .env --env-file .deploy.env restart app
+docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app   # после правки .env
+
+# Caddy
+cd /opt/edge
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile   # маршруты без ошибок
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile     # перечитать маршруты без простоя
+docker compose restart caddy                                             # Caddy завис
+docker compose up -d                                                     # после правки .env или docker-compose.yml
+```
+
+После перезапуска проверьте `ps` (у `app` должно быть `healthy`) и `/rest/health`. Не выполняйте `docker compose down -v` в `/opt/edge`: `-v` удалит том с сертификатами.
 
 ### Ошибки сборки образа, которые уже были
 

@@ -5515,6 +5515,39 @@
         "tags": ["permissions"]
       }
     },
+    "/rest/health": {
+      "get": {
+        "operationId": "HealthController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The site cannot work now: the database does not answer"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["health"],
+        "security": []
+      }
+    },
     "/rest/version": {
       "get": {
         "operationId": "VersionController_get",
@@ -6730,6 +6763,17 @@
           }
         },
         "required": ["nickname", "user"]
+      },
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": ["ok"]
+          }
+        },
+        "required": ["status"]
       },
       "VersionDto": {
         "type": "object",

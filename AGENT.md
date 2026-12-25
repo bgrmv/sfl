@@ -17,7 +17,7 @@ SFL — приложение для любительской футбольно�
 | `.devcontainer/`               | dev-container с Node 22, pnpm и MongoDB 7 ([README](README.md))                                                  |
 | `_backups/`, `_dumps/`, `ssl/` | данные и сертификаты, см. «Запреты»                                                                              |
 
-Деплой: `Dockerfile` (один образ SPA + API), `docker-compose.yml` (окружение на VPS), `infra/edge/` и `deploy/caddy/` (Caddy), `.github/workflows/deploy*.yml`; порядок — [runbook](docs/runbooks/deploy-github-mvps.md). `GET /rest/version` — health-check.
+Деплой: `Dockerfile` (один образ SPA + API), `docker-compose.yml` (окружение на VPS), `infra/edge/` и `deploy/caddy/` (Caddy), `.github/workflows/deploy*.yml`; порядок — [runbook](docs/runbooks/deploy-github-mvps.md). `GET /rest/version` — health-check контейнера, `GET /rest/health` — внешняя проверка вместе с базой.
 
 ## Окружение
 
