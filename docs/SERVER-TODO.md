@@ -142,7 +142,7 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
 
-- [ ] GitHub → Settings → Advanced Security → включить Dependabot alerts. S8.3
+- [ ] Включить Dependabot alerts: [настройки репозитория](https://github.com/bgrmv/sfl/settings/security_analysis) → Advanced Security → строка «Dependabot alerts» → Enable. GitHub будет сам писать вам, когда в используемом пакете найдут уязвимость, даже если PR в это время нет. Соседнюю «Dependabot security updates» не включать: PR от бота — отдельная история [S1.11](backlog/E01-dependency-upgrades/S1.11.md). [S8.3](backlog/E08-security-privacy/S8.3.md)
 
 - [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
 
