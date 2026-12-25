@@ -2847,6 +2847,48 @@
         "security": []
       }
     },
+    "/rest/games/skipped": {
+      "get": {
+        "operationId": "GamesController_skipped",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The skipped weeks of the season with the public reason, the oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SkippedWeek"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
     "/rest/games/missing": {
       "get": {
         "operationId": "GamesController_missing",
@@ -7416,6 +7458,9 @@
           "staffNote": {
             "type": "string"
           },
+          "skipReason": {
+            "type": "string"
+          },
           "fanIds": {
             "type": "array",
             "items": {
@@ -9765,6 +9810,11 @@
             "type": "string",
             "maxLength": 20000
           },
+          "skipReason": {
+            "default": "",
+            "type": "string",
+            "maxLength": 200
+          },
           "fanIds": {
             "type": "array",
             "items": {
@@ -10421,6 +10471,11 @@
             "default": "",
             "type": "string",
             "maxLength": 20000
+          },
+          "skipReason": {
+            "default": "",
+            "type": "string",
+            "maxLength": 200
           },
           "fanIds": {
             "type": "array",
@@ -12331,6 +12386,26 @@
           }
         },
         "required": ["total", "weeks"],
+        "additionalProperties": false
+      },
+      "SkippedWeek": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["season", "number", "reason"],
         "additionalProperties": false
       },
       "RegistrationInput": {

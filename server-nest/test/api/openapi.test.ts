@@ -139,6 +139,7 @@ describe('API: OpenAPI contract', () => {
       '/rest/games/duel': '?season=2024&number=1',
       '/rest/stats/compare':
         '?a=64b7f0f0f0f0f0f0f0f0f0f0&b=64b7f0f0f0f0f0f0f0f0f0f1&season=all',
+      '/rest/games/skipped': '?season=2024',
     };
     const resolve = (schema: any): any =>
       schema?.$ref
