@@ -9,23 +9,28 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
-import { CAPTAINS_CALENDARS, leagueActivity, seasonOf } from '@sfl/domain';
+import {
+  CAPTAINS_CALENDARS,
+  leagueActivity,
+  seasonOf,
+  tournamentGames,
+} from '@sfl/domain';
 import { GameService, type IGameDTO } from '@entities/game';
 import {
   gamesToActivity,
   PlayersService,
   PlayersStatsStore,
   allSeasons,
+  captainForm,
   captainRecord,
-  formInjuredOf,
-  formOf,
+  captainSides,
   initials,
-  ratingOf,
   seasonMetadata,
   signed,
   RatingCardComponent,
   isDeceased,
 } from '@entities/player';
+import { AuthService } from '@shared/auth/auth.service';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -202,7 +207,7 @@ import { tournamentView } from '../model/tournament-view';
       </div>
 
       @if (tournament(); as t) {
-        @if (t.pairs.length || t.champion || t.unknown.length) {
+        @if (t.pairs.length || t.champion || (staff() && t.unknown.length)) {
           <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
             <sfl-card
               *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
@@ -227,7 +232,7 @@ import { tournamentView } from '../model/tournament-view';
                   {{ t.champion }} wins the captains tournament
                 </p>
               }
-              @if (t.unknown.length) {
+              @if (staff() && t.unknown.length) {
                 <p
                   class="k-small"
                   role="status"
@@ -309,8 +314,11 @@ import { tournamentView } from '../model/tournament-view';
                   <b>{{ r.l }} L</b>
                 </div>
                 <div class="k-small">
-                  1st draft {{ r.first }} · 2nd draft {{ r.second }} · +/−
-                  {{ signed(r.pm) }} · Best streak {{ r.streak }}
+                  @if (r.pm !== null) {
+                    1st draft {{ r.first }} · 2nd draft {{ r.second }} · +/−
+                    {{ signed(r.pm) }} ·
+                  }
+                  Best streak {{ r.streak }}
                 </div>
                 <sfl-form-dots
                   [form]="r.form"
@@ -429,9 +437,9 @@ import { tournamentView } from '../model/tournament-view';
                     <td class="r">
                       <b>{{ r.rate }}%</b>
                     </td>
-                    <td class="r">{{ r.first }}</td>
-                    <td class="r">{{ r.second }}</td>
-                    <td class="r">{{ signed(r.pm) }}</td>
+                    <td class="r">{{ r.first ?? '–' }}</td>
+                    <td class="r">{{ r.second ?? '–' }}</td>
+                    <td class="r">{{ r.pm === null ? '–' : signed(r.pm) }}</td>
                     <td class="r">{{ r.streak }}</td>
                   </tr>
                 }
@@ -441,8 +449,8 @@ import { tournamentView } from '../model/tournament-view';
         }
         <p class="k-hint">
           Win rate = wins divided by the games the captain led. Captains with
-          fewer than 5 games are listed after the rest. 1st/2nd draft: games
-          played with the first or the second pick.
+          fewer than 5 games are listed after the rest. Every number is of the
+          games the captain led; the drafts and +/− are kept by season.
         </p>
       </sfl-card>
 
@@ -603,6 +611,8 @@ import { tournamentView } from '../model/tournament-view';
 export class CaptainsBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
   protected readonly signed = signed;
+  /** The names the calendar does not know are a note for the organizers only (S10.165). */
+  protected readonly staff = inject(AuthService).isModerator;
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly loading = steadyLoading(this.store.loading);
   /** The head of the table, so its skeleton has the same columns. */
@@ -649,12 +659,21 @@ export class CaptainsBoardPageComponent {
     { key: 'streak', label: 'Best streak', type: 'number' },
   ]);
 
+  /** The published games of the season shown; null: all time, or still loading. */
+  private readonly ledGames = computed(() => {
+    const s = this.seasonGames();
+    return s && String(s.season) === this.key()
+      ? tournamentGames(s.games)
+      : null;
+  });
   private readonly all = computed(() =>
     this.store
       .captains()
       .flatMap(p => {
         const m = seasonMetadata(p, this.key());
         const rec = m ? captainRecord(m, this.system()) : null;
+        const games = this.ledGames();
+        const sides = games && captainSides(games, p.id);
         if (!m || !rec || rec.games === 0) {
           return [];
         }
@@ -666,14 +685,11 @@ export class CaptainsBoardPageComponent {
             ini: initials(p.nickname),
             no: p.number ?? null,
             ...rec,
-            first: m.totalPlayedAsFirstDraft,
-            second: m.totalPlayedAsSecondDraft,
-            pm: ratingOf(m, this.system()).plusMinus,
-            streak:
-              ratingOf(m, this.system()).gamesMaxWinStreak ??
-              m.gamesMaxWinStreak,
-            form: formOf(m, this.system()),
-            formInjured: formInjuredOf(m, this.system()),
+            ...captainForm(m, this.system()),
+            // By the games of the season; all time has none here
+            first: sides?.first ?? null,
+            second: sides?.second ?? null,
+            pm: sides?.plusMinus ?? null,
           },
         ];
       })
@@ -694,6 +710,9 @@ export class CaptainsBoardPageComponent {
   private readonly playersApi = inject(PlayersService);
   private readonly tournamentOn = inject(FeatureService).isOn(
     'FF_CAPTAINS_TOURNAMENT',
+  );
+  private readonly rankingOn = inject(FeatureService).isOn(
+    'FF_CAPTAINS_RANKING',
   );
   private readonly today = new Date();
   private readonly currentSeason = seasonOf(this.today);
@@ -726,7 +745,8 @@ export class CaptainsBoardPageComponent {
   constructor() {
     effect(onCleanup => {
       const season = Number(this.key());
-      if (!this.tournamentOn || !Number.isInteger(season)) return;
+      if (!(this.tournamentOn || this.rankingOn) || !Number.isInteger(season))
+        return;
       const find = (y: number) => this.gameApi.find({ season: y });
       const sub = forkJoin([
         find(season),

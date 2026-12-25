@@ -12,6 +12,7 @@ import {
   PlayersStatsStore,
   allSeasons,
   rankingRows,
+  seasonTotals,
   signed,
   PlayerChipComponent,
   RatingCardComponent,
@@ -394,7 +395,7 @@ export class PlayersBoardPageComponent {
       ),
     );
   });
-  protected readonly games = computed(() =>
-    Math.max(0, ...this.ranking().map(r => r.days)),
+  protected readonly games = computed(
+    () => seasonTotals(this.store.playersEntities(), this.seasonKey()).games,
   );
 }
