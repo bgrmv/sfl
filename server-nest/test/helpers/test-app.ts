@@ -82,6 +82,7 @@ export async function createTestApp(
     // The limits stay out of the way of the tests; a test of the limit lowers them
     SIGN_IN_LIMIT: '1000',
     API_LIMIT: '100000',
+    STATS_LIMIT: '100000',
     COMMENT_LIMIT: '100000',
     // No timer: a test of the load writes the samples itself (S9.3)
     SERVER_SAMPLE_MIN: '0',

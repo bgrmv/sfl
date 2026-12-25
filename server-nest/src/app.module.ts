@@ -13,6 +13,7 @@ import { AuditModule } from './entities/audit/audit.module';
 import { AuthModule } from './entities/auth';
 import { BackupsModule } from './entities/backups/backups.module';
 import { ChartsModule } from './entities/charts/charts.module';
+import { StatsController } from './entities/stats/stats.controller';
 import { StatsModule } from './entities/stats/stats.module';
 import { GamesModule } from './entities/games/games.module';
 import { CommentsModule } from './entities/comments/comments.module';
@@ -20,6 +21,7 @@ import { AvatarsModule } from './entities/avatars/avatars.module';
 import { ImagesModule } from './shared/images/images.module';
 import { MediaModule } from './entities/media/media.module';
 import { MigrationsModule } from './entities/migrations/migrations.module';
+import { PlayersController } from './entities/players/players.controller';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
 import { ServerLoadModule } from './entities/server-load/server-load.module';
@@ -104,6 +106,18 @@ import { FileLoggerService } from './shared/services/logger.service';
           return method === 'POST' && path.endsWith('/comments');
         };
 
+        // The routes that send the statistics of every player (S13.8)
+        const isStatistics = (context: ExecutionContext) => {
+          const handler = context.getHandler();
+          if (handler === StatsController.prototype.players) return true;
+          const { includeMetadata } = context.switchToHttp().getRequest().query;
+          return (
+            handler === PlayersController.prototype.find &&
+            includeMetadata !== undefined &&
+            includeMetadata !== 'false'
+          );
+        };
+
         return {
           throttlers: [
             {
@@ -116,6 +130,12 @@ import { FileLoggerService } from './shared/services/logger.service';
               limit: config.getOrThrow<number>('COMMENT_LIMIT'),
               ttl: seconds(config.getOrThrow<number>('COMMENT_WINDOW_SEC')),
               skipIf: (context: ExecutionContext) => !isComment(context),
+            },
+            {
+              name: 'stats-ip',
+              limit: config.getOrThrow<number>('STATS_LIMIT'),
+              ttl: seconds(config.getOrThrow<number>('STATS_WINDOW_SEC')),
+              skipIf: (context: ExecutionContext) => !isStatistics(context),
             },
             {
               name: 'sign-in-ip',
