@@ -137,6 +137,8 @@ describe('API: OpenAPI contract', () => {
       '/rest/comments': '?gameId=64b7f0f0f0f0f0f0f0f0f0f0',
       '/rest/charts/top-players': '?system=ancient&season=2024',
       '/rest/games/duel': '?season=2024&number=1',
+      '/rest/stats/compare':
+        '?a=64b7f0f0f0f0f0f0f0f0f0f0&b=64b7f0f0f0f0f0f0f0f0f0f1&season=all',
     };
     const resolve = (schema: any): any =>
       schema?.$ref

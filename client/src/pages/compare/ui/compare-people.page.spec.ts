@@ -1,0 +1,291 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import {
+  PlayersService,
+  PlayersStatsStore,
+  type PlayerLike,
+} from '@entities/player';
+import {
+  FEATURE_FLAGS,
+  FEATURES,
+  type FeatureKey,
+} from '@shared/config/feature-flags';
+import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
+import type { SystemComparison } from '@sfl/schemas';
+import { of, throwError } from 'rxjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ComparePeoplePageComponent } from './compare-people.page';
+
+const text = (el: Element | null | undefined) =>
+  el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+const season = (points: number, captained: string[] = []) => ({
+  totalGames: 2,
+  totalGoals: 1,
+  totalAssists: 0,
+  totalMvp: 0,
+  gamesIds: ['g1', 'g2'],
+  captainedGamesIds: captained,
+  gamesResults: [1, -1],
+  ancientRatingSystem: {
+    totalPoints: points,
+    plusMinus: 0,
+    lastResult: 0,
+    gamesOutcomes: ['W', 'L'],
+  },
+  positionalRatingSystem: {
+    totalPoints: points * 2,
+    plusMinus: 0,
+    lastResult: 0,
+    gamesOutcomes: ['W', 'L'],
+  },
+});
+const player = (id: string, points: number, captained?: string[]) => ({
+  id,
+  nickname: id.toUpperCase(),
+  metadata: {
+    bySeason: { 2027: season(points, captained) },
+    byCareer: season(points, captained),
+  },
+});
+const PLAYERS = [
+  player('anna', 9),
+  player('wolf', 7, ['g1']),
+  player('lynx', 5, ['g1', 'g2']),
+  {
+    ...player('old', 3),
+    metadata: { bySeason: { 2026: season(3) }, byCareer: season(3) },
+  },
+];
+
+const record = (games: number, won: number, draws: number, lost: number) => ({
+  games,
+  won,
+  draws,
+  lost,
+});
+const last = {
+  id: 'g1',
+  season: 2027,
+  number: 4,
+  playedAt: '2026-12-26T00:00:00.000Z',
+  together: false,
+  scoreA: 3,
+  scoreB: 1,
+};
+const captain = {
+  first: record(1, 1, 0, 0),
+  second: record(0, 0, 0, 0),
+  goalsFor: 3,
+  goalsAgainst: 1,
+};
+const COMPARISON: SystemComparison = {
+  against: record(7, 4, 1, 2),
+  together: record(5, 3, 0, 2),
+  last: [last],
+  captains: {
+    meetings: record(2, 1, 1, 0),
+    last: [],
+    a: captain,
+    b: { ...captain, second: record(1, 0, 0, 1) },
+  },
+};
+const ANSWER = {
+  ancient: COMPARISON,
+  positional: { ...COMPARISON, against: record(1, 1, 0, 0) },
+};
+
+type Compare = PlayersService['compare'];
+
+async function open(
+  url = '/compare',
+  {
+    compare = vi.fn<Compare>(() => of(ANSWER)),
+    off = [] as FeatureKey[],
+    players = PLAYERS as PlayerLike[],
+  } = {},
+) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([
+        { path: 'compare', component: ComparePeoplePageComponent },
+      ]),
+      {
+        provide: FEATURE_FLAGS,
+        useValue: {
+          ...FEATURES,
+          ...Object.fromEntries(
+            (['FF_COMPARE_PEOPLE', 'FF_COMPARE_TOGETHER'] as const).map(f => [
+              f,
+              { ...FEATURES[f], enabled: !off.includes(f) },
+            ]),
+          ),
+        },
+      },
+    ],
+  });
+  TestBed.overrideComponent(ComparePeoplePageComponent, {
+    set: {
+      providers: [
+        { provide: PlayersService, useValue: { compare } },
+        {
+          provide: PlayersStatsStore,
+          useValue: {
+            loading: signal(false),
+            playersEntities: signal(players),
+          },
+        },
+      ],
+    },
+  });
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url);
+  await harness.fixture.whenStable();
+  const el = harness.routeNativeElement as HTMLElement;
+  const settle = () => harness.fixture.whenStable();
+  return {
+    el,
+    compare,
+    settle,
+    query: () =>
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams,
+    press: async (name: string) => {
+      [...el.querySelectorAll('button')]
+        .find(b => text(b).includes(name))!
+        .click();
+      await settle();
+    },
+    tiles: (key: string) =>
+      [...el.querySelectorAll(`[data-record="${key}"] .value`)].map(text),
+    names: () =>
+      [...el.querySelectorAll('select')].map(s =>
+        text(s.options[s.selectedIndex]),
+      ),
+  };
+}
+
+describe('ComparePeoplePageComponent: two players (S10.59)', () => {
+  afterEach(() => localStorage.removeItem(RATING_SYSTEM_KEY));
+
+  it('shows real games together and against each other, nothing made up', async () => {
+    const { el, compare, tiles } = await open(
+      '/compare?a=wolf&b=anna&season=26-27',
+    );
+    expect(FEATURES.FF_COMPARE_TOGETHER.dummy).toBe(false);
+    expect(el.querySelector('[data-dummy]')).toBeNull();
+    expect(compare).toHaveBeenCalledExactlyOnceWith('wolf', 'anna', '2027');
+    expect(tiles('against')).toEqual(['7', '4', '1', '2']);
+    expect(tiles('together')).toEqual(['5', '3', '0', '2']);
+    const row = el.querySelector('[data-last] li');
+    expect(text(row)).toContain('S26/27 · Game 4 26 December 2026');
+    expect(text(row)).toMatch(/3 : 1\s?WOLF won/);
+    expect(row?.querySelector('a')?.getAttribute('href')).toBe(
+      '/games/details/2027/4',
+    );
+  });
+
+  it('the positional system has its own meetings', async () => {
+    localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+    const { tiles } = await open();
+    expect(tiles('against')).toEqual(['1', '1', '0', '0']);
+  });
+
+  it('a link opens the same two people and season; the choice goes to the address', async () => {
+    const page = await open('/compare?a=lynx&b=wolf&season=all');
+    expect(page.names()).toEqual(['LYNX', 'WOLF']);
+    expect(page.compare).toHaveBeenLastCalledWith('lynx', 'wolf', 'all');
+
+    await page.press('Swap');
+    expect(page.query()).toEqual({ a: 'wolf', b: 'lynx', season: 'all' });
+
+    const select = page.el.querySelector('select')!;
+    select.value = 'anna';
+    select.dispatchEvent(new Event('change'));
+    await page.settle();
+    expect(page.query()).toMatchObject({ a: 'anna', b: 'lynx' });
+
+    await page.press('S26/27');
+    expect(page.query()['season']).toBe('26-27');
+    expect(page.names()).toEqual(['ANNA', 'LYNX']);
+  });
+
+  it('an empty address gets what the page shows, so it can be copied', async () => {
+    const { query } = await open();
+    expect(query()).toEqual({ a: 'anna', b: 'wolf', season: '26-27' });
+  });
+
+  it('choosing the other person changes their places', async () => {
+    const { el, query, settle } = await open('/compare?a=anna&b=wolf');
+    const select = el.querySelector('select')!;
+    select.value = 'wolf';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(query()).toMatchObject({ a: 'wolf', b: 'anna' });
+  });
+
+  it('says that a person of the link has no games in the season', async () => {
+    const { el, names } = await open('/compare?a=old&b=anna&season=26-27');
+    expect(names()).toEqual(['WOLF', 'ANNA']);
+    expect(text(el.querySelector('[role="status"]'))).toContain(
+      'OLD: no games in S26/27',
+    );
+  });
+
+  it('a failed request is an error with a retry', async () => {
+    const compare = vi
+      .fn<Compare>(() => of(ANSWER))
+      .mockReturnValueOnce(throwError(() => new Error('down')));
+    const { el, press, tiles } = await open('/compare', { compare });
+    expect(el.querySelector('sfl-state[data-kind="error"]')).not.toBeNull();
+    await press('Try again');
+    expect(tiles('against')).toEqual(['7', '4', '1', '2']);
+  });
+
+  it('one player alone has nobody to be compared with', async () => {
+    const { el, compare } = await open('/compare', { players: [PLAYERS[0]] });
+    expect(text(el)).toContain('Two players are needed');
+    expect(compare).not.toHaveBeenCalled();
+  });
+
+  it('with the flag off there is no request, no block and no captains', async () => {
+    const { el, compare } = await open('/compare?mode=captains', {
+      off: ['FF_COMPARE_TOGETHER'],
+    });
+    expect(compare).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-record]')).toBeNull();
+    expect(text(el)).not.toContain('Captains');
+    expect(text(el.querySelector('caption'))).toBe('Numbers of two players');
+  });
+});
+
+describe('ComparePeoplePageComponent: two captains (S10.59)', () => {
+  it('offers only captains of the season and compares their results and meetings', async () => {
+    const { el, press, names, query, tiles } = await open();
+    await press('Captains');
+    expect(query()['mode']).toBe('captains');
+    expect([...el.querySelectorAll('select')[0].options].map(text)).toEqual([
+      'WOLF',
+      'LYNX',
+    ]);
+    expect(names()).toEqual(['LYNX', 'WOLF']);
+    const rows = [...el.querySelectorAll('table tr')].map(text);
+    expect(rows[0]).toContain('1 Games as captain 2');
+    expect(rows[1]).toContain('100% Win rate');
+    expect(tiles('against')).toEqual(['2', '1', '1', '0']);
+    expect(el.querySelector('[data-record="together"]')).toBeNull();
+    expect(el.querySelector('[data-last]')).toBeNull();
+
+    await press('Players');
+    expect(query()['mode']).toBeUndefined();
+    expect(names()).toEqual(['ANNA', 'WOLF']);
+  });
+
+  it('a season without two captains says so', async () => {
+    const { el } = await open('/compare?mode=captains', {
+      players: [PLAYERS[0], PLAYERS[1]],
+    });
+    expect(text(el)).toContain('Two captains are needed');
+  });
+});
