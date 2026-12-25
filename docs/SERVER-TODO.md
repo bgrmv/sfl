@@ -61,60 +61,7 @@ globalThis.sfl = async (method, path, body) => {
 };
 ```
 
-Дальше по одной команде. Первая строка — пробный запуск, он ничего не пишет. Вторую запускайте, только когда отчёт первой понятен.
-
-- [ ] Состояние: что уже `applied: true`, пропустить и отметить.
-
-  ```js
-  await sfl('GET', 'migrations/status');
-  ```
-
-- [ ] `drop-player-captain-flag`. S10.135
-
-  ```js
-  await sfl('POST', 'migrations/drop-player-captain-flag', {});
-  await sfl('POST', 'migrations/drop-player-captain-flag', { apply: true });
-  ```
-
-- [ ] `game-review-status`. S10.142
-
-  ```js
-  await sfl('POST', 'migrations/game-review-status', {});
-  await sfl('POST', 'migrations/game-review-status', { apply: true });
-  ```
-
-- [ ] `copy-nickname-to-user` — до `apply` разобрать `conflicts` и `taken`. S10.155
-
-  ```js
-  await sfl('POST', 'migrations/copy-nickname-to-user', {});
-  await sfl('POST', 'migrations/copy-nickname-to-user', { apply: true });
-  ```
-
-- [ ] `media-copies` — до включения флагов фото. Том и коллекция `media` пусты, поэтому в пробном запуске ожидается `photos: 0`; иначе остановиться и сказать агенту. S15.2, S15.3
-
-  ```js
-  await sfl('POST', 'migrations/media-copies', {});
-  await sfl('POST', 'migrations/media-copies', { apply: true });
-  ```
-
-- [ ] `media/check` — после `media-copies`, только пробный запуск; `recordsWithoutFile` должен быть пуст. S15.12
-
-  ```js
-  await sfl('POST', 'media/check', {});
-  ```
-
-- [ ] `ensure-permissions` **×3** — новые права `claims.answer`, `tags.manage`, `server.read`. S10.91, S14.2, S9.3
-
-  ```js
-  await sfl('POST', 'migrations/ensure-permissions', {});
-  await sfl('POST', 'migrations/ensure-permissions', { apply: true });
-  ```
-
-- [ ] Ещё раз состояние: скопировать ответ и прислать агенту, он заполнит колонку prod в [таблице миграций](runbooks/migrations.md#состояние).
-
-  ```js
-  await sfl('GET', 'migrations/status');
-  ```
+Дальше по одной команде. Первая строка — пробный запуск, он ничего не пишет. Вторую запускайте, только когда отчёт первой понятен. Сейчас миграций в очереди нет; состояние показывает `await sfl('GET', 'migrations/status');`.
 
 - [ ] Включить автоматический дамп базы: строка `BACKUP_ENABLED=true` в `/opt/sfl/prod/.env`, перезапуск и проверка лога ([команды](runbooks/mongo-backup.md#автоматический-дамп-на-сервере)). Том и `mongodump` появятся с выкатом сами. Удобно сделать вместе с заменой секретов из раздела 0: перезапуск один. S6.10
 
@@ -158,6 +105,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — миграции после выката 1.88.0 применены, невыполненных нет: `drop-player-captain-flag` (244 карточки), `game-review-status` (51 игра на проверке, чужих голосов не было), `copy-nickname-to-user` (242 ника, у двух людей остался свой), `media-copies` (фото нет), `ensure-permissions` (`claims.answer`, `tags.manage`, `server.read`, `tournament.entrants`); `media/check` пуст. S10.135, S10.142, S10.155, S15.2, S15.3, S15.12, S10.91, S14.2, S9.3
 - 25.12.2026 — заголовки прода проверены после выката 1.88.0: CSP (Report-Only), Permissions-Policy, `no-cache` у страницы, `no-store` у API. S13.4
 - 25.12.2026 — «Users and access», фильтр No Google: у всех роль USER. S13.1
 - 25.12.2026 — фото игроков на проде проверены после выката 1.88.0: 244 игрока, чужих и повторных фото нет. S13.14
