@@ -237,6 +237,8 @@ export const playerShape = z.object({
   photo: z.optional(z.string()),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
+  /** The first calendar year in the league; only for who keeps players (S10.184). */
+  startYear: z.optional(z.number()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
   /** The games the person of the player came to as a fan (S10.141); absent: none. */
@@ -413,6 +415,8 @@ export type PlayerEditForm = z.infer<typeof playerEditFormSchema>;
 
 /** The longest note of a player (S10.106). */
 export const PLAYER_NOTE_MAX = 500;
+/** The oldest games of the league are of 1980: nobody started earlier (S10.184). */
+export const PLAYER_START_YEAR_MIN = 1980;
 
 // ---- Media (photos, S10.19) --------------------------------------------------
 

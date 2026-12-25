@@ -12,7 +12,11 @@ import {
   canJoinTournament,
   tournamentGames,
 } from '@sfl/domain';
-import type { ShownBirthdayDTO } from '@sfl/schemas';
+import type {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  ShownBirthdayDTO,
+} from '@sfl/schemas';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { SeasonLockService } from '../seasons/season-lock.service';
@@ -23,6 +27,11 @@ import { Player, ServerPlayer } from './players.schema';
 /** An id kept as an ObjectId or a string, as text. */
 const idText = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
+
+/** A change of a player: `null` clears the field. */
+type PlayerPatch = {
+  [K in keyof ServerPlayer]?: ServerPlayer[K] | null;
+};
 
 @Injectable()
 export class PlayersService {
@@ -115,16 +124,15 @@ export class PlayersService {
       .exec();
   }
 
-  async patch(
-    id: string,
-    player: Partial<ServerPlayer>,
-  ): Promise<ServerPlayer> {
+  /** `null` takes the field away: a player without a number has no `number` at all (S10.184). */
+  async patch(id: string, player: PlayerPatch): Promise<ServerPlayer> {
+    const entries = Object.entries(player);
+    const $set = Object.fromEntries(entries.filter(([, v]) => v !== null));
+    const $unset = Object.fromEntries(
+      entries.filter(([, v]) => v === null).map(([key]) => [key, 1]),
+    );
     const updated = await this.playerModel
-      .findByIdAndUpdate(
-        id,
-        { $set: { ...player } },
-        { returnDocument: 'after' },
-      )
+      .findByIdAndUpdate(id, { $set, $unset }, { returnDocument: 'after' })
       .populate('user')
       .exec();
 
@@ -223,11 +231,14 @@ export class PlayersService {
     userId: string | Types.UUID;
     number?: number;
     note?: string;
+    position?: EnumPlayerPosition;
+    positionDetail?: EnumPlayerPositionDetail;
+    startYear?: number;
   }): Promise<any> {
+    const { userId, ...fields } = player;
     const { id } = await this.playerModel.create({
-      nickname: player.nickname,
-      user: new mongoose.Types.UUID(player.userId),
-      number: player.number,
+      ...fields,
+      user: new mongoose.Types.UUID(userId),
       note: player.note ?? '',
     });
 
@@ -243,6 +254,9 @@ export class PlayersService {
       nickname: string;
       number?: number;
       note?: string;
+      position?: EnumPlayerPosition;
+      positionDetail?: EnumPlayerPositionDetail;
+      startYear?: number;
       user: {
         email?: string;
         name?: string;
