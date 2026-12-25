@@ -237,6 +237,8 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 Каждый PR в `main` запускает [.github/workflows/ci.yml](../../.github/workflows/ci.yml) ([S2.1](../backlog/E02-tests-ci/S2.1.md)): задание `check` (`pnpm install --frozen-lockfile`, затем `pnpm check` без шагов gitleaks) и задание `image` (сборка образа из `Dockerfile` без публикации). Деплой из `main` вызывает тот же `ci.yml` перед сборкой и публикацией образа.
 
+**Образ запускается и на PR** ([S7.1](../backlog/E07-vps-hosting/S7.1.md)). После сборки `image` выполняет [scripts/image-smoke.sh](../../scripts/image-smoke.sh): поднимает образ с временной MongoDB, спрашивает `/rest/health`, останавливает базу и ждёт `503`. Упал — в журнале строка `FAIL:` и последние строки лога приложения. У себя, где есть Docker: `docker build -t sfl:local . && bash scripts/image-smoke.sh sfl:local`.
+
 Чтобы слить PR можно было только с зелёным CI, владелец один раз настраивает GitHub (у агента нет доступа к настройкам):
 
 1. Откройте любой PR в `main` и дождитесь первого прогона CI: без него проверки не появятся в списке.
