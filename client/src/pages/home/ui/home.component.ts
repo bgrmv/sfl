@@ -11,7 +11,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, timer } from 'rxjs';
 import { format } from 'date-fns';
-import { GameService, GamesStore, seasonRibbon } from '@entities/game';
+import {
+  GameService,
+  GamesStore,
+  seasonRibbon,
+  textPreview,
+} from '@entities/game';
 import {
   type MediaNames,
   MediaService,
@@ -132,7 +137,7 @@ export class HomeComponent {
       sa: m.scoreFirstDraft ?? 0,
       sb: m.scoreSecondDraft ?? 0,
       mvps,
-      story: g.description,
+      story: textPreview(g.description, 160).text,
       heads: m.totalGoalsByHead ?? 0,
       assists: m.totalAssists ?? 0,
       og: m.totalGoalsByOwn ?? 0,
