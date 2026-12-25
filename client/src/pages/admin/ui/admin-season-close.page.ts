@@ -83,8 +83,8 @@ const FIRST_GAMES = 8;
     }
     .task[data-state='done'] .mark {
       border-color: var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .body {
       display: flex;

@@ -23,7 +23,10 @@ const unused = place('unused')('Not used by the site yet');
 /** Where each flag hangs (S10.170, S10.171): the hint and the link on the page of the flags. */
 export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_SHELL_SEARCH: element('Header, the search field', '/home'),
-  FF_SHELL_THEME_SWITCH: element('Header, the theme button', '/home'),
+  FF_SHELL_THEME_SWITCH: element(
+    'The theme: the header, the account menu, the menu on a phone, the footer, the profile',
+    '/home',
+  ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
   FF_SHELL_RELEASE_LINK: element(
     "Footer, the link What's new; needs FF_SHELL_FOOTER",
@@ -77,11 +80,18 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_GAMES_LIST: page('Games, the content of the page', '/games'),
-  FF_GAME_SCOREBOARD: block(
-    'A game, the score and the score of the halves',
+  FF_GAMES_VIEWS: block(
+    'Games, posters, season and goals above the table',
     '/games',
   ),
-  FF_GAME_MVP: block('A game, MVP', '/games'),
+  FF_GAME_SCOREBOARD: block(
+    'A game, the score, the halves and what stands out',
+    '/games',
+  ),
+  FF_GAME_MVP: block(
+    'A game, MVP under the score; needs FF_GAME_SCOREBOARD',
+    '/games',
+  ),
   FF_GAME_EVENTS: block('A game, the goals in order', '/games'),
   FF_GAME_GOAL_CHART: element(
     'A game, the course of the score; needs FF_GAME_EVENTS',

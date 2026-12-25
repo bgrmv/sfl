@@ -82,8 +82,8 @@ import { WizardState } from '../../model/wizard.state';
       box-sizing: border-box;
       padding: var(--sfl-pad-card);
       border-radius: var(--sfl-radius);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     /* Under the select: one thin line, the card takes its place once a captain is chosen */
     .wz-captain.empty {

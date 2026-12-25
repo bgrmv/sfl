@@ -7,7 +7,12 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
-import { GamesStore, scoreLine, SeasonStore } from '@entities/game';
+import {
+  GamesStore,
+  ScoreLineComponent,
+  scoreSides,
+  SeasonStore,
+} from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { nextSaturday } from '@shared/lib/dates/saturdays';
 import { KIT } from '@shared/ui/kit';
@@ -24,7 +29,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
  */
 @Component({
   selector: 'sfl-admin-dashboard-page',
-  imports: [RouterLink, SeasonCloseBannerComponent, ...KIT],
+  imports: [RouterLink, SeasonCloseBannerComponent, ScoreLineComponent, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -43,8 +48,8 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
       padding: 14px 16px;
     }
     .kpis li.accent {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     .kpis .l {
@@ -98,8 +103,8 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
       color: var(--sfl-muted);
     }
     .chain li[aria-current='step'] {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .cards {
       list-style: none;
@@ -226,7 +231,8 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
             <li>
               <div style="flex: 1 1 200px; min-width: 0">
                 <div style="font-weight: 700">
-                  Game {{ g.number }} · {{ g.teams }}
+                  Game {{ g.number }} ·
+                  <sfl-score-line [of]="g.teams" />
                 </div>
                 <div class="k-muted k-small">
                   {{ g.date }} · {{ g.problem }}
@@ -409,7 +415,7 @@ export class AdminDashboardPageComponent {
         return {
           key: g.id,
           number: g.number,
-          teams: scoreLine(g, id => names.get(id)),
+          teams: scoreSides(g, id => names.get(id)),
           date: weekdayText(g.playedAt),
           problem: isNew ? 'no squads yet' : 'ready to check and publish',
           step: isNew ? 0 : 1,
@@ -425,7 +431,7 @@ export class AdminDashboardPageComponent {
       {
         key: 'next',
         number: nextNumber,
-        teams: 'Yellow — Red',
+        teams: { a: 'Yellow', score: '—', b: 'Red' },
         date: weekdayText(this.next),
         problem: 'no squads yet',
         step: 0,

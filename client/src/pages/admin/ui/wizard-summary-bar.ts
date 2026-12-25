@@ -119,7 +119,10 @@ import type { SummarySide } from '../model/wizard-summary';
     }
   `,
   template: `
-    <section aria-label="Game summary">
+    <section
+      aria-label="Game summary"
+      data-theme="dark"
+    >
       @for (s of sides(); track s.id; let i = $index) {
         <div
           class="side"

@@ -5,6 +5,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ThemeSwitchComponent } from '@features/theme-switch';
 import { BUILD_INFO } from '@shared/config/build-info';
 import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { RULES_TABS } from '@shared/config/rules-section';
@@ -58,6 +59,7 @@ const RULES: readonly FooterLink[] = [
     FeatureDirective,
     IconComponent,
     PageLinkPipe,
+    ThemeSwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -130,6 +132,7 @@ const RULES: readonly FooterLink[] = [
     .bottom {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
       gap: 8px 24px;
       margin-top: 24px;
@@ -245,6 +248,7 @@ const RULES: readonly FooterLink[] = [
           >
             {{ releaseLine }} · What’s new
           </a>
+          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
         </div>
       </div>
     </footer>

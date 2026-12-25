@@ -73,8 +73,8 @@
   flex-wrap: wrap;
 }
 .join {
-  background: var(--sfl-accent);
-  color: var(--sfl-on-accent);
+  background: var(--sfl-fill);
+  color: var(--sfl-on-fill);
   border-radius: var(--sfl-radius);
   padding: 24px;
   display: flex;
@@ -87,6 +87,6 @@
   color: inherit;
 }
 .join a {
-  background: var(--sfl-on-accent);
-  color: var(--sfl-accent);
+  background: var(--sfl-on-fill);
+  color: var(--sfl-fill);
 }

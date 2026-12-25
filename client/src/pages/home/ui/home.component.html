@@ -14,7 +14,7 @@
         [attr.aria-label]="counterLabel()"
       >
         @for (c of counter(); track c.l) {
-          <div>
+          <div data-theme="dark">
             <sfl-flip-digits
               [value]="c.v"
               [size]="32"
@@ -85,6 +85,9 @@
             >
               {{ m.name }}
             </a>
+            @if (m.place) {
+              <sfl-mvp-medal [place]="m.place" />
+            }
           }
         </div>
         @if (g.story) {

@@ -78,4 +78,16 @@ describe('FooterComponent (S10.174)', () => {
     expect(social.textContent).toContain('Telegram');
     expect(social.rel).toContain('noopener');
   });
+
+  it('has the switch of the theme, which leaves with its flag (S10.50)', async () => {
+    const { fixture, el } = render();
+    expect(el.querySelector('.bottom sfl-theme-switch')).not.toBeNull();
+
+    TestBed.inject(FeatureState).follow(
+      of({ on: [], off: ['FF_SHELL_THEME_SWITCH'] }),
+      'guest',
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('sfl-theme-switch')).toBeNull();
+  });
 });

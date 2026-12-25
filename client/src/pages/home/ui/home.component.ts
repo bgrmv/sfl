@@ -1,5 +1,6 @@
 import { teamColorLabel } from '@entities/team';
 import { seasonLabel, seasonOf, weeksInSeason } from '@sfl/domain';
+import type { MvpPlace } from '@sfl/schemas';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -132,10 +133,14 @@ export class HomeComponent {
       g.teams.find(
         t => t.id === g.statistics.find(s => s.playerId === captain)?.teamId,
       )?.name ?? '';
-    const mvps = ((m.mvpListIds ?? []) as string[]).map(id => ({
-      id,
-      name: this.names().get(id) ?? 'Unknown',
-    }));
+    const mvps = ((m.mvpListIds ?? []) as string[])
+      .map(id => ({
+        id,
+        name: this.names().get(id) ?? 'Unknown',
+        place: (g.statistics.find(s => s.playerId === id)?.mvpPlace ??
+          null) as MvpPlace | null,
+      }))
+      .sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
     return {
       number: g.number,
       season: g.season,
