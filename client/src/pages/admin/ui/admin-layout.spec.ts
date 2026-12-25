@@ -222,6 +222,7 @@ describe('AdminLayoutComponent', () => {
     ).toEqual([
       ['New game', '/admin/wizard'],
       ['Games', '/admin/games'],
+      ['Schedule', '/admin/schedule'],
       ['Process games', '/admin/process'],
       ['Close season', '/admin/season-close'],
     ]);

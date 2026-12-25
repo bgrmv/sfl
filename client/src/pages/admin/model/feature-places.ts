@@ -265,7 +265,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_ADMIN_RELEASES: page('Admin, Releases', '/admin/releases'),
   FF_ADMIN_COMMENTS: page('Admin, Comments', '/admin/comments'),
   FF_ADMIN_SCHEDULE: page(
-    'Admin, Schedule; not in the menu, only by the address',
+    'Admin, Schedule, in the group Games of the menu',
     '/admin/schedule',
   ),
   FF_ADMIN_TAGS: page(

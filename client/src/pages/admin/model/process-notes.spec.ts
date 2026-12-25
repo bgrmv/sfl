@@ -68,6 +68,46 @@ describe('ProcessNotes (S10.40)', () => {
     expect(games.create.mock.calls[0][0].status).toBe('skipped');
   });
 
+  it('a skipped week keeps its public reason (S10.32)', async () => {
+    await firstValueFrom(notes.skip(week, 'Pitch is closed'));
+    expect(games.create.mock.calls[0][0]).toMatchObject({
+      status: 'skipped',
+      skipReason: 'Pitch is closed',
+    });
+  });
+
+  it('a skipped week comes back as a new game with its note (S10.32)', async () => {
+    const skipped = {
+      ...old,
+      status: 'skipped',
+      skipReason: 'Storm',
+      staffNote: 'n',
+    };
+    games.find.mockReturnValue(of([skipped]));
+    await firstValueFrom(notes.restore(week));
+    expect(games.update).toHaveBeenCalledWith(
+      'g1',
+      expect.objectContaining({
+        status: 'new',
+        skipReason: '',
+        staffNote: 'n',
+      }),
+      4,
+    );
+    expect(games.unlock).toHaveBeenCalledWith('g1');
+  });
+
+  it.each([[[]], [[old]]])(
+    'a week that is not skipped is not brought back (S10.32)',
+    async found => {
+      games.find.mockReturnValue(of(found));
+      await expect(firstValueFrom(notes.restore(week))).rejects.toBeInstanceOf(
+        WeekTakenError,
+      );
+      expect(games.lock).not.toHaveBeenCalled();
+    },
+  );
+
   it('an existing new game is locked, saved with the version the person saw, and released', async () => {
     games.find.mockReturnValue(of([old]));
     await firstValueFrom(notes.saveNote(week, 'the text', 3));

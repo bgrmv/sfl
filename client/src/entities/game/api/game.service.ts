@@ -9,6 +9,7 @@ import {
   missingGamesSchema,
   processQueueSchema,
   queueWeeksSchema,
+  skippedWeeksSchema,
   storyAuthorOptionsSchema,
   type StoryAuthorOption,
   type FanInput,
@@ -21,6 +22,7 @@ import {
   type MissingGames,
   type ProcessQueue,
   type QueueWeeks,
+  type SkippedWeek,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
@@ -92,6 +94,13 @@ export class GameService {
       checkedResponse(gameDuelAnswerSchema, 'GET games/duel'),
       map(answer => answer.duel),
     );
+  }
+
+  /** The skipped weeks of a season with the public reason (S10.32). */
+  public skipped(season: number): Observable<SkippedWeek[]> {
+    return this.httpService
+      .get<unknown>('games/skipped', { season })
+      .pipe(checkedResponse(skippedWeeksSchema, 'GET games/skipped'));
   }
 
   /** The past Saturdays that wait for their game, by season (admin). */
