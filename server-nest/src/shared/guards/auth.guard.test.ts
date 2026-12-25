@@ -17,6 +17,7 @@ import { PlayersController } from '../../entities/players/players.controller';
 import { RolesController } from '../../entities/roles/roles.controller';
 import { TeamsController } from '../../entities/teams/teams.controller';
 import { UsersController } from '../../entities/users/users.controller';
+import { HealthController } from '../../entities/health/health.controller';
 import { VersionController } from '../../entities/version/version.controller';
 import { AuthGuard } from './auth.guard';
 
@@ -36,6 +37,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/users/top-fans',
   'GET /rest/teams',
   'GET /rest/charts/top-players',
+  'GET /rest/health',
   'GET /rest/version',
   'GET /rest/media',
   'GET /rest/media/folders',
@@ -71,6 +73,7 @@ describe('AuthGuard: access matrix', () => {
         RolesController,
         TeamsController,
         UsersController,
+        HealthController,
         VersionController,
       ],
       providers: [

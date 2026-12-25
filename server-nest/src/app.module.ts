@@ -22,6 +22,7 @@ import { GamesModule } from './entities/games/games.module';
 import { CommentsController } from './entities/comments/comments.controller';
 import { CommentsModule } from './entities/comments/comments.module';
 import { AvatarsModule } from './entities/avatars/avatars.module';
+import { HealthModule } from './entities/health/health.module';
 import { ImagesModule } from './shared/images/images.module';
 import { MediaModule } from './entities/media/media.module';
 import { MigrationsModule } from './entities/migrations/migrations.module';
@@ -171,6 +172,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     AuditModule,
     ChartsModule,
     StatsModule,
+    HealthModule,
     VersionModule,
     MigrationsModule,
     PermissionsModule,
