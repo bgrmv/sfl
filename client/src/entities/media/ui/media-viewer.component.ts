@@ -84,8 +84,8 @@ export const NO_NAMES: MediaNames = new Map();
       display: grid;
       place-items: center;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-h2);
     }
     h2 {

@@ -123,8 +123,8 @@ type SeasonLoad =
       border-color: transparent;
     }
     .sat li.played.win {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .sat li.missed {
       color: var(--sfl-muted);

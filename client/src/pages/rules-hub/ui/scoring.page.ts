@@ -330,8 +330,8 @@ export const ISSUE_GROUPS = (
       margin-right: 10px;
       padding: 2px 8px;
       border-radius: var(--sfl-radius);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-xs);
       vertical-align: middle;
     }

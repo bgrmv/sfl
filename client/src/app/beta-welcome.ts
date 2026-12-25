@@ -57,8 +57,8 @@ export interface WelcomeLink {
       margin-left: 8px;
       padding: 2px 8px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 700 var(--sfl-fs-sm) var(--sfl-font-body);
     }
     p {

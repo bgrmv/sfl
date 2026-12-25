@@ -1817,6 +1817,8 @@ const preferenceFields = {
   view: z.enum(['table', 'cards']),
   values: z.enum(['total', 'game']),
   system: z.enum(['Ancient', 'Positional']),
+  /** `auto`: as the device has it (S10.50). */
+  theme: z.enum(['light', 'dark', 'auto']),
   /** The season opened last, by its end year: what `season: 'last'` means. */
   lastSeason: z.int().check(z.gte(2011), z.lte(2100)),
 };
@@ -1827,6 +1829,7 @@ export const preferencesSchema = z.object({
   view: z.optional(preferenceFields.view),
   values: z.optional(preferenceFields.values),
   system: z.optional(preferenceFields.system),
+  theme: z.optional(preferenceFields.theme),
   lastSeason: z.optional(preferenceFields.lastSeason),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
@@ -1837,6 +1840,7 @@ export const preferencesInputSchema = z.strictObject({
   view: z.optional(z.nullable(preferenceFields.view)),
   values: z.optional(z.nullable(preferenceFields.values)),
   system: z.optional(z.nullable(preferenceFields.system)),
+  theme: z.optional(z.nullable(preferenceFields.theme)),
   lastSeason: z.optional(z.nullable(preferenceFields.lastSeason)),
 });
 export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
