@@ -6,21 +6,26 @@ export type GamesView = (typeof GAMES_VIEWS)[number];
 export function parseBoardQuery(
   params: Record<string, string | null | undefined>,
   seasons: readonly string[],
+  own = seasons[0],
 ): { season: string; drafts: boolean; view: GamesView } {
   const season = params['season'];
   return {
-    season: season && seasons.includes(season) ? season : seasons[0],
+    season: season && seasons.includes(season) ? season : own,
     // The drafts of the staff (S10.30); the page shows them only to who may see them
     drafts: params['drafts'] === '1',
     view: GAMES_VIEWS.find(v => v === params['view']) ?? GAMES_VIEWS[0],
   };
 }
 
-/** Query parameters for the address; the default is `null`: it leaves the address clean. */
+/**
+ * Query parameters for the address; the default is `null`: it leaves the address clean. With
+ * another season of my own (S10.169) it is always written, so a link says it to everybody.
+ */
 export function boardQuery(
   season: string,
   defaultSeason: string,
   drafts = false,
+  own = defaultSeason,
   view: GamesView = GAMES_VIEWS[0],
 ): {
   season: string | null;
@@ -30,7 +35,7 @@ export function boardQuery(
 } {
   // `status: null` drops a status left in an old link
   return {
-    season: season === defaultSeason ? null : season,
+    season: season === defaultSeason && own === defaultSeason ? null : season,
     status: null,
     drafts: drafts ? '1' : null,
     view: view === GAMES_VIEWS[0] ? null : view,

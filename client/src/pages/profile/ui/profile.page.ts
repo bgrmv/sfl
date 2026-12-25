@@ -23,13 +23,14 @@ import {
   pictureSource,
 } from '@shared/ui/kit';
 import { ClaimPlayerComponent } from './claim-player.component';
+import { PreferencesCardComponent } from './preferences-card.component';
 import { ProfileService } from '../api/profile.service';
 
 /**
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
  * said (read-only, next to them), the linked player and the accounts of
- * services, from `GET /me`. DUMMY (FF_PROFILE_PAGE): preferences and the data
- * export are S10.33; their buttons do nothing yet.
+ * services, from `GET /me`; the preferences (S10.169). DUMMY (FF_PROFILE_PAGE): the
+ * data export is S10.33, its button does nothing yet.
  */
 @Component({
   selector: 'sfl-profile-page',
@@ -38,6 +39,7 @@ import { ProfileService } from '../api/profile.service';
     DatePipe,
     RouterLink,
     ClaimPlayerComponent,
+    PreferencesCardComponent,
     ...KIT,
   ],
   providers: [ProfileService],
@@ -237,6 +239,7 @@ import { ProfileService } from '../api/profile.service';
             other people.
           </p>
         </sfl-card>
+        <sfl-preferences-card *sflFeature="'FF_PROFILE_PREFERENCES'" />
         <sfl-card title="Delete my account">
           @if (isAdmin()) {
             <p class="k-muted">
@@ -282,59 +285,6 @@ import { ProfileService } from '../api/profile.service';
           }
         </sfl-card>
       }
-      <sfl-card
-        *sflFeature="'FF_PROFILE_PAGE'"
-        flag="FF_PROFILE_PAGE"
-        title="Preferences"
-      >
-        <div class="k-field">
-          <span class="k-label">Language</span>
-          <sfl-segmented
-            label="Language"
-            [options]="['English', 'Latvian', 'Russian']"
-            value="English"
-          />
-          <span class="k-hint">
-            Latvian and Russian are planned; the choice is saved now so it
-            applies when they appear.
-          </span>
-        </div>
-        <div class="k-field">
-          <span class="k-label">Birthday</span>
-          <div class="k-row">
-            <input
-              class="k-input"
-              style="width:80px"
-              aria-label="Day"
-              value="19"
-            />
-            <select
-              class="k-select"
-              style="width:140px"
-              aria-label="Month"
-            >
-              <option>November</option>
-            </select>
-            <input
-              class="k-input"
-              style="width:100px"
-              aria-label="Year"
-              value="1994"
-            />
-          </div>
-          <sfl-segmented
-            label="Show"
-            [options]="['Show day and month', 'Show with age', 'Hide']"
-            value="Hide"
-          />
-        </div>
-        <button
-          sflBtn
-          type="button"
-        >
-          Save
-        </button>
-      </sfl-card>
       <sfl-card
         *sflFeature="'FF_PROFILE_PAGE'"
         flag="FF_PROFILE_PAGE"
