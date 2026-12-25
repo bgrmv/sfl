@@ -1,0 +1,102 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+} from '@angular/core';
+import { paragraphsOf, textPreview } from '@entities/game';
+import { FanMarkComponent } from '@shared/ui/kit';
+
+/** About six lines on a desktop: a longer story opens by the button. */
+const PREVIEW = 400;
+
+/** The story of a game (S10.39): plain text, its links are not active. */
+@Component({
+  selector: 'sfl-game-story',
+  imports: [FanMarkComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--sfl-gap);
+    }
+    p {
+      margin: 0;
+    }
+    .text {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sfl-gap);
+      min-width: 0;
+      max-width: 68ch;
+      overflow-wrap: anywhere;
+    }
+    .text p {
+      white-space: pre-line;
+    }
+    button {
+      min-height: 32px;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover {
+      text-decoration: underline;
+    }
+  `,
+  template: `
+    @if (author()) {
+      <p
+        class="k-hint"
+        data-story-author
+      >
+        Written by {{ author() }}
+        @if (authorFan()) {
+          <sfl-fan-mark [size]="14" />
+        }
+      </p>
+    }
+    <div
+      class="k-prose text"
+      id="game-story"
+      data-story
+    >
+      @for (paragraph of paragraphs(); track $index) {
+        <p>{{ paragraph }}</p>
+      }
+    </div>
+    @if (preview().cut) {
+      <button
+        class="k-link"
+        type="button"
+        aria-controls="game-story"
+        [attr.aria-expanded]="open()"
+        (click)="open.set(!open())"
+      >
+        {{ open() ? 'Show less' : 'Read the whole story' }}
+      </button>
+    }
+  `,
+})
+export class GameStoryComponent {
+  readonly text = input.required<string>();
+  readonly author = input('');
+  readonly authorFan = input(false);
+
+  /** Another game on the same page starts closed. */
+  protected readonly open = linkedSignal({
+    source: this.text,
+    computation: () => false,
+  });
+  protected readonly preview = computed(() =>
+    textPreview(this.text(), PREVIEW),
+  );
+  protected readonly paragraphs = computed(() =>
+    paragraphsOf(this.open() ? this.text() : this.preview().text),
+  );
+}

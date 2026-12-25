@@ -529,3 +529,75 @@ describe('GameBoardPageComponent: no game to show (S8.5)', () => {
     expect(el.querySelector('sfl-scoreboard')).toBeNull();
   });
 });
+
+describe('GameBoardPageComponent: the story of the game (S10.39)', () => {
+  const long =
+    'It rained from the first minute.\n\n' +
+    'The pitch turned into a pond. '.repeat(30) +
+    '\n\nThe last goal came in the dark.';
+  const withStory = (description: string, over = {}) => ({
+    ...game(),
+    description,
+    ...over,
+  });
+  const block = (el: HTMLElement) =>
+    el.querySelector<HTMLElement>('section[aria-label="Story of the game"]');
+  const toggle = (el: HTMLElement) =>
+    block(el)?.querySelector<HTMLButtonElement>('button') ?? null;
+
+  it('no story, no block; the notes of the staff and the review never take its place', () => {
+    const el = render(
+      withStory('', {
+        staffNote: 'Ask Nik about the 2nd goal',
+        kornatovskyNote: 'The text of the review',
+      }),
+    );
+    expect(block(el)).toBeNull();
+    expect(el.textContent).not.toContain('Ask Nik');
+    expect(el.textContent).not.toContain('The text of the review');
+  });
+
+  it('a short story is shown whole, by paragraphs, with its author and no button', () => {
+    const el = render(
+      withStory('A windy day.\n\nA late winner.', {
+        storyAuthor: 'Ivo P. (Ivo11)',
+      }),
+    );
+    expect(
+      [...block(el)!.querySelectorAll('[data-story] p')].map(p =>
+        p.textContent?.trim(),
+      ),
+    ).toEqual(['A windy day.', 'A late winner.']);
+    expect(
+      block(el)!.querySelector('[data-story-author]')?.textContent,
+    ).toMatch(/Written by\s+Ivo P\. \(Ivo11\)/);
+    expect(toggle(el)).toBeNull();
+  });
+
+  it('a long story shows its beginning and opens whole by a button, and closes again', () => {
+    const el = render(withStory(long));
+    const button = toggle(el)!;
+    expect(button.textContent?.trim()).toBe('Read the whole story');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(block(el)!.textContent).not.toContain('came in the dark');
+
+    button.click();
+    TestBed.tick();
+    expect(block(el)!.textContent).toContain('came in the dark');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.textContent?.trim()).toBe('Show less');
+
+    button.click();
+    TestBed.tick();
+    expect(block(el)!.textContent).not.toContain('came in the dark');
+  });
+
+  it('markup and links in the story are only text', () => {
+    const el = render(
+      withStory('<img src=x onerror=alert(1)> <b>bold</b> https://example.com'),
+    );
+    const story = block(el)!.querySelector('[data-story]')!;
+    expect(story.querySelectorAll('img, b, a')).toHaveLength(0);
+    expect(story.textContent).toContain('<b>bold</b> https://example.com');
+  });
+});
