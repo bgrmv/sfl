@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Route } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, type Route } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { staffGuard } from './admin.guard';
 import { routes } from './app.routes';
 
@@ -35,6 +37,22 @@ describe('app routes', () => {
   it('keeps the unknown url on the not found page', () => {
     expect(routes.at(-1)?.path).toBe('**');
   });
+
+  it.each(['/no-such-page', '/games/no-such-page', '/rules/no/such/page'])(
+    '%s opens the not found page with a link to the home page (S8.5)',
+    async url => {
+      TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+
+      const el = harness.routeNativeElement!;
+      expect(el.querySelector('h1')?.textContent).toContain('No such page');
+      expect(el.querySelector('a[href="/home"]')).not.toBeNull();
+      // The list of players that is open in production: `/players` is behind an off flag
+      expect(el.querySelector('a[href="/stats"]')).not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(url);
+    },
+  );
 
   it('every page except home, sign-in and the unknown url has a feature flag guard', () => {
     const open = ['', 'home', 'sign-in', '**'];

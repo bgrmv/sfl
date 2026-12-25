@@ -74,6 +74,7 @@ function render(g: ReturnType<typeof game>, staff = false) {
           provide: GamesStore,
           useValue: {
             loading: signal(false),
+            error: signal(null),
             initGamesStore: vi.fn(),
             gamesEntities: signal([g]),
           },
@@ -231,5 +232,83 @@ describe('GameBoardPageComponent: the fans (S10.141)', () => {
 
   it('a game without fans has no block of fans', () => {
     expect(render(game()).querySelector('[data-fans]')).toBeNull();
+  });
+});
+
+describe('GameBoardPageComponent: no game to show (S8.5)', () => {
+  function open(
+    number: string,
+    games: { error?: string; list?: ReturnType<typeof game>[] } = {},
+    season = '2026',
+  ) {
+    TestBed.resetTestingModule();
+    const initGamesStore = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { can: () => false, user: () => null },
+        },
+      ],
+    });
+    TestBed.overrideComponent(GameBoardPageComponent, {
+      set: {
+        providers: [
+          { provide: GameService, useValue: {} },
+          {
+            provide: GamesStore,
+            useValue: {
+              loading: signal(false),
+              error: signal(games.error ?? null),
+              initGamesStore,
+              gamesEntities: signal(games.list ?? []),
+            },
+          },
+          { provide: PlayersService, useValue: {} },
+          {
+            provide: PlayersStore,
+            useValue: { loading: signal(false), playersEntities: signal([]) },
+          },
+          { provide: MediaService, useValue: { find: () => of([]) } },
+          { provide: CommentsService, useValue: { find: () => of([]) } },
+        ],
+      },
+    });
+    const fixture = TestBed.createComponent(GameBoardPageComponent);
+    fixture.componentRef.setInput('season', season);
+    fixture.componentRef.setInput('number', number);
+    fixture.detectChanges();
+    return { el: fixture.nativeElement as HTMLElement, initGamesStore };
+  }
+
+  it('a number without a game says not found and leads to the list', () => {
+    const { el } = open('999');
+    expect(el.textContent).toContain('Game not found');
+    expect(el.querySelector('sfl-state a[href="/games"]')).not.toBeNull();
+  });
+
+  it('an address that is not a number says not found, without links to Game NaN', () => {
+    for (const { el } of [open('abc'), open('7', {}, 'abc')]) {
+      expect(el.textContent).toContain('Game not found');
+      expect(el.textContent).not.toContain('NaN');
+      expect(el.querySelector('a[href*="/games/details/"]')).toBeNull();
+    }
+  });
+
+  it('a failed request is an error with a retry, not a missing game', () => {
+    const { el, initGamesStore } = open('7', { error: 'No connection' });
+    expect(el.textContent).not.toContain('Game not found');
+    expect(el.querySelector('sfl-state[data-kind="error"]')).not.toBeNull();
+
+    initGamesStore.mockClear();
+    el.querySelector<HTMLButtonElement>('sfl-state button')!.click();
+    expect(initGamesStore).toHaveBeenCalledWith({ season: 2026 });
+  });
+
+  it('a failed request does not leave a game of the previous season on the page', () => {
+    const { el } = open('7', { error: 'No connection', list: [game()] });
+    expect(el.querySelector('sfl-scoreboard')).toBeNull();
   });
 });

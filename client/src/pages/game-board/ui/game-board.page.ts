@@ -113,6 +113,20 @@ import { FeatureService, KIT } from '@shared/ui/kit';
 
       @if (loading()) {
         <sfl-state kind="loading" />
+      } @else if (failed()) {
+        <sfl-state
+          kind="error"
+          title="The game did not load"
+          text="The server did not answer. Try again in a minute."
+        >
+          <button
+            sflBtn
+            type="button"
+            (click)="load()"
+          >
+            Try again
+          </button>
+        </sfl-state>
       } @else if (!view()) {
         <sfl-state
           title="Game not found"
@@ -513,24 +527,26 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         </sfl-section>
       }
 
-      <div class="k-row k-between">
-        @if (Number(number()) > 1) {
+      @if (validAddress()) {
+        <div class="k-row k-between">
+          @if (Number(number()) > 1) {
+            <a
+              class="k-link"
+              [routerLink]="['/games/details', season(), Number(number()) - 1]"
+            >
+              ← Game {{ Number(number()) - 1 }}
+            </a>
+          } @else {
+            <span></span>
+          }
           <a
             class="k-link"
-            [routerLink]="['/games/details', season(), Number(number()) - 1]"
+            [routerLink]="['/games/details', season(), Number(number()) + 1]"
           >
-            ← Game {{ Number(number()) - 1 }}
+            Game {{ Number(number()) + 1 }} →
           </a>
-        } @else {
-          <span></span>
-        }
-        <a
-          class="k-link"
-          [routerLink]="['/games/details', season(), Number(number()) + 1]"
-        >
-          Game {{ Number(number()) + 1 }} →
-        </a>
-      </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -548,13 +564,21 @@ export class GameBoardPageComponent {
     () => this.games.loading() || this.players.loading(),
   );
 
+  protected readonly failed = computed(() => !!this.games.error());
+  /** `/games/details/abc/1` is a wrong link: there is no next or previous game to offer. */
+  protected readonly validAddress = computed(
+    () => Number(this.season()) > 0 && Number(this.number()) > 0,
+  );
+
   constructor() {
-    effect(() => {
-      const season = Number(this.season());
-      if (season) {
-        this.games.initGamesStore({ season });
-      }
-    });
+    effect(() => this.load());
+  }
+
+  protected load() {
+    const season = Number(this.season());
+    if (season) {
+      this.games.initGamesStore({ season });
+    }
   }
 
   private readonly mediaService = inject(MediaService);
