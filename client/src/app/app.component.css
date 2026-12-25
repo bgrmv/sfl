@@ -122,6 +122,10 @@
   background: var(--sfl-surface);
   color: var(--sfl-muted);
 }
+.search:focus-within {
+  outline: 2px solid var(--sfl-accent);
+  outline-offset: 2px;
+}
 .search input {
   flex: 1;
   min-width: 0;
@@ -131,15 +135,19 @@
   font: 14px var(--sfl-font-body);
   outline: none;
 }
-main {
+.content {
   flex: 1;
 }
 /* Its place is kept, so nothing moves when it is shown (S12.3) */
 sfl-footer.waits {
   visibility: hidden;
 }
+/* The focus comes here by «Skip to content» or with a new page: a place, not a control */
+.content:focus-visible {
+  outline: none;
+}
 /* The floating note stands beside the page, not over it (S10.40); the admin has its own main */
-main:not(.in-admin) {
+.content:not(.in-admin) {
   padding-right: var(--sfl-note-room, 0);
 }
 @media (max-width: 900px) {

@@ -4,7 +4,10 @@ import {
   inject,
   ChangeDetectionStrategy,
   computed,
+  DestroyRef,
+  ElementRef,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -57,6 +60,7 @@ import { RULES_TABS } from '@shared/config/rules-section';
 import { BetaWelcomeComponent } from './beta-welcome';
 import { BetaWelcomeService } from './beta-welcome.service';
 import { FooterComponent } from './footer';
+import { PageFocusService } from './page-focus';
 import { UserMenuComponent } from './user-menu';
 
 interface NavLink {
@@ -95,6 +99,7 @@ interface NavLink {
     BetaWelcomeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(keydown.escape)': 'closeMenu()' },
   providers: [HttpService, JwtService],
 })
 export class AppComponent {
@@ -107,6 +112,8 @@ export class AppComponent {
   /** The note of the game being processed floats over every page, the public ones too (S10.40). */
   protected readonly note = inject(GameNoteStore);
   readonly menuOpen = signal(false);
+  private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
+  private readonly pageFocus = inject(PageFocusService);
   /** The admin area has its own sidebar shell (board Dashboard): no public header and footer. */
   protected readonly adminArea = toSignal(
     this.router.events.pipe(
@@ -249,6 +256,27 @@ export class AppComponent {
 
   constructor() {
     void this.app.whenStable().then(preloadNotifier);
+    this.pageFocus.watch(inject(DestroyRef));
+  }
+
+  /** Not by the browser: with `<base href="/">` the link `#main` is the home page (S11.11) */
+  protected skip(event: Event): void {
+    event.preventDefault();
+    this.pageFocus.toContent();
+  }
+
+  protected closeMenu(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.burger()?.nativeElement.focus();
+  }
+
+  /** The open menu of a phone covers the page: it does not stay behind the focus (S11.11) */
+  protected leftMenu(event: FocusEvent): void {
+    const to = event.relatedTarget as Node | null;
+    const menu = event.currentTarget as HTMLElement;
+    if (!to || menu.contains(to) || this.burger()?.nativeElement === to) return;
+    this.menuOpen.set(false);
   }
 
   private readonly betaWelcome = inject(BetaWelcomeService);
