@@ -30,6 +30,7 @@ export * from './captains-tournament.js';
 export * from './captains-duel.js';
 export * from './captains-calendar.js';
 export * from './captains-playoff.js';
+export * from './captains-projection.js';
 export * from './draft-picks.js';
 export * from './tags.js';
 export * from './youtube.js';
