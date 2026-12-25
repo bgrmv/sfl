@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { saturdaysOfSeason, seasonOf } from '@sfl/domain';
+import { GAME_HOURS, saturdaysOfSeason, seasonOf } from '@sfl/domain';
 import type { SkippedWeek } from '@sfl/schemas';
 import { addMonths, isSameMonth } from 'date-fns';
 import { catchError, of, startWith, switchMap } from 'rxjs';
@@ -95,6 +95,13 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
             of your phone. Scores and weeks without a game update by themselves,
             usually within a day.
           </p>
+          @if (hours) {
+            <p>
+              We play in {{ hours.place }}.
+              <b>Be there by {{ hours.gather }},</b>
+              the game starts at {{ hours.start }}.
+            </p>
+          }
           <div class="k-row">
             <a
               sflBtn
@@ -239,6 +246,7 @@ export class CalendarPageComponent {
       .map(w => ({ date: dayText(w.day), reason: w.reason })),
   );
 
+  protected readonly hours = GAME_HOURS;
   protected readonly links = gamesCalendarLinks();
   protected readonly copied = signal<'yes' | 'no' | null>(null);
 

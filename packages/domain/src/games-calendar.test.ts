@@ -13,6 +13,13 @@ const games: CalendarGame[] = [
   { season: 2027, number: 3, status: 'skipped', reason: 'Storm' },
   { season: 2027, number: 4, status: 'skipped' },
 ];
+const WHEN =
+  'Be there by 09:00, the game starts at 09:30. The end is approximate.';
+const hours = (day: string, utcHour: number) => ({
+  place: 'Dubulti, Jūrmala, Latvia',
+  startsAt: `${day}T0${utcHour}:00:00.000Z`,
+  endsAt: `${day}T${String(utcHour + 2).padStart(2, '0')}:30:00.000Z`,
+});
 const events = (at = today) => gamesCalendar(games, at, SITE);
 
 describe('the games for a calendar of a phone (S10.185)', () => {
@@ -28,7 +35,8 @@ describe('the games for a calendar of a phone (S10.185)', () => {
       id: 'game-2027-1',
       day: '2026-12-05',
       title: 'SFL game 1, 10:8',
-      text: 'Season S26/27',
+      text: `Season S26/27. ${WHEN}`,
+      ...hours('2026-12-05', 7),
       url: `${SITE}/games/details/2027/1`,
       kind: 'played',
     });
@@ -59,9 +67,30 @@ describe('the games for a calendar of a phone (S10.185)', () => {
       id: 'game-2027-2',
       day: '2026-12-12',
       title: 'SFL game 2',
-      text: 'Season S26/27',
+      text: `Season S26/27. ${WHEN}`,
+      ...hours('2026-12-12', 7),
       kind: 'planned',
     });
+  });
+
+  it('the hour is the one of Riga, in winter and in summer', () => {
+    const of = (day: string) => events().find(e => e.day === day);
+    expect(of('2027-03-27')).toMatchObject(hours('2027-03-27', 7));
+    expect(of('2027-04-03')).toMatchObject(hours('2027-04-03', 6));
+    expect(of('2027-10-30')).toMatchObject(hours('2027-10-30', 6));
+    expect(of('2027-11-06')).toMatchObject(hours('2027-11-06', 7));
+  });
+
+  it('a skipped week has no hour and no place', () => {
+    expect(events()[2]).not.toHaveProperty('startsAt');
+    expect(events()[2]).not.toHaveProperty('place');
+  });
+
+  it('without the hours and the place every game takes the whole day', () => {
+    const [first] = gamesCalendar(games, today, SITE, null);
+    expect(first).toMatchObject({ day: '2026-12-05', text: 'Season S26/27' });
+    expect(first).not.toHaveProperty('startsAt');
+    expect(first).not.toHaveProperty('place');
   });
 
   it('the next season is there eight weeks before it starts', () => {

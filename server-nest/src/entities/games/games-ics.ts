@@ -31,18 +31,30 @@ function fold(line: string): string {
 const dayOf = (date: Date) =>
   date.toISOString().slice(0, 10).replaceAll('-', '');
 
+const momentOf = (iso: string) => iso.slice(0, 19).replace(/[-:]/g, '') + 'Z';
+
+/** From the gathering to the end; a game without an hour is the whole day. */
+function timeLines({ day, startsAt, endsAt }: CalendarEvent): string[] {
+  if (startsAt && endsAt)
+    return [`DTSTART:${momentOf(startsAt)}`, `DTEND:${momentOf(endsAt)}`];
+  const start = new Date(`${day}T00:00:00Z`);
+  return [
+    `DTSTART;VALUE=DATE:${dayOf(start)}`,
+    `DTEND;VALUE=DATE:${dayOf(new Date(start.getTime() + DAY_MS))}`,
+  ];
+}
+
 function eventLines(event: CalendarEvent, stamp: string): string[] {
-  const start = new Date(`${event.day}T00:00:00Z`);
   return [
     'BEGIN:VEVENT',
     `UID:${event.id}@sfl`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${dayOf(start)}`,
-    `DTEND;VALUE=DATE:${dayOf(new Date(start.getTime() + DAY_MS))}`,
+    ...timeLines(event),
     `SUMMARY:${escapeText(event.title)}`,
     `DESCRIPTION:${escapeText(event.text)}`,
+    ...(event.place ? [`LOCATION:${escapeText(event.place)}`] : []),
     ...(event.url ? [`URL:${event.url}`] : []),
-    // The hour of the game is not known: the day must not look busy
+    // Not everybody who subscribes plays: the day must not look busy
     'TRANSP:TRANSPARENT',
     'END:VEVENT',
   ];

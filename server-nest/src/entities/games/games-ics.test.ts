@@ -38,6 +38,19 @@ describe('iCalendar (RFC 5545) of the games', () => {
     ]);
   });
 
+  it('a game with an hour has its beginning, end and place', () => {
+    const out = lines({
+      ...event,
+      place: 'Dubulti, Jūrmala',
+      startsAt: '2026-12-26T07:00:00.000Z',
+      endsAt: '2026-12-26T09:30:00.000Z',
+    });
+    expect(out).toContain('DTSTART:20261226T070000Z');
+    expect(out).toContain('DTEND:20261226T093000Z');
+    expect(out).toContain('LOCATION:Dubulti\\, Jūrmala');
+    expect(out.join()).not.toContain('VALUE=DATE:');
+  });
+
   it('a reason cannot add lines of its own to the calendar', () => {
     const text = 'Rain, wind; a \\ sign\r\nEND:VEVENT\nBEGIN:VALARM\u0007';
     const out = lines({ ...event, text });

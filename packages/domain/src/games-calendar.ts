@@ -11,7 +11,30 @@ export interface CalendarGame {
   reason?: string;
 }
 
-/** A whole day in the calendar of a person (GLOSSARY: Подписка на игры). No names of people. */
+/** Where and when the league plays, by the clock of `timeZone`. */
+export interface GameHours {
+  place: string;
+  /** When everybody is on the pitch. */
+  gather: string;
+  start: string;
+  /** Not a rule of the league: a calendar has to be given some end. */
+  approximateEnd: string;
+  timeZone: string;
+}
+
+/**
+ * The owner, 2026-12-26. Everybody sees it, on the Calendar page and in the subscription.
+ * `null` takes the hour and the place off both: a game is a whole day again.
+ */
+export const GAME_HOURS: GameHours | null = {
+  place: 'Dubulti, Jūrmala, Latvia',
+  gather: '09:00',
+  start: '09:30',
+  approximateEnd: '11:30',
+  timeZone: 'Europe/Riga',
+};
+
+/** A Saturday in the calendar of a person (GLOSSARY: Подписка на игры). No names of people. */
 export interface CalendarEvent {
   /** The same for the same week for ever: a calendar replaces the event instead of adding one. */
   id: string;
@@ -19,6 +42,10 @@ export interface CalendarEvent {
   day: string;
   title: string;
   text: string;
+  /** The gathering and the approximate end, moments in UTC; without them the event is a whole day. */
+  startsAt?: string;
+  endsAt?: string;
+  place?: string;
   /** The page of a published game. */
   url?: string;
   kind: 'played' | 'planned' | 'skipped';
@@ -33,12 +60,27 @@ export function gamesCalendarSeasons(today: Date): number[] {
   return now === ahead ? [now] : [now, ahead];
 }
 
+/** The moment of an hour of the clock of a zone. The clocks change on Sundays, never on a game day. */
+function momentOf(day: string, time: string, timeZone: string): string {
+  const asUtc = new Date(`${day}T${time}:00Z`);
+  const offset = new Intl.DateTimeFormat('en', {
+    timeZone,
+    timeZoneName: 'longOffset',
+  })
+    .formatToParts(asUtc)
+    .find(p => p.type === 'timeZoneName')?.value;
+  const [, sign, h, m] = /GMT([+-])(\d\d):(\d\d)/.exec(offset ?? '') ?? [];
+  const minutes = sign ? Number(`${sign}1`) * (Number(h) * 60 + Number(m)) : 0;
+  return new Date(asUtc.getTime() - minutes * 60_000).toISOString();
+}
+
 function eventOf(
   season: number,
   number: number,
   day: string,
   game: CalendarGame | undefined,
   site: string,
+  hours: GameHours | null,
 ): CalendarEvent {
   const id = `game-${season}-${number}`;
   const text = `Season ${seasonLabel(season)}`;
@@ -52,12 +94,20 @@ function eventOf(
     };
   }
   const title = `SFL game ${number}`;
-  if (!game) return { id, day, title, text, kind: 'planned' };
+  const when = hours
+    ? {
+        text: `${text}. Be there by ${hours.gather}, the game starts at ${hours.start}. The end is approximate.`,
+        place: hours.place,
+        startsAt: momentOf(day, hours.gather, hours.timeZone),
+        endsAt: momentOf(day, hours.approximateEnd, hours.timeZone),
+      }
+    : { text };
+  if (!game) return { id, day, title, ...when, kind: 'planned' };
   return {
     id,
     day,
     title: game.score ? `${title}, ${game.score.join(':')}` : title,
-    text,
+    ...when,
     url: `${site}/games/details/${season}/${number}`,
     kind: 'played',
   };
@@ -71,6 +121,7 @@ export function gamesCalendar(
   games: readonly CalendarGame[],
   today: Date,
   site: string,
+  hours: GameHours | null = GAME_HOURS,
 ): CalendarEvent[] {
   return gamesCalendarSeasons(today).flatMap(season =>
     saturdaysOfSeason(season).map((saturday, i) =>
@@ -80,6 +131,7 @@ export function gamesCalendar(
         saturday.toISOString().slice(0, 10),
         find(games, season, i + 1),
         site,
+        hours,
       ),
     ),
   );
@@ -90,6 +142,7 @@ export function nextCalendarGame(
   games: readonly CalendarGame[],
   today: Date,
   site: string,
+  hours: GameHours | null = GAME_HOURS,
 ): CalendarEvent | null {
   for (const season of gamesCalendarSeasons(today)) {
     const week = seasonSchedule(
@@ -99,7 +152,8 @@ export function nextCalendarGame(
         .map(g => ({ number: g.number, status: g.status, statistics: 0 })),
       today,
     ).find(w => w.next);
-    if (week) return eventOf(season, week.number, week.day, undefined, site);
+    if (week)
+      return eventOf(season, week.number, week.day, undefined, site, hours);
   }
   return null;
 }

@@ -62,6 +62,13 @@ describe('Calendar: the subscription (S10.185)', () => {
     );
   });
 
+  it('says where and when the games are, as the subscription does', () => {
+    const { el } = open(none);
+    expect(el.textContent).toContain('Dubulti, Jūrmala, Latvia');
+    expect(el.textContent).toContain('Be there by 09:00');
+    expect(el.textContent).toContain('starts at 09:30');
+  });
+
   it('copies the address and says so', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });

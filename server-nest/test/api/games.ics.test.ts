@@ -91,9 +91,9 @@ describe('API: calendar of the games', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-disposition']).toContain('attachment');
     expect(res.text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
-    expect(res.text).toContain(`DTSTART;VALUE=DATE:${day(5)}`);
+    expect(res.text).toContain(`DTSTART:${day(5)}T070000Z`);
 
     vi.setSystemTime(new Date(new Date(gameDay(2024, 5)).getTime() + 864e5));
-    expect((await next()).text).toContain(`DTSTART;VALUE=DATE:${day(7)}`);
+    expect((await next()).text).toContain(`DTSTART:${day(7)}T070000Z`);
   });
 });
