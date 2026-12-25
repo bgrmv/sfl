@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe } from '@shared/ui/kit';
 import type { GameCard } from '../model/game-card';
 import { CourseChartComponent } from './course-chart';
 import { GameMvpsComponent } from './game-mvps';
@@ -7,7 +8,7 @@ import { GameMvpsComponent } from './game-mvps';
 /** How each game went, goal by goal (S10.181): the newest one large, with the names. */
 @Component({
   selector: 'sfl-games-course',
-  imports: [RouterLink, CourseChartComponent, GameMvpsComponent],
+  imports: [RouterLink, CourseChartComponent, GameMvpsComponent, PageLinkPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -103,7 +104,7 @@ import { GameMvpsComponent } from './game-mvps';
       <a
         data-course
         [class.hero]="first"
-        [routerLink]="g.link"
+        [routerLink]="g.link | sflPage"
       >
         <span class="line">
           <span>Game {{ g.number }}, {{ g.date }}</span>

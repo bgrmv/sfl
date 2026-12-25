@@ -490,7 +490,7 @@ export const CLOSED: Case[] = [
     name: 'PATCH /features/:key',
     method: 'patch',
     path: () => '/features/FF_PAGE_TAGS',
-    body: () => ({ audience: null }),
+    body: () => ({ enabled: false }),
   },
   {
     name: 'POST /migrations/keep-highest-role',

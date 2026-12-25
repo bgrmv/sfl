@@ -197,6 +197,7 @@ import { ProfileService } from '../api/profile.service';
               <sfl-badge tone="accent">Linked</sfl-badge>
             </p>
             <a
+              *sflPage="['/players', pl.id]"
               sflBtn
               [routerLink]="['/players', pl.id]"
             >
