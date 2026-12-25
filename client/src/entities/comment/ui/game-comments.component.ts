@@ -85,6 +85,7 @@ import { CommentsService } from '../api/comments.service';
     } @else {
       <p class="k-muted">
         <a
+          class="k-link"
           routerLink="/sign-in"
           [queryParams]="{ returnUrl: router.url }"
         >
