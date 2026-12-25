@@ -60,4 +60,19 @@ describe('The theme in the header (S10.50)', () => {
     expect(document.activeElement).toBe(trigger);
     el.remove();
   });
+
+  it('closes when the focus leaves it (S11.11)', () => {
+    const { el, trigger, option, act } = setup();
+    act(() => trigger.click());
+    const leave = (to: Element) =>
+      act(() =>
+        trigger.dispatchEvent(
+          new FocusEvent('focusout', { relatedTarget: to, bubbles: true }),
+        ),
+      );
+    leave(option('Light')!);
+    expect(el.querySelector('[role="radiogroup"]')).not.toBeNull();
+    leave(document.body);
+    expect(el.querySelector('[role="radiogroup"]')).toBeNull();
+  });
 });

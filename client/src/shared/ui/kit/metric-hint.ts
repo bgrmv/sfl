@@ -41,8 +41,10 @@ let next = 0;
       all: unset;
       cursor: help;
       box-sizing: border-box;
-      min-width: 20px;
-      height: 20px;
+      /* 24px to hit (WCAG 2.5.8), 20px in the line of the text */
+      min-width: 24px;
+      height: 24px;
+      margin: -2px;
       padding: 0 2px;
       border-radius: var(--sfl-radius);
       color: var(--sfl-muted);

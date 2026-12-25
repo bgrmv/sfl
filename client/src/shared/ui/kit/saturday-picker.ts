@@ -142,7 +142,6 @@ interface Cell {
       right: 4px;
       font-size: 10px;
       font-weight: 600;
-      opacity: 0.85;
     }
     .day.first::after {
       content: '';

@@ -297,6 +297,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       <div
         class="wz-top"
         data-sticky
+        sflHeightVar="--sfl-wizard-top"
       >
         <!-- The title scrolls away: which game this is stays in sight (owner 2026-12-21) -->
         @let g = w.game();

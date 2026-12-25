@@ -194,7 +194,7 @@ flowchart LR
 |   ✅   | [S3.12](E03-architecture/S3.12.md) | Корректные HTTP-ошибки и обработка исключений                            |    P1     |   M    | [S2.4](E02-tests-ci/S2.4.md)                                                |
 |   ✅   | [S3.13](E03-architecture/S3.13.md) | Клиент: позиция и один капитан обязательны для публикации матча          |    P1     |   S    | [S3.11](E03-architecture/S3.11.md)                                          |
 |   ✅   | [S3.14](E03-architecture/S3.14.md) | Пересчёт метаданных всех матчей после исправления расчёта                |    P2     |   S    | [S3.11](E03-architecture/S3.11.md)                                          |
-|   ❌   | [S3.15](E03-architecture/S3.15.md) | Перейти на zoneless и убрать zone.js                                     |    P2     |   M    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.9](E03-architecture/S3.9.md)   |
+|   ✅   | [S3.15](E03-architecture/S3.15.md) | Перейти на zoneless и убрать zone.js                                     |    P2     |   M    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.9](E03-architecture/S3.9.md)   |
 |   ❌   | [S3.16](E03-architecture/S3.16.md) | Signal forms: пилот на одной форме                                       |    P2     |   M    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.9](E03-architecture/S3.9.md)   |
 |   ✅   | [S3.17](E03-architecture/S3.17.md) | Привести структуру клиента к FSD                                         |    P2     |   L    | [S3.6](E03-architecture/S3.6.md)                                            |
 |   ❌   | [S3.18](E03-architecture/S3.18.md) | Реактивность клиента по практикам Angular 22                             |    P2     |   M    | [S1.4](E01-dependency-upgrades/S1.4.md)                                     |
@@ -530,10 +530,11 @@ flowchart LR
 |   ✅   | [S11.8](E11-dx-docs/S11.8.md)   | Подбор agent skills для аудитов и дизайна       |    P1     |   S    | [S11.5](E11-dx-docs/S11.5.md)                                                     |
 |   ✅   | [S11.9](E11-dx-docs/S11.9.md)   | Аудит кода: качество и ошибки                   |    P1     |   M    | [S11.8](E11-dx-docs/S11.8.md)                                                     |
 |   ✅   | [S11.10](E11-dx-docs/S11.10.md) | Аудит безопасности                              |    P1     |   M    | [S11.8](E11-dx-docs/S11.8.md)                                                     |
-|   ❌   | [S11.11](E11-dx-docs/S11.11.md) | Аудит доступности и UI на Angular Material      |    P2     |   M    | [S11.8](E11-dx-docs/S11.8.md), [S10.12](E10-product-features/S10.12.md)           |
+|   ✅   | [S11.11](E11-dx-docs/S11.11.md) | Аудит доступности и UI на Angular Material      |    P2     |   M    | [S11.8](E11-dx-docs/S11.8.md), [S10.12](E10-product-features/S10.12.md)           |
 |   ✅   | [S11.12](E11-dx-docs/S11.12.md) | EditorConfig и единые окончания строк           |    P1     |   S    | —                                                                                 |
 |   ✅   | [S11.13](E11-dx-docs/S11.13.md) | Удалить миграцию convert-players-user-to-uuid   |    P1     |   S    | [S8.9](E08-security-privacy/S8.9.md)                                              |
 |   ❌   | [S11.14](E11-dx-docs/S11.14.md) | Локальный клиент на прод-бэкенде, только чтение |    P1     |   S    | —                                                                                 |
+|   ❌   | [S11.15](E11-dx-docs/S11.15.md) | Фокус после действия и мелочи доступности       |    P2     |   S    | [S11.11](E11-dx-docs/S11.11.md)                                                   |
 
 ## Эпик 12 — Производительность и оптимизация
 

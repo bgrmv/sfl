@@ -103,6 +103,7 @@ function seenBy(who: string, roles: readonly string[]) {
     }
     .flag-link[href] {
       color: var(--sfl-link);
+      text-decoration: underline;
     }
     .flag-select {
       width: 100%;
