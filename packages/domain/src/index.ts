@@ -16,6 +16,7 @@ export * from './missing-games.js';
 export * from './roles.js';
 export * from './comment-review.js';
 export * from './goal-moments.js';
+export * from './score-check.js';
 export * from './halves.js';
 export * from './outcomes.js';
 export * from './story-author.js';

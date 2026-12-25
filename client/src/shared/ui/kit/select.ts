@@ -183,11 +183,8 @@ let seq = 0;
       white-space: nowrap;
     }
     @media (max-width: 480px) {
-      .list {
-        max-height: 32dvh;
-      }
       /* The field stays in sight between the sticky head of the wizard and its bar */
-      sfl-filter-chips + .list {
+      .list {
         max-height: 25dvh;
       }
       .meta {
@@ -254,7 +251,7 @@ let seq = 0;
           (input)="onInput($event)"
           (keydown)="onKey($event)"
         />
-        @if (filled() && !disabled()) {
+        @if (clearable() && filled() && !disabled()) {
           <button
             type="button"
             class="clear"
@@ -429,6 +426,8 @@ export class SelectComponent {
   readonly placeholder = input('Choose');
   readonly error = input('');
   readonly disabled = input(false);
+  /** Off: a value is always needed, so there is no "Clear" (the kind of a goal, S10.85). */
+  readonly clearable = input(true);
 
   protected readonly uid = `sfl-select-${++seq}`;
   protected readonly open = signal(false);

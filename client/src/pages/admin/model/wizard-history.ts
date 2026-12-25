@@ -114,6 +114,11 @@ const TEXTS: Record<string, ChangeLine> = {
     text: 'the text of the review was changed',
     step: GAME,
   },
+  finalScore: {
+    place: 'Statistics',
+    text: 'the written final score was changed',
+    step: STATISTICS,
+  },
   staffNote: { place: 'Game', text: 'the note was changed', step: GAME },
   description: { place: 'Story', text: 'the story was changed', step: STORY },
   storyAuthorId: {

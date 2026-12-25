@@ -89,7 +89,7 @@
         </div>
         @if (g.story) {
           <p class="k-muted k-small">
-            {{ g.story.slice(0, 160) }}…
+            {{ g.story }}
             <a
               class="k-link"
               [routerLink]="['/games/details', g.season, g.number]"

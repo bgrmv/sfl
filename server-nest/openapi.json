@@ -6507,6 +6507,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "finalScore": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
           "kornatovskyLink": {
             "default": "",
             "type": "string"
@@ -8239,6 +8249,28 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "finalScore": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         },
         "required": [
@@ -8874,6 +8906,28 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "finalScore": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2
           }
         },
         "required": [

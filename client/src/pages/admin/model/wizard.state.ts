@@ -62,6 +62,7 @@ import {
   calculateGameMetadata,
   confirmationRefusal,
   sendsBack,
+  scoreMismatches,
   statusAfterConfirmation,
   gameAuthor,
   ancientGamePoints,
@@ -850,6 +851,26 @@ export class WizardState {
           step: 3,
         },
       );
+    if (this.scoreCheckOn || this.scoreWritten()) {
+      const differ = this.scoreMismatches();
+      out.push({
+        id: 'score',
+        text: 'The final score',
+        state: state(this.scoreWritten() && !differ.length, differ.length > 0),
+        hint: differ.length
+          ? differ
+              .map(
+                m =>
+                  `${this.teamName(m.teamId)}: statistics ${m.table}, final score ${m.written}`,
+              )
+              .join(' · ')
+          : this.scoreWritten()
+            ? 'The same as the score of the statistics'
+            : 'Optional: write it on the statistics step to check the table',
+        optional: !this.scoreWritten(),
+        step: 3,
+      });
+    }
     out.push({
       id: 'order',
       text: 'The goal order',
@@ -950,6 +971,49 @@ export class WizardState {
       return null;
     }
   });
+  // ---- the final score written down against the table (GLOSSARY: Сверка счёта, S10.85)
+  private readonly scoreCheckOn = inject(FeatureService).isOn(
+    'FF_WIZARD_SCORE_CHECK',
+  );
+  private readonly scoreWritten = computed(
+    () => this.game().finalScore?.some(n => n !== null) ?? false,
+  );
+  private readonly scoreMismatches = computed(() =>
+    scoreMismatches({
+      teams: this.teams(),
+      statistics: this.rows(),
+      finalScore: this.game().finalScore,
+    }),
+  );
+  /** Each team with the score of its table and the written one. */
+  readonly scoreSides = computed(() =>
+    this.summary().sides.map((side, i) => {
+      const written = this.game().finalScore?.[i] ?? null;
+      return {
+        id: side.id,
+        name: side.name,
+        color: side.color,
+        table: side.goals,
+        written,
+        differs: this.scoreMismatches().some(m => m.teamId === side.id),
+      };
+    }),
+  );
+  /** Empty: the team is not checked. What is not a score is not taken. */
+  setFinalScore(place: number, value: string) {
+    const text = value.trim();
+    if (text && !/^\d{1,2}$/.test(text)) return;
+    const next = [0, 1].map(i =>
+      i === place
+        ? text
+          ? Number(text)
+          : null
+        : (this.game().finalScore?.[i] ?? null),
+    );
+    this.store.updateGameFields({
+      finalScore: next.some(n => n !== null) ? next : null,
+    });
+  }
   /** Some goal, own goal or assist is entered; a 0:0 game has none. */
   readonly hasScoring = computed(() =>
     this.rows().some(
@@ -1936,6 +2000,9 @@ export class WizardState {
   swapSquads() {
     if (!this.store.swapEnabled() || this.locked()) return;
     this.store.swapStatistics();
+    const written = this.game().finalScore;
+    if (written)
+      this.store.updateGameFields({ finalScore: [...written].reverse() });
     const events = this.game().events;
     if (events?.length)
       this.store.setEvents(

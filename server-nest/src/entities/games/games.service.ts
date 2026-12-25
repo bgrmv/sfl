@@ -31,6 +31,7 @@ import {
   returnedAfterEdit,
   todoClosing,
   savedGameStatus,
+  scoreMismatches,
   seasonLabel,
   seasonOf,
   statusAfterConfirmation,
@@ -930,6 +931,15 @@ export class GamesService {
           [...new Set(violations.map(v => GAME_RULE_MESSAGES[v.rule]))].join(
             '; ',
           ),
+        );
+      }
+      // The written final score against the table (GLOSSARY: Сверка счёта, S10.85)
+      const mismatches = scoreMismatches(plain);
+      if (mismatches.length) {
+        throw new BadRequestException(
+          `The final score differs from the statistics: ${mismatches
+            .map(m => `statistics ${m.table}, final score ${m.written}`)
+            .join('; ')}`,
         );
       }
 

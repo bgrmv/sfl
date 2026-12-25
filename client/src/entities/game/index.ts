@@ -33,3 +33,4 @@ export type {
   TPlayerStatisticFinalNumber,
   TPlayerStatisticFinalNumberKeys,
 } from './model/game-statistic';
+export { paragraphsOf, textPreview } from './lib/story-text';

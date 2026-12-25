@@ -7,7 +7,6 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import type { GameEventKind } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import type { SequenceItem } from '../../model/goal-sequence';
 import { WizardOrderEditor } from '../../model/wizard-order-editor';
@@ -378,16 +377,6 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
     }
     .wz-team-pick sfl-icon {
       color: var(--team);
-    }
-    .wz-slot {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .wz-slot label {
-      flex: 0 0 auto;
-      font-size: var(--sfl-fs-xs);
-      color: var(--sfl-muted);
     }
     .wz-own-note {
       display: inline-flex;
@@ -941,8 +930,10 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       #editor
       let-i
     >
+      <!-- The list of the goals is live: without "off" an open select is read out whole -->
       <div
         class="wz-editor"
+        aria-live="off"
         [id]="'wz-editor-' + (i + 1)"
       >
         <div class="wz-choices">
@@ -973,74 +964,34 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
           </div>
 
           <div class="wz-choice">
-            <label
+            <span
               class="wz-choice-title"
-              for="wz-author"
+              aria-hidden="true"
             >
               <span class="wz-step-no">2</span>
               Who scored?
-            </label>
-            <select
-              id="wz-author"
-              class="k-select"
-              (change)="ed.setScorer($any($event.target).value)"
-            >
-              <option
-                value=""
-                [selected]="!ed.goalAuthor()"
-              >
-                Choose the scorer
-              </option>
-              <optgroup
-                [label]="
-                  ed.live() ? 'Players of the team' : 'Players with goals left'
-                "
-              >
-                @for (o of ed.scorerOptions(); track o.value) {
-                  @if (!o.own) {
-                    <option
-                      [value]="o.value"
-                      [selected]="o.value === ed.scorerValue()"
-                    >
-                      {{ o.label }}
-                    </option>
-                  }
-                }
-              </optgroup>
-              <optgroup label="Own goal by an opponent">
-                @for (o of ed.scorerOptions(); track o.value) {
-                  @if (o.own) {
-                    <option
-                      [value]="o.value"
-                      [selected]="o.value === ed.scorerValue()"
-                    >
-                      {{ o.label }}
-                    </option>
-                  }
-                }
-              </optgroup>
-            </select>
+            </span>
+            <sfl-select
+              label="Who scored?"
+              placeholder="Choose the scorer"
+              [options]="ed.scorerOptions()"
+              [value]="ed.scorerValue()"
+              (valueChange)="ed.setScorer($event)"
+            />
             @if (ed.live() && ed.goalKind() !== 'own') {
-              <label
+              <span
                 class="wz-choice-title"
-                for="wz-kind"
+                aria-hidden="true"
               >
-                Kind
-              </label>
-              <select
-                id="wz-kind"
-                class="k-select"
-                (change)="ed.setKind($any($event.target).value)"
-              >
-                @for (k of kinds; track k) {
-                  <option
-                    [value]="k"
-                    [selected]="k === ed.goalKind()"
-                  >
-                    {{ w.kindLabel[k] }}
-                  </option>
-                }
-              </select>
+                Kind of goal
+              </span>
+              <sfl-select
+                label="Kind of goal"
+                [options]="ed.kindOptions"
+                [value]="ed.goalKind()"
+                [clearable]="false"
+                (valueChange)="ed.setKind($any($event))"
+              />
             }
             <span class="k-hint">
               {{
@@ -1067,38 +1018,19 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 Own goal · no assist
               </span>
             }
-            @for (slot of ed.passSlots(); track slot) {
-              <div class="wz-slot">
-                <label [for]="'wz-assist-' + slot">
-                  {{ ed.goalKind() === 'own' ? 'Involved' : 'Assist' }}
-                  {{ slot + 1 }}
-                </label>
-                <select
-                  class="k-select"
-                  [id]="'wz-assist-' + slot"
-                  (change)="ed.setAssist(slot, $any($event.target).value)"
-                >
-                  <option
-                    value=""
-                    [selected]="!ed.goalAssists()[slot]"
-                  >
-                    No one
-                  </option>
-                  @for (o of ed.passOptions(); track o.id) {
-                    <option
-                      [value]="o.id"
-                      [disabled]="
-                        (!o.free && o.id !== ed.goalAssists()[slot]) ||
-                        ed.takenElsewhere(slot, o.id)
-                      "
-                      [selected]="o.id === ed.goalAssists()[slot]"
-                    >
-                      {{ o.label }}
-                    </option>
-                  }
-                </select>
-              </div>
-            }
+            <sfl-select
+              [label]="
+                ed.goalKind() === 'own' ? 'Players involved' : 'Who passed?'
+              "
+              [placeholder]="
+                ed.goalTeam() ? 'No one' : 'Choose the scorer first'
+              "
+              [multiple]="true"
+              [options]="ed.passOptions()"
+              [values]="ed.goalAssists()"
+              [disabled]="!ed.goalTeam()"
+              (valuesChange)="ed.goalAssists.set([...$event])"
+            />
             <span class="k-hint">
               {{
                 ed.goalKind() === 'own'
@@ -1146,7 +1078,6 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
 export class WizardOrderStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly ed = inject(WizardOrderEditor);
-  protected readonly kinds: GameEventKind[] = ['goal', 'head', 'penalty'];
 
   constructor() {
     this.ed.revalidate();

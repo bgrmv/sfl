@@ -998,6 +998,8 @@ export const gameShape = z.object({
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): how many goals of the order were before the break. */
   halfTimeAfter: z.nullish(z.int()),
+  /** The final score written down for the check of the table (S10.85): only for the staff. */
+  finalScore: z.nullish(z.array(z.nullable(z.int()))),
   /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   kornatovskyLink: z._default(z.string(), ''),
   /** The whole text of the review, plain text. */
@@ -1198,6 +1200,9 @@ export function reviewLinkProblem(link: string): string | null {
   return host === REVIEW_HOST ? null : `The link leads to ${REVIEW_HOST}`;
 }
 
+/** A score as people write it: two digits are more than any game had. */
+const writtenScore = z.nullable(z.int().check(z.gte(0), z.lte(99)));
+
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
   season: z.int().check(z.gte(2010)),
@@ -1231,6 +1236,14 @@ const gameInputFields = {
   halfTimeAfter: z.pipe(
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
+  ),
+  /**
+   * The final score as it is written on the field, in the order of the teams (GLOSSARY: Сверка
+   * счёта, S10.85); `null` for a team that is not checked. It is not the score of the game.
+   */
+  finalScore: z.pipe(
+    z.nullish(z.tuple([writtenScore, writtenScore])),
+    z.transform(value => (value?.some(score => score !== null) ? value : null)),
   ),
 };
 
