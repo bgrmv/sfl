@@ -4,8 +4,30 @@ name: edge
 
 services:
   caddy:
-    image: caddy:2
+    # Dependabot renews the version and the digest (S13.13)
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
+    # Root in the container, but only to listen on 80 and 443: it reads no file that is
+    # closed to the others, so the files of sites/ must be readable for everybody
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # The admin API answers inside the container only
+      test:
+        [
+          'CMD',
+          'wget',
+          '-q',
+          '-O',
+          '/dev/null',
+          'http://127.0.0.1:2019/config/',
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     ports:
       - '80:80'
       - '443:443'
@@ -19,6 +41,7 @@ services:
       - caddy_config:/config
     networks:
       - edge
+      - sfl
     deploy:
       resources:
         limits:
@@ -29,5 +52,10 @@ volumes:
   caddy_config:
 
 networks:
+  # The other projects of the VPS
   edge:
     external: true
+  # SFL alone: a project that needs the same makes its own network and adds it here
+  sfl:
+    external: true
+    name: sfl-prod-proxy
