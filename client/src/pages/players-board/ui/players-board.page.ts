@@ -333,10 +333,13 @@ import { shiftRows } from '../model/stats-rows';
                 [name]="r.name"
                 [value]="r.pts"
               >
+                <sfl-place-shift
+                  card-badge
+                  [shift]="shifts().get(r.id)"
+                />
                 <div class="k-muted k-small">
                   {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
                   {{ r.mvp }}
-                  <sfl-place-shift [shift]="shifts().get(r.id)" />
                 </div>
                 <sfl-form-dots
                   [form]="r.form"
