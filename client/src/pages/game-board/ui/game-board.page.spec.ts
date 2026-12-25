@@ -225,23 +225,78 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
   });
 });
 
-describe('GameBoardPageComponent: only published games, the halves (S10.102, S10.104)', () => {
-  it('a draft is not shown outside the admin area, even to the staff: the staff gets the wizard', () => {
-    const draft = { ...game(), status: 'draft' };
-    const el = render(draft as never, true);
-    expect(el.querySelector('sfl-scoreboard')).toBeNull();
-    expect(el.textContent).toContain('This game is not published yet');
-    // The server takes comments to published games only (S13.7)
+describe('GameBoardPageComponent: a game that is not published (S10.164)', () => {
+  // The server gives such a game only to those who confirm games; a visitor gets a placeholder
+  const wizard = (el: HTMLElement) =>
+    [...el.querySelectorAll('a')].filter(
+      a => a.getAttribute('href') === '/admin/wizard/2026/7',
+    );
+
+  it.each([
+    ['draft', 'Draft'],
+    ['review', 'On review'],
+  ])('a game in %s opens with the mark "%s"', (status, label) => {
+    const asked = vi.fn(() => of(null));
+    const el = render(
+      { ...game(), status, playedAt: new Date(2020, 1, 1) } as never,
+      true,
+      '2026',
+      asked,
+    );
+    const mark = el.querySelector('[data-unpublished]')!;
+    expect(mark.querySelector('[data-stage]')?.textContent?.trim()).toBe(label);
+    expect(mark.textContent).toContain('Visitors do not see this game');
+    expect(el.querySelector('sfl-scoreboard')).not.toBeNull();
+    expect(el.querySelectorAll('[data-squad]').length).toBe(2);
+    expect(el.textContent).not.toContain('Game not found');
+    expect(wizard(el).length).toBe(1);
+    // The server takes comments to published games only (S13.7) and tells no duel of a past draft
     expect(el.querySelector('sfl-game-comments')).toBeNull();
-    expect(render(game()).querySelector('sfl-game-comments')).not.toBeNull();
-    expect(
-      [...el.querySelectorAll('a')].some(a =>
-        a.textContent?.includes('Open in the wizard'),
-      ),
-    ).toBe(true);
-    expect(el.textContent).not.toContain('Draft');
+    expect(asked).not.toHaveBeenCalled();
   });
 
+  it('who confirms but does not edit reads the game without the wizard', () => {
+    const el = render({ ...game(), status: 'review' } as never, false);
+    expect(el.querySelector('sfl-scoreboard')).not.toBeNull();
+    expect(wizard(el)).toEqual([]);
+  });
+
+  it('a published game has no mark and takes comments', () => {
+    const el = render(game(), true);
+    expect(el.querySelector('[data-unpublished]')).toBeNull();
+    expect(el.querySelector('sfl-game-comments')).not.toBeNull();
+  });
+
+  it('a visitor, who gets no such game from the server, sees no trace of it', () => {
+    const el = render({
+      ...game(),
+      status: 'furture',
+      statistics: [],
+      playedAt: new Date(2020, 1, 1),
+    } as never);
+    expect(el.textContent).toContain('This Saturday has no game yet');
+    expect(el.querySelector('[data-unpublished]')).toBeNull();
+    expect(el.querySelector('sfl-scoreboard')).toBeNull();
+  });
+
+  it('a game without squads says it is empty, a skipped week says so', () => {
+    const empty = render(
+      { ...game(), status: 'draft', statistics: [] } as never,
+      true,
+    );
+    expect(empty.textContent).toContain('Nothing is filled in yet');
+    expect(empty.querySelector('sfl-scoreboard')).toBeNull();
+    expect(wizard(empty).length).toBe(1);
+
+    const skipped = render(
+      { ...game(), status: 'skipped', statistics: [] } as never,
+      true,
+    );
+    expect(skipped.textContent).toContain('No game was played this Saturday');
+  });
+});
+
+describe('GameBoardPageComponent: the halves (S10.104)', () => {
   it('with the half-time the goals stand in two columns with the score of each half', () => {
     const g = {
       ...game([
@@ -404,6 +459,33 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
     expect(text(el.querySelector('[data-upcoming]'))).toContain('A and X');
     expect(el.querySelector('[data-real]')).toBeNull();
     expect(el.textContent).not.toContain('Game not found');
+  });
+
+  it('a draft ahead is announced to the staff too, until its goals are entered (S10.164)', () => {
+    const answer = () => of(duel({ upcoming: true }));
+    const noGoals = game().statistics.map(s => ({
+      ...s,
+      goalsByFoot: 0,
+      goalsByHead: 0,
+      goalsByPenalty: 0,
+    }));
+    const planned = render(
+      ahead({ status: 'draft', statistics: noGoals }) as never,
+      true,
+      '2026',
+      answer,
+    );
+    expect(planned.querySelector('[data-upcoming]')).not.toBeNull();
+    expect(planned.querySelector('sfl-scoreboard')).toBeNull();
+
+    const played = render(
+      ahead({ status: 'draft' }) as never,
+      true,
+      '2026',
+      answer,
+    );
+    expect(played.querySelector('[data-upcoming]')).toBeNull();
+    expect(played.querySelector('sfl-scoreboard')).not.toBeNull();
   });
 
   it('without squads the announcement has no forecast; a debutant is not 0 points', () => {
