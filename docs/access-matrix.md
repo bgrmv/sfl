@@ -23,7 +23,7 @@
 | Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |     —     |  ✅   |          🎯          |
 | Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |     —     |  ✅   | 🎯 карточка; роли ❓ |
 | Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |    ✅     |  ✅   |          ✅          |
-| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  —   |     —     |  ✅   |          ❓          |
+| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |     —     |  ✅   |          ❓          |
 | Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |     —     |  ✅   |          —           |
 | Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |     —     |  ✅   |          ❓          |
 
