@@ -14,6 +14,7 @@ import {
   seasonTotals,
   PlayerChipComponent,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -42,8 +43,19 @@ import { KIT } from '@shared/ui/kit';
       } @else if (!years().length) {
         <sfl-state
           title="No seasons yet"
-          text="Seasons appear after the first published game."
-        />
+          [text]="
+            'Results and awards appear here after the first published game. ' +
+            nextSaturday
+          "
+        >
+          <a
+            sflBtn
+            size="sm"
+            routerLink="/games"
+          >
+            Games of the league
+          </a>
+        </sfl-state>
       } @else {
         <sfl-segmented
           label="Season"
@@ -210,6 +222,7 @@ import { KIT } from '@shared/ui/kit';
   `,
 })
 export class SeasonsPageComponent {
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   private readonly store = inject(PlayersStatsStore);
   protected readonly loading = this.store.loading;
   private readonly chosen = inject(RatingSystemStore).system;

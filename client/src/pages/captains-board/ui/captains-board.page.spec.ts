@@ -51,8 +51,10 @@ const game = (
   },
 });
 
-function render(roles: string[] | null) {
-  const players = [captain('a', 'Wolf'), captain('b', 'Lynx')];
+function render(
+  roles: string[] | null,
+  players = [captain('a', 'Wolf'), captain('b', 'Lynx')],
+) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -122,5 +124,13 @@ describe('CaptainsBoardPageComponent (S10.165)', () => {
     expect(
       card?.querySelector('sfl-form-dots')?.textContent?.replace(/\s+/g, ''),
     ).toBe('LW');
+  });
+
+  it('no captains: what will be here, when, and where to go (S10.167)', () => {
+    const state = [...render(null, []).querySelectorAll('sfl-state')].find(s =>
+      s.textContent?.includes('No captains yet'),
+    );
+    expect(state?.textContent).toContain('The next Saturday is 26 Dec.');
+    expect(state?.querySelector('a[href="/games"]')).not.toBeNull();
   });
 });

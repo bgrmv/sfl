@@ -17,6 +17,7 @@ import {
   PlayerChipComponent,
   RatingCardComponent,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -131,10 +132,30 @@ import { KIT } from '@shared/ui/kit';
             [columns]="view() === 'Table' ? skeletonColumns : []"
           />
         } @else if (!rows().length) {
-          <sfl-state
-            title="No players"
-            text="Nobody has published games in this season or matches the search."
-          />
+          @if (q() || tq.filters().length) {
+            <sfl-state
+              icon="search"
+              title="No players match"
+              text="Nobody in this season fits the search and the filters."
+            >
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                (click)="q.set(''); tq.clear()"
+              >
+                Clear search and filters
+              </button>
+            </sfl-state>
+          } @else {
+            <sfl-state
+              title="No players yet"
+              [text]="
+                'The ranking appears here after the first published game. ' +
+                nextSaturday
+              "
+            />
+          }
         } @else if (view() === 'Table') {
           <div class="k-scroll">
             <table class="k-table">
@@ -339,6 +360,7 @@ export class PlayersBoardPageComponent {
   private readonly chosen = inject(RatingSystemStore).system;
   protected readonly view = signal('Table');
   protected readonly q = signal('');
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected activeOnly = true;
   protected readonly signed = signed;
 

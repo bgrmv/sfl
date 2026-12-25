@@ -74,4 +74,51 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
       heads.map(th => th.querySelector('button.sort')?.textContent?.trim()),
     ).not.toContain('LR');
   });
+
+  function render(players: unknown[]) {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.overrideComponent(PlayersBoardPageComponent, {
+      set: {
+        providers: [
+          {
+            provide: PlayersStatsStore,
+            useValue: {
+              loading: signal(false),
+              playersEntities: signal(players),
+            },
+          },
+        ],
+      },
+    });
+    const fixture = TestBed.createComponent(PlayersBoardPageComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('a search without a result offers to clear it (S10.167)', () => {
+    const { fixture, el } = render([
+      {
+        id: 'p1',
+        nickname: 'Anna',
+        metadata: { bySeason: { '2026': season }, byCareer: season },
+      },
+    ]);
+    const input = el.querySelector<HTMLInputElement>('#q')!;
+    input.value = 'nobody';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const state = el.querySelector('sfl-state')!;
+    expect(state.textContent).toContain('No players match');
+    state.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-state')).toBeNull();
+    expect(el.querySelector('table')?.textContent).toContain('Anna');
+  });
+
+  it('no games at all: what will be here and when (S10.167)', () => {
+    const { el } = render([]);
+    const state = el.querySelector('sfl-state');
+    expect(state?.textContent).toContain('No players yet');
+    expect(state?.textContent).toContain('The next Saturday is');
+  });
 });

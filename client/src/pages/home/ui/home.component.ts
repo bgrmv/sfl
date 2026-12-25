@@ -32,7 +32,12 @@ import {
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { BIRTHDAYS, COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
-import { countdown, monthCells, nextSaturday } from '@shared/lib/saturdays';
+import {
+  countdown,
+  monthCells,
+  nextSaturday,
+  nextSaturdayText,
+} from '@shared/lib/saturdays';
 import {
   RatingSystemStore,
   systemOfSeason,
@@ -68,6 +73,7 @@ export class HomeComponent {
   private readonly today = new Date();
   protected readonly season = seasonOf(this.today);
   protected readonly seasonName = seasonLabel(this.season);
+  protected readonly nextSaturdayText = nextSaturdayText(this.today);
   protected readonly loading = computed(
     () => this.games.loading() || this.players.loading(),
   );
