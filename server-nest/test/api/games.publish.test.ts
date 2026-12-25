@@ -108,7 +108,6 @@ describe('API: publishing a game by two confirmations', () => {
   it('a game that breaks a rule is not confirmed: from S26/27 positions are needed for the publication', async () => {
     const id = await draft({
       season: 2027,
-      playedAt: '2027-01-09T10:00:00.000Z',
       halfTimeAfter: 1,
       events: gameOrder(ids),
       statistics: gameBody(ids).statistics.map(s => ({ ...s, position: null })),

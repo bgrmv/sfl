@@ -4,7 +4,12 @@
 import { Types } from 'mongoose';
 import { afterAll, beforeAll, vi } from 'vitest';
 
-import { createTestApp, EDITOR_EMAIL, TestApp } from './test-app';
+import {
+  createTestApp,
+  EDITOR_EMAIL,
+  MODERATOR_EMAIL,
+  TestApp,
+} from './test-app';
 import { markDeleted } from './deleted-game';
 import {
   bearer,
@@ -20,7 +25,10 @@ export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export interface Target {
   gameId: string;
   /** A closed item of the to-do list of the game (S10.99): the confirmation still goes. */
+  /** A closed item of the to-do list, the moderator's. */
   todoId: string;
+  /** A draft with an open item: it would stop the confirmation of the game of the matrix. */
+  asked: { gameId: string; todoId: string };
   mediaId: string;
   /** A tag nobody uses, and another to merge it into (S14.2). */
   tagId: string;
@@ -212,17 +220,26 @@ export const CLOSED: Case[] = [
   },
   {
     name: 'POST /games/:id/todos',
-    min: 'EDITOR',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/games/${t.gameId}/todos`,
     body: () => ({ text: 'The matrix asks' }),
   },
   {
+    name: 'POST /games/:id/todos/:todoId/replies',
+    min: 'MODERATOR',
+    method: 'post',
+    path: t => `/games/${t.asked.gameId}/todos/${t.asked.todoId}/replies`,
+    body: () => ({ text: 'The matrix answers' }),
+  },
+  {
+    // The item is the moderator's: only its author closes it (S10.157)
     name: 'PATCH /games/:id/todos/:todoId',
-    min: 'EDITOR',
+    min: 'MODERATOR',
     method: 'patch',
     path: t => `/games/${t.gameId}/todos/${t.todoId}`,
-    body: () => ({ done: true }),
+    body: () => ({ done: true, reason: 'The matrix closes it' }),
+    as: 'moderator',
   },
   {
     name: 'POST /games/:id/confirm',
@@ -825,6 +842,10 @@ export function useMatrix() {
         await lockGame(t, gameId);
       }
       const todoId = new Types.ObjectId().toHexString();
+      const moderatorUser = await t
+        .model('User')
+        .findOne({ email: MODERATOR_EMAIL })
+        .lean<{ _id: unknown }>();
       await t.model('Game').updateOne(
         { _id: gameId },
         {
@@ -833,14 +854,25 @@ export function useMatrix() {
               id: todoId,
               text: 'Checked by the matrix',
               place: '',
-              createdBy: 'matrix',
-              createdByName: 'Matrix',
+              createdBy: String(moderatorUser._id),
+              createdByName: 'Moderator',
               createdAt: new Date(),
               doneAt: new Date(),
             },
           },
         },
       );
+      const asked = await t.model('Game').create({
+        number: gameCounter,
+        season: 1900,
+        playedAt: new Date(),
+        status: 'draft',
+        teams: [],
+        statistics: [],
+        todos: [
+          { id: 'open', text: 'Asked by the matrix', createdBy: 'matrix' },
+        ],
+      });
       if (deleted) {
         await markDeleted(t, gameId);
       }
@@ -852,7 +884,12 @@ export function useMatrix() {
         authorName: 'Matrix',
         text: `A comment for the matrix ${gameCounter}`,
       });
-      return { gameId, todoId, commentId: String(comment._id) };
+      return {
+        gameId,
+        todoId,
+        asked: { gameId: String(asked._id), todoId: 'open' },
+        commentId: String(comment._id),
+      };
     };
 
     // A person who registered, and a claim of the person on the free player (S10.91)

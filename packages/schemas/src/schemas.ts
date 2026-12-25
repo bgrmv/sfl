@@ -706,8 +706,23 @@ export const gameConfirmationShape = z.object({
 
 /** The longest item of the to-do list of a game (S10.99). */
 export const GAME_TODO_MAX = 500;
+/** The most replies under one item (S10.157). */
+export const GAME_TODO_REPLIES_MAX = 50;
+/** A question or a comment; both stop the confirmation. */
+export const GAME_TODO_KINDS = ['question', 'comment'] as const;
+export type GameTodoKind = (typeof GAME_TODO_KINDS)[number];
 /** The steps of the match wizard an item points to: 0 is Game, 7 is Review. */
 export const GAME_TODO_LAST_STEP = 7;
+
+/** A reply under an item of the to-do list (S10.157): a flat list, the oldest first. */
+export const gameTodoReplyShape = z.object({
+  id: z.string(),
+  text: z.string(),
+  createdBy: z.string(),
+  createdByName: z._default(z.string(), ''),
+  createdAt: z.string(),
+});
+export type GameTodoReply = z.infer<typeof gameTodoReplyShape>;
 
 /**
  * An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99): a question or a
@@ -716,6 +731,8 @@ export const GAME_TODO_LAST_STEP = 7;
  */
 export const gameTodoShape = z.object({
   id: z.string(),
+  /** An item saved before S10.157 has no kind: a question. */
+  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
   text: z.string(),
   /** The step of the wizard it is about; absent: the whole game. */
   step: z.optional(z.int()),
@@ -727,6 +744,9 @@ export const gameTodoShape = z.object({
   doneBy: z.nullish(z.string()),
   doneByName: z.nullish(z.string()),
   doneAt: z.nullish(z.string()),
+  /** Why the admin closed the item of somebody else. */
+  doneReason: z.nullish(z.string()),
+  replies: z._default(z.array(gameTodoReplyShape), []),
 });
 export type GameTodo = z.infer<typeof gameTodoShape>;
 
@@ -742,17 +762,26 @@ const todoPlace = text.check(z.maxLength(80));
 
 /** `POST /games/:id/todos`: a new open item. */
 export const gameTodoInputSchema = z.object({
+  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
   text: todoText,
   step: z.optional(todoStep),
   place: z._default(todoPlace, ''),
 });
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
-/** `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. */
+/** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */
+export const gameTodoReplyInputSchema = z.object({ text: todoText });
+export type GameTodoReplyInput = z.input<typeof gameTodoReplyInputSchema>;
+
+/**
+ * `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. The `reason` is
+ * for the admin who closes or opens the item of somebody else (S10.157).
+ */
 export const gameTodoPatchSchema = z
   .object({
     text: z.optional(todoText),
     done: z.optional(z.boolean()),
+    reason: z.optional(todoText),
   })
   .check(
     z.refine(patch => patch.text !== undefined || patch.done !== undefined, {
@@ -1044,6 +1073,7 @@ export type GameToCheck = {
     playerId: string;
     teamId: string;
     isCaptain: boolean;
+    isMVP?: boolean;
     mvpPlace?: MvpPlace | null;
     position?: EnumPlayerPosition | null;
     positionDetail?: EnumPlayerPositionDetail | null;
@@ -1067,6 +1097,7 @@ export const GAME_RULE_MESSAGES = {
   team: 'A statistic refers to a team that is not in the game',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
+  'mvp-missing': 'From the season S26/27 a game needs an MVP',
   'fan-twice': 'A fan is named once in a game',
   ...HALVES_RULE_MESSAGES,
 } as const;
@@ -1147,6 +1178,14 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
   }
 
   if (game.status === EnumGameStatus.Published) {
+    // From S26/27 somebody is MVP (S10.157), with a medal or, saved before the medals, without
+    if (
+      game.season !== undefined &&
+      game.season >= MVP_MEDALS_FROM_SEASON &&
+      !game.statistics.some(stat => stat.isMVP || stat.mvpPlace)
+    ) {
+      violations.push({ rule: 'mvp-missing' });
+    }
     const halvesGame = {
       halfTimeAfter: game.halfTimeAfter,
       goals: game.statistics.reduce(

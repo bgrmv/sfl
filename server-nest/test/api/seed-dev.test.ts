@@ -148,11 +148,11 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     expect(rows.some(r => r.injuredInHalf === 1)).toBe(true);
     expect(rows.some(r => r.injuredInHalf === 2)).toBe(true);
     expect(rows.some(r => r.isDual)).toBe(true);
-    // Medals of MVP, gold to bronze, and a game without any (MVP is optional)
+    // Medals of MVP, gold to bronze, one at least in every game (S10.157)
     for (const place of [1, 2, 3]) {
       expect(rows.some(r => r.mvpPlace === place)).toBe(true);
     }
-    expect(games.some(g => g.statistics.every((r: any) => !r.mvpPlace))).toBe(
+    expect(games.every(g => g.statistics.some((r: any) => r.mvpPlace))).toBe(
       true,
     );
     // The story with its author, the note of the staff and the to-do list of the draft

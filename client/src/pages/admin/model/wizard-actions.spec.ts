@@ -5,12 +5,12 @@ import {
   wizardActions,
   wizardMenus,
   type CheckState,
-  type ChecksStatus,
   type WizardCheck,
   type SaveStatusInput,
   type WizardActionsInput,
   type WizardMenusInput,
 } from './wizard-actions';
+import { countToCheck } from './to-check';
 
 const STEPS = [
   'Game',
@@ -121,10 +121,9 @@ describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
   const menus = (i: Partial<WizardMenusInput>) =>
     wizardMenus({
       step: 0,
-      todosOn: true,
-      open: 0,
+      left: countToCheck(0, []),
+      broken: 0,
       note: '',
-      checks: null,
       ...i,
     });
 
@@ -133,16 +132,22 @@ describe('wizardMenus: the panels of the toolbar (S10.124)', () => {
     for (const step of [1, 2, 3, 4, 5])
       expect(menus({ step }).map(m => m.id)).toEqual(['todos', 'note']);
     expect(menus({ step: 6 }).map(m => m.id)).toEqual(['todos']);
-    expect(menus({ step: 2, todosOn: false }).map(m => m.id)).toEqual(['note']);
   });
 
   it('To check counts the open items and says so', () => {
     const [none] = menus({});
     expect(none).toMatchObject({ badge: null, tone: 'ok' });
     expect(none.label).toBe('To check · all done');
-    const [two] = menus({ open: 2 });
-    expect(two).toMatchObject({ badge: 2, tone: 'open' });
-    expect(two.label).toBe('To check · 2 open');
+    // One number for the three sections (S10.157), the hint says which
+    const [some] = menus({ left: countToCheck(2, [{}, { kind: 'comment' }]) });
+    expect(some).toMatchObject({ badge: 4, tone: 'open' });
+    expect(some.label).toBe('To check · 4 open');
+    expect(some.hint).toContain('2 required · 1 question · 1 comment');
+  });
+
+  it('To check is red when a required item breaks a rule', () => {
+    const [bad] = menus({ left: countToCheck(2, []), broken: 1 });
+    expect(bad).toMatchObject({ badge: 2, tone: 'error' });
   });
 
   it('the note has a dot when it holds text', () => {
@@ -188,29 +193,6 @@ describe('checksStatus: the checks before publishing as one state (S10.146)', ()
   });
 });
 
-describe('wizardMenus: the checks menu (S10.146)', () => {
-  const menus = (checks: ChecksStatus | null) =>
-    wizardMenus({ step: 0, todosOn: true, open: 0, note: '', checks });
-
-  it('stands first, on every step, once the checks are known', () => {
-    expect(
-      menus({ state: 'ok', errors: 0, pending: 0 }).map(m => m.id),
-    ).toEqual(['checks', 'todos']);
-    expect(menus(null).map(m => m.id)).toEqual(['todos']);
-  });
-
-  it('its icon, tone and badge follow the state', () => {
-    const [ok] = menus({ state: 'ok', errors: 0, pending: 0 });
-    expect(ok).toMatchObject({ icon: 'check-circle', tone: 'ok', badge: null });
-    const [wait] = menus({ state: 'pending', errors: 0, pending: 2 });
-    expect(wait).toMatchObject({ icon: 'hourglass', tone: 'open', badge: 2 });
-    expect(wait.label).toBe('Checks · 2 to fill');
-    const [bad] = menus({ state: 'error', errors: 1, pending: 3 });
-    expect(bad).toMatchObject({ icon: 'warn', tone: 'error', badge: 1 });
-    expect(bad.label).toBe('Checks · 1 problem');
-  });
-});
-
 describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
   const saved: SaveStatusInput = {
     created: true,
@@ -228,6 +210,12 @@ describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
   it('a game somebody else is editing is read only: an eye, nothing to press', () => {
     const s = of({ busy: true, changed: true });
     expect([s.state, s.icon, s.action]).toEqual(['readonly', 'eye', null]);
+  });
+
+  it('who only checks the game reads it too, and is told what he may do (S10.157)', () => {
+    const s = of({ busy: true, viewer: true });
+    expect([s.state, s.action]).toEqual(['readonly', null]);
+    expect(s.hint).toContain('ask and confirm');
   });
 
   it('a published game is read only until its publication is revoked (S10.97)', () => {

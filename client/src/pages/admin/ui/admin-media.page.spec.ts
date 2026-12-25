@@ -151,6 +151,24 @@ describe('AdminMediaPageComponent', () => {
     });
   });
 
+  it('adds several players without opening the list again (S10.83)', () => {
+    const { el, fixture, media, click } = setup([photo('a')]);
+    click('Choose Photo a');
+    el.querySelector('input[role=combobox]')!.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    for (const name of ['Falcon', 'Viper']) {
+      [...el.querySelectorAll<HTMLElement>('[role=option]')]
+        .find(o => o.textContent?.includes(name))!
+        .click();
+      fixture.detectChanges();
+    }
+    click('Remove Falcon');
+    click('Apply and publish');
+    expect(media.bulk).toHaveBeenCalledWith(
+      expect.objectContaining({ ids: ['a'], addPlayerIds: ['p2'] }),
+    );
+  });
+
   it('without a choice only hides', () => {
     const { media, click } = setup([photo('a')]);
     click('Choose Photo a');

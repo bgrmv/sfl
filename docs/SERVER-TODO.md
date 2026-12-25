@@ -129,6 +129,20 @@ globalThis.sfl = async (method, path, body) => {
 
 ## 4. Проверить
 
+- [ ] Сколько опубликованных матчей S26/27 без MVP. На сайте F12 → Console, скрипт только читает открытый список. Прислать агенту число; сами матчи не меняются. [S10.157](backlog/E10-product-features/S10.157.md)
+
+  ```js
+  await (async () => {
+    const url = '/rest/games?season=2027&status=published&limit=100';
+    const { data } = await (await fetch(url)).json();
+    const none = data.filter(
+      g => !g.statistics.some(s => s.isMVP || s.mvpPlace),
+    );
+    console.log(`Без MVP: ${none.length} из ${data.length}`);
+    console.table(none.map(g => ({ number: g.number, date: g.playedAt })));
+  })();
+  ```
+
 - [ ] `/admin/server`: через пару минут есть точки графиков; диск и память сходятся с `df -h`, `free -h` и отчётом в Summary деплоя. Скриншот — агенту. S9.3
 
 - [ ] Скачать один автоматический дамп с сервера и проверить восстановление в локальную базу ([команды](runbooks/mongo-backup.md#автоматический-дамп-на-сервере)). Агенту написать только «восстановился» или текст ошибки. S6.10
@@ -136,6 +150,42 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] Проверить комментарии: войти, написать комментарий к опубликованному матчу, затем другой человек с ролью модератора или выше одобряет его в `/admin/comments`. Свой комментарий одобрить нельзя, поэтому нужен второй проверяющий. S10.22, S10.92
 
 - [ ] Локальный клиент на прод-данных: `pnpm dev:client:prod-data https://<адрес прода>`, затем https://localhost:4200 ([подготовка и перенос входа](development.md#локальный-клиент-на-прод-бэкенде-только-чтение)). Данные видны, в Console нет ошибок CORS, сохранение (например, игры) отклоняется с кодом 405. На сервере ничего не меняется. Агенту написать «работает» или текст ошибки. S11.14
+
+- [ ] Сверить старые матчи с календарём лиги: на сайте F12 → Console, скрипт только читает открытый список матчей. Прислать агенту строку «Матчей: …, не сходится: …» и таблицу, если она не пустая. Можно сделать и до выката. [S10.82](backlog/E10-product-features/S10.82.md)
+
+  ```js
+  await (async () => {
+    const DAY = 864e5;
+    const start = s => {
+      const d = Date.UTC(s - 1, 11, 1);
+      return d + ((6 - new Date(d).getUTCDay() + 7) % 7) * DAY;
+    };
+    const bad = [];
+    let all = 0;
+    for (let s = 2010; s <= new Date().getUTCFullYear() + 1; s++) {
+      const res = await fetch(`/rest/games?season=${s}`);
+      if (!res.ok) return console.error('Сезон', s, 'ошибка', res.status);
+      for (const g of (await res.json()).data) {
+        const at = new Date(g.playedAt);
+        const day = Math.floor(at / DAY) * DAY;
+        const y = at.getUTCFullYear();
+        const season = day >= start(y + 1) ? y + 1 : y;
+        const number = Math.floor((day - start(season)) / (7 * DAY)) + 1;
+        const saturday = at.getUTCDay() === 6;
+        all++;
+        if (!saturday || season !== g.season || number !== g.number)
+          bad.push({
+            дата: g.playedAt,
+            суббота: saturday,
+            'в базе': `${g.season} № ${g.number}`,
+            'по правилу': `${season} № ${number}`,
+          });
+      }
+    }
+    console.log(`Матчей: ${all}, не сходится: ${bad.length}`);
+    console.table(bad.slice(0, 30));
+  })();
+  ```
 
 ## 5. Включить флаги
 

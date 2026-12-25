@@ -14,7 +14,8 @@ import type { Identity } from './identity.schema';
  *
  * - `value`: one id; `list`: ids in order, without repeats;
  * - `objects`: an array of objects, `path` is `<array>.<key>`, one object per id;
- * - `history`: an array of objects, `path` is `<array>.<key>`, every object kept;
+ * - `history`: an array of objects, `path` is `<array>.<key>` or `<array>.<array>.<key>`, every
+ *   object kept;
  * - `remove`: the documents of `from` are deleted, not moved;
  * - `mixed`: inside a field of type Object, which the coverage test cannot see.
  */
@@ -67,6 +68,12 @@ export const USER_REFERENCES: readonly UserReference[] = [
   // The to-do list (S10.99): who added an item and who closed it; every item is kept
   { model: 'Game', path: 'todos.createdBy', id: 'string', shape: 'history' },
   { model: 'Game', path: 'todos.doneBy', id: 'string', shape: 'history' },
+  {
+    model: 'Game',
+    path: 'todos.replies.createdBy',
+    id: 'string',
+    shape: 'history',
+  },
   {
     model: 'Game',
     path: 'lock.accountId',
@@ -176,11 +183,22 @@ async function moveReference(
     return res.modifiedCount;
   }
   if (ref.shape === 'history') {
-    const [list, key] = ref.path.split('.');
+    // Each array on the way has its filter: an item without the inner array is left alone
+    const parts = ref.path.split('.');
+    const arrays = parts.slice(0, -1);
+    const target = [
+      ...arrays.map((name, i) => `${name}.$[at${i}]`),
+      parts.at(-1),
+    ].join('.');
     const res = await collection.updateMany(
       filter,
-      { $set: { [`${list}.$[step].${key}`]: into } },
-      { session, arrayFilters: [{ [`step.${key}`]: from }] },
+      { $set: { [target]: into } },
+      {
+        session,
+        arrayFilters: arrays.map((_, i) => ({
+          [[`at${i}`, ...parts.slice(i + 1)].join('.')]: from,
+        })),
+      },
     );
     return res.modifiedCount;
   }

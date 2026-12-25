@@ -13,6 +13,7 @@ import {
   type GameHistoryDTO,
   type GameTodoInput,
   type GameTodoPatch,
+  type GameTodoReplyInput,
   type MissingGames,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
@@ -181,7 +182,24 @@ export class GameService {
       .pipe(checkedResponse(gameSchema, 'POST games/:id/todos'), asGame);
   }
 
-  /** Closes the item or opens it again; only its author changes the words. */
+  /** A reply under an open item (S10.157). */
+  public replyTodo(
+    id: string,
+    todoId: string,
+    reply: GameTodoReplyInput,
+  ): Observable<IGameDTO> {
+    return this.httpService
+      .post<GameTodoReplyInput, unknown>(
+        `games/${id}/todos/${todoId}/replies`,
+        reply,
+      )
+      .pipe(
+        checkedResponse(gameSchema, 'POST games/:id/todos/:todoId/replies'),
+        asGame,
+      );
+  }
+
+  /** Its author closes the item or opens it again, the admin does it with a reason (S10.157). */
   public patchTodo(
     id: string,
     todoId: string,

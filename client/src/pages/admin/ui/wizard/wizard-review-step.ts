@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
+import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
  * Step 6 (board Review): the final score and table read only, the win chance, and Confirm. The
- * checks are the icon of the toolbar; the goals, the MVPs and the captains duel are on the game
+ * review lists what is still open in "To check" (S10.157); the goals, the MVPs and the captains duel are on the game
  * page (S10.146). Confirm is the vote: the creator's sends the game to review, another person's
  * publishes it (S10.35, S10.142); its hint says what publishing changes.
  */
@@ -34,6 +35,40 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
+    }
+    .wz-done {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--sfl-pos);
+    }
+    .wz-left {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wz-left li {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid var(--sfl-border);
+      overflow-wrap: anywhere;
+    }
+    .wz-left li:first-child {
+      border-top: 0;
+    }
+    .wz-left b {
+      margin-right: 6px;
+      color: var(--sfl-note);
+      font-size: var(--sfl-fs-xs);
+    }
+    .wz-left small {
+      display: block;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-xs);
     }
     .wz-ready {
       animation: wz-glow 1.6s ease-out 1;
@@ -102,6 +137,63 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       <sfl-wizard-stats-table [readonly]="true" />
     </section>
 
+    <section
+      class="wz-box"
+      data-left
+      aria-labelledby="wz-left-h"
+    >
+      <h3 id="wz-left-h">To check</h3>
+      @if (!w.toCheck().total) {
+        <p class="wz-done">
+          <sfl-icon
+            name="check"
+            [size]="16"
+          />
+          All done
+        </p>
+      } @else {
+        <ul class="wz-left">
+          @for (c of w.requiredLeft(); track c.id) {
+            <li>
+              <span>
+                <b>Required</b>
+                {{ c.text }}
+                <small>{{ c.hint }}</small>
+              </span>
+              @if (c.step !== null) {
+                <button
+                  sflBtn
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  [attr.aria-label]="'Go to: ' + c.text"
+                  (click)="w.openStep(c.step)"
+                >
+                  Fix
+                </button>
+              }
+            </li>
+          }
+          @for (item of t.openItems(); track item.id) {
+            <li>
+              <span>
+                <b>{{ item.kind === 'comment' ? 'Comment' : 'Question' }}</b>
+                {{ item.text }}
+                <small>
+                  @if (t.closing(item) === 'own') {
+                    yours: you close it
+                  } @else {
+                    closes: {{ item.createdByName || 'someone' }}
+                  }
+                  {{ t.answered(item) ? ' · answered' : '' }}
+                </small>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
     <div class="k-row">
       @if (w.canVote() && w.game().status !== 'published') {
         <button
@@ -132,4 +224,5 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
 })
 export class WizardReviewStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly t = inject(WizardTodos);
 }

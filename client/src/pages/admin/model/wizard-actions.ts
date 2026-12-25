@@ -1,3 +1,4 @@
+import { toCheckText, type ToCheck } from './to-check';
 import type { StepMark } from './wizard-steps';
 
 export type WizardActionId =
@@ -104,9 +105,9 @@ export interface WizardCheck {
   text: string;
   hint: string;
   state: CheckState;
-  /** An optional item is listed, never waited for (the MVP, the story). */
+  /** An optional item is listed, never waited for (the MVP before S26/27, the story). */
   optional: boolean;
-  /** The step that fixes it; null when no step does (the to-do list). */
+  /** The step that fixes it. */
   step: number | null;
 }
 
@@ -135,7 +136,7 @@ export function checksStatus(
   };
 }
 
-export type WizardMenuId = 'checks' | 'todos' | 'note';
+export type WizardMenuId = 'todos' | 'note';
 
 export interface WizardMenu {
   id: WizardMenuId;
@@ -153,62 +154,34 @@ export interface WizardMenu {
 
 export interface WizardMenusInput {
   step: number;
-  todosOn: boolean;
-  /** Open items of the to-do list. */
-  open: number;
+  /** What is left in the three sections of "To check". */
+  left: ToCheck;
+  /** Required items that break a rule, not only empty. */
+  broken: number;
   note: string;
-  /** The checks before publishing; null hides the menu. */
-  checks: ChecksStatus | null;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /**
- * The panels of the toolbar (S10.124): the checks before publishing (S10.146) and the to-do
- * list on every step, the note of the staff on the steps 2 to 6 (on the first step it is a field
- * of the form). They open as menus over the toolbar instead of floating windows.
+ * The panels of the toolbar (S10.124): "To check" on every step, one menu for what the game needs
+ * and for the questions and the comments (S10.157); the note of the staff on the steps 2 to 6 (on
+ * the first step it is a field of the form). They open as menus over the toolbar instead of
+ * floating windows.
  */
 export function wizardMenus(i: WizardMenusInput): WizardMenu[] {
-  const menus: WizardMenu[] = [];
-  if (i.checks) {
-    const c = i.checks;
-    menus.push({
-      id: 'checks',
-      icon:
-        c.state === 'error'
-          ? 'warn'
-          : c.state === 'pending'
-            ? 'hourglass'
-            : 'check-circle',
-      label:
-        c.state === 'error'
-          ? `Checks · ${plural(c.errors, 'problem')}`
-          : c.state === 'pending'
-            ? `Checks · ${c.pending} to fill`
-            : 'Checks · all done',
-      hint: 'What the game needs before it is published, with a way to fix each item',
-      badge:
-        c.state === 'error'
-          ? c.errors
-          : c.state === 'pending'
-            ? c.pending
-            : null,
-      dot: false,
-      tone:
-        c.state === 'error' ? 'error' : c.state === 'pending' ? 'open' : 'ok',
-    });
-  }
-  if (i.todosOn) {
-    menus.push({
+  const { total } = i.left;
+  const menus: WizardMenu[] = [
+    {
       id: 'todos',
       icon: 'checklist',
-      label: i.open ? `To check · ${i.open} open` : 'To check · all done',
-      hint: 'Questions and comments for who checks the game; open items stop the confirmation',
-      badge: i.open || null,
+      label: total ? `To check · ${total} open` : 'To check · all done',
+      hint: total
+        ? `${toCheckText(i.left)}: the game is confirmed once all of it is closed`
+        : 'What the game needs, the questions and the comments; open items stop the confirmation',
+      badge: total || null,
       dot: false,
-      tone: i.open ? 'open' : 'ok',
-    });
-  }
+      tone: i.broken ? 'error' : total ? 'open' : 'ok',
+    },
+  ];
   if (i.step >= 1 && i.step <= 5) {
     menus.push({
       id: 'note',
@@ -229,9 +202,11 @@ export type SaveState =
 export interface SaveStatusInput {
   /** The game exists on the server. */
   created: boolean;
-  /** Read only: somebody else holds the lease, or the game is published. */
+  /** Read only: somebody else holds the lease, the game is published, or the person only checks. */
   busy: boolean;
   published: boolean;
+  /** The person checks games but does not edit them (S10.157). */
+  viewer?: boolean;
   saving: boolean;
   /** The game differs from what the server sent last. */
   changed: boolean;
@@ -266,7 +241,9 @@ export function saveStatus(i: SaveStatusInput): SaveStatus {
       label: 'Read only',
       hint: i.published
         ? 'The game is published. Revoke the publication on the Games page to change it'
-        : 'Another admin is editing the game: you can look, not change it',
+        : i.viewer
+          ? 'You check this game: you can look, ask and confirm, not change it'
+          : 'Another admin is editing the game: you can look, not change it',
       action: null,
     };
   }

@@ -10,6 +10,7 @@ import {
   bearer,
   confirmTwice,
   createPlayers,
+  gameDay,
   TEAM_RED,
   TEAM_WHITE,
 } from '../helpers/fixtures';
@@ -52,7 +53,7 @@ describe('API: the examples and the checks of the halves', () => {
     return {
       number: ++number,
       season,
-      playedAt: `${season - 1}-10-03T10:00:00.000Z`,
+      playedAt: gameDay(season, number),
       status: 'draft',
       teams: [TEAM_WHITE, TEAM_RED],
       kornatovskyLink: '',
@@ -66,7 +67,7 @@ describe('API: the examples and the checks of the halves', () => {
         authorId: id(e.authorId),
         assistIds: e.assistIds.map(id),
       })),
-      statistics: game.statistics.map(s => ({
+      statistics: game.statistics.map((s, i) => ({
         playerId: id(s.playerId),
         teamId: id(s.teamId),
         goalsByFoot: s.goalsByFoot ?? 0,
@@ -74,7 +75,8 @@ describe('API: the examples and the checks of the halves', () => {
         goalsByPenalty: s.goalsByPenalty ?? 0,
         goalsByOwn: s.goalsByOwn ?? 0,
         assists: s.assists ?? 0,
-        isMVP: false,
+        // From S26/27 a game needs an MVP (S10.157)
+        isMVP: season >= 2027 && i === 0,
         isDual: !!s.isDual,
         isCaptain: !!s.isCaptain,
         halves: s.halves,

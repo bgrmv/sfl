@@ -18,9 +18,6 @@ describe('API: GET /games in portions, newest first (S10.102)', () => {
         t,
         gameBody(ids, {
           number,
-          playedAt: new Date(
-            Date.UTC(2023, 9, 7 + (number - 1) * 7),
-          ).toISOString(),
         }),
       );
       expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -31,7 +28,6 @@ describe('API: GET /games in portions, newest first (S10.102)', () => {
       gameBody(ids, {
         number: 13,
         status: 'draft',
-        playedAt: '2024-01-06T10:00:00.000Z',
       }),
     );
     expect(draft.status).toBe(201);

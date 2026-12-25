@@ -296,7 +296,8 @@ export const routes: Routes = [
       {
         path: 'wizard/:season/:number',
         title: 'Edit game',
-        canActivate: [permissionGuard('games.edit')],
+        // Who only checks games opens a saved one too, read only (S10.157)
+        canActivate: [permissionGuard('games.edit', 'games.confirm')],
         // Changes that cannot be saved are not lost silently (S10.144)
         canDeactivate: [canLeaveGuard],
         loadComponent: () =>

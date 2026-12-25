@@ -244,12 +244,31 @@ const games = collections.games.docs.map(game => {
   if (Array.isArray(game.todos)) {
     copy.todos = game.todos.map(todo => {
       const item = { ...todo };
-      for (const key of ['text', 'place', 'createdByName', 'doneByName']) {
+      for (const key of [
+        'text',
+        'place',
+        'createdByName',
+        'doneByName',
+        'doneReason',
+      ]) {
         if (key === 'place' && isStepName(todo.place)) continue;
         if (typeof todo[key] === 'string') {
           remember(todo[key], `games.todos.${key}`);
           item[key] = '';
         }
+      }
+      // The replies under it (S10.157)
+      if (Array.isArray(todo.replies)) {
+        item.replies = todo.replies.map(reply => {
+          const line = { ...reply };
+          for (const key of ['text', 'createdByName']) {
+            if (typeof reply[key] === 'string') {
+              remember(reply[key], `games.todos.replies.${key}`);
+              line[key] = '';
+            }
+          }
+          return line;
+        });
       }
       return item;
     });

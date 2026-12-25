@@ -74,6 +74,31 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
 
       <div style="flex: 1 1 300px; min-width: 0; max-width: 400px; display: flex; flex-direction: column; gap: 14px;">
         <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span id="hondaLab" style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: {{t.muted}};">Captain · Honda (press to open)</span>
+          <div onKeyDown="{{onKeyB}}" style="display: flex; flex-direction: column; gap: 4px;">
+            <button type="button" aria-haspopup="listbox" aria-expanded="{{openBAria}}" aria-labelledby="hondaLab hondaVal" onClick="{{toggleB}}" style="display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid {{t.chip}}; border-radius: 4px; background: {{t.surface2}}; color: {{t.text}}; text-align: left; font-size: 15px; cursor: pointer;">
+              <span aria-hidden="true" style="flex: 0 0 28px; height: 28px; border-radius: 50%; background: {{chosenB.hue}}; border: 1px solid {{t.chip}}; display: inline-flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 12px;">{{chosenB.ini}}</span>
+              <span id="hondaVal" style="flex: 1 1 auto; font-weight: 600;">{{chosenB.name}}</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <sc-if value="{{openB}}" hint-placeholder-val="{{ false }}">
+              <div style="background: {{t.surface}}; border: 1px solid {{t.chip}}; border-radius: 4px; overflow: hidden;">
+                <input type="search" role="combobox" aria-expanded="true" aria-controls="hondaList" aria-activedescendant="{{activeB}}" aria-label="Search players" value="{{qB}}" onInput="{{onQB}}" placeholder="Search players" autocomplete="off" style="box-sizing: border-box; display: block; width: 100%; height: 44px; padding: 0 12px; border: 0; border-bottom: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.text}}; font: inherit; font-size: 15px;">
+                <div id="hondaList" role="listbox" aria-label="Captain · Honda" style="max-height: 264px; overflow: auto;">
+                  <sc-for list="{{listB}}" as="p" hint-placeholder-count="6">
+                    <button type="button" id="{{p.id}}" role="option" tabindex="-1" aria-selected="{{p.selected}}" aria-disabled="{{p.disabled}}" onClick="{{p.pick}}" style="display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 0; border-left: 3px solid {{p.edge}}; background: {{p.bg}}; color: {{t.text}}; text-align: left; font-size: 15px; opacity: {{p.opacity}}; cursor: pointer;">
+                      <span aria-hidden="true" style="flex: 0 0 28px; height: 28px; border-radius: 50%; background: {{p.hue}}; border: 1px solid {{t.chip}}; display: inline-flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 12px;">{{p.ini}}</span>
+                      <span style="flex: 1 1 auto; min-width: 0; font-weight: 600;">{{p.name}}</span>
+                      <span style="font-size: 12px; color: {{p.metaFg}};">{{p.meta}}</span>
+                    </button>
+                  </sc-for>
+                  <sc-if value="{{noneB}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 18px 12px; color: {{t.muted}};">No player matches. Clear the search.</p></sc-if>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
           <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: {{t.muted}};">Closed field · chosen</span>
           <div style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid {{t.border}}; border-radius: 4px; background: {{t.surface2}};">
             <span aria-hidden="true" style="flex: 0 0 28px; height: 28px; border-radius: 50%; background: {{chosen.hue}}; border: 1px solid {{t.chip}}; display: inline-flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 12px;">{{chosen.ini}}</span>
@@ -93,7 +118,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
           <li>Inside a group: alphabetical.</li>
           <li>A player already on the other team stays, grey, with the reason.</li>
           <li>The numbers follow the scoring system chosen in the header (here POSITIONAL).</li>
-          <li>The yellow bar on the left is the keyboard cursor; the open row is also marked for a screen reader.</li>
+          <li>In the Honda field: arrows move, Enter picks, Esc closes (on this canvas Esc also leaves the full view). The yellow bar on the left is the keyboard cursor; the open row is also marked for a screen reader.</li>
         </ul>
       </div>
     </div>
@@ -104,7 +129,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
     <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
       <div style="flex: 1 1 420px; min-width: 0; max-width: 620px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 4px; overflow: hidden;">
         <h3 style="margin: 0; padding: 12px 12px 8px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase;">Available players · {{poolCount}}</h3>
-        <div role="group" aria-label="Filters" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px;">
+        <input type="search" aria-label="Search available players" value="{{qD}}" onInput="{{onQD}}" placeholder="Search players" autocomplete="off" style="box-sizing: border-box; display: block; width: 100%; height: 44px; padding: 0 12px; border: 0; border-top: 1px solid {{t.border}}; border-bottom: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.text}}; font: inherit; font-size: 15px;">
+        <div role="group" aria-label="Filters" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px;">
           <sc-for list="{{poolChips}}" as="c" hint-placeholder-count="1">
             <span style="display: inline-flex; border: 1px solid {{c.border}}; border-radius: 999px; overflow: hidden; font-size: 12px;">
               <button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.toggle}}" style="border: 0; border-right: 1px solid {{t.chip}}; background: transparent; color: {{c.fg}}; font-weight: {{c.weight}}; font-size: 12px; padding: 5px 10px; cursor: pointer;">{{c.label}}</button>
@@ -126,7 +152,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
           </sc-for>
         </ul>
         <sc-if value="{{poolEmpty}}" hint-placeholder-val="{{ false }}">
-          <p style="margin: 0; padding: 18px 12px; color: {{t.muted}};">Nobody left with these filters. Switch «Active» to «is not» to see the rare players.</p>
+          <p style="margin: 0; padding: 18px 12px; color: {{t.muted}};">Nobody left with this search and these filters. Clear the search or switch «Active» to «is not» to see the rare players.</p>
         </sc-if>
       </div>
 
@@ -140,6 +166,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
                   <span aria-hidden="true" style="flex: 0 0 24px; height: 24px; border-radius: 50%; background: {{r.hue}}; border: 1px solid {{t.chip}}; display: inline-flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 11px;">{{r.ini}}</span>
                   <span style="flex: 1 1 auto; font-weight: 600;">{{r.name}}</span>
                   <span style="font-size: 12px; color: {{t.muted}};">{{r.tag}}</span>
+                  <sc-if value="{{r.canRemove}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{r.removeLabel}}" onClick="{{r.remove}}" style="height: 36px; padding: 0 10px; border: 1px solid {{t.border}}; border-radius: 4px; background: {{t.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 700; cursor: pointer;">Remove</button></sc-if>
                 </li>
               </sc-for>
             </ul>
@@ -197,11 +224,13 @@ button:focus-visible,input:focus-visible{outline:2px solid #FFD21F;outline-offse
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2150}}'>
 class Component extends DCLogic {
+  state = { q: '', fActive: false, fActiveIs: true, fRecent: false, fRecentIs: true, capA: 'p2', capB: 'p5', dActive: true, dActiveIs: true, dRecent: false, dRecentIs: true, A: [], B: [], qB: '', openB: false, hlB: -1, qD: '', pos: 'FRWD', kind: 'head' };
+
   renderVals() {
     const t = { bg: '#0D0C0A', surface: '#16140F', surface2: '#1F1C15', border: '#2E2A20', chip: '#3A3629', text: '#F6F1E4', muted: '#B3AA94', accent: '#FFD21F', onAccent: '#0D0C0A', err: '#FF8A7F', teamA: '#F6F1E4', teamB: '#FF6A5F' };
-    const s = Object.assign({ q: '', fActive: false, fActiveIs: true, fRecent: false, fRecentIs: true, capA: 'p2', capB: 'p5', dActive: true, dActiveIs: true, A: [], B: [], pos: 'FRWD', kind: 'head' }, this.state);
+    const s = this.state;
     const HUES = ['#2A3B2E', '#3B2A2A', '#2A3340', '#3A3118', '#352A40', '#123A4A'];
     const P = [
       ['Andris Kalns', 41, 22, 18, 96, 1, 1], ['Boriss Volkovs', 12, 30, 9, 71, 1, 1], ['Dmitrijs Ozols', 58, 17, 31, 118, 1, 1],
@@ -224,20 +253,46 @@ class Component extends DCLogic {
       const sel = p.id === s.capA, dis = p.id === s.capB;
       return { name: p.name, ini: ini(p.name), hue: hue(p.name), g: p.g, a: p.a, pm: (p.pm >= 0 ? '+' : '') + p.pm, lp: p.lp,
         selected: sel ? 'true' : 'false', disabled: dis, free: !dis, opacity: dis ? 0.5 : 1, edge: sel ? t.accent : 'transparent', bg: sel ? t.surface2 : 'transparent',
-        pick: () => { if (!dis) this.setState({ capA: p.id }); } };
+        pick: () => { if (!dis) this.setState({ capA: p.id, A: s.A.filter((x) => x !== p.id), B: s.B.filter((x) => x !== p.id) }); } };
     };
     const byName = (a, b) => a.name.localeCompare(b.name);
     const capGroups = [['Recent', capList.filter((p) => p.recent)], ['Others', capList.filter((p) => !p.recent)]]
       .filter((g) => g[1].length).map((g) => ({ title: g[0], count: g[1].length, items: g[1].sort(byName).map(row) }));
+    const qb = s.qB.trim().toLowerCase();
+    const candB = P.filter((p) => !qb || p.name.toLowerCase().indexOf(qb) >= 0).sort((a, b) => (b.recent - a.recent) || byName(a, b));
+    const pickB = (p) => { if (p && p.id !== s.capA) this.setState({ capB: p.id, openB: false, qB: '', hlB: -1, A: s.A.filter((x) => x !== p.id), B: s.B.filter((x) => x !== p.id) }); };
+    const listB = candB.map((p, i) => {
+      const dis = p.id === s.capA, sel = p.id === s.capB, hl = i === s.hlB;
+      return { id: 'honda-' + p.id, name: p.name, ini: ini(p.name), hue: hue(p.name), selected: sel ? 'true' : 'false', disabled: dis ? 'true' : 'false', opacity: dis ? 0.5 : 1,
+        edge: hl ? t.accent : 'transparent', bg: hl || sel ? t.surface2 : 'transparent', meta: dis ? 'Captain of the other team' : 'LP ' + p.lp, metaFg: dis ? t.muted : t.accent, pick: () => pickB(p) };
+    });
+    const moveB = (d) => {
+      const n = candB.length;
+      if (!s.openB) { this.setState({ openB: true }); return; }
+      if (!n) return;
+      let i = s.hlB < 0 && d < 0 ? 0 : s.hlB;
+      for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (candB[i].id !== s.capA) break; }
+      this.setState({ hlB: i });
+      const el = document.getElementById('honda-' + candB[i].id);
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    };
+    const onKeyB = (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); moveB(e.key === 'ArrowDown' ? 1 : -1); }
+      else if (e.key === 'Enter' && s.openB && s.hlB >= 0) { e.preventDefault(); pickB(candB[s.hlB]); }
+      else if (e.key === 'Escape' && s.openB) { this.setState({ openB: false, qB: '', hlB: -1 }); }
+    };
+    const chosenPB = P.filter((p) => p.id === s.capB)[0];
     const chosenP = P.filter((p) => p.id === s.capA)[0] || P[0];
 
     const taken = (id) => id === s.capA || id === s.capB || s.A.indexOf(id) >= 0 || s.B.indexOf(id) >= 0;
-    const pool = P.filter((p) => !taken(p.id) && pass(p, s.dActive, s.dActiveIs, 'active')).sort(byName).map((p) => ({
+    const qd = s.qD.trim().toLowerCase();
+    const pool = P.filter((p) => !taken(p.id) && (!qd || p.name.toLowerCase().indexOf(qd) >= 0) && pass(p, s.dActive, s.dActiveIs, 'active') && pass(p, s.dRecent, s.dRecentIs, 'recent')).sort(byName).map((p) => ({
       name: p.name, ini: ini(p.name), hue: hue(p.name), g: p.g, a: p.a, pm: (p.pm >= 0 ? '+' : '') + p.pm, lp: p.lp,
       toA: () => this.setState({ A: s.A.concat(p.id) }), toB: () => this.setState({ B: s.B.concat(p.id) })
     }));
     const find = (id) => P.filter((p) => p.id === id)[0];
-    const teamRow = (id, tag) => { const p = find(id); return { name: p.name, ini: ini(p.name), hue: hue(p.name), tag }; };
+    const teamRow = (id, tag) => { const p = find(id); return { name: p.name, ini: ini(p.name), hue: hue(p.name), tag, canRemove: tag === 'drafted', removeLabel: 'Remove ' + p.name,
+      remove: () => this.setState({ A: s.A.filter((x) => x !== id), B: s.B.filter((x) => x !== id) }) }; };
     const teams = [
       { title: 'BMW', color: t.teamA, count: 1 + s.A.length, rows: [teamRow(s.capA, 'captain')].concat(s.A.map((id) => teamRow(id, 'drafted'))) },
       { title: 'HONDA', color: t.teamB, count: 1 + s.B.length, rows: [teamRow(s.capB, 'captain')].concat(s.B.map((id) => teamRow(id, 'drafted'))) }
@@ -259,6 +314,11 @@ class Component extends DCLogic {
     const kinds = KIND.map((o) => ({ label: o[1], points: o[2], icon: o[3], selected: o[0] === s.kind ? 'true' : 'false', edge: o[0] === s.kind ? t.accent : 'transparent', bg: o[0] === s.kind ? t.surface2 : 'transparent', pick: () => this.setState({ kind: o[0] }) }));
 
     return {
+      listB, onKeyB, noneB: listB.length === 0, openB: s.openB, openBAria: s.openB ? 'true' : 'false', qB: s.qB, qD: s.qD,
+      activeB: s.hlB >= 0 && listB[s.hlB] ? listB[s.hlB].id : '',
+      toggleB: () => this.setState({ openB: !s.openB, qB: '', hlB: -1 }),
+      onQB: (e) => this.setState({ qB: e.target.value, hlB: -1 }), onQD: (e) => this.setState({ qD: e.target.value }),
+      chosenB: { name: chosenPB.name, ini: ini(chosenPB.name), hue: hue(chosenPB.name) },
       t, q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
       capChips: [
         chip('Active', s.fActive, s.fActiveIs, () => this.setState({ fActive: !s.fActive }), () => this.setState({ fActiveIs: !s.fActiveIs })),
@@ -266,7 +326,8 @@ class Component extends DCLogic {
       ],
       capGroups, capNone: capGroups.length === 0,
       chosen: { name: chosenP.name, ini: ini(chosenP.name), hue: hue(chosenP.name) },
-      poolChips: [chip('Active', s.dActive, s.dActiveIs, () => this.setState({ dActive: !s.dActive }), () => this.setState({ dActiveIs: !s.dActiveIs }))],
+      poolChips: [chip('Active', s.dActive, s.dActiveIs, () => this.setState({ dActive: !s.dActive }), () => this.setState({ dActiveIs: !s.dActiveIs })),
+        chip('Recent captain', s.dRecent, s.dRecentIs, () => this.setState({ dRecent: !s.dRecent }), () => this.setState({ dRecentIs: !s.dRecentIs }))],
       pool, poolCount: pool.length, poolEmpty: pool.length === 0, teams, positions, kinds
     };
   }

@@ -12,7 +12,6 @@ import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
 import {
   confirmationRefusal,
-  openTodos,
   seasonLabel,
   sendsBack,
   statusAfterConfirmation,
@@ -41,7 +40,9 @@ import {
 import {
   authorOf,
   checklistOf,
+  isOnReview,
   isSaved,
+  toCheckOf,
   waitsFor,
 } from '../model/confirm-queue';
 import {
@@ -55,6 +56,7 @@ import {
   type GamesShow,
   type GamesView,
 } from '../model/games-view';
+import { closersOf, toCheckText } from '../model/to-check';
 
 /**
  * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
@@ -79,10 +81,10 @@ function noteOf(g: IGameDTO, me: string | undefined): string {
       : 'You confirmed it · waits for the creator';
   const refusal = me ? confirmationRefusal(g, me) : null;
   if (refusal === 'todos')
-    return `Waits for the to-do list: ${openTodos(g.todos)} open`;
+    return `Still to check: ${toCheckText(toCheckOf(g))}. Closed by ${closersOf(g.todos, me)}`;
   if (refusal === 'author-first')
     return 'Waits for its creator to confirm it and send it to review';
-  if (!waitsFor(g, me)) return 'Waits for the checklist';
+  if (!waitsFor(g, me)) return `Still to check: ${toCheckText(toCheckOf(g))}`;
   if (me && sendsBack(g, me))
     return 'You changed it: send it back, its creator looks and publishes';
   return me && statusAfterConfirmation(g, me) === 'published'
@@ -423,7 +425,7 @@ const MARKS: readonly GameMark[] = [
                           >
                             Review
                           </a>
-                          @if (canEdit()) {
+                          @if (canEdit() || (r.toVote && isModerator())) {
                             <a
                               sflBtn
                               size="sm"
@@ -433,16 +435,15 @@ const MARKS: readonly GameMark[] = [
                                 r.season,
                                 r.number,
                               ]"
-                              [attr.aria-label]="'Edit game ' + r.number"
+                              [attr.aria-label]="
+                                (canEdit() ? 'Edit game ' : 'Check game ') +
+                                r.number
+                              "
                             >
-                              Edit
+                              {{ canEdit() ? 'Edit' : 'Check' }}
                             </a>
                           }
-                          @if (
-                            isModerator() &&
-                            (r.statusKey === 'draft' ||
-                              r.statusKey === 'review')
-                          ) {
+                          @if (isModerator() && r.toVote) {
                             <button
                               sflBtn
                               size="sm"
@@ -633,13 +634,13 @@ const MARKS: readonly GameMark[] = [
               Review
             </a>
           }
-          @if (!g.published && canEdit()) {
+          @if (!g.published && (canEdit() || isModerator())) {
             <a
               sflBtn
               variant="secondary"
               [routerLink]="['/admin/wizard', g.season, g.number]"
             >
-              Edit
+              {{ canEdit() ? 'Edit' : 'Check' }}
             </a>
           }
           @if (g.published && isModerator()) {
@@ -744,7 +745,7 @@ export class AdminGamesPageComponent {
   protected readonly season = this.seasonStore.season;
   private readonly me = computed(() => this.auth.user()?.id);
 
-  /** The wizard is for an editor or the admin; a moderator confirms and revokes (ADR 0030). */
+  /** The wizard edits for an editor or the admin; a moderator checks there, confirms and revokes (ADR 0030). */
   protected readonly canEdit = computed(() => this.auth.can('games.edit'));
   protected readonly isModerator = computed(() =>
     this.auth.can('games.confirm'),
@@ -854,6 +855,7 @@ export class AdminGamesPageComponent {
           mark: i.mark,
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
+          toVote: !!i.game && isOnReview(i.game),
           note: i.game ? noteOf(i.game, me) : '',
           back: !!i.game && !!me && sendsBack(i.game, me),
         })),
@@ -881,7 +883,12 @@ export class AdminGamesPageComponent {
           : mark === 'confirm'
             ? { ...c, state: 'confirm', mark: 'your turn' }
             : c;
-      if (!edit || !item) return cell;
+      if (!item) return cell;
+      if (
+        !edit &&
+        (!this.isModerator() || !item.game || !isOnReview(item.game))
+      )
+        return cell;
       if (!item.game)
         return { ...cell, link: '/admin/wizard', query: { date: item.iso } };
       if (mark === 'skipped') return cell;

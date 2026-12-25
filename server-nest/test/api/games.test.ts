@@ -4,6 +4,7 @@ import {
   confirmTwice,
   createPlayers,
   gameBody,
+  gameDay,
   gameOrder,
   isSuccess,
   lockGame,
@@ -279,10 +280,10 @@ describe('API: games', () => {
         number: 23,
         status: 'draft',
         season: 2027,
-        playedAt: '2027-01-09T10:00:00.000Z',
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
+      body.statistics[0] = { ...body.statistics[0], isMVP: true };
       body.statistics[1] = { ...body.statistics[1], position: null };
       const created = await post(body);
 
@@ -303,7 +304,6 @@ describe('API: games', () => {
         number: 24,
         status: 'draft',
         season: 2027,
-        playedAt: '2027-01-16T10:00:00.000Z',
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
@@ -316,6 +316,7 @@ describe('API: games', () => {
           .set('Authorization', bearer(t));
       };
 
+      body.statistics[0] = { ...body.statistics[0], isMVP: true };
       // The red captain plays forward: a draft is saved, the confirmation answers 400
       const res = await confirm(body);
       expect(res.status).toBe(400);
@@ -328,7 +329,7 @@ describe('API: games', () => {
         withGoalkeepers({
           ...body,
           number: 25,
-          playedAt: '2027-01-23T10:00:00.000Z',
+          playedAt: gameDay(2027, 25),
         }),
       );
       expect(fine.status, JSON.stringify(fine.body)).toBe(201);

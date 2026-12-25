@@ -33,7 +33,6 @@ import { WizardState } from '../../model/wizard.state';
     :host {
       display: block;
       margin-top: 8px;
-      border-top: 1px solid var(--sfl-border);
     }
     summary {
       min-height: var(--sfl-target);
@@ -44,11 +43,27 @@ import { WizardState } from '../../model/wizard.state';
       color: var(--sfl-muted);
       cursor: pointer;
     }
-    summary::before {
+    summary:not(.head)::before {
       content: '▸';
     }
-    details[open] > summary::before {
+    details[open] > summary:not(.head)::before {
       content: '▾';
+    }
+    /* The same head as the sections of the list above */
+    .head {
+      padding: 0 4px;
+      border-bottom: 1px solid var(--sfl-border);
+      color: var(--sfl-text);
+      font-weight: 600;
+    }
+    .head .name {
+      flex: 1 1 auto;
+    }
+    .head:hover {
+      color: var(--sfl-accent);
+    }
+    details[open] > .head .arrow {
+      transform: rotate(90deg);
     }
     .count {
       min-width: 18px;
@@ -107,8 +122,13 @@ import { WizardState } from '../../model/wizard.state';
   `,
   template: `
     <details data-reviewer-edits>
-      <summary>
-        Reviewer edits
+      <summary class="head">
+        <sfl-icon
+          class="arrow"
+          name="arrowRight"
+          [size]="14"
+        />
+        <span class="name">Reviewer edits</span>
         @if (count(); as n) {
           <span class="count">{{ n }}</span>
         }

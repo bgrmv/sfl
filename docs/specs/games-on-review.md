@@ -21,7 +21,7 @@
 
 Остальное:
 
-- Клиент: `authorOf` = `gameAuthor` = `createdBy ?? editors[0]` (`client/src/pages/admin/model/confirm-queue.ts`). `waitsFor` — я могу голосовать сейчас и чек-лист пройден; `isOnReview` — `draft` или `review`; `isMyPending` — не опубликована и автор я; `isToConfirm` — `review`, автор не я, я ещё не подтверждал.
+- Клиент: `authorOf` = `gameAuthor` = `createdBy ?? editors[0]` (`client/src/pages/admin/model/confirm-queue.ts`). `waitsFor` — я могу голосовать сейчас и чек-лист пройден (обязательное, вопросы и комментарии считает `toCheckOf`, теми же словами, что и мастер, S10.157); у кого нет `games.edit`, вместо Edit — «Check», мастер на просмотр; `isOnReview` — `draft` или `review`; `isMyPending` — не опубликована и автор я; `isToConfirm` — `review`, автор не я, я ещё не подтверждал.
 - Мастер: Confirm в шапке на каждом шаге и на шаге Review (`WizardState.confirmBlock` — почему ждёт; `NewGameStore.confirmGame` сначала сохраняет несохранённое). Кнопок сохранения нет: автосохранение, переход по шагам и `GameLease.saveOnLeave` (правки уходят до снятия аренды). Состояние сохранения — иконка в панели (`saveStatus`, S10.144); уход, при котором правки не сохранить, спрашивает (`canLeaveGuard`, `WizardState.canLeave`). Стадия игры — `sfl-game-stage` и `gameStage` из `entities/game` (Next, No game yet, Draft, On review, Published; No record, Skipped), в шапке и панели мастера (S10.145).
 - С S10.120 меню `admin-layout.ts`: в группе Games только «New game» и «Games» (счётчик — игры на проверке). Страница `AdminGamesPageComponent`, роут `admin/games`: виды `?view=table|calendar|cards` и фильтр `?show=review|mine|confirm|published|missing` со счётчиками (неизвестное значение — All, таблица). Список строит `seasonItems` из `pages/admin/model/games-view.ts`: сохранённые игры рабочего сезона и пропущенные субботы (`MissingGamesStore`), состояние — `markOf` в словах ленты суббот. В календаре ячейка ведёт в мастер (Edit игры или Fill пропущенной субботы, поле `query` у `RibbonCell`), карточку не открывает. Старые адреса `admin/review` (с его `?show=`), `admin/missing`, `admin/confirm`, `admin/confirm/mine`, `admin/review/mine`, `admin/review/confirm` открывают карточки с фильтром.
 
@@ -72,5 +72,6 @@
 - 25.12.2026: проверка версии и запись — одна транзакция, `PUT` сохраняет создателя (S13.15).
 - 25.12.2026: правка не создателем снимает его голос, голос проверяет версию (S13.6).
 - 24.12.2026: занятая игра спрашивает «Back to games» или «Stay and look», в просмотре открыт только todo-лист (S10.143).
+- 25.12.2026: Confirm называет, что осталось проверить и кто это закрывает; модератор открывает матч на просмотр и пишет в «To check» (S10.157).
 - 25.12.2026: запись правки сама отказывает опубликованному матчу и чужой версии, публикация гасит аренду (S8.31).
 - 25.12.2026: история версий, «что изменилось» с последнего голоса, предупреждение перед правкой чужого матча, «Send back to the author» (S10.158).
