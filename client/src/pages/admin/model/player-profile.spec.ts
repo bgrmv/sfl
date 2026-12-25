@@ -14,6 +14,9 @@ const fields = {
   surname: 'Petrov',
   birthDate: '1991-03-02',
   note: ' The tall one ',
+  position: 'DEF',
+  positionDetail: 'SEA',
+  startYear: '2014',
 };
 
 describe('the profile of a player in the admin area (S10.106)', () => {
@@ -23,6 +26,9 @@ describe('the profile of a player in the admin area (S10.106)', () => {
         nickname: 'Twin',
         number: 14,
         note: 'The tall one',
+        position: 'DEF',
+        positionDetail: 'SEA',
+        startYear: 2014,
         user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
       }),
     ).toEqual({ ...fields, nickname: 'Twin', note: 'The tall one' });
@@ -37,6 +43,9 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       nickname: 'Twin',
       number: 14,
       note: 'The tall one',
+      position: 'DEF',
+      positionDetail: 'SEA',
+      startYear: 2014,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
     });
     expect(
@@ -51,10 +60,19 @@ describe('the profile of a player in the admin area (S10.106)', () => {
 
   it('a change sends every field, so an emptied one is cleared', () => {
     expect(
-      patchBodyOf({ ...fields, birthDate: '', note: '', number: '' }),
+      patchBodyOf({
+        ...EMPTY_PROFILE,
+        nickname: 'Twin',
+        name: 'Ivan',
+        surname: 'Petrov',
+      }),
     ).toEqual({
       nickname: 'Twin',
+      number: null,
       note: '',
+      position: null,
+      positionDetail: null,
+      startYear: null,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
     });
   });
