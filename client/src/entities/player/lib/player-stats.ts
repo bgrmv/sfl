@@ -4,7 +4,12 @@
  * only picked, ordered and formatted.
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
-import { careerFormOf, type CareerForm } from '@sfl/domain';
+import {
+  careerFormOf,
+  getMaxRepeatedCountHelper,
+  type CareerForm,
+  type TournamentGame,
+} from '@sfl/domain';
 import {
   MVP_MEDAL_NAMES,
   MVP_PLACES,
@@ -539,23 +544,80 @@ export const pointsPerGame = (
       : [];
   });
 
+/** The places in the outcomes of the system of the games he captained. */
+function captainedPlaces(m: MetadataView, system: RatingSystem) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  // In a career the positional system has outcomes of its own games only, the last ones
+  const before = m.gamesIds.length - outcomes.length;
+  return m.captainedGamesIds
+    .map(id => m.gamesIds.indexOf(id) - before)
+    .filter(i => i >= 0);
+}
+
 /** Win rate of a captain (GLOSSARY «Счёт капитана»): the outcomes of the games he captained. */
 export function captainRecord(
   m: MetadataView,
   system: RatingSystem = 'Ancient',
 ) {
   const outcomes = outcomesOf(m, system).outcomes;
-  // In a career the positional system has outcomes of its own games only, the last ones
-  const before = m.gamesIds.length - outcomes.length;
-  const results = m.captainedGamesIds
-    .map(id => m.gamesIds.indexOf(id) - before)
-    .filter(i => i >= 0)
-    .map(i => outcomes[i]);
+  const results = captainedPlaces(m, system).map(i => outcomes[i]);
   const w = results.filter(r => r === 'W').length;
   const d = results.filter(r => r === 'D').length;
   const l = results.filter(r => r === 'L').length;
   const games = results.length;
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
+}
+
+/** The form and the best win streak of a captain: only the games he captained (S10.165). */
+export function captainForm(m: MetadataView, system: RatingSystem, n = 5) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  const places = captainedPlaces(m, system);
+  const last = places.slice(-n);
+  const injured =
+    system === 'Positional' ? (ratingOf(m, system).gamesInjured ?? []) : [];
+  return {
+    form: last.map(i => outcomes[i]).join(''),
+    formInjured: last.flatMap((p, i) => (injured.includes(p) ? [i] : [])),
+    streak: getMaxRepeatedCountHelper(
+      places.map(i => (outcomes[i] === 'W' ? 1 : 0)),
+      1,
+    ),
+  };
+}
+
+/** The games a captain led, by the side of the draft, and the goal difference of his team. */
+export function captainSides(games: readonly TournamentGame[], id: string) {
+  const first = games.filter(g => g.first === id);
+  const second = games.filter(g => g.second === id);
+  const diff = (list: readonly TournamentGame[]) =>
+    list.reduce((a, g) => a + g.scoreFirst - g.scoreSecond, 0);
+  return {
+    first: first.length,
+    second: second.length,
+    plusMinus: diff(first) - diff(second),
+  };
+}
+
+/**
+ * The games, goals and players of a season. A game is counted once, however many played it
+ * (S10.165); an own goal is a goal of the game too, as in its score.
+ */
+export function seasonTotals(
+  players: readonly PlayerLike[],
+  season: SeasonKey,
+) {
+  const played = players.flatMap(p => {
+    const m = seasonMetadata(p, season);
+    return m?.totalGames ? [m] : [];
+  });
+  return {
+    games: new Set(played.flatMap(m => m.gamesIds ?? [])).size,
+    goals: played.reduce(
+      (a, m) => a + (m.totalGoals ?? 0) + (m.totalGoalsByOwn ?? 0),
+      0,
+    ),
+    players: played.length,
+  };
 }
 
 export interface SaturdayCell {
