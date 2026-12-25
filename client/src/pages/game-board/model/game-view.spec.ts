@@ -232,6 +232,10 @@ describe('gameFacts: what stands out (S10.182)', () => {
     ]);
   });
 
+  it('the comeback has the winner first, also for the second team', () => {
+    expect(facts('YYRRRYR', [3, 4])[0]).toBe('Comeback from 0:2');
+  });
+
   it('a clean sheet; one goal is not "1 goals"; 0 : 0 has nothing to tell', () => {
     expect(facts('Y', [1, 0])).toEqual(['Clean sheet', '1 goal']);
     expect(facts('', [0, 0])).toEqual([]);
