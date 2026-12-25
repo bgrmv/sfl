@@ -2104,6 +2104,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe(true);
   });
 
+  describe('a new game opened on a Saturday (S10.82)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 26, 9, 30));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('is the game of today, with its season and number', () => {
+      const w = setup();
+      expect(w.store.game()).toMatchObject({
+        season: 2027,
+        number: 4,
+        playedAt: new Date(2026, 11, 26, 12),
+      });
+    });
+
+    it('is the game of the day asked in the address', () => {
+      const w = setup('none', {}, [], { date: '2027-01-02' });
+      expect(w.store.game()).toMatchObject({ season: 2027, number: 5 });
+    });
+  });
+
   it('a Saturday of December belongs to the next season: game 1 (S10.82)', () => {
     const w = setup();
     w.saturday('2026-12-05');

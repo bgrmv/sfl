@@ -1210,7 +1210,8 @@ export class WizardState {
       untracked(() => {
         const asked = this.askedDay();
         if (asked) this.working.select(seasonOf(asked));
-        if (!this.pickedDay())
+        // The date starts as now: on a Saturday it is a game day, but without a season (S10.82)
+        if (asked || !this.pickedDay() || !this.game().season)
           this.setDay(
             asked ?? defaultGameDay(new Date(), this.working.season()),
           );

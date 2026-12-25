@@ -144,6 +144,42 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Локальный клиент на прод-данных: `pnpm dev:client:prod-data https://<адрес прода>`, затем https://localhost:4200 ([подготовка и перенос входа](development.md#локальный-клиент-на-прод-бэкенде-только-чтение)). Данные видны, в Console нет ошибок CORS, сохранение (например, игры) отклоняется с кодом 405. На сервере ничего не меняется. Агенту написать «работает» или текст ошибки. S11.14
 
+- [ ] Сверить старые матчи с календарём лиги: на сайте F12 → Console, скрипт только читает открытый список матчей. Прислать агенту строку «Матчей: …, не сходится: …» и таблицу, если она не пустая. Можно сделать и до выката. [S10.82](backlog/E10-product-features/S10.82.md)
+
+  ```js
+  await (async () => {
+    const DAY = 864e5;
+    const start = s => {
+      const d = Date.UTC(s - 1, 11, 1);
+      return d + ((6 - new Date(d).getUTCDay() + 7) % 7) * DAY;
+    };
+    const bad = [];
+    let all = 0;
+    for (let s = 2010; s <= new Date().getUTCFullYear() + 1; s++) {
+      const res = await fetch(`/rest/games?season=${s}`);
+      if (!res.ok) return console.error('Сезон', s, 'ошибка', res.status);
+      for (const g of (await res.json()).data) {
+        const at = new Date(g.playedAt);
+        const day = Math.floor(at / DAY) * DAY;
+        const y = at.getUTCFullYear();
+        const season = day >= start(y + 1) ? y + 1 : y;
+        const number = Math.floor((day - start(season)) / (7 * DAY)) + 1;
+        const saturday = at.getUTCDay() === 6;
+        all++;
+        if (!saturday || season !== g.season || number !== g.number)
+          bad.push({
+            дата: g.playedAt,
+            суббота: saturday,
+            'в базе': `${g.season} № ${g.number}`,
+            'по правилу': `${season} № ${number}`,
+          });
+      }
+    }
+    console.log(`Матчей: ${all}, не сходится: ${bad.length}`);
+    console.table(bad.slice(0, 30));
+  })();
+  ```
+
 ## 5. Включить флаги
 
 Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). Флаг меняет агент в `environment.prod.ts`: посмотрите функцию в dev и скажите, какую группу включать. На проде она появится со следующим выкатом.
