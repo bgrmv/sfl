@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   signal,
+  untracked,
 } from '@angular/core';
 import { GAME_STAGES } from '@entities/game';
 import { FeatureService, KIT } from '@shared/ui/kit';
@@ -19,6 +21,7 @@ import {
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
 import { WizardChecksComponent } from './wizard-checks';
+import { WizardHistoryComponent } from './wizard-history';
 import { WizardStoryComponent } from './wizard-story';
 import { WizardTodosComponent } from './wizard-todos';
 
@@ -37,6 +40,7 @@ import { WizardTodosComponent } from './wizard-todos';
   selector: 'sfl-wizard-actions',
   imports: [
     WizardChecksComponent,
+    WizardHistoryComponent,
     WizardStoryComponent,
     WizardTodosComponent,
     ...KIT,
@@ -432,6 +436,12 @@ import { WizardTodosComponent } from './wizard-todos';
             }
             @case ('todos') {
               <sfl-wizard-todos />
+              @if (w.historyOn) {
+                <sfl-wizard-history
+                  [active]="opened() === 'todos'"
+                  (opened)="close()"
+                />
+              }
             }
             @case ('note') {
               <sfl-wizard-story [inMenu]="true" />
@@ -681,11 +691,20 @@ export class WizardActionsComponent {
     }),
   );
 
+  constructor() {
+    // The checker would rather ask than change the game (S10.158)
+    effect(() => {
+      if (!this.w.askInstead()) return;
+      untracked(() => this.openMenu('todos'));
+    });
+  }
+
   protected toggle(id: WizardMenuId) {
-    if (this.opened() === id) {
-      this.close();
-      return;
-    }
+    if (this.opened() === id) this.close();
+    else this.openMenu(id);
+  }
+
+  private openMenu(id: WizardMenuId) {
     this.chosen.set(id);
     this.shown.set(null);
     // The field of the menu takes the cursor once the panel is shown

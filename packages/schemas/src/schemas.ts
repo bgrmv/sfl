@@ -830,6 +830,8 @@ export const gameShape = z.object({
   editors: z.optional(z.array(z.string())),
   /** Who created the game; set once. */
   createdBy: z.optional(z.string()),
+  /** The checker whose change made a draft of a game on review: he may send it back (S10.158). */
+  returnedBy: z.nullish(z.string()),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
   /** The to-do list (S10.99): only for who edits or confirms games. */
   todos: z.optional(z.array(gameTodoShape)),
@@ -873,6 +875,57 @@ export const gameSchema = z.looseObject({
   statistics: z.array(z.looseObject(playerStatisticSchema.shape)),
 });
 export const gamesSchema = z.array(gameSchema);
+
+// ---- The history of a game (S10.158, GLOSSARY: Версия матча) ----------------
+
+const gameChangeValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.object({
+    kind: z.enum(GAME_EVENT_KINDS),
+    teamId: z.string(),
+    authorId: z.string(),
+    assistIds: z.array(z.string()),
+  }),
+  z.null(),
+]);
+/**
+ * One change of a game: the field and its place (a player, a team, a goal of the order), was, is.
+ * A long text and the fans have no values, only the fact.
+ */
+export const gameChangeSchema = z.object({
+  field: z.string(),
+  playerId: z.optional(z.string()),
+  teamId: z.optional(z.string()),
+  goal: z.optional(z.int()),
+  before: gameChangeValueSchema,
+  after: gameChangeValueSchema,
+});
+export type GameChangeDTO = z.infer<typeof gameChangeSchema>;
+
+/** `GET /games/:id/history`: the versions, the oldest first; none in a game not saved since. */
+export const gameHistorySchema = z.object({
+  versions: z.array(
+    z.object({
+      n: z.int(),
+      /** The account; `null`: the game as it was before its history began. */
+      by: z.nullable(z.string()),
+      name: z.string(),
+      startedAt: z.string(),
+      at: z.string(),
+      /** Against the version before; `null` for the first one kept. */
+      changes: z.nullable(z.array(gameChangeSchema)),
+    }),
+  ),
+  /** The version the person who asks voted for last. */
+  votedFor: z.nullable(z.int()),
+  /** What changed since that vote, each with the version that changed it last. */
+  since: z.nullable(
+    z.array(z.object({ ...gameChangeSchema.shape, n: z.int() })),
+  ),
+});
+export type GameHistoryDTO = z.infer<typeof gameHistorySchema>;
 
 /** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
 export const missingGamesSchema = z.object({

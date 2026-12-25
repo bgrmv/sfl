@@ -268,7 +268,16 @@ describe('API: publishing a game by two confirmations', () => {
       const changed = await gameOf(id);
       expect(changed.status).toBe('draft');
       expect(changed.confirmations).toHaveLength(0);
-      expect((await confirm(id, ed)).status).toBe(409);
+      // His vote sends the change back (S10.158), it does not publish
+      expect((await confirm(id, ed)).body.data.status).toBe('review');
+      // Nor does the vote of one more checker: the creator has not seen the change
+      expect((await confirm(id, mod())).body.data.status).toBe('review');
+      await t
+        .api()
+        .delete(`/rest/games/${id}/confirm`)
+        .set(ed)
+        .then(res => expect(res.status).toBe(200));
+      await t.api().delete(`/rest/games/${id}/confirm`).set(mod());
 
       // The creator looks at the change and votes for it
       expect((await confirm(id, admin())).body.data.status).toBe('review');

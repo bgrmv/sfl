@@ -6,6 +6,8 @@ import {
   afterEdit,
   confirmationRefusal,
   gameAuthor,
+  returnedAfterEdit,
+  sendsBack,
   statusAfterConfirmation,
 } from './game-confirmation.js';
 
@@ -120,6 +122,60 @@ describe('afterEdit (S10.142, S13.6)', () => {
     expect(
       afterEdit({ ...draft(), status: EnumGameStatus.Skipped }, 'bob').status,
     ).toBe(EnumGameStatus.Skipped);
+  });
+});
+
+describe('a checker sends his own change back to the author (S10.158)', () => {
+  const returned = {
+    ...draft(),
+    editors: ['ann', 'bob'],
+    returnedBy: returnedAfterEdit(review(), 'bob'),
+  };
+
+  it('the last who changed the returned draft votes before its creator', () => {
+    expect(returned.returnedBy).toBe('bob');
+    expect(confirmationRefusal(returned, 'bob')).toBeNull();
+    expect(sendsBack(returned, 'bob')).toBe(true);
+    expect(confirmationRefusal(returned, 'cat')).toBe('author-first');
+  });
+
+  it('his vote alone does not publish: the creator sees the change and publishes', () => {
+    expect(statusAfterConfirmation(returned, 'bob')).toBe(
+      EnumGameStatus.Review,
+    );
+    const sent = { ...review(['bob']), returnedBy: 'bob' };
+    expect(confirmationRefusal(sent, 'bob')).toBe('twice');
+    expect(confirmationRefusal(sent, 'ann')).toBeNull();
+    expect(statusAfterConfirmation(sent, 'ann')).toBe(EnumGameStatus.Published);
+  });
+
+  it('another checker who changes the returned draft takes the right over', () => {
+    expect(returnedAfterEdit(returned, 'cat')).toBe('cat');
+  });
+
+  it('the creator who changes it is the first to vote again', () => {
+    expect(returnedAfterEdit(returned, 'ann')).toBeNull();
+  });
+
+  it('a draft that was never on review stays with its creator', () => {
+    expect(returnedAfterEdit(draft(), 'bob')).toBeNull();
+    expect(confirmationRefusal({ ...draft(), returnedBy: null }, 'bob')).toBe(
+      'author-first',
+    );
+  });
+
+  it('a new change after the vote takes the vote back', () => {
+    const sent = { ...review(['bob']), returnedBy: 'bob' };
+    expect(afterEdit(sent, 'bob')).toEqual({
+      status: EnumGameStatus.Draft,
+      confirmations: [],
+    });
+    expect(afterEdit(sent, 'ann').confirmations).toEqual([]);
+  });
+
+  it('the vote of the creator and a vote on review are not a return', () => {
+    expect(sendsBack(draft(), 'ann')).toBe(false);
+    expect(sendsBack(review(), 'bob')).toBe(false);
   });
 });
 

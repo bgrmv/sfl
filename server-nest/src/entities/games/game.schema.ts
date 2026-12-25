@@ -1,7 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { ObjectId } from 'src/constants';
-import type { IGameMetadata, IPlayerGameResultMetadata } from '@sfl/domain';
+import type {
+  IGameMetadata,
+  IPlayerGameResultMetadata,
+  VersionContent,
+  VersionVote,
+} from '@sfl/domain';
 import {
   EnumGameStatus,
   EnumPlayerPosition,
@@ -55,9 +60,14 @@ export interface IGame {
   editors?: string[];
   /** Who created the game: set once, a later save does not change it. */
   createdBy?: string;
+  /** The checker whose change made a draft of a game on review (S10.158). */
+  returnedBy?: string | null;
   revoked?: { reason: string; accountId: string; at: Date };
   /** The to-do list (S10.99): open items stop the confirmation. */
   todos?: GameTodoRecord[];
+  /** The versions and the last votes (S10.158): `select: false`. */
+  history?: GameVersionRecord[];
+  historyVotes?: VersionVote[];
   version?: number;
   deletedAt?: Date | null;
   lock?: {
@@ -80,6 +90,16 @@ export interface GameTodoRecord {
   doneBy: string | null;
   doneByName: string | null;
   doneAt: Date | null;
+}
+
+/** A version of the game in its history (S10.158); `@sfl/domain` makes it. */
+export interface GameVersionRecord {
+  n: number;
+  by: string | null;
+  startedAt: Date;
+  at: Date;
+  closed?: boolean;
+  content: VersionContent;
 }
 
 @Schema({
@@ -299,6 +319,42 @@ export class Game implements IGame {
   /** The account that created the game; a game saved before the field gets the first of its editors. */
   @Prop({ type: String, required: false })
   createdBy?: string;
+
+  /**
+   * The checker whose change made a draft of a game on review, while it is the last change
+   * (S10.158): he may send it back to the creator with his vote.
+   */
+  @Prop({ type: String, default: null })
+  returnedBy?: string | null;
+
+  /**
+   * The versions of the game (S10.158), at most `HISTORY_LIMIT`: heavy, so never read with the
+   * game, only by `GET /games/:id/history` and by a save. An aggregation leaves it out itself.
+   */
+  @Prop({
+    type: [
+      {
+        _id: false,
+        n: Number,
+        by: String,
+        startedAt: Date,
+        at: Date,
+        closed: Boolean,
+        content: Object,
+      },
+    ],
+    select: false,
+    default: undefined,
+  })
+  history?: GameVersionRecord[];
+
+  /** The version each person voted for last (S10.158): his changes are counted from it. */
+  @Prop({
+    type: [{ _id: false, accountId: String, n: Number }],
+    select: false,
+    default: undefined,
+  })
+  historyVotes?: VersionVote[];
 
   /**
    * The to-do list of the game (S10.99): questions and comments of who fills and checks it.

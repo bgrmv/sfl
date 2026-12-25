@@ -63,6 +63,8 @@ import {
 import {
   calculateGameMetadata,
   confirmationRefusal,
+  sendsBack,
+  statusAfterConfirmation,
   gameAuthor,
   ancientGamePoints,
   gameWeek,
@@ -1049,7 +1051,7 @@ export class WizardState {
 
   private saveOnMove(step: number) {
     if (this.game().id) {
-      if (canAutosave(this.autosaveInput())) this.store.updateGame();
+      if (this.mayAutosave()) this.store.updateGame();
       return;
     }
     if (!this.canSave()) return;
@@ -1245,11 +1247,24 @@ export class WizardState {
         this.notify.success(`Working season: ${seasonLabel(season)}`);
       });
     });
+    // The first change of a game somebody else sent to review is asked about (S10.158)
+    effect(() => {
+      const ask = this.waitsForConsent();
+      const review = this.game().status === EnumGameStatus.Review;
+      untracked(() => {
+        // Sent to review once more, it is asked again
+        if (!review) this.editAgreed.set(false);
+        if (ask && !this.editQuestion) this.askEdit();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const question = this.editQuestion;
+      this.editQuestion = null;
+      question?.close();
+    });
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
-      this.game().id && canAutosave(this.autosaveInput())
-        ? this.store.saveRequest()
-        : null;
+      this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
     // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
@@ -1290,7 +1305,7 @@ export class WizardState {
     toObservable(this.store.game)
       .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
       .subscribe(() => {
-        if (canAutosave(this.autosaveInput())) this.store.updateGame();
+        if (this.mayAutosave()) this.store.updateGame();
       });
   }
 
@@ -1312,6 +1327,10 @@ export class WizardState {
     changed: this.store.hasChanges(),
     saving: this.store.saving(),
   }));
+  /** Nothing is saved while the first change of a game on review waits for an answer (S10.158). */
+  private mayAutosave() {
+    return !this.waitsForConsent() && canAutosave(this.autosaveInput());
+  }
   readonly autosaveLabel = computed(() => autosaveLabel(this.autosaveInput()));
 
   /** The first thing that keeps the game from being saved, and the step to fix it. */
@@ -1508,6 +1527,7 @@ export class WizardState {
         createdBy: g.createdBy,
         editors: g.editors,
         confirmations: g.confirmations,
+        returnedBy: g.returnedBy,
         todos: this.todos.items(),
       },
       me,
@@ -1529,11 +1549,83 @@ export class WizardState {
   });
 
   /** What the vote does, for the title of the button. */
-  readonly confirmEffect = computed(() =>
-    this.game().status === EnumGameStatus.Review
+  readonly confirmEffect = computed(() => {
+    if (this.sendsBack())
+      return 'Your vote for your change; the creator looks at it and publishes the game';
+    const me = this.auth.user()?.id;
+    return me &&
+      statusAfterConfirmation(this.game(), me) === EnumGameStatus.Published
       ? 'Your confirmation publishes the game'
-      : 'Your confirmation sends the game to review',
+      : 'Your confirmation sends the game to review';
+  });
+
+  /**
+   * The vote sends my change of somebody else's game back to its creator (S10.158): the change
+   * has made a draft of it, or will do so when it is saved together with the vote.
+   */
+  readonly sendsBack = computed(() => {
+    const me = this.auth.user()?.id;
+    if (!me) return false;
+    return (
+      sendsBack(this.game(), me) ||
+      (this.othersOnReview() && this.store.hasChanges())
+    );
+  });
+  /** The word on the button of the vote. */
+  readonly confirmLabel = computed(() =>
+    this.sendsBack() ? 'Send back to the author' : 'Confirm',
   );
+
+  readonly historyOn = inject(FeatureService).isOn('FF_ADMIN_HISTORY');
+  /** Somebody else created the game and it is on review: a change returns it to him (S13.6). */
+  private readonly othersOnReview = computed(() => {
+    const g = this.game();
+    const author = gameAuthor(g);
+    return (
+      g.status === EnumGameStatus.Review &&
+      author !== undefined &&
+      author !== this.auth.user()?.id
+    );
+  });
+  /** The person agreed that his change returns this game to its creator. */
+  private readonly editAgreed = signal(false);
+  private editQuestion: MatDialogRef<ConfirmDialogComponent> | null = null;
+  private readonly waitsForConsent = computed(
+    () =>
+      this.historyOn &&
+      this.othersOnReview() &&
+      this.store.hasChanges() &&
+      !this.editAgreed(),
+  );
+  /** Grows when the person would rather ask than change: the toolbar opens "To check". */
+  readonly askInstead = signal(0);
+
+  private askEdit() {
+    const data: ConfirmDialogData = {
+      title: 'The game goes back to its author',
+      text: 'It is on review. A change takes the votes back, and the author has to confirm the game again. Not sure about something? Ask a question in "To check" instead: the game stays on review.',
+      confirmLabel: 'Change the game',
+      cancelLabel: 'Ask a question',
+    };
+    const question = this.dialog.open(ConfirmDialogComponent, {
+      data,
+      role: 'alertdialog',
+    });
+    this.editQuestion = question;
+    question.afterClosed().subscribe((change?: boolean) => {
+      // Closed by the page that left it is not an answer
+      if (this.editQuestion !== question) return;
+      this.editQuestion = null;
+      if (change) {
+        this.editAgreed.set(true);
+        // The pause of the autosave went by under the question
+        if (this.mayAutosave()) this.store.updateGame();
+        return;
+      }
+      this.store.discardChanges();
+      if (change === false) this.askInstead.update(n => n + 1);
+    });
+  }
 
   confirm() {
     if (this.confirmBlock()) return;

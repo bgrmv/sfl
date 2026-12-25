@@ -115,7 +115,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           "
           (click)="w.confirm()"
         >
-          Confirm
+          {{ w.confirmLabel() }}
         </button>
       }
       @if (w.game().id) {

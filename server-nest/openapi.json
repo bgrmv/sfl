@@ -2503,6 +2503,44 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/{id}/history": {
+      "get": {
+        "operationId": "GamesController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The versions of the game with their changes, and the changes since the last vote of the person who asks; no versions in a game not saved since the history began",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/{id}/lock": {
       "post": {
         "operationId": "GamesController_lock",
@@ -5858,6 +5896,10 @@
           "createdBy": {
             "type": "string"
           },
+          "returnedBy": {
+            "nullable": true,
+            "type": "string"
+          },
           "revoked": {
             "type": "object",
             "properties": {
@@ -7640,6 +7682,276 @@
           }
         },
         "required": ["reason"]
+      },
+      "GameHistory": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "by": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "changes": {
+                  "nullable": true,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "playerId": {
+                        "type": "string"
+                      },
+                      "teamId": {
+                        "type": "string"
+                      },
+                      "goal": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "before": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["goal", "head", "penalty", "own"]
+                              },
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "assistIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "teamId",
+                              "authorId",
+                              "assistIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [null]
+                          }
+                        ]
+                      },
+                      "after": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["goal", "head", "penalty", "own"]
+                              },
+                              "teamId": {
+                                "type": "string"
+                              },
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "assistIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "teamId",
+                              "authorId",
+                              "assistIds"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [null]
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["field", "before", "after"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["n", "by", "name", "startedAt", "at", "changes"],
+              "additionalProperties": false
+            }
+          },
+          "votedFor": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "since": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "teamId": {
+                  "type": "string"
+                },
+                "goal": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["goal", "head", "penalty", "own"]
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "authorId": {
+                          "type": "string"
+                        },
+                        "assistIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kind", "teamId", "authorId", "assistIds"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  ]
+                },
+                "after": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["goal", "head", "penalty", "own"]
+                        },
+                        "teamId": {
+                          "type": "string"
+                        },
+                        "authorId": {
+                          "type": "string"
+                        },
+                        "assistIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kind", "teamId", "authorId", "assistIds"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  ]
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["field", "before", "after", "n"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["versions", "votedFor", "since"],
+        "additionalProperties": false
       },
       "GameTodoInput": {
         "type": "object",

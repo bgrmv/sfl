@@ -204,7 +204,13 @@ const players = collections.players.docs.map(player => {
 // every top-level string except the ones listed here is blanked. `createdBy` is
 // the id of a user (S10.89, set-game-author), `storyAuthorId` too (S10.132): kept
 // as ids are everywhere else
-const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy', 'storyAuthorId']);
+const GAME_STRINGS_KEPT = new Set([
+  'status',
+  'id',
+  'createdBy',
+  'storyAuthorId',
+  'returnedBy',
+]);
 // A link to a round review (S10.98) is public and names the round and the score,
 // not people: it is kept when it leads to the league's news over https
 const REVIEW_LINK_FIELDS = new Set(['link', 'kornatovskyLink']);
@@ -248,6 +254,14 @@ const games = collections.games.docs.map(game => {
       return item;
     });
     if (game.todos.length) blankedGameFields.add('todos');
+  }
+  // The versions (S10.158) hold ids and numbers; the fingerprints of the texts are dropped, a
+  // short text could be guessed by its fingerprint
+  if (Array.isArray(game.history)) {
+    copy.history = game.history.map(v => ({
+      ...v,
+      content: { ...v.content, marks: {} },
+    }));
   }
   // Who confirmed the draft (S10.35) and who holds the lease (S10.54): the
   // account id stays, the copied name follows the account

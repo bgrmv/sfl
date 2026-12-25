@@ -659,6 +659,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'FanInput',
       'FanOption',
       'Game',
+      'GameHistory',
       'GameInput',
       'GameRevoke',
       'GameTodoInput',

@@ -10,7 +10,13 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
-import { confirmationRefusal, openTodos, seasonLabel } from '@sfl/domain';
+import {
+  confirmationRefusal,
+  openTodos,
+  seasonLabel,
+  sendsBack,
+  statusAfterConfirmation,
+} from '@sfl/domain';
 import {
   GameService,
   GamesStore,
@@ -77,7 +83,9 @@ function noteOf(g: IGameDTO, me: string | undefined): string {
   if (refusal === 'author-first')
     return 'Waits for its creator to confirm it and send it to review';
   if (!waitsFor(g, me)) return 'Waits for the checklist';
-  return g.status === 'review'
+  if (me && sendsBack(g, me))
+    return 'You changed it: send it back, its creator looks and publishes';
+  return me && statusAfterConfirmation(g, me) === 'published'
     ? 'Your confirmation publishes it'
     : 'Your confirmation sends it to review';
 }
@@ -446,7 +454,7 @@ const MARKS: readonly GameMark[] = [
                               "
                               (click)="confirm(r.id!)"
                             >
-                              Confirm
+                              {{ r.back ? 'Send back' : 'Confirm' }}
                             </button>
                           }
                         }
@@ -597,9 +605,11 @@ const MARKS: readonly GameMark[] = [
               (click)="confirm(g.id)"
             >
               {{
-                g.status === 'review'
-                  ? 'Confirm: the game is correct'
-                  : 'Confirm and send to review'
+                g.back
+                  ? 'Send back to the author'
+                  : g.status === 'review'
+                    ? 'Confirm: the game is correct'
+                    : 'Confirm and send to review'
               }}
             </button>
           }
@@ -845,6 +855,7 @@ export class AdminGamesPageComponent {
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
           note: i.game ? noteOf(i.game, me) : '',
+          back: !!i.game && !!me && sendsBack(i.game, me),
         })),
     );
   });
@@ -912,6 +923,8 @@ export class AdminGamesPageComponent {
       ready: checklistOf(g).every(c => c.ok),
       /** Ready and waiting for the signed-in person: the card calls for it. */
       canConfirm: waitsFor(g, me),
+      /** My own change of the game: the vote sends it back to its creator (S10.158). */
+      back: !!me && sendsBack(g, me),
       pubNote: noteOf(g, me),
       createdBy:
         g.status === 'draft' || g.status === 'review'

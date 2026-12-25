@@ -27,3 +27,4 @@ export * from './draft-picks.js';
 export * from './tags.js';
 export * from './youtube.js';
 export * from './disk-plan.js';
+export * from './game-history.js';

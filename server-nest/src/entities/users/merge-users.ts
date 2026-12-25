@@ -55,6 +55,15 @@ export const USER_REFERENCES: readonly UserReference[] = [
     id: 'string',
     shape: 'objects',
   },
+  // The versions (S10.158): who made each, and who voted for which last
+  { model: 'Game', path: 'history.by', id: 'string', shape: 'history' },
+  {
+    model: 'Game',
+    path: 'historyVotes.accountId',
+    id: 'string',
+    shape: 'objects',
+  },
+  { model: 'Game', path: 'returnedBy', id: 'string', shape: 'value' },
   // The to-do list (S10.99): who added an item and who closed it; every item is kept
   { model: 'Game', path: 'todos.createdBy', id: 'string', shape: 'history' },
   { model: 'Game', path: 'todos.doneBy', id: 'string', shape: 'history' },
