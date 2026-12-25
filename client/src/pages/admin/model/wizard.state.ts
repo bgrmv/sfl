@@ -41,10 +41,8 @@ import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
   captainRecord,
-  captainsMeetings,
   draftPool,
   draftStatChips,
-  formOf,
   gamesToActivity,
   initials,
   pictureOf,
@@ -57,7 +55,6 @@ import {
   positionCounts,
   PlayersService,
   PlayersStatsStore,
-  ratingOf,
   seasonMetadata,
 } from '@entities/player';
 import {
@@ -1128,61 +1125,6 @@ export class WizardState {
       };
     }),
   );
-  /** Two captains face to face (board CaptainsDuel): facts of past games, the better value marked. */
-  readonly duel = computed(() => {
-    const [first, second] = this.captainViews();
-    const a = first?.captain;
-    const b = second?.captain;
-    if (!a || !b) return null;
-    const ma = this.captainMeta(a.id);
-    const mb = this.captainMeta(b.id);
-    const system = this.captainSystem();
-    const num = (
-      label: string,
-      pick: (m: NonNullable<typeof ma>) => number,
-      unit = '',
-    ) => {
-      const x = ma ? pick(ma) : null;
-      const y = mb ? pick(mb) : null;
-      const lead: 'a' | 'b' | null =
-        x === null || y === null || x === y ? null : x > y ? 'a' : 'b';
-      return {
-        label,
-        a: x === null ? '—' : `${x}${unit}`,
-        b: y === null ? '—' : `${y}${unit}`,
-        lead,
-      };
-    };
-    const rec = (m: typeof ma) =>
-      m ? captainRecord(m, this.captainSystem()) : null;
-    return {
-      a: a.name,
-      b: b.name,
-      rows: [
-        num('Points', m => ratingOf(m, system).totalPoints),
-        num('Games as captain', m => rec(m)!.games),
-        num('Win rate as captain', m => rec(m)!.rate, '%'),
-        {
-          label: 'W · D · L',
-          a: a.rec ? `${a.rec.w} · ${a.rec.d} · ${a.rec.l}` : '—',
-          b: b.rec ? `${b.rec.w} · ${b.rec.d} · ${b.rec.l}` : '—',
-          lead: null,
-        },
-        {
-          label: 'Form',
-          a: ma ? formOf(ma, this.captainSystem()) || '—' : '—',
-          b: mb ? formOf(mb, this.captainSystem()) || '—' : '—',
-          lead: null,
-        },
-        num('Best win streak', m => m.gamesMaxWinStreak),
-      ],
-      met:
-        ma && mb
-          ? captainsMeetings(ma, mb, this.captainSystem())
-          : { games: 0, aWins: 0, draws: 0, bWins: 0 },
-    };
-  });
-
   readonly canSave = computed(
     () =>
       !this.store.saving() &&

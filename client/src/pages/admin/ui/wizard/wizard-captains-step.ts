@@ -193,7 +193,7 @@ import { WizardState } from '../../model/wizard.state';
       <p class="k-muted">
         One captain per team. The captain leads the team and picks in the draft;
         the left team picks first. The swaps are in the toolbar at the bottom.
-        The captains duel is on the review.
+        The captains duel is on the page of the game.
       </p>
       <sfl-segmented
         label="Statistics of the captains"

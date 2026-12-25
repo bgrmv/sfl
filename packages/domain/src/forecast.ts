@@ -18,7 +18,7 @@ import {
   accumulatePlayerSeasonMetadata,
   type SeasonGameInput,
 } from './player-season-metadata.js';
-import { hasPositions, type GameForecast } from '@sfl/schemas';
+import { hasPositions, type GameDuel, type GameForecast } from '@sfl/schemas';
 
 export type ForecastSystem = 'ancient' | 'positional';
 
@@ -222,6 +222,38 @@ export function formAfterGame(
   return { ancient: add('ancient'), positional: add('positional') };
 }
 
+/** The expected percents of a game by the careers of the league before it. */
+function expectedOf(
+  game: Pick<GameInput, 'teams' | 'statistics'>,
+  forms: ReadonlyMap<string, CareerForms>,
+  system: ForecastSystem,
+): [number, number] {
+  const [first, second] = game.teams.map(t => String(t.id));
+  return expectedPercent(
+    game.statistics.map(row => ({
+      teamId: String(row.teamId),
+      form: forms.get(String(row.playerId))?.[system] ?? NO_FORM,
+      share: gameShare(row, system),
+    })),
+    [first, second],
+    leagueMean([...forms.values()].map(f => f[system])),
+    system,
+  );
+}
+
+/** The forecast of a game still ahead (S10.149): only what is expected. */
+export function upcomingForecast(
+  game: Pick<GameInput, 'teams' | 'statistics' | 'season'>,
+  forms: ReadonlyMap<string, CareerForms>,
+): NonNullable<GameDuel['expected']> {
+  return {
+    ancient: expectedOf(game, forms, 'ancient'),
+    ...(hasPositions(game.season)
+      ? { positional: expectedOf(game, forms, 'positional') }
+      : {}),
+  };
+}
+
 /**
  * The snapshot of the forecast of a game (GLOSSARY: Прогноз, S10.148). `forms`: the careers of
  * the whole league before the game by the id of the player, for the league mean; a player
@@ -231,19 +263,8 @@ export function gameForecast(
   game: GameInput,
   forms: ReadonlyMap<string, CareerForms>,
 ): GameForecast {
-  const [first, second] = game.teams.map(t => String(t.id));
-  const league = [...forms.values()];
   const inSystem = (system: ForecastSystem) => ({
-    expected: expectedPercent(
-      game.statistics.map(row => ({
-        teamId: String(row.teamId),
-        form: forms.get(String(row.playerId))?.[system] ?? NO_FORM,
-        share: gameShare(row, system),
-      })),
-      [first, second],
-      leagueMean(league.map(f => f[system])),
-      system,
-    ),
+    expected: expectedOf(game, forms, system),
     real: realPercent(teamGamePoints(game, system), system),
   });
   return {

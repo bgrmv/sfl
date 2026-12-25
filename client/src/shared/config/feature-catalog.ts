@@ -74,6 +74,12 @@ export const FEATURE_CATALOG = {
   FF_GAME_GOAL_KINDS: live(
     'The goals by kind of each team from the statistics (S10.150)',
   ),
+  FF_GAME_FORECAST: live(
+    'The expected and the real percent of the teams from metadata.forecast (S10.149)',
+  ),
+  FF_GAME_DUEL: live(
+    'The captains face to face, the announcement of a game ahead: GET /games/duel (S10.149)',
+  ),
   FF_GAME_MAP: dummy('Positions on the pitch (S10.38)'),
   FF_GAME_SQUADS: live(
     'GamesStore + PlayersStore: team colours, G+A, medals, transfers, injuries',
