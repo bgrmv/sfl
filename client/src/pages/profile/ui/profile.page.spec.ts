@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Profile } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
+import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PlayersService } from '@entities/player';
@@ -37,13 +38,27 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
 function setup(
   value: Profile,
   update = vi.fn(),
-  extra: { roles?: string[]; leave?: ReturnType<typeof vi.fn> } = {},
+  extra: {
+    roles?: string[];
+    leave?: ReturnType<typeof vi.fn>;
+    preferences?: boolean;
+  } = {},
 ) {
   const signOut = vi.fn(() => of(null));
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: FEATURE_FLAGS,
+        useValue: {
+          ...FEATURES,
+          FF_PROFILE_PAGE: {
+            ...FEATURES.FF_PROFILE_PAGE,
+            enabled: extra.preferences ?? true,
+          },
+        },
+      },
       {
         provide: AuthService,
         useValue: {
@@ -90,6 +105,15 @@ function setup(
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
+  it('the made up preferences and data export are shown only with FF_PROFILE_PAGE', () => {
+    const text = (preferences: boolean) =>
+      setup(profile(), vi.fn(), { preferences }).el.textContent;
+    expect(text(true)).toContain('Download my data');
+    expect(text(false)).not.toContain('Download my data');
+    expect(text(false)).not.toContain('Preferences');
+    expect(text(false)).toContain('Delete my account');
+  });
+
   it('a fan sees the scarf with the games he came to, apart from the role (S10.141)', () => {
     const { el } = setup(profile({ fanGames: 7 }));
     expect(el.querySelector('[data-fan-badge]')?.textContent?.trim()).toBe(
