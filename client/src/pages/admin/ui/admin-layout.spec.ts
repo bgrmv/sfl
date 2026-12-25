@@ -13,7 +13,9 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
+import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { SeasonClosingState } from '../model/season-closing';
 import { ADMIN_SIDEBAR_KEY, AdminLayoutComponent } from './admin-layout';
 import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
@@ -79,6 +81,15 @@ function setup(
       {
         provide: AdminCommentsQueue,
         useValue: { load: vi.fn(), queue: signal([]) },
+      },
+      // The real ones ask the server: `whenStable` then waits for the network
+      {
+        provide: AdminClaimsQueue,
+        useValue: { load: vi.fn(), queue: signal([]) },
+      },
+      {
+        provide: SeasonClosingState,
+        useValue: { ensure: vi.fn(), pending: signal(null) },
       },
       {
         provide: AuthService,
