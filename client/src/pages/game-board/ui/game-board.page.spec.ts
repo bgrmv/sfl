@@ -121,9 +121,9 @@ describe('GameBoardPageComponent: the goals', () => {
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
     // The teams by their captains; a header weighs 2, so the first goal is also the winning one
     expect(rows).toEqual([
-      '2 : 0Team A A · header · assist B (+2)First goalWinning goal',
-      '2 : 1Team X X · penalty',
-      '3 : 1Team A A · goal · assist C',
+      '2 : 0 Team A A header · assist B ×2 counts double First goal Winning goal +2 points for the author',
+      '2 : 1 Team X X penalty +1 points for the author',
+      '3 : 1 Team A A goal · assist C +1 points for the author',
     ]);
     expect(el.textContent).not.toContain('The order of goals is not recorded');
   });
@@ -225,6 +225,58 @@ describe('GameBoardPageComponent: only published games, the halves (S10.102, S10
     expect(
       el.querySelector('[data-halves-score]')?.textContent?.replace(/\s+/g, ''),
     ).toBe('1sthalf1:02ndhalf2:1');
+  });
+});
+
+describe('GameBoardPageComponent: the course of the game (S10.150)', () => {
+  const events = [
+    { n: 1, kind: 'head', teamId: 'T1', authorId: 'a', assistIds: ['b'] },
+    { n: 2, kind: 'penalty', teamId: 'T2', authorId: 'x', assistIds: [] },
+    { n: 3, kind: 'goal', teamId: 'T1', authorId: 'a', assistIds: ['c'] },
+  ];
+  const chart = (el: HTMLElement, tag: string) =>
+    el.querySelector(`${tag} [role="img"]`)?.getAttribute('aria-label');
+
+  it('the charts say in words what they draw', () => {
+    const el = render({ ...game(events), halfTimeAfter: 1 } as never);
+    expect(chart(el, 'sfl-score-steps')).toBe(
+      'Team A against Team X, the score after each goal: 2 : 0, half-time, 2 : 1, 3 : 1',
+    );
+    expect(chart(el, 'sfl-paired-bars')).toBe(
+      'Goals by kind, Team A and Team X: Goal 1 and 0, Header 1 and 0, Penalty 0 and 1',
+    );
+  });
+
+  it('without the order there is no course of the score, the kinds come from the totals', () => {
+    const el = render(game());
+    expect(el.querySelector('sfl-score-steps')).toBeNull();
+    expect(el.querySelector('sfl-paired-bars')).not.toBeNull();
+  });
+
+  it('the sections go: goals, course of the score, kinds, MVP, squads, comments', () => {
+    const el = render(game(events));
+    const titles = [...el.querySelectorAll('sfl-section > section')].map(s =>
+      s.getAttribute('aria-label'),
+    );
+    expect(titles.filter(t => t !== 'Line-up map')).toEqual([
+      'Goals',
+      'Course of the score',
+      'Goals by kind',
+      'MVP · 0',
+      'Draft and squads',
+      'Comments',
+    ]);
+  });
+
+  it('an MVP explains himself in a hint, never as set by hand', () => {
+    const g = game(events);
+    Object.assign(g.metadata, { mvpListIds: ['a'], mvpByGoalsIds: ['a'] });
+    const el = render(g);
+    const item = el.querySelector('[data-mvp] li')!;
+    expect(item.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(
+      'Leader by goals',
+    );
+    expect(el.textContent).not.toContain('by hand');
   });
 });
 

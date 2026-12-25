@@ -2,6 +2,8 @@ export * from './feature';
 export * from './primitives';
 export * from './steady-loading';
 export * from './charts';
+export * from './game-charts';
+export * from './goal-feed';
 export * from './icon';
 export * from './table';
 export * from './flip';
@@ -55,6 +57,8 @@ import {
   ScoreboardComponent,
   SparklineComponent,
 } from './charts';
+import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
+import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
 import { FanMarkComponent } from './fan-mark';
 import { FlipDigitsComponent } from './flip';
@@ -109,6 +113,10 @@ export const KIT = [
   RadarComponent,
   PitchComponent,
   ScoreboardComponent,
+  ScoreStepsComponent,
+  PairedBarsComponent,
+  GoalFeedComponent,
+  GoalLegendComponent,
   MonthComponent,
   IconComponent,
   FanMarkComponent,

@@ -25,11 +25,12 @@ import {
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
+import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
 
 /**
- * Game page of the design. LIVE: the score, captains, MVP, scorers, squads and the story
- * (GamesStore + PlayersStore), the goals in order when the game has them. DUMMY: the line-up map
+ * Game page of the design. LIVE: the score, the goals in order with the course of the score and
+ * the kinds, MVP, squads and the story (GamesStore + PlayersStore). DUMMY: the line-up map
  * (`FF_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
  */
 @Component({
@@ -71,22 +72,29 @@ import { FeatureService, KIT } from '@shared/ui/kit';
       gap: 6px;
       align-items: baseline;
     }
-    .halves {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: var(--sfl-gap);
+    .charts {
+      gap: var(--sfl-gap-xl);
     }
-    .half-title {
+    /* Both charts are off */
+    .charts:empty {
+      display: none;
+    }
+    .mvps {
       display: flex;
-      justify-content: space-between;
-      font-size: var(--sfl-fs-sm);
-      margin: 0 0 6px;
+      flex-wrap: wrap;
+      gap: var(--sfl-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    .team-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      flex: none;
+    .mvps > li:not(.none) {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px 8px 8px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
     }
     .squad {
       border-top: 4px solid var(--sfl-border);
@@ -193,139 +201,117 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           </p>
         }
 
-        <div class="k-grid">
-          <sfl-section
-            *sflFeature="'FF_GAME_MVP'"
-            flag="FF_GAME_MVP"
-            [title]="'MVP · ' + v.mvp.length"
-          >
+        <!-- The order of the sections: S10.150; the forecast goes before the goals (S10.149) -->
+        <sfl-section
+          *sflFeature="'FF_GAME_EVENTS'"
+          flag="FF_GAME_EVENTS"
+          title="Goals"
+        >
+          @if (v.timeline.length) {
+            <sfl-goal-feed
+              [goals]="v.timeline"
+              [halves]="v.halves"
+            />
+          } @else {
             <ul class="k-list">
-              @for (m of v.mvp; track m.id) {
-                <li [attr.data-medal]="m.place">
-                  @if (m.place) {
-                    <sfl-icon
-                      [class]="'medal medal-' + m.place"
-                      [name]="'medal-' + m.place"
-                      [size]="28"
-                      [title]="m.medal + ' MVP'"
-                    />
-                    <span class="k-visually-hidden">{{ m.medal }} MVP</span>
-                  }
-                  <sfl-player-chip
-                    class="k-grow"
-                    [playerId]="m.id"
-                    [name]="m.name"
-                    [size]="40"
-                    [bold]="true"
-                  />
+              @for (s of v.scorers; track s.id) {
+                <li>
+                  <sfl-badge>{{ s.team }}</sfl-badge>
+                  <span class="k-grow">{{ s.name }}</span>
+                  <span class="k-small k-muted">{{ s.text }}</span>
                 </li>
               } @empty {
-                <li class="k-muted">No MVP in this game.</li>
+                <li class="k-muted">No goals recorded.</li>
               }
             </ul>
-            <p class="k-hint">
-              Named by the organiser, and optional. From the season S26/27 an
-              MVP gets a medal: gold, silver or bronze.
-            </p>
-          </sfl-section>
-
-          <sfl-section
-            *sflFeature="'FF_GAME_EVENTS'"
-            flag="FF_GAME_EVENTS"
-            title="Goals"
-          >
-            @if (v.halves && v.timeline.length) {
-              <div
-                class="halves"
-                data-halves
-              >
-                @for (h of v.halves; track h.title) {
-                  <section [attr.aria-label]="h.title">
-                    <h3 class="half-title">
-                      {{ h.title }}
-                      <b class="k-num">{{ h.a }} : {{ h.b }}</b>
-                    </h3>
-                    <ol
-                      class="k-list"
-                      [attr.aria-label]="'Goals of the ' + h.title"
-                    >
-                      @for (e of h.goals; track e.n) {
-                        <li>
-                          <b class="k-num">{{ e.score }}</b>
-                          <span
-                            class="team-dot"
-                            [style.background]="e.color"
-                            aria-hidden="true"
-                          ></span>
-                          <span class="k-grow">
-                            {{ e.text }}
-                            <span class="k-visually-hidden">
-                              · {{ e.team }}
-                            </span>
-                            @if (e.assisters) {
-                              <span class="k-muted">· {{ e.assisters }}</span>
-                            }
-                          </span>
-                          @for (m of e.moments; track m) {
-                            <sfl-badge tone="accent">{{ m }}</sfl-badge>
-                          }
-                        </li>
-                      } @empty {
-                        <li class="k-muted">No goals in this half.</li>
-                      }
-                    </ol>
-                  </section>
-                }
-              </div>
+            @if (v.scorers.length) {
               <p class="k-hint">
-                Header ×2 · Penalty +1 · Assist +1 for the assister, +2 before a
-                header · Own goal counts for the opponent, −1 for the author.
-              </p>
-            } @else if (v.timeline.length) {
-              <ol
-                class="k-list"
-                aria-label="Goals in the order they were scored"
-              >
-                @for (e of v.timeline; track e.n) {
-                  <li>
-                    <b class="k-num">{{ e.score }}</b>
-                    <sfl-badge>{{ e.team }}</sfl-badge>
-                    <span class="k-grow">
-                      {{ e.text }}
-                      @if (e.assisters) {
-                        <span class="k-muted">· {{ e.assisters }}</span>
-                      }
-                    </span>
-                    @for (m of e.moments; track m) {
-                      <sfl-badge tone="accent">{{ m }}</sfl-badge>
-                    }
-                  </li>
-                }
-              </ol>
-              <p class="k-hint">
-                Header ×2 · Penalty +1 · Assist +1 for the assister, +2 before a
-                header · Own goal counts for the opponent, −1 for the author.
-              </p>
-            } @else {
-              <ul class="k-list">
-                @for (s of v.scorers; track s.id) {
-                  <li>
-                    <sfl-badge>{{ s.team }}</sfl-badge>
-                    <span class="k-grow">{{ s.name }}</span>
-                    <span class="k-small k-muted">{{ s.text }}</span>
-                  </li>
-                } @empty {
-                  <li class="k-muted">No goals recorded.</li>
-                }
-              </ul>
-              <p class="k-hint">
-                The order of goals is not recorded for this game. Header ×2 ·
-                Penalty +1 · Assist +1 for the assister · Own goal counts for
-                the opponent, −1 for the author.
+                The order of goals is not recorded for this game.
               </p>
             }
-          </sfl-section>
-        </div>
+          }
+          @if (v.scorers.length) {
+            <sfl-goal-legend [items]="v.legend" />
+          }
+        </sfl-section>
+
+        @if (v.goalKinds.length) {
+          <div class="k-grid charts">
+            @if (v.timeline.length) {
+              <sfl-section
+                *sflFeature="'FF_GAME_GOAL_CHART'"
+                flag="FF_GAME_GOAL_CHART"
+                title="Course of the score"
+              >
+                <sfl-score-steps
+                  [steps]="v.steps"
+                  [breakAfter]="v.halfTimeAfter"
+                  [aName]="v.a.name"
+                  [bName]="v.b.name"
+                  [aColor]="v.a.color"
+                  [bColor]="v.b.color"
+                />
+              </sfl-section>
+            }
+            <sfl-section
+              *sflFeature="'FF_GAME_GOAL_KINDS'"
+              flag="FF_GAME_GOAL_KINDS"
+              title="Goals by kind"
+            >
+              <sfl-paired-bars
+                label="Goals by kind"
+                [rows]="v.goalKinds"
+                [aName]="v.a.name"
+                [bName]="v.b.name"
+                [aColor]="v.a.color"
+                [bColor]="v.b.color"
+              />
+            </sfl-section>
+          </div>
+        }
+
+        <sfl-section
+          *sflFeature="'FF_GAME_MVP'"
+          flag="FF_GAME_MVP"
+          [title]="'MVP · ' + v.mvp.length"
+        >
+          <ul
+            class="mvps"
+            data-mvp
+          >
+            @for (m of v.mvp; track m.id) {
+              <li [attr.data-medal]="m.place">
+                @if (m.place) {
+                  <sfl-icon
+                    [class]="'medal medal-' + m.place"
+                    [name]="'medal-' + m.place"
+                    [size]="28"
+                    [title]="m.medal + ' MVP'"
+                  />
+                }
+                <sfl-player-chip
+                  [playerId]="m.id"
+                  [name]="m.name"
+                  [size]="40"
+                  [bold]="true"
+                >
+                  {{ m.medal }} MVP
+                </sfl-player-chip>
+                @if (m.reason) {
+                  <sfl-info-tip [label]="'Why ' + m.name">
+                    {{ m.reason }}
+                  </sfl-info-tip>
+                }
+              </li>
+            } @empty {
+              <li class="k-muted none">No MVP in this game.</li>
+            }
+          </ul>
+          <p class="k-hint">
+            Named by the organiser, and optional. From the season S26/27 an MVP
+            gets a medal: gold, silver or bronze.
+          </p>
+        </sfl-section>
 
         <sfl-section
           *sflFeature="'FF_GAME_MAP'"
@@ -557,6 +543,7 @@ export class GameBoardPageComponent {
   private readonly players = inject(PlayersStore);
   /** The wizard is for an editor or the admin (ADR 0030). */
   private readonly auth = inject(AuthService);
+  private readonly system = inject(RatingSystemStore).system;
   readonly canEdit = computed(() => this.auth.can('games.edit'));
   readonly season = input('');
   readonly number = input('');
@@ -641,6 +628,6 @@ export class GameBoardPageComponent {
     const names = new Map(
       this.players.playersEntities().map(p => [p.id, p.nickname]),
     );
-    return gameView(game, names);
+    return gameView(game, names, this.system());
   });
 }
