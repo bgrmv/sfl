@@ -718,6 +718,8 @@ export class GamesService {
       text: input.text,
       ...(input.step === undefined ? {} : { step: input.step }),
       place: input.place ?? '',
+      ...(input.playerId === undefined ? {} : { playerId: input.playerId }),
+      ...(input.goal === undefined ? {} : { goal: input.goal }),
       createdBy: accountId,
       createdByName: await this.nameOf(accountId),
       createdAt: new Date(),

@@ -160,6 +160,12 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     const draft = games.find(g => g.status === 'draft' && g.todos?.length);
     expect(draft?.staffNote).toBeTruthy();
     expect(draft?.todos.some((t: any) => !t.doneAt)).toBe(true);
+    // One is about a player and one about a goal of this game (S10.100)
+    const about = draft?.todos.find((t: any) => t.playerId)?.playerId;
+    expect(draft?.statistics.map((s: any) => String(s.playerId))).toContain(
+      String(about),
+    );
+    expect(draft?.todos.some((t: any) => t.goal === 1)).toBe(true);
   });
 
   it('records penalties and own goals from S26/27 only, as the league did (owner 2026-12-22)', async () => {

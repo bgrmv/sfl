@@ -11,6 +11,7 @@ import { KIT } from '@shared/ui/kit';
 import type { SequenceItem } from '../../model/goal-sequence';
 import { WizardOrderEditor } from '../../model/wizard-order-editor';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 /**
  * Step 5 (board Order): the totals of the statistics are placed in time. The list on the right
@@ -19,7 +20,14 @@ import { WizardState } from '../../model/wizard.state';
  */
 @Component({
   selector: 'sfl-wizard-order-step',
-  imports: [NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle, ...KIT],
+  imports: [
+    NgTemplateOutlet,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    WizardTodoFlagComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /*
@@ -655,6 +663,10 @@ import { WizardState } from '../../model/wizard.state';
                       <span class="wz-moment">{{ moment }}</span>
                     }
                     <span class="wz-tools">
+                      <sfl-wizard-todo-flag
+                        [goal]="e.n"
+                        [name]="'goal ' + e.n"
+                      />
                       <ng-container
                         *ngTemplateOutlet="
                           arrows;

@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { GameService } from '@entities/game';
 import { NewGameStore } from '@features/game-edit';
-import { openTodos, todoAnswered, todoClosing } from '@sfl/domain';
+import {
+  openTodos,
+  openTodosAbout,
+  todoAnswered,
+  todoClosing,
+  type TodoTarget,
+} from '@sfl/domain';
 import type { GameTodo, GameTodoKind } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
@@ -16,6 +22,14 @@ import { concatMap, from, Observable, of, tap } from 'rxjs';
 
 /** An item kept in the page until the new game gets its id: then it is sent. */
 const LOCAL = 'local-';
+
+/** The player or the goal whose flag was pressed, on this step (S10.100). */
+export interface TodoAsked {
+  target: TodoTarget;
+  /** "Kaspars", "goal 2". */
+  name: string;
+  step: number;
+}
 
 /**
  * The to-do list of the game in the wizard (S10.99, GLOSSARY: Чек-лист игры): questions and
@@ -37,6 +51,9 @@ export class WizardTodos {
   readonly openItems = computed(() => this.list().filter(t => !t.doneAt));
   /** The rows being saved: their checkbox waits (instant-save controls). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
+
+  /** The flag pressed last: the new item is about it, the menu opens at its items. */
+  readonly asked = signal<TodoAsked | null>(null);
 
   private readonly serverList = computed(() => this.store.game().todos);
   private local = 0;
@@ -76,6 +93,8 @@ export class WizardTodos {
           text: t.text,
           ...(t.step === undefined ? {} : { step: t.step }),
           place: t.place,
+          ...(t.playerId === undefined ? {} : { playerId: t.playerId }),
+          ...(t.goal === undefined ? {} : { goal: t.goal }),
         }),
       ),
       tap(game => this.take(game.todos, [])),
@@ -84,6 +103,16 @@ export class WizardTodos {
 
   openOnStep(step: number) {
     return openTodos(this.list().filter(t => t.step === step));
+  }
+
+  /** The open items about a player or a goal (S10.100). */
+  about(target: TodoTarget): GameTodo[] {
+    return openTodosAbout(this.list(), target);
+  }
+
+  /** A press of a flag: the menu opens at its items. A new object: pressed again, it opens again. */
+  show(target: TodoTarget, name: string, step: number) {
+    this.asked.set({ target, name, step });
   }
 
   /** What the signed-in person may do with the item: close it, with a reason, or not at all. */
@@ -114,6 +143,7 @@ export class WizardTodos {
     step: number | undefined,
     place: string,
     kind: GameTodoKind = 'question',
+    target?: TodoTarget,
   ) {
     const clean = text.trim();
     if (!clean) return;
@@ -123,6 +153,7 @@ export class WizardTodos {
       text: clean,
       ...(step === undefined ? {} : { step }),
       place: step === undefined ? '' : place,
+      ...target,
     };
     if (!id) {
       this.list.update(list => [
@@ -140,6 +171,27 @@ export class WizardTodos {
       return;
     }
     this.save(this.api.addTodo(id, body), null);
+  }
+
+  /** Its author changes the words (S10.100); `done` once they are saved. */
+  edit(todo: GameTodo, text: string, done: () => void = () => {}) {
+    const clean = text.trim();
+    if (!clean) return;
+    const id = this.store.gameId();
+    if (clean === todo.text) {
+      done();
+    } else if (!id || todo.id.startsWith(LOCAL)) {
+      this.list.update(list =>
+        list.map(t => (t.id === todo.id ? { ...t, text: clean } : t)),
+      );
+      done();
+    } else {
+      this.save(
+        this.api.patchTodo(id, todo.id, { text: clean }),
+        todo.id,
+        done,
+      );
+    }
   }
 
   /**

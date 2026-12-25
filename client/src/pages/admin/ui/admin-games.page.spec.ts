@@ -46,6 +46,7 @@ function setup(games: unknown[], options: Options = {}) {
     confirm: vi.fn(() => of({})),
     unconfirm: vi.fn(() => of({})),
     revoke: vi.fn(() => of({})),
+    patchTodo: vi.fn(() => of({})),
   };
   const store = {
     loading: signal(options.loading ?? false),
@@ -467,6 +468,104 @@ describe('the cards', () => {
     const { el, link } = setup([game({})], { view: 'cards', show: 'mine' });
     expect(el.textContent).toContain('No games match');
     expect(link('New game')?.getAttribute('href')).toBe('/admin/wizard');
+  });
+});
+
+describe('the open items of "To check" (S10.100)', () => {
+  const todo = (over: Record<string, unknown> = {}) => ({
+    id: 'q1',
+    kind: 'question',
+    text: 'Who passed for the 2nd goal?',
+    place: 'Goal order · #2',
+    createdBy: 'ann',
+    createdByName: 'Anna',
+    createdAt: 'x',
+    doneAt: null,
+    replies: [],
+    ...over,
+  });
+  const asked = (todos: unknown[]) => game({ createdBy: 'me', todos });
+  const items = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-open-todo]')].map(li =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('a card lists the open ones: the words, the place and the author', () => {
+    const { el } = setup(
+      [
+        asked([
+          todo({
+            replies: [
+              { id: 'r', text: 'Ivo', createdBy: 'me', createdByName: 'Me' },
+            ],
+          }),
+          todo({ id: 'q2', text: 'Closed one', doneAt: 'x' }),
+        ]),
+      ],
+      { view: 'cards', roles: ['EDITOR'] },
+    );
+    expect(items(el)).toHaveLength(1);
+    expect(items(el)[0]).toContain('Who passed for the 2nd goal?');
+    expect(items(el)[0]).toContain('Goal order · #2');
+    expect(items(el)[0]).toContain('closes: Anna');
+    expect(items(el)[0]).toContain('answered');
+    expect(items(el)[0]).toContain('Ivo');
+    // Only its author closes it (S10.157)
+    expect(el.querySelector('[data-open-todo] button')).toBeNull();
+  });
+
+  it('its author closes it from the list, and the season is read again', () => {
+    const { el, service, store } = setup([asked([todo({ createdBy: 'me' })])], {
+      view: 'cards',
+      roles: ['MODERATOR'],
+    });
+    const before = store.initGamesStore.mock.calls.length;
+    (
+      el.querySelector(
+        '[data-open-todo] button[aria-label^="Close"]',
+      ) as HTMLButtonElement
+    ).click();
+    expect(service.patchTodo).toHaveBeenCalledWith('g1', 'q1', { done: true });
+    expect(store.initGamesStore.mock.calls.length).toBe(before + 1);
+  });
+
+  it('the admin closes the item of another person with a reason', () => {
+    const { fixture, el, service } = setup([asked([todo()])], {
+      view: 'cards',
+    });
+    const item = el.querySelector('[data-open-todo]')!;
+    (item.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const form = item.querySelector('form')!;
+    const send = (reason: string) => {
+      form.querySelector('input')!.value = reason;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    };
+    send('  ');
+    expect(service.patchTodo).not.toHaveBeenCalled();
+    send('She left');
+    expect(service.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+      done: true,
+      reason: 'She left',
+    });
+  });
+
+  it('a row of the table opens the same list; a game without items has no button', () => {
+    const { fixture, el } = setup([
+      asked([todo()]),
+      game({ id: 'g2', number: 8, createdBy: 'me' }),
+    ]);
+    const buttons = [
+      ...el.querySelectorAll<HTMLButtonElement>('[data-todos-toggle]'),
+    ];
+    expect(
+      buttons.map(b => b.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['1 to check in game 7']);
+    expect(items(el)).toEqual([]);
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    expect(items(el)).toHaveLength(1);
   });
 });
 

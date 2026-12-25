@@ -6304,6 +6304,14 @@
                   "default": "",
                   "type": "string"
                 },
+                "playerId": {
+                  "type": "string"
+                },
+                "goal": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "createdBy": {
                   "type": "string"
                 },
@@ -8577,6 +8585,15 @@
             "default": "",
             "type": "string",
             "maxLength": 80
+          },
+          "playerId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "goal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": ["text"]
