@@ -1,7 +1,7 @@
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of, switchMap } from 'rxjs';
-import type { MediaDTO } from '@sfl/schemas';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import type { MediaDTO, PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   type MediaNames,
   MediaService,
@@ -21,7 +21,6 @@ import {
   PlayersStatsStore,
   captainedIn,
   captainRecord,
-  lastPlayedGame,
   mvpMedals,
   seasonSaturdays,
   formOf,
@@ -45,6 +44,11 @@ import {
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 import type { FanTallyDTO } from '@sfl/schemas';
+
+type SeasonLoad =
+  | { state: 'loading' }
+  | { state: 'ok'; data: PlayerSeasonGamesDTO | null }
+  | { state: 'error' };
 
 /**
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
@@ -321,7 +325,23 @@ import type { FanTallyDTO } from '@sfl/schemas';
                   [sub]="true"
                   title="Points per game"
                 >
-                  @if (bars().length) {
+                  @if (gamesFailed()) {
+                    <sfl-state
+                      kind="error"
+                      title="The games did not load"
+                      text="The server did not answer. Try again in a minute."
+                    >
+                      <button
+                        sflBtn
+                        type="button"
+                        (click)="attempt.set(attempt() + 1)"
+                      >
+                        Try again
+                      </button>
+                    </sfl-state>
+                  } @else if (gamesLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else if (bars().length) {
                     <sfl-bars
                       [bars]="bars()"
                       label="Points per game of the season"
@@ -339,7 +359,11 @@ import type { FanTallyDTO } from '@sfl/schemas';
                   [sub]="true"
                   title="Saturdays of the season"
                 >
-                  @if (saturdays().length) {
+                  @if (gamesFailed()) {
+                    <p class="k-muted k-small">The games did not load.</p>
+                  } @else if (gamesLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else if (saturdays().length) {
                     <ul
                       class="sat"
                       [attr.aria-label]="
@@ -387,7 +411,7 @@ import type { FanTallyDTO } from '@sfl/schemas';
                     <span class="k-label">Last five</span>
                     <sfl-form-dots [form]="form()" />
                     <span class="k-small k-muted">
-                      Best win streak: {{ meta()?.gamesMaxWinStreak }}
+                      Best win streak: {{ bestStreak() }}
                     </span>
                   </div>
                 </sfl-card>
@@ -691,6 +715,8 @@ export class PlayerBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
+  private readonly playersService = inject(PlayersService);
+  private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
     toObservable(this.id).pipe(
@@ -789,21 +815,58 @@ export class PlayerBoardPageComponent {
     const m = this.meta();
     return m ? numberCards(m, this.system(), this.rank()) : [];
   });
-  protected readonly bars = computed(() => {
-    const p = this.player();
-    return p && this.key() !== 'all' ? pointsPerGame(p, this.key()) : [];
+  /** Counts the tries of the reader after a failure. */
+  protected readonly attempt = signal(0);
+  private readonly seasonAsked = computed(() => ({
+    // The career has no chart of its games, a player unknown has no games
+    id: this.player() && this.key() !== 'all' ? this.id() : null,
+    season: this.key(),
+    attempt: this.attempt(),
+  }));
+  /** The points of each game of the season shown (S10.163). */
+  private readonly seasonGames = toSignal(
+    toObservable(this.seasonAsked).pipe(
+      switchMap(({ id, season }) =>
+        id && this.chartsOn
+          ? this.playersService.seasonGames(id, season).pipe(
+              map((data): SeasonLoad => ({ state: 'ok', data })),
+              catchError(() => of<SeasonLoad>({ state: 'error' })),
+              startWith<SeasonLoad>({ state: 'loading' }),
+            )
+          : of<SeasonLoad>({ state: 'ok', data: null }),
+      ),
+    ),
+    { initialValue: { state: 'loading' } as SeasonLoad },
+  );
+  protected readonly gamesLoading = computed(
+    () => this.seasonGames().state === 'loading',
+  );
+  protected readonly gamesFailed = computed(
+    () => this.seasonGames().state === 'error',
+  );
+  private readonly seasonData = computed(() => {
+    const load = this.seasonGames();
+    return load.state === 'ok' ? load.data : null;
   });
+  protected readonly bars = computed(() =>
+    pointsPerGame(this.seasonData()?.games ?? [], this.system()),
+  );
   protected readonly saturdays = computed(() => {
-    const p = this.player();
-    const key = this.key();
-    return p && key !== 'all'
+    const data = this.seasonData();
+    return data
       ? seasonSaturdays(
-          p,
-          key,
-          weeksInSeason(Number(key)),
-          lastPlayedGame(this.store.playersEntities(), key),
+          data.games,
+          this.system(),
+          weeksInSeason(data.season),
+          data.lastNumber,
         )
       : [];
+  });
+  protected readonly bestStreak = computed(() => {
+    const m = this.meta();
+    return m
+      ? (ratingOf(m, this.system()).gamesMaxWinStreak ?? m.gamesMaxWinStreak)
+      : 0;
   });
   protected readonly form = computed(() =>
     this.meta() ? formOf(this.meta()!, this.system()) : '',
@@ -816,7 +879,10 @@ export class PlayerBoardPageComponent {
           { t: 'Goals by head (×2 points)', v: m.totalGoalsByHead },
           { t: 'Penalties', v: m.totalGoalsByPenalty },
           { t: 'Assists', v: m.totalAssists },
-          { t: 'Own goals (−1 each)', v: m.totalGoalsByOwn },
+          // The ancient system knows no own goals (GLOSSARY «Автогол»)
+          ...(this.system() === 'Positional'
+            ? [{ t: 'Own goals (−1 each)', v: m.totalGoalsByOwn }]
+            : []),
         ]
       : [];
   });

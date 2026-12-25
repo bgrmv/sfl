@@ -54,7 +54,7 @@ export const DEV_FEATURES = {
   FF_PLAYER_HEADER: false,
   FF_PLAYER_NUMBERS: false,
   FF_PLAYER_MEDIA: true,
-  FF_PLAYER_CHARTS: false,
+  FF_PLAYER_CHARTS: true,
   FF_PLAYER_RADAR: false,
   FF_PLAYER_RIVALS: false,
   FF_PLAYER_CAPTAIN_TAB: false,

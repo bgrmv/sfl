@@ -71,14 +71,22 @@ export interface Bar {
   selector: 'sfl-bars',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    /* A whole season is wider than its card: it scrolls inside, not the page (S10.163) */
+    .scroll {
+      overflow-x: auto;
+    }
     .wrap {
       display: flex;
       align-items: flex-end;
-      gap: 6px;
+      gap: 4px;
       height: var(--h, 120px);
     }
     .col {
-      flex: 1;
+      flex: 1 0 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -99,28 +107,38 @@ export interface Bar {
   `,
   template: `
     <div
-      class="wrap"
-      role="img"
+      class="scroll"
+      role="group"
       [attr.aria-label]="label()"
-      [style.--h.px]="height()"
+      [attr.tabindex]="bars().length > SCROLLS_FROM ? 0 : null"
     >
-      @for (b of bars(); track $index) {
-        <div class="col">
-          <span class="k-num">{{ b.v }}</span>
-          <div
-            class="bar"
-            [class.win]="b.win"
-            [style.height.%]="(b.v / max()) * 80"
-          ></div>
-          @if (b.label) {
-            <span class="k-muted">{{ b.label }}</span>
-          }
-        </div>
-      }
+      <div
+        class="wrap"
+        role="img"
+        [attr.aria-label]="label()"
+        [style.--h.px]="height()"
+      >
+        @for (b of bars(); track $index) {
+          <div class="col">
+            <span class="k-num">{{ b.v }}</span>
+            <div
+              class="bar"
+              [class.win]="b.win"
+              [style.height.%]="(Math.max(0, b.v) / max()) * 80"
+            ></div>
+            @if (b.label) {
+              <span class="k-muted">{{ b.label }}</span>
+            }
+          </div>
+        }
+      </div>
     </div>
   `,
 })
 export class BarsComponent {
+  protected readonly Math = Math;
+  /** So many bars may not fit a phone: the keyboard needs the focus to scroll them. */
+  protected readonly SCROLLS_FROM = 10;
   readonly bars = input.required<readonly Bar[]>();
   readonly height = input(120);
   readonly label = input('Bar chart');

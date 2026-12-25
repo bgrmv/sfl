@@ -6,6 +6,8 @@ import type {
   COMMENT_STAGES,
   commentInQueueSchema,
   commentInputSchema,
+  playerSeasonGamesQuerySchema,
+  playerSeasonGamesSchema,
   statsRangeQuerySchema,
   statsRangeSchema,
   commentShape,
@@ -80,6 +82,10 @@ export type CommentModeration = z.input<typeof commentModerationSchema>;
 
 export type StatsRangeQuery = z.infer<typeof statsRangeQuerySchema>;
 export type StatsRangeDTO = z.infer<typeof statsRangeSchema>;
+export type PlayerSeasonGamesQuery = z.infer<
+  typeof playerSeasonGamesQuerySchema
+>;
+export type PlayerSeasonGamesDTO = z.infer<typeof playerSeasonGamesSchema>;
 export type CommentInQueueDTO = z.infer<typeof commentInQueueSchema>;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 export type CommentStage = (typeof COMMENT_STAGES)[number];
