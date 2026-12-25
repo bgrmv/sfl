@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EnumGameStatus } from '@sfl/schemas';
 
 import {
+  creatorAfterSave,
   afterUnconfirm,
   afterEdit,
   confirmationRefusal,
@@ -203,5 +204,16 @@ describe('afterUnconfirm (S10.142)', () => {
       status: EnumGameStatus.Draft,
       confirmations: [{ accountId: 'bob' }],
     });
+  });
+});
+
+describe('the creator of a game that began as a note (S10.40)', () => {
+  it('is who fills the statistics, not who pasted the note', () => {
+    expect(creatorAfterSave({ statistics: 0 }, 2, 'bob')).toBe('bob');
+  });
+
+  it('stays once the game has statistics, and while it has none', () => {
+    expect(creatorAfterSave({ statistics: 2 }, 4, 'bob')).toBeUndefined();
+    expect(creatorAfterSave({ statistics: 0 }, 0, 'bob')).toBeUndefined();
   });
 });

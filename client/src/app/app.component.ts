@@ -23,6 +23,11 @@ import {
   releaseLine,
 } from '@shared/lib/latest-release';
 import { NotificationBellComponent } from '@entities/notification';
+import {
+  FloatingNoteComponent,
+  GameNoteBarComponent,
+  GameNoteStore,
+} from '@features/game-note';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
@@ -62,6 +67,8 @@ type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
     FeatureDirective,
     IconComponent,
     HeightVarDirective,
+    FloatingNoteComponent,
+    GameNoteBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [HttpService, CookieService, JwtService],
@@ -72,6 +79,8 @@ export class AppComponent {
   readonly userSignal = this.authService.user;
   /** The admin is open to a moderator and higher (`staffGuard`), so is its link. */
   readonly isStaff = this.authService.isModerator;
+  /** The note of the game being processed floats over every page, the public ones too (S10.40). */
+  protected readonly note = inject(GameNoteStore);
   readonly menuOpen = signal(false);
   protected readonly socials = ['Instagram', 'Telegram', 'YouTube', 'Facebook'];
   /** The admin area has its own sidebar shell (board Dashboard): no public header and footer. */

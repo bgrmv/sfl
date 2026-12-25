@@ -94,7 +94,7 @@ export const DEV_FEATURES = {
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
   FF_ADMIN_MISSING: true,
-  FF_ADMIN_PROCESS: false,
+  FF_ADMIN_PROCESS: true,
   FF_ADMIN_PLAYERS: true,
   FF_ADMIN_TODO: true,
   FF_ADMIN_HISTORY: true,

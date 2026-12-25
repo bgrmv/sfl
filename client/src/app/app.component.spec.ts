@@ -1,8 +1,10 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
+import { GameNoteStore } from '@features/game-note';
 import { describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
 
@@ -49,6 +51,36 @@ describe('AppComponent: the bell (S10.159)', () => {
   it('is in the header of a signed-in person, not of a guest', () => {
     expect(bell(['USER'])?.getAttribute('href')).toBe('/notifications');
     expect(bell(null)).toBeNull();
+  });
+});
+
+describe('AppComponent: the note of an old game (S10.40)', () => {
+  const start = async (roles: string[] | null) => {
+    sessionStorage.clear();
+    const el = setup(roles);
+    TestBed.inject(GameNoteStore).start({
+      season: 2016,
+      number: 3,
+      day: '2015-12-19',
+      note: 'the text',
+      review: '',
+    });
+    await TestBed.inject(ApplicationRef).whenStable();
+    TestBed.tick();
+    return el;
+  };
+
+  it('an admin has the note at hand on the public pages too', async () => {
+    const el = await start(['ADMIN']);
+    expect(el.querySelector('header [data-note-button]')).not.toBeNull();
+  });
+
+  it('a player and a guest never see it', async () => {
+    for (const roles of [['USER'], null]) {
+      const el = await start(roles);
+      expect(el.querySelector('[data-note-button]')).toBeNull();
+      expect(el.querySelector('sfl-floating-note')).toBeNull();
+    }
   });
 });
 

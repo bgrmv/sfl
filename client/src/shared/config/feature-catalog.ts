@@ -180,7 +180,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_MISSING: live(
     'GET /games/missing: past Saturdays without a game, badge and list',
   ),
-  FF_ADMIN_PROCESS: dummy('Queue of old games with notes (S10.40)'),
+  FF_ADMIN_PROCESS: live(
+    'GET /games/queue: the queue of old games, the step Note and the floating note (S10.40)',
+  ),
   FF_ADMIN_PLAYERS: live(
     'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
   ),

@@ -97,6 +97,7 @@
         />
       </div>
 
+      <sfl-game-note-bar />
       @if (userSignal()) {
         <sfl-notification-bell *sflFeature="'FF_NOTIFICATIONS'" />
         <sfl-user-menu />
@@ -124,9 +125,18 @@
   </header>
 }
 
-<main id="main">
+<main
+  [class.in-admin]="adminArea()"
+  id="main"
+>
   <router-outlet />
 </main>
+
+@if (note.open()) {
+  @defer {
+    <sfl-floating-note />
+  }
+}
 
 @if (!adminArea()) {
   <!-- DUMMY (FF_SHELL_FOOTER): contacts, address and socials are filled in by the owner -->

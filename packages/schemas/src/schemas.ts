@@ -1170,6 +1170,49 @@ export const missingGamesSchema = z.object({
 });
 export type MissingGames = z.infer<typeof missingGamesSchema>;
 
+/** The filters of the queue of old games (S10.40), as `GET /games/queue/weeks?show=` names them. */
+export const QUEUE_SHOWS = [
+  'waiting',
+  'note',
+  'no-note',
+  'started',
+  'processed',
+] as const;
+const queueCounts = {
+  waiting: z.int(),
+  started: z.int(),
+  published: z.int(),
+  skipped: z.int(),
+};
+const queueWeekShape = {
+  season: z.int(),
+  number: z.int().check(z.gte(1), z.lte(53)),
+};
+/** `GET /games/queue`: how much of the past Saturdays is processed (GLOSSARY: Очередь обработки). */
+export const processQueueSchema = z.object({
+  ...queueCounts,
+  total: z.int(),
+  withNote: z.int(),
+  archive: z.int(),
+  seasons: z.array(z.object({ season: z.int(), ...queueCounts })),
+  next: z.nullable(z.object(queueWeekShape)),
+});
+export type ProcessQueue = z.infer<typeof processQueueSchema>;
+/** `GET /games/queue/weeks`: a portion of the queue, the newest week first. */
+export const queueWeeksSchema = z.object({
+  total: z.int(),
+  weeks: z.array(
+    z.object({
+      ...queueWeekShape,
+      state: z.enum(['waiting', 'started', 'published', 'skipped']),
+      gameId: z.nullable(z.string()),
+      /** The beginning of the note, in one line; empty without one. */
+      note: z.string(),
+    }),
+  ),
+});
+export type QueueWeeks = z.infer<typeof queueWeeksSchema>;
+
 /** The only site a round review may come from (GLOSSARY: Обзор тура). */
 export const REVIEW_HOST = 'sport.kornatovsky.lv';
 /** The longest text of a review: a whole page with the totals of the season fits. */
@@ -1316,7 +1359,10 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
     return violations;
   }
 
-  for (const team of game.teams) {
+  // A new game without statistics is only its date and its note (S10.40): no squads yet
+  const noteOnly =
+    game.status === EnumGameStatus.New && !game.statistics.length;
+  for (const team of noteOnly ? [] : game.teams) {
     const captains = new Set(
       game.statistics
         .filter(stat => stat.isCaptain && stat.teamId === team.id)

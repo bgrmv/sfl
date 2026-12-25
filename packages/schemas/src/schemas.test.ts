@@ -502,6 +502,17 @@ describe('gameRuleViolations (the rules the client form uses too)', () => {
     expect(check(g)).toEqual([]);
   });
 
+  it('a new game without statistics is only a note: it needs no captains (S10.40)', () => {
+    const empty = { statistics: [], status: EnumGameStatus.New };
+    expect(messagesOf(gameInputSchema, game(empty))).toEqual([]);
+    expect(
+      messagesOf(
+        gameInputSchema,
+        game({ ...empty, status: EnumGameStatus.Draft }),
+      ),
+    ).toContain(GAME_RULE_MESSAGES.captain);
+  });
+
   it('a skipped game needs no captains, no positions and no statistics', () => {
     expect(check(rows({ status: 'skipped', statistics: [] }))).toEqual([]);
   });
@@ -712,8 +723,10 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'PlayerClaimInput',
       'PlayerClaimReject',
       'PlayerSeasonGames',
+      'ProcessQueue',
       'Profile',
       'ProfileInput',
+      'QueueWeeks',
       'RegistrationInput',
       'RegistrationStatus',
       'ServerHistory',

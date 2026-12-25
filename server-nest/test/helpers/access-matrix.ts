@@ -272,6 +272,18 @@ export const CLOSED: Case[] = [
     path: () => '/games/missing',
   },
   {
+    name: 'GET /games/queue',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/games/queue',
+  },
+  {
+    name: 'GET /games/queue/weeks',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/games/queue/weeks',
+  },
+  {
     name: 'GET /games/deleted',
     min: 'EDITOR',
     method: 'get',

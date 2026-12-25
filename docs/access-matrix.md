@@ -8,24 +8,24 @@
 
 ## Страницы админки (`/admin`)
 
-| Страница                       | Маршрут              | Флаг                  | prod |        MODERATOR        | ADMIN |  Цель для MODERATOR  |
-| ------------------------------ | -------------------- | --------------------- | :--: | :---------------------: | :---: | :------------------: |
-| Вход «Admin dashboard» в шапке | —                    | —                     |  ✅  |           ✅            |  ✅   |          ✅          |
-| Overview                       | `/admin`             | `FF_ADMIN_DASHBOARD`  |  —   |           ✅            |  ✅   |          ✅          |
-| New game / Edit game (мастер)  | `/admin/wizard`      | —                     |  ✅  | 👁 просмотр и «To check» |  ✅   |          🎯          |
-| Games on review                | `/admin/review`      | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
-| Season games                   | `/admin/games`       | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
-| Missing games                  | `/admin/missing`     | `FF_ADMIN_MISSING`    |  ✅  |            —            |  ✅   |          🎯          |
-| Process games                  | `/admin/process`     | `FF_ADMIN_PROCESS`    |  —   |            —            |  ✅   |          🎯          |
-| Schedule                       | `/admin/schedule`    | `FF_ADMIN_SCHEDULE`   |  —   |            —            |  ✅   |          🎯          |
-| Players                        | `/admin/players`     | `FF_ADMIN_PLAYERS`    |  —   |            —            |  ✅   |          🎯          |
-| New player                     | `/admin/players/new` | `FF_ADMIN_NEW_PLAYER` |  —   |            —            |  ✅   |          🎯          |
-| Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |            —            |  ✅   |          🎯          |
-| Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |            —            |  ✅   | 🎯 карточка; роли ❓ |
-| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
-| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
-| Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |            —            |  ✅   |          —           |
-| Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
+| Страница                       | Маршрут                                                           | Флаг                  | prod |        MODERATOR        | ADMIN |  Цель для MODERATOR  |
+| ------------------------------ | ----------------------------------------------------------------- | --------------------- | :--: | :---------------------: | :---: | :------------------: |
+| Вход «Admin dashboard» в шапке | —                                                                 | —                     |  ✅  |           ✅            |  ✅   |          ✅          |
+| Overview                       | `/admin`                                                          | `FF_ADMIN_DASHBOARD`  |  —   |           ✅            |  ✅   |          ✅          |
+| New game / Edit game (мастер)  | `/admin/wizard`                                                   | —                     |  ✅  | 👁 просмотр и «To check» |  ✅   |          🎯          |
+| Games on review                | `/admin/review`                                                   | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Season games                   | `/admin/games`                                                    | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Missing games                  | `/admin/missing`                                                  | `FF_ADMIN_MISSING`    |  ✅  |            —            |  ✅   |          🎯          |
+| Process games                  | `/admin/process`, `/admin/process/:season/:number` (`games.edit`) | `FF_ADMIN_PROCESS`    |  —   |            —            |  ✅   |          🎯          |
+| Schedule                       | `/admin/schedule`                                                 | `FF_ADMIN_SCHEDULE`   |  —   |            —            |  ✅   |          🎯          |
+| Players                        | `/admin/players`                                                  | `FF_ADMIN_PLAYERS`    |  —   |            —            |  ✅   |          🎯          |
+| New player                     | `/admin/players/new`                                              | `FF_ADMIN_NEW_PLAYER` |  —   |            —            |  ✅   |          🎯          |
+| Connect accounts               | `/admin/connect`                                                  | `FF_ADMIN_CONNECT`    |  —   |            —            |  ✅   |          🎯          |
+| Users and access               | `/admin/users`                                                    | `FF_ADMIN_USERS`      |  ✅  |            —            |  ✅   | 🎯 карточка; роли ❓ |
+| Comments                       | `/admin/comments`                                                 | `FF_ADMIN_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
+| Photo and video                | `/admin/media`                                                    | `FF_ADMIN_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
+| Server (S9.3)                  | `/admin/server`                                                   | `FF_ADMIN_SERVER`     |  ✅  |            —            |  ✅   |          —           |
+| Releases (технические заметки) | `/admin/releases`                                                 | `FF_ADMIN_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
 
@@ -59,6 +59,7 @@
 | Подтвердить матч / снять своё подтверждение                             | `POST`/`DELETE /games/:id/confirm`                                                                 |    ✅     |  ✅   |               ✅                |
 | Отозвать публикацию                                                     | `POST /games/:id/revoke`                                                                           |     —     |  ✅   |               ❓                |
 | Пропущенные субботы                                                     | `GET /games/missing`                                                                               |     —     |  ✅   |               🎯                |
+| Очередь старых матчей: итоги и недели (S10.40)                          | `GET /games/queue`, `GET /games/queue/weeks`                                                       |     —     |  ✅   |               🎯                |
 | Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)      | `GET /games/deleted`, `POST /games/:id/restore`                                                    |     —     |  ✅   |               ❓                |
 | Создать и править игрока                                                | `POST /players`, `PATCH /players/:id`                                                              |     —     |  ✅   |               🎯                |
 | Удалить и обезличить игрока                                             | `DELETE /players/:id`, `POST …/anonymize`                                                          |     —     |  ✅   |               ❓                |

@@ -2,6 +2,7 @@ export { AdminLayoutComponent } from './ui/admin-layout';
 export { AdminDashboardPageComponent } from './ui/admin-dashboard.page';
 export { AdminWizardPageComponent } from './ui/admin-wizard.page';
 export { AdminGamesPageComponent } from './ui/admin-games.page';
+export { AdminProcessNotePageComponent } from './ui/admin-process-note.page';
 export { AdminProcessPageComponent } from './ui/admin-process.page';
 export { AdminPlayersPageComponent } from './ui/admin-players.page';
 export { AdminNewPlayerPageComponent } from './ui/admin-new-player.page';
