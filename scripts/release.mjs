@@ -2,7 +2,7 @@
 // (ADR 0022, ADR 0028). Raises the `version` of the root package.json, turns
 // docs/releases/NEXT.md (the draft of the next release) into docs/releases/X.Y.Z.md,
 // commits and tags vX.Y.Z. `auto` picks the kind from the draft and the commit subject
-// (kindForRelease); every commit carries its own release (ADR 0028).
+// (kindForRelease). One release PR covers a group of merged stories (ADR 0035).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
