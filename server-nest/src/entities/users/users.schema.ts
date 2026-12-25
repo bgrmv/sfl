@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import { ObjectId } from 'src/constants';
 import { Role } from '../roles/roles.schema';
 import { Identity, IdentitySchema } from './identity.schema';
+import { UserPreferences, UserPreferencesSchema } from './preferences.schema';
 
 export interface IUser {
   id?: string;
@@ -15,6 +16,7 @@ export interface IUser {
   email?: string | null;
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
+  preferences?: UserPreferences;
   blockedAt?: Date;
   archivedAt?: Date;
   deceasedAt?: Date;
@@ -34,6 +36,7 @@ const transform = (_doc, ret: Record<string, any>) => {
     (i: { provider: string }) => i.provider === 'google',
   );
   delete ret.identities;
+  delete ret.preferences; // of the person alone, told with the session (S10.169)
   delete ret.googleSub; // the field before S8.19, until the migration runs
   delete ret.createdAt;
   delete ret.updatedAt;
@@ -125,6 +128,10 @@ export class User implements IUser {
    */
   @Prop({ type: [IdentitySchema], default: undefined })
   identities?: Identity[];
+
+  /** How the pages open for the person (S10.169). */
+  @Prop({ type: UserPreferencesSchema, default: undefined })
+  preferences?: UserPreferences;
 
   /**
    * Set while an admin keeps the account out (S8.21, ADR 0027): no sign-in,

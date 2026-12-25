@@ -25,7 +25,7 @@
 - Сервер: `@Can('key')` (несколько ключей — достаточно любого, S10.158) ([can.decorator.ts](../../server-nest/src/shared/decorators/can.decorator.ts)) в [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts); `PermissionsService` держит пороги в памяти и сбрасывает копию при сохранении. `@Roles()` без роли — любой вошедший, без декоратора — только `ADMIN`. Черновики матчей видит тот, кому открыт `games.confirm`, полную запись игрока — кому открыт `players.edit`.
 - API: `GET /permissions`, `PATCH /permissions/:key` (`permissions.manage`, закреплённое отвечает 400), `GET /me/permissions` (любой вошедший). Изменение пишет журнал (`audit`).
 - Клиент: `AuthService.can(key)` из `GET /me/permissions` при каждой смене пользователя; `permissionGuard(key)` на страницах ([admin.guard.ts](../../client/src/app/admin.guard.ts)), меню по `PAGE_ACCESS` ([admin-layout.ts](../../client/src/pages/admin/ui/admin-layout.ts)), кнопки мастера и отзыва, профиль учётной записи (`accountRights`). Страница «Roles and permissions» (`/admin/permissions`, флаг `FF_ADMIN_PERMISSIONS`, на проде выключен): у действия один выбор «Open from», сохранение сразу.
-- Флаги `FF_*` (S8.29, ADR 0037): умолчание в сборке (`features.dev.ts`, `environment.prod.ts`, [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts)), выбор владельца — коллекция `features` (имя → аудитория `NOBODY`…`EVERYONE`). `GET /features` (публичный) отвечает `{ on, off }` для роли запроса, `GET /features/audiences` и `PATCH /features/:key` (`permissions.manage`; `audience: null` возвращает флаг релизу; `FF_ADMIN_PERMISSIONS` отвечает 400). Клиент: [feature-state.ts](../../client/src/shared/config/feature-state.ts) накладывает ответ на сборку, `AuthService.loadFeatures` спрашивает до первого экрана и при смене человека, `featureGuard` ждёт ответа. Раздел «Feature flags» — [admin-feature-flags.ts](../../client/src/pages/admin/ui/admin-feature-flags.ts) на странице «Roles and permissions».
+- Флаги `FF_*` (S8.29, S10.171, ADR 0038): каталог и стартовые значения — [features.ts](../../packages/schemas/src/features.ts), сами значения — коллекция `features`: `enabled`, `audience` (`ADMIN`…`EVERYONE`), `createdAt`, `changedAt`. Недостающие записи дописывает `FeaturesService` при старте. `GET /features` (публичный) отвечает `{ on, off }` для роли запроса, `GET /features/audiences` и `PATCH /features/:key` (`{ enabled?, audience? }`) — `permissions.manage`; `FF_ADMIN_PERMISSIONS` отвечает 400. Клиент: [feature-state.ts](../../client/src/shared/config/feature-state.ts), `AuthService.loadFeatures` спрашивает до первого экрана и при смене человека, `pageGuard` ждёт ответа. Страница «Feature flags» (`/admin/features`) — [admin-features.page.ts](../../client/src/pages/admin/ui/admin-features.page.ts); «давно активен» — `isLongActive` в `@sfl/domain`.
 
 **Цель (ADR 0030):**
 
@@ -37,11 +37,11 @@
 
 ## Данные и миграции
 
-| Что                           | dev                | prod                                |
-| ----------------------------- | ------------------ | ----------------------------------- |
-| Коллекция `permissions`       | есть (S8.28)       | есть с 17.12.2026                   |
-| Миграция `ensure-permissions` | есть               | 17.12.2026 и 25.12.2026, владелец   |
-| Коллекция `features` (S8.29)  | есть, миграции нет | появится с первым выбором владельца |
+| Что                            | dev                           | prod                              |
+| ------------------------------ | ----------------------------- | --------------------------------- |
+| Коллекция `permissions`        | есть (S8.28)                  | есть с 17.12.2026                 |
+| Миграция `ensure-permissions`  | есть                          | 17.12.2026 и 25.12.2026, владелец |
+| Коллекция `features` (S10.171) | есть, пишет сервер при старте | появится с выкатом                |
 
 Состояние — `GET /rest/migrations/status` и [runbook](../runbooks/migrations.md).
 
@@ -66,10 +66,11 @@
 - Вручную: поднять в «Roles and permissions» порог `games.create` до `ADMIN`. Под Редактором пункт «New game» исчезает, а `POST /rest/games` отвечает 403. Вернуть порог — снова работает без перезахода.
 - Порог закреплённого действия (страница прав, роли, миграции) не меняется: выбор неактивен, `PATCH` отвечает 400.
 
-- Флаги: `pnpm vitest run test/api/features.test.ts` в `server-nest/`. Вручную: `FF_PAGE_TAGS` → «Admin only»: у Администратора в меню есть Tags, гостя `/tags` уводит на главную.
+- Флаги: `pnpm vitest run test/api/features.test.ts` в `server-nest/`. Вручную, на «Feature flags»: `FF_PAGE_TAGS` включён, «Admin only»: у Администратора в меню есть Tags, гостя `/tags` уводит на главную.
 
 ## История
 
+- 25.12.2026: S10.171 — все флаги в базе, страница «Feature flags»: тогл, роли, время, метка «давно активен», подсказка и ссылка (ADR 0038).
 - 25.12.2026: S10.170 — проверка всех флагов ([feature-flags.md](../design/feature-flags.md)): `PAGE_FLAGS`, `pageGuard`, `sflPage`, две проверки линтера.
 - 25.12.2026: S8.29 — аудитория флагов в базе, `GET /features`, раздел «Feature flags» (ADR 0037).
 - 17.12.2026: S10.91 — действие `claims.answer` (с Редактора): очередь «Это я» и связь с игроком без заявки. S8.20 — `DELETE /me` и регистрация без нового действия (`@Roles()` и `@Public()`).

@@ -41,7 +41,7 @@ Angular Material остаётся только как слой поведени�
 
 **Секция или карточка.** На досках страницы игрока, матча и сезонов состоят из секций с заголовком h2, а карточки с заголовком h3 лежат внутри секции. В коде это `sfl-section` (h2, без рамки) и `sfl-card [sub]="true"` (h3). На главной блоки — самостоятельные карточки (`sfl-card` с h2 22px).
 
-**Система счёта выбирается у таблицы** (S10.127): переключатель кита `sfl-system-switch` стоит рядом с выбором сезона и виден только для сезона с S26/27 и карьеры; в старом сезоне системы одна, Ancient (`systemOfSeason`). Выбор общий для всех страниц: его хранит `RatingSystemStore` (`shared/store/rating-system.store.ts`, запоминается в браузере). Общего переключателя в шапке нет.
+**Система счёта выбирается у таблицы** (S10.127): переключатель кита `sfl-system-switch` стоит рядом с выбором сезона и виден только для сезона с S26/27 и карьеры; в старом сезоне системы одна, Ancient (`systemOfSeason`). Выбор общий для всех страниц: его хранит `RatingSystemStore` (`shared/store/rating-system.store.ts`): у вошедшего — в учётной записи ([S10.169](../specs/preferences.md)), у гостя — в браузере. Общего переключателя в шапке нет.
 
 ## SFL UI Kit (`client/src/shared/ui/kit`)
 
@@ -49,21 +49,14 @@ Angular Material остаётся только как слой поведени�
 
 ## Feature flags блоков
 
-Маска имени: `FF_<ИМЯ_ФИЧИ_ИЛИ_БЛОКА>` (`FF_HOME_VOTE`, `FF_PAGE_GAMES`). Три среды, значения лежат в `client/src/environments/`:
+Маска имени: `FF_<ИМЯ_ФИЧИ_ИЛИ_БЛОКА>` (`FF_HOME_VOTE`, `FF_PAGE_GAMES`). Включён ли флаг и кто его видит, хранит база, меняет Администратор на странице «Feature flags» ([ADR 0038](../adr/0038-every-feature-flag-lives-in-the-database.md)). Как завести флаг и где они висят — [feature-flags.md](feature-flags.md).
 
-| Среда | Файл                  | Сборка и запуск               |
-| ----- | --------------------- | ----------------------------- |
-| dev   | `environment.ts`      | `pnpm dev`                    |
-| prod  | `environment.prod.ts` | `pnpm build:prod`             |
-| тесты | `environment.unit.ts` | `ng test`: все флаги включены |
-
-- **Флаги dev лежат в `features.dev.ts`**, `environment.ts` берёт их оттуда: в тестовой сборке `fileReplacements` подменяет `environment.ts` на `environment.unit.ts`, и `environments.spec.ts` проверяет набор dev через отдельный файл. Prod и тесты объявляют флаги у себя. Окружений два, dev и prod ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)).
-- Каждый набор объявляет **все** флаги (`satisfies Record<FeatureKey, boolean>`): новый флаг без значения в любой среде не соберётся. Включаем по одному, начиная с dev.
+- Стартовые значения — `DEV_FEATURES` и `PROD_FEATURES` в [`@sfl/schemas`](../../packages/schemas/src/features.ts): с ними флаг один раз входит в базу, и по ним открывается сайт, если база молчит. В тестах клиента включены все флаги.
 - `false` — блок не рендерится (`*sflFeature="'FF_HOME_VOTE'"`), пункт меню и ссылка футера пропадают, маршрут страницы закрыт `pageGuard` и уводит на `/home`. Флаги страниц — в `shared/config/page-flags.ts`, ссылка на такую страницу идёт через `sflPage` ([feature-flags.md](feature-flags.md)). Шапка, футер и боковое меню админки строятся из тех же флагов (`app.component.ts`, `admin-layout.ts`), отдельного списка нет.
-- Каталог — `client/src/shared/config/feature-catalog.ts`: что известно о блоке (`dummy`, `needs`). Новый флаг: строка в каталоге, `false` в `features.dev.ts` и `environment.prod.ts` (и `true` в `environment.unit.ts`); `environments.spec.ts` сверяет наборы.
+- Каталог — `FEATURE_CATALOG` там же: что известно о блоке (`dummy`, `needs`).
 - `dummy: true` — блок показывает **выдуманные** данные из `@shared/dummy`; `needs` говорит, что подключить. В dev-режиме виден значок «dummy», в разметке `data-dummy`, рядом комментарий `DUMMY (<ключ>): …`. Подключили данные — `dummy(...)` → `live(...)` и уберите импорт из `@shared/dummy`.
 - Всегда открыты: `/home`, `/sign-in`, `**`; вход и выход в шапке не под флагами.
-- **Кто видит, меняется без выката** ([S8.29](../backlog/E08-security-privacy/S8.29.md), [ADR 0037](../adr/0037-feature-audiences-over-release-defaults.md)): значения выше — умолчание релиза, а Администратор в «Roles and permissions» → «Feature flags» открывает функцию себе, модераторам или всем. В коде спрашивай флаг через `FeatureService.isOn` внутри шаблона или `computed`: так блок следует за сменой человека; константа в поле класса помнит значение на момент создания.
+- В коде спрашивай флаг через `FeatureService.isOn` внутри шаблона или `computed`: так блок следует за сменой человека; константа в поле класса помнит значение на момент создания.
 
 Список блоков с `dummy: true` — это очередь работ по «функциональной части».
 
