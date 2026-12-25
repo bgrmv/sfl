@@ -70,6 +70,8 @@ describe('API: halves of a game S26/27', () => {
       statistics: [
         stat(c1, W, {
           isCaptain: true,
+          // From S26/27 a game needs an MVP (S10.157)
+          isMVP: true,
           goalsByFoot: 2,
           halves: [half('GK'), half('GK')],
         }),
@@ -137,6 +139,7 @@ describe('API: halves of a game S26/27', () => {
       statistics: [
         stat(c1, W, {
           isCaptain: true,
+          isMVP: true,
           goalsByFoot: 3,
           halves: [half('FWD'), half('FWD')],
         }),

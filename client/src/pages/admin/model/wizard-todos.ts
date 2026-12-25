@@ -8,8 +8,9 @@ import {
 } from '@angular/core';
 import { GameService } from '@entities/game';
 import { NewGameStore } from '@features/game-edit';
-import { openTodos } from '@sfl/domain';
-import type { GameTodo } from '@sfl/schemas';
+import { openTodos, todoAnswered, todoClosing } from '@sfl/domain';
+import type { GameTodo, GameTodoKind } from '@sfl/schemas';
+import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { concatMap, from, Observable, of, tap } from 'rxjs';
 
@@ -27,11 +28,13 @@ export class WizardTodos {
   private readonly store = inject(NewGameStore);
   private readonly api = inject(GameService);
   private readonly notify = injectNotifier();
+  private readonly auth = inject(AuthService);
 
   private readonly list = signal<GameTodo[]>([]);
   /** The items: open first in the order added, then the closed ones. */
   readonly items = computed(() => this.list());
   readonly open = computed(() => openTodos(this.list()));
+  readonly openItems = computed(() => this.list().filter(t => !t.doneAt));
   /** The rows being saved: their checkbox waits (instant-save controls). */
   readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -69,6 +72,7 @@ export class WizardTodos {
     return from(pending).pipe(
       concatMap(t =>
         this.api.addTodo(gameId, {
+          kind: t.kind,
           text: t.text,
           ...(t.step === undefined ? {} : { step: t.step }),
           place: t.place,
@@ -82,11 +86,40 @@ export class WizardTodos {
     return openTodos(this.list().filter(t => t.step === step));
   }
 
-  add(text: string, step: number | undefined, place: string) {
+  /** What the signed-in person may do with the item: close it, with a reason, or not at all. */
+  closing(todo: GameTodo) {
+    if (todo.id.startsWith(LOCAL)) return 'own';
+    return todoClosing(todo, this.auth.user()?.id ?? '', this.auth.isAdmin());
+  }
+
+  /** Somebody answered: the author of the item looks and closes it. */
+  answered(todo: GameTodo) {
+    return todoAnswered(todo);
+  }
+
+  /** An item of a game not created yet has nobody to answer it. */
+  canReply(todo: GameTodo) {
+    return !todo.id.startsWith(LOCAL);
+  }
+
+  reply(todo: GameTodo, text: string, done: () => void = () => {}) {
+    const clean = text.trim();
+    const id = this.store.gameId();
+    if (!clean || !id || !this.canReply(todo)) return;
+    this.save(this.api.replyTodo(id, todo.id, { text: clean }), todo.id, done);
+  }
+
+  add(
+    text: string,
+    step: number | undefined,
+    place: string,
+    kind: GameTodoKind = 'question',
+  ) {
     const clean = text.trim();
     if (!clean) return;
     const id = this.store.gameId();
     const body = {
+      kind,
       text: clean,
       ...(step === undefined ? {} : { step }),
       place: step === undefined ? '' : place,
@@ -101,6 +134,7 @@ export class WizardTodos {
           createdByName: 'you',
           createdAt: new Date().toISOString(),
           doneAt: null,
+          replies: [],
         },
       ]);
       return;
@@ -108,8 +142,11 @@ export class WizardTodos {
     this.save(this.api.addTodo(id, body), null);
   }
 
-  /** Closes the item or opens it again; an item of a new game changes in the page. */
-  toggle(todo: GameTodo) {
+  /**
+   * Closes the item or opens it again; the admin gives a `reason` for the item of another person.
+   * An item of a new game changes in the page.
+   */
+  toggle(todo: GameTodo, reason?: string, saved: () => void = () => {}) {
     const done = !todo.doneAt;
     const id = this.store.gameId();
     if (!id || todo.id.startsWith(LOCAL)) {
@@ -122,12 +159,17 @@ export class WizardTodos {
       );
       return;
     }
-    this.save(this.api.patchTodo(id, todo.id, { done }), todo.id);
+    this.save(
+      this.api.patchTodo(id, todo.id, { done, ...(reason ? { reason } : {}) }),
+      todo.id,
+      saved,
+    );
   }
 
   private save(
     request: Observable<{ todos?: GameTodo[] }>,
     row: string | null,
+    done: () => void = () => {},
   ) {
     if (row) this.busy.update(set => new Set(set).add(row));
     request.subscribe({
@@ -137,6 +179,7 @@ export class WizardTodos {
           this.list().filter(t => t.id.startsWith(LOCAL)),
         );
         this.release(row);
+        done();
       },
       error: e => {
         this.release(row);

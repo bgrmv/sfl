@@ -60,6 +60,8 @@ import {
 import {
   calculateGameMetadata,
   confirmationRefusal,
+  sendsBack,
+  statusAfterConfirmation,
   gameAuthor,
   ancientGamePoints,
   gameWeek,
@@ -148,6 +150,7 @@ import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
 import { defaultHalfTime } from './goal-sequence';
+import { closersOf, countToCheck, toCheckText } from './to-check';
 import { WizardTodos } from './wizard-todos';
 
 export const WIZARD_STEPS = [
@@ -334,6 +337,8 @@ export class WizardState {
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;
   private readonly auth = inject(AuthService);
+  /** Without the right to edit the person reads the game, asks, answers and votes (S10.157). */
+  readonly canEdit = this.auth.can('games.edit');
   private readonly activity = signal<LeagueActivity>(
     leagueActivity([], new Date()),
   );
@@ -725,8 +730,9 @@ export class WizardState {
       return this.medals() ? `${this.nick(id)}: no medal yet` : this.nick(id);
     };
     const keepers = this.goalkeeperProblems();
-    const halves = this.halvesProblems();
-    const out: WizardCheck[] = this.blockers().map((text, i) => ({
+    // The missing order has its own item
+    const halves = this.halvesProblems().filter(v => v.rule !== 'P-09');
+    const out: WizardCheck[] = this.otherBlockers().map((text, i) => ({
       id: `blocker-${i}`,
       text,
       hint: 'The game cannot be saved until it is fixed',
@@ -861,17 +867,6 @@ export class WizardState {
         optional: false,
         step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
       });
-    if (this.todosOn)
-      out.push({
-        id: 'todos',
-        text: 'The to-do list is done',
-        state: state(!this.todos.open()),
-        hint: this.todos.open()
-          ? `${this.todos.open()} open in "To check": the game is confirmed once every item is closed`
-          : 'Nothing open to check',
-        optional: false,
-        step: null,
-      });
     out.push(
       {
         id: 'mvp',
@@ -879,8 +874,10 @@ export class WizardState {
         state: state(mvpIds.length > 0),
         hint: mvpIds.length
           ? `${mvpIds.length} · ${mvpIds.map(mvpText).join(', ')}`
-          : 'Optional: nobody is MVP in this game',
-        optional: true,
+          : this.medals()
+            ? 'Required from S26/27: give a medal to one player at least'
+            : 'Optional: nobody is MVP in this game',
+        optional: !this.medals(),
         step: 3,
       },
       {
@@ -900,7 +897,21 @@ export class WizardState {
   });
   /** The checks as one state, for the icon of the toolbar (S10.146). */
   readonly checksState = computed(() => checksStatus(this.checks()));
-  private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
+  /** Required items that are not done. */
+  readonly requiredLeft = computed(() =>
+    this.checks().filter(c => !c.optional && c.state !== 'ok'),
+  );
+  /** What keeps the game from the vote: one count for the menu, the steps, the review and Confirm (S10.157). */
+  readonly toCheck = computed(() =>
+    countToCheck(this.requiredLeft().length, this.todos.items()),
+  );
+  /** What is left on a step: its required items and the questions and comments about it. */
+  leftOnStep(step: number) {
+    return (
+      this.requiredLeft().filter(c => c.step === step).length +
+      this.todos.openOnStep(step)
+    );
+  }
   /** The numbers of the game as publishing will count them; null while the squads are incomplete. */
   private readonly metadata = computed(() => {
     try {
@@ -1039,6 +1050,13 @@ export class WizardState {
     const first = this.marks().findIndex(m => m !== 'ok');
     return `Finish the step ${first + 1} · ${this.steps[first]} first`;
   });
+  /** Opens the step of an item to check, or the last open one on the way to it. */
+  openStep(step: number) {
+    const open = this.open();
+    while (step > 0 && !open[step]) step -= 1;
+    this.go(step);
+  }
+
   /**
    * Opens a step if the steps before it are done. A move to another step saves the game when
    * it can be saved (S10.126): a saved game at once, without the pause of the autosave; a new
@@ -1052,7 +1070,7 @@ export class WizardState {
 
   private saveOnMove(step: number) {
     if (this.game().id) {
-      if (canAutosave(this.autosaveInput())) this.store.updateGame();
+      if (this.mayAutosave()) this.store.updateGame();
       return;
     }
     if (!this.canSave()) return;
@@ -1194,11 +1212,24 @@ export class WizardState {
         this.notify.success(`Working season: ${seasonLabel(season)}`);
       });
     });
+    // The first change of a game somebody else sent to review is asked about (S10.158)
+    effect(() => {
+      const ask = this.waitsForConsent();
+      const review = this.game().status === EnumGameStatus.Review;
+      untracked(() => {
+        // Sent to review once more, it is asked again
+        if (!review) this.editAgreed.set(false);
+        if (ask && !this.editQuestion) this.askEdit();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const question = this.editQuestion;
+      this.editQuestion = null;
+      question?.close();
+    });
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
-      this.game().id && canAutosave(this.autosaveInput())
-        ? this.store.saveRequest()
-        : null;
+      this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
     // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
@@ -1212,7 +1243,8 @@ export class WizardState {
     // The lease of a saved game is taken when it is loaded and renewed by a pulse
     effect(() => {
       const id = this.store.gameId();
-      if (id) this.lease.start(id);
+      // Who only checks takes no lease (S10.157): the game stays free for its editors
+      if (id && this.canEdit) this.lease.start(id);
     });
     // A game somebody else is editing: asked once, back to the games or stay and look (S10.143)
     effect(() => {
@@ -1239,7 +1271,7 @@ export class WizardState {
     toObservable(this.store.game)
       .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
       .subscribe(() => {
-        if (canAutosave(this.autosaveInput())) this.store.updateGame();
+        if (this.mayAutosave()) this.store.updateGame();
       });
   }
 
@@ -1261,7 +1293,13 @@ export class WizardState {
     changed: this.store.hasChanges(),
     saving: this.store.saving(),
   }));
-  readonly autosaveLabel = computed(() => autosaveLabel(this.autosaveInput()));
+  /** Nothing is saved while the first change of a game on review waits for an answer (S10.158). */
+  private mayAutosave() {
+    return !this.waitsForConsent() && canAutosave(this.autosaveInput());
+  }
+  readonly autosaveLabel = computed(() =>
+    this.canEdit ? autosaveLabel(this.autosaveInput()) : '',
+  );
 
   /** The first thing that keeps the game from being saved, and the step to fix it. */
   private readonly saveProblem = computed(() => {
@@ -1286,7 +1324,8 @@ export class WizardState {
     const { problem, step } = this.saveProblem();
     return saveStatusOf({
       created,
-      busy: this.lease.state() === 'busy',
+      busy: this.locked(),
+      viewer: !this.canEdit,
       published: this.published(),
       saving: this.store.saving(),
       changed: this.store.hasChanges(),
@@ -1427,7 +1466,10 @@ export class WizardState {
     const stage = this.stage();
     if (stage !== 'draft' && stage !== 'review') return null;
     if (this.canVote() && this.confirmBlock() === null) return 'turn';
-    return stage === 'draft' && this.marks().at(-1) !== 'ok' ? 'finish' : null;
+    return stage === 'draft' &&
+      (this.marks().at(-1) !== 'ok' || this.requiredLeft().length)
+      ? 'finish'
+      : null;
   });
   /** The stage on the toolbar opens the review, where the publication is decided. */
   openReview() {
@@ -1457,6 +1499,7 @@ export class WizardState {
         createdBy: g.createdBy,
         editors: g.editors,
         confirmations: g.confirmations,
+        returnedBy: g.returnedBy,
         todos: this.todos.items(),
       },
       me,
@@ -1466,11 +1509,18 @@ export class WizardState {
       return gameAuthor(g) === me
         ? 'You sent it to review: it waits for another person'
         : 'You confirmed it';
+    const left = toCheckText(this.toCheck());
     if (refusal === 'todos')
-      return `Close the to-do list first: ${this.todos.open()} open`;
+      return `Still to check: ${left}. Closed by ${closersOf(this.todos.items(), me)}`;
     if (refusal === 'author-first')
       return 'Its creator confirms it first and sends it to review';
     if (this.lease.state() === 'busy') return 'Another admin is editing';
+    const required = this.requiredLeft();
+    if (required.length) {
+      const names = required.slice(0, 2).map(c => c.text);
+      const more = required.length - names.length;
+      return `Still to check: ${left}: ${names.join(', ')}${more ? ` and ${more} more` : ''}`;
+    }
     if (this.marks().at(-1) !== 'ok')
       return 'Finish the steps first: the review lists what is missing';
     if (!this.canSave()) return 'Fix the errors first';
@@ -1478,11 +1528,83 @@ export class WizardState {
   });
 
   /** What the vote does, for the title of the button. */
-  readonly confirmEffect = computed(() =>
-    this.game().status === EnumGameStatus.Review
+  readonly confirmEffect = computed(() => {
+    if (this.sendsBack())
+      return 'Your vote for your change; the creator looks at it and publishes the game';
+    const me = this.auth.user()?.id;
+    return me &&
+      statusAfterConfirmation(this.game(), me) === EnumGameStatus.Published
       ? 'Your confirmation publishes the game'
-      : 'Your confirmation sends the game to review',
+      : 'Your confirmation sends the game to review';
+  });
+
+  /**
+   * The vote sends my change of somebody else's game back to its creator (S10.158): the change
+   * has made a draft of it, or will do so when it is saved together with the vote.
+   */
+  readonly sendsBack = computed(() => {
+    const me = this.auth.user()?.id;
+    if (!me) return false;
+    return (
+      sendsBack(this.game(), me) ||
+      (this.othersOnReview() && this.store.hasChanges())
+    );
+  });
+  /** The word on the button of the vote. */
+  readonly confirmLabel = computed(() =>
+    this.sendsBack() ? 'Send back to the author' : 'Confirm',
   );
+
+  readonly historyOn = inject(FeatureService).isOn('FF_ADMIN_HISTORY');
+  /** Somebody else created the game and it is on review: a change returns it to him (S13.6). */
+  private readonly othersOnReview = computed(() => {
+    const g = this.game();
+    const author = gameAuthor(g);
+    return (
+      g.status === EnumGameStatus.Review &&
+      author !== undefined &&
+      author !== this.auth.user()?.id
+    );
+  });
+  /** The person agreed that his change returns this game to its creator. */
+  private readonly editAgreed = signal(false);
+  private editQuestion: MatDialogRef<ConfirmDialogComponent> | null = null;
+  private readonly waitsForConsent = computed(
+    () =>
+      this.historyOn &&
+      this.othersOnReview() &&
+      this.store.hasChanges() &&
+      !this.editAgreed(),
+  );
+  /** Grows when the person would rather ask than change: the toolbar opens "To check". */
+  readonly askInstead = signal(0);
+
+  private askEdit() {
+    const data: ConfirmDialogData = {
+      title: 'The game goes back to its author',
+      text: 'It is on review. A change takes the votes back, and the author has to confirm the game again. Not sure about something? Ask a question in "To check" instead: the game stays on review.',
+      confirmLabel: 'Change the game',
+      cancelLabel: 'Ask a question',
+    };
+    const question = this.dialog.open(ConfirmDialogComponent, {
+      data,
+      role: 'alertdialog',
+    });
+    this.editQuestion = question;
+    question.afterClosed().subscribe((change?: boolean) => {
+      // Closed by the page that left it is not an answer
+      if (this.editQuestion !== question) return;
+      this.editQuestion = null;
+      if (change) {
+        this.editAgreed.set(true);
+        // The pause of the autosave went by under the question
+        if (this.mayAutosave()) this.store.updateGame();
+        return;
+      }
+      this.store.discardChanges();
+      if (change === false) this.askInstead.update(n => n + 1);
+    });
+  }
 
   confirm() {
     if (this.confirmBlock()) return;
@@ -1901,7 +2023,9 @@ export class WizardState {
   }
 
   /** Somebody else holds the lease: the steps can be looked through, not changed. */
-  readonly locked = computed(() => this.lease.state() === 'busy');
+  readonly locked = computed(
+    () => !this.canEdit || this.lease.state() === 'busy',
+  );
 
   /** Why the wizard is read only, as the page and the question say it. */
   readonly readOnlyReason = computed(() => {
@@ -1939,6 +2063,12 @@ export class WizardState {
   }
   /** What keeps the game from being saved (rules of the server and of the form). */
   readonly blockers = computed(() => [...this.store.errors().values()]);
+  /** The blockers that no required item says yet: the captains and the squads have their own. */
+  private readonly otherBlockers = computed(() =>
+    [...this.store.errors()]
+      .filter(([key]) => !/^(captain|teams|statistics):/.test(key))
+      .map(([, text]) => text),
+  );
 
   addToTeam(playerId: string, teamId: string) {
     const playerData = this.players().find(p => p.id === playerId);

@@ -3,6 +3,7 @@ import {
   gameDuelAnswerSchema,
   gameSchema,
   gamesSchema,
+  gameHistorySchema,
   fanOptionSchema,
   fanOptionsSchema,
   missingGamesSchema,
@@ -11,8 +12,10 @@ import {
   type FanInput,
   type FanOption,
   type GameDuel,
+  type GameHistoryDTO,
   type GameTodoInput,
   type GameTodoPatch,
+  type GameTodoReplyInput,
   type MissingGames,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
@@ -175,6 +178,13 @@ export class GameService {
       .pipe(checkedResponse(gameSchema, 'POST games/:id/revoke'), asGame);
   }
 
+  /** The versions of the game and what changed since my last vote (S10.158). */
+  public history(id: string): Observable<GameHistoryDTO> {
+    return this.httpService
+      .get<unknown>(`games/${id}/history`)
+      .pipe(checkedResponse(gameHistorySchema, 'GET games/:id/history'));
+  }
+
   /** A new open item of the to-do list (S10.99); not a change of the game. */
   public addTodo(id: string, todo: GameTodoInput): Observable<IGameDTO> {
     return this.httpService
@@ -182,7 +192,24 @@ export class GameService {
       .pipe(checkedResponse(gameSchema, 'POST games/:id/todos'), asGame);
   }
 
-  /** Closes the item or opens it again; only its author changes the words. */
+  /** A reply under an open item (S10.157). */
+  public replyTodo(
+    id: string,
+    todoId: string,
+    reply: GameTodoReplyInput,
+  ): Observable<IGameDTO> {
+    return this.httpService
+      .post<GameTodoReplyInput, unknown>(
+        `games/${id}/todos/${todoId}/replies`,
+        reply,
+      )
+      .pipe(
+        checkedResponse(gameSchema, 'POST games/:id/todos/:todoId/replies'),
+        asGame,
+      );
+  }
+
+  /** Its author closes the item or opens it again, the admin does it with a reason (S10.157). */
   public patchTodo(
     id: string,
     todoId: string,
