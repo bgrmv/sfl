@@ -13,6 +13,7 @@ import {
 } from '@sfl/schemas';
 import type { RatingSystem } from '@entities/player';
 import type { Sort } from '@shared/lib/table-query';
+import { dayText } from '@shared/lib/dates';
 
 export type Scope = 'season' | 'career';
 export type Values = 'total' | 'game';
@@ -290,12 +291,9 @@ export const seasonsUntil = (today: Date): number[] =>
 /** `2027-5`: the value of a game in the pickers. */
 export const roundKey = (r: Round) => `${r.season}-${r.number}`;
 
-/** `Game 5 · 2 Jan`: a game as the pickers name it, the date in the time zone of the reader. */
+/** `Game 5 · 2 January 2027`: a game as the pickers name it, the date in the time zone of the reader. */
 export const roundLabel = (r: RoundOption) =>
-  `Game ${r.number} · ${new Date(r.date).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  })}${r.draft ? ' · draft' : ''}`;
+  `Game ${r.number} · ${dayText(r.date)}${r.draft ? ' · draft' : ''}`;
 
 /** The games of the pickers grouped by season, in the order of the games. */
 export function roundGroups(

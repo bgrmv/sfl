@@ -15,7 +15,6 @@ import {
 } from '@angular/core/rxjs-interop';
 import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { format } from 'date-fns';
 import {
   catchError,
   debounceTime,
@@ -161,6 +160,7 @@ import { goalsToPlace, orderComplete } from './goal-pool';
 import { defaultHalfTime } from './goal-sequence';
 import { closersOf, countToCheck, toCheckText } from './to-check';
 import { WizardTodos } from './wizard-todos';
+import { dayText, timeText } from '@shared/lib/dates';
 
 export const WIZARD_STEPS = [
   'Game',
@@ -1937,13 +1937,7 @@ export class WizardState {
   });
   readonly seasonName = seasonLabel;
   readonly dayText = computed(() => {
-    const day = this.pickedDay();
-    return day
-      ? format(
-          new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
-          'd MMM',
-        )
-      : '—';
+    return this.pickedDay() ? dayText(this.game().playedAt) : '—';
   });
   readonly weeks = computed(() =>
     this.game().season ? weeksInSeason(this.game().season) : 52,
@@ -2167,7 +2161,7 @@ export class WizardState {
       return 'This game is published. Revoke the publication on the Games page to change it';
     const until = this.lease.until();
     return `${this.lease.owner() ?? 'Someone'} is editing this game${
-      until ? ` until ${format(until, 'HH:mm')}` : ''
+      until ? ` until ${timeText(until)}` : ''
     }`;
   });
 

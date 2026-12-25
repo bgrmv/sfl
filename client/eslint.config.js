@@ -17,8 +17,15 @@ const sameLayerPattern = layer => ({
   regex: `^@${layer}/[^/]+$`,
   message: `FSD: slices of the ${layer} layer do not import each other.`,
 });
+// Dates are written in one place, the month in words (S10.175)
+const DATES =
+  'Write a date with @shared/lib/dates, in a template with the pipe sflDate (S10.175).';
+const datePaths = [
+  { name: '@angular/common', importNames: ['DatePipe'], message: DATES },
+  { name: 'date-fns', importNames: ['format'], message: DATES },
+];
 const layerRule = patterns => ({
-  'no-restricted-imports': ['error', { patterns }],
+  'no-restricted-imports': ['error', { paths: datePaths, patterns }],
 });
 function fsdBoundaries() {
   return [
@@ -66,10 +73,11 @@ function fsdBoundaries() {
 
 const RAW_HTML =
   'Data of people is shown as text, not as HTML (S8.6). A constant of the code: disable the line and say why.';
-const noRawHtml = selectors => ({
+const noRawHtml = (selectors, others = []) => ({
   'no-restricted-syntax': [
     'error',
     ...selectors.map(selector => ({ selector, message: RAW_HTML })),
+    ...others,
   ],
 });
 
@@ -84,10 +92,19 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      ...noRawHtml([
-        'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
-        'CallExpression > MemberExpression.callee[property.name=/^(insertAdjacentHTML|bypassSecurityTrust\\w+)$/]',
-      ]),
+      ...noRawHtml(
+        [
+          'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
+          'CallExpression > MemberExpression.callee[property.name=/^(insertAdjacentHTML|bypassSecurityTrust\\w+)$/]',
+        ],
+        [
+          {
+            selector:
+              'CallExpression > MemberExpression.callee[property.name=/^toLocale(Date|Time)String$/]',
+            message: DATES,
+          },
+        ],
+      ),
       '@angular-eslint/directive-selector': [
         'error',
         { type: 'attribute', prefix: 'sfl', style: 'camelCase' },
@@ -108,6 +125,10 @@ module.exports = tseslint.config(
     },
   },
   ...fsdBoundaries(),
+  {
+    files: ['src/shared/lib/dates/index.ts'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
   {
     files: ['**/*.html'],
     extends: [

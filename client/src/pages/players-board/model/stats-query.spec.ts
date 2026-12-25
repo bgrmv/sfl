@@ -268,7 +268,7 @@ describe('drafts: a preview for those who confirm games', () => {
         date: '2027-03-06T10:00:00Z',
         draft: true,
       }),
-    ).toBe('Game 12 · 6 Mar · draft');
+    ).toBe('Game 12 · 6 March 2027 · draft');
   });
 });
 
@@ -276,7 +276,7 @@ describe('the pickers name the games', () => {
   it('a game is its number and its date, the value its season and week', () => {
     expect(
       roundLabel({ season: 2027, number: 5, date: '2027-01-02T10:00:00Z' }),
-    ).toBe('Game 5 · 2 Jan');
+    ).toBe('Game 5 · 2 January 2027');
     expect(roundKey({ season: 2027, number: 5 })).toBe('2027-5');
   });
 

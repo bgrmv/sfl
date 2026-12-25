@@ -22,7 +22,7 @@ import {
   type RatingSystem,
 } from '@entities/player';
 import type { StatsRangeDTO } from '@sfl/schemas';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonLabel } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
 import { RatingSystemStore } from '@shared/store/rating-system.store';

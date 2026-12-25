@@ -70,7 +70,7 @@ export class NotFoundPageComponent {}
         <sfl-state
           icon="games"
           title="No games yet"
-          text="Numbers and charts appear after the first published game. The next Saturday is 21 Nov."
+          text="Numbers and charts appear after the first published game. The next Saturday is 21 November 2026."
         >
           <a
             sflBtn

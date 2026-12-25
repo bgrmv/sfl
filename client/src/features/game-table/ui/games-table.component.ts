@@ -10,6 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { GameListStatisticsPipe, GameStore, TGameFinal } from '@entities/game';
 
 import { sortedTableSource } from '@shared/lib/sorted-table-source';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 @Component({
   selector: 'sfl-games-table',
   standalone: true,
@@ -18,6 +19,7 @@ import { sortedTableSource } from '@shared/lib/sorted-table-source';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
+    DateTextPipe,
     MatTableModule,
     MatCardModule,
     MatSortModule,

@@ -14,10 +14,10 @@ import type { GameChangeDTO, GameHistoryDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
-import { format } from 'date-fns';
 import type { Subscription } from 'rxjs';
 import { changeLine } from '../../model/wizard-history';
 import { WizardState } from '../../model/wizard.state';
+import { dateTimeText } from '@shared/lib/dates';
 
 /**
  * Reviewer edits in "To check" (S10.158): what changed in the game since my last vote, and by
@@ -306,7 +306,7 @@ export class WizardHistoryComponent {
   protected readonly versions = computed(() =>
     (this.history()?.versions ?? [])
       .map((v, i) => {
-        const when = format(new Date(v.at), 'd MMM, HH:mm');
+        const when = dateTimeText(v.at);
         const lines = v.changes?.map(c => this.line(c)) ?? null;
         const what = lines
           ? `${lines.length} ${lines.length === 1 ? 'change' : 'changes'}`

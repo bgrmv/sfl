@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
 import {
   confirmationRefusal,
@@ -60,6 +59,7 @@ import {
 import { SeasonCloseBannerComponent } from './season-close-banner';
 import { closersOf, toCheckText } from '../model/to-check';
 import { OpenTodosComponent, type TodoClose } from './open-todos';
+import { dayText } from '@shared/lib/dates';
 
 /**
  * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
@@ -133,6 +133,10 @@ const MARKS: readonly GameMark[] = [
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* The day and the month stay on one line on a phone (S10.175) */
+    .date {
+      min-width: 124px;
+    }
     .tools {
       display: flex;
       flex-wrap: wrap;
@@ -402,7 +406,7 @@ const MARKS: readonly GameMark[] = [
                     [attr.aria-busy]="r.id && busy() === r.id ? 'true' : null"
                   >
                     <td>Game {{ r.number }}</td>
-                    <td class="k-muted">{{ r.date }}</td>
+                    <td class="k-muted date">{{ r.date }}</td>
                     <td>{{ r.score }}</td>
                     <td>
                       <sfl-ribbon-mark
@@ -961,7 +965,7 @@ export class AdminGamesPageComponent {
   protected readonly typed = signal('');
 
   protected dateOf(at: string | Date) {
-    return format(at, 'EEE d MMM');
+    return dayText(at);
   }
 
   private readonly todosOn = this.features.isOn('FF_ADMIN_TODO');

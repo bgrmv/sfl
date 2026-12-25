@@ -127,7 +127,7 @@ describe('Process games (S10.40)', () => {
   it('a row shows the day, the start of the note and what to do with it', async () => {
     const { el } = await setup();
     const [withNote, without, started] = el.querySelectorAll('.queue li');
-    expect(withNote.textContent).toContain('19 Dec 2015');
+    expect(withNote.textContent).toContain('19 December 2015');
     expect(withNote.textContent).toContain('Reds 5:4');
     expect(withNote.textContent).not.toContain('Mark skipped');
     expect(without.textContent).toContain('No note');

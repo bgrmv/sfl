@@ -4,11 +4,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { PlayerClaim } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { AdminClaimsQueue } from '../model/claims-queue';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /**
  * "This is me" claims (S10.91, ADR 0027). LIVE (FF_ADMIN_CLAIMS): the person as
@@ -17,7 +17,7 @@ import { AdminClaimsQueue } from '../model/claims-queue';
  */
 @Component({
   selector: 'sfl-admin-claims-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -87,7 +87,7 @@ import { AdminClaimsQueue } from '../model/claims-queue';
                     <div class="text">{{ c.message }}</div>
                   }
                   <span class="k-small k-muted">
-                    {{ c.createdAt | date: 'd MMM y, HH:mm' }}
+                    {{ c.createdAt | sflDate: 'time' }}
                   </span>
                 </div>
                 @if (rejecting() === c.id) {

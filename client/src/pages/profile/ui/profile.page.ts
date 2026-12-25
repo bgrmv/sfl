@@ -9,7 +9,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { profileInputSchema, type Profile } from '@sfl/schemas';
 import { AvatarEditorComponent, type NewAvatar } from '@features/avatar-edit';
@@ -24,6 +23,7 @@ import {
 } from '@shared/ui/kit';
 import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /**
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
@@ -35,7 +35,7 @@ import { ProfileService } from '../api/profile.service';
   selector: 'sfl-profile-page',
   imports: [
     AvatarEditorComponent,
-    DatePipe,
+    DateTextPipe,
     RouterLink,
     ClaimPlayerComponent,
     ...KIT,
@@ -221,9 +221,9 @@ import { ProfileService } from '../api/profile.service';
                 <span class="k-grow">
                   {{ provider(i.provider) }}
                   <div class="k-muted k-small">
-                    linked {{ i.linkedAt | date: 'd MMM y' }}
+                    linked {{ i.linkedAt | sflDate }}
                     @if (i.lastSignInAt) {
-                      · last sign-in {{ i.lastSignInAt | date: 'd MMM y' }}
+                      · last sign-in {{ i.lastSignInAt | sflDate }}
                     }
                   </div>
                 </span>
