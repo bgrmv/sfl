@@ -2434,6 +2434,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(chips).toContain('Balance');
   });
 
+  it('the select of a captain has the chips "Active" and "Recent captain" (S10.83)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const input = w.el.querySelector(
+      'input[aria-label="Captain · Yellow"]',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    const chips = [
+      ...w.el.querySelectorAll('sfl-filter-chips [aria-pressed]'),
+    ].map(b => b.textContent?.trim());
+    expect(chips).toEqual(['Active', 'Recent captain']);
+  });
+
   it('a game before S26/27 shows no positions anywhere and needs none (S10.127)', () => {
     const w = setup();
     draft(w);

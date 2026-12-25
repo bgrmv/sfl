@@ -1,3 +1,4 @@
+import { applyFilters, type FilterField } from '@shared/lib/table-query';
 import type { StatChip } from './stat-chips';
 
 /** Contract of `sfl-select`: knows nothing about players (S10.83). `disabled` holds the reason. */
@@ -15,6 +16,40 @@ export interface SelectOption {
   group?: string;
   /** The reason the option cannot be chosen; shown instead of `meta`. */
   disabled?: string;
+  /** What the option is, by the keys of the filter chips: `active` (S10.83). */
+  traits?: readonly string[];
+}
+
+/** One filter chip: the options with a trait or, by "is not", the ones without it. */
+export interface SelectFilter {
+  /** The trait of an option. */
+  key: string;
+  label: string;
+}
+
+export interface SelectFilterChoice {
+  on: boolean;
+  op: 'is' | 'isNot';
+}
+
+/** By the key of a filter; one that is not here is off and says "is". */
+export type SelectFilterState = Readonly<Record<string, SelectFilterChoice>>;
+
+const TRAITS: FilterField = { key: 'traits', label: 'Traits', type: 'choice' };
+
+/** All the chips that are on must hold, by the same rules as the filters of a table. */
+export function filterByTraits(
+  options: readonly SelectOption[],
+  filters: readonly SelectFilter[],
+  state: SelectFilterState,
+): SelectOption[] {
+  return applyFilters(
+    options,
+    filters
+      .filter(f => state[f.key]?.on)
+      .map(f => ({ field: TRAITS.key, op: state[f.key].op, value: f.key })),
+    [TRAITS],
+  );
 }
 
 export interface SelectGroup {

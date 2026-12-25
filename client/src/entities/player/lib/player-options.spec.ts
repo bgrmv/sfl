@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { leagueActivity } from '@sfl/domain';
-import { gamesToActivity, playerOptions } from './player-options';
+import {
+  gamesToActivity,
+  PLAYER_FILTERS,
+  playerOptions,
+} from './player-options';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const stat = (playerId: string, isCaptain = false) => ({ playerId, isCaptain });
@@ -72,5 +76,33 @@ describe('player options for sfl-select (S10.84)', () => {
     });
     expect(options.find(o => o.id === 'a')?.stats).toEqual([chip]);
     expect(options.find(o => o.id === 'b')?.stats).toBeUndefined();
+  });
+
+  it('marks the active players and the recent captains for the filter chips (S10.83)', () => {
+    const activity = leagueActivity(
+      [
+        {
+          playedAt: day('2026-11-12'),
+          playerIds: ['a', 'b'],
+          captainIds: ['a'],
+        },
+      ],
+      TODAY,
+    );
+    const options = playerOptions(players, { activity, recent: 'captains' });
+    expect(options.map(o => o.traits)).toEqual([
+      ['active', 'recentCaptain'],
+      ['active'],
+      [],
+    ]);
+    expect(PLAYER_FILTERS.map(f => f.key)).toEqual(['active', 'recentCaptain']);
+  });
+
+  it('nobody is rare while the history of the games is not known', () => {
+    const options = playerOptions(players, {
+      activity: leagueActivity([], TODAY),
+      recent: 'captains',
+    });
+    expect(options.every(o => o.traits?.includes('active'))).toBe(true);
   });
 });
