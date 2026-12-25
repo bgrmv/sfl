@@ -209,6 +209,7 @@ const GAME_STRINGS_KEPT = new Set([
   'id',
   'createdBy',
   'storyAuthorId',
+  'returnedBy',
 ]);
 // A link to a round review (S10.98) is public and names the round and the score,
 // not people: it is kept when it leads to the league's news over https
@@ -272,6 +273,14 @@ const games = collections.games.docs.map(game => {
       return item;
     });
     if (game.todos.length) blankedGameFields.add('todos');
+  }
+  // The versions (S10.158) hold ids and numbers; the fingerprints of the texts are dropped, a
+  // short text could be guessed by its fingerprint
+  if (Array.isArray(game.history)) {
+    copy.history = game.history.map(v => ({
+      ...v,
+      content: { ...v.content, marks: {} },
+    }));
   }
   // Who confirmed the draft (S10.35) and who holds the lease (S10.54): the
   // account id stays, the copied name follows the account

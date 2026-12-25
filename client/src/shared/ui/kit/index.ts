@@ -10,10 +10,10 @@ export * from './flip';
 export * from './ribbon';
 export * from './ribbon-mark';
 export * from './saturday-picker';
+export * from './position-choice';
 export * from './position-select';
 export * from './position-badge';
 export * from './position-tile';
-export * from './position-filter';
 export * from './position-grid';
 export * from './beach-pitch';
 export * from './role-badge';
@@ -73,7 +73,6 @@ import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
 import { PositionBadgeComponent } from './position-badge';
 import { PositionTileComponent } from './position-tile';
-import { PositionFilterComponent } from './position-filter';
 import { RoleBadgeComponent } from './role-badge';
 import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
 import { MetricTileComponent } from './metric-tile';
@@ -134,7 +133,6 @@ export const KIT = [
   PositionSelectComponent,
   PositionBadgeComponent,
   PositionTileComponent,
-  PositionFilterComponent,
   RoleBadgeComponent,
   RuleMarkComponent,
   RuleNoteComponent,

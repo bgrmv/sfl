@@ -24,11 +24,11 @@ export {
 } from './lib/player-options';
 export { pairReason } from './lib/captain-pairs';
 export {
+  byPositions,
   draftPool,
   draftStatChips,
   draftStatLine,
   matchesPosition,
   positionCounts,
   type DraftRow,
-  type DraftStatus,
 } from './lib/draft-pool';

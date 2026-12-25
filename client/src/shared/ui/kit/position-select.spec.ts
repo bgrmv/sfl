@@ -297,4 +297,133 @@ describe('sfl-position-select (S10.28)', () => {
       expect(el.textContent).not.toContain('Choose a direction');
     });
   });
+
+  describe('several positions, for a filter (S10.84)', () => {
+    function many(
+      values: string[] = [],
+      counts?: Readonly<Record<string, number>>,
+    ) {
+      const s = setup();
+      s.fixture.componentRef.setInput('multiple', true);
+      s.fixture.componentRef.setInput('placeholder', 'All positions');
+      s.fixture.componentRef.setInput('values', values);
+      if (counts) s.fixture.componentRef.setInput('counts', counts);
+      s.fixture.detectChanges();
+      const click = (code: string) => {
+        s.cell(code).click();
+        s.fixture.detectChanges();
+      };
+      return {
+        ...s,
+        click,
+        values: () => s.fixture.componentInstance.values(),
+      };
+    }
+    const tiles = (el: Element) =>
+      [...el.querySelectorAll('sfl-position-tile')].map(t =>
+        t.getAttribute('data-code'),
+      );
+
+    it('stays open and adds roles, directions and "no position"; a second press takes one away', () => {
+      const m = many();
+      m.open();
+      expect(m.grid()!.getAttribute('aria-multiselectable')).toBe('true');
+      m.click('GK:');
+      m.click('DEF:SEA');
+      m.click('');
+      expect(m.grid()).not.toBeNull();
+      expect(m.values()).toEqual(['GK', 'DS', 'None']);
+      expect(m.cell('DEF:SEA').getAttribute('aria-selected')).toBe('true');
+      expect(m.cell('DEF:').getAttribute('aria-selected')).toBe('false');
+      m.click('GK:');
+      expect(m.values()).toEqual(['DS', 'None']);
+    });
+
+    it('a role takes the place of its directions, a direction the place of its role', () => {
+      const m = many(['DS', 'DD', 'MC']);
+      m.open();
+      m.click('DEF:');
+      expect(m.values()).toEqual(['MC', 'DEF']);
+      m.click('DEF:CENTER');
+      expect(m.values()).toEqual(['MC', 'DC']);
+    });
+
+    it('the button shows the tiles and names of the chosen, the placeholder without any', () => {
+      const m = many(['GK', 'DS', 'None']);
+      expect(tiles(m.button())).toEqual(['GK', 'DS']);
+      expect(m.button().textContent).toContain('None');
+      expect(m.button().getAttribute('aria-label')).toBe(
+        'Position of Max: Goalkeeper, Sea defender, No position',
+      );
+      expect(many().button().textContent).toContain('All positions');
+    });
+
+    it('the keyboard picks several without closing, Escape closes', () => {
+      const m = many();
+      m.key('ArrowDown');
+      m.key('ArrowDown');
+      m.key('Enter');
+      m.key('ArrowRight');
+      m.key(' ');
+      expect(m.grid()).not.toBeNull();
+      expect(m.values()).toEqual(['GK', 'DC']);
+      m.key('Escape');
+      expect(m.grid()).toBeNull();
+      expect(m.values()).toEqual(['GK', 'DC']);
+    });
+
+    it('tells how many players each choice has; a choice nobody has cannot be added, only removed', () => {
+      const m = many(['FWD'], { GK: 1, DEF: 4, DS: 2 });
+      m.open();
+      expect(m.cell('DEF:SEA').getAttribute('aria-label')).toBe(
+        'Sea defender, 2 players',
+      );
+      expect(m.cell('GK:').getAttribute('aria-label')).toBe(
+        'Goalkeeper, 1 player',
+      );
+      expect(m.cell('MID:').getAttribute('aria-disabled')).toBe('true');
+      m.click('MID:');
+      expect(m.values()).toEqual(['FWD']);
+      expect(m.cell('FWD:').getAttribute('aria-disabled')).toBeNull();
+      m.click('FWD:');
+      expect(m.values()).toEqual([]);
+    });
+
+    it('on a phone the roles are checkboxes with "None", the directions of every chosen role below', () => {
+      const m = many(['DS', 'MID']);
+      const big = () => [
+        ...m.el.querySelectorAll<HTMLButtonElement>('.row .big'),
+      ];
+      expect(m.el.querySelector('.row')!.getAttribute('role')).toBe('group');
+      expect(big().map(b => b.getAttribute('role'))).toEqual(
+        Array(5).fill('checkbox'),
+      );
+      expect(big().map(b => b.getAttribute('aria-checked'))).toEqual([
+        'false',
+        'mixed',
+        'true',
+        'false',
+        'false',
+      ]);
+      const chips = () => [
+        ...m.el.querySelectorAll<HTMLButtonElement>('.details .chip'),
+      ];
+      expect(tiles(m.el.querySelector('.details')!)).toEqual([
+        'DS',
+        'DC',
+        'DD',
+        'MS',
+        'MH',
+        'MC',
+        'MA',
+        'MD',
+      ]);
+      chips()[1].click();
+      m.fixture.detectChanges();
+      expect(m.values()).toEqual(['DS', 'MID', 'DC']);
+      big()[4].click();
+      m.fixture.detectChanges();
+      expect(m.values()).toEqual(['DS', 'MID', 'DC', 'None']);
+    });
+  });
 });

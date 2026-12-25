@@ -41,28 +41,28 @@ import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
   captainRecord,
-  captainsMeetings,
+  byPositions,
   draftPool,
   draftStatChips,
-  formOf,
   gamesToActivity,
   initials,
   pictureOf,
   careerForm,
   careerForms,
-  matchesPosition,
   personParts,
   pairReason,
+  PLAYER_FILTERS,
   playerOptions,
   positionCounts,
   PlayersService,
   PlayersStatsStore,
-  ratingOf,
   seasonMetadata,
 } from '@entities/player';
 import {
   calculateGameMetadata,
   confirmationRefusal,
+  sendsBack,
+  statusAfterConfirmation,
   gameAuthor,
   ancientGamePoints,
   gameWeek,
@@ -88,6 +88,7 @@ import {
   draftPicks,
   type LeagueActivity,
 } from '@sfl/domain';
+import { OP_LABEL } from '@shared/lib/table-query';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import {
   ConfirmDialogComponent,
@@ -140,7 +141,11 @@ import {
   type FanInput,
   type FanOption,
 } from '@sfl/schemas';
-import { FeatureService, type SelectOption } from '@shared/ui/kit';
+import {
+  FeatureService,
+  type SelectFilterState,
+  type SelectOption,
+} from '@shared/ui/kit';
 import {
   fanLabel,
   fanOfOption,
@@ -187,6 +192,10 @@ export const KIND_LABEL: Record<GameEventKind, string> = {
   penalty: 'Penalty',
   own: 'Own goal',
 };
+
+/** The draft starts with the active players (GLOSSARY: Active player). */
+const ACTIVE_ONLY: SelectFilterState = { active: { on: true, op: 'is' } };
+const EVERYBODY = { on: false, op: 'is' } as const;
 
 /**
  * The state of the match wizard (S10.67), one per page: the steps read and change the same
@@ -530,8 +539,17 @@ export class WizardState {
       : 'New game';
   });
 
-  /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). Lives apart from the filters: a pick or "Reset filters" keeps it. */
-  readonly showRare = signal(false);
+  /** The chips "is / is not" of the draft (S10.84): the rare players (no game in six months) are hidden until asked for. */
+  readonly playerFilters = signal<SelectFilterState>(ACTIVE_ONLY);
+  /** The rare players are in the list: the same choice as the chip "Active", in plain words. */
+  readonly showRare = computed(() => {
+    const { active } = this.playerFilters();
+    return !active?.on || active.op === 'isNot';
+  });
+  toggleRare() {
+    const active = this.showRare() ? ACTIVE_ONLY['active'] : EVERYBODY;
+    this.playerFilters.update(s => ({ ...s, active }));
+  }
   readonly free = computed(() => {
     const taken = new Set(this.rows().map(r => r.playerId));
     return this.players().filter(p => !taken.has(p.id));
@@ -545,15 +563,23 @@ export class WizardState {
   );
   // The smart search of the draft: reset after every pick
   readonly query = signal('');
-  /** The position filter (S10.113): `All`, a role (`DEF`), a code of a side (`DS`) or `None`. */
-  readonly pos = signal('All');
+  /** The positions of the filter (S10.113, S10.84): roles (`DEF`), codes of a side (`DS`), `None`; empty is all. */
+  readonly pos = signal<readonly string[]>([]);
   readonly sortBy = signal<'Name' | 'Points'>('Name');
   /** The panel of the filters, behind the icon next to the search (owner 2026-12-20). */
   readonly filtersOpen = signal(false);
-  /** A filter of the panel narrows the list: the icon carries a dot even when the panel is closed. */
-  readonly panelFilterOn = computed(
-    () => this.hasPositions() && this.pos() !== 'All',
-  );
+  /**
+   * The filters of the panel in words, without the usual "Active is": the icon carries a dot and
+   * says them even when the panel is closed.
+   */
+  readonly panelFilters = computed(() => [
+    ...PLAYER_FILTERS.filter(f => {
+      const choice = this.playerFilters()[f.key];
+      return choice?.on && !(f.key === 'active' && choice.op === 'is');
+    }).map(f => `${f.label} ${OP_LABEL[this.playerFilters()[f.key].op]}`),
+    ...(this.hasPositions() ? this.pos() : []),
+  ]);
+  readonly panelFilterOn = computed(() => this.panelFilters().length > 0);
   toggleSort() {
     this.sortBy.update(s => (s === 'Name' ? 'Points' : 'Name'));
   }
@@ -572,10 +598,10 @@ export class WizardState {
           (p as { metadata?: unknown }).metadata,
       })),
       {
-        active: this.activity().active,
+        activity: this.activity(),
         system: this.system(),
         season: String(this.game().season || seasonOf(new Date())),
-        status: this.showRare() || !this.hasHistory() ? 'any' : 'active',
+        filters: this.playerFilters(),
         query: this.query(),
         sort: this.sortBy() === 'Points' ? 'points' : 'name',
       },
@@ -583,13 +609,10 @@ export class WizardState {
   });
   readonly posCounts = computed(() => positionCounts(this.found()));
   /** The free players with their season (numbers from the statistics of the league). */
-  readonly pool = computed(() => {
-    const pos = this.pos();
+  readonly pool = computed(() =>
     // No positions before S26/27 (S10.127): the filter of a later season does not narrow
-    if (pos === 'All' || !this.hasPositions()) return this.found();
-    const position = pos === 'None' ? 'none' : pos;
-    return this.found().filter(r => matchesPosition(r, position));
-  });
+    byPositions(this.found(), this.hasPositions() ? this.pos() : []),
+  );
   /** The team with fewer players picks next; on a tie the first one. */
   readonly nextTeam = computed(() => {
     const [a, b] = this.teams();
@@ -1071,7 +1094,7 @@ export class WizardState {
 
   private saveOnMove(step: number) {
     if (this.game().id) {
-      if (canAutosave(this.autosaveInput())) this.store.updateGame();
+      if (this.mayAutosave()) this.store.updateGame();
       return;
     }
     if (!this.canSave()) return;
@@ -1126,61 +1149,6 @@ export class WizardState {
       };
     }),
   );
-  /** Two captains face to face (board CaptainsDuel): facts of past games, the better value marked. */
-  readonly duel = computed(() => {
-    const [first, second] = this.captainViews();
-    const a = first?.captain;
-    const b = second?.captain;
-    if (!a || !b) return null;
-    const ma = this.captainMeta(a.id);
-    const mb = this.captainMeta(b.id);
-    const system = this.captainSystem();
-    const num = (
-      label: string,
-      pick: (m: NonNullable<typeof ma>) => number,
-      unit = '',
-    ) => {
-      const x = ma ? pick(ma) : null;
-      const y = mb ? pick(mb) : null;
-      const lead: 'a' | 'b' | null =
-        x === null || y === null || x === y ? null : x > y ? 'a' : 'b';
-      return {
-        label,
-        a: x === null ? '—' : `${x}${unit}`,
-        b: y === null ? '—' : `${y}${unit}`,
-        lead,
-      };
-    };
-    const rec = (m: typeof ma) =>
-      m ? captainRecord(m, this.captainSystem()) : null;
-    return {
-      a: a.name,
-      b: b.name,
-      rows: [
-        num('Points', m => ratingOf(m, system).totalPoints),
-        num('Games as captain', m => rec(m)!.games),
-        num('Win rate as captain', m => rec(m)!.rate, '%'),
-        {
-          label: 'W · D · L',
-          a: a.rec ? `${a.rec.w} · ${a.rec.d} · ${a.rec.l}` : '—',
-          b: b.rec ? `${b.rec.w} · ${b.rec.d} · ${b.rec.l}` : '—',
-          lead: null,
-        },
-        {
-          label: 'Form',
-          a: ma ? formOf(ma, this.captainSystem()) || '—' : '—',
-          b: mb ? formOf(mb, this.captainSystem()) || '—' : '—',
-          lead: null,
-        },
-        num('Best win streak', m => m.gamesMaxWinStreak),
-      ],
-      met:
-        ma && mb
-          ? captainsMeetings(ma, mb, this.captainSystem())
-          : { games: 0, aWins: 0, draws: 0, bWins: 0 },
-    };
-  });
-
   readonly canSave = computed(
     () =>
       !this.store.saving() &&
@@ -1268,11 +1236,24 @@ export class WizardState {
         this.notify.success(`Working season: ${seasonLabel(season)}`);
       });
     });
+    // The first change of a game somebody else sent to review is asked about (S10.158)
+    effect(() => {
+      const ask = this.waitsForConsent();
+      const review = this.game().status === EnumGameStatus.Review;
+      untracked(() => {
+        // Sent to review once more, it is asked again
+        if (!review) this.editAgreed.set(false);
+        if (ask && !this.editQuestion) this.askEdit();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const question = this.editQuestion;
+      this.editQuestion = null;
+      question?.close();
+    });
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
-      this.game().id && canAutosave(this.autosaveInput())
-        ? this.store.saveRequest()
-        : null;
+      this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
     // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
@@ -1314,7 +1295,7 @@ export class WizardState {
     toObservable(this.store.game)
       .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
       .subscribe(() => {
-        if (canAutosave(this.autosaveInput())) this.store.updateGame();
+        if (this.mayAutosave()) this.store.updateGame();
       });
   }
 
@@ -1336,6 +1317,10 @@ export class WizardState {
     changed: this.store.hasChanges(),
     saving: this.store.saving(),
   }));
+  /** Nothing is saved while the first change of a game on review waits for an answer (S10.158). */
+  private mayAutosave() {
+    return !this.waitsForConsent() && canAutosave(this.autosaveInput());
+  }
   readonly autosaveLabel = computed(() =>
     this.canEdit ? autosaveLabel(this.autosaveInput()) : '',
   );
@@ -1468,9 +1453,11 @@ export class WizardState {
     const id = this.captainOf(teamId);
     return id ? `Captain ${this.nick(id)}` : '';
   }
+  /** The rare players stay in the list when they were asked for. */
   resetFilters() {
     this.query.set('');
-    this.pos.set('All');
+    this.pos.set([]);
+    this.playerFilters.set(this.showRare() ? {} : ACTIVE_ONLY);
     this.sortBy.set('Name');
   }
   /** A pick clears the search; the position and the order stay, to pick the next one of the same line (S10.113). */
@@ -1538,6 +1525,7 @@ export class WizardState {
         createdBy: g.createdBy,
         editors: g.editors,
         confirmations: g.confirmations,
+        returnedBy: g.returnedBy,
         todos: this.todos.items(),
       },
       me,
@@ -1566,11 +1554,83 @@ export class WizardState {
   });
 
   /** What the vote does, for the title of the button. */
-  readonly confirmEffect = computed(() =>
-    this.game().status === EnumGameStatus.Review
+  readonly confirmEffect = computed(() => {
+    if (this.sendsBack())
+      return 'Your vote for your change; the creator looks at it and publishes the game';
+    const me = this.auth.user()?.id;
+    return me &&
+      statusAfterConfirmation(this.game(), me) === EnumGameStatus.Published
       ? 'Your confirmation publishes the game'
-      : 'Your confirmation sends the game to review',
+      : 'Your confirmation sends the game to review';
+  });
+
+  /**
+   * The vote sends my change of somebody else's game back to its creator (S10.158): the change
+   * has made a draft of it, or will do so when it is saved together with the vote.
+   */
+  readonly sendsBack = computed(() => {
+    const me = this.auth.user()?.id;
+    if (!me) return false;
+    return (
+      sendsBack(this.game(), me) ||
+      (this.othersOnReview() && this.store.hasChanges())
+    );
+  });
+  /** The word on the button of the vote. */
+  readonly confirmLabel = computed(() =>
+    this.sendsBack() ? 'Send back to the author' : 'Confirm',
   );
+
+  readonly historyOn = inject(FeatureService).isOn('FF_ADMIN_HISTORY');
+  /** Somebody else created the game and it is on review: a change returns it to him (S13.6). */
+  private readonly othersOnReview = computed(() => {
+    const g = this.game();
+    const author = gameAuthor(g);
+    return (
+      g.status === EnumGameStatus.Review &&
+      author !== undefined &&
+      author !== this.auth.user()?.id
+    );
+  });
+  /** The person agreed that his change returns this game to its creator. */
+  private readonly editAgreed = signal(false);
+  private editQuestion: MatDialogRef<ConfirmDialogComponent> | null = null;
+  private readonly waitsForConsent = computed(
+    () =>
+      this.historyOn &&
+      this.othersOnReview() &&
+      this.store.hasChanges() &&
+      !this.editAgreed(),
+  );
+  /** Grows when the person would rather ask than change: the toolbar opens "To check". */
+  readonly askInstead = signal(0);
+
+  private askEdit() {
+    const data: ConfirmDialogData = {
+      title: 'The game goes back to its author',
+      text: 'It is on review. A change takes the votes back, and the author has to confirm the game again. Not sure about something? Ask a question in "To check" instead: the game stays on review.',
+      confirmLabel: 'Change the game',
+      cancelLabel: 'Ask a question',
+    };
+    const question = this.dialog.open(ConfirmDialogComponent, {
+      data,
+      role: 'alertdialog',
+    });
+    this.editQuestion = question;
+    question.afterClosed().subscribe((change?: boolean) => {
+      // Closed by the page that left it is not an answer
+      if (this.editQuestion !== question) return;
+      this.editQuestion = null;
+      if (change) {
+        this.editAgreed.set(true);
+        // The pause of the autosave went by under the question
+        if (this.mayAutosave()) this.store.updateGame();
+        return;
+      }
+      this.store.discardChanges();
+      if (change === false) this.askInstead.update(n => n + 1);
+    });
+  }
 
   confirm() {
     if (this.confirmBlock()) return;
@@ -1610,13 +1670,12 @@ export class WizardState {
           (p as { metadata?: unknown }).metadata,
       })),
       {
-        active: new Set(),
+        activity: leagueActivity([], new Date()),
         system: this.captainSystem(),
         season:
           this.period() === 'Season'
             ? String(this.game().season || seasonOf(new Date()))
             : ALL_TIME,
-        status: 'any',
         query: '',
       },
     );

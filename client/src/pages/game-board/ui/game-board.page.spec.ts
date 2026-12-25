@@ -7,7 +7,7 @@ import { GameService, GamesStore } from '@entities/game';
 import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GameBoardPageComponent } from './game-board.page';
 
@@ -54,7 +54,12 @@ const game = (events?: unknown[]) => ({
   ...(events ? { events } : {}),
 });
 
-function render(g: ReturnType<typeof game>, staff = false, season = '2026') {
+function render(
+  g: ReturnType<typeof game>,
+  staff = false,
+  season = '2026',
+  duel: (season: number, number: number) => unknown = () => of(null),
+) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -69,7 +74,7 @@ function render(g: ReturnType<typeof game>, staff = false, season = '2026') {
   TestBed.overrideComponent(GameBoardPageComponent, {
     set: {
       providers: [
-        { provide: GameService, useValue: {} },
+        { provide: GameService, useValue: { duel } },
         {
           provide: GamesStore,
           useValue: {
@@ -100,6 +105,9 @@ function render(g: ReturnType<typeof game>, staff = false, season = '2026') {
   const fixture = TestBed.createComponent(GameBoardPageComponent);
   fixture.componentRef.setInput('season', season);
   fixture.componentRef.setInput('number', '7');
+  fixture.detectChanges();
+  // The answer of the duel comes with an effect
+  TestBed.tick();
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
@@ -287,6 +295,140 @@ describe('GameBoardPageComponent: the course of the game (S10.150)', () => {
   });
 });
 
+describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
+  const side = (over = {}) => ({
+    games: 5,
+    points: 20,
+    captainGames: 2,
+    captainPoints: 8,
+    won: 1,
+    draws: 0,
+    lost: 1,
+    rate: 50,
+    form: ['W', 'L'],
+    winStreak: 1,
+    ...over,
+  });
+  const systemDuel = (over = {}) => ({
+    a: side(),
+    b: side({ captainPoints: 5 }),
+    difference: 3,
+    meetings: { games: 2, aWins: 1, draws: 0, bWins: 1 },
+    ...over,
+  });
+  const duel = (over = {}) => ({
+    season: 2026,
+    number: 7,
+    playedAt: '2026-11-14T10:00:00.000Z',
+    upcoming: false,
+    captains: [
+      { playerId: 'a', color: 'YELLOW' },
+      { playerId: 'x', color: 'RED' },
+    ],
+    ancient: systemDuel(),
+    ...over,
+  });
+  const text = (el: Element | null) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const titles = (el: HTMLElement) =>
+    [...el.querySelectorAll('sfl-section > section')].map(s =>
+      s.getAttribute('aria-label'),
+    );
+  const ahead = (over = {}) => ({
+    ...game(),
+    status: 'furture',
+    playedAt: new Date(Date.now() + 3 * 86_400_000),
+    ...over,
+  });
+
+  it('the forecast stands before the goals, the duel after the MVP', () => {
+    const g = game();
+    Object.assign(g.metadata, {
+      forecast: { ancient: { expected: [58, 42], real: [70, 30] } },
+    });
+    const asked = vi.fn(() => of(duel()));
+    const el = render(g, false, '2026', asked);
+
+    expect(asked).toHaveBeenCalledExactlyOnceWith(2026, 7);
+    const order = titles(el);
+    expect(order.indexOf('Forecast and reality')).toBe(
+      order.indexOf('Goals') - 1,
+    );
+    expect(order.indexOf('Captains duel')).toBeGreaterThan(
+      order.indexOf('MVP · 0'),
+    );
+    expect(text(el.querySelector('[data-expected]'))).toContain(
+      'Team A 58%42% Team X',
+    );
+    expect(text(el.querySelector('[data-real]'))).toContain(
+      'Team A 70%30% Team X',
+    );
+    expect(text(el.querySelector('[data-difference]'))).toBe(
+      'A leads by 3 captain points over all time',
+    );
+  });
+
+  it('a game without a snapshot and without an answer has neither block', () => {
+    const el = render(game());
+    expect(titles(el)).not.toContain('Forecast and reality');
+    expect(titles(el)).not.toContain('Captains duel');
+    expect(el.querySelector('sfl-scoreboard')).not.toBeNull();
+  });
+
+  it('a game ahead with captains is announced to everybody', () => {
+    const el = render(ahead() as never, false, '2026', () =>
+      of(duel({ upcoming: true, expected: { ancient: [55, 45] } })),
+    );
+    expect(titles(el)).toEqual(['Forecast', 'Captains duel']);
+    expect(text(el.querySelector('[data-upcoming]'))).toContain('A and X');
+    expect(el.querySelector('[data-real]')).toBeNull();
+    expect(el.textContent).not.toContain('Game not found');
+  });
+
+  it('without squads the announcement has no forecast; a debutant is not 0 points', () => {
+    const el = render(ahead() as never, false, '2026', () =>
+      of(
+        duel({
+          upcoming: true,
+          ancient: systemDuel({
+            b: null,
+            difference: null,
+            meetings: { games: 0, aWins: 0, draws: 0, bWins: 0 },
+          }),
+        }),
+      ),
+    );
+    expect(titles(el)).toEqual(['Captains duel']);
+    expect(text(el.querySelector('[data-newcomer]'))).toContain(
+      'X has no published games',
+    );
+    expect(text(el.querySelector('sfl-captains-duel tbody tr'))).toBe(
+      '20Points—',
+    );
+  });
+
+  it('a Saturday ahead without captains is as before; a past one is not asked', () => {
+    expect(render(ahead() as never).textContent).toContain('Game not found');
+    const asked = vi.fn(() => of(null));
+    const el = render(
+      ahead({ playedAt: new Date(2020, 1, 1) }) as never,
+      false,
+      '2026',
+      asked,
+    );
+    expect(asked).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Game not found');
+  });
+
+  it('a failed request of the duel leaves the game on the page', () => {
+    const el = render(game(), false, '2026', () =>
+      throwError(() => new Error('down')),
+    );
+    expect(el.querySelector('sfl-scoreboard')).not.toBeNull();
+    expect(titles(el)).not.toContain('Captains duel');
+  });
+});
+
 describe('GameBoardPageComponent: the fans (S10.141)', () => {
   it('lists the fans with the scarf: a player links to his page, anyone else is text', () => {
     const el = render({
@@ -331,7 +473,7 @@ describe('GameBoardPageComponent: no game to show (S8.5)', () => {
     TestBed.overrideComponent(GameBoardPageComponent, {
       set: {
         providers: [
-          { provide: GameService, useValue: {} },
+          { provide: GameService, useValue: { duel: () => of(null) } },
           {
             provide: GamesStore,
             useValue: {

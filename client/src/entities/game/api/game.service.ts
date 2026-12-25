@@ -1,7 +1,9 @@
 import { inject, Service } from '@angular/core';
 import {
+  gameDuelAnswerSchema,
   gameSchema,
   gamesSchema,
+  gameHistorySchema,
   fanOptionSchema,
   fanOptionsSchema,
   missingGamesSchema,
@@ -9,6 +11,8 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type GameDuel,
+  type GameHistoryDTO,
   type GameTodoInput,
   type GameTodoPatch,
   type GameTodoReplyInput,
@@ -76,6 +80,14 @@ export class GameService {
         ...(drafts ? { drafts: '1' } : {}),
       })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
+  }
+
+  /** The captains of a published game or of a game ahead; `null`: nothing to tell (S10.149). */
+  public duel(season: number, number: number): Observable<GameDuel | null> {
+    return this.httpService.get<unknown>('games/duel', { season, number }).pipe(
+      checkedResponse(gameDuelAnswerSchema, 'GET games/duel'),
+      map(answer => answer.duel),
+    );
   }
 
   /** The past Saturdays that wait for their game, by season (admin). */
@@ -164,6 +176,13 @@ export class GameService {
     return this.httpService
       .post<{ reason: string }, unknown>(`games/${id}/revoke`, { reason })
       .pipe(checkedResponse(gameSchema, 'POST games/:id/revoke'), asGame);
+  }
+
+  /** The versions of the game and what changed since my last vote (S10.158). */
+  public history(id: string): Observable<GameHistoryDTO> {
+    return this.httpService
+      .get<unknown>(`games/${id}/history`)
+      .pipe(checkedResponse(gameHistorySchema, 'GET games/:id/history'));
   }
 
   /** A new open item of the to-do list (S10.99); not a change of the game. */

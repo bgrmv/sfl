@@ -5,7 +5,6 @@ import {
   pictureOf,
   captainedIn,
   captainRecord,
-  captainsMeetings,
   seasonSaturdays,
   formLetters,
   formInjuredOf,
@@ -376,24 +375,26 @@ describe('player page helpers', () => {
     expect(captainRecord(meta()).rate).toBe(0);
   });
 
-  it('counts the meetings of two captains: the games both of them captained, from the side of the first', () => {
-    const a = meta({
-      gamesIds: ['g1', 'g2', 'g3', 'g4'],
-      gamesResults: [1, 0, -1, 1],
-      captainedGamesIds: ['g1', 'g2', 'g3', 'g4'],
+  it('in a career the positional record is of its own games, the last ones (S10.149)', () => {
+    const m = meta({
+      gamesIds: ['old1', 'old2', 'new1', 'new2'],
+      gamesResults: [1, 1, -1, 1],
+      captainedGamesIds: ['old1', 'new1', 'new2'],
+      positionalRatingSystem: {
+        plusMinus: 0,
+        lastResult: 0,
+        totalPoints: 0,
+        gamesOutcomes: ['L', 'W'],
+      },
     });
-    const b = meta({
-      gamesIds: ['g1', 'g2', 'g3', 'g9'],
-      gamesResults: [-1, 0, 1, 1],
-      captainedGamesIds: ['g1', 'g2', 'g3', 'g9'],
+    expect(captainRecord(m, 'Positional')).toEqual({
+      games: 2,
+      w: 1,
+      d: 0,
+      l: 1,
+      rate: 50,
     });
-    expect(captainsMeetings(a, b)).toEqual({
-      games: 3,
-      aWins: 1,
-      draws: 1,
-      bWins: 1,
-    });
-    expect(captainsMeetings(a, meta()).games).toBe(0);
+    expect(captainRecord(m, 'Ancient').games).toBe(3);
   });
 });
 

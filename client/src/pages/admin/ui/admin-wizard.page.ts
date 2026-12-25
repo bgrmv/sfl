@@ -242,7 +242,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                 name="check"
                 [size]="18"
               />
-              Confirm
+              {{ w.confirmLabel() }}
             </button>
             <span
               id="wz-vote-why"
