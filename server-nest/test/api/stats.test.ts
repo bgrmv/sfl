@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PublishedGamesCache } from '../../src/entities/statistics';
 import { seedDev } from '../../src/seed/dev-seed';
 import { createTestApp, type TestApp } from '../helpers/test-app';
 
@@ -180,7 +181,10 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
         .lean()
         .exec();
       const ids = published.map((g: any) => g._id);
+      // Past the API, so what the server keeps is dropped by hand (S13.8)
+      const kept = t.app.get(PublishedGamesCache, { strict: false });
       await games.updateMany({ _id: { $in: ids } }, { status: 'draft' });
+      kept.clear();
       try {
         const guest = (await asked()).body.data;
         expect(guest.players).toHaveLength(0);
@@ -190,6 +194,7 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
         expect(staff.players.some((p: any) => p.active)).toBe(true);
       } finally {
         await games.updateMany({ _id: { $in: ids } }, { status: 'published' });
+        kept.clear();
       }
     });
 

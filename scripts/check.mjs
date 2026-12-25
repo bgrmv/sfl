@@ -83,7 +83,7 @@ const STEPS = [
   {
     id: 'client:prod-proxy',
     cwd: 'client',
-    cmd: 'node --test scripts/prod-proxy.test.mjs',
+    cmd: 'node --test scripts/prod-proxy.test.mjs scripts/dev-prod-data.test.mjs',
   },
   { id: 'client:fsd', cwd: 'client', cmd: 'pnpm exec steiger ./src' },
   {
