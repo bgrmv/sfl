@@ -84,6 +84,7 @@ const OWNED_MODELS = [
   'OAuthState',
   'Player',
   'Role',
+  'SeasonClosing',
   'Session',
   'Tag',
   'Team',

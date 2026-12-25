@@ -1728,7 +1728,7 @@
             "description": "Player is not found"
           },
           "409": {
-            "description": "Already 10 entrants, or too late: the pairs left do not fit the games left"
+            "description": "Already 10 entrants, too late (the pairs left do not fit the games left), or the season is closed"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -1779,6 +1779,9 @@
           },
           "404": {
             "description": "Player is not found"
+          },
+          "409": {
+            "description": "The season is closed"
           },
           "default": {
             "description": "The error: `ok: false`, a stable `code`, a message",
@@ -2158,6 +2161,324 @@
           }
         },
         "tags": ["players"]
+      }
+    },
+    "/rest/seasons/closing": {
+      "get": {
+        "operationId": "SeasonsController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The season the staff works in and the one that is over and waits to be closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosingOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      }
+    },
+    "/rest/seasons/{season}/closing": {
+      "get": {
+        "operationId": "SeasonsController_closing",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tasks of the closing, the kept results and the journal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      },
+      "post": {
+        "operationId": "SeasonsController_close",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The season is closed: its games and entrants take no changes; 409 while a task is open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      }
+    },
+    "/rest/seasons/{season}/closing/reopen": {
+      "post": {
+        "operationId": "SeasonsController_reopen",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonCloseReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The season takes changes again; the reason is in the journal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      }
+    },
+    "/rest/seasons/{season}/closing/tasks/{key}": {
+      "post": {
+        "operationId": "SeasonsController_run",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "games",
+                "tournament",
+                "statistics",
+                "next-season",
+                "forecast"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The task is done, again if it was; `games` is checked, not run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      }
+    },
+    "/rest/seasons/{season}/closing/tasks/{key}/skip": {
+      "put": {
+        "operationId": "SeasonsController_skip",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "games",
+                "tournament",
+                "statistics",
+                "next-season",
+                "forecast"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonCloseReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task is not needed this time, with a reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
+      },
+      "delete": {
+        "operationId": "SeasonsController_unskip",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "games",
+                "tournament",
+                "statistics",
+                "next-season",
+                "forecast"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The task is needed after all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonClosing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["seasons"]
       }
     },
     "/rest/games": {
@@ -10423,6 +10744,288 @@
           }
         },
         "required": ["name", "surname", "nickname", "email"]
+      },
+      "SeasonCloseReason": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["reason"]
+      },
+      "SeasonClosing": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number"
+          },
+          "ended": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["last-game", "calendar"]
+          },
+          "closed": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": ["at", "by"],
+            "additionalProperties": false
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "games",
+                    "tournament",
+                    "statistics",
+                    "next-season",
+                    "forecast"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["open", "done", "skipped"]
+                },
+                "stale": {
+                  "type": "boolean"
+                },
+                "by": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "at": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "reason": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "title",
+                "text",
+                "state",
+                "stale",
+                "by",
+                "at",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unfinished": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "number"
+                },
+                "problem": {
+                  "type": "string",
+                  "enum": [
+                    "missing",
+                    "not-published",
+                    "captains",
+                    "score",
+                    "squads"
+                  ]
+                }
+              },
+              "required": ["number", "problem"],
+              "additionalProperties": false
+            }
+          },
+          "tournament": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "entrants": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "champion": {
+                "nullable": true,
+                "type": "string"
+              },
+              "standings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "d": {
+                      "type": "number"
+                    },
+                    "l": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": "number"
+                    },
+                    "few": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["id", "games", "w", "d", "l", "rate", "few"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["entrants", "champion", "standings"],
+            "additionalProperties": false
+          },
+          "statistics": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "goals": {
+                      "type": "number"
+                    },
+                    "ancient": {
+                      "type": "number"
+                    },
+                    "positional": {
+                      "nullable": true,
+                      "type": "number"
+                    },
+                    "mvp": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "playerId",
+                    "games",
+                    "goals",
+                    "ancient",
+                    "positional",
+                    "mvp"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "leaders": {
+                "type": "object",
+                "properties": {
+                  "ancient": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "positional": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["ancient", "positional"],
+                "additionalProperties": false
+              },
+              "mvp": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["players", "leaders", "mvp"],
+            "additionalProperties": false
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": ["closed", "reopened"]
+                },
+                "by": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "reason": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": ["action", "by", "at", "reason"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "season",
+          "ended",
+          "closed",
+          "tasks",
+          "unfinished",
+          "tournament",
+          "statistics",
+          "log"
+        ],
+        "additionalProperties": false
+      },
+      "SeasonClosingOverview": {
+        "type": "object",
+        "properties": {
+          "working": {
+            "type": "number"
+          },
+          "pending": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": ["working", "pending"],
+        "additionalProperties": false
       },
       "SessionUser": {
         "type": "object",

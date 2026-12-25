@@ -14,30 +14,38 @@ const FIRST_SEASON = 2011;
 /** The working season of the admin, kept in this browser (S10.103). */
 export const WORKING_SEASON_KEY = 'sfl.workingSeason';
 
+interface Working {
+  season: number;
+  /** The newest season known to have started: of today, or one a closing started early (S10.140). */
+  started: number;
+}
+
 /**
- * The season chosen last time, while the season of today is the one it was chosen in: a new
- * season starts with itself. A broken record is dropped.
+ * The season chosen last time, while the season of today is the one it was chosen in (or the
+ * next one, started early by a closing): a new season starts with itself. A broken record is
+ * dropped.
  */
-function storedSeason(today: number): number {
+function storedSeason(today: number): Working {
+  const fresh = { season: today, started: today };
   try {
     const raw = localStorage.getItem(WORKING_SEASON_KEY);
-    if (!raw) return today;
+    if (!raw) return fresh;
     const { season, chosenIn } = JSON.parse(raw) as {
       season?: unknown;
       chosenIn?: unknown;
     };
     if (
-      chosenIn === today &&
+      (chosenIn === today || chosenIn === today + 1) &&
       Number.isInteger(season) &&
       (season as number) >= FIRST_SEASON &&
-      (season as number) <= today
+      (season as number) <= chosenIn
     )
-      return season as number;
+      return { season: season as number, started: chosenIn };
     localStorage.removeItem(WORKING_SEASON_KEY);
   } catch {
     // blocked storage or garbage: the season of today
   }
-  return today;
+  return fresh;
 }
 
 /**
@@ -47,10 +55,10 @@ function storedSeason(today: number): number {
  */
 export const SeasonStore = signalStore(
   { providedIn: 'root' },
-  withState(() => ({ season: storedSeason(seasonOf(new Date())) })),
-  withComputed(({ season }) => ({
-    /** The season of today: the choice list starts with it. */
-    latest: computed(() => seasonOf(new Date())),
+  withState(() => storedSeason(seasonOf(new Date()))),
+  withComputed(({ season, started }) => ({
+    /** The newest season to work in: the choice list starts with it. */
+    latest: computed(() => Math.max(seasonOf(new Date()), started())),
     label: computed(() => seasonLabel(season())),
   })),
   withComputed(({ latest }) => ({
@@ -62,13 +70,18 @@ export const SeasonStore = signalStore(
     ),
   })),
   withMethods(store => ({
+    /** The season the staff works in, as the server says: a new one opens for everybody (S10.140). */
+    start(working: number) {
+      if (working > store.latest())
+        patchState(store, { started: working, season: working });
+    },
     select(season: number) {
       if (!Number.isInteger(season) || season < FIRST_SEASON) return;
       patchState(store, { season });
       try {
         localStorage.setItem(
           WORKING_SEASON_KEY,
-          JSON.stringify({ season, chosenIn: seasonOf(new Date()) }),
+          JSON.stringify({ season, chosenIn: store.latest() }),
         );
       } catch {
         // a blocked storage only loses the memory of the choice

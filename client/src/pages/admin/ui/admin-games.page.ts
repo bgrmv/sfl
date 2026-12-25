@@ -56,6 +56,7 @@ import {
   type GamesShow,
   type GamesView,
 } from '../model/games-view';
+import { SeasonCloseBannerComponent } from './season-close-banner';
 import { closersOf, toCheckText } from '../model/to-check';
 
 /**
@@ -120,7 +121,7 @@ const MARKS: readonly GameMark[] = [
 
 @Component({
   selector: 'sfl-admin-games-page',
-  imports: [RouterLink, NgTemplateOutlet, ...KIT],
+  imports: [RouterLink, NgTemplateOutlet, SeasonCloseBannerComponent, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -272,6 +273,7 @@ const MARKS: readonly GameMark[] = [
           </a>
         }
       </sfl-page-head>
+      <sfl-season-close-banner />
       <div class="tools">
         <sfl-segmented
           label="View"

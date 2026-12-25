@@ -55,6 +55,7 @@ import {
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SeasonLockService } from '../seasons/season-lock.service';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { assertFans, namedFans, peopleOf } from '../users/fans';
 import { IUser, User } from '../users/users.schema';
@@ -129,6 +130,7 @@ export class GamesService {
     private readonly publishedGames: PublishedGamesCache,
 
     private readonly notifications: NotificationsService,
+    private readonly seasonLock: SeasonLockService,
 
     private readonly logger: FileLoggerService,
 
@@ -382,6 +384,7 @@ export class GamesService {
     try {
       // The game and the metadata of its players are saved together (S3.5)
       return await this.changeGames(async session => {
+        await this.seasonLock.assertOpen(game.season, session);
         await this.gameModel.create([game], { session });
         const createdGame = await this.gameModel
           .findOne({
@@ -430,7 +433,7 @@ export class GamesService {
    */
   private async assertEditable(
     _id: string,
-    game: { status?: string },
+    game: { status?: string; season?: number },
     editor: Editor,
     session: ClientSession,
   ) {
@@ -440,6 +443,9 @@ export class GamesService {
       .session(session)
       .exec();
     if (!stored) throw new NotFoundException('Game is not found');
+    // Neither a change of a closed season nor a move into one (S10.140)
+    for (const season of new Set([stored.season, game.season ?? stored.season]))
+      await this.seasonLock.assertOpen(season, session);
     if (stored.status === EnumGameStatus.Published) {
       throw new ConflictException(
         'Revoke the published game before changing it',
@@ -495,6 +501,12 @@ export class GamesService {
   async lock(_id: string, accountId: string) {
     const now = new Date();
     const name = await this.nameOf(accountId);
+    const asked = await this.gameModel
+      .findOne({ _id, deletedAt: null })
+      .select('season')
+      .lean()
+      .exec();
+    if (asked) await this.seasonLock.assertOpen(asked.season);
 
     const taken = await this.gameModel
       .findOneAndUpdate(
@@ -889,6 +901,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       this.assertSeen(game, ifMatch);
       const refusal = confirmationRefusal(game, accountId);
       if (refusal === 'status') {
@@ -983,6 +996,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       if (!(game.confirmations ?? []).some(c => c.accountId === accountId)) {
         throw new NotFoundException('You have not confirmed this game');
       }
@@ -1027,6 +1041,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       if (game.status !== EnumGameStatus.Published) {
         throw new ConflictException('Only a published game is revoked');
       }
@@ -1073,6 +1088,12 @@ export class GamesService {
 
   /** A deleted game comes back as a draft: two people confirm it again. */
   async restore(_id: string) {
+    const deleted = await this.gameModel
+      .findOne({ _id, deletedAt: { $ne: null } })
+      .select('season')
+      .lean()
+      .exec();
+    if (deleted) await this.seasonLock.assertOpen(deleted.season);
     const restored = await this.gameModel
       .findOneAndUpdate(
         { _id, deletedAt: { $ne: null } },

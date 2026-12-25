@@ -14,6 +14,7 @@ import {
 } from '@sfl/domain';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
+import { SeasonLockService } from '../seasons/season-lock.service';
 import { ImagesService } from 'src/shared/images/images.service';
 import { AccountActor, UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
@@ -40,6 +41,8 @@ export class PlayersService {
     private readonly logger: FileLoggerService,
 
     private readonly images: ImagesService,
+
+    private readonly seasonLock: SeasonLockService,
   ) {}
 
   async findById(id: string): Promise<ServerPlayer> {
@@ -131,6 +134,7 @@ export class PlayersService {
   async joinTournament(id: string, season: number): Promise<string[]> {
     const player = await this.playerModel.exists({ _id: id }).exec();
     if (!player) throw new NotFoundException('Player is not found');
+    await this.seasonLock.assertOpen(season);
     const entrants = await this.tournamentEntrants(season);
     const games = await this.gameModel
       .find(
@@ -179,6 +183,7 @@ export class PlayersService {
 
   /** A player leaves the tournament of a season (an injury): the games played stay. */
   async leaveTournament(id: string, season: number): Promise<string[]> {
+    await this.seasonLock.assertOpen(season);
     const done = await this.playerModel
       .updateOne({ _id: id }, { $pull: { tournamentSeasons: season } })
       .exec();

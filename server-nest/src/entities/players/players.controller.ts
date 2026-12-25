@@ -31,7 +31,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
-import { FIRST_SEASON } from '@sfl/domain';
+import { seasonParam } from 'src/shared/utils/season-param';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import {
   CreatePlayersDTO,
@@ -77,15 +77,6 @@ export class PlayerCreationDTO {
 
 // TODO: look the USER role up by name instead of a fixed id
 const USER_ROLE_ID = '658ddee2f71a72e6d8ea95f8';
-
-/** A season is its end year, from the first season with statistics on. */
-function seasonParam(value: string): number {
-  const year = Number(value);
-  if (!/^\d{4}$/.test(value) || year < FIRST_SEASON || year > 2100) {
-    throw new BadRequestException('Invalid season');
-  }
-  return year;
-}
 
 function assertObjectId(id: string, name = 'id'): void {
   if (!Types.ObjectId.isValid(id) || id.length !== 24) {
@@ -182,7 +173,7 @@ export class PlayersController {
   @ApiNotFoundResponse({ description: 'Player is not found' })
   @ApiConflictResponse({
     description:
-      'Already 10 entrants, or too late: the pairs left do not fit the games left',
+      'Already 10 entrants, too late (the pairs left do not fit the games left), or the season is closed',
   })
   @Answers('TournamentEntrants')
   async joinTournament(
@@ -202,6 +193,7 @@ export class PlayersController {
   @ApiOkResponse({ description: 'The entrants after the change' })
   @ApiBadRequestResponse({ description: 'Invalid id or season' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
+  @ApiConflictResponse({ description: 'The season is closed' })
   @Answers('TournamentEntrants')
   async leaveTournament(
     @Param('id') id: string,
