@@ -336,6 +336,9 @@ if (collections.notifications) {
   );
 }
 
+// The flags the owner moved are of prod (S8.29): dev keeps its own
+delete collections.features;
+
 const output = {
   users: users.map(u => u.result),
   players,

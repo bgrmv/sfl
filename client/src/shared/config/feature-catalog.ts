@@ -1,6 +1,8 @@
 /**
  * Catalog of the feature flags. The VALUE of a flag (on/off) lives in the environment files
  * (`features.dev.ts` for `environment.ts`, `environment.prod.ts`) under the same name;
+ * it is what the release starts with, the admin moves the audience of a flag on the page
+ * Roles and permissions without a release (S8.29, ADR 0037);
  * this file keeps only what is known about a block: does it show made up data, what is
  * still missing. Name mask: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`.
  *
@@ -196,7 +198,7 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_CONNECT: live('Links by Google (S8.13); login, QR, bulk: S10.48'),
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),
   FF_ADMIN_PERMISSIONS: live(
-    'Roles and permissions: the threshold of each action (S8.28)',
+    'Roles and permissions: the threshold of each action (S8.28), who sees each feature (S8.29)',
   ),
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),

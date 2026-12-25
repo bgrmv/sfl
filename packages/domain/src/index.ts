@@ -14,6 +14,7 @@ export * from './player-activity.js';
 export * from './place-shift.js';
 export * from './missing-games.js';
 export * from './roles.js';
+export * from './feature-audience.js';
 export * from './comment-review.js';
 export * from './goal-moments.js';
 export * from './score-check.js';

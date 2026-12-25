@@ -10,6 +10,7 @@ import { authRefreshInterceptor } from './auth-refresh.interceptor';
 import { jwtInterceptor } from './jwt.interceptor';
 import { AccessTokenStore } from './access-token.store';
 import { AuthService } from './auth.service';
+import { FeatureState } from '@shared/config/feature-state';
 import { HttpService } from '@shared/api/http.service';
 
 const API = 'https://sfl.com:3001/rest';
@@ -59,10 +60,30 @@ describe('session in memory (S8.12)', () => {
     expect(auth.can('games.edit')).toBe(false);
   });
 
+  it('asks for the features of the person at the sign-in and of a guest at the sign-out (S8.29)', async () => {
+    const features = TestBed.inject(FeatureState);
+    const answer = (off: string[]) =>
+      http
+        .expectOne(r => r.url.endsWith('/features'))
+        .flush({ ok: true, data: { on: [], off } });
+
+    auth.setUser(user as never);
+    answer([]);
+    expect(features.flags().FF_PAGE_TAGS.enabled).toBe(true);
+
+    auth.setUser(null);
+    answer(['FF_PAGE_TAGS']);
+    await features.ready();
+    expect(features.flags().FF_PAGE_TAGS.enabled).toBe(false);
+  });
+
   afterEach(() => {
     // A signed-in person asks for the own actions (S8.28): not what these tests are about
     for (const req of http.match(r => r.url.endsWith('/me/permissions')))
       req.flush({ ok: true, data: { keys: [] } });
+    // So are the features (S8.29)
+    for (const req of http.match(r => r.url.endsWith('/features')))
+      if (!req.cancelled) req.flush({ ok: true, data: { on: [], off: [] } });
     http.verify();
   });
 

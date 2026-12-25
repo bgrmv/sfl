@@ -374,7 +374,7 @@ const GROUP_ICONS: Record<string, string> = {
     <aside [class.collapsed]="collapsed()">
       <div
         class="top"
-        [class.with-bell]="bellOn"
+        [class.with-bell]="bellOn()"
       >
         <div class="brand">
           <a
@@ -386,10 +386,10 @@ const GROUP_ICONS: Record<string, string> = {
           </a>
           <span>Dashboard</span>
         </div>
-        @if (bellOn) {
+        @if (bellOn()) {
           <sfl-notification-bell />
         }
-        @if (canCollapse) {
+        @if (canCollapse()) {
           <button
             type="button"
             class="collapse"
@@ -527,17 +527,22 @@ export class AdminLayoutComponent {
   protected readonly user = inject(AuthService).user;
 
   private readonly features = inject(FeatureService);
-  protected readonly bellOn = this.features.isOn('FF_NOTIFICATIONS');
-  protected readonly canCollapse = this.features.isOn(
-    'FF_ADMIN_SIDEBAR_COLLAPSE',
+  protected readonly bellOn = computed(() =>
+    this.features.isOn('FF_NOTIFICATIONS'),
+  );
+  protected readonly canCollapse = computed(() =>
+    this.features.isOn('FF_ADMIN_SIDEBAR_COLLAPSE'),
+  );
+  private readonly rail = signal(
+    localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
   );
   /** The rail of icons instead of the wide menu (S10.134), as left in this browser. */
-  protected readonly collapsed = signal(
-    this.canCollapse && localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
+  protected readonly collapsed = computed(
+    () => this.canCollapse() && this.rail(),
   );
   protected toggleCollapsed(): void {
     const next = !this.collapsed();
-    this.collapsed.set(next);
+    this.rail.set(next);
     if (next) localStorage.setItem(ADMIN_SIDEBAR_KEY, 'collapsed');
     else localStorage.removeItem(ADMIN_SIDEBAR_KEY);
   }

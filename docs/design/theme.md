@@ -63,6 +63,7 @@ Angular Material остаётся только как слой поведени�
 - Каталог — `client/src/shared/config/feature-catalog.ts`: что известно о блоке (`dummy`, `needs`). Новый флаг: строка в каталоге, `false` в `features.dev.ts` и `environment.prod.ts` (и `true` в `environment.unit.ts`); `environments.spec.ts` сверяет наборы.
 - `dummy: true` — блок показывает **выдуманные** данные из `@shared/dummy`; `needs` говорит, что подключить. В dev-режиме виден значок «dummy», в разметке `data-dummy`, рядом комментарий `DUMMY (<ключ>): …`. Подключили данные — `dummy(...)` → `live(...)` и уберите импорт из `@shared/dummy`.
 - Всегда открыты: `/home`, `/sign-in`, `**`; вход и выход в шапке не под флагами.
+- **Кто видит, меняется без выката** ([S8.29](../backlog/E08-security-privacy/S8.29.md), [ADR 0037](../adr/0037-feature-audiences-over-release-defaults.md)): значения выше — умолчание релиза, а Администратор в «Roles and permissions» → «Feature flags» открывает функцию себе, модераторам или всем. В коде спрашивай флаг через `FeatureService.isOn` внутри шаблона или `computed`: так блок следует за сменой человека; константа в поле класса помнит значение на момент создания.
 
 Список блоков с `dummy: true` — это очередь работ по «функциональной части».
 

@@ -36,7 +36,7 @@
 | [football-terms.md](football-terms.md)           | Футбольная терминология полей и интерфейса                                                        | частично            | 2                 |
 | [sign-in.md](sign-in.md)                         | Вход только через Google, учётные записи                                                          | частично            | 11                |
 | [roles.md](roles.md)                             | Роли и их иерархия                                                                                | частично            | 2                 |
-| [permissions.md](permissions.md)                 | Лестница ролей, права и флаги по ролям                                                            | в работе            | 3                 |
+| [permissions.md](permissions.md)                 | Лестница ролей, права и флаги по ролям                                                            | в коде, не на проде | 3                 |
 | [comments.md](comments.md)                       | Комментарии к матчам: автор и проверка                                                            | частично            | 3                 |
 | [game-report.md](game-report.md)                 | Отчёт о матче: обзор тура, чек-лист, MVP и медали, победный гол, подписи                          | частично            | 20                |
 | [player-profile.md](player-profile.md)           | Профиль футболиста в админке: Add player, карточка, заметка                                       | частично            | 11                |
