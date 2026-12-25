@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { countdown, monthCells, nextSaturday } from './saturdays';
+import {
+  countdown,
+  monthCells,
+  nextSaturday,
+  nextSaturdayText,
+} from './saturdays';
 
 describe('nextSaturday', () => {
   it('is the same day on a Saturday and the coming one otherwise', () => {
@@ -51,5 +56,14 @@ describe('countdown', () => {
       hours: 0,
       minutes: 0,
     });
+  });
+
+  it('an empty block says when the next Saturday is (S10.167)', () => {
+    expect(nextSaturdayText(new Date(2026, 11, 25))).toBe(
+      'The next Saturday is 26 Dec.',
+    );
+    expect(nextSaturdayText(new Date(2026, 11, 26))).toBe(
+      'The next Saturday is 26 Dec.',
+    );
   });
 });

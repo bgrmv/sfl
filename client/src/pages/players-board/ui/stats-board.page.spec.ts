@@ -294,6 +294,20 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     expect(h.routeNativeElement!.textContent).toContain('No players');
   });
 
+  it('an empty table offers to show everyone, then says when it fills (S10.167)', async () => {
+    range.mockReturnValue(of(answer([])));
+    const h = await open('/stats?captains=1&q=nobody');
+    const state = () => h.routeNativeElement!.querySelector('sfl-state')!;
+    expect(state().textContent).toContain('No players match');
+    state().querySelector('button')!.click();
+    await vi.advanceTimersByTimeAsync(MIN_LOADING_MS);
+    h.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/stats?active=0');
+    expect(state().textContent).toContain('No players yet');
+    expect(state().textContent).toContain('The next Saturday is');
+    expect(state().querySelector('button')?.textContent).toContain('all time');
+  });
+
   it('a failed answer has its own state', async () => {
     range.mockReturnValue(throwError(() => new Error('down')));
     const h = await open('/stats?scope=career');
