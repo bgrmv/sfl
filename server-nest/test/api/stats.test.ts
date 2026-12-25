@@ -206,7 +206,7 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     });
   });
 
-  describe('GET /stats/players/:id/games: the points of each game (S10.162)', () => {
+  describe('GET /stats/players/:id/games: the points of each game (S10.163)', () => {
     const gamesOf = (id: string, season?: string) =>
       t
         .api()

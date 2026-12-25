@@ -315,7 +315,7 @@ describe('player page helpers', () => {
     ).toBe('10');
   });
 
-  it('takes points per game in the chosen system, a loss of points as it is (S10.162)', () => {
+  it('takes points per game in the chosen system, a loss of points as it is (S10.163)', () => {
     expect(pointsPerGame(seasonGames, 'Ancient')).toEqual([
       { v: 3, win: true, label: '1' },
       { v: 0, win: false, label: '3' },

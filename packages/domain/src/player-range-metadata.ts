@@ -102,7 +102,7 @@ export interface PlayerSeasonGame {
 }
 
 /**
- * The points of each game of a player in a season, by number (S10.162): what the same game
+ * The points of each game of a player in a season, by number (S10.163): what the same game
  * adds to his season, so the points of the games add up to the points of the season.
  */
 export function playerSeasonGames(

@@ -194,7 +194,7 @@ describe('mainSides: the side of the main role a player started on most often', 
   });
 });
 
-describe('playerSeasonGames: the points of each game of a season (S10.162)', () => {
+describe('playerSeasonGames: the points of each game of a season (S10.163)', () => {
   it('gives the games of the player in the season, by number, in both systems', () => {
     const games = [after(3), before(30), after(1), game(2027, 2, {})];
     expect(playerSeasonGames(games, 'boris', 2027)).toEqual([

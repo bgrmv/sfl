@@ -505,7 +505,7 @@ type SeasonGames = PlayerSeasonGamesDTO['games'];
 const systemKey = (system: RatingSystem) =>
   system === 'Positional' ? 'positional' : 'ancient';
 
-/** Points per game of a season in the chosen system, in game order (S10.162). */
+/** Points per game of a season in the chosen system, in game order (S10.163). */
 export const pointsPerGame = (
   games: SeasonGames,
   system: RatingSystem,

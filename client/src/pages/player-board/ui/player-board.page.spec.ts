@@ -71,7 +71,7 @@ describe('PlayerBoardPageComponent: no player to show (S8.5)', () => {
   });
 });
 
-describe('PlayerBoardPageComponent: the charts of the season (S10.162)', () => {
+describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
   afterEach(() => localStorage.removeItem(RATING_SYSTEM_KEY));
 
   const games = {

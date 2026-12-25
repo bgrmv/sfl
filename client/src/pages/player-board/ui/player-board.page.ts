@@ -823,7 +823,7 @@ export class PlayerBoardPageComponent {
     season: this.key(),
     attempt: this.attempt(),
   }));
-  /** The points of each game of the season shown (S10.162). */
+  /** The points of each game of the season shown (S10.163). */
   private readonly seasonGames = toSignal(
     toObservable(this.seasonAsked).pipe(
       switchMap(({ id, season }) =>

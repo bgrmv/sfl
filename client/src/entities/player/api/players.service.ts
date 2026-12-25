@@ -57,7 +57,7 @@ export class PlayersService {
       .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
   }
 
-  /** The points of each game of a player in a season, its end year (S10.162). */
+  /** The points of each game of a player in a season, its end year (S10.163). */
   seasonGames(id: string, season: string): Observable<PlayerSeasonGamesDTO> {
     return this.#httpService
       .get<unknown, { season: string }>(`stats/players/${id}/games`, { season })

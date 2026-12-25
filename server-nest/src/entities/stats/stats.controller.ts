@@ -58,7 +58,7 @@ export class StatsController {
     return await this.stats.range(query, drafts);
   }
 
-  // The charts of the player page: published games only, as on the page itself (S10.162)
+  // The charts of the player page: published games only, as on the page itself (S10.163)
   @Public()
   @Get('players/:id/games')
   @ApiQuery({ name: 'season', required: true, type: String, example: '2027' })

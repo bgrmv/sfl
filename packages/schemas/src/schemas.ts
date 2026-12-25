@@ -319,7 +319,7 @@ const gamePointsSchema = z.object({
   outcome: z.enum(['W', 'D', 'L', 'I', '?']),
 });
 
-/** The published games of a player in a season, by number (S10.162). */
+/** The published games of a player in a season, by number (S10.163). */
 export const playerSeasonGamesSchema = z.object({
   season: z.number(),
   /** The last published game of the season, whoever played it; 0 without games. */

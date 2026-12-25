@@ -30,7 +30,7 @@
 
 **Кеш (S13.8).** Производительность: опубликованные матчи читаются из базы один раз на всех и лежат в памяти процесса вместе с суммами по периодам (до 50 последних), `PublishedGamesCache` в [published-games.cache.ts](../../server-nest/src/entities/statistics/published-games.cache.ts). Сбрасывается после каждой записи матча через `GamesService` (публикация, отзыв, восстановление, правка) и после любого запроса к `/migrations`; запись мимо API (скрипт, mongosh) видна не позже чем через 5 минут. Игроки читаются заново на каждый запрос, поэтому новое имя, фото и обезличивание видны сразу. Черновики для персонала не кешируются. Новый код, который пишет матчи мимо `GamesService`, должен вызвать `clear()`. Замер на `seed:dev` (165 опубликованных матчей, карьера): медиана 67 → 11 мс, 100 запросов по 20 сразу 6,4 → 0,9 с, пик памяти 413 → 255 МБ. Лимит: `STATS_LIMIT`, 60 в минуту с IP.
 
-**Матчи игрока (S10.162).** `GET /rest/stats/players/:id/games?season=2027` (публичный) отдаёт `{season, lastNumber, games[]}`: опубликованные матчи игрока в сезоне с очками и исходом в `ancient` и `positional` (`null` до S26/27); `lastNumber` — последний опубликованный матч сезона, кто бы в нём ни играл. Считает `playerSeasonGames` в домене из того же кеша, тем же вкладом матча (`contributionOf`), что и сезон, поэтому сумма матчей равна сезону. Из него страница игрока строит «Points per game» и «Saturdays of the season» (`pointsPerGame`, `seasonSaturdays`).
+**Матчи игрока (S10.163).** `GET /rest/stats/players/:id/games?season=2027` (публичный) отдаёт `{season, lastNumber, games[]}`: опубликованные матчи игрока в сезоне с очками и исходом в `ancient` и `positional` (`null` до S26/27); `lastNumber` — последний опубликованный матч сезона, кто бы в нём ни играл. Считает `playerSeasonGames` в домене из того же кеша, тем же вкладом матча (`contributionOf`), что и сезон, поэтому сумма матчей равна сезону. Из него страница игрока строит «Points per game» и «Saturdays of the season» (`pointsPerGame`, `seasonSaturdays`).
 
 **Аватар.** Если у учётной записи нет `avatar`, сервер отдаёт `user.gravatar` = `https://gravatar.com/avatar/<sha256(email)>?s=96&d=404` (`gravatarOf` в [present-player.ts](../../server-nest/src/entities/players/utils/present-player.ts)); сам email наружу не уходит. Нет картинки — инициалы (`sfl-avatar`). Ссылка на игрока в `sfl-player-chip` есть только при `FF_PAGE_PLAYER`.
 
@@ -63,7 +63,7 @@
 
 ## История
 
-- 25.12.2026: очки по матчам и субботы сезона на странице игрока берутся с сервера; раньше страница читала поле `byGame`, которое никто не писал ([S10.162](../backlog/E10-product-features/S10.162.md)).
+- 25.12.2026: очки по матчам и субботы сезона на странице игрока берутся с сервера; раньше страница читала поле `byGame`, которое никто не писал ([S10.163](../backlog/E10-product-features/S10.163.md)).
 - 25.12.2026: кеш опубликованных матчей и свой лимит запросов ([S13.8](../backlog/E13-security-review/S13.8.md)).
 - 23.12.2026: фильтр Captains и жёлтая «C» — капитаны игр охвата (`captainedGamesIds`), а не ручной флаг карточки `players.isCaptain`; флаг убран из схемы игрока и миграцией `drop-player-captain-flag` ([S10.135](../backlog/E10-product-features/S10.135.md)).
 

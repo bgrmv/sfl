@@ -75,7 +75,7 @@ export interface Bar {
       display: block;
       min-width: 0;
     }
-    /* A whole season is wider than its card: it scrolls inside, not the page (S10.162) */
+    /* A whole season is wider than its card: it scrolls inside, not the page (S10.163) */
     .scroll {
       overflow-x: auto;
     }

@@ -119,7 +119,7 @@ export class StatsService {
     };
   }
 
-  /** The points of each published game of a player in a season (S10.162). */
+  /** The points of each published game of a player in a season (S10.163). */
   async playerSeason(
     playerId: string,
     season: number,

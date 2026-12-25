@@ -96,7 +96,7 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_NUMBERS: live('PlayersStatsStore'),
   FF_PLAYER_MEDIA: live('MediaService: photos of the player (S10.19)'),
   FF_PLAYER_CHARTS: live(
-    'Points per game and Saturdays from GET /stats/players/:id/games (S10.162), form and sources of points from the metadata',
+    'Points per game and Saturdays from GET /stats/players/:id/games (S10.163), form and sources of points from the metadata',
   ),
   FF_PLAYER_RADAR: dummy('Radar: league averages per axis (S10.58)'),
   FF_PLAYER_RIVALS: dummy(
