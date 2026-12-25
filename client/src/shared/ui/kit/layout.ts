@@ -26,6 +26,7 @@ export function scrollEdges(box: ScrollBox): { left: boolean; right: boolean } {
  */
 @Directive({
   selector: '[sflScrollEdges]',
+  exportAs: 'sflScrollEdges',
   host: {
     '[class.edge-left]': 'left()',
     '[class.edge-right]': 'right()',
@@ -34,7 +35,8 @@ export function scrollEdges(box: ScrollBox): { left: boolean; right: boolean } {
 })
 export class ScrollEdgesDirective {
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly left = signal(false);
+  /** Something is hidden on the left: the box is scrolled sideways. */
+  readonly left = signal(false);
   protected readonly right = signal(false);
 
   constructor() {

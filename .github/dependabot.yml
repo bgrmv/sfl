@@ -1,0 +1,23 @@
+# New versions of the pinned images of prod, once a week (S13.13). The packages of pnpm are
+# not here: S1.11. A pull request of the bot goes the same way as any other: green checks,
+# then a merge, and the deploy is approved by the owner.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      # The major version of Node is the one of .nvmrc, it changes by hand
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: docker-compose
+    directory: /infra/edge
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
