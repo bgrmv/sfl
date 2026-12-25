@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
@@ -196,14 +200,14 @@ import { tournamentView } from '../model/tournament-view';
           label="Season"
           [options]="seasons()"
           [value]="season()"
-          (changed)="picked.set(seasonKeyOf($event))"
+          (changed)="pick(seasonKeyOf($event))"
         />
         <sfl-system-switch [season]="key()" />
         <sfl-segmented
           label="View"
           [options]="views"
           [value]="view()"
-          (changed)="view.set($event)"
+          (changed)="pickedView.set($event)"
         />
       </div>
 
@@ -499,7 +503,7 @@ import { tournamentView } from '../model/tournament-view';
                   sflBtn
                   size="sm"
                   type="button"
-                  (click)="picked.set(last)"
+                  (click)="pick(last)"
                 >
                   Show {{ label(last) }}
                 </button>
@@ -675,7 +679,11 @@ export class CaptainsBoardPageComponent {
     systemOfSeason(this.chosen(), this.key()),
   );
   protected readonly views = ['Cards', 'Table'];
-  protected readonly view = signal('Cards');
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly pickedView = signal<string | null>(null);
+  protected readonly view = computed(
+    () => this.pickedView() ?? this.preferences.view('Cards'),
+  );
   protected readonly picked = signal<string | null>(null);
 
   private readonly keys = computed(() => [
@@ -683,7 +691,14 @@ export class CaptainsBoardPageComponent {
     'all',
   ]);
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
   protected readonly label = seasonLabel;
   /** The season an all-time view offers for what is kept by season (S10.167). */
   protected readonly lastSeason = computed(

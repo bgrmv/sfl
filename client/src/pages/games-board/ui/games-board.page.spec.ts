@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -269,7 +270,10 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     const el = render([]);
     const state = () => el.querySelector('sfl-state')!;
     expect(state().textContent).toContain('The next Saturday is');
+    const opened = vi.spyOn(TestBed.inject(PreferencesStore), 'opened');
     state().querySelector('button')!.click();
+    // It is the choice of a season, as in the list above (S10.169)
+    expect(opened).toHaveBeenCalledWith(String(season - 1));
     el.fixture.detectChanges();
     TestBed.tick();
     expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
