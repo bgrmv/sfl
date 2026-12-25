@@ -20,4 +20,15 @@ describe('pictureSource', () => {
     expect(pictureSource(null, 40)).toBeNull();
     expect(pictureSource('', 40)).toBeNull();
   });
+
+  it.each([
+    'http://pic.example/a.png',
+    '//pic.example/a.png',
+    'javascript:alert(1)',
+    'data:image/svg+xml,<svg/>',
+    'pic.example/a.png',
+    'https://',
+  ])('%s is not shown: another site only by https (S8.6)', address => {
+    expect(pictureSource(address, 40)).toBeNull();
+  });
 });

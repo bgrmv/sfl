@@ -101,6 +101,9 @@ export async function createTestApp(
   app.useLogger(false);
   configureApp(app, { production: true }); // no Swagger: faster, and what runs in prod
   await app.init();
+  // Mongoose builds the indexes in the background: a test of a unique one must not outrun it
+  const { models } = app.get<Connection>(getConnectionToken());
+  await Promise.all(Object.values(models).map(model => model.init()));
 
   const model = <T = any>(name: string) =>
     app.get<Model<T>>(getModelToken(name), { strict: false });

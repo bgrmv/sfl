@@ -27,6 +27,7 @@ export * from './system-switch';
 export * from './layout';
 export * from './info-tip';
 export * from './person-name';
+export * from './picture-url';
 export * from './fan-mark';
 
 import { FeatureDirective } from './feature';

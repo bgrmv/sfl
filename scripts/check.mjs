@@ -44,6 +44,11 @@ const STEPS = [
     cmd: 'node scripts/set-env.mjs && pnpm exec ng lint',
   },
   {
+    id: 'client:lint-rules',
+    cwd: 'client',
+    cmd: 'node --test scripts/lint-rules.test.mjs',
+  },
+  {
     id: 'client:types',
     cwd: 'client',
     cmd: 'node scripts/set-env.mjs && pnpm exec tsc --noEmit -p tsconfig.app.json && pnpm exec tsc --noEmit -p tsconfig.spec.json',
