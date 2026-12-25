@@ -1,5 +1,22 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { BROWSER_STORAGE } from '@shared/config/browser-storage';
 import { KIT } from '@shared/ui/kit';
+
+const PLACES = {
+  cookie: 'cookie',
+  localStorage: 'memory of the browser',
+  sessionStorage: 'memory of the tab',
+} as const;
+
+/** What the site keeps in the browser, by who gets it. */
+const STORED = [
+  { who: 'everyone', title: 'For every visitor' },
+  { who: 'signing in', title: 'Only if you sign in' },
+  { who: 'staff', title: 'Only for the staff of the league' },
+].map(({ who, title }) => ({
+  title,
+  items: BROWSER_STORAGE.filter(i => i.who === who),
+}));
 
 /**
  * What the site stores about people and how to leave (S8.4, docs/privacy.md).
@@ -9,6 +26,19 @@ import { KIT } from '@shared/ui/kit';
   selector: 'sfl-privacy-page',
   imports: [...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    h3 {
+      margin: 16px 0 4px;
+      font: 700 var(--sfl-fs-h3) var(--sfl-font-body);
+      text-transform: none;
+    }
+    li > .k-small {
+      display: block;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+  `,
   template: `
     <div class="k-page">
       <sfl-page-head
@@ -62,11 +92,9 @@ import { KIT } from '@shared/ui/kit';
             </li>
             <li>
               <b>Sign-in.</b>
-              One cookie that keeps you signed in, only for people who sign in.
               Signing in takes you to the page of Google and back; Google sees
-              that you sign in to this site. No analytics, no advertising. The
-              fonts are served by this site; the only other request to another
-              site is a video you start yourself.
+              that you sign in to this site. What it leaves in your browser is
+              listed below.
             </li>
             <li>
               <b>Photos.</b>
@@ -78,12 +106,49 @@ import { KIT } from '@shared/ui/kit';
               own picture can be set and removed in your profile.
             </li>
             <li>
+              <b>Pictures from other sites.</b>
+              The picture of a player without a photo here may come from
+              Gravatar or Google. Your browser then asks that site for it, and
+              the site sees your network address, as with any picture on the
+              web.
+            </li>
+            <li>
               <b>Videos of YouTube.</b>
               The picture of a video is served by this site. Only when you press
               play does your browser open the player of YouTube, and Google then
               sees your visit.
             </li>
           </ul>
+        </div>
+      </sfl-card>
+      <sfl-card title="What stays in your browser">
+        <div class="k-prose">
+          <p>
+            Only what the site needs to work and the choices you made. All of it
+            belongs to this site: there is no analytics and no advertising, and
+            the fonts are served from here. That is why the site does not ask
+            for consent with a banner.
+          </p>
+          @for (group of stored; track group.title) {
+            <h3>{{ group.title }}</h3>
+            <ul>
+              @for (item of group.items; track item.key) {
+                <li data-stored>
+                  {{ item.what }}
+                  <span class="k-muted k-small">
+                    Kept {{ item.until }}. Name:
+                    <code>{{ item.key }}</code>
+                    ({{ places[item.place] }}).
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          <p>
+            You can erase all this in the settings of your browser at any time.
+            Nothing breaks: you sign in again, and the site forgets your
+            choices.
+          </p>
         </div>
       </sfl-card>
       <sfl-card title="Leaving or correcting">
@@ -107,4 +172,7 @@ import { KIT } from '@shared/ui/kit';
     </div>
   `,
 })
-export class PrivacyPageComponent {}
+export class PrivacyPageComponent {
+  protected readonly stored = STORED;
+  protected readonly places = PLACES;
+}

@@ -14,7 +14,6 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { CookieService } from '@shared/lib/cookie.service';
 import { HttpService } from '@shared/api/http.service';
 import { JwtService } from '@shared/auth/jwt.service';
 import { ReleaseSeenService } from '@shared/lib/latest-release';
@@ -85,7 +84,7 @@ interface NavLink {
     BetaWelcomeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [HttpService, CookieService, JwtService],
+  providers: [HttpService, JwtService],
 })
 export class AppComponent {
   private readonly router = inject(Router);

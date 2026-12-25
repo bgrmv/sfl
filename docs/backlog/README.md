@@ -298,7 +298,7 @@ flowchart LR
 |   ✅   | [S8.13](E08-security-privacy/S8.13.md) | Вход через Google и привязка аккаунта к игроку                          |    P3     |   L    | [S8.9](E08-security-privacy/S8.9.md), [S8.10](E08-security-privacy/S8.10.md), [S4.3](E04-migration-design/S4.3.md)       |
 |   ✅   | [S8.14](E08-security-privacy/S8.14.md) | Уязвимость picomatch в dev-зависимостях ломает `pnpm check`             |    P1     |   S    | [S8.8](E08-security-privacy/S8.8.md)                                                                                     |
 |   ✅   | [S8.15](E08-security-privacy/S8.15.md) | Удалить оставшиеся SHA-512 хеши через 12 месяцев после выкатки на прод  |    P4     |   S    | [S8.7](E08-security-privacy/S8.7.md), [S6.7](E06-data-migration/S6.7.md)                                                 |
-|   ❌   | [S8.16](E08-security-privacy/S8.16.md) | Cookies и согласие: перечень хранилищ и баннер, если он нужен           |    P3     |   M    | [S8.4](E08-security-privacy/S8.4.md)                                                                                     |
+|   ✅   | [S8.16](E08-security-privacy/S8.16.md) | Cookies и согласие: перечень хранилищ и баннер, если он нужен           |    P3     |   M    | [S8.4](E08-security-privacy/S8.4.md)                                                                                     |
 |   ✅   | [S8.17](E08-security-privacy/S8.17.md) | Выдача ссылок и ролей из админки                                        |    P3     |   M    | [S8.13](E08-security-privacy/S8.13.md), [S8.9](E08-security-privacy/S8.9.md)                                             |
 |   ✅   | [S8.18](E08-security-privacy/S8.18.md) | Dev не может писать в прод-базу                                         |    P1     |   S    | —                                                                                                                        |
 |   ✅   | [S8.19](E08-security-privacy/S8.19.md) | Вход только через Google: без паролей, доступ по email от админа        |    P1     |   L    | [S8.13](E08-security-privacy/S8.13.md), [S8.12](E08-security-privacy/S8.12.md), [S8.18](E08-security-privacy/S8.18.md)   |
@@ -316,6 +316,7 @@ flowchart LR
 |   ✅   | [S8.31](E08-security-privacy/S8.31.md) | Правка матча не перезаписывает опубликованный матч                      |    P1     |   M    | [S10.142](E10-product-features/S10.142.md)                                                                               |
 |   ❌   | [S8.32](E08-security-privacy/S8.32.md) | Без удаления пользователя: состояния «умер», «заблокирован», «в архиве» |    P2     |   L    | [S8.20](E08-security-privacy/S8.20.md), [S8.21](E08-security-privacy/S8.21.md)                                           |
 |   ❌   | [S8.33](E08-security-privacy/S8.33.md) | Предупреждение Dependabot само заводит историю                          |    P2     |   S    | [S8.3](E08-security-privacy/S8.3.md)                                                                                     |
+|   ⏸    | [S8.34](E08-security-privacy/S8.34.md) | Баннер согласия, когда появится необязательное                          |    P3     |   M    | [S8.16](E08-security-privacy/S8.16.md)                                                                                   |
 
 ## Эпик 9 — Наблюдаемость
 
