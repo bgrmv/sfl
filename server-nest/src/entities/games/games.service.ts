@@ -203,7 +203,11 @@ export class GamesService {
   }
 
   async create(game: IGame, accountId: string) {
-    this.logger.info('Create game', game);
+    // Never the body: it has the note of the staff and the ids of accounts (S13.7)
+    this.logger.info('Create game', {
+      season: game.season,
+      number: game.number,
+    });
     this.assertNotPublished(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
     await assertFans(this.connection, game.fanIds, game.statistics ?? []);
@@ -808,7 +812,10 @@ export class GamesService {
   }
 
   private calculateGameMetadata(game: IGame): IGameMetadata {
-    this.logger.info('Calculate game metadata', { _id: game.id, game });
+    this.logger.info('Calculate game metadata', {
+      season: game.season,
+      number: game.number,
+    });
 
     try {
       return calculateGameMetadata(game);

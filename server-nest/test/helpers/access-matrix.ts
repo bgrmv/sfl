@@ -697,6 +697,7 @@ export const CLOSED: Case[] = [
     method: 'post',
     path: () => '/comments',
     body: t => ({ gameId: t.gameId, text: `A word ${Math.random()}` }),
+    published: true,
     anyRole: true,
   },
   {
@@ -831,12 +832,15 @@ export function useMatrix() {
       if (deleted) {
         await markDeleted(t, gameId);
       }
-      const comment = await t
-        .api()
-        .post('/rest/comments')
-        .set('Authorization', bearer(t))
-        .send({ gameId, text: `A comment for the matrix ${gameCounter}` });
-      return { gameId, todoId, commentId: comment.body.data.id as string };
+      // Written straight to the database: a draft takes no comments, and nobody approves the own
+      // one (S13.7)
+      const comment = await t.model('Comment').create({
+        gameId,
+        authorId: '00000000-0000-4000-8000-000000000000',
+        authorName: 'Matrix',
+        text: `A comment for the matrix ${gameCounter}`,
+      });
+      return { gameId, todoId, commentId: String(comment._id) };
     };
 
     // A person who registered, and a claim of the person on the free player (S10.91)

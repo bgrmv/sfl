@@ -516,15 +516,17 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           </sfl-section>
         }
 
-        <sfl-section
-          *sflFeature="'FF_GAME_COMMENTS'"
-          flag="FF_GAME_COMMENTS"
-          title="Comments"
-        >
-          @if (gameId(); as id) {
-            <sfl-game-comments [gameId]="id" />
-          }
-        </sfl-section>
+        @if (v.published) {
+          <sfl-section
+            *sflFeature="'FF_GAME_COMMENTS'"
+            flag="FF_GAME_COMMENTS"
+            title="Comments"
+          >
+            @if (gameId(); as id) {
+              <sfl-game-comments [gameId]="id" />
+            }
+          </sfl-section>
+        }
       }
 
       @if (validAddress()) {

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { autoReviewComment } from '@sfl/domain';
 import type {
@@ -8,7 +12,7 @@ import type {
 } from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 
-import { Game, IGame } from '../games/game.schema';
+import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
 import { FORMER_USER } from '../users/story-authors';
@@ -37,8 +41,17 @@ export class CommentsService {
     @InjectModel(User.name) private readonly users: Model<User>,
   ) {}
 
+  /** Only a published, not deleted game has comments (S13.7): the public sees no other. */
+  private async isOpen(gameId: string) {
+    return !!(await this.games.exists({
+      _id: gameId,
+      status: EnumGameStatus.Published,
+      deletedAt: null,
+    }));
+  }
+
   async create({ gameId, text }: CommentInput, authorId: string) {
-    if (!(await this.games.exists({ _id: gameId }))) {
+    if (!(await this.isOpen(gameId))) {
       throw new NotFoundException('The game is not found');
     }
     const author = await this.users
@@ -70,6 +83,7 @@ export class CommentsService {
 
   /** What everybody may read: only the approved ones, oldest first as in a conversation. */
   async findApproved(gameId: string) {
+    if (!(await this.isOpen(gameId))) return [];
     const comments = await this.model
       .find({ gameId: new Types.ObjectId(gameId), status: 'approved' })
       .sort({ createdAt: 1 })
@@ -101,6 +115,7 @@ export class CommentsService {
     })) as CommentInQueueDTO[];
   }
 
+  /** Another person approves (S13.7): the own comment may only be rejected or deleted. */
   async moderate(
     id: string,
     { status, reason }: CommentModeration,
@@ -114,13 +129,21 @@ export class CommentsService {
       ...(reason ? { reason } : {}),
     };
     const comment = await this.model
-      .findByIdAndUpdate(
-        id,
+      .findOneAndUpdate(
+        {
+          _id: id,
+          ...(status === 'approved' ? { authorId: { $ne: by } } : {}),
+        },
         { $set: { status }, $push: { review: step } },
         { returnDocument: 'after' },
       )
       .exec();
-    if (!comment) throw new NotFoundException('The comment is not found');
+    if (!comment) {
+      if (await this.model.exists({ _id: id })) {
+        throw new ForbiddenException('Another person approves your comment');
+      }
+      throw new NotFoundException('The comment is not found');
+    }
     return (await this.withNames([comment]))[0];
   }
 

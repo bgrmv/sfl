@@ -232,8 +232,9 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
     storyAuthor: game.storyAuthor ?? '',
     storyAuthorFan: !!game.storyAuthorFan,
     // The fans (S10.141): a player by the nickname the page knows, with a link; anyone else as text
-    fans: (game.fans ?? []).map(fan => ({
-      key: fan.userId,
+    fans: (game.fans ?? []).map((fan, i) => ({
+      // A visitor gets no id of the account (S13.7): two fans may have one name
+      key: i,
       name: (fan.playerId && names.get(fan.playerId)) || fan.name,
       playerId: fan.playerId,
     })),

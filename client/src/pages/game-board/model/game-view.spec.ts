@@ -191,15 +191,16 @@ describe('gameView: the fans of the game (S10.141)', () => {
     const v = gameView(
       game({
         fans: [
-          { userId: 'u-f', name: 'old-nick', playerId: 'f' },
+          // A visitor gets no accounts, the staff does (S13.7)
+          { name: 'old-nick', playerId: 'f' },
           { userId: 'u-g', name: 'Anna O.', playerId: null },
         ],
       }),
       new Map([...names, ['f', 'Fred']]),
     );
     expect(v.fans).toEqual([
-      { key: 'u-f', name: 'Fred', playerId: 'f' },
-      { key: 'u-g', name: 'Anna O.', playerId: null },
+      { key: 0, name: 'Fred', playerId: 'f' },
+      { key: 1, name: 'Anna O.', playerId: null },
     ]);
   });
 
@@ -208,9 +209,7 @@ describe('gameView: the fans of the game (S10.141)', () => {
       game({ fans: [{ userId: 'u-z', name: 'Former player', playerId: 'z' }] }),
       names,
     );
-    expect(v.fans).toEqual([
-      { key: 'u-z', name: 'Former player', playerId: 'z' },
-    ]);
+    expect(v.fans).toEqual([{ key: 0, name: 'Former player', playerId: 'z' }]);
     expect(gameView(game(), names).fans).toEqual([]);
   });
 
