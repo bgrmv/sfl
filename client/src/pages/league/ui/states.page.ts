@@ -38,7 +38,7 @@ import { KIT } from '@shared/ui/kit';
         <a
           sflBtn
           variant="ghost"
-          routerLink="/players"
+          routerLink="/stats"
         >
           All players
         </a>
