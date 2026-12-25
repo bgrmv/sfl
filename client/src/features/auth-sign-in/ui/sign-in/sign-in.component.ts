@@ -12,7 +12,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { safeReturnUrl } from '@shared/auth/return-url';
 import { finalize } from 'rxjs';
 import { environment } from '@environment/environment';
-import { ButtonDirective, FeatureDirective } from '@shared/ui/kit';
+import { ButtonDirective, PageDirective, PageLinkPipe } from '@shared/ui/kit';
 
 /**
  * Google is the only way in (S8.19, ADR 0026): the person signs in with the
@@ -21,7 +21,7 @@ import { ButtonDirective, FeatureDirective } from '@shared/ui/kit';
  */
 @Component({
   selector: 'sfl-sign-in',
-  imports: [RouterModule, ButtonDirective, FeatureDirective],
+  imports: [PageDirective, PageLinkPipe, RouterModule, ButtonDirective],
   templateUrl: './sign-in.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./sign-in.component.css'],

@@ -1,5 +1,10 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
-import type { Features, MyPermissions, PermissionKey } from '@sfl/schemas';
+import type {
+  Features,
+  MyPermissions,
+  PermissionKey,
+  Preferences,
+} from '@sfl/schemas';
 import {
   computed,
   DestroyRef,
@@ -34,6 +39,8 @@ interface User {
   /** The own photo in the league, if any; else the picture from Google is shown. */
   avatar?: string | null;
   roles: string[];
+  /** How the pages open for the person (S10.169): read through `PreferencesStore`. */
+  preferences?: Preferences;
   /** What the sign-in services said at the last sign-in; read-only (ADR 0026). */
   identities?: {
     provider: string;

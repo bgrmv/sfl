@@ -2,6 +2,7 @@
 const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
+const pageLink = require('./scripts/eslint-page-link.cjs');
 
 // FSD (S3.17, S3.8, ADR 0016): imports go only down the layers, a slice is imported through its index.ts,
 // slices of one layer do not import each other (entities: only the `@x` notation).
@@ -73,13 +74,10 @@ function fsdBoundaries() {
 
 const RAW_HTML =
   'Data of people is shown as text, not as HTML (S8.6). A constant of the code: disable the line and say why.';
-const noRawHtml = (selectors, others = []) => ({
-  'no-restricted-syntax': [
-    'error',
-    ...selectors.map(selector => ({ selector, message: RAW_HTML })),
-    ...others,
-  ],
-});
+const FLAG_ONCE =
+  'A flag read once keeps the value of the start: read it in a computed or in the template (S10.170).';
+const forbid = (message, selectors) =>
+  selectors.map(selector => ({ selector, message }));
 
 module.exports = tseslint.config(
   { ignores: ['dist/**', '.angular/**', 'projects/**'] },
@@ -92,19 +90,21 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      ...noRawHtml(
-        [
+      'no-restricted-syntax': [
+        'error',
+        ...forbid(RAW_HTML, [
           'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML|srcdoc)$/]',
           'CallExpression > MemberExpression.callee[property.name=/^(insertAdjacentHTML|bypassSecurityTrust\\w+)$/]',
-        ],
-        [
-          {
-            selector:
-              'CallExpression > MemberExpression.callee[property.name=/^toLocale(Date|Time)String$/]',
-            message: DATES,
-          },
-        ],
-      ),
+        ]),
+        ...forbid(FLAG_ONCE, [
+          'PropertyDefinition > CallExpression.value[callee.property.name="isOn"]',
+          'PropertyDefinition > LogicalExpression.value CallExpression[callee.property.name="isOn"]',
+          'PropertyDefinition > CallExpression.value[callee.name="toSignal"] > ConditionalExpression CallExpression[callee.property.name="isOn"]',
+        ]),
+        ...forbid(DATES, [
+          'CallExpression > MemberExpression.callee[property.name=/^toLocale(Date|Time)String$/]',
+        ]),
+      ],
       '@angular-eslint/directive-selector': [
         'error',
         { type: 'attribute', prefix: 'sfl', style: 'camelCase' },
@@ -135,8 +135,15 @@ module.exports = tseslint.config(
       ...angular.configs.templateRecommended,
       ...angular.configs.templateAccessibility,
     ],
-    rules: noRawHtml([
-      'BoundAttribute[name=/^(innerHTML|outerHTML|srcdoc)$/i]',
-    ]),
+    plugins: { sfl: { rules: { 'page-link': pageLink } } },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...forbid(RAW_HTML, [
+          'BoundAttribute[name=/^(innerHTML|outerHTML|srcdoc)$/i]',
+        ]),
+      ],
+      'sfl/page-link': 'error',
+    },
   },
 );

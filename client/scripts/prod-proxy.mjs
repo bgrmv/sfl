@@ -14,6 +14,9 @@ const NO_GOOGLE =
   'domain. Copy the refreshToken cookie from the prod tab to https://localhost:4200 ' +
   '(path /rest/auth), see docs/development.md.\n';
 
+const OWN_FLAGS =
+  'prod-data mode shows the features of the local build, not the ones chosen on prod (ADR 0038).\n';
+
 /** What the dev server does with a request: forward it, or answer it itself. */
 export function decide(method, url) {
   const upper = String(method).toUpperCase();
@@ -26,6 +29,7 @@ export function decide(method, url) {
     if (raw.toLowerCase().startsWith('/rest/auth/google/')) {
       return { status: 403, message: NO_GOOGLE };
     }
+    if (raw === '/rest/features') return { status: 404, message: OWN_FLAGS };
     return { allow: true };
   }
 

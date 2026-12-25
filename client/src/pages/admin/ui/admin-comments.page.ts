@@ -57,7 +57,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
                   @if (c.authorId && canOpenAccounts) {
                     <a
                       class="k-small"
-                      [routerLink]="['/admin/users', c.authorId]"
+                      [routerLink]="['/admin/users', c.authorId] | sflPage"
                     >
                       account
                     </a>

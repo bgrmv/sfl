@@ -84,7 +84,12 @@ import { dayText } from '@shared/lib/dates';
       class="k-page k-page--narrow"
       *sflFeature="'FF_ADMIN_PROCESS'"
     >
-      <a routerLink="/admin/process">Back to the queue</a>
+      <a
+        *sflPage="'/admin/process'"
+        routerLink="/admin/process"
+      >
+        Back to the queue
+      </a>
       <sfl-page-head
         title="Old game · note"
         [lead]="

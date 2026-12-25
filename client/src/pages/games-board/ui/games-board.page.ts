@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
@@ -77,7 +81,7 @@ import { dayText } from '@shared/lib/dates';
             label="Season"
             [options]="seasonNames"
             [value]="seasonName()"
-            (changed)="season.set(seasonKeyOf($event))"
+            (changed)="pickSeason(seasonKeyOf($event))"
           />
           @if (canDrafts()) {
             <label
@@ -125,7 +129,7 @@ import { dayText } from '@shared/lib/dates';
               sflBtn
               size="sm"
               type="button"
-              (click)="season.set(current() ? seasons[1] : seasons[0])"
+              (click)="pickSeason(current() ? seasons[1] : seasons[0])"
             >
               Show {{ current() ? seasonNames[1] : seasonNames[0] }}
             </button>
@@ -185,7 +189,9 @@ import { dayText } from '@shared/lib/dates';
                     <td>
                       <a
                         class="k-link"
-                        [routerLink]="['/games/details', g.season, g.number]"
+                        [routerLink]="
+                          ['/games/details', g.season, g.number] | sflPage
+                        "
                       >
                         Game {{ g.number }}
                       </a>
@@ -275,14 +281,25 @@ export class GamesBoardPageComponent {
   );
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(PreferencesStore);
+  /** The season an empty address opens for this person (S10.169). */
+  private readonly own = openingSeason(
+    this.preferences.current(),
+    this.seasons,
+  );
   private readonly initial = parseBoardQuery(
     {
       season: this.route.snapshot.queryParamMap.get('season'),
       drafts: this.route.snapshot.queryParamMap.get('drafts'),
     },
     this.seasons,
+    this.own,
   );
   protected readonly season = signal(this.initial.season);
+  protected pickSeason(season: string) {
+    this.season.set(season);
+    this.preferences.opened(season);
+  }
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
@@ -343,6 +360,7 @@ export class GamesBoardPageComponent {
           this.season(),
           this.seasons[0],
           this.showDrafts(),
+          this.own,
         ),
         queryParamsHandling: 'merge',
         replaceUrl: true,

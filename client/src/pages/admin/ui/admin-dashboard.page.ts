@@ -244,6 +244,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
               </ol>
               <div class="k-row">
                 <a
+                  *sflPage="g.secondaryLink"
                   sflBtn
                   variant="ghost"
                   [routerLink]="g.secondaryLink"
@@ -251,6 +252,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
                   {{ g.secondary }}
                 </a>
                 <a
+                  *sflPage="g.primaryLink"
                   sflBtn
                   [routerLink]="g.primaryLink"
                 >
@@ -319,6 +321,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
             </ul>
             @if (queue().length > firstComments().length) {
               <a
+                *sflPage="'/admin/comments'"
                 class="k-link"
                 routerLink="/admin/comments"
               >

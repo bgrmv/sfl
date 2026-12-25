@@ -7,9 +7,9 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, timer } from 'rxjs';
+import { catchError, map, of, timer, switchMap } from 'rxjs';
 import {
   GameService,
   GamesStore,
@@ -315,12 +315,18 @@ export class HomeComponent {
     },
   ];
   protected readonly focus = PLAYERS[2];
+  private readonly features = inject(FeatureService);
+  private readonly mediaService = inject(MediaService);
   protected readonly photos = toSignal(
-    inject(FeatureService).isOn('FF_HOME_PHOTOS')
-      ? inject(MediaService)
-          .find({ kind: 'photo', limit: 6 })
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_HOME_PHOTOS'))).pipe(
+      switchMap(on =>
+        on
+          ? this.mediaService
+              .find({ kind: 'photo', limit: 6 })
+              .pipe(catchError(() => of([])))
+          : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly people = computed<MediaNames>(

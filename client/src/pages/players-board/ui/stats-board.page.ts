@@ -25,9 +25,10 @@ import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonLabel } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
+import { FeatureService, isPageOn, KIT, steadyLoading } from '@shared/ui/kit';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
   apiRange,
@@ -38,6 +39,8 @@ import {
   effectiveSystem,
   hasPositionalScope,
   parseQuery,
+  PERSONAL_PARAMS,
+  personalDefaults,
   roundGroups,
   roundKey,
   roundLabel,
@@ -463,17 +466,23 @@ const WIDE = {
         />
       </sfl-page-head>
 
-      @if (scoringLink || codexLink) {
+      @if (rulesOn()) {
         <nav
           class="rules-links"
           aria-label="Rules"
         >
-          @if (scoringLink) {
-            <a routerLink="/scoring">How points work →</a>
-          }
-          @if (codexLink) {
-            <a routerLink="/rules">Codex →</a>
-          }
+          <a
+            *sflPage="'/scoring'"
+            routerLink="/scoring"
+          >
+            How points work →
+          </a>
+          <a
+            *sflPage="'/rules'"
+            routerLink="/rules"
+          >
+            Codex →
+          </a>
         </nav>
       }
 
@@ -502,7 +511,7 @@ const WIDE = {
                   label="Scoring system"
                   [options]="systemOptions"
                   [value]="system()"
-                  (changed)="set({ system: $any($event) })"
+                  (changed)="pickSystem($any($event))"
                 />
               } @else {
                 <span class="fixed"><b>Ancient</b></span>
@@ -876,7 +885,7 @@ const WIDE = {
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     <th
                       scope="colgroup"
                       class="c group"
@@ -900,7 +909,7 @@ const WIDE = {
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     @if (!wholeCareer()) {
                       <th
                         sflSortKey="str"
@@ -1005,7 +1014,7 @@ const WIDE = {
                         />
                       </sup>
                     </td>
-                    @if (strengthOn) {
+                    @if (strengthOn()) {
                       @if (!wholeCareer()) {
                         <td
                           class="c"
@@ -1159,6 +1168,7 @@ export class StatsBoardPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PlayersService);
   private readonly ratingSystem = inject(RatingSystemStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly features = inject(FeatureService);
   private readonly auth = inject(AuthService);
   /** Drafts are a preview for those who confirm games, as in the list of games. */
@@ -1183,9 +1193,12 @@ export class StatsBoardPageComponent {
   protected readonly viewIcons = { Table: 'view-table', Cards: 'view-cards' };
   protected readonly systemOptions: RatingSystem[] = ['Ancient', 'Positional'];
   protected readonly valueOptions = ['Total', 'Per game'];
-  protected readonly scoringLink = this.features.isOn('FF_PAGE_SCORING');
-  protected readonly codexLink = this.features.isOn('FF_PAGE_RULES');
-  protected readonly strengthOn = this.features.isOn('FF_STATS_STRENGTH');
+  protected readonly rulesOn = computed(() =>
+    ['/scoring', '/rules'].some(page => isPageOn(this.features, page)),
+  );
+  protected readonly strengthOn = computed(() =>
+    this.features.isOn('FF_STATS_STRENGTH'),
+  );
   protected readonly skeletonColumns = [
     '#:short',
     'Player:person',
@@ -1224,11 +1237,20 @@ export class StatsBoardPageComponent {
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
+  /** What an empty address means for this person (S10.169). */
+  private readonly own = computed(() =>
+    personalDefaults(
+      this.preferences.current(),
+      this.ratingSystem.system(),
+      this.today,
+    ),
+  );
   protected readonly q = computed(() => {
     const p = this.params();
     return parseQuery(
       Object.fromEntries(p.keys.map(k => [k, p.get(k) ?? undefined])),
       this.today,
+      this.own(),
     );
   });
   protected readonly positional = computed(() => hasPositionalScope(this.q()));
@@ -1313,7 +1335,7 @@ export class StatsBoardPageComponent {
   private readonly careerLoad = toSignal(
     toObservable(
       computed(() =>
-        this.strengthOn && !this.wholeCareer()
+        this.strengthOn() && !this.wholeCareer()
           ? JSON.stringify(
               apiRange(
                 { ...this.q(), scope: 'career', from: null, to: null },
@@ -1335,10 +1357,10 @@ export class StatsBoardPageComponent {
     { initialValue: null },
   );
   private readonly periodStrength = computed(() =>
-    this.strengthOn && !this.wholeCareer() ? strengths(this.ranking()) : null,
+    this.strengthOn() && !this.wholeCareer() ? strengths(this.ranking()) : null,
   );
   private readonly careerStrength = computed(() => {
-    if (!this.strengthOn) return null;
+    if (!this.strengthOn()) return null;
     if (this.wholeCareer()) return strengths(this.ranking());
     const players = this.careerLoad();
     return players
@@ -1421,18 +1443,33 @@ export class StatsBoardPageComponent {
         if (!sameSort(sort, this.q().sort)) this.go({ ...this.q(), sort });
       });
     });
-    // Another choice starts from the first page; the system is the same on other pages
+    // Another choice starts from the first page
     effect(() => {
       this.q();
       untracked(() => this.limit.set(PAGE));
     });
+    // What my preferences opened is written to the address, so a copied link says it too
     effect(() => {
-      const system = this.system();
-      untracked(() => {
-        if (this.positional() && this.ratingSystem.system() !== system)
-          this.ratingSystem.choose(system);
-      });
+      const params = this.params();
+      const all = toParams(this.q(), this.today, this.own());
+      const missing = PERSONAL_PARAMS.filter(k => all[k] && !params.has(k));
+      if (!missing.length) return;
+      untracked(
+        () =>
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: Object.fromEntries(missing.map(k => [k, all[k]])),
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          }),
+      );
     });
+  }
+
+  /** The system is the same on the other pages; a link that names one changes no choice. */
+  protected pickSystem(system: RatingSystem) {
+    this.set({ system });
+    this.ratingSystem.choose(system);
   }
 
   protected set(patch: Partial<StatsQuery>) {
@@ -1475,8 +1512,10 @@ export class StatsBoardPageComponent {
     const role = effectiveRole(next);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: toParams({ ...next, role }, this.today),
+      queryParams: toParams({ ...next, role }, this.today, this.own()),
     });
+    if (next.scope === 'season' && next.season !== this.q().season)
+      this.preferences.opened(next.season);
   }
 
   private describe(): string {

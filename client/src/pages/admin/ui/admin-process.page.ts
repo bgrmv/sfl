@@ -170,6 +170,7 @@ type Week = QueueWeeks['weeks'][number];
       >
         @if (canEdit() && store.summary()?.next; as next) {
           <a
+            *sflPage="['/admin/process', next.season, next.number]"
             sflBtn
             [routerLink]="['/admin/process', next.season, next.number]"
           >
@@ -367,6 +368,7 @@ type Week = QueueWeeks['weeks'][number];
                       </button>
                     }
                     <a
+                      *sflPage="['/admin/process', w.season, w.number]"
                       sflBtn
                       size="sm"
                       [variant]="w.note ? 'primary' : 'secondary'"

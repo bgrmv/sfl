@@ -452,6 +452,7 @@ const MARKS: readonly GameMark[] = [
                             </button>
                           }
                           <a
+                            *sflPage="['/games/details', r.season, r.number]"
                             sflBtn
                             size="sm"
                             variant="ghost"
@@ -684,6 +685,7 @@ const MARKS: readonly GameMark[] = [
           }
           @if (g.status !== 'skipped') {
             <a
+              *sflPage="['/games/details', g.season, g.number]"
               sflBtn
               variant="ghost"
               [routerLink]="['/games/details', g.season, g.number]"
@@ -968,10 +970,12 @@ export class AdminGamesPageComponent {
     return dayText(at);
   }
 
-  private readonly todosOn = this.features.isOn('FF_ADMIN_TODO');
+  private readonly todosOn = computed(() =>
+    this.features.isOn('FF_ADMIN_TODO'),
+  );
   /** The open questions and comments of a game that is not published yet. */
   private askedOf(g: IGameDTO) {
-    return this.todosOn && isOnReview(g) ? openTodos(g.todos) : 0;
+    return this.todosOn() && isOnReview(g) ? openTodos(g.todos) : 0;
   }
 
   protected closeTodo(gameId: string, { id, reason }: TodoClose) {

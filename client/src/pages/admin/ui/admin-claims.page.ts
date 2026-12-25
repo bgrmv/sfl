@@ -60,7 +60,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   @if (c.claimant?.id; as id) {
                     <a
                       class="k-small"
-                      [routerLink]="['/admin/users', id]"
+                      [routerLink]="['/admin/users', id] | sflPage"
                     >
                       account
                     </a>
