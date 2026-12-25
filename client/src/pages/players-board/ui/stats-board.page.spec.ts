@@ -414,6 +414,56 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     expect(box.getAttribute('aria-label')).toContain('Player ranking');
   });
 
+  it('scrolled sideways, the place, the picture and the C stay, the name goes; the picture tells the name (S10.176)', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const pinned = [...el.querySelectorAll('tbody tr:first-child .pin')];
+    expect(pinned.map(c => c.className.match(/pin-\w+/)?.[0])).toEqual([
+      'pin-rank',
+      'pin-photo',
+      'pin-cap',
+    ]);
+    expect(el.querySelector('td.player')!.classList.contains('pin')).toBe(
+      false,
+    );
+    // One picture in the row, in the pinned cell
+    expect(el.querySelectorAll('tbody tr:first-child sfl-avatar').length).toBe(
+      1,
+    );
+    const tip = el.querySelector('td.pin-photo sfl-name-tip')!;
+    const hover = () =>
+      Object.assign(new Event('pointerenter'), { pointerType: 'mouse' });
+    const shown = () => tip.querySelector('[role="tooltip"]');
+    tip.dispatchEvent(hover());
+    h.detectChanges();
+    expect(shown()).toBeNull(); // the name is right beside it
+
+    const box = el.querySelector('.board-box')!;
+    Object.defineProperties(box, {
+      scrollLeft: { value: 200 },
+      scrollWidth: { value: 900 },
+      clientWidth: { value: 300 },
+    });
+    box.dispatchEvent(new Event('scroll'));
+    h.detectChanges();
+    tip.dispatchEvent(hover());
+    h.detectChanges();
+    expect(shown()?.textContent).toContain('Anna');
+  });
+
+  it('every row has a cell for every column of the head', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const [first] = [...el.querySelectorAll('thead tr')];
+    const columns = [...first.querySelectorAll('th')].reduce(
+      (n, th) => n + Number(th.getAttribute('colspan') ?? 1),
+      0,
+    );
+    expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(columns);
+  });
+
   it('marks the captains and filters them with a box of their own', async () => {
     // A captain of a game of the period; the flag of the card counts for nothing
     const bob = player('b', 'Bob', 3);
@@ -429,11 +479,11 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     const h = await open('/stats?captains=1');
     const rows = h.routeNativeElement!.querySelectorAll('tbody tr');
     expect(rows.length).toBe(1);
-    // The strip with the C closes the player cell
-    const cell = rows[0].querySelector('td.player')!;
-    expect(cell.textContent).toContain('Bob');
-    expect(cell.querySelector('.cap')?.textContent?.trim()).toBe('C');
-    expect(cell.textContent).toContain('captain');
+    expect(rows[0].querySelector('td.player')!.textContent).toContain('Bob');
+    // The strip with the C is a column of its own: it stays when the name scrolls away
+    const strip = rows[0].querySelector('td.pin-cap')!;
+    expect(strip.querySelector('.cap')?.textContent?.trim()).toBe('C');
+    expect(strip.textContent).toContain('Captain');
     expect(rows[0].querySelector('td.rank .cap')).toBeNull();
     // The captains are placed among themselves
     expect(rows[0].querySelector('td.rank')?.textContent?.trim()).toBe('1');

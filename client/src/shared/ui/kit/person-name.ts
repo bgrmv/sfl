@@ -8,17 +8,19 @@ import {
   signal,
 } from '@angular/core';
 import { FeatureService } from './feature';
+import { TopLayerDirective } from './top-layer';
 
 let next = 0;
 
 /**
  * A shown name with the tooltip `Ivan «Vanya» Petrov`, the nickname in gold (S10.154). Hover,
  * focus or a tap shows it, Escape, a second tap or a scroll hides it. The visible text is the
- * projected content, by default `Ivan Petrov`. The tooltip is fixed to the viewport, so a table
- * that scrolls does not cut it. Inside a link or a button pass `[focusable]="false"`.
+ * projected content, by default `Ivan Petrov`. The tooltip is in the top layer, so a table
+ * that scrolls does not cut it and the next row does not cover it (S10.176). Inside a link or a button pass `[focusable]="false"`.
  */
 @Component({
   selector: 'sfl-person-name',
+  imports: [TopLayerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(mouseenter)': 'show("hover")',
@@ -27,8 +29,6 @@ let next = 0;
     '(focusout)': 'focused.set(false); pinned.set(false)',
     '(keydown.escape)': 'escape($event)',
     '(click)': 'toggle()',
-    '(window:scroll)': 'open() && close()',
-    '(window:resize)': 'open() && close()',
   },
   styles: `
     :host {
@@ -51,9 +51,14 @@ let next = 0;
     /* The transparent top padding bridges the gap: the pointer can move onto the tip */
     .tip {
       position: fixed;
+      inset: auto;
       z-index: 1000;
+      margin: 0;
+      padding: 6px 0 0;
+      border: 0;
+      background: none;
+      overflow: visible;
       transform: translateX(-50%);
-      padding-top: 6px;
       width: max-content;
       max-width: min(320px, 90vw);
       pointer-events: auto;
@@ -93,11 +98,13 @@ let next = 0;
     </span>
     @if (open()) {
       <span
+        sflTopLayer
         class="tip"
         role="tooltip"
         [id]="id"
         [style.top.px]="at().top"
         [style.left.px]="at().left"
+        (moved)="close()"
       >
         <span class="box">
           @if (name()) {

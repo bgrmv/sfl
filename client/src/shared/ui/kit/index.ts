@@ -29,6 +29,7 @@ export * from './stat-chips';
 export * from './system-switch';
 export * from './layout';
 export * from './info-tip';
+export * from './name-tip';
 export * from './person-name';
 export * from './picture-url';
 export * from './fan-mark';
@@ -37,6 +38,7 @@ export * from './memorial-ribbon';
 import { FeatureDirective } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
+import { NameTipComponent } from './name-tip';
 import { PersonNameComponent } from './person-name';
 import {
   AvatarComponent,
@@ -98,6 +100,7 @@ export const KIT = [
   HeightVarDirective,
   InfoTipComponent,
   PersonNameComponent,
+  NameTipComponent,
   StatChipsComponent,
   SystemSwitchComponent,
   ButtonDirective,

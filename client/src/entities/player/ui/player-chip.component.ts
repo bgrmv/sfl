@@ -44,12 +44,14 @@ import { initials } from '../lib/player-stats';
     }
   `,
   template: `
-    <sfl-avatar
-      [text]="ini()"
-      [size]="size()"
-      [accent]="accent()"
-      [src]="src() ?? null"
-    />
+    @if (picture()) {
+      <sfl-avatar
+        [text]="ini()"
+        [size]="size()"
+        [accent]="accent()"
+        [src]="src() ?? null"
+      />
+    }
     <span class="who">
       <span class="name">
         @if (link(); as id) {
@@ -85,6 +87,8 @@ export class PlayerChipComponent {
   readonly size = input(32);
   readonly accent = input(false);
   readonly bold = input(false);
+  /** Off when the picture stands in a cell of its own (S10.176). */
+  readonly picture = input(true);
   /** The person has died: the ribbon next to the name (S8.32). */
   readonly deceased = input(false);
   /** The picture of the person or the Gravatar link; without one, the initials. */

@@ -208,20 +208,17 @@ const WIDE = {
       align-items: center;
       gap: 8px var(--sfl-gap);
     }
-    /* The captain: a yellow strip with a bold C along the right edge of the player cell */
-    .board td.player.captain {
-      padding-right: 28px;
-    }
     .position {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
+    /* The captain: a yellow strip with a bold C along the right edge of the pinned columns */
     .cap {
       position: absolute;
       top: 0;
       bottom: 0;
-      right: 0;
+      left: 0;
       width: 16px;
       display: grid;
       place-items: center;
@@ -229,6 +226,10 @@ const WIDE = {
       color: var(--sfl-on-accent);
       font: 800 var(--sfl-fs-label) / 1 var(--sfl-font-body);
       pointer-events: none;
+    }
+    /* The mark stays beside the points: under them it made the row taller (S10.176) */
+    .board .pts {
+      white-space: nowrap;
     }
     .pts sup {
       margin-left: 3px;
@@ -246,8 +247,10 @@ const WIDE = {
       padding-block: 10px;
     }
     .board .player {
-      min-width: 220px;
+      min-width: 160px;
+      padding-left: 0;
       text-align: left;
+      white-space: nowrap;
     }
     .rank {
       font: 700 18px var(--sfl-font-head);
@@ -297,7 +300,8 @@ const WIDE = {
 
     /*
      * The table fits the screen under the deck: its own scrollbars are always in sight, the
-     * header row and the columns of the place and the player stay while it scrolls.
+     * header row and the columns of the place, the picture and the captain stay while it
+     * scrolls. The name goes under the picture, so the numbers get its width (S10.176).
      */
     .board-wrap {
       position: relative;
@@ -309,6 +313,8 @@ const WIDE = {
       min-height: 320px;
       overflow: auto;
       overscroll-behavior-x: contain;
+      /* A link reached by the keyboard stops beside the pinned cells, not under them */
+      scroll-padding: 72px 0 0 140px;
     }
     .board-box:focus-visible {
       outline: 2px solid var(--sfl-accent);
@@ -357,8 +363,19 @@ const WIDE = {
       width: 56px;
       min-width: 56px;
     }
-    .board .pin-player {
+    .board .pin-photo {
       left: 56px;
+      box-sizing: border-box;
+      width: 64px;
+      min-width: 64px;
+      padding-inline: 12px 16px;
+    }
+    .board .pin-cap {
+      left: 120px;
+      box-sizing: border-box;
+      width: 20px;
+      min-width: 20px;
+      padding: 0;
       box-shadow: inset -1px 0 0 var(--sfl-border);
     }
     .board tbody tr:hover .pin {
@@ -389,8 +406,8 @@ const WIDE = {
     .board-box.edge-right ~ .shade-right {
       opacity: 1;
     }
-    /* Scrolled: the pinned player casts a shadow over the numbers going under it */
-    .board-box.edge-left .pin-player {
+    /* Scrolled: the pinned columns cast a shadow over the numbers going under it */
+    .board-box.edge-left .pin-cap {
       box-shadow:
         inset -1px 0 0 var(--sfl-border),
         10px 0 12px -8px rgb(0 0 0 / 0.6);
@@ -434,9 +451,8 @@ const WIDE = {
       }
     }
     @media (max-width: 640px) {
-      .board .pin-player {
-        left: 56px;
-        min-width: 168px;
+      .board .player {
+        min-width: 112px;
       }
     }
 
@@ -812,6 +828,7 @@ const WIDE = {
           <div
             class="k-scroll board-box"
             sflScrollEdges
+            #edges="sflScrollEdges"
             tabindex="0"
             role="region"
             [attr.aria-label]="caption()"
@@ -836,12 +853,24 @@ const WIDE = {
                     <span class="k-visually-hidden">Place</span>
                   </th>
                   <th
+                    rowspan="2"
+                    class="pin pin-photo"
+                  >
+                    <span class="k-visually-hidden">Picture</span>
+                  </th>
+                  <th
                     sflSortKey="name"
                     [query]="tq"
                     rowspan="2"
-                    class="player pin pin-player"
+                    class="player"
                   >
                     Player
+                  </th>
+                  <th
+                    rowspan="2"
+                    class="pin pin-cap"
+                  >
+                    <span class="k-visually-hidden">Captain</span>
                   </th>
                   <th
                     class="c"
@@ -941,18 +970,26 @@ const WIDE = {
                     [class.top]="r.rank <= 3"
                   >
                     <td class="c rank pin pin-rank">{{ r.rank }}</td>
-                    <td
-                      class="player pin pin-player"
-                      [class.captain]="r.isCaptain"
-                    >
+                    <td class="pin pin-photo">
+                      <sfl-name-tip
+                        [text]="r.no ? r.name + ' · № ' + r.no : r.name"
+                        [off]="!edges.left()"
+                      >
+                        <sfl-avatar
+                          [text]="r.ini"
+                          [size]="36"
+                          [src]="r.avatar"
+                        />
+                      </sfl-name-tip>
+                    </td>
+                    <td class="player">
                       <sfl-player-chip
+                        [picture]="false"
                         [playerId]="r.id"
                         [name]="r.name"
                         [deceased]="r.deceased"
                         [number]="r.no"
-                        [src]="r.avatar"
                         [bold]="true"
-                        [size]="36"
                       >
                         @if (r.person) {
                           {{ r.no ? ' · ' : '' }}
@@ -965,6 +1002,8 @@ const WIDE = {
                           </sfl-person-name>
                         }
                       </sfl-player-chip>
+                    </td>
+                    <td class="pin pin-cap">
                       @if (r.isCaptain) {
                         <span
                           class="cap"
@@ -972,7 +1011,7 @@ const WIDE = {
                         >
                           C
                         </span>
-                        <span class="k-visually-hidden">, captain</span>
+                        <span class="k-visually-hidden">Captain</span>
                       }
                     </td>
                     <td class="c">
