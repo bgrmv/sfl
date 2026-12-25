@@ -3285,6 +3285,37 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const why = (w: ReturnType<typeof setup>) =>
       w.el.querySelector('#wz-vote-why')!.textContent!.trim();
 
+    it('a notification leads to its place: the review step, the questions, the edits (S10.159)', () => {
+      const led = (query: Record<string, string>) =>
+        setup(
+          'held',
+          { season: '2026', number: '3' },
+          [{ ...complete, createdBy: 'me', todos: [todo()] }],
+          query,
+        );
+      const edits = (w: ReturnType<typeof setup>) =>
+        panel(w).querySelector('[data-reviewer-edits]') as HTMLDetailsElement;
+
+      const asked = led({ check: 'questions' });
+      expect(panel(asked).hidden).toBe(false);
+      expect(head(asked, 'question').getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+      expect(edits(asked).open).toBe(false);
+      // Closed by the person, it stays closed
+      icon(asked).click();
+      asked.fixture.detectChanges();
+      expect(panel(asked).hidden).toBe(true);
+
+      const changed = led({ step: 'review', check: 'edits' });
+      expect(edits(changed).open).toBe(true);
+      expect(
+        changed.el.querySelector('[aria-current="step"]')?.textContent,
+      ).toContain('Review');
+
+      expect(panel(led({ check: 'nonsense' })).hidden).toBe(true);
+    });
+
     it('is one menu of the toolbar on every step, review included (S10.124, S10.157)', () => {
       const w = savedGame();
       expect(panel(w).textContent).toContain('To check · all done');

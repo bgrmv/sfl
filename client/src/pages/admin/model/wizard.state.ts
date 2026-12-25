@@ -1288,12 +1288,14 @@ export class WizardState {
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
       this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
-    // `?step=3`: the game created by a move between the steps opens on that step (S10.126)
+    // `?step=3`: the game created by a move between the steps opens on that step (S10.126);
+    // `?step=review`: a notification that waits for the vote (S10.159)
     effect(() => {
       if (this.stepAsked || !this.store.storeLoaded() || !this.game().id)
         return;
       this.stepAsked = true;
-      const asked = Number(this.address()?.get('step'));
+      const step = this.address()?.get('step');
+      const asked = step === 'review' ? this.steps.length - 1 : Number(step);
       untracked(() => {
         if (Number.isInteger(asked) && this.open()[asked]) this.step.set(asked);
       });
@@ -1636,6 +1638,11 @@ export class WizardState {
   );
   /** Grows when the person would rather ask than change: the toolbar opens "To check". */
   readonly askInstead = signal(0);
+  /** `?check=questions|edits`: the part of "To check" a notification leads to (S10.159). */
+  readonly askedCheck = computed(() => {
+    const asked = this.address()?.get('check');
+    return asked === 'questions' || asked === 'edits' ? asked : null;
+  });
 
   private askEdit() {
     const data: ConfirmDialogData = {

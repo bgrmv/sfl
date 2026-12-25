@@ -194,6 +194,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
 - [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
 - [ ] **История матча, админка:** `FF_ADMIN_HISTORY` — после выката S10.158 посмотрите в dev: чужой матч на проверке, правка, «To check» → «Reviewer edits». Миграция не нужна. S10.158
+- [ ] **Уведомления:** `FF_NOTIFICATIONS` — утвердите макет (`docs/design/canvas/Notifications.dc.html`) и посмотрите в dev колокольчик и `/notifications`. Лучше включить вместе с `FF_ADMIN_HISTORY`: часть уведомлений ведёт в «Reviewer edits». Миграция не нужна. S10.159
 
 ## 6. Решить
 
