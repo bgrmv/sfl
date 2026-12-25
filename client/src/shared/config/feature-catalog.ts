@@ -63,6 +63,9 @@ export const FEATURE_CATALOG = {
   FF_GAMES_LIST: live(
     'GameService.findPublished: portions of 10 newest first, MVP and medal filters (S10.102)',
   ),
+  FF_GAMES_VIEWS: live(
+    'Games as posters, the season in goals and the course of every game next to the table (S10.181)',
+  ),
   FF_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
   ),

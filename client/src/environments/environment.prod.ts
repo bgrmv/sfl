@@ -39,6 +39,7 @@ export const environment = {
     FF_HOME_JOIN: false,
     // ---- games
     FF_GAMES_LIST: true,
+    FF_GAMES_VIEWS: true,
     FF_GAME_SCOREBOARD: true,
     FF_GAME_MVP: true,
     FF_GAME_EVENTS: true,

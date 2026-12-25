@@ -27,6 +27,7 @@ describe('games list in the URL (S10.1)', () => {
       season: '2025',
       status: null,
       drafts: null,
+      view: null,
     });
   });
 
@@ -35,9 +36,18 @@ describe('games list in the URL (S10.1)', () => {
       season: null,
       status: null,
       drafts: '1',
+      view: null,
     });
     expect(boardQuery('2026', seasons[0]).drafts).toBeNull();
     expect(parseBoardQuery({ drafts: '1' }, seasons).drafts).toBe(true);
     expect(parseBoardQuery({}, seasons).drafts).toBe(false);
+  });
+
+  it('keeps the view, the posters are the default (S10.181)', () => {
+    expect(parseBoardQuery({}, seasons).view).toBe('posters');
+    expect(parseBoardQuery({ view: 'goals' }, seasons).view).toBe('goals');
+    expect(parseBoardQuery({ view: 'nonsense' }, seasons).view).toBe('posters');
+    expect(boardQuery('2026', seasons[0], false, 'table').view).toBe('table');
+    expect(boardQuery('2026', seasons[0], false, 'posters').view).toBeNull();
   });
 });
