@@ -10,6 +10,10 @@ on:
       label:
         required: false
         type: string
+      # The commit of the compose file and the routes, the head of main when empty
+      ref:
+        required: false
+        type: string
 
 jobs:
   deploy:
@@ -26,6 +30,8 @@ jobs:
       DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Prepare ssh
         run: |
