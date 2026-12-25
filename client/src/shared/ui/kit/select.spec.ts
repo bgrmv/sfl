@@ -133,3 +133,215 @@ describe('sfl-select (S10.83)', () => {
     );
   });
 });
+
+const FILTERS = [
+  { key: 'active', label: 'Active' },
+  { key: 'captain', label: 'Recent captain' },
+];
+const TRAITS: SelectOption[] = [
+  { id: '1', label: 'Zed', traits: ['active', 'captain'] },
+  { id: '2', label: 'Alex', traits: ['active'] },
+  { id: '3', label: 'Boris' },
+];
+
+/** In the document, so that the focus is real. */
+function setupWith(inputs: Record<string, unknown>) {
+  const s = setup();
+  document.body.append(s.el);
+  for (const [k, v] of Object.entries(inputs))
+    s.fixture.componentRef.setInput(k, v);
+  s.fixture.detectChanges();
+  const open = () => {
+    s.input().focus();
+    s.fixture.detectChanges();
+  };
+  const press = (name: string) => {
+    [...s.el.querySelectorAll('button')]
+      .find(
+        b => (b.getAttribute('aria-label') ?? b.textContent!.trim()) === name,
+      )!
+      .click();
+    s.fixture.detectChanges();
+  };
+  const labels = () =>
+    s.opts().map(x => x.querySelector('.label')!.textContent!.trim());
+  const isOpen = () => s.input().getAttribute('aria-expanded') === 'true';
+  return { ...s, open, press, labels, isOpen };
+}
+
+describe('sfl-select, several values (S10.83)', () => {
+  it('adds and takes off options, the list stays open', () => {
+    const s = setupWith({ multiple: true });
+    s.open();
+    expect(
+      s.el
+        .querySelector('[role="listbox"]')!
+        .getAttribute('aria-multiselectable'),
+    ).toBe('true');
+    s.opts()[0].click();
+    s.fixture.detectChanges();
+    s.opts()[1].click();
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.values()).toEqual(['2', '1']);
+    expect(s.isOpen()).toBe(true);
+    expect(s.opts().map(o => o.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'true',
+      'false',
+      'false',
+    ]);
+    s.opts()[0].click();
+    s.fixture.detectChanges();
+    expect(s.fixture.componentInstance.values()).toEqual(['1']);
+  });
+
+  it('empties the search after a pick and keeps the cursor on the option', () => {
+    const s = setupWith({ multiple: true });
+    s.open();
+    s.type('bor');
+    s.key('Enter');
+    expect(s.fixture.componentInstance.values()).toEqual(['3']);
+    expect(s.input().value).toBe('');
+    expect(s.opts()).toHaveLength(4);
+    expect(s.el.querySelector('.opt.active')!.textContent).toContain('Boris');
+  });
+
+  it('empties the field also when Enter comes before the next render', () => {
+    const s = setupWith({ multiple: true });
+    s.open();
+    s.input().value = 'bor';
+    s.input().dispatchEvent(new Event('input'));
+    s.key('Enter');
+    expect(s.fixture.componentInstance.values()).toEqual(['3']);
+    expect(s.input().value).toBe('');
+  });
+
+  it('lists the chosen ones under the field; each is taken off by its button', () => {
+    const s = setupWith({ multiple: true, values: ['3', '1'] });
+    expect(s.input().placeholder).toBe('2 chosen');
+    s.press('Remove Boris');
+    expect(s.fixture.componentInstance.values()).toEqual(['1']);
+    // The button is gone: the focus goes to the field and the list stays closed
+    expect(document.activeElement).toBe(s.input());
+    expect(s.isOpen()).toBe(false);
+    s.press('Clear Captain · BMW');
+    expect(s.fixture.componentInstance.values()).toEqual([]);
+  });
+});
+
+describe('sfl-select, filter chips (S10.83)', () => {
+  it('narrows the list by "is" and by "is not"; the chips hold together', () => {
+    const s = setupWith({ options: TRAITS, filters: FILTERS });
+    s.open();
+    expect(s.labels()).toEqual(['Alex', 'Boris', 'Zed']);
+    s.press('Active');
+    expect(s.labels()).toEqual(['Alex', 'Zed']);
+    s.press('Recent captain: is, press to switch');
+    expect(s.labels()).toEqual(['Alex']);
+    s.press('Active');
+    expect(s.labels()).toEqual(['Alex', 'Boris']);
+  });
+
+  it('keeps the filter when the list is closed and opened again', () => {
+    const s = setupWith({ options: TRAITS, filters: FILTERS });
+    s.open();
+    s.press('Active: is, press to switch');
+    expect(s.labels()).toEqual(['Boris']);
+    s.key('Escape');
+    expect(s.isOpen()).toBe(false);
+    s.key('ArrowDown');
+    expect(s.labels()).toEqual(['Boris']);
+    s.key('Enter');
+    expect(s.fixture.componentInstance.value()).toBe('3');
+  });
+
+  it('shows the chosen label even when the filter hides the option', () => {
+    const s = setupWith({
+      options: TRAITS,
+      filters: FILTERS,
+      value: '3',
+      filterState: { active: { on: true, op: 'is' } },
+    });
+    expect(s.input().value).toBe('Boris');
+  });
+
+  it('is reached with Tab; Escape there closes the list and gives the focus back', () => {
+    const s = setupWith({ options: TRAITS, filters: FILTERS });
+    s.open();
+    s.key('Tab');
+    expect(s.isOpen()).toBe(true);
+    const chip = s.el.querySelector<HTMLElement>('sfl-filter-chips button')!;
+    chip.focus();
+    s.fixture.detectChanges();
+    expect(s.isOpen()).toBe(true);
+    chip.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    s.fixture.detectChanges();
+    expect(s.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(s.input());
+  });
+
+  it('closes when the focus leaves the select', () => {
+    const s = setupWith({ options: TRAITS, filters: FILTERS });
+    const other = document.createElement('button');
+    document.body.append(other);
+    s.open();
+    other.focus();
+    s.fixture.detectChanges();
+    expect(s.isOpen()).toBe(false);
+    other.remove();
+  });
+});
+
+describe('sfl-select, ARIA (S10.83)', () => {
+  it('has groups with a name inside the listbox and nothing else', () => {
+    const s = setupWith({});
+    s.open();
+    const list = s.el.querySelector('[role="listbox"]')!;
+    const groups = [...list.children];
+    expect(groups.map(g => g.getAttribute('role'))).toEqual(['group', 'group']);
+    expect(
+      groups.map(g =>
+        s.el
+          .querySelector('#' + g.getAttribute('aria-labelledby'))!
+          .textContent!.trim(),
+      ),
+    ).toEqual(['Recent', 'Others']);
+  });
+
+  it('tells how many options are left', () => {
+    const s = setupWith({});
+    const status = () =>
+      s.el.querySelector('[role="status"]')?.textContent?.trim();
+    expect(status()).toBe('');
+    s.open();
+    expect(status()).toBe('4 options');
+    s.type('bor');
+    expect(status()).toBe('1 option');
+    s.type('qqq');
+    expect(status()).toContain('Nothing matches');
+  });
+
+  it('opens on the chosen option', () => {
+    const s = setupWith({ value: '3' });
+    s.open();
+    expect(s.el.querySelector('.opt.active')!.textContent).toContain('Boris');
+    expect(s.input().getAttribute('aria-activedescendant')).toBe(
+      s.el.querySelector('.opt.active')!.id,
+    );
+  });
+
+  it('an Escape that closes the list does not reach the dialog around it', () => {
+    const s = setupWith({});
+    let heard = 0;
+    const listen = () => heard++;
+    document.addEventListener('keydown', listen);
+    s.open();
+    s.key('Escape');
+    expect(heard).toBe(0);
+    s.key('Escape');
+    expect(heard).toBe(1);
+    document.removeEventListener('keydown', listen);
+  });
+});
