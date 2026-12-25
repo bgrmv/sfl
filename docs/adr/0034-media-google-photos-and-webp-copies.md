@@ -13,8 +13,11 @@
 
 ## Рассмотрено
 
-- **Показывать прямо из Google Photos.** Нельзя: ссылки на файлы живут 60 минут, а с 31.03.2025 приложение видит через Library API только то, что загрузило само ([изменения API](https://developers.googleblog.com/en/google-photos-picker-api-launch-and-library-api-updates/), [файлы Picker](https://developers.google.com/photos/picker/guides/media-items)).
-- **S3-совместимое облако для оригиналов.** Работает и не зависит от Google Photos, но это ещё один платный сервис и второе место для загрузки. Возможен позже за тем же сервисом.
+- **Показывать прямо из Google Photos.** Нельзя: ссылки на файлы живут 60 минут, а с 31.03.2025 приложение видит через Library API только то, что загрузило само ([изменения API](https://developers.googleblog.com/en/google-photos-picker-api-launch-and-library-api-updates/), [файлы Picker](https://developers.google.com/photos/picker/guides/media-items)). Проверено снова 25.12.2026: ссылка ещё и требует токен в заголовке, а [правила API](https://developers.google.com/photos/support/api-policy) прямо запрещают хранить и отдавать через них медиа не личного характера и советуют для сайта облачное хранилище.
+- **Загружать в Google Photos самим сайтом.** Свои файлы приложение читать может, но ссылки те же 60 минут, квота 75 000 показов в день на проект ([лимиты](https://developers.google.com/photos/overview/api-limits-quotas)) и тот же запрет.
+- **Подпапки Google Photos.** У альбома в API [нет родителя](https://developers.google.com/photos/library/guides/manage-albums), в [справке](https://support.google.com/photos/answer/6128849?hl=en&co=GENIE.Platform%3DDesktop) вложенных альбомов тоже нет. Поэтому папки делает сайт.
+- **Ссылка на общий альбом кнопкой.** Работает, API не нужен, но фото открываются в Google Photos, а не на сайте. Дополнение, а не замена: [S15.17](../backlog/E15-media/S15.17.md).
+- **S3-совместимое облако для оригиналов.** Работает и не зависит от Google Photos, но это ещё один платный сервис и второе место для загрузки. Возможен позже за тем же сервисом: сравнение и цены — [S15.18](../backlog/E15-media/S15.18.md). 25.12.2026 владелец подтвердил: оригиналы в Google Photos, видео на YouTube; файл с компьютера тоже перестанет храниться целиком ([S15.19](../backlog/E15-media/S15.19.md)).
 - **Перекодировать видео у себя.** Одному ядру и 512 МБ это не по силам без отдельного обработчика.
 - **AVIF вместо WebP.** Легче, но кодируется дольше.
 
