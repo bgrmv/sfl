@@ -17,6 +17,7 @@ import { BackupsModule } from './entities/backups/backups.module';
 import { ChartsModule } from './entities/charts/charts.module';
 import { StatsController } from './entities/stats/stats.controller';
 import { StatsModule } from './entities/stats/stats.module';
+import { FeaturesModule } from './entities/features/features.module';
 import { GamesModule } from './entities/games/games.module';
 import { CommentsController } from './entities/comments/comments.controller';
 import { CommentsModule } from './entities/comments/comments.module';
@@ -28,6 +29,7 @@ import { NotificationsModule } from './entities/notifications/notifications.modu
 import { PlayersController } from './entities/players/players.controller';
 import { PlayersModule } from './entities/players/players.module';
 import { RolesModule } from './entities/roles/roles.module';
+import { SeasonsModule } from './entities/seasons/seasons.module';
 import { ServerLoadModule } from './entities/server-load/server-load.module';
 import { TagsModule } from './entities/tags/tags.module';
 import { TeamsModule } from './entities/teams/teams.module';
@@ -163,6 +165,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     CommentsModule,
     NotificationsModule,
     TagsModule,
+    SeasonsModule,
     ServerLoadModule,
     BackupsModule,
     AuditModule,
@@ -171,6 +174,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     VersionModule,
     MigrationsModule,
     PermissionsModule,
+    FeaturesModule,
   ],
   providers: [
     // First of all: a flood is rejected before anything else runs

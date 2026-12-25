@@ -1,5 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -95,6 +101,7 @@ function fixture() {
       ],
     },
   ]);
+  write('features', [{ _id: 'FF_PAGE_TAGS', audience: 'NOBODY' }]);
   write('audits', [{ _id: 'a1', userId: OWNER, route: '/games' }]);
   return dir;
 }
@@ -145,6 +152,14 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     expect(players.find((p: any) => p._id === 'p2').nickname).not.toBe(
       'OtherNick',
     );
+  });
+
+  it('leaves out the flags the owner moved on prod: dev keeps its own (S8.29)', () => {
+    const dir = fixture();
+    run(dir, {});
+
+    expect(existsSync(join(`${dir}-out`, 'prod.audits.json'))).toBe(true);
+    expect(existsSync(join(`${dir}-out`, 'prod.features.json'))).toBe(false);
   });
 
   it('is not a leak when another account shares a value with the kept one', () => {
@@ -298,6 +313,35 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
       'utf8',
     );
     expect(JSON.parse(out)).toEqual([line]);
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('keeps the closing of a season without its reasons: they are free text (S10.140)', () => {
+    const dir = fixture();
+    const record = { key: 'forecast', skipped: true, by: OTHER };
+    const line = { action: 'reopened', by: OWNER, at: '2026-12-25' };
+    writeFileSync(
+      join(dir, 'prod.seasonclosings.json'),
+      JSON.stringify([
+        {
+          _id: 2026,
+          records: [{ ...record, reason: 'OtherNick said so' }],
+          log: [{ ...line, reason: 'OtherNick was wrong' }],
+        },
+      ]),
+    );
+    const { log } = run(dir, {});
+    const out = readFileSync(
+      join(`${dir}-out`, 'prod.seasonclosings.json'),
+      'utf8',
+    );
+    expect(JSON.parse(out)).toEqual([
+      {
+        _id: 2026,
+        records: [{ ...record, reason: '' }],
+        log: [{ ...line, reason: '' }],
+      },
+    ]);
     expect(log).toContain('leaks: 0');
   });
 

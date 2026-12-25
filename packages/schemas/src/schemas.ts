@@ -1992,6 +1992,115 @@ export type AccessRequestApproveInput = z.infer<
   typeof accessRequestApproveInputSchema
 >;
 
+// ---- The closing of a season (S10.140) ------------------------------------------
+
+/** The tasks of the closing, in their order; the rules are in `@sfl/domain` (`season-close.ts`). */
+export const SEASON_CLOSE_TASK_KEYS = [
+  'games',
+  'tournament',
+  'statistics',
+  'next-season',
+  'forecast',
+] as const;
+export type SeasonCloseTaskKey = (typeof SEASON_CLOSE_TASK_KEYS)[number];
+
+export const UNFINISHED_PROBLEMS = [
+  'missing',
+  'not-published',
+  'captains',
+  'score',
+  'squads',
+] as const;
+export type UnfinishedProblem = (typeof UNFINISHED_PROBLEMS)[number];
+
+/** Why a task is not needed, or why a closed season is opened again. */
+export const seasonCloseReasonSchema = z.object({
+  reason: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, 'Say why'),
+      z.maxLength(500, 'The reason is up to 500 characters'),
+    ),
+});
+export type SeasonCloseReason = z.infer<typeof seasonCloseReasonSchema>;
+
+/** For the whole staff: the season to work in and the one that waits to be closed. */
+export const seasonClosingOverviewSchema = z.object({
+  working: z.number(),
+  pending: z.nullable(z.number()),
+});
+export type SeasonClosingOverview = z.infer<typeof seasonClosingOverviewSchema>;
+
+/** The closing of one season: the tasks with their state, the kept results, the journal. */
+export const seasonClosingSchema = z.object({
+  season: z.number(),
+  /** `null`: the season goes on, nothing can be done yet. */
+  ended: z.nullable(z.enum(['last-game', 'calendar'])),
+  closed: z.nullable(z.object({ at: z.string(), by: z.string() })),
+  tasks: z.array(
+    z.object({
+      key: z.enum(SEASON_CLOSE_TASK_KEYS),
+      title: z.string(),
+      text: z.string(),
+      state: z.enum(['open', 'done', 'skipped']),
+      /** Done once, but the data has changed since. */
+      stale: z.boolean(),
+      by: z.nullable(z.string()),
+      at: z.nullable(z.string()),
+      reason: z.nullable(z.string()),
+    }),
+  ),
+  unfinished: z.array(
+    z.object({ number: z.number(), problem: z.enum(UNFINISHED_PROBLEMS) }),
+  ),
+  tournament: z.nullable(
+    z.object({
+      entrants: z.array(z.string()),
+      champion: z.nullable(z.string()),
+      standings: z.array(
+        z.object({
+          id: z.string(),
+          games: z.number(),
+          w: z.number(),
+          d: z.number(),
+          l: z.number(),
+          rate: z.number(),
+          few: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+  statistics: z.nullable(
+    z.object({
+      players: z.array(
+        z.object({
+          playerId: z.string(),
+          games: z.number(),
+          goals: z.number(),
+          ancient: z.number(),
+          positional: z.nullable(z.number()),
+          mvp: z.number(),
+        }),
+      ),
+      leaders: z.object({
+        ancient: z.array(z.string()),
+        positional: z.array(z.string()),
+      }),
+      mvp: z.array(z.string()),
+    }),
+  ),
+  log: z.array(
+    z.object({
+      action: z.enum(['closed', 'reopened']),
+      by: z.string(),
+      at: z.string(),
+      reason: z.nullable(z.string()),
+    }),
+  ),
+});
+export type SeasonClosing = z.infer<typeof seasonClosingSchema>;
+
 // ---- Permissions of the roles (S8.28, ADR 0030) -------------------------------
 
 /** The roles an action can be opened to: the ladder, highest first. */
@@ -2092,6 +2201,11 @@ export const PERMISSIONS = {
     area: 'Players',
     min: 'ADMIN',
   },
+  'season.close': {
+    label: 'Close a season, open a closed one again',
+    area: 'Games',
+    min: 'ADMIN',
+  },
   'users.unlink': {
     label: 'Unlink a Google account',
     area: 'Accounts and access',
@@ -2154,3 +2268,47 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 /** The actions open to the signed-in person. */
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
+
+// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+
+/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+export const FEATURE_AUDIENCES = [
+  'NOBODY',
+  'ADMIN',
+  'EDITOR',
+  'MODERATOR',
+  'USER',
+  'EVERYONE',
+] as const;
+export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
+
+/** The flag of the page that turns the flags: hidden, it could not be brought back. */
+export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
+
+/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+export const featureFlagSchema = z
+  .string()
+  .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
+
+/**
+ * The flags the owner moved, for the person who asks: on and off. A flag that is
+ * in neither list stays as the release has it.
+ */
+export const featuresSchema = z.object({
+  on: z.array(z.string()),
+  off: z.array(z.string()),
+});
+export type Features = z.infer<typeof featuresSchema>;
+
+/** The audience of one flag; null: the owner moved nothing, the release decides. */
+export const featureAudienceSchema = z.object({
+  key: z.string(),
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
+export const featureAudiencesSchema = z.array(featureAudienceSchema);
+
+export const featureAudienceInputSchema = z.object({
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

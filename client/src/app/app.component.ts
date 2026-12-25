@@ -2,6 +2,7 @@ import {
   Component,
   inject,
   ChangeDetectionStrategy,
+  computed,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -100,7 +101,8 @@ export class AppComponent {
   private readonly features = inject(FeatureService);
   protected readonly isOn = (key: FeatureKey) => this.features.isOn(key);
 
-  private readonly allLinks: readonly NavLink[] = [
+  /** The menu follows the flags of the person: a sign-in may open a page (S8.29) */
+  private readonly allLinks = computed((): readonly NavLink[] => [
     { name: 'Home', href: '/home', icon: 'home' },
     { name: 'Games', href: '/games', icon: 'ball', flag: 'FF_PAGE_GAMES' },
     {
@@ -155,7 +157,7 @@ export class AppComponent {
       icon: 'camera',
       flag: 'FF_PAGE_MEDIA',
     },
-  ];
+  ]);
   /** One item for the section «Rules»: its first page that is on, the tabs lead to the rest */
   private rulesLink(): NavLink[] {
     const tabs = RULES_TABS.filter(t => this.features.isOn(t.flag));
@@ -170,8 +172,8 @@ export class AppComponent {
     ];
   }
 
-  protected readonly links = this.allLinks.filter(
-    l => !l.flag || this.features.isOn(l.flag),
+  protected readonly links = computed(() =>
+    this.allLinks().filter(l => !l.flag || this.features.isOn(l.flag)),
   );
 
   private readonly allFooterLeague: readonly FooterLink[] = [
@@ -192,10 +194,10 @@ export class AppComponent {
     ['Privacy', '/privacy', 'FF_PAGE_PRIVACY'],
   ];
   /** The footer repeats the state of the flags: a link of a switched off page is not there */
-  protected readonly footerLeague = this.allFooterLeague.filter(l =>
-    this.features.isOn(l[2]),
+  protected readonly footerLeague = computed(() =>
+    this.allFooterLeague.filter(l => this.features.isOn(l[2])),
   );
-  protected readonly footerRules = this.allFooterRules.filter(l =>
-    this.features.isOn(l[2]),
+  protected readonly footerRules = computed(() =>
+    this.allFooterRules.filter(l => this.features.isOn(l[2])),
   );
 }

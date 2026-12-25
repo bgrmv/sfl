@@ -336,6 +336,21 @@ if (collections.notifications) {
   );
 }
 
+// The flags the owner moved are of prod (S8.29): dev keeps its own
+delete collections.features;
+
+// The closing of a season (S10.140) holds ids and numbers, but its reasons are free text
+if (collections.seasonclosings) {
+  const noReason = row => (row.reason ? { ...row, reason: '' } : row);
+  collections.seasonclosings.docs = collections.seasonclosings.docs.map(
+    doc => ({
+      ...doc,
+      ...(doc.records ? { records: doc.records.map(noReason) } : {}),
+      ...(doc.log ? { log: doc.log.map(noReason) } : {}),
+    }),
+  );
+}
+
 const output = {
   users: users.map(u => u.result),
   players,
