@@ -8,6 +8,7 @@ import {
 /**
  * The name of a team (GLOSSARY: Команда): in "Team Andy" the word is quiet and the captain stands
  * out (owner 2026-12-25, S10.182); "Yellow" and "Red" of a team without a captain are as they are.
+ * `textContent` keeps the text exactly "Team Andy", without the spaces of the template.
  * The quiet colour comes from the text around it, so it fits any background.
  */
 @Component({
@@ -24,16 +25,17 @@ import {
   `,
   template: `
     @if (captain(); as name) {
-      <span class="word">Team</span>
-      &ngsp;
+      <span
+        class="word"
+        [textContent]="'Team '"
+      ></span>
       <span
         class="captain"
         data-captain
-      >
-        {{ name }}
-      </span>
+        [textContent]="name"
+      ></span>
     } @else {
-      {{ name() }}
+      <span [textContent]="name()"></span>
     }
   `,
 })

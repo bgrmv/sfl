@@ -245,7 +245,7 @@ describe('GameBoardPageComponent: the board (S10.182)', () => {
       '2 goals, scored the winning goal',
     );
     expect([...board.querySelectorAll('[data-facts] li')].map(squash)).toEqual([
-      'Comeback from 0 : 1',
+      'Comeback from 0:1',
       '3 goals',
     ]);
   });
@@ -483,10 +483,10 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
       order.indexOf('Draft and squads'),
     );
     expect(text(el.querySelector('[data-expected]'))).toContain(
-      'Team A 58%42% Team X',
+      'Team A 58% 42% Team X',
     );
     expect(text(el.querySelector('[data-real]'))).toContain(
-      'Team A 70%30% Team X',
+      'Team A 70% 30% Team X',
     );
     expect(text(el.querySelector('[data-difference]'))).toBe(
       'A leads by 3 captain points over all time',

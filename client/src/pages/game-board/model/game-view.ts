@@ -90,8 +90,9 @@ const KIND = {
   own: 'own goal',
 } as const;
 
+/** With a space that does not break: "1 goal" stays in one line. */
 const count = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
+  `${n}\u00a0${n === 1 ? one : many}`;
 
 /** "2 goals, 1 assist", without what is zero. */
 export const contribution = (goals: number, assists: number) =>
@@ -117,7 +118,7 @@ export function gameFacts(
   // An order that does not add up to the score would tell a game that was not played
   if (last && last.a === final[0] && last.b === final[1]) {
     const worst = worstScore(course);
-    if (worst) facts.push({ text: `Comeback from ${worst[0]} : ${worst[1]}` });
+    if (worst) facts.push({ text: `Comeback from ${worst[0]}:${worst[1]}` });
     const changes = leadChanges(course);
     if (changes > 1) facts.push({ text: `The lead changed ${changes} times` });
     const run = longestRun(course);

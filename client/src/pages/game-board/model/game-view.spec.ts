@@ -206,7 +206,7 @@ describe('contribution (S10.182)', () => {
     [0, 3, '3 assists'],
     [0, 0, ''],
   ])('%i and %i: "%s"', (goals, assists, text) => {
-    expect(contribution(goals, assists)).toBe(text);
+    expect(contribution(goals, assists).replace(/\s/g, ' ')).toBe(text);
   });
 });
 
@@ -221,11 +221,11 @@ describe('gameFacts: what stands out (S10.182)', () => {
       final,
       final[0] + final[1],
       ['Team A', 'Team X'],
-    ).map(f => (f.team ? `${f.team}: ${f.text}` : f.text));
+    ).map(f => (f.team ? `${f.team}: ${f.text}` : f.text).replace(/\s/g, ' '));
 
   it('a comeback first, then the lead, the run and the number of goals', () => {
     expect(facts('YRRYYY', [4, 2])).toEqual([
-      'Comeback from 1 : 2',
+      'Comeback from 1:2',
       'The lead changed 2 times',
       'Team A: 3 goals in a row',
       '6 goals',

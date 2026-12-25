@@ -67,7 +67,8 @@ describe('comebackFrom: how far behind the winner was (S10.181)', () => {
 
 describe('worstScore: the score the winner turned (S10.182)', () => {
   it.each([
-    ['AABBBAB', [2, 0]],
+    // The winner first, whichever team it is
+    ['AABBBAB', [0, 2]],
     ['BABBAAA', [1, 3]],
     // Of two equal gaps the later one
     ['BABAA', [1, 2]],

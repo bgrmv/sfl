@@ -44,7 +44,8 @@ export function comebackFrom(
 }
 
 /**
- * The score of the comeback: the worst one the winner turned, the later of two equal gaps. Null
+ * The score of the comeback, the winner first ("from 0:2"): the worst one he turned, the later of
+ * two equal gaps. Null
  * in a draw and when the winner was never behind.
  */
 export function worstScore(
@@ -55,7 +56,8 @@ export function worstScore(
   if (!gap || !last) return null;
   const sign = last.a > last.b ? 1 : -1;
   const worst = steps.filter(s => (s.b - s.a) * sign === gap).at(-1);
-  return worst ? [worst.a, worst.b] : null;
+  if (!worst) return null;
+  return sign > 0 ? [worst.a, worst.b] : [worst.b, worst.a];
 }
 
 /** How many times the lead went from one team to the other; a draw takes it from nobody. */

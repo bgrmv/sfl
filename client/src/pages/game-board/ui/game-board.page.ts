@@ -211,6 +211,12 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
       .cards {
         grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
       }
+      .cards > li {
+        padding: 12px 4px;
+      }
+      .cards .name {
+        font-size: var(--sfl-fs-sm);
+      }
     }
     .unpublished {
       display: flex;
@@ -363,8 +369,8 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           [bName]="v.b.name"
           [a]="v.a.score"
           [b]="v.b.score"
-          [aSub]="'1st draft · captain ' + v.a.captain"
-          [bSub]="'2nd draft · captain ' + v.b.captain"
+          aSub="1st draft"
+          bSub="2nd draft"
           [aColor]="v.a.color"
           [bColor]="v.b.color"
           [aNumber]="v.a.number"
@@ -394,10 +400,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                 <li>
                   <sfl-badge [tone]="$first && !$last ? 'outline' : 'default'">
                     @if (f.team) {
-                      <span>
-                        <sfl-team-name [name]="f.team" />
-                        :
-                      </span>
+                      <sfl-team-name [name]="f.team" />
                     }
                     {{ f.text }}
                   </sfl-badge>

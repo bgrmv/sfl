@@ -1078,7 +1078,11 @@ export class StateComponent {
       justify-content: space-between;
       font-weight: 700;
       font-size: 14px;
+      gap: 12px;
       margin-bottom: 4px;
+    }
+    .labels > :last-child {
+      text-align: right;
     }
   `,
   template: `
