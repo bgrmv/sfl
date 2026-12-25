@@ -341,6 +341,52 @@ export const playerSeasonGamesSchema = z.object({
   ),
 });
 
+/** `GET /stats/players/:id/profile`: a season as its end year, or `all` for the career. */
+export const playerProfileQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^(\d{4}|all)$/, 'A season is its end year, 2027, or all')),
+});
+
+/** Games and their outcomes; an injury or an unknown outcome is only in `games`. */
+const recordShape = {
+  games: z.number(),
+  won: z.number(),
+  draws: z.number(),
+  lost: z.number(),
+};
+export const playerRecordSchema = z.object(recordShape);
+
+/** The outcomes of the player in the games with another one. */
+export const playerPairSchema = z.object({
+  playerId: z.string(),
+  ...recordShape,
+});
+
+/** An axis of the radar: 1 is the best of the league (GLOSSARY «Стиль игры»). */
+export const playerStyleAxisSchema = z.object({
+  axis: z.enum(['goals', 'assists', 'headers', 'wins', 'mvp', 'presence']),
+  value: z.number(),
+  average: z.number(),
+});
+
+const systemProfileSchema = z.object({
+  style: z.array(playerStyleAxisSchema),
+  opponents: z.array(playerPairSchema),
+  allies: z.array(playerPairSchema),
+  /** The colours of the teams: BMW is yellow, HONDA is red. */
+  colors: z.object({ yellow: playerRecordSchema, red: playerRecordSchema }),
+});
+
+/** How a player plays, by the published games of a season or the career (S10.58). */
+export const playerProfileSchema = z.object({
+  /** The starting roles, the most often first; empty without games of S26/27. */
+  positions: z.array(z.object({ role: z.string(), games: z.number() })),
+  ancient: systemProfileSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemProfileSchema),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.

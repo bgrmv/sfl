@@ -728,6 +728,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'PlayerClaimDecision',
       'PlayerClaimInput',
       'PlayerClaimReject',
+      'PlayerProfile',
       'PlayerSeasonGames',
       'Preferences',
       'PreferencesInput',

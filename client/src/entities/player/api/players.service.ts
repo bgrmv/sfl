@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 import { IPlayerDTO, TPlayerFinal } from '../model/player';
 import {
+  playerProfileSchema,
   playerSchema,
   playerSeasonGamesSchema,
   playersSchema,
@@ -8,6 +9,7 @@ import {
   statsRangeSchema,
   tournamentEntrantsSchema,
   type CropInput,
+  type PlayerProfileDTO,
   type PlayerSeasonGamesDTO,
   type ShownBirthdayDTO,
   type StatsRangeDTO,
@@ -65,6 +67,17 @@ export class PlayersService {
       .get<unknown, { season: string }>(`stats/players/${id}/games`, { season })
       .pipe(
         checkedResponse(playerSeasonGamesSchema, 'GET stats/players/:id/games'),
+      );
+  }
+
+  /** The radar, the positions and colours, the opponents and allies: a season or `all` (S10.58). */
+  profile(id: string, season: string): Observable<PlayerProfileDTO> {
+    return this.#httpService
+      .get<unknown, { season: string }>(`stats/players/${id}/profile`, {
+        season,
+      })
+      .pipe(
+        checkedResponse(playerProfileSchema, 'GET stats/players/:id/profile'),
       );
   }
 
