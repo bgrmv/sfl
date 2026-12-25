@@ -183,6 +183,19 @@ describe('the heavy public routes have their own limit (S13.8)', () => {
     },
   );
 
+  it.each([
+    ['/stats/players', '/stats/players/', '/STATS/players'],
+    [
+      '/players?includeMetadata=true',
+      '/players/?includeMetadata=true',
+      '/PLAYERS?includeMetadata=true',
+    ],
+  ])('%s is one route, however its address is written', async (...forms) => {
+    const all = await statuses([...forms, forms[0], forms[1]]);
+    expect(all.slice(0, 3)).not.toContain(429);
+    expect(all.slice(3)).toEqual([429, 429]);
+  });
+
   it('the list of players without the statistics is not limited by it', async () => {
     const path = '/players?includeMetadata=false';
     expect(await statuses([path, path, path, path, path])).toEqual([
