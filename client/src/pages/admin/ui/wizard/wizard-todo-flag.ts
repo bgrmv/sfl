@@ -53,7 +53,7 @@ import { WizardState } from '../../model/wizard.state';
   // Not a <button>: the steps are in a <fieldset> that is disabled for who only checks the game,
   // and he is the one who asks
   template: `
-    @if (on) {
+    @if (on()) {
       <span
         class="flag"
         role="button"
@@ -80,7 +80,8 @@ import { WizardState } from '../../model/wizard.state';
 export class WizardTodoFlagComponent {
   private readonly w = inject(WizardState);
   private readonly t = inject(WizardTodos);
-  protected readonly on = inject(FeatureService).isOn('FF_ADMIN_TODO');
+  private readonly features = inject(FeatureService);
+  protected readonly on = computed(() => this.features.isOn('FF_ADMIN_TODO'));
 
   readonly playerId = input<string>();
   /** The number of the goal in the order. */

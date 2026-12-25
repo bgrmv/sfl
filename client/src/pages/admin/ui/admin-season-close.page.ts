@@ -245,7 +245,7 @@ const FIRST_GAMES = 8;
                       @for (g of firstGames(); track g.number) {
                         <li>
                           <a
-                            [routerLink]="g.link"
+                            [routerLink]="g.link | sflPage"
                             [queryParams]="g.query"
                           >
                             Game {{ g.number }}

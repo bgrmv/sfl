@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import {
@@ -17,6 +21,7 @@ import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { boardQuery, parseBoardQuery } from '../model/board-query';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf } from '@shared/lib/season-label';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import { format } from 'date-fns';
@@ -72,7 +77,7 @@ import { KIT } from '@shared/ui/kit';
             label="Season"
             [options]="seasonNames"
             [value]="seasonName()"
-            (changed)="season.set(seasonKeyOf($event))"
+            (changed)="pickSeason(seasonKeyOf($event))"
           />
           @if (canDrafts()) {
             <label
@@ -101,16 +106,30 @@ import { KIT } from '@shared/ui/kit';
             [rows]="6"
             [columns]="skeletonColumns"
           />
+        } @else if (feed.error() && !published().length) {
+          <!-- A failed answer is not an empty season: the line with «Try again» is below -->
         } @else if (!published().length) {
           <sfl-state
             icon="games"
-            title="No games yet"
+            [title]="current() ? 'No games yet' : 'No games in this season'"
             [text]="
-              'Games of ' +
-              seasonName() +
-              ' appear here once they are published.'
+              current()
+                ? 'Games of ' +
+                  seasonName() +
+                  ' appear here once they are published. ' +
+                  nextSaturday
+                : 'No game of ' + seasonName() + ' was published.'
             "
-          />
+          >
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="pickSeason(current() ? seasons[1] : seasons[0])"
+            >
+              Show {{ current() ? seasonNames[1] : seasonNames[0] }}
+            </button>
+          </sfl-state>
         } @else if (!rows().length) {
           <sfl-state
             icon="search"
@@ -166,7 +185,9 @@ import { KIT } from '@shared/ui/kit';
                     <td>
                       <a
                         class="k-link"
-                        [routerLink]="['/games/details', g.season, g.number]"
+                        [routerLink]="
+                          ['/games/details', g.season, g.number] | sflPage
+                        "
                       >
                         Game {{ g.number }}
                       </a>
@@ -250,16 +271,31 @@ export class GamesBoardPageComponent {
     seasonLabel(Number(s)),
   );
   protected readonly seasonKeyOf = seasonKeyOf;
+  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly current = computed(
+    () => this.season() === this.seasons[0],
+  );
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(PreferencesStore);
+  /** The season an empty address opens for this person (S10.169). */
+  private readonly own = openingSeason(
+    this.preferences.current(),
+    this.seasons,
+  );
   private readonly initial = parseBoardQuery(
     {
       season: this.route.snapshot.queryParamMap.get('season'),
       drafts: this.route.snapshot.queryParamMap.get('drafts'),
     },
     this.seasons,
+    this.own,
   );
   protected readonly season = signal(this.initial.season);
+  protected pickSeason(season: string) {
+    this.season.set(season);
+    this.preferences.opened(season);
+  }
   protected readonly seasonName = computed(() =>
     seasonLabel(Number(this.season())),
   );
@@ -320,6 +356,7 @@ export class GamesBoardPageComponent {
           this.season(),
           this.seasons[0],
           this.showDrafts(),
+          this.own,
         ),
         queryParamsHandling: 'merge',
         replaceUrl: true,

@@ -7,9 +7,14 @@ on:
   pull_request:
     branches: [main]
   workflow_call:
+    inputs:
+      # The commit to check, the one of the event when empty
+      ref:
+        required: false
+        type: string
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || inputs.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -22,6 +27,7 @@ jobs:
       # The whole history: gitleaks also looks for secrets that a later commit removed (S8.3)
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
       # pnpm version from packageManager in package.json
       - uses: pnpm/action-setup@v4

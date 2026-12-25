@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -36,6 +40,7 @@ import {
   isDeceased,
   pictureOf,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -143,7 +148,7 @@ type SeasonLoad =
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/stats">Players</a>
+        <a [routerLink]="'/stats' | sflPage">Players</a>
         / {{ player()?.nickname ?? '…' }}
       </nav>
 
@@ -169,6 +174,7 @@ type SeasonLoad =
           text="The link is old or the player was removed."
         >
           <a
+            *sflPage="'/stats'"
             sflBtn
             routerLink="/stats"
           >
@@ -220,7 +226,7 @@ type SeasonLoad =
             }
           </div>
           <a
-            *sflFeature="'FF_PAGE_COMPARE'"
+            *sflPage="'/compare'"
             sflBtn
             variant="ghost"
             routerLink="/compare"
@@ -240,7 +246,7 @@ type SeasonLoad =
             label="Season"
             [options]="seasons()"
             [value]="season()"
-            (changed)="picked.set(seasonKeyOf($event))"
+            (changed)="pick(seasonKeyOf($event))"
           />
           <sfl-system-switch [season]="key()" />
         </div>
@@ -260,7 +266,7 @@ type SeasonLoad =
                 [people]="people()"
               />
               <a
-                *sflFeature="'FF_PAGE_MEDIA'"
+                *sflPage="'/media'"
                 class="k-link"
                 routerLink="/media"
                 [queryParams]="{ players: id() }"
@@ -273,8 +279,20 @@ type SeasonLoad =
           @if (!meta()) {
             <sfl-state
               title="No games yet"
-              text="Numbers and charts appear after the first published game of the season."
-            />
+              [text]="
+                'Numbers and charts appear here after the first published game. ' +
+                nextSaturday
+              "
+            >
+              <a
+                *sflPage="'/games'"
+                sflBtn
+                size="sm"
+                routerLink="/games"
+              >
+                Games of the league
+              </a>
+            </sfl-state>
           } @else {
             <sfl-section
               *sflFeature="'FF_PLAYER_NUMBERS'"
@@ -352,10 +370,22 @@ type SeasonLoad =
                     <p class="k-hint">
                       Accent bars are wins; the label is the game number.
                     </p>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see the points of every game."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The chart is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                 </sfl-card>
                 <sfl-card
@@ -405,10 +435,22 @@ type SeasonLoad =
                       <span>–: did not play</span>
                       <span>Empty: not played yet</span>
                     </div>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see every Saturday: played, won or missed."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The grid is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                   <div class="k-row">
                     <span class="k-label">Last five</span>
@@ -705,14 +747,21 @@ export class PlayerBoardPageComponent {
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
-  private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
+  private readonly features = inject(FeatureService);
+  private readonly chartsOn = computed(() =>
+    this.features.isOn('FF_PLAYER_CHARTS'),
+  );
   /** The captain tab opens only when a block of it is on. */
-  private readonly captainTabOn =
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_TAB') ||
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_H2_H');
+  private readonly captainTabOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_CAPTAIN_TAB') ||
+      this.features.isOn('FF_PLAYER_CAPTAIN_H2_H'),
+  );
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
-    toObservable(this.id).pipe(
+    toObservable(
+      computed(() => (this.features.isOn('FF_PLAYER_MEDIA') ? this.id() : '')),
+    ).pipe(
       switchMap(playerId =>
         playerId
           ? this.mediaService.find({ playerIds: [playerId], limit: 12 })
@@ -722,13 +771,14 @@ export class PlayerBoardPageComponent {
     ),
     { initialValue: [] as MediaDTO[] },
   );
+  private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    inject(FeatureService).isOn('FF_PAGE_TAGS')
-      ? inject(TagsService)
-          .list()
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+      switchMap(on =>
+        on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly tags = computed(() => {
@@ -772,7 +822,7 @@ export class PlayerBoardPageComponent {
     return p ? captainedIn(p) : false;
   });
   protected readonly tabs = computed(() =>
-    this.captainTabOn && this.isCaptain()
+    this.captainTabOn() && this.isCaptain()
       ? ['Player', 'As captain']
       : ['Player'],
   );
@@ -781,7 +831,21 @@ export class PlayerBoardPageComponent {
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
+  protected readonly label = seasonLabel;
+  /** The season an all-time view offers for what is drawn by season (S10.167). */
+  protected readonly lastSeason = computed(
+    () => this.keys().find(k => k !== 'all') ?? null,
+  );
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly meta = computed(() => {
@@ -823,7 +887,7 @@ export class PlayerBoardPageComponent {
   private readonly seasonGames = toSignal(
     toObservable(this.seasonAsked).pipe(
       switchMap(({ id, season }) =>
-        id && this.chartsOn
+        id && this.chartsOn()
           ? this.playersService.seasonGames(id, season).pipe(
               map((data): SeasonLoad => ({ state: 'ok', data })),
               catchError(() => of<SeasonLoad>({ state: 'error' })),

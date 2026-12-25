@@ -4,8 +4,9 @@ import { provideRouter } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import { seasonLabel, seasonOf } from '@sfl/domain';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GamesBoardPageComponent } from './games-board.page';
 
@@ -252,5 +253,31 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(
       el.querySelector('select[aria-label="Filter value"]'),
     ).not.toBeNull();
+  });
+
+  it('an empty season says when games come and offers the season before (S10.167)', () => {
+    const el = render([]);
+    const state = () => el.querySelector('sfl-state')!;
+    expect(state().textContent).toContain('The next Saturday is');
+    const opened = vi.spyOn(TestBed.inject(PreferencesStore), 'opened');
+    state().querySelector('button')!.click();
+    // It is the choice of a season, as in the list above (S10.169)
+    expect(opened).toHaveBeenCalledWith(String(season - 1));
+    el.fixture.detectChanges();
+    TestBed.tick();
+    expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
+    el.fixture.detectChanges();
+    expect(state().textContent).toContain('No games in this season');
+    expect(state().textContent).not.toContain('The next Saturday is');
+  });
+
+  it('a failed answer does not say that the season has no games (S10.167)', () => {
+    const el = render(
+      [],
+      false,
+      vi.fn(() => throwError(() => new Error('down'))),
+    );
+    expect(el.textContent).toContain('The games did not load');
+    expect(el.textContent).not.toContain('No games yet');
   });
 });
