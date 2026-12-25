@@ -187,7 +187,7 @@ import { KIT } from '@shared/ui/kit';
                   <span class="k-grow">
                     <a
                       class="name"
-                      [routerLink]="['/tags', tag.slug]"
+                      [routerLink]="['/tags', tag.slug] | sflPage"
                     >
                       #{{ tag.label }}
                     </a>

@@ -250,6 +250,7 @@ import { describeAction } from '../model/describe-action';
               </ol>
               <div class="k-row">
                 <a
+                  *sflPage="g.secondaryLink"
                   sflBtn
                   variant="ghost"
                   [routerLink]="g.secondaryLink"
@@ -257,6 +258,7 @@ import { describeAction } from '../model/describe-action';
                   {{ g.secondary }}
                 </a>
                 <a
+                  *sflPage="g.primaryLink"
                   sflBtn
                   [routerLink]="g.primaryLink"
                 >
@@ -325,6 +327,7 @@ import { describeAction } from '../model/describe-action';
             </ul>
             @if (queue().length > firstComments().length) {
               <a
+                *sflPage="'/admin/comments'"
                 class="k-link"
                 routerLink="/admin/comments"
               >

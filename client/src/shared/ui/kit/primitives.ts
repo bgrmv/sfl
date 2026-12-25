@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
-import { FeatureService } from './feature';
+import { FeatureService, PageDirective } from './feature';
 import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
@@ -41,7 +41,7 @@ export class ButtonDirective {
 /** Block container: heading, optional "see all" link and the dummy ribbon. */
 @Component({
   selector: 'sfl-card',
-  imports: [RouterLink],
+  imports: [PageDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // `title` is an input: without this the host keeps it as a native tooltip over the whole card
   host: { '[attr.title]': 'null' },
@@ -154,6 +154,7 @@ export class ButtonDirective {
             @if (link() && linkLabel()) {
               <a
                 class="k-link"
+                *sflPage="link()!"
                 [routerLink]="link()"
               >
                 {{ linkLabel() }}
@@ -191,7 +192,7 @@ export class CardComponent {
 /** Page section of the boards: an h2 with an optional link, no frame. */
 @Component({
   selector: 'sfl-section',
-  imports: [RouterLink],
+  imports: [PageDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -240,6 +241,7 @@ export class CardComponent {
           @if (link() && linkLabel()) {
             <a
               class="k-link"
+              *sflPage="link()!"
               [routerLink]="link()"
             >
               {{ linkLabel() }}

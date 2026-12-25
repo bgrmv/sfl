@@ -1,6 +1,6 @@
-import { TeamNameComponent } from '@shared/ui/kit';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe, TeamNameComponent } from '@shared/ui/kit';
 import type { GameCard } from '../model/game-card';
 import { CourseChartComponent } from './course-chart';
 import { GameMvpsComponent } from './game-mvps';
@@ -12,6 +12,7 @@ import { GameMvpsComponent } from './game-mvps';
     RouterLink,
     CourseChartComponent,
     GameMvpsComponent,
+    PageLinkPipe,
     TeamNameComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,7 +110,7 @@ import { GameMvpsComponent } from './game-mvps';
       <a
         data-course
         [class.hero]="first"
-        [routerLink]="g.link"
+        [routerLink]="g.link | sflPage"
       >
         <span class="line">
           <span>Game {{ g.number }}, {{ g.date }}</span>

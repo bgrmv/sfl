@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe } from '@shared/ui/kit';
 import type { TagDTO } from '@sfl/schemas';
 
 /** The tags of a game or a player in a row, each a link to everything with the tag. */
 @Component({
   selector: 'sfl-tag-chips',
-  imports: [RouterLink],
+  imports: [PageLinkPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     ul {
@@ -42,7 +43,7 @@ import type { TagDTO } from '@sfl/schemas';
     <ul aria-label="Tags">
       @for (tag of tags(); track tag.id) {
         <li>
-          <a [routerLink]="['/tags', tag.slug]">#{{ tag.label }}</a>
+          <a [routerLink]="['/tags', tag.slug] | sflPage">#{{ tag.label }}</a>
         </li>
       }
     </ul>

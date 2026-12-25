@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe } from './feature';
 import { BadgeComponent } from './primitives';
 import { ShirtComponent } from './shirt';
 
@@ -51,7 +52,13 @@ export interface GoalFeedHalf {
  */
 @Component({
   selector: 'sfl-goal-feed',
-  imports: [BadgeComponent, NgTemplateOutlet, RouterLink, ShirtComponent],
+  imports: [
+    PageLinkPipe,
+    BadgeComponent,
+    NgTemplateOutlet,
+    RouterLink,
+    ShirtComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -221,7 +228,7 @@ export interface GoalFeedHalf {
                   <span class="k-visually-hidden">{{ g.team }}</span>
                   <a
                     class="author"
-                    [routerLink]="['/players', g.authorId]"
+                    [routerLink]="['/players', g.authorId] | sflPage"
                   >
                     {{ g.author }}
                   </a>

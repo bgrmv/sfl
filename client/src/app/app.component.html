@@ -56,7 +56,7 @@
     >
       @for (l of links(); track l.href) {
         <a
-          [routerLink]="l.href"
+          [routerLink]="l.href | sflPage"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
           [class.active]="inSection(l)"
@@ -159,7 +159,7 @@
           <ul class="k-list">
             @for (l of footerLeague(); track l[1]) {
               <li>
-                <a [routerLink]="l[1]">{{ l[0] }}</a>
+                <a [routerLink]="l[1] | sflPage">{{ l[0] }}</a>
               </li>
             }
           </ul>
@@ -171,7 +171,7 @@
           <ul class="k-list">
             @for (l of footerRules(); track l[1]) {
               <li>
-                <a [routerLink]="l[1]">{{ l[0] }}</a>
+                <a [routerLink]="l[1] | sflPage">{{ l[0] }}</a>
               </li>
             }
           </ul>
@@ -191,7 +191,7 @@
       <span>© {{ year }} SFL. All rights reserved.</span>
       <a
         *sflFeature="'FF_SHELL_RELEASE_LINK'"
-        routerLink="/releases"
+        [routerLink]="'/releases' | sflPage"
       >
         {{ releaseLine }} · What’s new
       </a>

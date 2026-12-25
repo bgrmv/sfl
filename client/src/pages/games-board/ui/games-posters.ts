@@ -154,7 +154,7 @@ import { GameMvpsComponent } from './game-mvps';
         <a
           class="hero"
           data-poster
-          [routerLink]="g.link"
+          [routerLink]="g.link | sflPage"
         >
           <span class="halves">
             @for (s of g.sides; track $index) {
@@ -186,7 +186,7 @@ import { GameMvpsComponent } from './game-mvps';
       } @else {
         <a
           data-poster
-          [routerLink]="g.link"
+          [routerLink]="g.link | sflPage"
         >
           <span
             class="field"

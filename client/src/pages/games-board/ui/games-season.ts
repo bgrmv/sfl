@@ -294,6 +294,7 @@ const MVP_ROWS = 5;
         }
         <sfl-game-mvps [mvps]="g.mvps" />
         <a
+          *sflPage="g.link"
           class="k-link"
           [routerLink]="g.link"
         >
@@ -313,7 +314,7 @@ const MVP_ROWS = 5;
             <li>
               <a
                 class="record"
-                [routerLink]="r.game.link"
+                [routerLink]="r.game.link | sflPage"
               >
                 <b>{{ r.game.score[0] }}:{{ r.game.score[1] }}</b>
                 <span>

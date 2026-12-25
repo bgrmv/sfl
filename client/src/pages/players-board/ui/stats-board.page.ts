@@ -28,7 +28,7 @@ import { TableQuery, type Sort } from '@shared/lib/table-query';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
+import { FeatureService, isPageOn, KIT, steadyLoading } from '@shared/ui/kit';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
   apiRange,
@@ -466,17 +466,23 @@ const WIDE = {
         />
       </sfl-page-head>
 
-      @if (scoringLink || codexLink) {
+      @if (rulesOn()) {
         <nav
           class="rules-links"
           aria-label="Rules"
         >
-          @if (scoringLink) {
-            <a routerLink="/scoring">How points work →</a>
-          }
-          @if (codexLink) {
-            <a routerLink="/rules">Codex →</a>
-          }
+          <a
+            *sflPage="'/scoring'"
+            routerLink="/scoring"
+          >
+            How points work →
+          </a>
+          <a
+            *sflPage="'/rules'"
+            routerLink="/rules"
+          >
+            Codex →
+          </a>
         </nav>
       }
 
@@ -879,7 +885,7 @@ const WIDE = {
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     <th
                       scope="colgroup"
                       class="c group"
@@ -903,7 +909,7 @@ const WIDE = {
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     @if (!wholeCareer()) {
                       <th
                         sflSortKey="str"
@@ -1008,7 +1014,7 @@ const WIDE = {
                         />
                       </sup>
                     </td>
-                    @if (strengthOn) {
+                    @if (strengthOn()) {
                       @if (!wholeCareer()) {
                         <td
                           class="c"
@@ -1187,9 +1193,12 @@ export class StatsBoardPageComponent {
   protected readonly viewIcons = { Table: 'view-table', Cards: 'view-cards' };
   protected readonly systemOptions: RatingSystem[] = ['Ancient', 'Positional'];
   protected readonly valueOptions = ['Total', 'Per game'];
-  protected readonly scoringLink = this.features.isOn('FF_PAGE_SCORING');
-  protected readonly codexLink = this.features.isOn('FF_PAGE_RULES');
-  protected readonly strengthOn = this.features.isOn('FF_STATS_STRENGTH');
+  protected readonly rulesOn = computed(() =>
+    ['/scoring', '/rules'].some(page => isPageOn(this.features, page)),
+  );
+  protected readonly strengthOn = computed(() =>
+    this.features.isOn('FF_STATS_STRENGTH'),
+  );
   protected readonly skeletonColumns = [
     '#:short',
     'Player:person',
@@ -1326,7 +1335,7 @@ export class StatsBoardPageComponent {
   private readonly careerLoad = toSignal(
     toObservable(
       computed(() =>
-        this.strengthOn && !this.wholeCareer()
+        this.strengthOn() && !this.wholeCareer()
           ? JSON.stringify(
               apiRange(
                 { ...this.q(), scope: 'career', from: null, to: null },
@@ -1348,10 +1357,10 @@ export class StatsBoardPageComponent {
     { initialValue: null },
   );
   private readonly periodStrength = computed(() =>
-    this.strengthOn && !this.wholeCareer() ? strengths(this.ranking()) : null,
+    this.strengthOn() && !this.wholeCareer() ? strengths(this.ranking()) : null,
   );
   private readonly careerStrength = computed(() => {
-    if (!this.strengthOn) return null;
+    if (!this.strengthOn()) return null;
     if (this.wholeCareer()) return strengths(this.ranking());
     const players = this.careerLoad();
     return players
