@@ -50,6 +50,13 @@ describe('API: own preferences (S10.169)', () => {
     expect((await session()).preferences).toEqual(all);
   });
 
+  it('the theme is one of the choices (S10.50)', async () => {
+    const res = await patch({ theme: 'auto' });
+    expect(res.body.data).toEqual({ theme: 'auto' });
+    expect((await session()).preferences).toEqual({ theme: 'auto' });
+    expect((await patch({ theme: null })).body.data).toEqual({});
+  });
+
   it('`null` gives the choice back to the site', async () => {
     await patch({ season: 'last', lastSeason: 2026, view: 'table' });
     const res = await patch({ season: null, lastSeason: null });
@@ -63,7 +70,8 @@ describe('API: own preferences (S10.169)', () => {
     [{ system: 'Modern' }],
     [{ lastSeason: 1999 }],
     [{ lastSeason: 2026.5 }],
-    [{ theme: 'light' }],
+    [{ theme: 'blue' }],
+    [{ language: 'lv' }],
     [{ 'season.$ne': 'career' }],
   ])('400 for %j, nothing is written', async body => {
     expect((await patch(body)).status).toBe(400);

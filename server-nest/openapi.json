@@ -11057,6 +11057,10 @@
             "type": "string",
             "enum": ["Ancient", "Positional"]
           },
+          "theme": {
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
+          },
           "lastSeason": {
             "type": "integer",
             "minimum": 2011,
@@ -11087,6 +11091,11 @@
             "nullable": true,
             "type": "string",
             "enum": ["Ancient", "Positional"]
+          },
+          "theme": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
           },
           "lastSeason": {
             "nullable": true,
@@ -11787,6 +11796,10 @@
               "system": {
                 "type": "string",
                 "enum": ["Ancient", "Positional"]
+              },
+              "theme": {
+                "type": "string",
+                "enum": ["light", "dark", "auto"]
               },
               "lastSeason": {
                 "type": "integer",

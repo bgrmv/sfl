@@ -62,8 +62,8 @@ import { dateTimeText } from '@shared/lib/dates';
     }
     .folders a[aria-current] {
       border-color: var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     a:focus-visible {
       outline: 2px solid var(--sfl-text);
@@ -74,15 +74,15 @@ import { dateTimeText } from '@shared/lib/dates';
       padding: 0 5px;
       box-sizing: border-box;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 700 var(--sfl-fs-label) / 20px var(--sfl-font-body);
       font-variant-numeric: tabular-nums;
       text-align: center;
     }
     [aria-current] .count {
-      background: var(--sfl-on-accent);
-      color: var(--sfl-accent);
+      background: var(--sfl-on-fill);
+      color: var(--sfl-fill);
     }
     .tools {
       display: flex;

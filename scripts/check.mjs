@@ -59,6 +59,11 @@ const STEPS = [
     cmd: 'node --test scripts/contrast.test.mjs',
   },
   {
+    id: 'client:theme-boot',
+    cwd: 'client',
+    cmd: 'node --test scripts/theme-boot.test.mjs',
+  },
+  {
     id: 'release',
     cwd: '.',
     cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs scripts/deploy-queue.test.mjs',
