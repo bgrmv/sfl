@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 366, из них отменено: 23.
+Всего историй: 367, из них отменено: 23.
 
 ---
 
@@ -495,6 +495,7 @@ flowchart LR
 |   ✅   | [S10.165](E10-product-features/S10.165.md) | Ошибки пересмотра дизайна: медали MVP, рейтинг капитанов, субботы сезона, шапка на телефоне     |    P1     |   S    | [S10.162](E10-product-features/S10.162.md)                                                                                                                                                                       |
 |   ✅   | [S10.166](E10-product-features/S10.166.md) | Сезон везде называется одинаково: S26/27                                                        |    P2     |   S    | [S10.162](E10-product-features/S10.162.md)                                                                                                                                                                       |
 |   ✅   | [S10.167](E10-product-features/S10.167.md) | Пустой блок говорит, что здесь будет                                                            |    P2     |   S    | [S10.162](E10-product-features/S10.162.md)                                                                                                                                                                       |
+|   ✅   | [S10.178](E10-product-features/S10.178.md) | Медаль MVP одинаковая на всём сайте                                                             |    P1     |   S    | [S10.162](E10-product-features/S10.162.md)                                                                                                                                                                       |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 

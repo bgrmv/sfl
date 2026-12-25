@@ -70,15 +70,6 @@ import { FeatureService, KIT } from '@shared/ui/kit';
       padding: 0;
       list-style: none;
     }
-    .medal-1 {
-      color: var(--sfl-gold);
-    }
-    .medal-2 {
-      color: var(--sfl-silver);
-    }
-    .medal-3 {
-      color: var(--sfl-bronze);
-    }
     .halves-score {
       gap: var(--sfl-gap);
       justify-content: center;
@@ -383,11 +374,10 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             @for (m of v.mvp; track m.id) {
               <li [attr.data-medal]="m.place">
                 @if (m.place) {
-                  <sfl-icon
-                    [class]="'medal medal-' + m.place"
-                    [name]="'medal-' + m.place"
-                    [size]="28"
-                    [title]="m.medal + ' MVP'"
+                  <sfl-mvp-medal
+                    [place]="m.place"
+                    [size]="36"
+                    [decorative]="true"
                   />
                 }
                 <sfl-player-chip
@@ -499,15 +489,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
                           @if (p.medalPlace) {
-                            <sfl-icon
-                              [class]="'medal-' + p.medalPlace"
-                              [name]="'medal-' + p.medalPlace"
-                              [size]="18"
-                              [title]="p.medal + ' MVP'"
-                            />
-                            <span class="k-visually-hidden">
-                              {{ p.medal }} MVP
-                            </span>
+                            <sfl-mvp-medal [place]="p.medalPlace" />
                           }
                           @if (p.transfer) {
                             <sfl-badge data-transfer>

@@ -6,7 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { KIT, type IconOption } from '@shared/ui/kit';
+import { KIT, MVP_MEDAL_COLORS, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
@@ -17,11 +17,6 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
  * On the statistics step every number has − and +; on the review it is read only.
  */
 const OLD_MVP = 'old';
-const MEDAL_COLORS: Record<MvpPlace, string> = {
-  1: 'var(--sfl-gold)',
-  2: 'var(--sfl-silver)',
-  3: 'var(--sfl-bronze)',
-};
 
 /** The outcome of a game for a player in words (GLOSSARY «Исход»). */
 const OUTCOME_WORDS: Record<string, string> = {
@@ -66,16 +61,6 @@ const OUTCOME_WORDS: Record<string, string> = {
     }
     .wz-stats .c-injury {
       width: 76px;
-    }
-    /* MVP medals from S26/27 (S10.101): the medal in its colour */
-    .wz-medal.m1 {
-      color: var(--sfl-gold);
-    }
-    .wz-medal.m2 {
-      color: var(--sfl-silver);
-    }
-    .wz-medal.m3 {
-      color: var(--sfl-bronze);
     }
     .wz-stats .c-mvp {
       width: 76px;
@@ -653,14 +638,10 @@ const OUTCOME_WORDS: Record<string, string> = {
                   @if (w.medals()) {
                     @if (readonly()) {
                       @if (r.mvpPlace; as place) {
-                        <sfl-icon
-                          [class]="'wz-medal m' + place"
-                          [name]="'medal-' + place"
-                          [size]="20"
+                        <sfl-mvp-medal
+                          [place]="place"
+                          [size]="22"
                         />
-                        <span class="k-visually-hidden">
-                          {{ w.medalNames[place] }} MVP
-                        </span>
                       } @else if (r.isMVP) {
                         <!-- An MVP saved before the medals in a game of S26/27 -->
                         <sfl-icon
@@ -784,7 +765,7 @@ export class WizardStatsTableComponent {
       value: String(place),
       label: `${MVP_MEDAL_NAMES[place]} MVP`,
       icon: `medal-${place}`,
-      color: MEDAL_COLORS[place],
+      color: MVP_MEDAL_COLORS[place],
     })),
   ];
   /** An MVP saved before the medals: shown, to be given a medal or taken back. */
