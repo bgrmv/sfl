@@ -1,5 +1,5 @@
 import { Answers } from 'src/shared/decorators/answers.decorator';
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiOkResponse,
@@ -9,6 +9,7 @@ import {
 } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { z } from 'zod';
+import { ClearPublishedGamesInterceptor } from './clear-published-games.interceptor';
 import { MigrationsService } from './migrations.service';
 import { Can } from '../../shared/decorators/can.decorator';
 import { MediaService } from '../media/media.service';
@@ -40,6 +41,7 @@ export const RecalculateGamesBody = RecalculateGamesDTO.prefault({});
 @Answers({ type: 'object', additionalProperties: true })
 @Controller('migrations')
 @Can('migrations.run')
+@UseInterceptors(ClearPublishedGamesInterceptor)
 export class MigrationsController {
   constructor(
     private readonly migrationsService: MigrationsService,

@@ -39,7 +39,12 @@ export function buildProxyConfig(env, { log = console.warn } = {}) {
   const raw = env.PROD_URL;
   if (!raw) {
     throw new Error(
-      'PROD_URL is not set: PROD_URL=https://<prod address> pnpm dev:client:prod-data',
+      'PROD_URL is not set: pnpm dev:client:prod-data https://<prod address>',
+    );
+  }
+  if (!URL.canParse(raw)) {
+    throw new Error(
+      'PROD_URL is not an address: expected https://<prod address>',
     );
   }
   const target = new URL(raw);
