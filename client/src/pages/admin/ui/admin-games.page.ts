@@ -451,7 +451,11 @@ const MARKS: readonly GameMark[] = [
                             sflBtn
                             size="sm"
                             variant="ghost"
-                            [routerLink]="['/games', r.season, r.number]"
+                            [routerLink]="[
+                              '/games/details',
+                              r.season,
+                              r.number,
+                            ]"
                             [attr.aria-label]="'Review game ' + r.number"
                           >
                             Review
@@ -678,7 +682,7 @@ const MARKS: readonly GameMark[] = [
             <a
               sflBtn
               variant="ghost"
-              [routerLink]="['/games', g.season, g.number]"
+              [routerLink]="['/games/details', g.season, g.number]"
             >
               Review
             </a>
