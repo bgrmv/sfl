@@ -3,10 +3,12 @@ import { provideRouter } from '@angular/router';
 import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
+import { FeatureState } from '@shared/config/feature-state';
+import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
 
-function setup(roles: string[] | null) {
+function render(roles: string[] | null) {
   TestBed.resetTestingModule();
   TestBed.overrideComponent(AppComponent, { set: { providers: [] } });
   TestBed.configureTestingModule({
@@ -24,8 +26,10 @@ function setup(roles: string[] | null) {
   });
   const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  return fixture;
 }
+const setup = (roles: string[] | null) =>
+  render(roles).nativeElement as HTMLElement;
 
 const adminLink = (roles: string[] | null) =>
   setup(roles).querySelector<HTMLAnchorElement>('header a.admin-link');
@@ -39,6 +43,29 @@ describe('AppComponent: the main menu', () => {
       expect(svg?.innerHTML, a.textContent!).not.toBe('');
       expect(Number(svg?.getAttribute('stroke-width'))).toBeGreaterThan(1.8);
     }
+  });
+});
+
+describe('AppComponent: the menu follows the flags of the person (S8.29)', () => {
+  it('without a reload: a page switched off leaves the menu', async () => {
+    const fixture = render(null);
+    const hrefs = () =>
+      [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll(
+          '.main-nav a',
+        ),
+      ].map(a => a.getAttribute('href'));
+    expect(hrefs()).toContain('/tags');
+    expect(hrefs()).toContain('/stats');
+
+    TestBed.inject(FeatureState).follow(
+      of({ on: [], off: ['FF_PAGE_TAGS', 'FF_PAGE_STATS'] }),
+      'guest',
+    );
+    await fixture.whenStable();
+    expect(hrefs()).not.toContain('/tags');
+    expect(hrefs()).not.toContain('/stats');
+    expect(hrefs()).toContain('/games');
   });
 });
 

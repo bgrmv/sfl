@@ -13,7 +13,7 @@ import { routes } from './app.routes';
 const admin = routes.find(r => r.path === 'admin')!;
 const child = (path: string) => admin.children!.find(r => r.path === path)!;
 
-function openAdminHome(dashboard: boolean) {
+async function openAdminHome(dashboard: boolean) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -31,7 +31,7 @@ function openAdminHome(dashboard: boolean) {
     ],
   });
   const guard = child('').canActivate![0] as CanActivateFn;
-  const result = TestBed.runInInjectionContext(() =>
+  const result = await TestBed.runInInjectionContext(() =>
     guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
   );
   return result === true ? true : String(result);
@@ -42,12 +42,12 @@ describe('the admin dashboard', () => {
     expect(admin.title).toBe('Dashboard');
   });
 
-  it('without the Overview (prod) opens Games, not an empty page', () => {
-    expect(openAdminHome(false)).toBe('/admin/games');
+  it('without the Overview (prod) opens Games, not an empty page', async () => {
+    expect(await openAdminHome(false)).toBe('/admin/games');
   });
 
-  it('with the Overview stays on it', () => {
-    expect(openAdminHome(true)).toBe(true);
+  it('with the Overview stays on it', async () => {
+    expect(await openAdminHome(true)).toBe(true);
   });
 
   it('Process games is for those games.missing is open to: the server answers it only to them', () => {

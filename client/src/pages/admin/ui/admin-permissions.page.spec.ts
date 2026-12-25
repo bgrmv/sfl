@@ -1,8 +1,10 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Permission } from '@sfl/schemas';
 import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PermissionsAdminService } from '../api/permissions-admin.service';
+import { AdminFeatureFlagsComponent } from './admin-feature-flags';
 import { AdminPermissionsPageComponent } from './admin-permissions.page';
 
 const rows: Permission[] = [
@@ -34,6 +36,11 @@ function setup(set: unknown = vi.fn()) {
       ],
     },
   });
+  // The section of the flags has a spec of its own (S8.29)
+  TestBed.overrideComponent(AdminPermissionsPageComponent, {
+    remove: { imports: [AdminFeatureFlagsComponent] },
+    add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+  });
   const fixture = TestBed.createComponent(AdminPermissionsPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -59,6 +66,10 @@ describe('AdminPermissionsPageComponent (S8.28)', () => {
       'MODERATOR',
       'USER',
     ]);
+  });
+
+  it('the features by role are on the same page (S8.29)', () => {
+    expect(setup().el.querySelector('sfl-admin-feature-flags')).not.toBeNull();
   });
 
   it('a fixed action of the admin cannot be moved', () => {

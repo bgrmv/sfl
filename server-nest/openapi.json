@@ -6415,6 +6415,116 @@
         },
         "tags": ["migrations"]
       }
+    },
+    "/rest/features": {
+      "get": {
+        "operationId": "FeaturesController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Features"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"],
+        "security": []
+      }
+    },
+    "/rest/features/audiences": {
+      "get": {
+        "operationId": "FeaturesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureAudience"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"]
+      }
+    },
+    "/rest/features/{key}": {
+      "patch": {
+        "operationId": "FeaturesController_set",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureAudienceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureAudience"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"]
+      }
     }
   },
   "info": {
@@ -9573,6 +9683,65 @@
           "stateAt"
         ],
         "additionalProperties": false
+      },
+      "Features": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "off": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["on", "off"],
+        "additionalProperties": false
+      },
+      "FeatureAudience": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "audience": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "NOBODY",
+              "ADMIN",
+              "EDITOR",
+              "MODERATOR",
+              "USER",
+              "EVERYONE"
+            ]
+          }
+        },
+        "required": ["key", "audience"],
+        "additionalProperties": false
+      },
+      "FeatureAudienceInput": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "NOBODY",
+              "ADMIN",
+              "EDITOR",
+              "MODERATOR",
+              "USER",
+              "EVERYONE"
+            ]
+          }
+        },
+        "required": ["audience"]
       },
       "FanOption": {
         "type": "object",

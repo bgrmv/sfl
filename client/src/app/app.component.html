@@ -54,7 +54,7 @@
       [class.open]="menuOpen()"
       aria-label="Main"
     >
-      @for (l of links; track l.href) {
+      @for (l of links(); track l.href) {
         <a
           [routerLink]="l.href"
           routerLinkActive="active"
@@ -143,11 +143,11 @@
           history of the league.
         </p>
       </div>
-      @if (footerLeague.length) {
+      @if (footerLeague().length) {
         <div>
           <h3>League</h3>
           <ul class="k-list">
-            @for (l of footerLeague; track l[1]) {
+            @for (l of footerLeague(); track l[1]) {
               <li>
                 <a [routerLink]="l[1]">{{ l[0] }}</a>
               </li>
@@ -155,11 +155,11 @@
           </ul>
         </div>
       }
-      @if (footerRules.length) {
+      @if (footerRules().length) {
         <div>
           <h3>Rules</h3>
           <ul class="k-list">
-            @for (l of footerRules; track l[1]) {
+            @for (l of footerRules(); track l[1]) {
               <li>
                 <a [routerLink]="l[1]">{{ l[0] }}</a>
               </li>

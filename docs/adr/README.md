@@ -65,3 +65,4 @@
 | [0034](0034-media-google-photos-and-webp-copies.md)               | Медиа: источник Google Photos, на сайте лёгкие копии                              | принято                         |
 | [0035](0035-one-release-pr-for-merged-stories.md)                 | Один релизный PR на группу слитых историй                                         | заменено ADR-0036               |
 | [0036](0036-version-per-branch.md)                                | Каждая ветка — новая версия, слияния по одному                                    | принято                         |
+| [0037](0037-feature-audiences-over-release-defaults.md)           | Аудитория флага в базе поверх умолчания релиза                                    | принято                         |

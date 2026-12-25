@@ -476,6 +476,17 @@ export const CLOSED: Case[] = [
     body: () => ({ min: 'EDITOR' }),
   },
   {
+    name: 'GET /features/audiences',
+    method: 'get',
+    path: () => '/features/audiences',
+  },
+  {
+    name: 'PATCH /features/:key',
+    method: 'patch',
+    path: () => '/features/FF_PAGE_TAGS',
+    body: () => ({ audience: null }),
+  },
+  {
     name: 'POST /migrations/keep-highest-role',
     method: 'post',
     path: () => '/migrations/keep-highest-role',
@@ -854,6 +865,7 @@ export const PUBLIC = [
   'GET /stats/players',
   'GET /stats/players/:id/games',
   'GET /version',
+  'GET /features',
   'GET /media',
   'GET /media/:id/file',
   'GET /media/folders',
