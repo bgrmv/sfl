@@ -20,6 +20,8 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
   roles: ['USER'],
   hasGoogle: true,
   blocked: null,
+  state: 'active',
+  stateAt: null,
   ...over,
 });
 
@@ -109,6 +111,19 @@ describe('AdminUsersPageComponent (S10.96)', () => {
 
     expect(el.textContent).toContain('Blocked');
     expect(el.textContent).toContain('Not signed in yet');
+  });
+
+  it('the state instead of deletion: a badge, the ribbon and the filter Closed (S8.32)', () => {
+    const { el, press, names } = setup([
+      row({ id: 'a', name: 'Arch', surname: '', state: 'archived' }),
+      row({ id: 'b', name: 'Late', surname: '', state: 'deceased' }),
+      row({ id: 'c', name: 'Live', surname: '' }),
+    ]);
+    expect(el.textContent).toContain('In the archive');
+    expect(el.textContent).toContain('Passed away');
+    expect(el.querySelectorAll('tbody [data-memorial]')).toHaveLength(1);
+    press('Closed');
+    expect(names()).toEqual(['Arch', 'Late']);
   });
 
   it('higher roles first, then by name', () => {

@@ -19,16 +19,18 @@ export { PlayersStatsStore } from './model/players-stats.store';
 export { careerForm, careerForms, periodForm } from './lib/forecast-input';
 export {
   gamesToActivity,
+  offeredPlayers,
   PLAYER_FILTERS,
+  playerFace,
   playerOptions,
 } from './lib/player-options';
 export { pairReason } from './lib/captain-pairs';
 export {
+  byPositions,
   draftPool,
   draftStatChips,
   draftStatLine,
   matchesPosition,
   positionCounts,
   type DraftRow,
-  type DraftStatus,
 } from './lib/draft-pool';

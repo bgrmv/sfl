@@ -17,6 +17,7 @@ import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
 import { WizardMediaStepComponent } from './wizard/wizard-media-step';
 import { WizardStoryStepComponent } from './wizard/wizard-story-step';
 import { WizardActionsComponent } from './wizard/wizard-actions';
+import { SeasonCloseBannerComponent } from './season-close-banner';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
 /**
@@ -28,6 +29,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
   imports: [
     RouterLink,
     GameStageComponent,
+    SeasonCloseBannerComponent,
     WizardSummaryBarComponent,
     WizardGameStepComponent,
     WizardCaptainsStepComponent,
@@ -242,7 +244,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                 name="check"
                 [size]="18"
               />
-              Confirm
+              {{ w.confirmLabel() }}
             </button>
             <span
               id="wz-vote-why"
@@ -258,15 +260,26 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         lead="Step by step: the game, the captains, the draft, the statistics, the goals, the story, the photos, the review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
       />
 
+      <!-- The last game of the season is saved: the season can be closed (S10.140) -->
+      <sfl-season-close-banner [game]="w.game()" />
+
       @if (w.lease.state() === 'busy') {
         <p
           class="k-callout"
           role="alert"
         >
           {{ w.readOnlyReason() }}. You can look, but not change it{{
-            todosOn ? ': only the to-do list stays open' : ''
+            todosOn ? ': only "To check" stays open' : ''
           }}.
           <a routerLink="/admin/games">Back to games</a>
+        </p>
+      } @else if (!w.canEdit) {
+        <p
+          class="k-callout"
+          data-viewer
+        >
+          You check this game: the steps are read only. Ask, answer and close
+          your own items in "To check", then confirm.
         </p>
       }
 
@@ -329,7 +342,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                     </span>
                   }
                 }
-                @if (todosOn && todos.openOnStep(i); as open) {
+                @if (w.leftOnStep(i); as open) {
                   <span
                     class="wz-mark todo"
                     data-mark="todo"
@@ -402,6 +415,5 @@ export class AdminWizardPageComponent implements CanLeave {
   canLeave() {
     return this.w.canLeave();
   }
-  protected readonly todos = inject(WizardTodos);
   protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

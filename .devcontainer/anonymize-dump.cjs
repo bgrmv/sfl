@@ -204,7 +204,13 @@ const players = collections.players.docs.map(player => {
 // every top-level string except the ones listed here is blanked. `createdBy` is
 // the id of a user (S10.89, set-game-author), `storyAuthorId` too (S10.132): kept
 // as ids are everywhere else
-const GAME_STRINGS_KEPT = new Set(['status', 'id', 'createdBy', 'storyAuthorId']);
+const GAME_STRINGS_KEPT = new Set([
+  'status',
+  'id',
+  'createdBy',
+  'storyAuthorId',
+  'returnedBy',
+]);
 // A link to a round review (S10.98) is public and names the round and the score,
 // not people: it is kept when it leads to the league's news over https
 const REVIEW_LINK_FIELDS = new Set(['link', 'kornatovskyLink']);
@@ -238,16 +244,43 @@ const games = collections.games.docs.map(game => {
   if (Array.isArray(game.todos)) {
     copy.todos = game.todos.map(todo => {
       const item = { ...todo };
-      for (const key of ['text', 'place', 'createdByName', 'doneByName']) {
+      for (const key of [
+        'text',
+        'place',
+        'createdByName',
+        'doneByName',
+        'doneReason',
+      ]) {
         if (key === 'place' && isStepName(todo.place)) continue;
         if (typeof todo[key] === 'string') {
           remember(todo[key], `games.todos.${key}`);
           item[key] = '';
         }
       }
+      // The replies under it (S10.157)
+      if (Array.isArray(todo.replies)) {
+        item.replies = todo.replies.map(reply => {
+          const line = { ...reply };
+          for (const key of ['text', 'createdByName']) {
+            if (typeof reply[key] === 'string') {
+              remember(reply[key], `games.todos.replies.${key}`);
+              line[key] = '';
+            }
+          }
+          return line;
+        });
+      }
       return item;
     });
     if (game.todos.length) blankedGameFields.add('todos');
+  }
+  // The versions (S10.158) hold ids and numbers; the fingerprints of the texts are dropped, a
+  // short text could be guessed by its fingerprint
+  if (Array.isArray(game.history)) {
+    copy.history = game.history.map(v => ({
+      ...v,
+      content: { ...v.content, marks: {} },
+    }));
   }
   // Who confirmed the draft (S10.35) and who holds the lease (S10.54): the
   // account id stays, the copied name follows the account
@@ -281,6 +314,42 @@ const games = collections.games.docs.map(game => {
   }
   return copy;
 });
+
+// The notifications (S10.159) hold ids, a kind and times. Only the known fields are copied, so a
+// text added to them later cannot slip through
+const NOTIFICATION_KEPT = [
+  '_id',
+  'accountId',
+  'gameId',
+  'kind',
+  'by',
+  'count',
+  'at',
+  'readAt',
+  'sitting',
+];
+if (collections.notifications) {
+  collections.notifications.docs = collections.notifications.docs.map(doc =>
+    Object.fromEntries(
+      NOTIFICATION_KEPT.filter(key => key in doc).map(key => [key, doc[key]]),
+    ),
+  );
+}
+
+// The flags the owner moved are of prod (S8.29): dev keeps its own
+delete collections.features;
+
+// The closing of a season (S10.140) holds ids and numbers, but its reasons are free text
+if (collections.seasonclosings) {
+  const noReason = row => (row.reason ? { ...row, reason: '' } : row);
+  collections.seasonclosings.docs = collections.seasonclosings.docs.map(
+    doc => ({
+      ...doc,
+      ...(doc.records ? { records: doc.records.map(noReason) } : {}),
+      ...(doc.log ? { log: doc.log.map(noReason) } : {}),
+    }),
+  );
+}
 
 const output = {
   users: users.map(u => u.result),

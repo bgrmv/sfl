@@ -5,11 +5,17 @@
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
 import {
-  captainsMeetings as meetingsOf,
   careerFormOf,
+  getMaxRepeatedCountHelper,
   type CareerForm,
+  type TournamentGame,
 } from '@sfl/domain';
-import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
+import {
+  MVP_MEDAL_NAMES,
+  MVP_PLACES,
+  type MvpPlace,
+  type PlayerSeasonGamesDTO,
+} from '@sfl/schemas';
 
 export interface RatingView {
   plusMinus: number;
@@ -59,7 +65,6 @@ export interface MetadataView {
 }
 
 export interface PlayerMetadataView {
-  byGame?: Record<string, { totalPoints?: number; hasWon?: boolean }>;
   bySeason?: Record<string, MetadataView>;
   byCareer?: MetadataView;
   /** A period of `GET /stats/players` (S10.30). */
@@ -84,6 +89,9 @@ export interface PlayerLike {
         nickname?: string;
         avatar?: string;
         gravatar?: string;
+        /** The states of the account (S8.32). */
+        deceased?: boolean;
+        archived?: boolean;
       }
     | string;
   /** From `GET /stats/players`: played lately, and the role he started with most (S10.30). */
@@ -117,6 +125,8 @@ export interface RankingRow {
   person: string;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
+  /** The person has died: the ribbon (S8.32). */
+  deceased: boolean;
   ini: string;
   no: number | null;
   days: number;
@@ -262,6 +272,20 @@ export const initials = (name: string): string =>
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
+type WithState = { user?: PlayerLike['user'] };
+
+/** The person has died (S8.32): the ribbon stands next to the name. */
+export const isDeceased = (p: WithState): boolean =>
+  typeof p.user === 'object' && !!p.user?.deceased;
+
+/** The account is in the archive (S8.32); a guest is not told. */
+export const isArchived = (p: WithState): boolean =>
+  typeof p.user === 'object' && !!p.user?.archived;
+
+/** An account can be joined to the player: not archived, not of a person who died (S8.32). */
+export const canBeLinked = (p: WithState): boolean =>
+  !isArchived(p) && !isDeceased(p);
+
 /** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
 export function personOf(p: PlayerLike): string {
   const user = typeof p.user === 'object' ? p.user : undefined;
@@ -312,6 +336,7 @@ export function rankingRows(
           name: p.nickname,
           person: personOf(p),
           who: personParts(p),
+          deceased: isDeceased(p),
           ini: initials(p.nickname),
           no: p.number ?? null,
           days: m.totalGames,
@@ -496,19 +521,37 @@ export interface PointsBar {
   label: string;
 }
 
-/** Points per game of a season from `byGame` (keys `season:number`), in game order. */
-export function pointsPerGame(p: PlayerLike, season: string): PointsBar[] {
-  return Object.entries(metadataOf(p).byGame ?? {})
-    .flatMap(([key, g]) => {
-      const [s, n] = key.split(':');
-      return s === season ? [{ n: Number(n), g }] : [];
-    })
-    .sort((a, b) => a.n - b.n)
-    .map(({ n, g }) => ({
-      v: Math.max(0, g.totalPoints ?? 0),
-      win: Boolean(g.hasWon),
-      label: String(n),
-    }));
+type SeasonGames = PlayerSeasonGamesDTO['games'];
+
+const systemKey = (system: RatingSystem) =>
+  system === 'Positional' ? 'positional' : 'ancient';
+
+/** Points per game of a season in the chosen system, in game order (S10.163). */
+export const pointsPerGame = (
+  games: SeasonGames,
+  system: RatingSystem,
+): PointsBar[] =>
+  games.flatMap(g => {
+    const own = g[systemKey(system)];
+    return own
+      ? [
+          {
+            v: own.totalPoints,
+            win: own.outcome === 'W',
+            label: String(g.number),
+          },
+        ]
+      : [];
+  });
+
+/** The places in the outcomes of the system of the games he captained. */
+function captainedPlaces(m: MetadataView, system: RatingSystem) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  // In a career the positional system has outcomes of its own games only, the last ones
+  const before = m.gamesIds.length - outcomes.length;
+  return m.captainedGamesIds
+    .map(id => m.gamesIds.indexOf(id) - before)
+    .filter(i => i >= 0);
 }
 
 /** Win rate of a captain (GLOSSARY «Счёт капитана»): the outcomes of the games he captained. */
@@ -517,10 +560,7 @@ export function captainRecord(
   system: RatingSystem = 'Ancient',
 ) {
   const outcomes = outcomesOf(m, system).outcomes;
-  const results = m.captainedGamesIds
-    .map(id => m.gamesIds.indexOf(id))
-    .filter(i => i >= 0)
-    .map(i => outcomes[i]);
+  const results = captainedPlaces(m, system).map(i => outcomes[i]);
   const w = results.filter(r => r === 'W').length;
   const d = results.filter(r => r === 'D').length;
   const l = results.filter(r => r === 'L').length;
@@ -528,25 +568,57 @@ export function captainRecord(
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
 
-/** Meetings of two captains in their period (`@sfl/domain`), by the outcomes of the system. */
-export const captainsMeetings = (
-  a: MetadataView,
-  b: MetadataView,
-  system: RatingSystem = 'Ancient',
-) => meetingsOf({ ...a, outcomes: outcomesOf(a, system).outcomes }, b);
+/** The form and the best win streak of a captain: only the games he captained (S10.165). */
+export function captainForm(m: MetadataView, system: RatingSystem, n = 5) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  const places = captainedPlaces(m, system);
+  const last = places.slice(-n);
+  const injured =
+    system === 'Positional' ? (ratingOf(m, system).gamesInjured ?? []) : [];
+  return {
+    form: last.map(i => outcomes[i]).join(''),
+    formInjured: last.flatMap((p, i) => (injured.includes(p) ? [i] : [])),
+    streak: getMaxRepeatedCountHelper(
+      places.map(i => (outcomes[i] === 'W' ? 1 : 0)),
+      1,
+    ),
+  };
+}
 
-const gamesOfSeason = (p: PlayerLike, season: string) =>
-  Object.entries(metadataOf(p).byGame ?? {}).flatMap(([key, g]) => {
-    const [s, n] = key.split(':');
-    return s === season ? [{ n: Number(n), g }] : [];
-  });
+/** The games a captain led, by the side of the draft, and the goal difference of his team. */
+export function captainSides(games: readonly TournamentGame[], id: string) {
+  const first = games.filter(g => g.first === id);
+  const second = games.filter(g => g.second === id);
+  const diff = (list: readonly TournamentGame[]) =>
+    list.reduce((a, g) => a + g.scoreFirst - g.scoreSecond, 0);
+  return {
+    first: first.length,
+    second: second.length,
+    plusMinus: diff(first) - diff(second),
+  };
+}
 
-/** The highest game number anybody played in the season: Saturdays after it are still ahead. */
-export const lastPlayedGame = (
+/**
+ * The games, goals and players of a season. A game is counted once, however many played it
+ * (S10.165); an own goal is a goal of the game too, as in its score.
+ */
+export function seasonTotals(
   players: readonly PlayerLike[],
-  season: string,
-): number =>
-  Math.max(0, ...players.flatMap(p => gamesOfSeason(p, season).map(x => x.n)));
+  season: SeasonKey,
+) {
+  const played = players.flatMap(p => {
+    const m = seasonMetadata(p, season);
+    return m?.totalGames ? [m] : [];
+  });
+  return {
+    games: new Set(played.flatMap(m => m.gamesIds ?? [])).size,
+    goals: played.reduce(
+      (a, m) => a + (m.totalGoals ?? 0) + (m.totalGoalsByOwn ?? 0),
+      0,
+    ),
+    players: played.length,
+  };
+}
 
 export interface SaturdayCell {
   n: number;
@@ -557,21 +629,22 @@ export interface SaturdayCell {
 
 /** One cell per Saturday of the season (board Player, "Saturdays of the season"). */
 export function seasonSaturdays(
-  p: PlayerLike,
-  season: string,
+  games: SeasonGames,
+  system: RatingSystem,
   totalWeeks: number,
   lastPlayed: number,
 ): SaturdayCell[] {
-  const byNumber = new Map(gamesOfSeason(p, season).map(x => [x.n, x.g]));
+  const byNumber = new Map(games.map(g => [g.number, g]));
   return Array.from({ length: totalWeeks }, (_, i) => {
     const n = i + 1;
     const g = byNumber.get(n);
     if (g) {
+      const own = g[systemKey(system)] ?? g.ancient;
       return {
         n,
         state: 'played' as const,
-        points: g.totalPoints ?? 0,
-        win: Boolean(g.hasWon),
+        points: own.totalPoints,
+        win: own.outcome === 'W',
       };
     }
     return {

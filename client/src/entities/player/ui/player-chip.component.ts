@@ -6,7 +6,11 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AvatarComponent, FeatureService } from '@shared/ui/kit';
+import {
+  AvatarComponent,
+  FeatureService,
+  MemorialRibbonComponent,
+} from '@shared/ui/kit';
 import { initials } from '../lib/player-stats';
 
 /**
@@ -15,7 +19,7 @@ import { initials } from '../lib/player-stats';
  */
 @Component({
   selector: 'sfl-player-chip',
-  imports: [AvatarComponent, RouterLink],
+  imports: [AvatarComponent, MemorialRibbonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -30,8 +34,7 @@ import { initials } from '../lib/player-stats';
       flex-direction: column;
       line-height: 1.3;
     }
-    .who > a,
-    .who > b {
+    .name {
       white-space: nowrap;
     }
     /* The number and the person: a line of their own under the name, as on the board */
@@ -48,19 +51,24 @@ import { initials } from '../lib/player-stats';
       [src]="src() ?? null"
     />
     <span class="who">
-      @if (link(); as id) {
-        <a [routerLink]="['/players', id]">
-          @if (bold()) {
-            <b>{{ name() }}</b>
-          } @else {
-            {{ name() }}
-          }
-        </a>
-      } @else if (bold()) {
-        <b>{{ name() }}</b>
-      } @else {
-        {{ name() }}
-      }
+      <span class="name">
+        @if (link(); as id) {
+          <a [routerLink]="['/players', id]">
+            @if (bold()) {
+              <b>{{ name() }}</b>
+            } @else {
+              {{ name() }}
+            }
+          </a>
+        } @else if (bold()) {
+          <b>{{ name() }}</b>
+        } @else {
+          {{ name() }}
+        }
+        @if (deceased()) {
+          <sfl-memorial-ribbon />
+        }
+      </span>
       <span class="sub k-muted k-small">
         @if (number()) {
           № {{ number() }}
@@ -77,6 +85,8 @@ export class PlayerChipComponent {
   readonly size = input(32);
   readonly accent = input(false);
   readonly bold = input(false);
+  /** The person has died: the ribbon next to the name (S8.32). */
+  readonly deceased = input(false);
   /** The picture of the person or the Gravatar link; without one, the initials. */
   readonly src = input<string | null | undefined>(null);
 

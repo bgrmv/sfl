@@ -20,6 +20,7 @@ const PUBLIC_FIELDS = [
   'description',
   'storyAuthor',
   'storyAuthorFan',
+  'storyAuthorDeceased',
   'tagIds',
   'metadata',
 ] as const satisfies readonly (keyof GameDTO)[];
@@ -36,7 +37,11 @@ export function publicGame(game: object) {
     ),
     // The name without the account
     ...(fans && {
-      fans: fans.map(({ name, playerId }) => ({ name, playerId })),
+      fans: fans.map(({ name, playerId, deceased }) => ({
+        name,
+        playerId,
+        ...(deceased ? { deceased } : {}),
+      })),
     }),
   };
 }

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClientSession, Connection, mongo, Types } from 'mongoose';
-import { hasAtLeast } from '@sfl/domain';
+import { accountStateOf, hasAtLeast } from '@sfl/domain';
 import type { Identity } from './identity.schema';
 
 /**
@@ -14,7 +14,8 @@ import type { Identity } from './identity.schema';
  *
  * - `value`: one id; `list`: ids in order, without repeats;
  * - `objects`: an array of objects, `path` is `<array>.<key>`, one object per id;
- * - `history`: an array of objects, `path` is `<array>.<key>`, every object kept;
+ * - `history`: an array of objects, `path` is `<array>.<key>` or `<array>.<array>.<key>`, every
+ *   object kept;
  * - `remove`: the documents of `from` are deleted, not moved;
  * - `mixed`: inside a field of type Object, which the coverage test cannot see.
  */
@@ -25,6 +26,8 @@ export interface UserReference {
   shape: 'value' | 'list' | 'objects' | 'history';
   remove?: boolean;
   mixed?: boolean;
+  /** With these fields the id is a unique key: of two records of one key the newer stays. */
+  uniqueWith?: readonly string[];
 }
 
 export const USER_REFERENCES: readonly UserReference[] = [
@@ -42,6 +45,24 @@ export const USER_REFERENCES: readonly UserReference[] = [
   { model: 'PlayerClaim', path: 'userId', id: 'string', shape: 'value' },
   { model: 'PlayerClaim', path: 'decidedBy', id: 'string', shape: 'value' },
   { model: 'Comment', path: 'review.by', id: 'string', shape: 'history' },
+  // The notifications (S10.159): whose, one for a kind and a game, and who did it
+  {
+    model: 'Notification',
+    path: 'accountId',
+    id: 'string',
+    shape: 'value',
+    uniqueWith: ['gameId', 'kind'],
+  },
+  { model: 'Notification', path: 'by', id: 'string', shape: 'value' },
+  // The closing of a season (S10.140): who closed it, did its tasks, and its journal
+  { model: 'SeasonClosing', path: 'closedBy', id: 'string', shape: 'value' },
+  {
+    model: 'SeasonClosing',
+    path: 'records.by',
+    id: 'string',
+    shape: 'history',
+  },
+  { model: 'SeasonClosing', path: 'log.by', id: 'string', shape: 'history' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
@@ -55,9 +76,24 @@ export const USER_REFERENCES: readonly UserReference[] = [
     id: 'string',
     shape: 'objects',
   },
+  // The versions (S10.158): who made each, and who voted for which last
+  { model: 'Game', path: 'history.by', id: 'string', shape: 'history' },
+  {
+    model: 'Game',
+    path: 'historyVotes.accountId',
+    id: 'string',
+    shape: 'objects',
+  },
+  { model: 'Game', path: 'returnedBy', id: 'string', shape: 'value' },
   // The to-do list (S10.99): who added an item and who closed it; every item is kept
   { model: 'Game', path: 'todos.createdBy', id: 'string', shape: 'history' },
   { model: 'Game', path: 'todos.doneBy', id: 'string', shape: 'history' },
+  {
+    model: 'Game',
+    path: 'todos.replies.createdBy',
+    id: 'string',
+    shape: 'history',
+  },
   {
     model: 'Game',
     path: 'lock.accountId',
@@ -91,6 +127,8 @@ interface StoredUser {
   identities?: Identity[];
   roles?: Types.ObjectId[];
   blockedAt?: Date;
+  archivedAt?: Date;
+  deceasedAt?: Date;
   [field: string]: unknown;
 }
 
@@ -143,6 +181,36 @@ const replaceInList = (
   ];
 };
 
+/** Of two records of one key the older goes: the unique index would refuse the move. */
+async function dropTwins(
+  connection: Connection,
+  session: ClientSession,
+  ref: UserReference,
+  from: string,
+  into: string,
+) {
+  const { collection } = connection.model(ref.model);
+  const twins = await collection
+    .aggregate<{ ids: Types.ObjectId[] }>(
+      [
+        { $match: { [ref.path]: { $in: [from, into] } } },
+        { $sort: { at: -1, _id: -1 } },
+        {
+          $group: {
+            _id: ref.uniqueWith!.map(field => `$${field}`),
+            ids: { $push: '$_id' },
+          },
+        },
+        { $match: { 'ids.1': { $exists: true } } },
+      ],
+      { session },
+    )
+    .toArray();
+  if (!twins.length) return;
+  const older = twins.flatMap(({ ids }) => ids.slice(1));
+  await collection.deleteMany({ _id: { $in: older } }, { session });
+}
+
 async function moveReference(
   connection: Connection,
   session: ClientSession,
@@ -155,6 +223,7 @@ async function moveReference(
   const intoId = ref.id === 'uuid' ? new Types.UUID(into) : into;
   const filter = { [ref.path]: fromId };
 
+  if (ref.uniqueWith) await dropTwins(connection, session, ref, from, into);
   if (ref.remove) {
     return (await collection.deleteMany(filter, { session })).deletedCount;
   }
@@ -167,11 +236,22 @@ async function moveReference(
     return res.modifiedCount;
   }
   if (ref.shape === 'history') {
-    const [list, key] = ref.path.split('.');
+    // Each array on the way has its filter: an item without the inner array is left alone
+    const parts = ref.path.split('.');
+    const arrays = parts.slice(0, -1);
+    const target = [
+      ...arrays.map((name, i) => `${name}.$[at${i}]`),
+      parts.at(-1),
+    ].join('.');
     const res = await collection.updateMany(
       filter,
-      { $set: { [`${list}.$[step].${key}`]: into } },
-      { session, arrayFilters: [{ [`step.${key}`]: from }] },
+      { $set: { [target]: into } },
+      {
+        session,
+        arrayFilters: arrays.map((_, i) => ({
+          [[`at${i}`, ...parts.slice(i + 1)].join('.')]: from,
+        })),
+      },
     );
     return res.modifiedCount;
   }
@@ -192,8 +272,8 @@ async function moveReference(
  * is deleted. The roles of `into` stay as they are: a merge gives no rights
  * (S13.1). One transaction: all of it or nothing.
  *
- * Refused without a change: two accounts of one service, two players, a blocked
- * `from` (the block would be lost), a role of `from` above USER.
+ * Refused without a change: two accounts of one service, two players, a blocked, archived or
+ * deceased `from` (the state would be lost), an archived or deceased `into` (S8.32), a role of `from` above USER.
  * A repeat after `from` is gone moves the references left, if any.
  */
 export async function mergeUsers(
@@ -222,8 +302,13 @@ export async function mergeUsers(
       if (!target) throw new NotFoundException('The user to keep is not found');
 
       if (source) {
-        if (source.blockedAt) {
-          throw new ConflictException('The account to merge is blocked');
+        const state = accountStateOf(source);
+        if (state !== 'active') {
+          throw new ConflictException(`The account to merge is ${state}`);
+        }
+        const kept = accountStateOf(target);
+        if (kept === 'archived' || kept === 'deceased') {
+          throw new ConflictException(`The account to keep is ${kept}`);
         }
         const roles = await connection
           .model('Role')

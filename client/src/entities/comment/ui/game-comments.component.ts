@@ -9,6 +9,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { COMMENT_TEXT_MAX, type CommentDTO } from '@sfl/schemas';
+import { MemorialRibbonComponent } from '@shared/ui/kit';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -23,7 +24,7 @@ import { CommentsService } from '../api/comments.service';
  */
 @Component({
   selector: 'sfl-game-comments',
-  imports: [RouterLink],
+  imports: [MemorialRibbonComponent, RouterLink],
   providers: [CommentsService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -33,6 +34,9 @@ import { CommentsService } from '../api/comments.service';
           <li>
             <div>
               <b>{{ c.name }}</b>
+              @if (c.deceased) {
+                <sfl-memorial-ribbon />
+              }
               <span class="k-muted k-small">{{ when(c) }}</span>
               <div class="text">{{ c.text }}</div>
             </div>

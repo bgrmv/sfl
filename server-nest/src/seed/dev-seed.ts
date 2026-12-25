@@ -80,9 +80,11 @@ const OWNED_MODELS = [
   'Game',
   'Invitation',
   'Media',
+  'Notification',
   'OAuthState',
   'Player',
   'Role',
+  'SeasonClosing',
   'Session',
   'Tag',
   'Team',
@@ -538,10 +540,10 @@ function playGame(
     halfTimeAfter,
   });
   if (isHalvesSeason(season)) {
-    // From S26/27 MVP is a medal given by hand (S10.101), optional (S10.97): gold, silver and
-    // bronze to the best by goals and assists, sometimes only gold, sometimes nobody
+    // From S26/27 MVP is a medal given by hand (S10.101), required (S10.157): gold, silver and
+    // bronze to the best by goals and assists, sometimes only gold
     const roll = rng();
-    const medals = roll < 0.15 ? 0 : roll < 0.4 ? 1 : 3;
+    const medals = roll < 0.4 ? 1 : 3;
     const transfers = new Set(
       statistics.filter(s => s.isDual).map(s => s.playerId),
     );
@@ -580,6 +582,18 @@ function playGame(
 }
 
 // ---- The league --------------------------------------------------------------------
+
+/** Some stories are long: the game page shows only their beginning (S10.39). */
+function storyOf(number: number): string {
+  const short = `Game ${number}: rain at the start, sun after the break. Both keepers kept the score close until the last minutes.`;
+  if (number % 4 !== 3) return short;
+  return [
+    short,
+    'The first goal came from a corner: the ball stopped in a puddle, and only one player did not stop with it.',
+    'After the break the wind changed, and so did the game. Three attacks in a row ended at the post, the fourth one did not. The captains argued about the half-time for longer than it lasted.',
+    'The winner was scored in the last minute, when half of the players already looked for their jackets.',
+  ].join('\n\n');
+}
 
 const hours = (date: Date, h: number) =>
   new Date(date.getTime() + h * 3_600_000);
@@ -809,7 +823,7 @@ export async function seedDev(
         // has a note of the staff and a to-do list with one item done (S10.99)
         ...(isHalvesSeason(season) && number % 3 === 1
           ? {
-              description: `Game ${number}: rain at the start, sun after the break. Both keepers kept the score close until the last minutes.`,
+              description: storyOf(number),
               storyAuthorId:
                 number % 2
                   ? String(uuid(100 + (number % people.length)))
@@ -822,26 +836,55 @@ export async function seedDev(
               todos: [
                 {
                   id: 'seed-todo-1',
+                  kind: 'question',
                   text: 'Ask the captains who kept the goal in the 2nd half',
                   step: 3,
-                  place: 'Statistics · goalkeepers',
+                  place: 'Statistics · goalkeeper',
+                  // About a player and about a goal (S10.100): their rows have a flag
+                  playerId: statistics[0].playerId,
                   createdBy: ADMIN_UUID.toString(),
                   createdByName: 'Admin Dev',
                   createdAt: at,
                   doneBy: null,
                   doneByName: null,
                   doneAt: null,
+                  replies: [
+                    {
+                      id: 'seed-reply-1',
+                      text: 'The red captain says he did, from the 30th minute',
+                      createdBy: MODERATOR_UUID.toString(),
+                      createdByName: 'Moderator Dev',
+                      createdAt: hours(at, 1),
+                    },
+                  ],
+                },
+                {
+                  id: 'seed-todo-3',
+                  kind: 'comment',
+                  text: 'The penalty of the 1st half looks like a goal by foot',
+                  step: 4,
+                  place: 'Goal order · #1',
+                  goal: 1,
+                  createdBy: MODERATOR_UUID.toString(),
+                  createdByName: 'Moderator Dev',
+                  createdAt: at,
+                  doneBy: null,
+                  doneByName: null,
+                  doneAt: null,
+                  replies: [],
                 },
                 {
                   id: 'seed-todo-2',
+                  kind: 'question',
                   text: 'Add the photo of the team',
                   place: '',
-                  createdBy: ADMIN_UUID.toString(),
-                  createdByName: 'Admin Dev',
+                  createdBy: MODERATOR_UUID.toString(),
+                  createdByName: 'Moderator Dev',
                   createdAt: at,
                   doneBy: MODERATOR_UUID.toString(),
                   doneByName: 'Moderator Dev',
                   doneAt: hours(at, 1),
+                  replies: [],
                 },
               ],
             }

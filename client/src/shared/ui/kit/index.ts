@@ -10,10 +10,10 @@ export * from './flip';
 export * from './ribbon';
 export * from './ribbon-mark';
 export * from './saturday-picker';
+export * from './position-choice';
 export * from './position-select';
 export * from './position-badge';
 export * from './position-tile';
-export * from './position-filter';
 export * from './position-grid';
 export * from './beach-pitch';
 export * from './role-badge';
@@ -32,6 +32,7 @@ export * from './info-tip';
 export * from './person-name';
 export * from './picture-url';
 export * from './fan-mark';
+export * from './memorial-ribbon';
 
 import { FeatureDirective } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
@@ -62,6 +63,7 @@ import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
 import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
 import { FanMarkComponent } from './fan-mark';
+import { MemorialRibbonComponent } from './memorial-ribbon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
 import {
@@ -73,7 +75,6 @@ import { SaturdayPickerComponent } from './saturday-picker';
 import { PositionSelectComponent } from './position-select';
 import { PositionBadgeComponent } from './position-badge';
 import { PositionTileComponent } from './position-tile';
-import { PositionFilterComponent } from './position-filter';
 import { RoleBadgeComponent } from './role-badge';
 import { RuleMarkComponent, RuleNoteComponent } from './rule-mark';
 import { MetricTileComponent } from './metric-tile';
@@ -122,6 +123,7 @@ export const KIT = [
   MonthComponent,
   IconComponent,
   FanMarkComponent,
+  MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,
   SortSelectComponent,
@@ -134,7 +136,6 @@ export const KIT = [
   PositionSelectComponent,
   PositionBadgeComponent,
   PositionTileComponent,
-  PositionFilterComponent,
   RoleBadgeComponent,
   RuleMarkComponent,
   RuleNoteComponent,

@@ -1,12 +1,14 @@
 import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
+import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   pictureOf,
   captainedIn,
+  captainForm,
   captainRecord,
-  captainsMeetings,
-  lastPlayedGame,
+  captainSides,
   seasonSaturdays,
+  seasonTotals,
   formLetters,
   formInjuredOf,
   formOf,
@@ -24,6 +26,23 @@ import {
   type MetadataView,
   type PlayerLike,
 } from './player-stats';
+
+type SeasonGame = PlayerSeasonGamesDTO['games'][number];
+
+const seasonGames: SeasonGame[] = [
+  {
+    id: 'g1',
+    number: 1,
+    ancient: { totalPoints: 3, outcome: 'W' },
+    positional: { totalPoints: 5.5, outcome: 'W' },
+  },
+  {
+    id: 'g3',
+    number: 3,
+    ancient: { totalPoints: 0, outcome: 'L' },
+    positional: { totalPoints: -4, outcome: 'L' },
+  },
+];
 
 const meta = (over: Partial<MetadataView> = {}): MetadataView => ({
   totalGames: 3,
@@ -298,22 +317,21 @@ describe('player page helpers', () => {
     ).toBe('10');
   });
 
-  it('takes points per game of one season in game order', () => {
-    const p: PlayerLike = {
-      id: 'a',
-      nickname: 'A',
-      metadata: {
-        byGame: {
-          '2026:2': { totalPoints: 1, hasWon: false },
-          '2026:1': { totalPoints: 3, hasWon: true },
-          '2025:1': { totalPoints: 9 },
-        },
-      },
-    };
-    expect(pointsPerGame(p, '2026')).toEqual([
+  it('takes points per game in the chosen system, a loss of points as it is (S10.163)', () => {
+    expect(pointsPerGame(seasonGames, 'Ancient')).toEqual([
       { v: 3, win: true, label: '1' },
-      { v: 1, win: false, label: '2' },
+      { v: 0, win: false, label: '3' },
     ]);
+    expect(pointsPerGame(seasonGames, 'Positional')).toEqual([
+      { v: 5.5, win: true, label: '1' },
+      { v: -4, win: false, label: '3' },
+    ]);
+  });
+
+  it('a game without the positional system is not in its chart (S10.127)', () => {
+    const old = seasonGames.map(g => ({ ...g, positional: null }));
+    expect(pointsPerGame(old, 'Positional')).toEqual([]);
+    expect(pointsPerGame(old, 'Ancient')).toHaveLength(2);
   });
 
   it('reads the outcomes of the chosen system, the results of the games for an old record (S10.116)', () => {
@@ -360,52 +378,103 @@ describe('player page helpers', () => {
     expect(captainRecord(meta()).rate).toBe(0);
   });
 
-  it('counts the meetings of two captains: the games both of them captained, from the side of the first', () => {
-    const a = meta({
-      gamesIds: ['g1', 'g2', 'g3', 'g4'],
-      gamesResults: [1, 0, -1, 1],
-      captainedGamesIds: ['g1', 'g2', 'g3', 'g4'],
+  it('in a career the positional record is of its own games, the last ones (S10.149)', () => {
+    const m = meta({
+      gamesIds: ['old1', 'old2', 'new1', 'new2'],
+      gamesResults: [1, 1, -1, 1],
+      captainedGamesIds: ['old1', 'new1', 'new2'],
+      positionalRatingSystem: {
+        plusMinus: 0,
+        lastResult: 0,
+        totalPoints: 0,
+        gamesOutcomes: ['L', 'W'],
+      },
     });
-    const b = meta({
-      gamesIds: ['g1', 'g2', 'g3', 'g9'],
-      gamesResults: [-1, 0, 1, 1],
-      captainedGamesIds: ['g1', 'g2', 'g3', 'g9'],
+    expect(captainRecord(m, 'Positional')).toEqual({
+      games: 2,
+      w: 1,
+      d: 0,
+      l: 1,
+      rate: 50,
     });
-    expect(captainsMeetings(a, b)).toEqual({
+    expect(captainRecord(m, 'Ancient').games).toBe(3);
+  });
+});
+
+describe('a captain is judged by the games he led (S10.165)', () => {
+  const m = meta({
+    gamesIds: ['a', 'b', 'c', 'd', 'e'],
+    gamesResults: [0, 1, 1, 1, -1],
+    captainedGamesIds: ['b', 'd'],
+    positionalRatingSystem: {
+      plusMinus: 0,
+      lastResult: 0,
+      totalPoints: 0,
+      gamesOutcomes: ['D', 'I', 'W', 'W', 'L'],
+      gamesInjured: [1, 2],
+    },
+  });
+
+  it('the form and the streak leave out the games he only played', () => {
+    expect(captainForm(m, 'Ancient')).toEqual({
+      form: 'WW',
+      formInjured: [],
+      streak: 2,
+    });
+  });
+
+  it('the positional form marks an injury at its place in the form', () => {
+    expect(captainForm(m, 'Positional')).toEqual({
+      form: 'IW',
+      formInjured: [0],
+      streak: 1,
+    });
+  });
+
+  it('the drafts and the goal difference are those of his team', () => {
+    const games = [
+      { number: 1, first: 'x', second: 'y', scoreFirst: 5, scoreSecond: 3 },
+      { number: 2, first: 'z', second: 'x', scoreFirst: 1, scoreSecond: 4 },
+      { number: 3, first: 'y', second: 'z', scoreFirst: 0, scoreSecond: 9 },
+    ];
+    expect(captainSides(games, 'x')).toEqual({
+      first: 1,
+      second: 1,
+      plusMinus: 5,
+    });
+  });
+});
+
+describe('seasonTotals (S10.165)', () => {
+  it('counts the games of the season, not the most games of one person', () => {
+    const of = (id: string, gamesIds: string[], goals: number, own = 0) =>
+      ({
+        id,
+        nickname: id,
+        metadata: {
+          bySeason: {
+            2027: meta({
+              totalGames: gamesIds.length,
+              gamesIds,
+              totalGoals: goals,
+              totalGoalsByOwn: own,
+            }),
+          },
+        },
+      }) as unknown as PlayerLike;
+    const players = [of('p', ['a', 'b'], 3), of('q', ['b', 'c'], 1, 1)];
+    expect(seasonTotals(players, '2027')).toEqual({
       games: 3,
-      aWins: 1,
-      draws: 1,
-      bWins: 1,
+      goals: 5,
+      players: 2,
     });
-    expect(captainsMeetings(a, meta()).games).toBe(0);
+    expect(seasonTotals(players, '2026').games).toBe(0);
   });
 });
 
 describe('Saturdays of the season', () => {
-  const p: PlayerLike = {
-    id: 'a',
-    nickname: 'A',
-    metadata: {
-      byGame: {
-        '2026:1': { totalPoints: 3, hasWon: true },
-        '2026:3': { totalPoints: 0, hasWon: false },
-        '2025:2': { totalPoints: 9, hasWon: true },
-      },
-    },
-  };
-  const other: PlayerLike = {
-    id: 'b',
-    nickname: 'B',
-    metadata: { byGame: { '2026:4': { totalPoints: 1 } } },
-  };
-
-  it('finds the last played game of the league in the season', () => {
-    expect(lastPlayedGame([p, other], '2026')).toBe(4);
-    expect(lastPlayedGame([p, other], '2030')).toBe(0);
-  });
-
   it('marks every Saturday: played with points, missed, not played yet', () => {
-    const cells = seasonSaturdays(p, '2026', 6, 4);
+    const cells = seasonSaturdays(seasonGames, 'Ancient', 6, 4);
     expect(cells.map(c => c.state)).toEqual([
       'played',
       'missed',

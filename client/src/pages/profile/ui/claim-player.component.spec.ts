@@ -45,6 +45,18 @@ function setup(mine: PlayerClaim | null) {
               of([
                 { id: 'p1', nickname: 'Falcon', number: 7 },
                 { id: 'p2', nickname: 'Pike', number: 9 },
+                {
+                  id: 'p3',
+                  nickname: 'Old',
+                  number: 11,
+                  user: { archived: true },
+                },
+                {
+                  id: 'p4',
+                  nickname: 'Late',
+                  number: 12,
+                  user: { deceased: true },
+                },
               ]),
           },
         },
@@ -68,6 +80,14 @@ function setup(mine: PlayerClaim | null) {
 }
 
 describe('ClaimPlayerComponent (S10.91)', () => {
+  it('a closed account is not offered (S8.32)', () => {
+    const { el, type } = setup(null);
+    for (const number of ['11', '12']) {
+      type('#claim-search', number);
+      expect(el.textContent).not.toMatch(/Old|Late/);
+    }
+  });
+
   it('finds the player by number, sends "This is me" with the message', () => {
     const { fixture, el, api, type, button } = setup(null);
 

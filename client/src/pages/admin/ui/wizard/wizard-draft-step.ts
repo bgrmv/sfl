@@ -13,12 +13,20 @@ import {
   CdkDropList,
   type CdkDragDrop,
 } from '@angular/cdk/drag-drop';
+import { PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 @Component({
   selector: 'sfl-wizard-draft-step',
-  imports: [CdkDropList, CdkDrag, CdkDragHandle, ...KIT],
+  imports: [
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    WizardTodoFlagComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 3: draft (board Draft) */
@@ -188,6 +196,25 @@ import { WizardState } from '../../model/wizard.state';
     }
     .wz-sub sfl-stat-chips {
       flex: 1 1 100%;
+    }
+    /* A phone: the numbers get a line of their own under the name and the buttons, not a column */
+    @media (max-width: 640px) {
+      .wz-player {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+      .wz-who {
+        display: contents;
+      }
+      .wz-who > b {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .wz-sub {
+        order: 1;
+        flex: 1 0 100%;
+      }
     }
     .wz-pos {
       display: inline-flex;
@@ -468,7 +495,9 @@ import { WizardState } from '../../model/wizard.state';
                 [class.open]="w.filtersOpen()"
                 [class.on]="w.panelFilterOn()"
                 [attr.title]="
-                  w.panelFilterOn() ? 'Filters: ' + w.pos() : 'Filters'
+                  w.panelFilterOn()
+                    ? 'Filters: ' + w.panelFilters().join(', ')
+                    : 'Filters'
                 "
                 (click)="w.filtersOpen.set(!w.filtersOpen())"
               >
@@ -502,12 +531,23 @@ import { WizardState } from '../../model/wizard.state';
             <div
               id="wz-filters"
               class="wz-filters"
+              role="group"
+              aria-label="Filters"
             >
+              <sfl-filter-chips
+                label="Players"
+                [filters]="filters"
+                [(state)]="w.playerFilters"
+              />
               @if (w.hasPositions()) {
-                <sfl-position-filter
-                  [value]="w.pos()"
+                <sfl-position-select
+                  label="Preferred position"
+                  placeholder="All positions"
+                  [multiple]="true"
+                  [fill]="true"
                   [counts]="w.posCounts()"
-                  (changed)="w.pos.set($event)"
+                  [bottomInset]="overToolbar"
+                  [(values)]="w.pos"
                 />
               }
               <div class="wz-tools">
@@ -516,7 +556,7 @@ import { WizardState } from '../../model/wizard.state';
                     <input
                       type="checkbox"
                       [checked]="w.showRare()"
-                      (change)="w.showRare.set(!w.showRare())"
+                      (change)="w.toggleRare()"
                     />
                     Show {{ w.rareCount() }} rare players (no game in six
                     months)
@@ -697,6 +737,10 @@ import { WizardState } from '../../model/wizard.state';
                     />
                   </span>
                 }
+                <sfl-wizard-todo-flag
+                  [playerId]="r.playerId"
+                  [name]="r.playerData.nickname"
+                />
                 @if (!r.isCaptain && !r.isDual) {
                   <button
                     class="wz-act"
@@ -752,6 +796,9 @@ import { WizardState } from '../../model/wizard.state';
 })
 export class WizardDraftStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly filters = PLAYER_FILTERS;
+  /** The toolbar of the step is fixed at the bottom: the picker opens above it. */
+  protected readonly overToolbar = 96;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

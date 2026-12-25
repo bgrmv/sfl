@@ -8,9 +8,19 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
-import { GameService, GamesStore } from '@entities/game';
-import { gameView } from '../model/game-view';
+import { startOfDay } from 'date-fns';
+import { catchError, of, startWith, switchMap } from 'rxjs';
+import {
+  CaptainsDuelComponent,
+  GameForecastComponent,
+  GameService,
+  GamesStore,
+  GameStageComponent,
+  type GameStage,
+  type IGameDTO,
+} from '@entities/game';
+import { duelView, gameView } from '../model/game-view';
+import { GameStoryComponent } from './game-story';
 import { GameCommentsComponent } from '@entities/comment';
 import {
   type MediaNames,
@@ -18,6 +28,7 @@ import {
   PhotoGridComponent,
 } from '@entities/media';
 import {
+  isDeceased,
   PlayerChipComponent,
   PlayersService,
   PlayersStore,
@@ -31,13 +42,18 @@ import { FeatureService, KIT } from '@shared/ui/kit';
 
 /**
  * Game page of the design. LIVE: the score, the goals in order with the course of the score and
- * the kinds, MVP, squads and the story (GamesStore + PlayersStore). DUMMY: the line-up map
+ * the kinds, the forecast, MVP, the duel of the captains, squads and the story (GamesStore +
+ * PlayersStore, `GET /games/duel`); a game ahead shows its captains only. DUMMY: the line-up map
  * (`FF_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
  */
 @Component({
   selector: 'sfl-game-board-page',
   imports: [
+    CaptainsDuelComponent,
     GameCommentsComponent,
+    GameForecastComponent,
+    GameStageComponent,
+    GameStoryComponent,
     PhotoGridComponent,
     PlayerChipComponent,
     RouterLink,
@@ -97,6 +113,13 @@ import { FeatureService, KIT } from '@shared/ui/kit';
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
     }
+    .unpublished {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sfl-gap);
+      margin: 0;
+    }
     .squad {
       border-top: 4px solid var(--sfl-border);
       padding-top: 6px;
@@ -136,14 +159,61 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             Try again
           </button>
         </sfl-state>
+      } @else if (upcoming(); as d) {
+        <!-- A game ahead with its captains named: the announcement (S10.149) -->
+        <sfl-page-head
+          [title]="'Game ' + number()"
+          [lead]="d.date + ' · Season ' + seasonName()"
+        >
+          @if (unpublished() && canEdit()) {
+            <a
+              sflBtn
+              variant="ghost"
+              [routerLink]="['/admin/wizard', season(), number()]"
+            >
+              Open in the wizard
+            </a>
+          }
+        </sfl-page-head>
+        <p data-upcoming>
+          Not played yet: {{ d.a.name }} and {{ d.b.name }} are the captains.
+        </p>
+        @if (d.expected; as expected) {
+          <sfl-section
+            *sflFeature="'FF_GAME_FORECAST'"
+            flag="FF_GAME_FORECAST"
+            title="Forecast"
+          >
+            <sfl-system-switch [season]="season()" />
+            <sfl-game-forecast
+              [expected]="expected"
+              [aName]="'Team ' + d.a.name"
+              [bName]="'Team ' + d.b.name"
+              [aColor]="d.a.color"
+              [bColor]="d.b.color"
+            />
+          </sfl-section>
+        }
+        <sfl-section
+          *sflFeature="'FF_GAME_DUEL'"
+          flag="FF_GAME_DUEL"
+          title="Captains duel"
+        >
+          <sfl-system-switch [season]="season()" />
+          <sfl-captains-duel
+            [duel]="d.duel"
+            [aName]="d.a.name"
+            [bName]="d.b.name"
+            [aColor]="d.a.color"
+            [bColor]="d.b.color"
+          />
+        </sfl-section>
+      } @else if (duelPending() && !view()?.published) {
+        <sfl-state kind="loading" />
       } @else if (!view()) {
         <sfl-state
-          title="Game not found"
-          [text]="
-            unpublished()
-              ? 'This game is not published yet: it appears here once two people confirm it.'
-              : 'This Saturday has no game yet.'
-          "
+          [title]="missing().title"
+          [text]="missing().text"
         >
           <a
             sflBtn
@@ -177,6 +247,19 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             </a>
           }
         </sfl-page-head>
+        @if (stage(); as s) {
+          <!-- Only those who confirm games get it from the server (S10.164) -->
+          <p
+            class="unpublished"
+            data-unpublished
+          >
+            <sfl-game-stage [stage]="s" />
+            <span class="k-small k-muted">
+              Not published: it does not count in the ratings. Visitors do not
+              see this game.
+            </span>
+          </p>
+        }
 
         <sfl-scoreboard
           *sflFeature="'FF_GAME_SCOREBOARD'"
@@ -202,7 +285,24 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           </p>
         }
 
-        <!-- The order of the sections: S10.150; the forecast goes before the goals (S10.149) -->
+        <!-- The order of the sections: S10.150, S10.149 -->
+        @if (v.forecast; as f) {
+          <sfl-section
+            *sflFeature="'FF_GAME_FORECAST'"
+            flag="FF_GAME_FORECAST"
+            title="Forecast and reality"
+          >
+            <sfl-system-switch [season]="season()" />
+            <sfl-game-forecast
+              [expected]="f.expected"
+              [real]="f.real"
+              [aName]="v.a.name"
+              [bName]="v.b.name"
+              [aColor]="v.a.color"
+              [bColor]="v.b.color"
+            />
+          </sfl-section>
+        }
         <sfl-section
           *sflFeature="'FF_GAME_EVENTS'"
           flag="FF_GAME_EVENTS"
@@ -293,6 +393,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                 <sfl-player-chip
                   [playerId]="m.id"
                   [name]="m.name"
+                  [deceased]="m.deceased"
                   [size]="40"
                   [bold]="true"
                 >
@@ -313,6 +414,23 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             gets a medal: gold, silver or bronze.
           </p>
         </sfl-section>
+
+        @if (duel(); as d) {
+          <sfl-section
+            *sflFeature="'FF_GAME_DUEL'"
+            flag="FF_GAME_DUEL"
+            title="Captains duel"
+          >
+            <sfl-system-switch [season]="season()" />
+            <sfl-captains-duel
+              [duel]="d.duel"
+              [aName]="d.a.name"
+              [bName]="d.b.name"
+              [aColor]="d.a.color"
+              [bColor]="d.b.color"
+            />
+          </sfl-section>
+        }
 
         <sfl-section
           *sflFeature="'FF_GAME_MAP'"
@@ -374,6 +492,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                         </td>
                         <td>
                           <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
+                          @if (p.deceased) {
+                            <sfl-memorial-ribbon />
+                          }
                           @if (p.captain) {
                             <sfl-badge tone="accent">C</sfl-badge>
                           }
@@ -432,23 +553,12 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             flag="FF_GAME_STORY"
             title="Story of the game"
           >
-            <p
-              class="k-prose"
-              style="white-space: pre-line"
-            >
-              {{ v.story }}
-            </p>
-            @if (v.storyAuthor) {
-              <p
-                class="k-hint"
-                data-story-author
-              >
-                — {{ v.storyAuthor }}
-                @if (v.storyAuthorFan) {
-                  <sfl-fan-mark [size]="14" />
-                }
-              </p>
-            }
+            <sfl-game-story
+              [text]="v.story"
+              [author]="v.storyAuthor"
+              [authorFan]="v.storyAuthorFan"
+              [authorDeceased]="!!v.storyAuthorDeceased"
+            />
           </sfl-section>
         }
 
@@ -475,6 +585,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                     <a [routerLink]="['/players', f.playerId]">{{ f.name }}</a>
                   } @else {
                     {{ f.name }}
+                  }
+                  @if (f.deceased) {
+                    <sfl-memorial-ribbon />
                   }
                 </li>
               }
@@ -608,7 +721,10 @@ export class GameBoardPageComponent {
     return this.allTags().filter(tag => ids.has(tag.id));
   });
 
-  /** The game of the address; outside the admin area only a published one (S10.102). */
+  /**
+   * The game of the address. The server gives one that is not published only to those who confirm
+   * games, a visitor has the placeholder of the Saturday instead (S10.164).
+   */
   private readonly game = computed(() =>
     this.games
       .gamesEntities()
@@ -617,6 +733,30 @@ export class GameBoardPageComponent {
   protected readonly unpublished = computed(
     () => !!this.game() && this.game()!.status !== 'published',
   );
+  /** The mark of a game that is not published; `null` for a published one and a skipped week. */
+  protected readonly stage = computed<GameStage | null>(() => {
+    const status = this.game()?.status;
+    if (status === 'review') return 'review';
+    return status === 'draft' || status === 'new' ? 'draft' : null;
+  });
+  /** Why there is nothing to show at this address. */
+  protected readonly missing = computed(() => {
+    if (this.stage()) {
+      return {
+        title: 'Empty game',
+        text: 'Nothing is filled in yet. Visitors do not see this game.',
+      };
+    }
+    return this.unpublished()
+      ? {
+          title: 'No game this week',
+          text: 'No game was played this Saturday.',
+        }
+      : {
+          title: 'Game not found',
+          text: 'This Saturday has no game yet.',
+        };
+  });
   protected readonly people = computed<MediaNames>(
     () =>
       new Map(
@@ -625,14 +765,75 @@ export class GameBoardPageComponent {
           .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
       ),
   );
+  private readonly names = computed(
+    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+  );
+  private readonly deceased = computed(
+    () =>
+      new Set(
+        this.players
+          .playersEntities()
+          .filter(isDeceased)
+          .map(p => p.id),
+      ),
+  );
   protected readonly view = computed(() => {
     const game = this.game();
-    if (!game || game.status !== 'published') {
+    if (!game) return null;
+    if (game.status !== 'published' && !(this.stage() && filled(game))) {
       return null;
     }
-    const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.nickname]),
-    );
-    return gameView(game, names, this.system());
+    return gameView(game, this.names(), this.system(), this.deceased());
+  });
+
+  private readonly gameService = inject(GameService);
+  private readonly duelOn = inject(FeatureService).isOn('FF_GAME_DUEL');
+  /** The address to ask the duel of: a published game or a Saturday that has not passed. */
+  private readonly duelOf = computed(() => {
+    if (!this.duelOn || this.loading() || this.failed()) return '';
+    const day = this.games
+      .gamesEntities()
+      .find(g => g.number === Number(this.number()));
+    const ahead =
+      !!day &&
+      day.status !== 'skipped' &&
+      startOfDay(day.playedAt) >= startOfDay(new Date());
+    return this.view()?.published || ahead
+      ? `${this.season()}/${this.number()}`
+      : '';
+  });
+  /** `undefined` while it is asked; `null`: nothing to show, the page lives without it. */
+  private readonly duelAnswer = toSignal(
+    toObservable(this.duelOf).pipe(
+      switchMap(address => {
+        if (!address) return of(null);
+        const [season, number] = address.split('/').map(Number);
+        return this.gameService.duel(season, number).pipe(
+          catchError(() => of(null)),
+          startWith(undefined),
+        );
+      }),
+    ),
+    { initialValue: null },
+  );
+  protected readonly duelPending = computed(
+    () => this.duelAnswer() === undefined,
+  );
+  protected readonly duel = computed(() => {
+    const answer = this.duelAnswer();
+    return answer ? duelView(answer, this.names(), this.system()) : null;
+  });
+  /** The announcement; a game with goals is already played, even on its own day. */
+  protected readonly upcoming = computed(() => {
+    const game = this.game();
+    const played = game?.status === 'published' || (!!game && hasGoals(game));
+    return played || !this.duel()?.upcoming ? null : this.duel();
   });
 }
+
+const filled = (game: IGameDTO) => game.statistics.length > 0;
+
+const hasGoals = (game: IGameDTO) =>
+  game.statistics.some(
+    s => s.goalsByFoot + s.goalsByHead + s.goalsByPenalty + s.goalsByOwn > 0,
+  );

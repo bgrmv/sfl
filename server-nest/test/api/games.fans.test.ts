@@ -1,4 +1,5 @@
 // The fans of a game: people of the site, a fan belongs to a game (S10.141, GLOSSARY: Болельщик).
+import { gameWeek, seasonOf } from '@sfl/domain';
 import { Types } from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -202,13 +203,13 @@ describe('API: the fans of a game', () => {
   it('Recent: a fan of a published game in the last six months', async () => {
     const fresh = (await newFan('Recent', 'Fan')).body.data as Option;
     const old = (await newFan('Old', 'Fan')).body.data as Option;
-    const lately = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    const month = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    const season = seasonOf(month);
     await postGame(
       t,
       gameBody(ids, {
-        number: ++counter,
-        season: 2026,
-        playedAt: lately.toISOString(),
+        number: gameWeek(month),
+        season,
         status: 'published',
         fanIds: [fresh.userId],
       }),

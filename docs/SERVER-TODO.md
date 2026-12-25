@@ -13,12 +13,8 @@
 - [ ] **Выкатить S13.1, S13.2 и S13.7 сразу после пуша.** Исправления действуют на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md), [S13.2](backlog/E13-security-review/S13.2.md), [S13.7](backlog/E13-security-review/S13.7.md)). После выката S13.2 все один раз входят заново, это ожидаемо.
 - [ ] Выкатить [S13.17](backlog/E13-security-review/S13.17.md): действует на проде только после выката. Настраивать ничего не нужно.
 - [ ] Выкатить [S13.13](backlog/E13-security-review/S13.13.md): действует на проде только после выката. Настраивать ничего не нужно, Caddy при этом один раз перезапустится. После выката открыть сайт и проверить, что фото видны. Если на сервере есть другие сайты, открыть и их.
-- [ ] После выката: «Users and access», фильтр No Google — нет ли там людей с ролью выше USER. Есть — пусть войдут через Google или снять роль. S13.1
-- [ ] Убрать временный IP в Atlas (Network Access). S13.11
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
-- [ ] После выката проверить заголовки (в терминале, адрес сайта вместо `<сайт>`): `curl -sI https://<сайт>/ | grep -iE "security-policy|permissions|cache-control"` — три строки, у страницы `no-cache`; `curl -sI https://<сайт>/rest/version | grep -i cache-control` — `no-store`. [S13.4](backlog/E13-security-review/S13.4.md)
-- [ ] После выката открыть F12 → Console и пройти главную, админку, вход через Google, загрузку фото, видео в альбоме. Строки со словами `Content Security Policy` прислать агенту. S13.4
-- [ ] Через неделю после выката без таких строк сказать агенту «CSP чистая»: он включит блокировку. S13.4
+- [ ] 01.01.2027 ещё раз открыть F12 → Console и пройти главную, матч, админку, вход через Google (загрузку фото и видео в альбоме, если их флаги уже включены). Строк со словами `Content Security Policy` нет — сказать агенту «CSP чистая»: он включит блокировку. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
 - [ ] Остальное делает агент: S13.10, S13.12 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
 
@@ -42,7 +38,9 @@ globalThis.sfl = async (method, path, body) => {
   const auth = await fetch('/rest/auth/refresh', { method: 'POST' });
   if (!auth.ok)
     return console.error('Нет сессии: войдите на сайт', auth.status);
-  const { accessToken } = await auth.json();
+  const {
+    data: { accessToken },
+  } = await auth.json();
   const res = await fetch(`/rest/${path}`, {
     method,
     headers: {
@@ -64,33 +62,6 @@ globalThis.sfl = async (method, path, body) => {
 
 Дальше по одной команде. Первая строка — пробный запуск, он ничего не пишет. Вторую запускайте, только когда отчёт первой понятен.
 
-- [ ] Состояние: что уже `applied: true`, пропустить и отметить.
-
-  ```js
-  await sfl('GET', 'migrations/status');
-  ```
-
-- [ ] `drop-player-captain-flag`. S10.135
-
-  ```js
-  await sfl('POST', 'migrations/drop-player-captain-flag', {});
-  await sfl('POST', 'migrations/drop-player-captain-flag', { apply: true });
-  ```
-
-- [ ] `game-review-status`. S10.142
-
-  ```js
-  await sfl('POST', 'migrations/game-review-status', {});
-  await sfl('POST', 'migrations/game-review-status', { apply: true });
-  ```
-
-- [ ] `copy-nickname-to-user` — до `apply` разобрать `conflicts` и `taken`. S10.155
-
-  ```js
-  await sfl('POST', 'migrations/copy-nickname-to-user', {});
-  await sfl('POST', 'migrations/copy-nickname-to-user', { apply: true });
-  ```
-
 - [ ] `forecast-backfill` — прогноз для уже опубликованных игр; `skipped` должен быть пуст. S10.148
 
   ```js
@@ -99,26 +70,6 @@ globalThis.sfl = async (method, path, body) => {
   ```
 
 - [ ] Игры на проверке подтверждать **от старых к новым**: прогноз каждой игры считается по тем, что опубликованы раньше. S10.148
-
-- [ ] `media-copies` — до включения флагов фото. Том и коллекция `media` пусты, поэтому в пробном запуске ожидается `photos: 0`; иначе остановиться и сказать агенту. S15.2, S15.3
-
-  ```js
-  await sfl('POST', 'migrations/media-copies', {});
-  await sfl('POST', 'migrations/media-copies', { apply: true });
-  ```
-
-- [ ] `media/check` — после `media-copies`, только пробный запуск; `recordsWithoutFile` должен быть пуст. S15.12
-
-  ```js
-  await sfl('POST', 'media/check', {});
-  ```
-
-- [ ] `ensure-permissions` **×3** — новые права `claims.answer`, `tags.manage`, `server.read`. S10.91, S14.2, S9.3
-
-  ```js
-  await sfl('POST', 'migrations/ensure-permissions', {});
-  await sfl('POST', 'migrations/ensure-permissions', { apply: true });
-  ```
 
 - [ ] Ещё раз состояние: скопировать ответ и прислать агенту, он заполнит колонку prod в [таблице миграций](runbooks/migrations.md#состояние).
 
@@ -130,7 +81,23 @@ globalThis.sfl = async (method, path, body) => {
 
 ## 4. Проверить
 
+- [ ] Сколько опубликованных матчей S26/27 без MVP. На сайте F12 → Console, скрипт только читает открытый список. Прислать агенту число; сами матчи не меняются. [S10.157](backlog/E10-product-features/S10.157.md)
+
+  ```js
+  await (async () => {
+    const url = '/rest/games?season=2027&status=published&limit=100';
+    const { data } = await (await fetch(url)).json();
+    const none = data.filter(
+      g => !g.statistics.some(s => s.isMVP || s.mvpPlace),
+    );
+    console.log(`Без MVP: ${none.length} из ${data.length}`);
+    console.table(none.map(g => ({ number: g.number, date: g.playedAt })));
+  })();
+  ```
+
 - [ ] `/admin/server`: через пару минут есть точки графиков; диск и память сходятся с `df -h`, `free -h` и отчётом в Summary деплоя. Скриншот — агенту. S9.3
+
+- [ ] Открыть `https://<адрес прода>/rest/health` после выката: должно быть `{"ok":true,"data":{"status":"ok"}}`. Во время этого выката Caddy один раз пересоздастся сам (новый предел логов), сайт пропадёт на несколько секунд. Агенту написать «ok» или что показало. S9.2
 
 - [ ] Скачать один автоматический дамп с сервера и проверить восстановление в локальную базу ([команды](runbooks/mongo-backup.md#автоматический-дамп-на-сервере)). Агенту написать только «восстановился» или текст ошибки. S6.10
 
@@ -138,15 +105,69 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Локальный клиент на прод-данных: `pnpm dev:client:prod-data https://<адрес прода>`, затем https://localhost:4200 ([подготовка и перенос входа](development.md#локальный-клиент-на-прод-бэкенде-только-чтение)). Данные видны, в Console нет ошибок CORS, сохранение (например, игры) отклоняется с кодом 405. На сервере ничего не меняется. Агенту написать «работает» или текст ошибки. S11.14
 
+- [ ] Сверить старые матчи с календарём лиги: на сайте F12 → Console, скрипт только читает открытый список матчей. Прислать агенту строку «Матчей: …, не сходится: …» и таблицу, если она не пустая. Можно сделать и до выката. [S10.82](backlog/E10-product-features/S10.82.md)
+
+  ```js
+  await (async () => {
+    const DAY = 864e5;
+    const start = s => {
+      const d = Date.UTC(s - 1, 11, 1);
+      return d + ((6 - new Date(d).getUTCDay() + 7) % 7) * DAY;
+    };
+    const bad = [];
+    let all = 0;
+    for (let s = 2010; s <= new Date().getUTCFullYear() + 1; s++) {
+      const res = await fetch(`/rest/games?season=${s}`);
+      if (!res.ok) return console.error('Сезон', s, 'ошибка', res.status);
+      for (const g of (await res.json()).data) {
+        const at = new Date(g.playedAt);
+        const day = Math.floor(at / DAY) * DAY;
+        const y = at.getUTCFullYear();
+        const season = day >= start(y + 1) ? y + 1 : y;
+        const number = Math.floor((day - start(season)) / (7 * DAY)) + 1;
+        const saturday = at.getUTCDay() === 6;
+        all++;
+        if (!saturday || season !== g.season || number !== g.number)
+          bad.push({
+            дата: g.playedAt,
+            суббота: saturday,
+            'в базе': `${g.season} № ${g.number}`,
+            'по правилу': `${season} № ${number}`,
+          });
+      }
+    }
+    console.log(`Матчей: ${all}, не сходится: ${bad.length}`);
+    console.table(bad.slice(0, 30));
+  })();
+  ```
+
+- [ ] Проверить откат, когда на проде стоит свежая версия и всё спокойно: Actions → «Deploy to production» → Run workflow с тегом `sha-<полный коммит>` предыдущего успешного деплоя, подтвердить, открыть сайт; затем так же вернуть свежий тег ([как](runbooks/deploy-github-mvps.md#откат)). Перед этим спросить у агента теги и нет ли между версиями миграций. S7.6, S7.12, S7.16
+
+- [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
+
+- [ ] Включить Dependabot alerts: [настройки репозитория](https://github.com/bgrmv/sfl/settings/security_analysis) → Advanced Security → строка «Dependabot alerts» → Enable. GitHub будет сам писать вам, когда в используемом пакете найдут уязвимость, даже если PR в это время нет. Соседнюю «Dependabot security updates» не включать: PR от бота — отдельная история [S1.11](backlog/E01-dependency-upgrades/S1.11.md). [S8.3](backlog/E08-security-privacy/S8.3.md)
+
+- [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
+
+- [ ] Закрыть сезон S25/26: в админке Games → Close season. Миграция не нужна. Сначала подтвердите игры S25/26 (страница покажет, какие не доделаны), потом выполните дела по порядку и закройте сезон. Ненужное дело отметьте Not needed. S10.140
+
 ## 5. Включить флаги
 
-Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). Флаг меняет агент в `environment.prod.ts`: посмотрите функцию в dev и скажите, какую группу включать. На проде она появится со следующим выкатом.
+Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). После выката S8.29 флаг можно включить самому, без выката: админка → «Roles and permissions» → «Feature flags» → «Admin only» (видите только вы), потом «Everyone». Миграция не нужна, сразу после выката всё видно как раньше. Либо скажите агенту, какую группу включать: он поменяет `environment.prod.ts`, и она появится со следующим выкатом.
 
+- [ ] **Страница матча:** `FF_GAME_FORECAST`, `FF_GAME_DUEL` — после миграции `forecast-backfill` (раздел 3), иначе у старых игр нет прогноза. С `FF_GAME_DUEL` посетители видят и анонс будущей игры: капитанов и ожидаемый %. S10.149
 - [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
 - [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
+- [ ] **История матча, админка:** `FF_ADMIN_HISTORY` — после выката S10.158 посмотрите в dev: чужой матч на проверке, правка, «To check» → «Reviewer edits». Миграция не нужна. S10.158
+- [ ] **Сверка счёта, админка:** `FF_WIZARD_SCORE_CHECK` — посмотрите в dev шаг «Statistics», блок «Check the score» под таблицей: итоговый счёт против таблицы, расхождение не даёт подтвердить матч. Миграция не нужна. S10.85
+- [ ] **Уведомления:** `FF_NOTIFICATIONS` — утвердите макет (`docs/design/canvas/Notifications.dc.html`) и посмотрите в dev колокольчик и `/notifications`. Лучше включить вместе с `FF_ADMIN_HISTORY`: часть уведомлений ведёт в «Reviewer edits». Миграция не нужна. S10.159
+- [ ] **Старые матчи, админка:** `FF_ADMIN_PROCESS` — посмотрите в dev «Process games»: вставьте текст старого матча, «Save and continue», заметка остаётся рядом на всех страницах. Миграция не нужна. S10.40
+- [ ] **Ленточка у имени умершего:** `FF_MEMORIAL_RIBBON` — когда согласуете её вид. Миграция не нужна. Состояния «Archive» и «Passed away» в «Users and access» работают и без флага. S8.32
 
 ## 6. Решить
 
+- [ ] Каким сервисом следить за сайтом и куда слать тревогу, на почту или в Telegram. Он раз в 5 минут открывает главную и `/rest/health`. Без него о сбое узнают от игроков. S9.2
+- [ ] Закрыть S10.85 без пункта про системный MVP: он устарел после вашего решения 18.12.2026 (MVP только вручную). S10.85
 - [ ] Оставить ли загрузку фото с компьютера запасным путём, когда заработает импорт из Google Photos. S15.5, S15.8
 - [ ] Делать ли фото на главной и в карточках (S15.11) только после критики экранов (S15.16).
 
@@ -165,6 +186,13 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — в prod включены шапка страницы игрока, его цифры, таблица сезонов и вкладка «As captain» (`FF_PLAYER_HEADER`, `FF_PLAYER_NUMBERS`, `FF_PLAYER_SEASONS`, `FF_PLAYER_CAPTAIN_TAB`); на сайте появятся со следующим выкатом. S10.29
+- 25.12.2026 — в prod включены графики на странице игрока (`FF_PLAYER_CHARTS`); на сайте появятся со следующим выкатом. S10.163
+- 25.12.2026 — список адресов Atlas приведён в порядок: сервер сайта записан отдельно, лишний доступ убран, сайт работает. S13.11
+- 25.12.2026 — первая проверка консоли на проде после выката 1.88.0: жалоб CSP нет. Загрузка фото и видео не проверялись, их флаги выключены. S13.4
+- 25.12.2026 — миграции после выката 1.88.0 применены, невыполненных нет: `drop-player-captain-flag` (244 карточки), `game-review-status` (51 игра на проверке, чужих голосов не было), `copy-nickname-to-user` (242 ника, у двух людей остался свой), `media-copies` (фото нет), `ensure-permissions` (`claims.answer`, `tags.manage`, `server.read`, `tournament.entrants`); `media/check` пуст. S10.135, S10.142, S10.155, S15.2, S15.3, S15.12, S10.91, S14.2, S9.3
+- 25.12.2026 — заголовки прода проверены после выката 1.88.0: CSP (Report-Only), Permissions-Policy, `no-cache` у страницы, `no-store` у API. S13.4
+- 25.12.2026 — «Users and access», фильтр No Google: у всех роль USER. S13.1
 - 25.12.2026 — после миграций `copy-nickname-to-user`, `ensure-permissions` и `media-copies` включены в prod профиль, теги, фото и видео в админке, аватары; на сайте появятся со следующим выкатом. S10.90, S10.91, S14.3, S14.6, S15.4, S15.8, S15.10
 - 25.12.2026 — владелец попросил включить все готовые флаги. В prod включены release notes, сравнение систем счёта, ход матча (лента голов, ход счёта, голы по видам), комментарии к матчам с модерацией; на сайте появятся со следующим выкатом. S10.51, S10.70, S10.150, S10.22, S10.92
 - 25.12.2026 — фото игроков на проде проверены после выката 1.88.0: 244 игрока, чужих и повторных фото нет. S13.14

@@ -148,11 +148,11 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     expect(rows.some(r => r.injuredInHalf === 1)).toBe(true);
     expect(rows.some(r => r.injuredInHalf === 2)).toBe(true);
     expect(rows.some(r => r.isDual)).toBe(true);
-    // Medals of MVP, gold to bronze, and a game without any (MVP is optional)
+    // Medals of MVP, gold to bronze, one at least in every game (S10.157)
     for (const place of [1, 2, 3]) {
       expect(rows.some(r => r.mvpPlace === place)).toBe(true);
     }
-    expect(games.some(g => g.statistics.every((r: any) => !r.mvpPlace))).toBe(
+    expect(games.every(g => g.statistics.some((r: any) => r.mvpPlace))).toBe(
       true,
     );
     // The story with its author, the note of the staff and the to-do list of the draft
@@ -160,6 +160,12 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     const draft = games.find(g => g.status === 'draft' && g.todos?.length);
     expect(draft?.staffNote).toBeTruthy();
     expect(draft?.todos.some((t: any) => !t.doneAt)).toBe(true);
+    // One is about a player and one about a goal of this game (S10.100)
+    const about = draft?.todos.find((t: any) => t.playerId)?.playerId;
+    expect(draft?.statistics.map((s: any) => String(s.playerId))).toContain(
+      String(about),
+    );
+    expect(draft?.todos.some((t: any) => t.goal === 1)).toBe(true);
   });
 
   it('records penalties and own goals from S26/27 only, as the league did (owner 2026-12-22)', async () => {

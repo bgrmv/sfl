@@ -72,6 +72,13 @@ p {
   margin: 0;
 }
 
+// The floating note on its place takes a column on the right; a narrower screen has no room for it
+@media (min-width: 1100px) {
+  html[data-note-docked] {
+    --sfl-note-room: 336px;
+  }
+}
+
 .k-page {
   width: 100%;
   max-width: var(--sfl-page-max);
@@ -405,6 +412,8 @@ p {
   background: var(--sfl-surface-2);
 }
 .k-scroll {
+  // Holds the hidden captions and labels inside: without it they widen the page (S10.165)
+  position: relative;
   overflow-x: auto;
   background: var(--sfl-surface);
   border: 1px solid var(--sfl-border);

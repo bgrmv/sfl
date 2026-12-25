@@ -99,10 +99,31 @@ describe('mergeUsers (S8.22)', () => {
         expiresAt: new Date(),
       },
       revoked: { reason: 'typo', accountId: from, at: new Date() },
+      // The versions (S10.158): each stays, only the ids move
+      returnedBy: from,
+      history: [
+        { n: 1, by: from },
+        { n: 2, by: into },
+      ],
+      historyVotes: [
+        { accountId: from, n: 1 },
+        { accountId: into, n: 2 },
+      ],
       // The to-do list (S10.99): both items stay, only the ids move
       todos: [
+        // Saved before the replies (S10.157): it has none
         { id: 't1', text: 'a', createdBy: from, doneBy: into },
-        { id: 't2', text: 'b', createdBy: into, doneBy: from },
+        {
+          id: 't2',
+          text: 'b',
+          createdBy: into,
+          doneBy: from,
+          replies: [
+            { id: 'r1', text: 'c', createdBy: from },
+            { id: 'r2', text: 'd', createdBy: 'someone-else' },
+            { id: 'r3', text: 'e', createdBy: from },
+          ],
+        },
       ],
     });
     await t.model('Invitation').collection.insertOne({
@@ -147,6 +168,13 @@ describe('mergeUsers (S8.22)', () => {
     ).toEqual([into]);
     expect(g.lock.accountId).toBe(into);
     expect(g.revoked.accountId).toBe(into);
+    expect(g.returnedBy).toBe(into);
+    expect(g.history).toEqual([
+      { n: 1, by: into },
+      { n: 2, by: into },
+    ]);
+    // One point for one person: the earlier, so no change is missed
+    expect(g.historyVotes).toEqual([{ accountId: into, n: 1 }]);
     expect(
       g.todos.map((x: { createdBy: string; doneBy: string }) => [
         x.createdBy,
@@ -156,6 +184,9 @@ describe('mergeUsers (S8.22)', () => {
       [into, into],
       [into, into],
     ]);
+    expect(
+      g.todos[1].replies.map((r: { createdBy: string }) => r.createdBy),
+    ).toEqual([into, 'someone-else', into]);
     expect(
       (
         await t
@@ -219,6 +250,68 @@ describe('mergeUsers (S8.22)', () => {
       other,
       into,
     ]);
+  });
+
+  it('moves the notifications; of two about one game the newer stays (S10.159)', async () => {
+    const into = await makeUser({ name: 'Иван' });
+    const from = await makeUser({ name: 'Ваня' });
+    const [same, other] = [new Types.ObjectId(), new Types.ObjectId()];
+    const line = (accountId: string, gameId: Types.ObjectId, day: number) => ({
+      accountId,
+      gameId,
+      kind: 'changed',
+      by: 'someone-else',
+      count: day,
+      at: new Date(Date.UTC(2026, 0, day)),
+      readAt: null,
+    });
+    await t
+      .model('Notification')
+      .insertMany([
+        line(into, same, 1),
+        line(from, same, 2),
+        line(from, other, 3),
+        { ...line('third', other, 4), by: from },
+      ]);
+
+    await merge(from, into);
+
+    const left = await t
+      .model('Notification')
+      .find({ gameId: { $in: [same, other] } })
+      .sort({ at: 1 })
+      .lean<any[]>();
+    expect(left.map(n => [n.accountId, n.count, n.by])).toEqual([
+      [into, 2, 'someone-else'],
+      [into, 3, 'someone-else'],
+      ['third', 4, into],
+    ]);
+  });
+
+  it('moves the closing of a season: who closed it, did a task, opened it again (S10.140)', async () => {
+    const into = await makeUser({ name: 'Иван' });
+    const from = await makeUser({ name: 'Ваня' });
+    const at = new Date();
+    await t.model('SeasonClosing').create({
+      _id: 2014,
+      closedAt: at,
+      closedBy: from,
+      records: [
+        { key: 'games', skipped: true, by: 'someone-else', at },
+        { key: 'forecast', skipped: false, by: from, at },
+      ],
+      log: [{ action: 'closed', by: from, at }],
+    });
+
+    await merge(from, into);
+
+    const doc = await t.model('SeasonClosing').findById(2014).lean<any>();
+    expect(doc.closedBy).toBe(into);
+    expect(doc.records.map((r: { by: string }) => r.by)).toEqual([
+      'someone-else',
+      into,
+    ]);
+    expect(doc.log[0].by).toBe(into);
   });
 
   it('refuses two Google accounts and changes nothing', async () => {

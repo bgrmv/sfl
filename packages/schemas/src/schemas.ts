@@ -185,6 +185,10 @@ export const playerUserShape = z.object({
   avatar: z.optional(z.string()),
   /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
   gravatar: z.optional(z.string()),
+  /** The person has died (S8.32): the ribbon next to the name; for everybody. Absent: no. */
+  deceased: z.optional(z.boolean()),
+  /** In the archive (S8.32): not offered in the lists of choice; for the signed-in only. */
+  archived: z.optional(z.boolean()),
   /** `1991-03-02`: only in the card of a player, for who keeps players (S10.106). */
   birthDate: z.optional(z.string()),
 });
@@ -206,6 +210,8 @@ export const topFanSchema = z.object({
   name: z.string(),
   playerId: z.nullable(z.string()),
   games: z.int(),
+  /** The person has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export const topFansSchema = z.array(topFanSchema);
 export type TopFan = z.infer<typeof topFanSchema>;
@@ -302,6 +308,35 @@ export const statsRangeSchema = z.object({
       mainRole: z.nullable(z.string()),
       /** The side of that role he started on most often (`SEA`…); `null` without one. */
       mainSide: z.nullable(z.string()),
+    }),
+  ),
+});
+
+/** `GET /stats/players/:id/games`: the season as its end year, `2027` is S26/27. */
+export const playerSeasonGamesQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^\d{4}$/, 'A season is its end year: 2027')),
+});
+
+/** The points of one game in one rating system and its outcome (GLOSSARY «Исход»). */
+const gamePointsSchema = z.object({
+  totalPoints: z.number(),
+  outcome: z.enum(['W', 'D', 'L', 'I', '?']),
+});
+
+/** The published games of a player in a season, by number (S10.163). */
+export const playerSeasonGamesSchema = z.object({
+  season: z.number(),
+  /** The last published game of the season, whoever played it; 0 without games. */
+  lastNumber: z.number(),
+  games: z.array(
+    z.object({
+      id: z.string(),
+      number: z.number(),
+      ancient: gamePointsSchema,
+      /** `null` before S26/27: the season has no positional system. */
+      positional: z.nullable(gamePointsSchema),
     }),
   ),
 });
@@ -616,6 +651,8 @@ export const commentShape = z.object({
   text: z.string(),
   status: z.enum(COMMENT_STATUSES),
   createdAt: z.optional(z.string()),
+  /** The author has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export const commentSchema = z.looseObject(commentShape.shape);
 export const commentsSchema = z.array(commentSchema);
@@ -706,8 +743,23 @@ export const gameConfirmationShape = z.object({
 
 /** The longest item of the to-do list of a game (S10.99). */
 export const GAME_TODO_MAX = 500;
+/** The most replies under one item (S10.157). */
+export const GAME_TODO_REPLIES_MAX = 50;
+/** A question or a comment; both stop the confirmation. */
+export const GAME_TODO_KINDS = ['question', 'comment'] as const;
+export type GameTodoKind = (typeof GAME_TODO_KINDS)[number];
 /** The steps of the match wizard an item points to: 0 is Game, 7 is Review. */
 export const GAME_TODO_LAST_STEP = 7;
+
+/** A reply under an item of the to-do list (S10.157): a flat list, the oldest first. */
+export const gameTodoReplyShape = z.object({
+  id: z.string(),
+  text: z.string(),
+  createdBy: z.string(),
+  createdByName: z._default(z.string(), ''),
+  createdAt: z.string(),
+});
+export type GameTodoReply = z.infer<typeof gameTodoReplyShape>;
 
 /**
  * An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99): a question or a
@@ -716,17 +768,26 @@ export const GAME_TODO_LAST_STEP = 7;
  */
 export const gameTodoShape = z.object({
   id: z.string(),
+  /** An item saved before S10.157 has no kind: a question. */
+  kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
   text: z.string(),
   /** The step of the wizard it is about; absent: the whole game. */
   step: z.optional(z.int()),
   /** Where exactly, as words: "Goals · #2", "Draft · Kaspars". */
   place: z._default(z.string(), ''),
+  /** The player it is about (S10.100). */
+  playerId: z.optional(z.string()),
+  /** The goal it is about: its number in the order of the goals when the item was written. */
+  goal: z.optional(z.int()),
   createdBy: z.string(),
   createdByName: z._default(z.string(), ''),
   createdAt: z.string(),
   doneBy: z.nullish(z.string()),
   doneByName: z.nullish(z.string()),
   doneAt: z.nullish(z.string()),
+  /** Why the admin closed the item of somebody else. */
+  doneReason: z.nullish(z.string()),
+  replies: z._default(z.array(gameTodoReplyShape), []),
 });
 export type GameTodo = z.infer<typeof gameTodoShape>;
 
@@ -740,19 +801,36 @@ const todoText = z
 const todoStep = z.int().check(z.gte(0), z.lte(GAME_TODO_LAST_STEP));
 const todoPlace = text.check(z.maxLength(80));
 
-/** `POST /games/:id/todos`: a new open item. */
-export const gameTodoInputSchema = z.object({
-  text: todoText,
-  step: z.optional(todoStep),
-  place: z._default(todoPlace, ''),
-});
+/** `POST /games/:id/todos`: a new open item, about the game, a player or a goal (S10.100). */
+export const gameTodoInputSchema = z
+  .object({
+    kind: z._default(z.enum(GAME_TODO_KINDS), 'question'),
+    text: todoText,
+    step: z.optional(todoStep),
+    place: z._default(todoPlace, ''),
+    playerId: z.optional(objectIdText),
+    goal: z.optional(z.int().check(z.gte(1))),
+  })
+  .check(
+    z.refine(todo => todo.playerId === undefined || todo.goal === undefined, {
+      message: 'An item is about a player or a goal, not both',
+    }),
+  );
 export type GameTodoInput = z.input<typeof gameTodoInputSchema>;
 
-/** `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. */
+/** `POST /games/:id/todos/:todoId/replies`: a reply under an open item. */
+export const gameTodoReplyInputSchema = z.object({ text: todoText });
+export type GameTodoReplyInput = z.input<typeof gameTodoReplyInputSchema>;
+
+/**
+ * `PATCH /games/:id/todos/:todoId`: close or open it again, or change its words. The `reason` is
+ * for the admin who closes or opens the item of somebody else (S10.157).
+ */
 export const gameTodoPatchSchema = z
   .object({
     text: z.optional(todoText),
     done: z.optional(z.boolean()),
+    reason: z.optional(todoText),
   })
   .check(
     z.refine(patch => patch.text !== undefined || patch.done !== undefined, {
@@ -772,6 +850,8 @@ export const gameFanSchema = z.object({
   userId: z.optional(z.string()),
   name: z.string(),
   playerId: z.nullable(z.string()),
+  /** The person has died (S8.32). */
+  deceased: z.optional(z.boolean()),
 });
 export type GameFan = z.infer<typeof gameFanSchema>;
 
@@ -828,6 +908,69 @@ export const gameForecastSchema = z.object({
 });
 export type GameForecast = z.infer<typeof gameForecastSchema>;
 
+/** A captain before a game, in one scoring system (GLOSSARY: Очки капитана). */
+const captainSideSchema = z.object({
+  /** The published games before it that the system counts, and the points in them. */
+  games: z.int(),
+  points: z.number(),
+  /** The part of them where he led a team. */
+  captainGames: z.int(),
+  captainPoints: z.number(),
+  won: z.int(),
+  draws: z.int(),
+  lost: z.int(),
+  /** The percent of won games as captain. */
+  rate: z.int(),
+  /** The last outcomes, the newest last. */
+  form: z.array(z.enum(['W', 'D', 'L', 'I', '?'])),
+  winStreak: z.int(),
+});
+export type CaptainSide = z.infer<typeof captainSideSchema>;
+
+const systemDuelSchema = z.object({
+  /** The captain of the first team; `null`: he has no published games before it. */
+  a: z.nullable(captainSideSchema),
+  b: z.nullable(captainSideSchema),
+  /** Разница капитанов: the points of captain of the first minus the second. */
+  difference: z.nullable(z.number()),
+  meetings: z.object({
+    games: z.int(),
+    aWins: z.int(),
+    draws: z.int(),
+    bWins: z.int(),
+  }),
+});
+export type SystemDuel = z.infer<typeof systemDuelSchema>;
+
+/**
+ * The captains of a published game, or of a game still ahead, face to face (S10.149). Of a game
+ * that is not published nothing else is told: no squads, no notes.
+ */
+export const gameDuelSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  playedAt: z.string(),
+  /** Not published and not played yet: the announcement. */
+  upcoming: z.boolean(),
+  captains: z.tuple([
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+    z.object({ playerId: z.string(), color: z.enum(EnumTeamColor) }),
+  ]),
+  ancient: systemDuelSchema,
+  /** From S26/27. */
+  positional: z.optional(systemDuelSchema),
+  /** The forecast of a game ahead, once both squads are there. */
+  expected: z.optional(
+    z.object({ ancient: percentPair, positional: z.optional(percentPair) }),
+  ),
+});
+export type GameDuel = z.infer<typeof gameDuelSchema>;
+/** `GET /games/duel`; `null`: no such game, or nothing to tell about it yet. */
+export const gameDuelAnswerSchema = z.object({
+  duel: z.nullable(gameDuelSchema),
+});
+export type GameDuelAnswer = z.infer<typeof gameDuelAnswerSchema>;
+
 /** Checked at run time; the type stays `any`: the domain package describes the metadata. */
 const gameMetadataSchema: z.ZodMiniType<any> = z.catchall(
   z.object({ forecast: z.optional(gameForecastSchema) }),
@@ -855,6 +998,8 @@ export const gameShape = z.object({
   editors: z.optional(z.array(z.string())),
   /** Who created the game; set once. */
   createdBy: z.optional(z.string()),
+  /** The checker whose change made a draft of a game on review: he may send it back (S10.158). */
+  returnedBy: z.nullish(z.string()),
   revoked: z.optional(z.looseObject({ reason: z.string(), at: z.string() })),
   /** The to-do list (S10.99): only for who edits or confirms games. */
   todos: z.optional(z.array(gameTodoShape)),
@@ -863,6 +1008,8 @@ export const gameShape = z.object({
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): how many goals of the order were before the break. */
   halfTimeAfter: z.nullish(z.int()),
+  /** The final score written down for the check of the table (S10.85): only for the staff. */
+  finalScore: z.nullish(z.array(z.nullable(z.int()))),
   /** The round review on sport.kornatovsky.lv (GLOSSARY: Обзор тура, S10.98). */
   kornatovskyLink: z._default(z.string(), ''),
   /** The whole text of the review, plain text. */
@@ -878,6 +1025,8 @@ export const gameShape = z.object({
   storyAuthor: z._default(z.string(), ''),
   /** The author of the story is a fan of this game (S10.141): the scarf next to the name. */
   storyAuthorFan: z.optional(z.boolean()),
+  /** The author of the story has died (S8.32). */
+  storyAuthorDeceased: z.optional(z.boolean()),
   /**
    * A note of the staff while the game is filled (S10.103): never published, sent only to who
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
@@ -898,6 +1047,129 @@ export const gameSchema = z.looseObject({
 });
 export const gamesSchema = z.array(gameSchema);
 
+// ---- The history of a game (S10.158, GLOSSARY: Версия матча) ----------------
+
+const gameChangeValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.object({
+    kind: z.enum(GAME_EVENT_KINDS),
+    teamId: z.string(),
+    authorId: z.string(),
+    assistIds: z.array(z.string()),
+  }),
+  z.null(),
+]);
+/**
+ * One change of a game: the field and its place (a player, a team, a goal of the order), was, is.
+ * A long text and the fans have no values, only the fact.
+ */
+export const gameChangeSchema = z.object({
+  field: z.string(),
+  playerId: z.optional(z.string()),
+  teamId: z.optional(z.string()),
+  goal: z.optional(z.int()),
+  before: gameChangeValueSchema,
+  after: gameChangeValueSchema,
+});
+export type GameChangeDTO = z.infer<typeof gameChangeSchema>;
+
+/** `GET /games/:id/history`: the versions, the oldest first; none in a game not saved since. */
+export const gameHistorySchema = z.object({
+  versions: z.array(
+    z.object({
+      n: z.int(),
+      /** The account; `null`: the game as it was before its history began. */
+      by: z.nullable(z.string()),
+      name: z.string(),
+      startedAt: z.string(),
+      at: z.string(),
+      /** Against the version before; `null` for the first one kept. */
+      changes: z.nullable(z.array(gameChangeSchema)),
+    }),
+  ),
+  /** The version the person who asks voted for last. */
+  votedFor: z.nullable(z.int()),
+  /** What changed since that vote, each with the version that changed it last. */
+  since: z.nullable(
+    z.array(z.object({ ...gameChangeSchema.shape, n: z.int() })),
+  ),
+});
+export type GameHistoryDTO = z.infer<typeof gameHistorySchema>;
+
+// ---- Notifications (S10.159) ------------------------------------------------
+
+/** The folders of the page, in its order. */
+export const NOTIFICATION_FOLDERS = [
+  'waiting',
+  'questions',
+  'changes',
+  'published',
+] as const;
+export type NotificationFolder = (typeof NOTIFICATION_FOLDERS)[number];
+
+/** The folder of every kind (GLOSSARY: Уведомление): a new kind or folder is a line here. */
+export const NOTIFICATION_KIND_FOLDERS = {
+  confirm: 'waiting',
+  returned: 'waiting',
+  question: 'questions',
+  reply: 'questions',
+  closed: 'questions',
+  changed: 'changes',
+  'vote-lost': 'changes',
+  published: 'published',
+  revoked: 'published',
+} as const satisfies Record<string, NotificationFolder>;
+export type NotificationKind = keyof typeof NOTIFICATION_KIND_FOLDERS;
+export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND_FOLDERS) as [
+  NotificationKind,
+  ...NotificationKind[],
+];
+
+/** One notification: a line for the person, the kind and the game. */
+export const notificationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(NOTIFICATION_KINDS),
+  game: z.object({ id: z.string(), number: z.number(), season: z.number() }),
+  /** Who did it last, by name. */
+  by: z.string(),
+  /** How many times since it was read last. */
+  count: z.int(),
+  at: z.string(),
+  read: z.boolean(),
+});
+export type NotificationDTO = z.infer<typeof notificationSchema>;
+
+/** `GET /notifications`: a portion, the newest first; `next` asks for the following one. */
+export const notificationPageSchema = z.object({
+  items: z.array(notificationSchema),
+  next: z.nullable(z.string()),
+});
+export type NotificationPage = z.infer<typeof notificationPageSchema>;
+
+/** `GET /notifications/counts`: the unread ones, in all and by folder. */
+export const notificationCountsSchema = z.object({
+  total: z.int(),
+  folders: z.object({
+    waiting: z.int(),
+    questions: z.int(),
+    changes: z.int(),
+    published: z.int(),
+  }),
+});
+export type NotificationCounts = z.infer<typeof notificationCountsSchema>;
+
+/**
+ * `POST /notifications/read`: everything of a folder, or of all without one. What came after
+ * `until`, the time of the newest line on the screen, stays unread.
+ */
+export const notificationReadAllSchema = z.object({
+  folder: z.optional(z.enum(NOTIFICATION_FOLDERS)),
+  until: z.optional(z.iso.datetime()),
+});
+export type NotificationReadAll = z.infer<typeof notificationReadAllSchema>;
+
 /** `GET /games/missing`: the past Saturdays that wait for their game, by season. */
 export const missingGamesSchema = z.object({
   total: z.int().check(z.gte(0)),
@@ -909,6 +1181,49 @@ export const missingGamesSchema = z.object({
   ),
 });
 export type MissingGames = z.infer<typeof missingGamesSchema>;
+
+/** The filters of the queue of old games (S10.40), as `GET /games/queue/weeks?show=` names them. */
+export const QUEUE_SHOWS = [
+  'waiting',
+  'note',
+  'no-note',
+  'started',
+  'processed',
+] as const;
+const queueCounts = {
+  waiting: z.int(),
+  started: z.int(),
+  published: z.int(),
+  skipped: z.int(),
+};
+const queueWeekShape = {
+  season: z.int(),
+  number: z.int().check(z.gte(1), z.lte(53)),
+};
+/** `GET /games/queue`: how much of the past Saturdays is processed (GLOSSARY: Очередь обработки). */
+export const processQueueSchema = z.object({
+  ...queueCounts,
+  total: z.int(),
+  withNote: z.int(),
+  archive: z.int(),
+  seasons: z.array(z.object({ season: z.int(), ...queueCounts })),
+  next: z.nullable(z.object(queueWeekShape)),
+});
+export type ProcessQueue = z.infer<typeof processQueueSchema>;
+/** `GET /games/queue/weeks`: a portion of the queue, the newest week first. */
+export const queueWeeksSchema = z.object({
+  total: z.int(),
+  weeks: z.array(
+    z.object({
+      ...queueWeekShape,
+      state: z.enum(['waiting', 'started', 'published', 'skipped']),
+      gameId: z.nullable(z.string()),
+      /** The beginning of the note, in one line; empty without one. */
+      note: z.string(),
+    }),
+  ),
+});
+export type QueueWeeks = z.infer<typeof queueWeeksSchema>;
 
 /** The only site a round review may come from (GLOSSARY: Обзор тура). */
 export const REVIEW_HOST = 'sport.kornatovsky.lv';
@@ -939,6 +1254,9 @@ export function reviewLinkProblem(link: string): string | null {
   }
   return host === REVIEW_HOST ? null : `The link leads to ${REVIEW_HOST}`;
 }
+
+/** A score as people write it: two digits are more than any game had. */
+const writtenScore = z.nullable(z.int().check(z.gte(0), z.lte(99)));
 
 const gameInputFields = {
   number: z.int().check(z.gte(1), z.lte(53)),
@@ -974,6 +1292,14 @@ const gameInputFields = {
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
   ),
+  /**
+   * The final score as it is written on the field, in the order of the teams (GLOSSARY: Сверка
+   * счёта, S10.85); `null` for a team that is not checked. It is not the score of the game.
+   */
+  finalScore: z.pipe(
+    z.nullish(z.tuple([writtenScore, writtenScore])),
+    z.transform(value => (value?.some(score => score !== null) ? value : null)),
+  ),
 };
 
 export type GameToCheck = {
@@ -991,6 +1317,7 @@ export type GameToCheck = {
     playerId: string;
     teamId: string;
     isCaptain: boolean;
+    isMVP?: boolean;
     mvpPlace?: MvpPlace | null;
     position?: EnumPlayerPosition | null;
     positionDetail?: EnumPlayerPositionDetail | null;
@@ -1014,6 +1341,7 @@ export const GAME_RULE_MESSAGES = {
   team: 'A statistic refers to a team that is not in the game',
   'mvp-season': 'MVP medals are given from the season S26/27',
   'mvp-place': 'Each medal of MVP goes to one player',
+  'mvp-missing': 'From the season S26/27 a game needs an MVP',
   'fan-twice': 'A fan is named once in a game',
   ...HALVES_RULE_MESSAGES,
 } as const;
@@ -1043,7 +1371,10 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
     return violations;
   }
 
-  for (const team of game.teams) {
+  // A new game without statistics is only its date and its note (S10.40): no squads yet
+  const noteOnly =
+    game.status === EnumGameStatus.New && !game.statistics.length;
+  for (const team of noteOnly ? [] : game.teams) {
     const captains = new Set(
       game.statistics
         .filter(stat => stat.isCaptain && stat.teamId === team.id)
@@ -1094,6 +1425,14 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
   }
 
   if (game.status === EnumGameStatus.Published) {
+    // From S26/27 somebody is MVP (S10.157), with a medal or, saved before the medals, without
+    if (
+      game.season !== undefined &&
+      game.season >= MVP_MEDALS_FROM_SEASON &&
+      !game.statistics.some(stat => stat.isMVP || stat.mvpPlace)
+    ) {
+      violations.push({ rule: 'mvp-missing' });
+    }
     const halvesGame = {
       halfTimeAfter: game.halfTimeAfter,
       goals: game.statistics.reduce(
@@ -1432,6 +1771,20 @@ export const userBlockInputSchema = z.object({
 });
 export type UserBlockInput = z.infer<typeof userBlockInputSchema>;
 
+/** The states of an account (S8.32, GLOSSARY: Состояние учётной записи). */
+export const ACCOUNT_STATES = [
+  'active',
+  'blocked',
+  'archived',
+  'deceased',
+] as const;
+
+/** What an admin sets instead of deleting (S8.32); a block has its own route and a reason. */
+export const accountStateInputSchema = z.object({
+  state: z.enum(['active', 'archived', 'deceased']),
+});
+export type AccountStateInput = z.infer<typeof accountStateInputSchema>;
+
 // ---- Own profile (S10.90, ADR 0027) ------------------------------------------
 
 /** What a person changes about himself: the own fields. Accounts of services are not here. */
@@ -1536,6 +1889,10 @@ export const adminUserSchema = z.object({
   hasGoogle: z.boolean(),
   /** Set while the account is blocked (S8.21): when and why. */
   blocked: z.nullable(z.object({ at: z.string(), reason: z.string() })),
+  /** The state in force (S8.32); a block stays under "archived" and "deceased". */
+  state: z.enum(ACCOUNT_STATES),
+  /** Since when the account is archived or its person is marked as deceased. */
+  stateAt: z.nullable(z.string()),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.array(adminUserSchema);
@@ -1681,6 +2038,115 @@ export type AccessRequestApproveInput = z.infer<
   typeof accessRequestApproveInputSchema
 >;
 
+// ---- The closing of a season (S10.140) ------------------------------------------
+
+/** The tasks of the closing, in their order; the rules are in `@sfl/domain` (`season-close.ts`). */
+export const SEASON_CLOSE_TASK_KEYS = [
+  'games',
+  'tournament',
+  'statistics',
+  'next-season',
+  'forecast',
+] as const;
+export type SeasonCloseTaskKey = (typeof SEASON_CLOSE_TASK_KEYS)[number];
+
+export const UNFINISHED_PROBLEMS = [
+  'missing',
+  'not-published',
+  'captains',
+  'score',
+  'squads',
+] as const;
+export type UnfinishedProblem = (typeof UNFINISHED_PROBLEMS)[number];
+
+/** Why a task is not needed, or why a closed season is opened again. */
+export const seasonCloseReasonSchema = z.object({
+  reason: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, 'Say why'),
+      z.maxLength(500, 'The reason is up to 500 characters'),
+    ),
+});
+export type SeasonCloseReason = z.infer<typeof seasonCloseReasonSchema>;
+
+/** For the whole staff: the season to work in and the one that waits to be closed. */
+export const seasonClosingOverviewSchema = z.object({
+  working: z.number(),
+  pending: z.nullable(z.number()),
+});
+export type SeasonClosingOverview = z.infer<typeof seasonClosingOverviewSchema>;
+
+/** The closing of one season: the tasks with their state, the kept results, the journal. */
+export const seasonClosingSchema = z.object({
+  season: z.number(),
+  /** `null`: the season goes on, nothing can be done yet. */
+  ended: z.nullable(z.enum(['last-game', 'calendar'])),
+  closed: z.nullable(z.object({ at: z.string(), by: z.string() })),
+  tasks: z.array(
+    z.object({
+      key: z.enum(SEASON_CLOSE_TASK_KEYS),
+      title: z.string(),
+      text: z.string(),
+      state: z.enum(['open', 'done', 'skipped']),
+      /** Done once, but the data has changed since. */
+      stale: z.boolean(),
+      by: z.nullable(z.string()),
+      at: z.nullable(z.string()),
+      reason: z.nullable(z.string()),
+    }),
+  ),
+  unfinished: z.array(
+    z.object({ number: z.number(), problem: z.enum(UNFINISHED_PROBLEMS) }),
+  ),
+  tournament: z.nullable(
+    z.object({
+      entrants: z.array(z.string()),
+      champion: z.nullable(z.string()),
+      standings: z.array(
+        z.object({
+          id: z.string(),
+          games: z.number(),
+          w: z.number(),
+          d: z.number(),
+          l: z.number(),
+          rate: z.number(),
+          few: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+  statistics: z.nullable(
+    z.object({
+      players: z.array(
+        z.object({
+          playerId: z.string(),
+          games: z.number(),
+          goals: z.number(),
+          ancient: z.number(),
+          positional: z.nullable(z.number()),
+          mvp: z.number(),
+        }),
+      ),
+      leaders: z.object({
+        ancient: z.array(z.string()),
+        positional: z.array(z.string()),
+      }),
+      mvp: z.array(z.string()),
+    }),
+  ),
+  log: z.array(
+    z.object({
+      action: z.enum(['closed', 'reopened']),
+      by: z.string(),
+      at: z.string(),
+      reason: z.nullable(z.string()),
+    }),
+  ),
+});
+export type SeasonClosing = z.infer<typeof seasonClosingSchema>;
+
 // ---- Permissions of the roles (S8.28, ADR 0030) -------------------------------
 
 /** The roles an action can be opened to: the ladder, highest first. */
@@ -1777,14 +2243,26 @@ export const PERMISSIONS = {
     min: 'EDITOR',
   },
   'players.delete': {
-    label: 'Delete and anonymize players, recalculate statistics',
+    label: 'Archive and anonymize players, recalculate statistics',
     area: 'Players',
+    min: 'ADMIN',
+  },
+  'season.close': {
+    label: 'Close a season, open a closed one again',
+    area: 'Games',
     min: 'ADMIN',
   },
   'users.unlink': {
     label: 'Unlink a Google account',
     area: 'Accounts and access',
     min: 'ADMIN',
+  },
+  // Fixed: nobody but an admin takes the ribbon off (S8.32)
+  'users.state': {
+    label: 'Accounts: the archive and the mark "passed away"',
+    area: 'Accounts and access',
+    min: 'ADMIN',
+    fixed: true,
   },
   'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
   'server.read': {
@@ -1836,3 +2314,47 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 /** The actions open to the signed-in person. */
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
+
+// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+
+/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+export const FEATURE_AUDIENCES = [
+  'NOBODY',
+  'ADMIN',
+  'EDITOR',
+  'MODERATOR',
+  'USER',
+  'EVERYONE',
+] as const;
+export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
+
+/** The flag of the page that turns the flags: hidden, it could not be brought back. */
+export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
+
+/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+export const featureFlagSchema = z
+  .string()
+  .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
+
+/**
+ * The flags the owner moved, for the person who asks: on and off. A flag that is
+ * in neither list stays as the release has it.
+ */
+export const featuresSchema = z.object({
+  on: z.array(z.string()),
+  off: z.array(z.string()),
+});
+export type Features = z.infer<typeof featuresSchema>;
+
+/** The audience of one flag; null: the owner moved nothing, the release decides. */
+export const featureAudienceSchema = z.object({
+  key: z.string(),
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
+export const featureAudiencesSchema = z.array(featureAudienceSchema);
+
+export const featureAudienceInputSchema = z.object({
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

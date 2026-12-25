@@ -6,6 +6,7 @@ import {
   profileSchema,
 } from '@sfl/schemas';
 import type {
+  AccountStateInput,
   AccessRequest,
   AdminUser,
   AdminUserUpdateInput,
@@ -88,6 +89,17 @@ export class UsersAdminService {
   unblock(id: string): Observable<AdminUser> {
     return this.http.post<object, unknown>(`users/${id}/unblock`, {}).pipe(
       checkedResponse(adminUserSchema, 'POST users/:id/unblock'),
+      map(user => user as AdminUser),
+    );
+  }
+
+  /** Instead of deletion (S8.32): in the archive, passed away, or active again. */
+  setState(
+    id: string,
+    state: AccountStateInput['state'],
+  ): Observable<AdminUser> {
+    return this.http.put<unknown>(`users/${id}/state`, { state }).pipe(
+      checkedResponse(adminUserSchema, 'PUT users/:id/state'),
       map(user => user as AdminUser),
     );
   }

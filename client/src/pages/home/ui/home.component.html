@@ -89,7 +89,7 @@
         </div>
         @if (g.story) {
           <p class="k-muted k-small">
-            {{ g.story.slice(0, 160) }}…
+            {{ g.story }}
             <a
               class="k-link"
               [routerLink]="['/games/details', g.season, g.number]"
@@ -132,13 +132,13 @@
   <sfl-section
     *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
     flag="FF_DESIGN_SEASON_RIBBON"
-    [title]="'Saturdays of season ' + season"
+    [title]="'Saturdays of ' + seasonName"
     link="/games"
     linkLabel="All games"
   >
     <sfl-season-ribbon
       [cells]="ribbon()"
-      [label]="'Saturdays of season ' + season"
+      [label]="'Saturdays of ' + seasonName"
     />
   </sfl-section>
 

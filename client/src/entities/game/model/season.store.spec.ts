@@ -64,4 +64,30 @@ describe('SeasonStore', () => {
     );
     expect(fresh().season()).toBe(today);
   });
+
+  it('a closing starts the next season early: it is offered and opened for everybody (S10.140)', () => {
+    const store = fresh();
+    store.select(2024);
+
+    store.start(today + 1);
+    expect(store.season()).toBe(today + 1);
+    expect(store.latest()).toBe(today + 1);
+    expect(store.choices()[0]).toBe(today + 1);
+  });
+
+  it('a season started already does not take the choice of the person away', () => {
+    const store = fresh();
+    store.start(today + 1);
+    store.select(2024);
+    store.start(today + 1);
+    expect(store.season()).toBe(2024);
+    // Nor after a reload, before the server has answered
+    const again = fresh();
+    expect(again.season()).toBe(2024);
+    again.start(today + 1);
+    expect(again.season()).toBe(2024);
+
+    again.start(today);
+    expect(again.latest()).toBe(today + 1);
+  });
 });

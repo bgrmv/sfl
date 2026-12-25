@@ -32,6 +32,8 @@ const PATHS: Record<string, string> = {
     '<circle cx="6" cy="12" r="2.5"/><path d="M1.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><circle cx="18" cy="12" r="2.5"/><path d="M13.5 21c0-2.6 2-4.5 4.5-4.5s4.5 1.9 4.5 4.5"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
   'swap-colours':
     '<path d="M2.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z" fill="currentColor"/><path d="M13.5 10.5h8v4.5c0 3.2-1.8 5.3-4 6.5-2.2-1.2-4-3.3-4-6.5z"/><path d="M7 5h10M14.5 2.5 17 5l-2.5 2.5M9.5 2.5 7 5l2.5 2.5"/>',
+  // The old games that wait (S10.40)
+  inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   // The menus of the wizard toolbar (S10.124): a clipboard of checks, a page with a pencil
   checklist:
     '<rect x="4.5" y="4" width="15" height="17.5" rx="2"/><path d="M9 4V2.5h6V4M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M14.5 10.5H17M14.5 16.5H17"/>',
@@ -60,6 +62,8 @@ const PATHS: Record<string, string> = {
     '<path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 1.6 8.7M3 3l18 18"/>',
   move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  // The notifications (S10.159)
+  bell: '<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21.5h4M12 5V3"/>',
   // The admin menu: all games, the games that wait, access, comments
   list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

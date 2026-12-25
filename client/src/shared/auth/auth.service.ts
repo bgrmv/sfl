@@ -1,5 +1,5 @@
 import { hasAtLeast, type RankedRole } from '@sfl/domain';
-import type { MyPermissions, PermissionKey } from '@sfl/schemas';
+import type { Features, MyPermissions, PermissionKey } from '@sfl/schemas';
 import {
   computed,
   DestroyRef,
@@ -22,6 +22,7 @@ import {
 } from 'rxjs';
 import { AccessTokenStore } from './access-token.store';
 import { HttpService } from '@shared/api/http.service';
+import { FeatureState } from '@shared/config/feature-state';
 import { environment } from '@environment/environment';
 
 interface User {
@@ -52,6 +53,7 @@ interface Session {
 export class AuthService {
   private readonly httpService = inject(HttpService);
   private readonly accessToken = inject(AccessTokenStore);
+  private readonly features = inject(FeatureState);
 
   private readonly _user = signal<User | null>(null);
   readonly user = this._user.asReadonly();
@@ -103,6 +105,14 @@ export class AuthService {
         },
       });
     });
+  }
+
+  /** The feature flags for the role of the current person, a guest too (S8.29). */
+  public loadFeatures(): void {
+    this.features.follow(
+      this.httpService.get<Features>('features'),
+      this.user()?.id ?? 'guest',
+    );
   }
 
   /** The role or a higher one; reads the user signal, so it works inside `computed`. */
@@ -157,6 +167,7 @@ export class AuthService {
   setUser(user: User | null) {
     this._user.set(user);
     this.loadPermissions(user);
+    this.loadFeatures();
   }
 
   /**

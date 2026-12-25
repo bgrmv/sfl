@@ -3,13 +3,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   signal,
+  untracked,
 } from '@angular/core';
 import { GAME_STAGES } from '@entities/game';
-import { FeatureService, KIT } from '@shared/ui/kit';
+import { KIT } from '@shared/ui/kit';
 import {
   wizardActions,
   wizardMenus,
@@ -18,7 +20,7 @@ import {
 } from '../../model/wizard-actions';
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
-import { WizardChecksComponent } from './wizard-checks';
+import { WizardHistoryComponent } from './wizard-history';
 import { WizardStoryComponent } from './wizard-story';
 import { WizardTodosComponent } from './wizard-todos';
 
@@ -36,7 +38,7 @@ import { WizardTodosComponent } from './wizard-todos';
 @Component({
   selector: 'sfl-wizard-actions',
   imports: [
-    WizardChecksComponent,
+    WizardHistoryComponent,
     WizardStoryComponent,
     WizardTodosComponent,
     ...KIT,
@@ -48,7 +50,7 @@ import { WizardTodosComponent } from './wizard-todos';
   styles: `
     :host {
       position: fixed;
-      right: var(--sfl-gap);
+      right: calc(var(--sfl-gap) + var(--sfl-note-room, 0px));
       bottom: calc(var(--sfl-gap) + env(safe-area-inset-bottom, 0px));
       z-index: 60;
     }
@@ -427,11 +429,14 @@ import { WizardTodosComponent } from './wizard-todos';
         </header>
         <div class="body">
           @switch (m.id) {
-            @case ('checks') {
-              <sfl-wizard-checks (fixed)="close()" />
-            }
             @case ('todos') {
-              <sfl-wizard-todos />
+              <sfl-wizard-todos (fixed)="close()" />
+              @if (w.historyOn) {
+                <sfl-wizard-history
+                  [active]="opened() === 'todos'"
+                  (opened)="close()"
+                />
+              }
             }
             @case ('note') {
               <sfl-wizard-story [inMenu]="true" />
@@ -640,13 +645,12 @@ import { WizardTodosComponent } from './wizard-todos';
 })
 export class WizardActionsComponent {
   protected readonly w = inject(WizardState);
+  private readonly todos = inject(WizardTodos);
   protected readonly save = this.w.saveStatus;
   protected readonly stage = computed(() => GAME_STAGES[this.w.stage()]);
   protected readonly reviewOpen = computed(
     () => this.w.open()[this.w.steps.length - 1] ?? false,
   );
-  private readonly todos = inject(WizardTodos);
-  private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   /** The icon whose hint is open. */
@@ -657,9 +661,8 @@ export class WizardActionsComponent {
   protected readonly menus = computed(() =>
     wizardMenus({
       step: this.w.step(),
-      todosOn: this.todosOn,
-      open: this.todos.open(),
-      checks: this.w.checksState(),
+      left: this.w.toCheck(),
+      broken: this.w.checksState().errors,
       note: this.w.game().staffNote ?? '',
     }),
   );
@@ -681,18 +684,39 @@ export class WizardActionsComponent {
     }),
   );
 
+  constructor() {
+    // A notification leads into "To check" (S10.159), once the game is there
+    let led = false;
+    effect(() => {
+      if (led || !this.w.askedCheck() || !this.w.game().id) return;
+      led = true;
+      untracked(() => this.chosen.set('todos'));
+    });
+    // The checker would rather ask than change the game (S10.158)
+    effect(() => {
+      if (!this.w.askInstead()) return;
+      untracked(() => this.openMenu('todos'));
+    });
+    // The flag of a player or a goal (S10.100): the list itself moves the focus to the item
+    effect(() => {
+      if (!this.todos.asked()) return;
+      untracked(() => this.chosen.set('todos'));
+    });
+  }
+
   protected toggle(id: WizardMenuId) {
-    if (this.opened() === id) {
-      this.close();
-      return;
-    }
+    if (this.opened() === id) this.close();
+    else this.openMenu(id);
+  }
+
+  private openMenu(id: WizardMenuId) {
     this.chosen.set(id);
     this.shown.set(null);
     // The field of the menu takes the cursor once the panel is shown
     afterNextRender(
       () =>
         this.find<HTMLElement>(
-          `#wz-menu-${id} textarea, #wz-menu-${id} input:not([type="checkbox"])`,
+          `#wz-menu-${id} textarea, #wz-menu-${id} #wz-todo-new`,
         )?.focus(),
       { injector: this.injector },
     );

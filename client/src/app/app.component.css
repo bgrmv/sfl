@@ -131,6 +131,10 @@
 main {
   flex: 1;
 }
+/* The floating note stands beside the page, not over it (S10.40); the admin has its own main */
+main:not(.in-admin) {
+  padding-right: var(--sfl-note-room, 0);
+}
 .foot {
   margin-top: 40px;
   border-top: 1px solid var(--sfl-border);
@@ -162,9 +166,15 @@ main {
   padding-top: 12px;
 }
 @media (max-width: 900px) {
+  /* One row on a phone: the logo on the left, the rest together on the right (S10.165) */
+  .top {
+    gap: 12px;
+  }
+  .logo {
+    margin-right: auto;
+  }
   .admin-link {
     order: 1;
-    margin-left: auto;
     width: 40px;
     padding: 0;
     justify-content: center;
@@ -175,10 +185,6 @@ main {
   .burger {
     order: 2;
     display: inline-flex;
-    margin-left: auto;
-  }
-  .admin-link + .burger {
-    margin-left: 0;
   }
   .main-nav {
     display: none;
@@ -190,6 +196,12 @@ main {
     display: flex;
   }
   .side {
+    order: 3;
+    flex-wrap: nowrap;
+  }
+  /* The search needs a row of its own */
+  .side:has(.search) {
+    flex-wrap: wrap;
     flex-basis: 100%;
     order: 4;
   }

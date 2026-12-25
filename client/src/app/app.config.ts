@@ -17,7 +17,9 @@ import { httpErrorInterceptor } from '@shared/api/http-error.interceptor';
 import { authRefreshInterceptor } from '@shared/auth/auth-refresh.interceptor';
 import { jwtInterceptor } from '@shared/auth/jwt.interceptor';
 import { AuthService } from '@shared/auth/auth.service';
+import { FeatureState } from '@shared/config/feature-state';
 import { provideHighcharts } from 'highcharts-angular';
+import { lastValueFrom } from 'rxjs';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -33,7 +35,13 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     // The session comes back from the refresh cookie before the first screen
-    provideAppInitializer(() => inject(AuthService).restoreSession()),
+    // and with it the features open to the role (S8.29)
+    provideAppInitializer(async () => {
+      const auth = inject(AuthService);
+      const features = inject(FeatureState);
+      await lastValueFrom(auth.restoreSession(), { defaultValue: undefined });
+      await features.ready();
+    }),
     provideHighcharts({ instance: () => import('highcharts') }),
   ],
 };

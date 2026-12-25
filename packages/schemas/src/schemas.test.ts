@@ -502,6 +502,17 @@ describe('gameRuleViolations (the rules the client form uses too)', () => {
     expect(check(g)).toEqual([]);
   });
 
+  it('a new game without statistics is only a note: it needs no captains (S10.40)', () => {
+    const empty = { statistics: [], status: EnumGameStatus.New };
+    expect(messagesOf(gameInputSchema, game(empty))).toEqual([]);
+    expect(
+      messagesOf(
+        gameInputSchema,
+        game({ ...empty, status: EnumGameStatus.Draft }),
+      ),
+    ).toContain(GAME_RULE_MESSAGES.captain);
+  });
+
   it('a skipped game needs no captains, no positions and no statistics', () => {
     expect(check(rows({ status: 'skipped', statistics: [] }))).toEqual([]);
   });
@@ -670,6 +681,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'AccessRequest',
       'AccessRequestApproveInput',
       'AccessRequestInput',
+      'AccountStateInput',
       'AdminUser',
       'ApiError',
       'Comment',
@@ -680,11 +692,17 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'ErrorResponse',
       'FanInput',
       'FanOption',
+      'FeatureAudience',
+      'FeatureAudienceInput',
+      'Features',
       'Game',
+      'GameDuelAnswer',
+      'GameHistory',
       'GameInput',
       'GameRevoke',
       'GameTodoInput',
       'GameTodoPatch',
+      'GameTodoReplyInput',
       'GameUpdateInput',
       'Invitation',
       'InvitationInput',
@@ -698,6 +716,9 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'MediaSummary',
       'MissingGames',
       'MyPermissions',
+      'NotificationCounts',
+      'NotificationPage',
+      'NotificationReadAll',
       'Permission',
       'PermissionInput',
       'Player',
@@ -705,10 +726,16 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'PlayerClaimDecision',
       'PlayerClaimInput',
       'PlayerClaimReject',
+      'PlayerSeasonGames',
+      'ProcessQueue',
       'Profile',
       'ProfileInput',
+      'QueueWeeks',
       'RegistrationInput',
       'RegistrationStatus',
+      'SeasonCloseReason',
+      'SeasonClosing',
+      'SeasonClosingOverview',
       'ServerHistory',
       'ServerStatus',
       'SessionUser',
@@ -890,15 +917,36 @@ describe('the to-do list of a game (S10.99)', () => {
   it('an item is a trimmed text with an optional step and place', () => {
     expect(
       gameTodoInputSchema.parse({ text: '  Who passed for #2?  ', step: 4 }),
-    ).toEqual({ text: 'Who passed for #2?', step: 4, place: '' });
+    ).toEqual({
+      kind: 'question',
+      text: 'Who passed for #2?',
+      step: 4,
+      place: '',
+    });
   });
 
   it.each([
     ['an empty text', { text: '   ' }],
     ['a text over 500 characters', { text: 'a'.repeat(501) }],
     ['a step after Review', { text: 'a', step: 8 }],
+    ['a player that is not an id', { text: 'a', playerId: 'Kaspars' }],
+    ['a goal before the first', { text: 'a', goal: 0 }],
+    [
+      'a player and a goal at once',
+      { text: 'a', playerId: '64b7f0f0f0f0f0f0f0f0ffff', goal: 1 },
+    ],
   ])('refuses %s', (_, body) => {
     expect(gameTodoInputSchema.safeParse(body).success).toBe(false);
+  });
+
+  it('an item may be about one player or one goal (S10.100)', () => {
+    const playerId = '64b7f0f0f0f0f0f0f0f0ffff';
+    expect(gameTodoInputSchema.parse({ text: 'a', playerId })).toMatchObject({
+      playerId,
+    });
+    expect(gameTodoInputSchema.parse({ text: 'a', goal: 2 })).toMatchObject({
+      goal: 2,
+    });
   });
 
   it('a change gives the text or done', () => {
@@ -945,9 +993,22 @@ describe('MVP medals from the season S26/27 (S10.101)', () => {
     ]);
   });
 
-  it('no medal is fine: they are optional', () => {
-    const parsed = gameInputSchema.parse(medalGame([null, null]));
+  it('a draft without a medal is saved, the publication needs an MVP (S10.157)', () => {
+    const draft = { ...medalGame([null, null]), status: 'draft' };
+    const parsed = gameInputSchema.parse(draft);
     expect(parsed.statistics.map(s => s.mvpPlace)).toEqual([null, null]);
+
+    const missing = GAME_RULE_MESSAGES['mvp-missing'];
+    expect(messagesOf(gameInputSchema, medalGame([null, null]))).toContain(
+      missing,
+    );
+    expect(messagesOf(gameInputSchema, medalGame([3, null]))).not.toContain(
+      missing,
+    );
+    // Before S26/27 an MVP is optional
+    expect(
+      messagesOf(gameInputSchema, medalGame([null, null], 2026)),
+    ).not.toContain(missing);
   });
 
   it('refuses a medal before the season S26/27', () => {

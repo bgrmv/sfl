@@ -45,6 +45,8 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
   roles: ['USER'],
   hasGoogle: true,
   blocked: null,
+  state: 'active',
+  stateAt: null,
   ...over,
 });
 
@@ -72,6 +74,14 @@ function setup(
       of(row({ blocked: { at: '2026-12-10T10:00:00.000Z', reason: 'Spam' } })),
     ),
     unblock: vi.fn(() => of(row())),
+    setState: vi.fn((_id: string, state: AdminUser['state']) =>
+      of(
+        row({
+          state,
+          stateAt: state === 'active' ? null : '2026-12-25T10:00:00.000Z',
+        }),
+      ),
+    ),
     detachGoogle: vi.fn(() => of(null)),
     ...options.service,
   };
@@ -124,6 +134,48 @@ function setup(
   const roleSelect = () => el.querySelector<HTMLSelectElement>('#user-role')!;
   return { el, fixture, service, audit, button, input, roleSelect };
 }
+
+describe('the state of the account instead of deletion (S8.32)', () => {
+  it('Archive asks first, then says since when; Bring back opens it again', () => {
+    const { el, fixture, service, button } = setup({ answer: true });
+    button('Archive')!.click();
+    fixture.detectChanges();
+    expect(service.setState).toHaveBeenCalledWith('u1', 'archived');
+    expect(el.textContent).toContain('In the archive');
+    expect(el.textContent).toContain('25 Dec 2026');
+    expect(el.textContent).not.toContain('Can sign in');
+    expect(button('Archive')).toBeUndefined();
+
+    button('Bring back')!.click();
+    fixture.detectChanges();
+    expect(service.setState).toHaveBeenLastCalledWith('u1', 'active');
+    expect(el.textContent).toContain('Can sign in');
+  });
+
+  it('Passed away puts the ribbon next to the name', () => {
+    const { el, fixture, service, button } = setup({ answer: true });
+    expect(el.querySelector('header [data-memorial]')).toBeNull();
+    button('Passed away')!.click();
+    fixture.detectChanges();
+    expect(service.setState).toHaveBeenCalledWith('u1', 'deceased');
+    expect(el.querySelector('header [data-memorial]')).not.toBeNull();
+  });
+
+  it('nothing is sent without the confirmation', () => {
+    const { service, button } = setup({ answer: false });
+    button('Archive')!.click();
+    button('Passed away')!.click();
+    expect(service.setState).not.toHaveBeenCalled();
+  });
+
+  it('an editor and the person himself have no such buttons', () => {
+    for (const options of [{ me: ['EDITOR'] }, { meId: 'u1' }]) {
+      const { button } = setup(options);
+      expect(button('Archive')).toBeUndefined();
+      expect(button('Passed away')).toBeUndefined();
+    }
+  });
+});
 
 describe('AdminUserProfilePageComponent (S10.96)', () => {
   it('shows the person, the role, Google, the player', () => {

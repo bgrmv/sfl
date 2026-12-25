@@ -14,6 +14,7 @@ import {
 import { GameService, SeasonStore, WORKING_SEASON_KEY } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
+import { GameNoteStore } from '@features/game-note';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
 import {
@@ -34,6 +35,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
+import { toCheckOf } from '../model/confirm-queue';
+import { toCheckText } from '../model/to-check';
 import { WizardTodos } from '../model/wizard-todos';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
@@ -128,6 +131,7 @@ function setup(
   params: Record<string, string> = {},
   history: unknown[] = [stored],
   query: Record<string, string> = {},
+  roles = ['ADMIN'],
 ) {
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
@@ -181,15 +185,19 @@ function setup(
             id: 'x1',
             text: body.text,
             place: body.place ?? '',
-            createdBy: 'u1',
-            createdByName: 'Anna',
+            createdBy: 'me',
+            createdByName: 'Me',
             createdAt: '2026-12-18T10:00:00.000Z',
             doneAt: null,
           },
         ],
       }),
     ),
+    replyTodo: vi.fn(() => of({ ...stored, todos: [] })),
     patchTodo: vi.fn(() => of({ ...stored, todos: [] })),
+    history: vi.fn<(id: string) => unknown>(() =>
+      of({ versions: [], votedFor: null, since: null }),
+    ),
     confirm: vi.fn((id: string) =>
       of({
         ...complete,
@@ -218,7 +226,7 @@ function setup(
       provideRouter([]),
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       { provide: MatDialog, useValue: dialog },
-      { provide: AuthService, useValue: authStub(['ADMIN']) },
+      { provide: AuthService, useValue: authStub(roles) },
       { provide: TeamsService, useValue: { find: () => of(teams) } },
       {
         provide: ActivatedRoute,
@@ -269,21 +277,33 @@ function setup(
     b.click();
     fixture.detectChanges();
   };
+  /** The field of an `sfl-select` by its label. */
+  const field = (label: string) =>
+    el.querySelector<HTMLInputElement>(
+      `input[role="combobox"][aria-label="${label}"]`,
+    );
+  /** Opens an `sfl-select` and gives its options back. */
+  const optionsOf = (label: string) => {
+    field(label)!.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    return [
+      ...field(label)!
+        .closest('sfl-select')!
+        .querySelectorAll<HTMLElement>('[role="option"]'),
+    ];
+  };
+  /** Opens an `sfl-select` and presses the option with all these words. */
+  const choose = (label: string, ...words: string[]) => {
+    optionsOf(label)
+      .find(o => words.every(t => o.textContent?.includes(t)))!
+      .click();
+    fixture.detectChanges();
+  };
   const pick = (id: string, value: string) => {
     if (id.startsWith('wz-cap-')) {
-      // The captain field is `sfl-select`: open the list and press the option
       // The card of a team is called by its colour (owner 2026-12-19)
       const colour = id === 'wz-cap-t1' ? 'Yellow' : 'Red';
-      const input = el.querySelector(
-        `input[aria-label="Captain · ${colour}"]`,
-      ) as HTMLInputElement;
-      input.dispatchEvent(new Event('focus'));
-      fixture.detectChanges();
-      const option = [...el.querySelectorAll('[role="option"]')].find(o =>
-        o.textContent?.includes(`P-${value}`),
-      ) as HTMLElement;
-      option.click();
-      fixture.detectChanges();
+      choose(`Captain · ${colour}`, `P-${value}`);
       return;
     }
     const select = el.querySelector(`#${id}`) as HTMLSelectElement;
@@ -331,6 +351,9 @@ function setup(
     dialogRef,
     answer,
     click,
+    field,
+    optionsOf,
+    choose,
     pick,
     type,
     saturday,
@@ -531,6 +554,19 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('5 · Goal order');
     };
     const order = (w: ReturnType<typeof setup>) => w.store.game().events ?? [];
+    /** Three more players of the first team. */
+    const teammates = (w: ReturnType<typeof setup>) => {
+      for (const id of ['e', 'f', 'g']) {
+        w.store.addPlayer({ id, nickname: `P-${id}`, number: 9 } as never);
+        w.state.addToTeam(id, 't1');
+      }
+      w.fixture.detectChanges();
+    };
+    /** The names chosen in an `sfl-select` with several values. */
+    const chosen = (w: ReturnType<typeof setup>, label: string) =>
+      [
+        ...w.el.querySelectorAll(`ul[aria-label="Chosen, ${label}"] button`),
+      ].map(b => b.textContent!.replace('×', '').trim());
     const pool = (w: ReturnType<typeof setup>) =>
       w.el.querySelector('[aria-labelledby="wz-pool-h"]')!.textContent;
     const check = (w: ReturnType<typeof setup>, key: string) =>
@@ -550,10 +586,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
         'Team P-a',
       );
-      expect(
-        (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
-      ).toBe('a|head');
-      w.pick('wz-assist-0', 'b');
+      expect(w.field('Who scored?')!.value).toBe('P-a');
+      expect(w.el.querySelector('.wz-preview')?.textContent).toContain(
+        'P-a (Team P-a) · header ×2',
+      );
+      w.choose('Who passed?', 'P-b');
       w.click('Save goal 1');
 
       expect(order(w)[0].assistIds).toEqual(['b']);
@@ -566,17 +603,143 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).not.toBeNull();
     });
 
-    it('one player cannot assist twice in the same goal: the others slots lock him', () => {
+    it('an assister without a free assist is grey with the reason (S10.85)', () => {
+      const w = setup();
+      fill(w, false);
+      teammates(w);
+      beforeMedals(w);
+      w.click('4 · Statistics');
+      w.click('Add one header for P-a');
+      w.click('Add one assist for P-b');
+      w.click('5 · Goal order');
+      w.click('Place P-a · header');
+
+      const rows = w.optionsOf('Who passed?');
+      const row = (nick: string) =>
+        rows.find(o => o.textContent?.includes(nick))!;
+      expect(rows).toHaveLength(4);
+      expect(row('P-b').getAttribute('aria-disabled')).toBeNull();
+      expect(row('P-b').textContent).toContain('1 free');
+      expect(row('P-e').getAttribute('aria-disabled')).toBe('true');
+      expect(row('P-e').textContent).toContain('No free assist');
+      row('P-e').click();
+      w.fixture.detectChanges();
+      expect(chosen(w, 'Who passed?')).toEqual([]);
+    });
+
+    it('three assists are the most: the fourth teammate is grey with the reason, a press takes one back (S10.85)', () => {
+      const w = setup();
+      fill(w);
+      teammates(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      w.choose('Who scored?', 'P-a');
+      for (const nick of ['P-b', 'P-e', 'P-f']) w.choose('Who passed?', nick);
+      expect(chosen(w, 'Who passed?')).toEqual(['P-b', 'P-e', 'P-f']);
+      const last = () =>
+        w.optionsOf('Who passed?').find(o => o.textContent?.includes('P-g'))!;
+      expect(last().getAttribute('aria-disabled')).toBe('true');
+      expect(last().textContent).toContain('3 is the most');
+
+      w.choose('Who passed?', 'P-e');
+      expect(chosen(w, 'Who passed?')).toEqual(['P-b', 'P-f']);
+      expect(last().getAttribute('aria-disabled')).toBeNull();
+      w.click('Save goal 1');
+      expect(order(w)[0].assistIds).toEqual(['b', 'f']);
+    });
+
+    it('the scorers stand under their teams, the own goals apart (S10.85)', () => {
       const w = setup();
       totals(w);
       w.click('Place P-a · header');
-      w.pick('wz-assist-0', 'b');
-      const option = (slot: number) =>
-        w.el.querySelector<HTMLOptionElement>(
-          `#wz-assist-${slot} option[value="b"]`,
-        )!;
-      expect(option(1).disabled).toBe(true);
-      expect(option(0).disabled).toBe(false);
+      const rows = w.optionsOf('Who scored?');
+      expect(
+        rows.map(o => [
+          o.parentElement!.querySelector('.group')!.textContent!.trim(),
+          o.querySelector('.label')!.textContent!.trim(),
+          o.querySelector('.meta')!.textContent!.trim(),
+        ]),
+      ).toEqual([
+        ['Team P-a', 'P-a', 'header · 1 left'],
+        ['Team P-c', 'P-c', 'goal · 1 left'],
+        ['Own goal for Team P-a', 'P-d', 'own goal · 1 left'],
+      ]);
+    });
+
+    it('a scorer of the other team drops the assists of the first one (S10.85)', () => {
+      const w = setup();
+      fill(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      w.choose('Who scored?', 'P-a');
+      w.choose('Who passed?', 'P-b');
+      w.choose('Who scored?', 'P-c');
+      expect(chosen(w, 'Who passed?')).toEqual([]);
+      w.click('Save goal 1');
+      expect(order(w)[0]).toMatchObject({
+        teamId: 't2',
+        authorId: 'c',
+        assistIds: [],
+      });
+    });
+
+    it('a transfer scores for the team he is chosen in (S10.85)', () => {
+      const w = setup();
+      fill(w);
+      w.click('3 · Draft');
+      w.click('Add P-b to Team P-c too');
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      const rows = w
+        .optionsOf('Who scored?')
+        .filter(
+          o =>
+            o.textContent?.includes('P-b') &&
+            !o.textContent.includes('own goal'),
+        );
+      expect(rows).toHaveLength(2);
+      rows
+        .find(o =>
+          o
+            .parentElement!.querySelector('.group')!
+            .textContent!.includes('Team P-c'),
+        )!
+        .click();
+      w.fixture.detectChanges();
+      expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
+        'Team P-c',
+      );
+      w.click('Save goal 1');
+      expect(order(w)[0]).toMatchObject({ teamId: 't2', authorId: 'b' });
+    });
+
+    it('the kind has no "Clear": a goal always has one (S10.85)', () => {
+      const w = setup();
+      fill(w);
+      w.click('5 · Goal order');
+      w.click('Live scorer');
+      w.click('Add a goal');
+      w.choose('Who scored?', 'P-a');
+      expect(w.field('Kind of goal')!.value).toBe('Goal');
+      expect(w.el.querySelector('[aria-label="Clear Who scored?"]')).not.toBe(
+        null,
+      );
+      expect(
+        w.el.querySelector('[aria-label="Clear Kind of goal"]'),
+      ).toBeNull();
+      // The scorer cleared: nothing to save, the team is not known
+      w.click('Clear Who scored?');
+      expect(
+        [...w.el.querySelectorAll('button')].find(b =>
+          b.textContent?.includes('Save goal 1'),
+        )!.disabled,
+      ).toBe(true);
+      expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
+        'Known from the scorer',
+      );
     });
 
     it('an own goal counts for the rivals of its author and has no assist', () => {
@@ -589,10 +752,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         authorId: 'd',
       });
       expect(w.el.textContent).toContain('Own goal · no assist');
-      expect(w.el.querySelector('#wz-assist-0')).not.toBeNull();
-      expect(
-        w.el.querySelector('label[for="wz-assist-0"]')?.textContent,
-      ).toContain('Involved 1');
+      expect(w.field('Who passed?')).toBeNull();
+      expect(w.field('Players involved')).not.toBeNull();
     });
 
     it('checks every goal and assist; the order is complete when all are placed', () => {
@@ -603,7 +764,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Place P-c · goal');
       w.click('Save goal 1');
       w.click('Place P-a · header');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who passed?', 'P-b');
       w.click('Save goal 2');
       expect(check(w, 'assist').classList).toContain('ok');
       expect(check(w, 'own').classList).toContain('todo');
@@ -629,7 +790,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Place P-c · goal');
       w.click('Save goal 1');
       w.click('Place P-a · header');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who passed?', 'P-b');
       w.click('Save goal 2');
       expect(marks()).toEqual(['First goal', '']);
 
@@ -673,7 +834,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           .querySelector('[aria-label="Edit goal 2"]')
           ?.getAttribute('aria-expanded'),
       ).toBe('true');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who passed?', 'P-b');
       w.click('Cancel');
       expect(order(w)[1].assistIds).toEqual([]);
 
@@ -691,7 +852,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Save goal 1');
       w.click('8 · Review');
       expect(
-        w.el.querySelector('[data-menu-panel="checks"]')!.textContent,
+        w.el.querySelector('[data-menu-panel="todos"]')!.textContent,
       ).toContain('The goal order is not complete');
       // The review step has no button of its own to save: every change is saved by itself
       expect(
@@ -710,9 +871,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.store.statisticsEntities().find(r => r.playerId === id)!;
 
       w.click('Add a goal');
-      w.pick('wz-author', 'a|live');
-      w.pick('wz-kind', 'head');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who scored?', 'P-a');
+      w.choose('Kind of goal', 'Header');
+      w.choose('Who passed?', 'P-b');
       w.click('Save goal 1');
       expect(order(w)).toEqual([
         { n: 1, kind: 'head', teamId: 't1', authorId: 'a', assistIds: ['b'] },
@@ -722,7 +883,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       // A change of the goal moves the totals with it
       w.click('Edit goal 1');
-      w.pick('wz-kind', 'goal');
+      w.choose('Kind of goal', 'Goal');
       w.click('Save goal 1');
       expect(stat('a')).toMatchObject({ goalsByHead: 0, goalsByFoot: 1 });
 
@@ -740,12 +901,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Add a goal');
       expect(w.el.querySelector('input[name="wz-team"]')).toBeNull();
 
-      w.pick('wz-author', 'a|live');
+      w.choose('Who scored?', 'P-a');
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
         'Team P-a',
       );
       // An own goal of a player of the other team counts for HONDA
-      w.pick('wz-author', 'd|own');
+      w.choose('Who scored?', 'P-d', 'own goal');
       expect(w.el.querySelector('[data-goal-team]')?.textContent).toContain(
         'Team P-a',
       );
@@ -763,17 +924,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('5 · Goal order');
       w.click('Live scorer');
       w.click('Add a goal');
-      w.pick('wz-author', 'a|live');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who scored?', 'P-a');
+      w.choose('Who passed?', 'P-b');
 
       w.click('4 · Statistics');
       w.click('5 · Goal order');
-      expect(
-        (w.el.querySelector('#wz-author') as HTMLSelectElement).value,
-      ).toBe('a|live');
-      expect(
-        (w.el.querySelector('#wz-assist-0') as HTMLSelectElement).value,
-      ).toBe('b');
+      expect(w.field('Who scored?')!.value).toBe('P-a');
+      expect(chosen(w, 'Who passed?')).toEqual(['P-b']);
       expect(w.el.textContent).toContain('Save goal 1');
     });
 
@@ -891,13 +1048,93 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(state.halvesProblems().map(v => v.rule)).toContain('P-09');
       w.click('8 · Review');
       const checks = w.el.querySelector(
-        '[data-menu-panel="checks"]',
+        '[data-menu-panel="todos"]',
       )!.textContent;
       expect(checks).toContain(
         'Required from S26/27 and with a transfer: the score of each half comes from the goal order',
       );
-      expect(checks).toContain(
+      // Said once: the halves do not count the missing order again (S10.157)
+      expect(checks).not.toContain(
         'Enter the order of the goals: from S26/27 it is required',
+      );
+    });
+  });
+
+  describe('the final score against the table (S10.85)', () => {
+    const state = (w: ReturnType<typeof setup>) =>
+      w.el
+        .querySelector('[data-menu-panel="todos"] [data-publish-check="score"]')
+        ?.getAttribute('data-state');
+    const card = (w: ReturnType<typeof setup>) =>
+      w.el
+        .querySelector('[data-score-check]')!
+        .textContent!.replace(/\s+/g, ' ');
+    /** Team P-a scores a header: 2 : 0 in the table. */
+    const twoNil = () => {
+      const w = setup();
+      fill(w);
+      w.click('4 · Statistics');
+      w.click('Add one header for P-a');
+      return w;
+    };
+
+    it('nothing is written: nothing to check, the game waits for nothing', () => {
+      const w = twoNil();
+      expect(card(w)).toContain('Statistics: 2');
+      expect(state(w)).toBe('pending');
+      expect(w.state.requiredLeft().map(c => c.id)).not.toContain('score');
+    });
+
+    it('a different score is an error that keeps the game from the vote', () => {
+      const w = twoNil();
+      w.type('wz-final-0', '2');
+      w.type('wz-final-1', '1');
+      expect(w.store.game().finalScore).toEqual([2, 1]);
+      expect(card(w)).toContain('Matches');
+      expect(
+        w.el.querySelector('[data-score-check] [role="alert"]')?.textContent,
+      ).toContain('Differs: statistics 0, final score 1');
+      expect(state(w)).toBe('error');
+      expect(w.state.requiredLeft().map(c => c.id)).toContain('score');
+
+      // The table is corrected: the error goes away
+      w.click('Add one goal for P-c');
+      expect(
+        w.el
+          .querySelector('[data-score-check] [role="alert"]')
+          ?.textContent?.trim() ?? '',
+      ).toBe('');
+      expect(state(w)).toBe('ok');
+    });
+
+    it('an emptied field is no score; a wrong one is not taken', () => {
+      const w = twoNil();
+      w.type('wz-final-0', '5');
+      w.type('wz-final-0', '');
+      expect(w.store.game().finalScore).toBeNull();
+      w.type('wz-final-0', '-3');
+      expect(w.store.game().finalScore).toBeNull();
+    });
+
+    it('the score goes with the squads when they change sides', () => {
+      const w = twoNil();
+      w.type('wz-final-0', '2');
+      w.type('wz-final-1', '0');
+      w.state.swapSquads();
+      w.fixture.detectChanges();
+      expect(w.store.game().finalScore).toEqual([0, 2]);
+      expect(state(w)).toBe('ok');
+    });
+
+    it('a change of it alone is saved when the step is left', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [complete]);
+      w.click('4 · Statistics');
+      w.type('wz-final-0', '0');
+      w.type('wz-final-1', '0');
+      w.click('5 · Goal order');
+      expect(w.games.update).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(w.games.update.mock.calls[0])).toContain(
+        '"finalScore":[0,0]',
       );
     });
   });
@@ -906,7 +1143,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const w = setup();
     fill(w);
     w.click('8 · Review');
-    const panel = w.el.querySelector('[data-menu-panel="checks"]')!;
+    const panel = w.el.querySelector('[data-menu-panel="todos"]')!;
     const state = (id: string) =>
       panel
         .querySelector(`[data-publish-check="${id}"]`)
@@ -927,7 +1164,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(state('halves')).toBe('pending');
     expect(
       w.el
-        .querySelector('[data-menu-button="checks"]')!
+        .querySelector('[data-menu-button="todos"]')!
         .getAttribute('data-tone'),
     ).toBe('open');
   });
@@ -1178,7 +1415,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('8 · Review');
-      const checks = w.el.querySelector('[data-menu-panel="checks"]')!;
+      const checks = w.el.querySelector('[data-menu-panel="todos"]')!;
       // The captains are named under their check
       expect(checks.textContent).toContain('P-a and P-c');
       expect(
@@ -1192,7 +1429,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           .querySelector('[data-publish-check="order"]')!
           .getAttribute('data-state'),
       ).toBe('pending');
-      const icon = w.el.querySelector('[data-menu-button="checks"]')!;
+      const icon = w.el.querySelector('[data-menu-button="todos"]')!;
       expect(icon.getAttribute('data-tone')).toBe('open');
 
       (icon as HTMLButtonElement).click();
@@ -1201,8 +1438,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('sfl-wizard-order-step')).not.toBeNull();
       // The panel closes once the step is open
       expect(
-        (w.el.querySelector('[data-menu-panel="checks"]') as HTMLElement)
-          .hidden,
+        (w.el.querySelector('[data-menu-panel="todos"]') as HTMLElement).hidden,
       ).toBe(true);
     });
 
@@ -1213,9 +1449,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('8 · Review');
-      const icon = w.el.querySelector('[data-menu-button="checks"]')!;
+      const icon = w.el.querySelector('[data-menu-button="todos"]')!;
       expect(icon.getAttribute('data-tone')).toBe('error');
-      expect(icon.textContent).toContain('problem');
+      expect(
+        w.el
+          .querySelector('[data-publish-check="order"]')
+          ?.getAttribute('data-state'),
+      ).toBe('error');
     });
 
     it('the review has no MVP card and no badge «by hand»: the MVPs are in the table', () => {
@@ -1384,6 +1624,199 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
   });
 
+  describe('reviewer edits (S10.158)', () => {
+    const review = {
+      ...complete,
+      status: 'review',
+      createdBy: 'ann',
+      version: 4,
+      confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+    };
+    const change = (after: number) => ({
+      field: 'goalsByFoot',
+      playerId: 'a',
+      teamId: 't1',
+      before: 0,
+      after,
+    });
+    const history = {
+      versions: [
+        {
+          n: 1,
+          by: 'me',
+          name: 'Me',
+          startedAt: '2026-11-21T10:00:00.000Z',
+          at: '2026-11-21T10:00:00.000Z',
+          changes: null,
+        },
+        {
+          n: 2,
+          by: 'bob',
+          name: 'Bob',
+          startedAt: '2026-11-21T11:00:00.000Z',
+          at: '2026-11-21T11:00:00.000Z',
+          changes: [change(2)],
+        },
+      ],
+      votedFor: 1,
+      since: [{ ...change(2), n: 2 }],
+    };
+    const open = (game: object, answer: object = history) => {
+      const w = setup('held', { season: '2026', number: '3' }, [game]);
+      w.games.history.mockReturnValue(of(answer));
+      return w;
+    };
+    const openPanel = (w: ReturnType<typeof setup>) => {
+      (
+        w.el.querySelector('[data-menu-button="todos"]') as HTMLButtonElement
+      ).click();
+      w.fixture.detectChanges();
+      return w.el.querySelector('[data-reviewer-edits]') as HTMLDetailsElement;
+    };
+    const confirmButton = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('.wz-vote button') as HTMLButtonElement;
+
+    it('are read once "To check" is opened: folded, with a counter and who changed what', () => {
+      const w = open({ ...complete, createdBy: 'me' });
+      expect(w.games.history).not.toHaveBeenCalled();
+
+      const section = openPanel(w);
+      expect(w.games.history).toHaveBeenCalledExactlyOnceWith('g1');
+      expect(section.open).toBe(false);
+      expect(section.querySelector('.count')?.textContent?.trim()).toBe('1');
+      const line = section.querySelector('[data-change]') as HTMLButtonElement;
+      expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'P-a · goals by foot: 0 → 2 · Bob',
+      );
+      // Information only: the vote is not stopped by it
+      expect(confirmButton(w).disabled).toBe(false);
+
+      line.click();
+      w.fixture.detectChanges();
+      expect(w.state.step()).toBe(3);
+    });
+
+    it('before the first vote the whole history is shown by versions, mine as "you"', () => {
+      const w = open(
+        { ...complete, createdBy: 'me' },
+        { ...history, votedFor: null, since: null },
+      );
+      const section = openPanel(w);
+      expect(section.textContent).toContain('You have not voted yet');
+      const versions = [...section.querySelectorAll('[data-version]')].map(v =>
+        v.querySelector('summary')!.textContent!.trim(),
+      );
+      expect(versions[0]).toMatch(/^Bob · .* · 1 change$/);
+      expect(versions[1]).toMatch(/^you · .* · created the game$/);
+    });
+
+    it('a game saved before the history says so', () => {
+      const w = open(complete, { versions: [], votedFor: null, since: null });
+      expect(openPanel(w).textContent).toContain('No history yet');
+    });
+
+    it('a failed read is told and tried again', () => {
+      const w = open(complete);
+      w.games.history.mockReturnValueOnce(throwError(() => new Error('down')));
+      const section = openPanel(w);
+      expect(section.textContent).toContain('was not loaded');
+      w.click('Try again');
+      expect(section.querySelector('[data-change]')).not.toBeNull();
+    });
+
+    describe('the first change of a game somebody else sent to review', () => {
+      const edit = (w: ReturnType<typeof setup>, text = 'A fix') => {
+        w.store.updateGameFields({ kornatovskyNote: text });
+        w.fixture.detectChanges();
+      };
+
+      it('is asked about and not saved until the answer', () => {
+        vi.useFakeTimers();
+        try {
+          const w = open(review);
+          expect(w.dialog.open).not.toHaveBeenCalled();
+          edit(w);
+          expect(w.dialog.open).toHaveBeenCalledTimes(1);
+          expect(JSON.stringify(w.dialog.open.mock.calls[0][1])).toContain(
+            'goes back to its author',
+          );
+          vi.advanceTimersByTime(10_000);
+          expect(w.games.update).not.toHaveBeenCalled();
+
+          w.answer.next(true);
+          w.fixture.detectChanges();
+          expect(w.games.update).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('"Ask a question" drops the change and opens "To check"', () => {
+        const w = open(review);
+        edit(w);
+        w.answer.next(false);
+        w.fixture.detectChanges();
+        expect(w.store.hasChanges()).toBe(false);
+        expect(w.games.update).not.toHaveBeenCalled();
+        expect(
+          (w.el.querySelector('[data-menu-panel="todos"]') as HTMLElement)
+            .hidden,
+        ).toBe(false);
+      });
+
+      it('once agreed it is not asked again; the own game is never asked about', () => {
+        const w = open(review);
+        edit(w);
+        w.games.update.mockReturnValue(new Subject());
+        w.answer.next(true);
+        edit(w, 'Another fix');
+        expect(w.dialog.open).toHaveBeenCalledTimes(1);
+
+        const own = open({ ...review, createdBy: 'me' });
+        edit(own);
+        expect(own.dialog.open).not.toHaveBeenCalled();
+      });
+    });
+
+    it('after my change the button sends the game back to the author', () => {
+      const w = open({
+        ...review,
+        status: 'draft',
+        confirmations: [],
+        editors: ['ann', 'me'],
+        returnedBy: 'me',
+      });
+      expect(confirmButton(w).textContent?.trim()).toBe(
+        'Send back to the author',
+      );
+      expect(confirmButton(w).disabled).toBe(false);
+      w.games.confirm.mockReturnValue(
+        of({
+          ...review,
+          confirmations: [{ accountId: 'me', name: 'Me', at: 'x' }],
+        }) as never,
+      );
+      confirmButton(w).click();
+      w.fixture.detectChanges();
+      expect(w.games.confirm).toHaveBeenCalledWith('g1', 4);
+      expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith(
+        'Sent back to the author',
+        undefined,
+        expect.anything(),
+      );
+    });
+
+    it('the author publishes the game sent back to him', () => {
+      const w = open({
+        ...review,
+        createdBy: 'me',
+        confirmations: [{ accountId: 'bob', name: 'Bob', at: 'x' }],
+      });
+      expect(confirmButton(w).textContent?.trim()).toBe('Confirm');
+      expect(confirmButton(w).title).toContain('publishes the game');
+    });
+  });
+
   it('the review shows the estimate, marked as an estimate, once both squads exist', () => {
     // The numbers of the players are of S25/26: that season is the working one
     localStorage.setItem(
@@ -1496,7 +1929,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
       expect(w.el.querySelector('[role="alert"]')?.textContent).toContain(
-        'only the to-do list',
+        'only "To check" stays open',
       );
       expect(
         (w.el.querySelector('#wz-link') as HTMLInputElement).closest('fieldset')
@@ -1793,6 +2226,68 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe(true);
   });
 
+  it('the draft filters by "is / is not"; the rare switch and the chip "Active" are one choice (S10.84)', () => {
+    const recent = {
+      ...stored,
+      id: 'g0',
+      status: 'published',
+      playedAt: new Date(),
+      statistics: lineup.filter(l => l.playerId !== 'd'),
+    };
+    const w = setup('none', {}, [recent]);
+    captains(w);
+    w.click('3 · Draft');
+    w.click('Filters');
+    const names = () =>
+      [...w.el.querySelectorAll('.wz-pool-list li b')].map(b =>
+        b.textContent!.trim(),
+      );
+    const chip = (label: string) =>
+      [
+        ...w.el.querySelectorAll<HTMLButtonElement>(
+          '.wz-filters sfl-filter-chips button',
+        ),
+      ].find(
+        b =>
+          b.textContent!.trim() === label ||
+          b.getAttribute('aria-label')?.startsWith(label),
+      )!;
+    const press = (label: string) => {
+      chip(label).click();
+      w.fixture.detectChanges();
+    };
+    const rare = () =>
+      w.el.querySelector<HTMLInputElement>('.wz-filters [type="checkbox"]')!;
+    const dot = () =>
+      w.el.querySelector('button[aria-label="Filters"]')!.classList;
+    // The active ones by default: that is not a filter somebody set
+    expect(chip('Active').getAttribute('aria-pressed')).toBe('true');
+    expect(rare().checked).toBe(false);
+    expect(names()).toEqual(['P-b']);
+    expect(dot()).not.toContain('on');
+
+    press('Active: is,');
+    expect(names()).toEqual(['P-d']);
+    expect(rare().checked).toBe(true);
+    expect(dot()).toContain('on');
+    rare().click();
+    w.fixture.detectChanges();
+    expect(names()).toEqual(['P-b']);
+    expect(chip('Active').getAttribute('aria-pressed')).toBe('true');
+
+    press('Active');
+    expect(names()).toEqual(['P-b', 'P-d']);
+    expect(rare().checked).toBe(true);
+    press('Recent captain');
+    expect(names()).toEqual([]);
+    press('Recent captain: is,');
+    expect(names()).toEqual(['P-b', 'P-d']);
+    w.click('Reset filters');
+    expect(chip('Recent captain').getAttribute('aria-pressed')).toBe('false');
+    expect(rare().checked).toBe(true);
+    expect(dot()).not.toContain('on');
+  });
+
   it('the statistics step counts each number with − and + (board Stats), own goals too (S10.85)', () => {
     const w = setup();
     draft(w);
@@ -2000,6 +2495,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('Not published');
   });
 
+  it('the note of a saved game goes beside every page and follows its text (S10.40)', () => {
+    sessionStorage.clear();
+    const w = setup('held', { season: '2027', number: '3' }, [
+      { ...complete, season: 2027, staffNote: 'Reds 5:4' },
+    ]);
+    const floating = TestBed.inject(GameNoteStore);
+    w.click('4 · Statistics');
+    w.el.querySelector<HTMLButtonElement>('[data-menu-button="note"]')!.click();
+    w.fixture.detectChanges();
+    w.click('Keep it beside every page');
+    expect(floating.game()).toMatchObject({
+      season: 2027,
+      number: 3,
+      note: 'Reds 5:4',
+    });
+    w.type('wz-note-menu', 'Reds 6:4');
+    TestBed.tick();
+    expect(floating.game()?.note).toBe('Reds 6:4');
+  });
+
   describe('the menus of the toolbar (S10.124)', () => {
     const button = (w: ReturnType<typeof setup>, id: string) =>
       w.el.querySelector(`[data-menu-button="${id}"]`) as HTMLButtonElement;
@@ -2124,6 +2639,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe(true);
   });
 
+  describe('a new game opened on a Saturday (S10.82)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 26, 9, 30));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('is the game of today, with its season and number', () => {
+      const w = setup();
+      expect(w.store.game()).toMatchObject({
+        season: 2027,
+        number: 4,
+        playedAt: new Date(2026, 11, 26, 12),
+      });
+    });
+
+    it('is the game of the day asked in the address', () => {
+      const w = setup('none', {}, [], { date: '2027-01-02' });
+      expect(w.store.game()).toMatchObject({ season: 2027, number: 5 });
+    });
+  });
+
   it('a Saturday of December belongs to the next season: game 1 (S10.82)', () => {
     const w = setup();
     w.saturday('2026-12-05');
@@ -2177,7 +2714,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.el
         .querySelectorAll('ol[aria-label="Steps"] li')
         .item(n)
-        .querySelector('[data-mark]')
+        // The number of what is left on the step (S10.157) is another mark
+        .querySelector('[data-mark]:not([data-mark="todo"])')
         ?.getAttribute('data-mark') ?? 'none';
     // The game opens on a Saturday: the first step is done, the others are not
     expect([0, 1, 2, 3, 4, 5].map(mark)).toEqual([
@@ -2455,7 +2993,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     // The draft: no tile in the pool, none in the squads, no filter by position
     expect(w.el.querySelector('.wz-pool-list sfl-position-badge')).toBeNull();
     expect(w.el.querySelector('.wz-picks sfl-position-badge')).toBeNull();
-    expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+    expect(w.el.querySelector('.wz-pool sfl-position-select')).toBeNull();
     // The statistics: no column of the position, nobody misses one
     w.click('4 · Statistics');
     expect(w.el.querySelector('table.wz-stats sfl-position-select')).toBeNull();
@@ -2752,12 +3290,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).toEqual(['a', 'd', 'b']);
     });
 
-    it('narrows by the preferred position; a pick clears the search and keeps the position (S10.113)', () => {
+    /** A cell of the position picker of the panel; it opens when closed. */
+    const position = (w: ReturnType<typeof setup>, code: string) => {
+      const trigger = w.el.querySelector<HTMLButtonElement>(
+        '.wz-filters sfl-position-select button.trigger',
+      )!;
+      if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
+      w.fixture.detectChanges();
+      return document.querySelector<HTMLElement>(
+        `[role="gridcell"][data-code="${code}"]`,
+      )!;
+    };
+    const pickPosition = (w: ReturnType<typeof setup>, code: string) => {
+      position(w, code).click();
+      w.fixture.detectChanges();
+    };
+
+    it('narrows by the preferred positions; a pick clears the search and keeps the positions (S10.113)', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
       w.click('Filters');
-      w.click('DEF');
+      pickPosition(w, 'DEF:');
       expect(names(w)).toEqual(['P-b']);
       expect(w.el.textContent).toContain('Reset filters');
       w.click('Add P-b to Team P-c');
@@ -2766,41 +3320,25 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(names(w)).toEqual(['P-d']);
     });
 
-    it('narrows in two levels: a role, then a side of that role, without moving the bar (S10.113)', () => {
+    it('the filter is the position picker of the statistics, for several positions at once (S10.84)', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
       w.click('Filters');
-      const filter = () => w.el.querySelector('sfl-position-filter')!;
-      const sides = () =>
-        [...filter().querySelectorAll<HTMLButtonElement>('.dirs button')].map(
-          b => b.dataset['key'],
-        );
-      expect(filter().querySelector('.dirs')).not.toBeNull();
-      expect(sides()).toEqual([]);
-      w.click('DEF');
-      expect(sides()).toEqual(['DEF', 'DS', 'DC', 'DD']);
-      const side = (key: string) =>
-        filter().querySelector<HTMLButtonElement>(
-          `.dirs button[data-key="${key}"]`,
-        )!;
-      expect(side('DS').disabled).toBe(true);
-      const role = (key: string) =>
-        filter().querySelector<HTMLButtonElement>(
-          `.roles button[data-key="${key}"]`,
-        )!;
-      expect(role('MID').disabled).toBe(true);
-      role('DEF').click();
-      w.fixture.detectChanges();
-      expect(sides()).toEqual([]);
-      expect(filter().querySelector('.dirs')).not.toBeNull();
+      pickPosition(w, 'DEF:');
+      expect(names(w)).toEqual(['P-b']);
+      pickPosition(w, '');
+      expect(names(w)).toEqual(['P-b', 'P-d']);
+      // Nobody of the free players is a midfielder: the count says so
+      expect(position(w, 'MID:').getAttribute('aria-disabled')).toBe('true');
+      pickPosition(w, 'DEF:');
+      expect(names(w)).toEqual(['P-d']);
       const reset = () => w.el.querySelector<HTMLButtonElement>('.wz-reset')!;
-      w.click('Sort by points');
       expect(reset().disabled).toBe(false);
       reset().click();
       w.fixture.detectChanges();
-      expect(reset()).not.toBeNull();
       expect(reset().disabled).toBe(true);
+      expect(names(w)).toEqual(['P-b', 'P-d']);
     });
 
     it('keeps the filter and the order behind two icons next to the search (owner 2026-12-20)', () => {
@@ -2810,13 +3348,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const button = (label: string) =>
         w.el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
       expect(button('Filters')!.getAttribute('aria-expanded')).toBe('false');
-      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      expect(w.el.querySelector('sfl-filter-chips')).toBeNull();
       w.click('Filters');
       expect(button('Filters')!.getAttribute('aria-expanded')).toBe('true');
       expect(button('Filters')!.classList).not.toContain('on');
-      w.click('DEF');
+      pickPosition(w, 'DEF:');
       w.click('Filters');
-      expect(w.el.querySelector('sfl-position-filter')).toBeNull();
+      expect(w.el.querySelector('sfl-filter-chips')).toBeNull();
       expect(button('Filters')!.classList).toContain('on');
       expect(names(w)).toEqual(['P-b']);
 
@@ -2950,9 +3488,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('5 · Goal order');
       w.click('Live scorer');
       w.click('Add a goal');
-      w.pick('wz-author', 'a|live');
-      w.pick('wz-kind', 'head');
-      w.pick('wz-assist-0', 'b');
+      w.choose('Who scored?', 'P-a');
+      w.choose('Kind of goal', 'Header');
+      w.choose('Who passed?', 'P-b');
       w.click('Save goal 1');
       w.click('8 · Review');
       return w;
@@ -3016,40 +3554,186 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.fixture.detectChanges();
     };
 
-    it('is a menu of the toolbar on every step, review included (S10.124)', () => {
-      const w = setup();
+    const savedGame = (
+      over: Record<string, unknown> = {},
+      roles = ['ADMIN'],
+      lease: 'none' | 'held' = 'held',
+    ) =>
+      setup(
+        lease,
+        { season: '2026', number: '3' },
+        [{ ...complete, createdBy: 'me', ...over }],
+        {},
+        roles,
+      );
+    const todo = (over: Record<string, unknown> = {}) => ({
+      id: 'q1',
+      kind: 'question',
+      text: 'Who passed?',
+      place: '',
+      createdBy: 'ann',
+      createdByName: 'Anna',
+      createdAt: '2026-12-25T10:00:00.000Z',
+      doneAt: null,
+      replies: [],
+      ...over,
+    });
+    const head = (w: ReturnType<typeof setup>, id: string) =>
+      panel(w).querySelector(
+        `[data-section="${id}"] .head`,
+      ) as HTMLButtonElement;
+    const row = (w: ReturnType<typeof setup>, id: string) =>
+      panel(w).querySelector(`[data-todo="${id}"]`) as HTMLElement;
+    const send = (
+      w: ReturnType<typeof setup>,
+      form: HTMLFormElement,
+      text: string,
+    ) => {
+      form.querySelector('input')!.value = text;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      w.fixture.detectChanges();
+    };
+    const why = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('#wz-vote-why')!.textContent!.trim();
+
+    it('a notification leads to its place: the review step, the questions, the edits (S10.159)', () => {
+      const led = (query: Record<string, string>) =>
+        setup(
+          'held',
+          { season: '2026', number: '3' },
+          [{ ...complete, createdBy: 'me', todos: [todo()] }],
+          query,
+        );
+      const edits = (w: ReturnType<typeof setup>) =>
+        panel(w).querySelector('[data-reviewer-edits]') as HTMLDetailsElement;
+
+      const asked = led({ check: 'questions' });
+      expect(panel(asked).hidden).toBe(false);
+      expect(head(asked, 'question').getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+      expect(edits(asked).open).toBe(false);
+      // Closed by the person, it stays closed
+      icon(asked).click();
+      asked.fixture.detectChanges();
+      expect(panel(asked).hidden).toBe(true);
+
+      const changed = led({ step: 'review', check: 'edits' });
+      expect(edits(changed).open).toBe(true);
+      expect(
+        changed.el.querySelector('[aria-current="step"]')?.textContent,
+      ).toContain('Review');
+
+      expect(panel(led({ check: 'nonsense' })).hidden).toBe(true);
+    });
+
+    it('is one menu of the toolbar on every step, review included (S10.124, S10.157)', () => {
+      const w = savedGame();
       expect(panel(w).textContent).toContain('To check · all done');
-      // Empty: a green frame (owner 2026-12-19)
+      // Nothing open: a green frame (owner 2026-12-19)
       expect(panel(w).dataset['tone']).toBe('ok');
       expect(icon(w).dataset['tone']).toBe('ok');
-      expect(
-        (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
-      ).toBe('Add a question or comment…');
+      expect(icon(w).querySelector('.badge')).toBeNull();
+      expect(w.el.querySelector('[data-menu-button="checks"]')).toBeNull();
       w.click('8 · Review');
       expect(icon(w)).not.toBeNull();
+      expect(w.el.querySelector('[data-left]')?.textContent).toContain(
+        'All done',
+      );
     });
 
-    it('its icon counts the open items (S10.124)', () => {
+    it('three sections, closed at first, each says its open items in words', () => {
+      const w = savedGame({ todos: [todo(), todo({ id: 'q2', doneAt: 'x' })] });
+      for (const id of ['required', 'question', 'comment']) {
+        expect(head(w, id).getAttribute('aria-expanded')).toBe('false');
+        const body = head(w, id).getAttribute('aria-controls')!;
+        expect((w.el.querySelector(`#${body}`) as HTMLElement).hidden).toBe(
+          true,
+        );
+      }
+      expect(head(w, 'question').textContent).toContain('1 open');
+      expect(head(w, 'comment').textContent).toContain('all done');
+
+      head(w, 'question').click();
+      w.fixture.detectChanges();
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
+      expect(
+        (w.el.querySelector('#wz-check-question') as HTMLElement).hidden,
+      ).toBe(false);
+    });
+
+    it('a new game has its required items at once; a click opens the step', () => {
       const w = setup();
-      expect(icon(w).querySelector('.badge')).toBeNull();
-      ask(w, 'Who scored the second?');
-      expect(icon(w).textContent).toContain('To check · 1 open');
-      expect(icon(w).querySelector('.badge')?.textContent?.trim()).toBe('1');
+      const left = w.state.requiredLeft().map(c => c.id);
+      expect(left).toEqual(expect.arrayContaining(['captains', 'mvp']));
+      expect(icon(w).querySelector('.badge')?.textContent?.trim()).toBe(
+        String(left.length),
+      );
+      // Empty is not a mistake: amber, not red
       expect(icon(w).dataset['tone']).toBe('open');
+      const mvp = panel(w).querySelector('[data-publish-check="mvp"]')!;
+      expect(mvp.querySelector('input')).toBeNull();
+
+      w.click('Fix: One captain in each team');
+      expect(w.el.querySelector('sfl-wizard-captains-step')).not.toBeNull();
     });
 
-    it('an item of a new game waits in the page: a red frame, counted on its step and in the review', () => {
+    it('an item of a step that is not open yet leads to the step before it', () => {
+      const w = setup();
+      w.click('Fix: Both teams have players');
+      expect(w.el.querySelector('sfl-wizard-captains-step')).not.toBeNull();
+    });
+
+    it('from S26/27 a game without an MVP takes no vote; before it the MVP is optional', () => {
+      const w = savedGame({ statistics: lineup });
+      const mvp = () => w.state.checks().find(c => c.id === 'mvp')!;
+      expect(mvp().optional).toBe(true);
+      expect(w.state.confirmBlock()).toBeNull();
+
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      expect(mvp()).toMatchObject({ optional: false, state: 'pending' });
+      expect(w.state.confirmBlock()).toContain('Still to check');
+    });
+
+    it('the wizard, the steps, Confirm and the list of the games count the same', () => {
+      const todos = [
+        todo({ step: 3 }),
+        todo({ id: 'q2', kind: 'comment', step: 0 }),
+      ];
+      const saved = {
+        ...complete,
+        season: 2027,
+        createdBy: 'me',
+        statistics: lineup,
+        todos,
+      };
+      const w = setup('held', { season: '2027', number: '3' }, [saved]);
+      const counts = toCheckOf(w.store.game() as never);
+      const ofList = toCheckOf(saved as never);
+      expect(w.state.toCheck()).toEqual(ofList);
+      expect(counts.questions + counts.comments).toBe(2);
+      expect(ofList.required).toBeGreaterThan(0);
+      const steps = w.state.steps.map((_, i) => w.state.leftOnStep(i));
+      expect(steps.reduce((a, b) => a + b, 0)).toBe(ofList.total);
+      expect(why(w)).toContain(toCheckText(ofList));
+    });
+
+    it('an item of a new game waits in the page, counted on its step and in the review', () => {
       const w = setup();
       fill(w);
       w.click('3 · Draft');
+      const before = w.state.toCheck().total;
       ask(w, 'Is it Kaspars in BMW?');
 
       expect(w.games.addTodo).not.toHaveBeenCalled();
-      expect(panel(w).getAttribute('aria-label')).toBe('To check · 1 open');
-      // Open items: a red frame
+      expect(panel(w).getAttribute('aria-label')).toBe(
+        `To check · ${before + 1} open`,
+      );
       expect(panel(w).dataset['tone']).toBe('open');
+      // The section of the new item opens, so it is seen
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
       expect(panel(w).textContent).toContain('Is it Kaspars in BMW?');
-      expect(panel(w).textContent).toContain('Draft');
       const step = [...w.el.querySelectorAll('.wz-steps button')].find(b =>
         b.textContent?.includes('3 · Draft'),
       )!;
@@ -3058,9 +3742,90 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       );
 
       w.click('8 · Review');
-      const check = w.el.querySelector('[data-publish-check="todos"]')!;
-      expect(check.getAttribute('data-state')).toBe('pending');
-      expect(check.textContent).toContain('1 open');
+      const left = w.el.querySelector('[data-left]')!.textContent;
+      expect(left).toContain('Is it Kaspars in BMW?');
+      expect(left).toContain('The halves');
+    });
+
+    it('the item of another person has no checkbox: who closes it and a field to answer', () => {
+      const w = savedGame({ todos: [todo()] }, ['EDITOR']);
+      const item = row(w, 'q1');
+      expect(item.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(item.textContent).toContain('closes: Anna');
+      expect(item.textContent).not.toContain('with a reason');
+      expect(why(w)).toBe('Still to check: 1 question. Closed by Anna');
+
+      send(w, item.querySelector('form')!, 'By foot');
+      expect(w.games.replyTodo).toHaveBeenCalledWith('g1', 'q1', {
+        text: 'By foot',
+      });
+    });
+
+    it('my item with an answer of another person is marked "answered"', () => {
+      const w = savedGame({
+        todos: [
+          todo({
+            createdBy: 'me',
+            replies: [
+              {
+                id: 'r1',
+                text: 'By head',
+                createdBy: 'ann',
+                createdByName: 'Anna',
+                createdAt: 'x',
+              },
+            ],
+          }),
+        ],
+      });
+      expect(row(w, 'q1').textContent).toContain('By head');
+      expect(row(w, 'q1').querySelector('.answered')).not.toBeNull();
+      expect(why(w)).toContain('Closed by you');
+    });
+
+    it('the admin closes the item of another person only with a reason', () => {
+      const w = savedGame({ todos: [todo()] });
+      (
+        row(w, 'q1').querySelector(
+          'button[aria-label^="Close with a reason"]',
+        ) as HTMLButtonElement
+      ).click();
+      w.fixture.detectChanges();
+      const form = [...row(w, 'q1').querySelectorAll('form')].at(-1)!;
+      send(w, form, '  ');
+      expect(w.games.patchTodo).not.toHaveBeenCalled();
+      send(w, form, 'He left');
+      expect(w.games.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+        done: true,
+        reason: 'He left',
+      });
+    });
+
+    it('a moderator without the right to edit reads the game, asks and votes; takes no lease', () => {
+      const w = savedGame(
+        {
+          status: 'review',
+          createdBy: 'ann',
+          confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+        },
+        ['MODERATOR'],
+        'none',
+      );
+      expect(w.lease.start).not.toHaveBeenCalled();
+      expect(w.state.locked()).toBe(true);
+      expect(w.state.saveStatus().state).toBe('readonly');
+      expect(w.el.querySelector('[data-viewer]')).not.toBeNull();
+      expect(
+        (w.el.querySelector('fieldset.wz-lock') as HTMLFieldSetElement)
+          .disabled,
+      ).toBe(true);
+      expect(w.state.confirmBlock()).toBeNull();
+
+      ask(w, 'Who passed?');
+      expect(w.games.addTodo).toHaveBeenCalled();
+      expect(
+        row(w, 'x1').querySelector('input[type="checkbox"]'),
+      ).not.toBeNull();
     });
 
     it('the items of a new game reach the server when it is created, before the wizard leaves (S10.125)', () => {
@@ -3074,6 +3839,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       expect(w.games.addTodo).toHaveBeenCalledTimes(1);
       expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
         text: 'Is it Kaspars in BMW?',
         step: 2,
         place: 'Draft',
@@ -3092,6 +3858,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ask(w, 'Second goal: by head?');
 
       expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
         text: 'Second goal: by head?',
         step: 0,
         place: 'Game',
@@ -3105,6 +3872,137 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         done: true,
       });
       expect(panel(w).textContent).toContain('To check · all done');
+    });
+
+    const flag = (w: ReturnType<typeof setup>, about: string) =>
+      w.el.querySelector(`[data-todo-flag="${about}"]`) as HTMLElement;
+    const press = (w: ReturnType<typeof setup>, el: HTMLElement) => {
+      el.click();
+      w.fixture.detectChanges();
+    };
+
+    it('the flag of a player opens "To check" at his item (S10.100)', () => {
+      const w = savedGame({
+        todos: [todo({ id: 'q0' }), todo({ playerId: 'b', kind: 'comment' })],
+      });
+      for (const step of ['3 · Draft', '4 · Statistics', '8 · Review']) {
+        w.click(step);
+        expect(flag(w, 'b').getAttribute('aria-label')).toBe(
+          '1 open item about P-b: show in To check',
+        );
+        expect(flag(w, 'a').getAttribute('aria-label')).toBe('Ask about P-a');
+      }
+      expect(panel(w).hidden).toBe(true);
+
+      press(w, flag(w, 'b'));
+      expect(panel(w).hidden).toBe(false);
+      expect(head(w, 'comment').getAttribute('aria-expanded')).toBe('true');
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(row(w, 'q1'));
+    });
+
+    it('the flag of a player without items asks about him; the item goes with the player', () => {
+      const w = savedGame();
+      w.click('4 · Statistics');
+      press(w, flag(w, 'b'));
+      expect(document.activeElement?.id).toBe('wz-todo-new');
+      expect(panel(w).querySelector('[data-about]')!.textContent).toContain(
+        'Statistics · P-b',
+      );
+
+      ask(w, 'A goalkeeper?');
+      expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
+        text: 'A goalkeeper?',
+        step: 3,
+        place: 'Statistics · P-b',
+        playerId: 'b',
+      });
+      // The next item is about the step again
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+    });
+
+    it('the choice of a player is dropped by its button and on another step', () => {
+      const w = savedGame();
+      w.click('4 · Statistics');
+      press(w, flag(w, 'b'));
+      w.click('Not about P-b');
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+
+      press(w, flag(w, 'b'));
+      w.click('3 · Draft');
+      expect(panel(w).querySelector('[data-about]')).toBeNull();
+    });
+
+    it('a goal of the order has its flag', () => {
+      const w = savedGame({
+        statistics: complete.statistics.map(l =>
+          l.playerId === 'b' ? { ...l, goalsByFoot: 1 } : l,
+        ),
+        events: [
+          { n: 1, kind: 'goal', teamId: 't1', authorId: 'b', assistIds: [] },
+        ],
+        todos: [todo({ goal: 1, step: 4 })],
+      });
+      w.click('5 · Goal order');
+      press(w, flag(w, 'goal-1'));
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(row(w, 'q1'));
+    });
+
+    it('who may not change the game still uses the flags', () => {
+      const w = savedGame(
+        { status: 'review', createdBy: 'ann' },
+        ['MODERATOR'],
+        'none',
+      );
+      w.click('4 · Statistics');
+      // A form control would be switched off by the lock of the step
+      expect(flag(w, 'b').tagName).not.toBe('BUTTON');
+      expect(flag(w, 'b').tabIndex).toBe(0);
+      flag(w, 'b').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter' }),
+      );
+      w.fixture.detectChanges();
+      expect(panel(w).hidden).toBe(false);
+    });
+
+    it('the author changes the words of his open item, nobody else has the button', () => {
+      const w = savedGame({
+        todos: [todo({ createdBy: 'me' }), todo({ id: 'q2' })],
+      });
+      const edit = (id: string) =>
+        row(w, id).querySelector(
+          'button[aria-label^="Edit"]',
+        ) as HTMLButtonElement;
+      expect(edit('q2')).toBeNull();
+      icon(w).click();
+      press(w, head(w, 'question'));
+
+      press(w, edit('q1'));
+      const field = () =>
+        row(w, 'q1').querySelector(
+          '[data-edit] textarea',
+        ) as HTMLTextAreaElement;
+      expect(field().value).toBe('Who passed?');
+      expect(document.activeElement).toBe(field());
+      // Escape leaves the words, not the whole menu
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      w.fixture.detectChanges();
+      expect(field()).toBeNull();
+      expect(w.games.patchTodo).not.toHaveBeenCalled();
+
+      press(w, edit('q1'));
+      field().value = 'Who passed for #2?';
+      field().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
+      );
+      w.fixture.detectChanges();
+      expect(w.games.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+        text: 'Who passed for #2?',
+      });
     });
   });
 

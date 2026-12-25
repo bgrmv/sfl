@@ -12,25 +12,57 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
+  captainsDuel,
   GameMetadataError,
   afterEdit,
   afterUnconfirm,
+  changesSince,
+  closeVersion,
   confirmationRefusal,
   countMissing,
+  creatorAfterSave,
+  gameAuthor,
   gameForecast,
+  gameWeek,
+  latestVotes,
+  matchesSeasonCalendar,
   missingGames,
   openTodos,
+  processQueue,
+  queueSummary,
+  queueWeeks,
+  type QueueGame,
+  type QueueShow,
+  recordVersion,
+  returnedAfterEdit,
+  todoClosing,
   savedGameStatus,
+  scoreMismatches,
+  seasonLabel,
+  seasonOf,
   statusAfterConfirmation,
+  upcomingForecast,
+  type RangeGameInput,
+  versionSteps,
+  type GameNews,
+  type GameVersion,
+  type VersionVote,
 } from '@sfl/domain';
 import { randomUUID } from 'node:crypto';
 import {
   gameRuleViolations,
   GAME_RULE_MESSAGES,
+  hasPositions,
+  type GameDuel,
+  type GameHistoryDTO,
   type GameTodoInput,
+  GAME_TODO_REPLIES_MAX,
   type GameTodoPatch,
+  type GameTodoReplyInput,
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
+import { NotificationsService } from '../notifications/notifications.service';
+import { SeasonLockService } from '../seasons/season-lock.service';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { assertFans, namedFans, peopleOf } from '../users/fans';
 import { IUser, User } from '../users/users.schema';
@@ -48,6 +80,7 @@ import {
   IGameMetadata,
   IPlayerGameResultMetadata,
 } from './game.schema';
+import { contentOf, recordOf, versionOf } from './game-history';
 
 /** The lease of a game lasts this long and is renewed by the pulse of the editor (ADR 0015). */
 export const LOCK_TTL_MS = 2 * 60 * 1000;
@@ -55,6 +88,9 @@ export const LOCK_TTL_MS = 2 * 60 * 1000;
 /** A list without a season is capped: a game weighs about 18 KB. */
 export const DEFAULT_GAMES_LIMIT = 100;
 export const MAX_GAMES_LIMIT = 500;
+
+/** So much of a note is shown in the queue of old games (S10.40). */
+const NOTE_START = 160;
 
 const NUMBER_TAKEN = 'A game with this number and season already exists';
 
@@ -66,6 +102,10 @@ export interface Editor {
   accountId: string;
   ifMatch?: string;
 }
+
+/** A game as read from the database, for its history (S10.158). */
+type StoredGame = IGame & { _id: Types.ObjectId; updatedAt?: Date };
+type GameDay = Pick<IGame, 'playedAt' | 'season' | 'number'>;
 
 const toSnapshot = (
   game: {
@@ -99,6 +139,9 @@ export class GamesService {
     private readonly transactions: TransactionService,
     private readonly publishedGames: PublishedGamesCache,
 
+    private readonly notifications: NotificationsService,
+    private readonly seasonLock: SeasonLockService,
+
     private readonly logger: FileLoggerService,
 
     @InjectConnection()
@@ -115,7 +158,7 @@ export class GamesService {
     const fansOf = (g: object) =>
       (g as { fanIds?: string[] | null }).fanIds ?? null;
     // The fans are named here too (S10.141)
-    const [names, people] = await Promise.all([
+    const [authors, people] = await Promise.all([
       storyAuthorNames(this.connection, games.map(idOf).filter(Boolean)),
       peopleOf(
         this.connection,
@@ -124,7 +167,10 @@ export class GamesService {
     ]);
     return games.map(g => ({
       ...g,
-      storyAuthor: idOf(g) ? (names.get(idOf(g)) ?? '') : '',
+      storyAuthor: authors.get(idOf(g))?.name ?? '',
+      ...(authors.get(idOf(g))?.deceased
+        ? { storyAuthorDeceased: true }
+        : null),
       // A fan belongs to a game: the author is marked when he is a fan of this one
       storyAuthorFan: !!idOf(g) && !!fansOf(g)?.includes(idOf(g)),
       ...(fansOf(g) ? { fans: namedFans(fansOf(g)!, people) } : null),
@@ -161,6 +207,100 @@ export class GamesService {
     return await (cap ? query.limit(cap) : query).exec();
   }
 
+  /**
+   * The captains of a game face to face by the published games before it (S10.149): a published
+   * game, or one still ahead (its day has not passed), of which only the captains and the
+   * forecast are told. `null` for everything else, so a draft stays unknown to the public.
+   */
+  async duel(
+    season: number,
+    number: number,
+    today = new Date(),
+  ): Promise<GameDuel | null> {
+    const game = await this.gameModel
+      .findOne(
+        { season, number, deletedAt: null },
+        {
+          season: 1,
+          number: 1,
+          playedAt: 1,
+          status: 1,
+          teams: 1,
+          statistics: 1,
+        },
+      )
+      .lean()
+      .exec();
+    if (!game) return null;
+    const published = game.status === EnumGameStatus.Published;
+    const startOfToday = new Date(today).setUTCHours(0, 0, 0, 0);
+    if (
+      !published &&
+      (game.status === EnumGameStatus.Skipped ||
+        new Date(game.playedAt).getTime() < startOfToday)
+    ) {
+      return null;
+    }
+
+    const squads = game.teams.map(team =>
+      game.statistics.filter(s => String(s.teamId) === String(team.id)),
+    );
+    const captains = squads.map(rows => rows.find(s => s.isCaptain)?.playerId);
+    if (squads.length !== 2 || !captains[0] || !captains[1]) return null;
+    const ids: [string, string] = [String(captains[0]), String(captains[1])];
+
+    const [before, careers] = await Promise.all([
+      this.gameModel
+        .find(
+          {
+            status: EnumGameStatus.Published,
+            deletedAt: null,
+            'statistics.playerId': { $in: ids },
+            $or: [
+              { season: { $lt: season } },
+              { season, number: { $lt: number } },
+            ],
+          },
+          {
+            season: 1,
+            number: 1,
+            'metadata.scoreFirstDraft': 1,
+            'metadata.scoreSecondDraft': 1,
+            [`metadata.players.${ids[0]}`]: 1,
+            [`metadata.players.${ids[1]}`]: 1,
+          },
+        )
+        .lean()
+        .exec(),
+      // A captain alone is not a squad: the forecast waits for the players of both teams
+      !published && squads.every(rows => rows.length > 1)
+        ? this.playerMetadata.careerForms()
+        : null,
+    ]);
+    const games = before.map(g => ({
+      id: String(g._id),
+      season: g.season,
+      number: g.number,
+      metadata: (g.metadata ?? {}) as RangeGameInput['metadata'],
+    }));
+
+    return {
+      season,
+      number,
+      playedAt: new Date(game.playedAt).toISOString(),
+      upcoming: !published,
+      captains: [
+        { playerId: ids[0], color: game.teams[0].color },
+        { playerId: ids[1], color: game.teams[1].color },
+      ],
+      ancient: captainsDuel(games, ids, 'ancient'),
+      ...(hasPositions(season)
+        ? { positional: captainsDuel(games, ids, 'positional') }
+        : {}),
+      ...(careers ? { expected: upcomingForecast(game, careers) } : {}),
+    };
+  }
+
   /** Past Saturdays that wait for their game, season by season (`@sfl/domain`). */
   async missing(today = new Date()) {
     const saved = await this.gameModel
@@ -171,11 +311,95 @@ export class GamesService {
     return { total: countMissing(seasons), seasons };
   }
 
+  /**
+   * The past Saturdays on the way to the statistics (S10.40): one light read, the notes cut by the
+   * database. A pasted round review is a source as good as the note of the staff.
+   */
+  private async queue(today: Date) {
+    const start = (field: string) => ({
+      $trim: {
+        input: { $substrCP: [{ $ifNull: [field, ''] }, 0, NOTE_START * 2] },
+      },
+    });
+    const games = await this.gameModel
+      .aggregate<Omit<QueueGame, 'id'> & { _id: Types.ObjectId }>([
+        { $match: { deletedAt: null } },
+        {
+          $project: {
+            season: 1,
+            number: 1,
+            status: 1,
+            staff: start('$staffNote'),
+            review: start('$kornatovskyNote'),
+          },
+        },
+        {
+          $project: {
+            season: 1,
+            number: 1,
+            status: 1,
+            note: { $cond: [{ $ne: ['$staff', ''] }, '$staff', '$review'] },
+          },
+        },
+      ])
+      .exec();
+    return processQueue(
+      games.map(g => ({
+        id: String(g._id),
+        season: g.season,
+        number: g.number,
+        status: g.status,
+        note: g.note.replace(/\s+/g, ' ').slice(0, NOTE_START),
+      })),
+      today,
+    );
+  }
+
+  async queueSummary(today = new Date()) {
+    return queueSummary(await this.queue(today));
+  }
+
+  async queueWeeks(
+    {
+      show,
+      season,
+      offset,
+      limit,
+    }: { show: QueueShow; season?: number; offset: number; limit: number },
+    today = new Date(),
+  ) {
+    const weeks = queueWeeks(await this.queue(today), show, season);
+    return { total: weeks.length, weeks: weeks.slice(offset, offset + limit) };
+  }
+
   /** The status `published` comes only from the confirmations (S10.35). */
   private assertNotPublished(game: { status?: string }) {
     if (game.status === EnumGameStatus.Published) {
       throw new BadRequestException(
         'A game is published by two confirmations, not by saving it',
+      );
+    }
+  }
+
+  /**
+   * The season and the number follow from the date (S10.82). A game saved before the rule is
+   * edited as it is, until its date, season or number changes.
+   */
+  private assertCalendar(game: GameDay, stored?: GameDay) {
+    if (
+      stored &&
+      stored.season === game.season &&
+      stored.number === game.number &&
+      stored.playedAt?.getTime() === game.playedAt.getTime()
+    ) {
+      return;
+    }
+    const verdict = matchesSeasonCalendar(game);
+    if (verdict.ok === false) {
+      throw new BadRequestException(
+        verdict.reason === 'not-saturday'
+          ? 'A game is played on a Saturday'
+          : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
       );
     }
   }
@@ -212,6 +436,7 @@ export class GamesService {
       number: game.number,
     });
     this.assertNotPublished(game);
+    this.assertCalendar(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
     await assertFans(this.connection, game.fanIds, game.statistics ?? []);
     // A new game is not on review: the creator sends it there with his confirmation
@@ -233,6 +458,7 @@ export class GamesService {
     try {
       // The game and the metadata of its players are saved together (S3.5)
       return await this.changeGames(async session => {
+        await this.seasonLock.assertOpen(game.season, session);
         await this.gameModel.create([game], { session });
         const createdGame = await this.gameModel
           .findOne({
@@ -252,6 +478,8 @@ export class GamesService {
             flattenObjectIds: false,
           }) as unknown as WithId<IGame>,
           session,
+          null,
+          this.historyAfterSave(null, createdGame, accountId).set,
         );
       });
     } catch (error) {
@@ -279,7 +507,7 @@ export class GamesService {
    */
   private async assertEditable(
     _id: string,
-    game: { status?: string },
+    game: { status?: string; season?: number },
     editor: Editor,
     session: ClientSession,
   ) {
@@ -289,6 +517,9 @@ export class GamesService {
       .session(session)
       .exec();
     if (!stored) throw new NotFoundException('Game is not found');
+    // Neither a change of a closed season nor a move into one (S10.140)
+    for (const season of new Set([stored.season, game.season ?? stored.season]))
+      await this.seasonLock.assertOpen(season, session);
     if (stored.status === EnumGameStatus.Published) {
       throw new ConflictException(
         'Revoke the published game before changing it',
@@ -344,6 +575,12 @@ export class GamesService {
   async lock(_id: string, accountId: string) {
     const now = new Date();
     const name = await this.nameOf(accountId);
+    const asked = await this.gameModel
+      .findOne({ _id, deletedAt: null })
+      .select('season')
+      .lean()
+      .exec();
+    if (asked) await this.seasonLock.assertOpen(asked.season);
 
     const taken = await this.gameModel
       .findOneAndUpdate(
@@ -410,21 +647,39 @@ export class GamesService {
     try {
       return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, input, editor, session);
+        this.assertCalendar(input, stored);
         // A patch without statistics keeps the stored ones, and they decide the status
         const statistics = input.statistics ?? stored.statistics ?? [];
-        await assertStoryAuthor(this.connection, input.storyAuthorId);
-        await assertFans(this.connection, input.fanIds, statistics);
+        await assertStoryAuthor(
+          this.connection,
+          input.storyAuthorId,
+          stored.storyAuthorId,
+        );
+        await assertFans(
+          this.connection,
+          input.fanIds,
+          statistics,
+          stored.fanIds,
+        );
         const status = savedGameStatus(
           input.status ?? stored.status,
           statistics.length,
           stored.status,
         );
 
+        const creator = creatorAfterSave(
+          { statistics: stored.statistics?.length ?? 0 },
+          statistics.length,
+          editor.accountId,
+        );
+
+        const kept = await this.readHistory(stored, session);
         const before = await this.gameModel
           // A change of the content takes the votes of the others back and raises the version
           .findOneAndUpdate(this.checkedGame(_id, stored), {
             $set: {
               ...input,
+              ...(creator ? { createdBy: creator } : {}),
               ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             },
             $addToSet: { editors: editor.accountId },
@@ -440,12 +695,16 @@ export class GamesService {
           .session(session)
           .exec();
 
+        const history = this.historyAfterSave(kept, updated, editor.accountId);
+        await this.tellSaved(stored, updated, editor, history.sitting, session);
+
         return await this.runMetadataFlow(
           updated.toJSON({
             flattenObjectIds: false,
           }) as unknown as WithId<IGame>,
           session,
           toSnapshot(before),
+          history.set,
         );
       });
     } catch (error) {
@@ -461,20 +720,39 @@ export class GamesService {
     try {
       return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, game, editor, session);
-        await assertStoryAuthor(this.connection, game.storyAuthorId);
-        await assertFans(this.connection, game.fanIds, game.statistics ?? []);
+        this.assertCalendar(game, stored);
+        await assertStoryAuthor(
+          this.connection,
+          game.storyAuthorId,
+          stored.storyAuthorId,
+        );
+        await assertFans(
+          this.connection,
+          game.fanIds,
+          game.statistics ?? [],
+          stored.fanIds,
+        );
         const status = savedGameStatus(
           game.status,
           game.statistics?.length ?? 0,
           stored.status,
         );
 
+        const creator = creatorAfterSave(
+          { statistics: stored.statistics?.length ?? 0 },
+          game.statistics?.length ?? 0,
+          editor.accountId,
+        );
+
+        const kept = await this.readHistory(stored, session);
         const updatedGame = await this.gameModel
           .findOneAndReplace(this.checkedGame(_id, stored), {
             ...game,
             ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             // What the body does not have and the server keeps (S13.15)
-            ...(stored.createdBy ? { createdBy: stored.createdBy } : {}),
+            ...((creator ?? stored.createdBy)
+              ? { createdBy: creator ?? stored.createdBy }
+              : {}),
             ...(stored.revoked ? { revoked: stored.revoked } : {}),
             createdAt: stored.get('createdAt') as Date | undefined,
             editors: [
@@ -508,12 +786,23 @@ export class GamesService {
           .session(session)
           .exec();
 
+        const history = this.historyAfterSave(kept, replaced, editor.accountId);
+        await this.tellSaved(
+          stored,
+          replaced,
+          editor,
+          history.sitting,
+          session,
+        );
+
         return await this.runMetadataFlow(
           replaced.toJSON({
             flattenObjectIds: false,
           }) as unknown as WithId<IGame>,
           session,
           toSnapshot(updatedGame),
+          // Not in the body: written anew with the replaced game
+          history.set,
         );
       });
     } catch (error) {
@@ -543,26 +832,29 @@ export class GamesService {
     }
     const todo = {
       id: randomUUID(),
+      kind: input.kind ?? 'question',
       text: input.text,
       ...(input.step === undefined ? {} : { step: input.step }),
       place: input.place ?? '',
+      ...(input.playerId === undefined ? {} : { playerId: input.playerId }),
+      ...(input.goal === undefined ? {} : { goal: input.goal }),
       createdBy: accountId,
       createdByName: await this.nameOf(accountId),
       createdAt: new Date(),
       doneBy: null,
       doneByName: null,
       doneAt: null,
+      doneReason: null,
+      replies: [],
     };
-    return await this.withTodos(_id, { $push: { todos: todo } }, {});
+    return await this.withTodos(_id, { $push: { todos: todo } }, {}, game => ({
+      type: 'item',
+      actor: accountId,
+      game,
+    }));
   }
 
-  /** Closes an item or opens it again (anybody who fills games), or changes its words (its author). */
-  async patchTodo(
-    _id: string,
-    todoId: string,
-    accountId: string,
-    patch: GameTodoPatch,
-  ) {
+  private async todoOf(_id: string, todoId: string) {
     const game = await this.gameModel
       .findOne({ _id, deletedAt: null, 'todos.id': todoId })
       .select('todos')
@@ -570,40 +862,139 @@ export class GamesService {
       .exec();
     const todo = game?.todos?.find(x => x.id === todoId);
     if (!todo) throw new NotFoundException('The item is not found');
+    return todo;
+  }
+
+  private async replyOf(accountId: string, text: string) {
+    return {
+      id: randomUUID(),
+      text,
+      createdBy: accountId,
+      createdByName: await this.nameOf(accountId),
+      createdAt: new Date(),
+    };
+  }
+
+  /** A reply under an open item (S10.157); like the item, it is no change of the game. */
+  async replyTodo(
+    _id: string,
+    todoId: string,
+    accountId: string,
+    input: GameTodoReplyInput,
+  ) {
+    const todo = await this.todoOf(_id, todoId);
+    if (todo.doneAt) throw new ConflictException('The item is closed');
+    if ((todo.replies ?? []).length >= GAME_TODO_REPLIES_MAX) {
+      throw new ConflictException(
+        `An item holds up to ${GAME_TODO_REPLIES_MAX} replies`,
+      );
+    }
+    const reply = await this.replyOf(accountId, input.text);
+    return await this.withTodos(
+      _id,
+      { $push: { 'todos.$.replies': reply } },
+      { 'todos.id': todoId },
+      game => ({
+        type: 'reply',
+        actor: accountId,
+        game,
+        itemBy: todo.createdBy,
+      }),
+    );
+  }
+
+  /**
+   * Closes an item or opens it again: its author, or the admin with a reason (S10.157). The words
+   * are changed only by the author.
+   */
+  async patchTodo(
+    _id: string,
+    todoId: string,
+    { accountId, isAdmin }: { accountId: string; isAdmin: boolean },
+    patch: GameTodoPatch,
+  ) {
+    const todo = await this.todoOf(_id, todoId);
     if (patch.text !== undefined && todo.createdBy !== accountId) {
       throw new ForbiddenException('Only its author changes the words');
     }
+    const closing = todoClosing(todo, accountId, isAdmin);
+    if (patch.done !== undefined && closing === 'no') {
+      throw new ForbiddenException('Only its author closes or opens the item');
+    }
+    if (
+      patch.done !== undefined &&
+      closing === 'with-reason' &&
+      !patch.reason
+    ) {
+      throw new BadRequestException(
+        'Give a reason to close or open the item of another person',
+      );
+    }
+    const reason = closing === 'with-reason' ? patch.reason : undefined;
     const set: Record<string, unknown> = {};
+    const push: Record<string, unknown> = {};
     if (patch.text !== undefined) set['todos.$.text'] = patch.text;
     if (patch.done === true && !todo.doneAt) {
       set['todos.$.doneAt'] = new Date();
       set['todos.$.doneBy'] = accountId;
       set['todos.$.doneByName'] = await this.nameOf(accountId);
+      set['todos.$.doneReason'] = reason ?? null;
     }
-    if (patch.done === false) {
+    if (patch.done === false && todo.doneAt) {
       set['todos.$.doneAt'] = null;
       set['todos.$.doneBy'] = null;
       set['todos.$.doneByName'] = null;
+      set['todos.$.doneReason'] = null;
+      // An open item has no "closed by": the reason of the admin stays as his reply
+      if (reason) {
+        push['todos.$.replies'] = await this.replyOf(accountId, reason);
+      }
     }
     if (!Object.keys(set).length) return await this.withTodos(_id, null, {});
-    return await this.withTodos(_id, { $set: set }, { 'todos.id': todoId });
+    return await this.withTodos(
+      _id,
+      { $set: set, ...(Object.keys(push).length ? { $push: push } : {}) },
+      { 'todos.id': todoId },
+      game =>
+        'todos.$.doneAt' in set
+          ? {
+              // Opened again by the admin: his reason is a reply under the item
+              type: patch.done ? 'closed' : 'reply',
+              actor: accountId,
+              game,
+              itemBy: todo.createdBy,
+            }
+          : null,
+    );
   }
 
+  /** Writes the list, and in the same transaction who is told of it (S10.159). */
   private async withTodos(
     _id: string,
     update: mongoose.UpdateQuery<Game> | null,
     filter: Record<string, unknown>,
+    newsOf: (game: IGame) => GameNews | null = () => null,
   ) {
-    const game = update
-      ? await this.gameModel
-          .findOneAndUpdate({ _id, deletedAt: null, ...filter }, update, {
-            returnDocument: 'after',
-            timestamps: false,
-          })
-          .exec()
-      : await this.gameModel.findOne({ _id, deletedAt: null }).exec();
-    if (!game) throw new NotFoundException('Game is not found');
-    return game;
+    if (!update) {
+      const game = await this.gameModel
+        .findOne({ _id, deletedAt: null })
+        .exec();
+      if (!game) throw new NotFoundException('Game is not found');
+      return game;
+    }
+    return await this.transactions.run(async session => {
+      const game = await this.gameModel
+        .findOneAndUpdate({ _id, deletedAt: null, ...filter }, update, {
+          returnDocument: 'after',
+          timestamps: false,
+          session,
+        })
+        .exec();
+      if (!game) throw new NotFoundException('Game is not found');
+      const news = newsOf(game);
+      if (news) await this.notifications.tell(_id, news, session);
+      return game;
+    });
   }
 
   /**
@@ -619,6 +1010,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       this.assertSeen(game, ifMatch);
       const refusal = confirmationRefusal(game, accountId);
       if (refusal === 'status') {
@@ -660,6 +1052,15 @@ export class GamesService {
           ),
         );
       }
+      // The written final score against the table (GLOSSARY: Сверка счёта, S10.85)
+      const mismatches = scoreMismatches(plain);
+      if (mismatches.length) {
+        throw new BadRequestException(
+          `The final score differs from the statistics: ${mismatches
+            .map(m => `statistics ${m.table}, final score ${m.written}`)
+            .join('; ')}`,
+        );
+      }
 
       const confirmations = [
         ...(game.confirmations ?? []).map(c => ({
@@ -670,6 +1071,7 @@ export class GamesService {
         { accountId, name: await this.nameOf(accountId), at: new Date() },
       ];
       const status = statusAfterConfirmation(game, accountId);
+      const { versions, votes } = await this.readHistory(game, session);
 
       const updated = await this.gameModel
         .findOneAndUpdate(
@@ -678,6 +1080,11 @@ export class GamesService {
             $set: {
               confirmations,
               status,
+              // The vote is for the last version, and the next change begins a new one (S10.158)
+              history: closeVersion(versions).map(recordOf),
+              historyVotes: latestVotes(votes, accountId, versions.at(-1)!.n),
+              // The creator has seen the change that was sent back to him
+              ...(gameAuthor(game) === accountId ? { returnedBy: null } : {}),
               // A published game is not edited: the lease of the editor ends with it (S8.31)
               ...(status === EnumGameStatus.Published ? { lock: null } : {}),
             },
@@ -687,6 +1094,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -706,6 +1114,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       if (!(game.confirmations ?? []).some(c => c.accountId === accountId)) {
         throw new NotFoundException('You have not confirmed this game');
       }
@@ -733,6 +1142,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -749,9 +1159,11 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException('Game is not found');
+      await this.seasonLock.assertOpen(game.season, session);
       if (game.status !== EnumGameStatus.Published) {
         throw new ConflictException('Only a published game is revoked');
       }
+      const { versions, votes } = await this.readHistory(game, session);
 
       const updated = await this.gameModel
         .findOneAndUpdate(
@@ -761,6 +1173,9 @@ export class GamesService {
               status: EnumGameStatus.Draft,
               confirmations: [],
               revoked: { reason, accountId, at: new Date() },
+              history: closeVersion(versions).map(recordOf),
+              historyVotes: votes,
+              returnedBy: null,
             },
           },
           { returnDocument: 'after' },
@@ -768,6 +1183,7 @@ export class GamesService {
         .session(session)
         .exec();
 
+      await this.tellState(game, updated, accountId, session);
       return await this.runMetadataFlow(
         updated.toJSON({ flattenObjectIds: false }) as unknown as WithId<IGame>,
         session,
@@ -790,6 +1206,12 @@ export class GamesService {
 
   /** A deleted game comes back as a draft: two people confirm it again. */
   async restore(_id: string) {
+    const deleted = await this.gameModel
+      .findOne({ _id, deletedAt: { $ne: null } })
+      .select('season')
+      .lean()
+      .exec();
+    if (deleted) await this.seasonLock.assertOpen(deleted.season);
     const restored = await this.gameModel
       .findOneAndUpdate(
         { _id, deletedAt: { $ne: null } },
@@ -800,6 +1222,168 @@ export class GamesService {
     if (!restored) throw new NotFoundException('Game is not found');
     this.publishedGames.clear();
     return restored;
+  }
+
+  /**
+   * The versions of a game and the last votes, apart from the game: they are heavy. A game saved
+   * before the history began starts with itself as the first version, nobody's, and the votes it
+   * has are for that version (S10.158).
+   */
+  private async readHistory(game: StoredGame, session: ClientSession) {
+    const found = await this.gameModel
+      .findById(game._id)
+      .select('history historyVotes')
+      .session(session)
+      .lean()
+      .exec();
+    if (found?.history?.length) {
+      return {
+        game,
+        versions: found.history.map(versionOf),
+        votes: (found.historyVotes ?? []) as VersionVote[],
+      };
+    }
+    const at = (game.updatedAt ?? new Date()).toISOString();
+    const first: GameVersion = {
+      n: 1,
+      by: null,
+      startedAt: at,
+      at,
+      closed: true,
+      content: contentOf(game),
+    };
+    return {
+      game,
+      versions: [first],
+      votes: (game.confirmations ?? []).map(c => ({
+        accountId: c.accountId,
+        n: first.n,
+      })),
+    };
+  }
+
+  /** What a save writes about the history: the last version goes on or a new one begins. */
+  private historyAfterSave(
+    kept: {
+      game: IGame;
+      versions: GameVersion[];
+      votes: VersionVote[];
+    } | null,
+    saved: IGame,
+    accountId: string,
+  ): { set: Partial<IGame>; sitting: string | null } {
+    const versions = kept?.versions ?? [];
+    const at = new Date().toISOString();
+    const next = recordVersion(
+      versions,
+      {
+        content: contentOf(saved),
+        by: accountId,
+        at,
+      },
+      kept?.votes.map(v => v.n),
+    );
+    const last = next.at(-1);
+    return {
+      // The version this save went into; none when it changed nothing or took its changes back
+      sitting:
+        last && last.by === accountId && last.at === at
+          ? `${last.by}|${last.startedAt}`
+          : null,
+      set: {
+        history: next.map(recordOf),
+        historyVotes: kept?.votes ?? [],
+        ...(kept
+          ? {
+              returnedBy:
+                next === versions
+                  ? (kept.game.returnedBy ?? null)
+                  : returnedAfterEdit(kept.game, accountId),
+            }
+          : null),
+      },
+    };
+  }
+
+  /** Who is told of a save (S10.159), in its transaction. */
+  private async tellSaved(
+    before: IGame,
+    after: IGame,
+    { accountId }: Editor,
+    sitting: string | null,
+    session: ClientSession,
+  ) {
+    await this.notifications.tell(
+      String((after as StoredGame)._id),
+      { type: 'saved', actor: accountId, before, after, changed: !!sitting },
+      session,
+      sitting ?? undefined,
+    );
+  }
+
+  /** Who is told of a vote, of a vote taken back and of a revoke. */
+  private async tellState(
+    before: IGame,
+    after: IGame,
+    actor: string,
+    session: ClientSession,
+  ) {
+    await this.notifications.tell(
+      String((after as StoredGame)._id),
+      { type: 'state', actor, before, after },
+      session,
+    );
+  }
+
+  /** The versions of a game with their changes, and what changed since my last vote (S10.158). */
+  async history(_id: string, accountId: string): Promise<GameHistoryDTO> {
+    const game = await this.gameModel
+      .findOne({ _id, deletedAt: null })
+      .select('history historyVotes')
+      .lean()
+      .exec();
+    if (!game) throw new NotFoundException('Game is not found');
+    const versions = (game.history ?? []).map(versionOf);
+    // The names are made for the answer: a renamed person is shown by the new name
+    const people = await this.userModel
+      .find({
+        _id: {
+          $in: [...new Set(versions.map(v => v.by))]
+            .filter(id => id && Types.UUID.isValid(id))
+            .map(id => new Types.UUID(id!)),
+        },
+      })
+      .select('name')
+      .lean()
+      .exec();
+    const names = new Map(people.map(p => [String(p._id), p.name]));
+    const votedFor =
+      (game.historyVotes ?? []).find(v => v.accountId === accountId)?.n ?? null;
+    return {
+      versions: versionSteps(versions).map(({ version, changes }) => ({
+        n: version.n,
+        by: version.by,
+        name: version.by ? names.get(version.by) || 'Someone' : '',
+        startedAt: version.startedAt,
+        at: version.at,
+        changes,
+      })),
+      votedFor,
+      since:
+        votedFor === null
+          ? null
+          : (changesSince(versions, votedFor)?.map(
+              ({ field, playerId, teamId, goal, before, after, n }) => ({
+                field,
+                playerId,
+                teamId,
+                goal,
+                before,
+                after,
+                n,
+              }),
+            ) ?? null),
+    };
   }
 
   /** One transaction that changes games; the statistics are calculated anew after it (S13.8). */
@@ -817,10 +1401,14 @@ export class GamesService {
     game: WithId<IGame>,
     session?: ClientSession,
     before: GameSnapshot | null = null,
+    set: Partial<IGame> = {},
   ): Promise<WithId<IGame>> {
-    // A skipped week has no teams data, so there is nothing to calculate (S10.18)
-    let update: Record<string, unknown> = { $unset: { metadata: '' } };
-    if (game.status !== EnumGameStatus.Skipped) {
+    // A skipped week (S10.18) and a game that is only a note yet (S10.40) have no teams data
+    let update: Record<string, unknown> = {
+      $set: set,
+      $unset: { metadata: '' },
+    };
+    if (game.status !== EnumGameStatus.Skipped && game.statistics.length) {
       const metadata = this.calculateGameMetadata(game);
       const players = this.recalculateGamePlayersMetadata({
         ...game,
@@ -828,7 +1416,10 @@ export class GamesService {
       });
       const forecast = await this.forecastOf(game, before, session);
       update = {
-        metadata: { ...metadata, players, ...(forecast ? { forecast } : {}) },
+        $set: {
+          ...set,
+          metadata: { ...metadata, players, ...(forecast ? { forecast } : {}) },
+        },
       };
     }
     const gameWithMetadata = await this.gameModel

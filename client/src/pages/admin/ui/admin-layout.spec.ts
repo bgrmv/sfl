@@ -5,8 +5,10 @@ import { provideRouter } from '@angular/router';
 import {
   GamesStore,
   MissingGamesStore,
+  ProcessQueueStore,
   WORKING_SEASON_KEY,
 } from '@entities/game';
+import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
@@ -16,6 +18,7 @@ import { ADMIN_SIDEBAR_KEY, AdminLayoutComponent } from './admin-layout';
 import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
 const missingLoad = vi.fn();
+const queueLoad = vi.fn();
 let lastFixture: { detectChanges(): void; whenStable(): Promise<unknown> };
 
 function setup(
@@ -25,6 +28,7 @@ function setup(
   missing = 0,
 ) {
   missingLoad.mockClear();
+  queueLoad.mockClear();
   TestBed.resetTestingModule();
   TestBed.overrideComponent(AdminLayoutComponent, {
     set: { providers: [] },
@@ -32,6 +36,10 @@ function setup(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: NotificationCountsStore,
+        useValue: { total: () => 3, watch: vi.fn() },
+      },
       ...(flagsOn === true
         ? []
         : [
@@ -58,6 +66,10 @@ function setup(
         },
       },
       {
+        provide: ProcessQueueStore,
+        useValue: { summary: signal({ waiting: 412 }), load: queueLoad },
+      },
+      {
         provide: GamesStore,
         useValue: {
           initGamesStore: vi.fn(),
@@ -81,6 +93,17 @@ function setup(
 }
 
 describe('AdminLayoutComponent', () => {
+  it('has the bell: the header of the site is not shown here (S10.159)', () => {
+    const bell = (on: boolean) =>
+      setup(key => key !== 'FF_NOTIFICATIONS' || on).querySelector(
+        'sfl-notification-bell a',
+      );
+    expect(bell(true)?.getAttribute('aria-label')).toBe(
+      'Notifications, 3 unread',
+    );
+    expect(bell(false)).toBeNull();
+  });
+
   it('gives the floating panels of the page the left edge of main, to stand in its corner (owner 2026-12-20)', async () => {
     const rect = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -175,7 +198,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Games is a group of two: a new game and the page of the games (S10.120)', () => {
+  it('Games: a new game, the page of the games (S10.120), the old games (S10.40), closing a season (S10.140)', () => {
     const el = setup();
     const group = el.querySelector('[role="group"][aria-labelledby]')!;
     const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
@@ -188,7 +211,31 @@ describe('AdminLayoutComponent', () => {
     ).toEqual([
       ['New game', '/admin/wizard'],
       ['Games', '/admin/games'],
+      ['Process games', '/admin/process'],
+      ['Close season', '/admin/season-close'],
     ]);
+  });
+
+  it('the old games that wait are counted in the menu and in the icon at the top (S10.40)', () => {
+    const el = setup();
+    expect(queueLoad).toHaveBeenCalled();
+    expect(
+      el
+        .querySelector('nav a[href="/admin/process"] .count')
+        ?.textContent?.trim(),
+    ).toBe('412');
+    const icon = el.querySelector('main .waiting');
+    expect(icon?.getAttribute('href')).toBe('/admin/process');
+    expect(icon?.getAttribute('aria-label')).toBe('Process games, 412 waiting');
+  });
+
+  it.each([
+    ['the flag is off', (key: string) => key !== 'FF_ADMIN_PROCESS', 'ADMIN'],
+    ['a moderator does not fill the games', true, 'MODERATOR'],
+  ] as const)('no old games: %s', (_, flags, role) => {
+    const el = setup(flags, [], [role]);
+    expect(el.querySelector('a[href="/admin/process"]')).toBeNull();
+    expect(queueLoad).not.toHaveBeenCalled();
   });
 
   it('every link is under a heading: Games, Players, People, Content, Settings (Overview alone)', () => {

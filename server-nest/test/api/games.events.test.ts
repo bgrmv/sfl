@@ -6,6 +6,7 @@ import {
   confirmTwice,
   createPlayers,
   gameBody,
+  gameDay,
   lockGame,
   stat,
   TEAM_RED,
@@ -149,7 +150,10 @@ describe('API: the order of the goals', () => {
       .set(admin())
       .send({ reason: 'The order was wrong' });
     await lockGame(t, id);
-    const edited = body({ number: game.number }, false);
+    const edited = body(
+      { number: game.number, playedAt: gameDay(game.season, game.number) },
+      false,
+    );
     const put = await t
       .api()
       .put(`/rest/games/${id}`)

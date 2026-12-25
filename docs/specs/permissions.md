@@ -1,7 +1,7 @@
 # Спецификация: лестница ролей, права ролей и флаги функций по ролям
 
-**Состояние:** в работе (осталась S8.29) · **Проверено:** 17.12.2026
-**История:** [S8.25](../backlog/E08-security-privacy/S8.25.md), [S10.96](../backlog/E10-product-features/S10.96.md), [S8.28](../backlog/E08-security-privacy/S8.28.md), [S8.29](../backlog/E08-security-privacy/S8.29.md) · **ADR:** [0030](../adr/0030-permissions-as-data-and-role-feature-flags.md), [0029](../adr/0029-role-hierarchy-in-code.md), [0006](../adr/0006-server-roles-closed-by-default.md)
+**Состояние:** в коде, не на проде (S8.29) · **Проверено:** 25.12.2026
+**История:** [S8.25](../backlog/E08-security-privacy/S8.25.md), [S10.96](../backlog/E10-product-features/S10.96.md), [S8.28](../backlog/E08-security-privacy/S8.28.md), [S8.29](../backlog/E08-security-privacy/S8.29.md) · **ADR:** [0030](../adr/0030-permissions-as-data-and-role-feature-flags.md), [0037](../adr/0037-feature-audiences-over-release-defaults.md), [0029](../adr/0029-role-hierarchy-in-code.md), [0006](../adr/0006-server-roles-closed-by-default.md)
 
 ## Зачем
 
@@ -22,36 +22,36 @@
 
 - Роли `ADMIN > EDITOR > MODERATOR > USER` (`ROLE_RANK` в [`@sfl/domain`](../../packages/domain/src/roles.ts)), у человека одна роль (`PATCH /users/:id/roles` принимает `{ role }`).
 - Каталог действий `PERMISSIONS` в [`@sfl/schemas`](../../packages/schemas/src/schemas.ts): ключ, название, порог по умолчанию, `fixed` для действий `ADMIN` (страница прав, роли, миграции). Пороги, которые сдвинул владелец, — коллекция `permissions`; недостающие ключи дописывает `ensure-permissions`, а до неё действуют умолчания каталога.
-- Сервер: `@Can('key')` ([can.decorator.ts](../../server-nest/src/shared/decorators/can.decorator.ts)) в [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts); `PermissionsService` держит пороги в памяти и сбрасывает копию при сохранении. `@Roles()` без роли — любой вошедший, без декоратора — только `ADMIN`. Черновики матчей видит тот, кому открыт `games.confirm`, полную запись игрока — кому открыт `players.edit`.
+- Сервер: `@Can('key')` (несколько ключей — достаточно любого, S10.158) ([can.decorator.ts](../../server-nest/src/shared/decorators/can.decorator.ts)) в [roles.guard.ts](../../server-nest/src/shared/guards/roles.guard.ts); `PermissionsService` держит пороги в памяти и сбрасывает копию при сохранении. `@Roles()` без роли — любой вошедший, без декоратора — только `ADMIN`. Черновики матчей видит тот, кому открыт `games.confirm`, полную запись игрока — кому открыт `players.edit`.
 - API: `GET /permissions`, `PATCH /permissions/:key` (`permissions.manage`, закреплённое отвечает 400), `GET /me/permissions` (любой вошедший). Изменение пишет журнал (`audit`).
 - Клиент: `AuthService.can(key)` из `GET /me/permissions` при каждой смене пользователя; `permissionGuard(key)` на страницах ([admin.guard.ts](../../client/src/app/admin.guard.ts)), меню по `PAGE_ACCESS` ([admin-layout.ts](../../client/src/pages/admin/ui/admin-layout.ts)), кнопки мастера и отзыва, профиль учётной записи (`accountRights`). Страница «Roles and permissions» (`/admin/permissions`, флаг `FF_ADMIN_PERMISSIONS`, на проде выключен): у действия один выбор «Open from», сохранение сразу.
-- Флаги `FF_*` при сборке (`features.dev.ts`, `environment.prod.ts`, [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts)), одинаковы для всех ролей (S8.29).
+- Флаги `FF_*` (S8.29, ADR 0037): умолчание в сборке (`features.dev.ts`, `environment.prod.ts`, [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts)), выбор владельца — коллекция `features` (имя → аудитория `NOBODY`…`EVERYONE`). `GET /features` (публичный) отвечает `{ on, off }` для роли запроса, `GET /features/audiences` и `PATCH /features/:key` (`permissions.manage`; `audience: null` возвращает флаг релизу; `FF_ADMIN_PERMISSIONS` отвечает 400). Клиент: [feature-state.ts](../../client/src/shared/config/feature-state.ts) накладывает ответ на сборку, `AuthService.loadFeatures` спрашивает до первого экрана и при смене человека, `featureGuard` ждёт ответа. Раздел «Feature flags» — [admin-feature-flags.ts](../../client/src/pages/admin/ui/admin-feature-flags.ts) на странице «Roles and permissions».
 
 **Цель (ADR 0030):**
 
 - Лестница `ADMIN > EDITOR > MODERATOR > USER`, у человека одна роль (S8.25, S10.96).
 - Каталог действий `PERMISSIONS` с порогом «доступно с роли»; пороги в коллекции `permissions`, `@Can('key')` с кешем, закреплённые за `ADMIN` действия; `GET /me/permissions`, `can(key)` в клиенте; страница «Roles and permissions» (S8.28).
 - Правила про конкретную запись — в `@sfl/domain`: аренда правки, публикация двумя разными людьми, «своё и чужое».
-- Флаги с аудиторией в базе, публичный `GET /features`; флаг права не даёт (S8.29).
+- Флаги с аудиторией в базе, публичный `GET /features`; флаг права не даёт (S8.29, сделано).
 - Кто что может по умолчанию — [access-matrix.md](../access-matrix.md).
 
 ## Данные и миграции
 
-| Что                             | dev          | prod                                                             |
-| ------------------------------- | ------------ | ---------------------------------------------------------------- |
-| Коллекция `permissions`         | есть (S8.28) | нет, пока не запущена `ensure-permissions` (действуют умолчания) |
-| Миграция `ensure-permissions`   | есть         | запускает владелец                                               |
-| Аудитория флагов в базе (S8.29) | нет          | нет                                                              |
+| Что                           | dev                | prod                                |
+| ----------------------------- | ------------------ | ----------------------------------- |
+| Коллекция `permissions`       | есть (S8.28)       | есть с 17.12.2026                   |
+| Миграция `ensure-permissions` | есть               | 17.12.2026 и 25.12.2026, владелец   |
+| Коллекция `features` (S8.29)  | есть, миграции нет | появится с первым выбором владельца |
 
 Состояние — `GET /rest/migrations/status` и [runbook](../runbooks/migrations.md).
 
 ## Пробелы и проблемы
 
-| №   | Что не так                                                                                                               | Чем грозит                                                                           | Серьёзность | Что делать                                         | Кто решает |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------- | -------------------------------------------------- | ---------- |
-| 2   | Журнал хранит автора и шаблон маршрута, без того, над чьей записью действовали                                           | в «History» профиля видно, что делал человек, но не что делали с его учётной записью | низкая      | поле цели в `audit` (новая история)                | агент      |
-| 3   | Страницы без своего действия (Overview, «Games on review», «Season games», Releases) открываются по роли, а не по порогу | их не сдвинуть на странице прав                                                      | низкая      | завести действия, если владелец захочет их двигать | владелец   |
-| 4   | Флаги одинаковы для всех ролей и меняются только деплоем                                                                 | новую функцию нельзя проверить на проде, не показав её всем                          | средняя     | [S8.29](../backlog/E08-security-privacy/S8.29.md)  | агент      |
+| №   | Что не так                                                                                                                              | Чем грозит                                                                           | Серьёзность | Что делать                                         | Кто решает |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------- | -------------------------------------------------- | ---------- |
+| 2   | Журнал хранит автора и шаблон маршрута, без того, над чьей записью действовали                                                          | в «History» профиля видно, что делал человек, но не что делали с его учётной записью | низкая      | поле цели в `audit` (новая история)                | агент      |
+| 3   | Страницы без своего действия (Overview, «Games on review», «Season games», Releases) открываются по роли, а не по порогу                | их не сдвинуть на странице прав                                                      | низкая      | завести действия, если владелец захочет их двигать | владелец   |
+| 4   | Открытая вкладка узнаёт о новой аудитории при продлении сессии или новом открытии сайта, часть блоков — при следующем открытии страницы | сдвинутый флаг виден другим не в ту же секунду                                       | низкая      | оставить: функции включают редко                   | агент      |
 
 ## Открытые вопросы
 
@@ -64,8 +64,11 @@
 - Вручную: поднять в «Roles and permissions» порог `games.create` до `ADMIN`. Под Редактором пункт «New game» исчезает, а `POST /rest/games` отвечает 403. Вернуть порог — снова работает без перезахода.
 - Порог закреплённого действия (страница прав, роли, миграции) не меняется: выбор неактивен, `PATCH` отвечает 400.
 
+- Флаги: `pnpm vitest run test/api/features.test.ts` в `server-nest/`. Вручную: `FF_PAGE_TAGS` → «Admin only»: у Администратора в меню есть Tags, гостя `/tags` уводит на главную.
+
 ## История
 
+- 25.12.2026: S8.29 — аудитория флагов в базе, `GET /features`, раздел «Feature flags» (ADR 0037).
 - 17.12.2026: S10.91 — действие `claims.answer` (с Редактора): очередь «Это я» и связь с игроком без заявки. S8.20 — `DELETE /me` и регистрация без нового действия (`@Roles()` и `@Public()`).
 - 17.12.2026: S8.28 — каталог `PERMISSIONS`, коллекция `permissions` и `ensure-permissions`, `@Can` с кешем, `GET /me/permissions` и `can(key)` в клиенте, страница «Roles and permissions».
 - 17.12.2026: S10.96 — «Users and access» как список и профиль `/admin/users/:id`, одна роль в `PATCH /users/:id/roles`, миграция `keep-highest-role`, `GET /audit?userId=`.

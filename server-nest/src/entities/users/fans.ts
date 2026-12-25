@@ -8,7 +8,7 @@ import {
 import type { FanInput, FanOption, GameFan, TopFan } from '@sfl/schemas';
 import { Connection, Types } from 'mongoose';
 
-import { FORMER_USER } from './story-authors';
+import { CHOOSABLE, FORMER_USER } from './story-authors';
 
 /** A fan of a published game this long ago is in the group Recent (GLOSSARY: Болельщик). */
 const RECENT_MONTHS = 6;
@@ -21,12 +21,15 @@ interface PersonDoc {
   email?: string | null;
   roles?: unknown[];
   blockedAt?: Date | null;
+  archivedAt?: Date | null;
+  deceasedAt?: Date | null;
 }
 
 /** What the answers say of a person: the name to show and the player. */
 export interface FanPerson {
   name: string;
   playerId: string | null;
+  deceased: boolean;
 }
 
 const uuids = (ids: readonly string[]) =>
@@ -61,7 +64,7 @@ export async function peopleOf(
   if (!keys.length) return new Map();
   const users = (await connection
     .model('User')
-    .find({ _id: { $in: keys } }, 'name surname nickname')
+    .find({ _id: { $in: keys } }, 'name surname nickname deceasedAt')
     .exec()) as unknown as PersonDoc[];
   const players = await playersOf(
     connection,
@@ -81,6 +84,7 @@ export async function peopleOf(
         }) ||
         FORMER_USER,
       playerId: player?.id ?? null,
+      deceased: !!u.deceasedAt,
     });
   }
   return people;
@@ -97,6 +101,7 @@ export function namedFans(
       userId: String(userId),
       name: person?.name ?? FORMER_USER,
       playerId: person?.playerId ?? null,
+      ...(person?.deceased ? { deceased: true } : {}),
     };
   });
 }
@@ -139,18 +144,23 @@ const mayBeFan = (
   (!!userRole && (person.roles ?? []).some(r => String(r) === userRole));
 
 /**
- * Every fan of a saved game is a person who may be one and is not blocked, and no fan plays in
- * the squads of the same game: 400 otherwise.
+ * Every fan of a saved game is a person who may be one and is not blocked or archived, and no
+ * fan plays in the squads of the same game: 400 otherwise. A fan the game has already (`kept`)
+ * stays, whatever became of the account (S8.32).
  */
 export async function assertFans(
   connection: Connection,
   fanIds: readonly string[] | undefined,
   statistics: readonly { playerId: unknown }[],
+  kept: readonly string[] = [],
 ) {
   if (!fanIds?.length) return;
   const users = (await connection
     .model('User')
-    .find({ _id: { $in: uuids(fanIds) } }, 'roles blockedAt email name surname')
+    .find(
+      { _id: { $in: uuids(fanIds) } },
+      'roles blockedAt archivedAt email name surname',
+    )
     .exec()) as unknown as PersonDoc[];
   const players = await playersOf(
     connection,
@@ -162,9 +172,14 @@ export async function assertFans(
   for (const id of new Set(fanIds)) {
     const person = found.get(id);
     const player = players.get(id);
-    if (!person || person.blockedAt || !mayBeFan(person, !!player, userRole)) {
+    const may =
+      !!person &&
+      !person.blockedAt &&
+      !person.archivedAt &&
+      mayBeFan(person, !!player, userRole);
+    if (!may && !kept.includes(id)) {
       throw new BadRequestException(
-        'A fan is a player, a signed-in user or a fan of the site, not blocked',
+        'A fan is a player, a signed-in user or a fan of the site, not blocked or archived',
       );
     }
     if (player && playing.has(player.id)) {
@@ -228,6 +243,7 @@ export async function topFans(
       name: person?.name ?? FORMER_USER,
       playerId: person?.playerId ?? null,
       games: r.games,
+      ...(person?.deceased ? { deceased: true } : {}),
     };
   });
 }
@@ -244,7 +260,7 @@ const fullLabel = (person: PersonDoc, nickname?: string) => {
 
 /**
  * Who may be chosen as a fan (S10.141): the people with a player, the signed-in users and the
- * people written down, not blocked. Recent: a fan of a published game in the last six months.
+ * people written down, not blocked or archived. Recent: a fan of a published game in the last six months.
  */
 export async function fanOptions(connection: Connection): Promise<FanOption[]> {
   const userRole = await userRoleId(connection);
@@ -262,7 +278,7 @@ export async function fanOptions(connection: Connection): Promise<FanOption[]> {
     .model('User')
     .find(
       {
-        blockedAt: null,
+        ...CHOOSABLE,
         $or: [
           { _id: { $in: playerUsers.map((p: any) => p.user) } },
           WRITTEN_DOWN,

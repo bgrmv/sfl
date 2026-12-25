@@ -6,6 +6,8 @@ import {
   hasPositionalSystem,
   hasPositions,
   MVP_MEDAL_NAMES,
+  type GameDuel,
+  type GameForecast,
   type MvpPlace,
 } from '@sfl/schemas';
 import {
@@ -79,6 +81,8 @@ export function goalKinds(
 export interface SquadPlayer {
   id: string;
   name: string;
+  /** The person has died: the ribbon (S8.32). */
+  deceased: boolean;
   pos: string | null | undefined;
   posDetail: string | null | undefined;
   /** The position of each half, when the halves are entered (S10.107). */
@@ -117,6 +121,8 @@ export function gameView(
   game: IGameDTO,
   names: ReadonlyMap<string, string>,
   system: RatingSystemName = 'Ancient',
+  /** The players who died (S8.32). */
+  deceased: ReadonlySet<string> = new Set(),
 ) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
   const meta = game.metadata ?? {};
@@ -203,6 +209,13 @@ export function gameView(
       : []),
   ];
 
+  // The snapshot goes in the order of the teams, the page in the order of the drafts
+  const snapshot = (meta.forecast as GameForecast | undefined)?.[
+    positional ? 'positional' : 'ancient'
+  ];
+  const drafted = ([x, y]: readonly [number, number]): [number, number] =>
+    game.teams[0]?.id === aTeam ? [x, y] : [y, x];
+
   const scores = halvesKnown ? halfScores(game as never) : null;
   const halves = scores
     ? ([0, 1] as const).map(i => ({
@@ -242,6 +255,7 @@ export function gameView(
         return {
           id: s.playerId,
           name: nameOf(s.playerId),
+          deceased: deceased.has(s.playerId),
           // Positions exist from S26/27 only (S10.127)
           pos: positions ? s.position : null,
           posDetail: positions ? s.positionDetail : null,
@@ -301,6 +315,10 @@ export function gameView(
     halves,
     goalKinds: kinds,
     legend,
+    /** Absent in a game published before the snapshots (S10.148). */
+    forecast: snapshot
+      ? { expected: drafted(snapshot.expected), real: drafted(snapshot.real) }
+      : null,
     a: {
       name: teamName(aTeam),
       score: meta.scoreFirstDraft ?? 0,
@@ -320,6 +338,7 @@ export function gameView(
         return {
           id,
           name: nameOf(id),
+          deceased: deceased.has(id),
           place,
           medal: place ? MVP_MEDAL_NAMES[place] : '',
           reason: reasonOf(id),
@@ -343,14 +362,43 @@ export function gameView(
     story: game.description,
     storyAuthor: game.storyAuthor ?? '',
     storyAuthorFan: !!game.storyAuthorFan,
+    storyAuthorDeceased: !!game.storyAuthorDeceased,
     // The fans (S10.141): a player by the nickname the page knows, with a link; anyone else as text
     fans: (game.fans ?? []).map((fan, i) => ({
       // A visitor gets no id of the account (S13.7): two fans may have one name
       key: i,
       name: (fan.playerId && names.get(fan.playerId)) || fan.name,
       playerId: fan.playerId,
+      deceased: !!fan.deceased,
     })),
   };
 }
 
 export type GameView = ReturnType<typeof gameView>;
+
+/** The duel of the captains for the page (S10.149): the names, the colours, the chosen system. */
+export function duelView(
+  duel: GameDuel,
+  names: ReadonlyMap<string, string>,
+  system: RatingSystemName,
+) {
+  const key =
+    systemOfSeason(system, duel.season) === 'Positional' && duel.positional
+      ? 'positional'
+      : 'ancient';
+  const captain = (place: 0 | 1) => {
+    const { playerId, color } = duel.captains[place];
+    return {
+      name: names.get(playerId) ?? 'Unknown',
+      color: teamColorVar(color, place),
+    };
+  };
+  return {
+    date: format(new Date(duel.playedAt), 'EEEE, d MMMM yyyy'),
+    upcoming: duel.upcoming,
+    a: captain(0),
+    b: captain(1),
+    duel: duel[key] ?? duel.ancient,
+    expected: duel.expected?.[key] ?? null,
+  };
+}

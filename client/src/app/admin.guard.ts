@@ -3,7 +3,7 @@ import type { PermissionKey } from '@sfl/schemas';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
-import { FEATURE_FLAGS } from '@shared/config/feature-flags';
+import { FeatureState } from '@shared/config/feature-state';
 
 /**
  * The page is for the role or a higher one (thresholds: docs/access-matrix.md, ADR 0030).
@@ -31,7 +31,8 @@ export const roleGuard =
  * The page is for those the action is open to (S8.28): the threshold the owner set
  * on the page Roles and permissions. Waits for the list of the person's actions.
  */
-export const permissionGuard = (key: PermissionKey): CanActivateFn => {
+export const permissionGuard = (...keys: PermissionKey[]): CanActivateFn => {
+  const key = [...keys].sort().join('|');
   // One guard per action: a route reads which action guards it (tests, the matrix)
   const known = PERMISSION_GUARDS.get(key);
   if (known) return known;
@@ -40,7 +41,7 @@ export const permissionGuard = (key: PermissionKey): CanActivateFn => {
     const authService = inject(AuthService);
 
     await authService.permissionsReady();
-    if (authService.can(key)) return true;
+    if (keys.some(k => authService.can(k))) return true;
 
     if (!authService.user()) {
       return router.createUrlTree(['/sign-in'], {
@@ -52,7 +53,7 @@ export const permissionGuard = (key: PermissionKey): CanActivateFn => {
   PERMISSION_GUARDS.set(key, guard);
   return guard;
 };
-const PERMISSION_GUARDS = new Map<PermissionKey, CanActivateFn>();
+const PERMISSION_GUARDS = new Map<string, CanActivateFn>();
 
 /** Pages of the admin only. */
 export const authGuard: CanActivateFn = roleGuard('ADMIN');
@@ -61,9 +62,15 @@ export const authGuard: CanActivateFn = roleGuard('ADMIN');
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
  * would be an empty page: it opens Games, which every staff member has.
  */
-export const adminHomeGuard: CanActivateFn = () =>
-  inject(FEATURE_FLAGS).FF_ADMIN_DASHBOARD.enabled ||
-  inject(Router).parseUrl('/admin/games');
+export const adminHomeGuard: CanActivateFn = async () => {
+  const features = inject(FeatureState);
+  const router = inject(Router);
+  await features.ready();
+  return (
+    features.flags().FF_ADMIN_DASHBOARD.enabled ||
+    router.parseUrl('/admin/games')
+  );
+};
 
 /**
  * The admin area is for the staff: a moderator or higher (S10.35). A page for a

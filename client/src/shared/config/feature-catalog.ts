@@ -1,6 +1,8 @@
 /**
  * Catalog of the feature flags. The VALUE of a flag (on/off) lives in the environment files
  * (`features.dev.ts` for `environment.ts`, `environment.prod.ts`) under the same name;
+ * it is what the release starts with, the admin moves the audience of a flag on the page
+ * Roles and permissions without a release (S8.29, ADR 0037);
  * this file keeps only what is known about a block: does it show made up data, what is
  * still missing. Name mask: `FF_<NAME_OF_FEATURE_OR_CONTENT_BLOCK>`.
  *
@@ -74,12 +76,21 @@ export const FEATURE_CATALOG = {
   FF_GAME_GOAL_KINDS: live(
     'The goals by kind of each team from the statistics (S10.150)',
   ),
+  FF_GAME_FORECAST: live(
+    'The expected and the real percent of the teams from metadata.forecast (S10.149)',
+  ),
+  FF_GAME_DUEL: live(
+    'The captains face to face, the announcement of a game ahead: GET /games/duel (S10.149)',
+  ),
   FF_GAME_MAP: dummy('Positions on the pitch (S10.38)'),
   FF_GAME_SQUADS: live(
     'GamesStore + PlayersStore: team colours, G+A, medals, transfers, injuries',
   ),
   FF_GAME_PICK_ORDER: live(
     'The squads in the order of the draft with the number of the pick (S10.139)',
+  ),
+  FF_MEMORIAL_RIBBON: live(
+    'The black ribbon next to the name of a person who died, everywhere (S8.32)',
   ),
   FF_GAME_FANS: live('GamesStore: fans, people with the FAN mark (S10.141)'),
   FF_GAME_STORY: live('GamesStore: description'),
@@ -96,13 +107,13 @@ export const FEATURE_CATALOG = {
   FF_PLAYER_NUMBERS: live('PlayersStatsStore'),
   FF_PLAYER_MEDIA: live('MediaService: photos of the player (S10.19)'),
   FF_PLAYER_CHARTS: live(
-    'Points per game, form, sources of points from the metadata',
+    'Points per game and Saturdays from GET /stats/players/:id/games (S10.163), form and sources of points from the metadata',
   ),
   FF_PLAYER_RADAR: dummy('Radar: league averages per axis (S10.58)'),
   FF_PLAYER_RIVALS: dummy(
     'Opponents and allies from the history of games with squads',
   ),
-  FF_PLAYER_CAPTAIN_TAB: live('Results by season, first and second draft'),
+  FF_PLAYER_CAPTAIN_TAB: live('Results as captain by season'),
   FF_PLAYER_CAPTAIN_H2_H: dummy(
     'Head to head of captains and first picks (S10.5)',
   ),
@@ -174,12 +185,20 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_MISSING: live(
     'GET /games/missing: past Saturdays without a game, badge and list',
   ),
-  FF_ADMIN_PROCESS: dummy('Queue of old games with notes (S10.40)'),
+  FF_ADMIN_PROCESS: live(
+    'GET /games/queue: the queue of old games, the step Note and the floating note (S10.40)',
+  ),
   FF_ADMIN_PLAYERS: live(
     'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
   ),
   FF_ADMIN_TODO: live(
     'To-do list of a game in the wizard; open items stop the confirmation (S10.99)',
+  ),
+  FF_ADMIN_HISTORY: live(
+    'GET /games/:id/history: Reviewer edits in "To check", the question before a change of a game on review (S10.158)',
+  ),
+  FF_SEASON_CLOSE: live(
+    'Close season: the list of tasks when a season is over, the kept results (S10.140)',
   ),
   FF_ADMIN_NEW_PLAYER: live(
     'Add player: a page of its own, the player and the person (S10.106)',
@@ -187,7 +206,7 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_CONNECT: live('Links by Google (S8.13); login, QR, bulk: S10.48'),
   FF_ADMIN_USERS: live('Roles of users (S8.9)'),
   FF_ADMIN_PERMISSIONS: live(
-    'Roles and permissions: the threshold of each action (S8.28)',
+    'Roles and permissions: the threshold of each action (S8.28), who sees each feature (S8.29)',
   ),
   FF_ADMIN_RELEASES: dummy('Technical releases (S10.51)'),
   FF_ADMIN_COMMENTS: live('Moderation queue of comments (S10.22)'),
@@ -196,6 +215,9 @@ export const FEATURE_CATALOG = {
   FF_WIZARD_MEDIA: live('The step Media of the wizard (S15.8)'),
   FF_AVATAR_EDIT: live('Photos of people: the admin and the profile (S15.4)'),
   FF_WIZARD_TAGS: live('Tags of the game on the step Story (S14.3)'),
+  FF_WIZARD_SCORE_CHECK: live(
+    'The final score against the statistics on the step Statistics (S10.85)',
+  ),
   FF_ADMIN_SERVER: live(
     'Disk, memory and processor of the server, the space for the archive (S9.3)',
   ),
@@ -233,6 +255,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_SCORING: live('How points work'),
   FF_PAGE_SYMBOLS: live('Symbols: every icon and mark of the site'),
   FF_PAGE_PROFILE: live('My profile'),
+  FF_NOTIFICATIONS: live(
+    'The bell with the unread and the page of the notifications (S10.159)',
+  ),
   FF_PAGE_CONNECT: live('Connect an account'),
   FF_ADMIN_CLAIMS: live('"This is me" claims: the queue of the staff (S10.91)'),
   FF_PROFILE_CLAIM: live('"This is me" in the profile (S10.91)'),

@@ -4,6 +4,7 @@ import {
   adminHomeGuard,
   authGuard,
   permissionGuard,
+  roleGuard,
   staffGuard,
 } from './admin.guard';
 import { featureGuard } from './feature.guard';
@@ -230,6 +231,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@pages/profile').then(c => c.ProfilePageComponent),
   },
+  {
+    path: 'notifications',
+    // Of the signed-in person only (S10.159)
+    canActivate: [featureGuard('FF_NOTIFICATIONS'), roleGuard('USER')],
+    title: 'Notifications',
+    loadComponent: () =>
+      import('@pages/notifications').then(c => c.NotificationsPageComponent),
+  },
   // Google sends a new person here when registration is open (S8.20)
   {
     path: 'register',
@@ -296,7 +305,8 @@ export const routes: Routes = [
       {
         path: 'wizard/:season/:number',
         title: 'Edit game',
-        canActivate: [permissionGuard('games.edit')],
+        // Who only checks games opens a saved one too, read only (S10.157)
+        canActivate: [permissionGuard('games.edit', 'games.confirm')],
         // Changes that cannot be saved are not lost silently (S10.144)
         canDeactivate: [canLeaveGuard],
         loadComponent: () =>
@@ -329,11 +339,26 @@ export const routes: Routes = [
           }),
       })),
       {
+        path: 'season-close',
+        title: 'Close season',
+        canActivate: [permissionGuard('season.close')],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminSeasonClosePageComponent),
+      },
+      {
         path: 'process',
         title: 'Process games',
         canActivate: [permissionGuard('games.missing')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminProcessPageComponent),
+      },
+      {
+        path: 'process/:season/:number',
+        title: 'Old game: note',
+        canActivate: [permissionGuard('games.edit')],
+        canDeactivate: [canLeaveGuard],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminProcessNotePageComponent),
       },
       {
         path: 'players',

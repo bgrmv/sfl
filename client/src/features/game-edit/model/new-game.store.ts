@@ -30,6 +30,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { gameAuthor } from '@sfl/domain';
 import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
 import { EnumGameStatus, GamesStore, SeasonStore } from '@entities/game';
@@ -78,7 +79,13 @@ export const NewGameStore = signalStore(
   // What the form lacks: derived from the data, never stored
   withComputed(({ storeLoaded, game, teamsEntities, statisticsEntities }) => ({
     errors: computed(() =>
-      storeLoaded()
+      storeLoaded() &&
+      // A saved game that is only a note yet (S10.40): nothing is wrong with its empty squads
+      !(
+        game().id &&
+        game().status === EnumGameStatus.New &&
+        !statisticsEntities().length
+      )
         ? new Map([
             ...validateTeamsAndStatistics({
               teams: teamsEntities(),
@@ -179,6 +186,7 @@ export const NewGameStore = signalStore(
           staffNote,
           events,
           halfTimeAfter,
+          finalScore,
           fanIds,
         } = store.game() as IGameDTO;
         // The accounts of the players of the squads: a fan put into a squad is no longer one
@@ -211,6 +219,8 @@ export const NewGameStore = signalStore(
           ...(events?.length && orderSendable(events) ? { events } : null),
           // The half-time divider (S10.104): goals of the order before the break
           halfTimeAfter: halfTimeAfter ?? null,
+          // The final score written down for the check of the table (S10.85)
+          finalScore: finalScore ?? null,
           teams: store.teamsEntities(),
           // The starting position is derived by the server from the halves (ADR 0031)
           statistics: store
@@ -235,6 +245,20 @@ export const NewGameStore = signalStore(
           patchState(store, state => ({
             game: { ...state.game, events: events ?? undefined },
           }));
+        },
+        /** Back to what the server sent last: the changes not saved yet are dropped (S10.158). */
+        discardChanges(): void {
+          const initial = store.initialValue();
+          if (!initial) return;
+          const game = cloneDeep(initial);
+          patchState(store, { game });
+          store.initTeamsEntity(game.teams);
+          store.initEntityStatistics(
+            matchStatisticsPlayerData({
+              players: store.playersEntities(),
+              statistics: game.statistics as TPlayerStatisticFinal[],
+            }),
+          );
         },
         updateGameFields(game: Partial<TGameFinal>): void {
           patchState(store, state => ({
@@ -360,7 +384,11 @@ export const NewGameStore = signalStore(
                     notify.success(
                       confirmed.status === EnumGameStatus.Published
                         ? 'Game published'
-                        : 'Confirmed: the game is on review',
+                        : (confirmed.confirmations ?? []).some(
+                              c => c.accountId === gameAuthor(confirmed),
+                            )
+                          ? 'Confirmed: the game is on review'
+                          : 'Sent back to the author',
                     );
                     games?.initGamesStore({ season: currentSeason() });
                   },

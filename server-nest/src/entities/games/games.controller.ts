@@ -25,16 +25,20 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { hasAtLeast, type QueueShow } from '@sfl/domain';
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
 import {
   gameRevokeSchema,
+  QUEUE_SHOWS,
   gameTodoInputSchema,
   gameTodoPatchSchema,
+  gameTodoReplyInputSchema,
   openApiRef,
   type GameTodoInput,
   type GameTodoPatch,
+  type GameTodoReplyInput,
 } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
@@ -48,6 +52,9 @@ import {
   MAX_GAMES_LIMIT,
 } from './games.service';
 import { publicGame } from './public-game';
+
+/** Weeks in one portion of the queue of old games. */
+const QUEUE_PORTION = 20;
 
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
@@ -186,6 +193,24 @@ export class GamesController {
     return this.shownAll(games, privileged);
   }
 
+  // The captains face to face; the same answer for everybody (S10.149); before ':id'
+  @Public()
+  @Get('duel')
+  @ApiQuery({ name: 'season', type: Number })
+  @ApiQuery({ name: 'number', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The captains of a published game or of a game still ahead by the games before it; `null` when there is nothing to tell',
+  })
+  @Answers('GameDuelAnswer')
+  async duel(
+    @Query('season', ParseIntPipe) season: number,
+    @Query('number', ParseIntPipe) number: number,
+  ) {
+    return { duel: await this.gamesService.duel(season, number) };
+  }
+
   // Saturdays in the past without a game (admin only by default); before ':id'
   @Can('games.missing')
   @Get('missing')
@@ -197,6 +222,58 @@ export class GamesController {
   @Answers('MissingGames')
   async missing() {
     return this.gamesService.missing();
+  }
+
+  // The queue of old games (S10.40); the notes in it are private; before ':id'
+  @Can('games.missing')
+  @Get('queue')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'How many past Saturdays wait, are in work and are done, by season, and the next one to process',
+  })
+  @Answers('ProcessQueue')
+  async queue() {
+    return this.gamesService.queueSummary();
+  }
+
+  @Can('games.missing')
+  @Get('queue/weeks')
+  @ApiQuery({ name: 'show', enum: QUEUE_SHOWS, required: false })
+  @ApiQuery({ name: 'season', type: Number, required: false })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: `1 to ${MAX_GAMES_LIMIT}, ${QUEUE_PORTION} by default`,
+  })
+  @ApiQuery({ name: 'offset', type: Number, required: false })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'A portion of the queue, the newest week first, with the beginning of each note',
+  })
+  @Answers('QueueWeeks')
+  async queueWeeks(
+    @Query('show') show: string = 'waiting',
+    @Query('season', new ParseIntPipe({ optional: true })) season?: number,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit = QUEUE_PORTION,
+    @Query('offset', new ParseIntPipe({ optional: true })) offset = 0,
+  ) {
+    if (!(QUEUE_SHOWS as readonly string[]).includes(show)) {
+      throw new BadRequestException(`show is one of ${QUEUE_SHOWS.join(', ')}`);
+    }
+    if (limit < 1 || limit > MAX_GAMES_LIMIT || offset < 0) {
+      throw new BadRequestException(
+        `limit is from 1 to ${MAX_GAMES_LIMIT}, offset is not negative`,
+      );
+    }
+    return this.gamesService.queueWeeks({
+      show: show as QueueShow,
+      season,
+      limit,
+      offset,
+    });
   }
 
   // The games deleted before S10.156, there is no way to delete one now; before ':id'
@@ -227,6 +304,19 @@ export class GamesController {
       throw new NotFoundException('Game is not found');
     }
     return this.shown(game, privileged);
+  }
+
+  // The versions of a game and what changed since my last vote (S10.158); not public
+  @Can('games.confirm', 'games.edit')
+  @Get(':id/history')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The versions of the game with their changes, and the changes since the last vote of the person who asks; no versions in a game not saved since the history began',
+  })
+  @Answers('GameHistory')
+  async history(@Param('id', ObjectIdPipe) id: string, @Req() req: Request) {
+    return await this.gamesService.history(id, accountOf(req));
   }
 
   @Can('games.edit')
@@ -321,8 +411,9 @@ export class GamesController {
     return await this.gamesService.unlock(id, accountOf(req));
   }
 
-  // The to-do list of a game (S10.99): who fills games adds and closes items; not public
-  @Can('games.edit')
+  // The to-do list of a game (S10.99): who fills or checks games writes, replies and closes the
+  // own items (S10.157); not public
+  @Can('games.edit', 'games.confirm')
   @Post(':id/todos')
   @ApiBody({ schema: openApiRef('GameTodoInput') })
   @ApiResponse({
@@ -341,13 +432,34 @@ export class GamesController {
     );
   }
 
-  @Can('games.edit')
+  @Can('games.edit', 'games.confirm')
+  @Post(':id/todos/:todoId/replies')
+  @ApiBody({ schema: openApiRef('GameTodoReplyInput') })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The game with the reply under the open item; 409 if closed',
+  })
+  @Answers('Game')
+  async replyTodo(
+    @Param('id', ObjectIdPipe) id: string,
+    @Param('todoId') todoId: string,
+    @Body(new ZodValidationPipe(gameTodoReplyInputSchema))
+    body: GameTodoReplyInput,
+    @Req() req: Request,
+  ) {
+    return this.shown(
+      await this.gamesService.replyTodo(id, todoId, accountOf(req), body),
+      true,
+    );
+  }
+
+  @Can('games.edit', 'games.confirm')
   @Patch(':id/todos/:todoId')
   @ApiBody({ schema: openApiRef('GameTodoPatch') })
   @ApiResponse({
     status: HttpStatus.OK,
     description:
-      'Closes the item or opens it again; only its author changes the words (403)',
+      'Its author closes the item, opens it again or changes the words (403 for others); the admin closes or opens it with a reason (400 without)',
   })
   @Answers('Game')
   async patchTodo(
@@ -357,7 +469,15 @@ export class GamesController {
     @Req() req: Request,
   ) {
     return this.shown(
-      await this.gamesService.patchTodo(id, todoId, accountOf(req), body),
+      await this.gamesService.patchTodo(
+        id,
+        todoId,
+        {
+          accountId: accountOf(req),
+          isAdmin: hasAtLeast(rolesOf(req), 'ADMIN'),
+        },
+        body,
+      ),
       true,
     );
   }

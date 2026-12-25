@@ -1,10 +1,16 @@
 // The access matrix (S2.4): every closed route with the roles let in. A new route
 // must be added to CLOSED, otherwise the completeness test of access.test.ts fails.
 // The checks are split over three files so that the workers run them at once (S2.9).
+import { SEASON_CLOSE_TASK_KEYS } from '@sfl/schemas';
 import { Types } from 'mongoose';
 import { afterAll, beforeAll, vi } from 'vitest';
 
-import { createTestApp, EDITOR_EMAIL, TestApp } from './test-app';
+import {
+  createTestApp,
+  EDITOR_EMAIL,
+  MODERATOR_EMAIL,
+  TestApp,
+} from './test-app';
 import { markDeleted } from './deleted-game';
 import {
   bearer,
@@ -20,7 +26,10 @@ export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export interface Target {
   gameId: string;
   /** A closed item of the to-do list of the game (S10.99): the confirmation still goes. */
+  /** A closed item of the to-do list, the moderator's. */
   todoId: string;
+  /** A draft with an open item: it would stop the confirmation of the game of the matrix. */
+  asked: { gameId: string; todoId: string };
   mediaId: string;
   /** A tag nobody uses, and another to merge it into (S14.2). */
   tagId: string;
@@ -39,7 +48,12 @@ export interface Target {
   claimId: string;
   /** A pending claim of the editor: only its owner cancels it. */
   editorClaimId: string;
+  /** A notification of the editor (S10.159). */
+  notificationId: string;
   playerIds: [string, string];
+  /** A season that is over with every task of its closing settled, and a closed one (S10.140). */
+  openSeason: number;
+  closedSeason: number;
 }
 
 export interface Case {
@@ -205,18 +219,33 @@ export const CLOSED: Case[] = [
     path: t => `/games/${t.gameId}/lock`,
   },
   {
+    name: 'GET /games/:id/history',
+    min: 'MODERATOR',
+    method: 'get',
+    path: t => `/games/${t.gameId}/history`,
+  },
+  {
     name: 'POST /games/:id/todos',
-    min: 'EDITOR',
+    min: 'MODERATOR',
     method: 'post',
     path: t => `/games/${t.gameId}/todos`,
     body: () => ({ text: 'The matrix asks' }),
   },
   {
+    name: 'POST /games/:id/todos/:todoId/replies',
+    min: 'MODERATOR',
+    method: 'post',
+    path: t => `/games/${t.asked.gameId}/todos/${t.asked.todoId}/replies`,
+    body: () => ({ text: 'The matrix answers' }),
+  },
+  {
+    // The item is the moderator's: only its author closes it (S10.157)
     name: 'PATCH /games/:id/todos/:todoId',
-    min: 'EDITOR',
+    min: 'MODERATOR',
     method: 'patch',
     path: t => `/games/${t.gameId}/todos/${t.todoId}`,
-    body: () => ({ done: true }),
+    body: () => ({ done: true, reason: 'The matrix closes it' }),
+    as: 'moderator',
   },
   {
     name: 'POST /games/:id/confirm',
@@ -245,6 +274,18 @@ export const CLOSED: Case[] = [
     min: 'EDITOR',
     method: 'get',
     path: () => '/games/missing',
+  },
+  {
+    name: 'GET /games/queue',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/games/queue',
+  },
+  {
+    name: 'GET /games/queue/weeks',
+    min: 'EDITOR',
+    method: 'get',
+    path: () => '/games/queue/weeks',
   },
   {
     name: 'GET /games/deleted',
@@ -441,6 +482,17 @@ export const CLOSED: Case[] = [
     body: () => ({ min: 'EDITOR' }),
   },
   {
+    name: 'GET /features/audiences',
+    method: 'get',
+    path: () => '/features/audiences',
+  },
+  {
+    name: 'PATCH /features/:key',
+    method: 'patch',
+    path: () => '/features/FF_PAGE_TAGS',
+    body: () => ({ audience: null }),
+  },
+  {
     name: 'POST /migrations/keep-highest-role',
     method: 'post',
     path: () => '/migrations/keep-highest-role',
@@ -475,6 +527,12 @@ export const CLOSED: Case[] = [
     min: 'MODERATOR',
     method: 'post',
     path: t => `/users/${t.userId}/unblock`,
+  },
+  {
+    name: 'PUT /users/:id/state',
+    method: 'put',
+    path: t => `/users/${t.userId}/state`,
+    body: () => ({ state: 'active' }),
   },
   {
     name: 'POST /media',
@@ -639,6 +697,45 @@ export const CLOSED: Case[] = [
     path: t => `/media/${t.mediaId}/tags`,
     body: () => ({ labels: ['matrixPhoto'] }),
   },
+  // The closing of a season (S10.140)
+  {
+    name: 'GET /seasons/closing',
+    min: 'MODERATOR',
+    method: 'get',
+    path: () => '/seasons/closing',
+  },
+  {
+    name: 'GET /seasons/:season/closing',
+    method: 'get',
+    path: t => `/seasons/${t.openSeason}/closing`,
+  },
+  {
+    name: 'POST /seasons/:season/closing',
+    method: 'post',
+    path: t => `/seasons/${t.openSeason}/closing`,
+  },
+  {
+    name: 'POST /seasons/:season/closing/reopen',
+    method: 'post',
+    path: t => `/seasons/${t.closedSeason}/closing/reopen`,
+    body: () => ({ reason: 'The matrix opens it' }),
+  },
+  {
+    name: 'POST /seasons/:season/closing/tasks/:key',
+    method: 'post',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast`,
+  },
+  {
+    name: 'PUT /seasons/:season/closing/tasks/:key/skip',
+    method: 'put',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast/skip`,
+    body: () => ({ reason: 'The matrix skips it' }),
+  },
+  {
+    name: 'DELETE /seasons/:season/closing/tasks/:key/skip',
+    method: 'delete',
+    path: t => `/seasons/${t.openSeason}/closing/tasks/forecast/skip`,
+  },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
   // "This is me" (S10.91)
   {
@@ -658,6 +755,34 @@ export const CLOSED: Case[] = [
     name: 'POST /claims/:id/cancel',
     method: 'post',
     path: t => `/claims/${t.editorClaimId}/cancel`,
+    anyRole: true,
+    as: 'editor',
+    userStatus: 404,
+  },
+  // The own notifications (S10.159); the one of the editor does not exist for others
+  {
+    name: 'GET /notifications',
+    method: 'get',
+    path: () => '/notifications',
+    anyRole: true,
+  },
+  {
+    name: 'GET /notifications/counts',
+    method: 'get',
+    path: () => '/notifications/counts',
+    anyRole: true,
+  },
+  {
+    name: 'POST /notifications/read',
+    method: 'post',
+    path: () => '/notifications/read',
+    body: () => ({}),
+    anyRole: true,
+  },
+  {
+    name: 'POST /notifications/:id/read',
+    method: 'post',
+    path: t => `/notifications/${t.notificationId}/read`,
     anyRole: true,
     as: 'editor',
     userStatus: 404,
@@ -736,6 +861,7 @@ export const PUBLIC = [
   'GET /auth/google/callback',
   'GET /games',
   'GET /games/:id',
+  'GET /games/duel',
   'GET /players',
   'GET /players/:id',
   'GET /players/tournament/:season',
@@ -743,7 +869,10 @@ export const PUBLIC = [
   'GET /teams',
   'GET /charts/top-players',
   'GET /stats/players',
+  'GET /stats/players/:id/games',
+  'GET /health',
   'GET /version',
+  'GET /features',
   'GET /media',
   'GET /media/:id/file',
   'GET /media/folders',
@@ -819,6 +948,10 @@ export function useMatrix() {
         await lockGame(t, gameId);
       }
       const todoId = new Types.ObjectId().toHexString();
+      const moderatorUser = await t
+        .model('User')
+        .findOne({ email: MODERATOR_EMAIL })
+        .lean<{ _id: unknown }>();
       await t.model('Game').updateOne(
         { _id: gameId },
         {
@@ -827,14 +960,25 @@ export function useMatrix() {
               id: todoId,
               text: 'Checked by the matrix',
               place: '',
-              createdBy: 'matrix',
-              createdByName: 'Matrix',
+              createdBy: String(moderatorUser._id),
+              createdByName: 'Moderator',
               createdAt: new Date(),
               doneAt: new Date(),
             },
           },
         },
       );
+      const asked = await t.model('Game').create({
+        number: gameCounter,
+        season: 1900,
+        playedAt: new Date(),
+        status: 'draft',
+        teams: [],
+        statistics: [],
+        todos: [
+          { id: 'open', text: 'Asked by the matrix', createdBy: 'matrix' },
+        ],
+      });
       if (deleted) {
         await markDeleted(t, gameId);
       }
@@ -846,7 +990,12 @@ export function useMatrix() {
         authorName: 'Matrix',
         text: `A comment for the matrix ${gameCounter}`,
       });
-      return { gameId, todoId, commentId: String(comment._id) };
+      return {
+        gameId,
+        todoId,
+        asked: { gameId: String(asked._id), todoId: 'open' },
+        commentId: String(comment._id),
+      };
     };
 
     // A person who registered, and a claim of the person on the free player (S10.91)
@@ -868,7 +1017,7 @@ export function useMatrix() {
       return { claimantId: String(id), claimId: String(claim._id) };
     };
 
-    const editorClaim = async () => {
+    const recordsOfEditor = async () => {
       // Read once: DELETE /me later takes the address of the editor away
       editorId ??= String(
         (await t.model('User').findOne({ email: EDITOR_EMAIL }).lean<any>())
@@ -883,7 +1032,42 @@ export function useMatrix() {
       const claim = await t
         .model('PlayerClaim')
         .create({ userId: editorId, playerId: b.id });
-      return String(claim._id);
+      const notification = await t.model('Notification').create({
+        accountId: editorId,
+        kind: 'question',
+        gameId: new Types.ObjectId(),
+        by: 'matrix',
+        count: 1,
+        at: new Date(),
+      });
+      return {
+        editorClaimId: String(claim._id),
+        notificationId: String(notification._id),
+      };
+    };
+
+    // Far from the seasons of the games of the matrix: a closed season takes no changes
+    const seasons = async () => {
+      const [openSeason, closedSeason] = [2016, 2017];
+      const records = SEASON_CLOSE_TASK_KEYS.map(key => ({
+        key,
+        skipped: true,
+        reason: 'Matrix',
+        by: 'matrix',
+        at: new Date(),
+      }));
+      for (const [season, closedAt] of [
+        [openSeason, null],
+        [closedSeason, new Date()],
+      ])
+        await t
+          .model('SeasonClosing')
+          .updateOne(
+            { _id: season },
+            { $set: { records, closedAt, closedBy: 'matrix' } },
+            { upsert: true },
+          );
+      return { openSeason, closedSeason };
     };
 
     const newTag = async () => {
@@ -892,35 +1076,45 @@ export function useMatrix() {
       return String(tag._id);
     };
 
-    const [made, player, media, invitation, request, claimed, editorClaimId] =
-      await Promise.all([
-        game(),
-        t.api().get(`/rest/players/${a.id}`).set('Authorization', bearer(t)),
-        t
-          .api()
-          .post('/rest/media')
-          .set('Authorization', bearer(t))
-          .attach('file', PNG, 'a.png'),
-        t
-          .api()
-          .post('/rest/auth/invitations')
-          .set('Authorization', bearer(t))
-          .send({ playerId: a.id }),
-        // Straight into the database: the public route is limited per address
-        t.model('AccessRequest').create({
-          name: 'Matrix',
-          surname: 'Request',
-          email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
-        }),
-        claimant(),
-        editorClaim(),
-      ]);
+    const [
+      made,
+      player,
+      media,
+      invitation,
+      request,
+      claimed,
+      ofEditor,
+      ofSeasons,
+    ] = await Promise.all([
+      game(),
+      t.api().get(`/rest/players/${a.id}`).set('Authorization', bearer(t)),
+      t
+        .api()
+        .post('/rest/media')
+        .set('Authorization', bearer(t))
+        .attach('file', PNG, 'a.png'),
+      t
+        .api()
+        .post('/rest/auth/invitations')
+        .set('Authorization', bearer(t))
+        .send({ playerId: a.id }),
+      // Straight into the database: the public route is limited per address
+      t.model('AccessRequest').create({
+        name: 'Matrix',
+        surname: 'Request',
+        email: `request-${new Types.ObjectId().toHexString()}@sfl.test`,
+      }),
+      claimant(),
+      recordsOfEditor(),
+      seasons(),
+    ]);
     const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
 
     return {
       ...made,
       ...claimed,
-      editorClaimId,
+      ...ofEditor,
+      ...ofSeasons,
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,

@@ -10,7 +10,13 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
-import { confirmationRefusal, openTodos, seasonLabel } from '@sfl/domain';
+import {
+  confirmationRefusal,
+  openTodos,
+  seasonLabel,
+  sendsBack,
+  statusAfterConfirmation,
+} from '@sfl/domain';
 import {
   GameService,
   GamesStore,
@@ -35,7 +41,9 @@ import {
 import {
   authorOf,
   checklistOf,
+  isOnReview,
   isSaved,
+  toCheckOf,
   waitsFor,
 } from '../model/confirm-queue';
 import {
@@ -49,6 +57,9 @@ import {
   type GamesShow,
   type GamesView,
 } from '../model/games-view';
+import { SeasonCloseBannerComponent } from './season-close-banner';
+import { closersOf, toCheckText } from '../model/to-check';
+import { OpenTodosComponent, type TodoClose } from './open-todos';
 
 /**
  * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
@@ -73,11 +84,13 @@ function noteOf(g: IGameDTO, me: string | undefined): string {
       : 'You confirmed it · waits for the creator';
   const refusal = me ? confirmationRefusal(g, me) : null;
   if (refusal === 'todos')
-    return `Waits for the to-do list: ${openTodos(g.todos)} open`;
+    return `Still to check: ${toCheckText(toCheckOf(g))}. Closed by ${closersOf(g.todos, me)}`;
   if (refusal === 'author-first')
     return 'Waits for its creator to confirm it and send it to review';
-  if (!waitsFor(g, me)) return 'Waits for the checklist';
-  return g.status === 'review'
+  if (!waitsFor(g, me)) return `Still to check: ${toCheckText(toCheckOf(g))}`;
+  if (me && sendsBack(g, me))
+    return 'You changed it: send it back, its creator looks and publishes';
+  return me && statusAfterConfirmation(g, me) === 'published'
     ? 'Your confirmation publishes it'
     : 'Your confirmation sends it to review';
 }
@@ -110,7 +123,13 @@ const MARKS: readonly GameMark[] = [
 
 @Component({
   selector: 'sfl-admin-games-page',
-  imports: [RouterLink, NgTemplateOutlet, ...KIT],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    OpenTodosComponent,
+    SeasonCloseBannerComponent,
+    ...KIT,
+  ],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -262,6 +281,7 @@ const MARKS: readonly GameMark[] = [
           </a>
         }
       </sfl-page-head>
+      <sfl-season-close-banner />
       <div class="tools">
         <sfl-segmented
           label="View"
@@ -406,16 +426,41 @@ const MARKS: readonly GameMark[] = [
                             </a>
                           }
                         } @else if (r.statusKey !== 'skipped') {
+                          @if (r.asked) {
+                            <button
+                              sflBtn
+                              size="sm"
+                              variant="ghost"
+                              type="button"
+                              data-todos-toggle
+                              [attr.aria-expanded]="reading() === r.id"
+                              [attr.aria-controls]="
+                                reading() === r.id ? 'todos-' + r.id : null
+                              "
+                              (click)="
+                                reading.set(reading() === r.id ? null : r.id!)
+                              "
+                            >
+                              {{ r.asked }} to check
+                              <span class="k-visually-hidden">
+                                in game {{ r.number }}
+                              </span>
+                            </button>
+                          }
                           <a
                             sflBtn
                             size="sm"
                             variant="ghost"
-                            [routerLink]="['/games', r.season, r.number]"
+                            [routerLink]="[
+                              '/games/details',
+                              r.season,
+                              r.number,
+                            ]"
                             [attr.aria-label]="'Review game ' + r.number"
                           >
                             Review
                           </a>
-                          @if (canEdit()) {
+                          @if (canEdit() || (r.toVote && isModerator())) {
                             <a
                               sflBtn
                               size="sm"
@@ -425,16 +470,15 @@ const MARKS: readonly GameMark[] = [
                                 r.season,
                                 r.number,
                               ]"
-                              [attr.aria-label]="'Edit game ' + r.number"
+                              [attr.aria-label]="
+                                (canEdit() ? 'Edit game ' : 'Check game ') +
+                                r.number
+                              "
                             >
-                              Edit
+                              {{ canEdit() ? 'Edit' : 'Check' }}
                             </a>
                           }
-                          @if (
-                            isModerator() &&
-                            (r.statusKey === 'draft' ||
-                              r.statusKey === 'review')
-                          ) {
+                          @if (isModerator() && r.toVote) {
                             <button
                               sflBtn
                               size="sm"
@@ -446,13 +490,24 @@ const MARKS: readonly GameMark[] = [
                               "
                               (click)="confirm(r.id!)"
                             >
-                              Confirm
+                              {{ r.back ? 'Send back' : 'Confirm' }}
                             </button>
                           }
                         }
                       </div>
                     </td>
                   </tr>
+                  @if (r.asked && reading() === r.id) {
+                    <tr [id]="'todos-' + r.id">
+                      <td colspan="5">
+                        <sfl-open-todos
+                          [game]="r.game!"
+                          [busy]="!!busy()"
+                          (closed)="closeTodo(r.id!, $event)"
+                        />
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -584,6 +639,13 @@ const MARKS: readonly GameMark[] = [
             }
           </ul>
         }
+        @if (g.asked) {
+          <sfl-open-todos
+            [game]="i.game"
+            [busy]="!!busy()"
+            (closed)="closeTodo(g.id, $event)"
+          />
+        }
         @if (g.revokedReason) {
           <p class="k-hint">Revoked: {{ g.revokedReason }}</p>
         }
@@ -597,9 +659,11 @@ const MARKS: readonly GameMark[] = [
               (click)="confirm(g.id)"
             >
               {{
-                g.status === 'review'
-                  ? 'Confirm: the game is correct'
-                  : 'Confirm and send to review'
+                g.back
+                  ? 'Send back to the author'
+                  : g.status === 'review'
+                    ? 'Confirm: the game is correct'
+                    : 'Confirm and send to review'
               }}
             </button>
           }
@@ -618,18 +682,18 @@ const MARKS: readonly GameMark[] = [
             <a
               sflBtn
               variant="ghost"
-              [routerLink]="['/games', g.season, g.number]"
+              [routerLink]="['/games/details', g.season, g.number]"
             >
               Review
             </a>
           }
-          @if (!g.published && canEdit()) {
+          @if (!g.published && (canEdit() || isModerator())) {
             <a
               sflBtn
               variant="secondary"
               [routerLink]="['/admin/wizard', g.season, g.number]"
             >
-              Edit
+              {{ canEdit() ? 'Edit' : 'Check' }}
             </a>
           }
           @if (g.published && isModerator()) {
@@ -734,7 +798,7 @@ export class AdminGamesPageComponent {
   protected readonly season = this.seasonStore.season;
   private readonly me = computed(() => this.auth.user()?.id);
 
-  /** The wizard is for an editor or the admin; a moderator confirms and revokes (ADR 0030). */
+  /** The wizard edits for an editor or the admin; a moderator checks there, confirms and revokes (ADR 0030). */
   protected readonly canEdit = computed(() => this.auth.can('games.edit'));
   protected readonly isModerator = computed(() =>
     this.auth.can('games.confirm'),
@@ -844,7 +908,10 @@ export class AdminGamesPageComponent {
           mark: i.mark,
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
+          toVote: !!i.game && isOnReview(i.game),
+          asked: i.game ? this.askedOf(i.game) : 0,
           note: i.game ? noteOf(i.game, me) : '',
+          back: !!i.game && !!me && sendsBack(i.game, me),
         })),
     );
   });
@@ -870,7 +937,12 @@ export class AdminGamesPageComponent {
           : mark === 'confirm'
             ? { ...c, state: 'confirm', mark: 'your turn' }
             : c;
-      if (!edit || !item) return cell;
+      if (!item) return cell;
+      if (
+        !edit &&
+        (!this.isModerator() || !item.game || !isOnReview(item.game))
+      )
+        return cell;
       if (!item.game)
         return { ...cell, link: '/admin/wizard', query: { date: item.iso } };
       if (mark === 'skipped') return cell;
@@ -882,12 +954,31 @@ export class AdminGamesPageComponent {
   });
 
   protected readonly busy = signal<string | null>(null);
+  /** The game whose open items are shown under its row of the table (S10.100). */
+  protected readonly reading = signal<string | null>(null);
   protected readonly revoking = signal<string | null>(null);
   protected readonly reason = signal('');
   protected readonly typed = signal('');
 
   protected dateOf(at: string | Date) {
     return format(at, 'EEE d MMM');
+  }
+
+  private readonly todosOn = this.features.isOn('FF_ADMIN_TODO');
+  /** The open questions and comments of a game that is not published yet. */
+  private askedOf(g: IGameDTO) {
+    return this.todosOn && isOnReview(g) ? openTodos(g.todos) : 0;
+  }
+
+  protected closeTodo(gameId: string, { id, reason }: TodoClose) {
+    this.run(
+      gameId,
+      this.service.patchTodo(gameId, id, {
+        done: true,
+        ...(reason ? { reason } : {}),
+      }),
+      'Item closed',
+    );
   }
 
   /** What a card of a game shows. */
@@ -908,10 +999,13 @@ export class AdminGamesPageComponent {
       revokedReason: g.status === 'draft' ? g.revoked?.reason : undefined,
       /** Not published yet: a draft or a game on review (S10.142). */
       draft: g.status === 'draft' || g.status === 'review',
+      asked: this.askedOf(g),
       checklist: checklistOf(g),
       ready: checklistOf(g).every(c => c.ok),
       /** Ready and waiting for the signed-in person: the card calls for it. */
       canConfirm: waitsFor(g, me),
+      /** My own change of the game: the vote sends it back to its creator (S10.158). */
+      back: !!me && sendsBack(g, me),
       pubNote: noteOf(g, me),
       createdBy:
         g.status === 'draft' || g.status === 'review'

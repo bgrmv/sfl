@@ -12,6 +12,7 @@ import {
   PlayersStatsStore,
   allSeasons,
   rankingRows,
+  seasonTotals,
   signed,
   PlayerChipComponent,
   RatingCardComponent,
@@ -238,6 +239,7 @@ import { KIT } from '@shared/ui/kit';
                       <sfl-player-chip
                         [playerId]="r.id"
                         [name]="r.name"
+                        [deceased]="r.deceased"
                         [src]="r.avatar"
                         [number]="r.no"
                         [bold]="true"
@@ -393,7 +395,7 @@ export class PlayersBoardPageComponent {
       ),
     );
   });
-  protected readonly games = computed(() =>
-    Math.max(0, ...this.ranking().map(r => r.days)),
+  protected readonly games = computed(
+    () => seasonTotals(this.store.playersEntities(), this.seasonKey()).games,
   );
 }

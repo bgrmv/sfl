@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { seasonOf } from '@sfl/domain';
+import { seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GamesBoardPageComponent } from './games-board.page';
@@ -23,6 +23,12 @@ const game = (number: number, status: string) => ({
   statistics: [],
   metadata: { scoreFirstDraft: 3, scoreSecondDraft: 1, mvpListIds: [] },
 });
+
+const people = [
+  { id: 'p1', nickname: 'Otter' },
+  { id: 'p2', nickname: 'Wolf' },
+  { id: 'p3', nickname: 'Lynx' },
+];
 
 function render(
   games: unknown[],
@@ -54,7 +60,7 @@ function render(
         { provide: PlayersService, useValue: {} },
         {
           provide: PlayersStore,
-          useValue: { loading: signal(false), playersEntities: signal([]) },
+          useValue: { loading: signal(false), playersEntities: signal(people) },
         },
       ],
     },
@@ -101,6 +107,59 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(rows[0]).toContain('Game 2');
     expect(rows[0]).toContain('Draft');
     expect(rows[1]).not.toContain('Draft');
+  });
+
+  it('names the seasons as every other page, S26/27 and not 2027 (S10.166)', () => {
+    const el = render([game(1, 'published')]);
+    const group = el.querySelector('sfl-segmented')!;
+    const names = [0, 1, 2].map(i => seasonLabel(season - i));
+    const buttons = [...group.querySelectorAll('button')];
+    expect(buttons.map(b => b.textContent?.trim())).toEqual(names);
+
+    // The choice still asks the server by the year
+    buttons[1].click();
+    el.fixture.detectChanges();
+    TestBed.tick();
+    expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
+    expect(el.textContent).toContain(names[1]);
+  });
+
+  it('each MVP stands next to their own medal, gold first (S10.165)', () => {
+    const el = render([
+      {
+        ...game(1, 'published'),
+        statistics: [
+          { playerId: 'p1', mvpPlace: 3 },
+          { playerId: 'p2', mvpPlace: 2 },
+          { playerId: 'p3', mvpPlace: 1 },
+        ],
+        metadata: {
+          scoreFirstDraft: 3,
+          scoreSecondDraft: 1,
+          mvpListIds: ['p1', 'p2', 'p3'],
+        },
+      },
+    ]);
+    const mvps = [...el.querySelectorAll('tbody .mvp')].map(m =>
+      m.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(mvps).toEqual(['Lynx Gold', 'Wolf Silver', 'Otter Bronze']);
+  });
+
+  it('the MVPs of an old game have no medals: names with commas', () => {
+    const el = render([
+      {
+        ...game(1, 'published'),
+        statistics: [{ playerId: 'p1' }, { playerId: 'p2' }],
+        metadata: {
+          scoreFirstDraft: 3,
+          scoreSecondDraft: 1,
+          mvpListIds: ['p1', 'p2'],
+        },
+      },
+    ]);
+    const cell = el.querySelector('tbody tr td:last-child');
+    expect(cell?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Otter, Wolf');
   });
 
   it('the filters do not offer the goals of a draft', () => {

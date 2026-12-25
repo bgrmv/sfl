@@ -135,7 +135,14 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     });
     expect(by(yellow, 'a').halves).toBe('');
     expect(v.mvp).toEqual([
-      { id: 'x', name: 'Xan', place: 1, medal: 'Gold', reason: '' },
+      {
+        id: 'x',
+        name: 'Xan',
+        place: 1,
+        medal: 'Gold',
+        reason: '',
+        deceased: false,
+      },
     ]);
   });
 
@@ -327,8 +334,8 @@ describe('gameView: the fans of the game (S10.141)', () => {
       new Map([...names, ['f', 'Fred']]),
     );
     expect(v.fans).toEqual([
-      { key: 0, name: 'Fred', playerId: 'f' },
-      { key: 1, name: 'Anna O.', playerId: null },
+      { key: 0, name: 'Fred', playerId: 'f', deceased: false },
+      { key: 1, name: 'Anna O.', playerId: null, deceased: false },
     ]);
   });
 
@@ -337,7 +344,9 @@ describe('gameView: the fans of the game (S10.141)', () => {
       game({ fans: [{ userId: 'u-z', name: 'Former player', playerId: 'z' }] }),
       names,
     );
-    expect(v.fans).toEqual([{ key: 0, name: 'Former player', playerId: 'z' }]);
+    expect(v.fans).toEqual([
+      { key: 0, name: 'Former player', playerId: 'z', deceased: false },
+    ]);
     expect(gameView(game(), names).fans).toEqual([]);
   });
 
@@ -346,5 +355,40 @@ describe('gameView: the fans of the game (S10.141)', () => {
       true,
     );
     expect(gameView(game(), names).storyAuthorFan).toBe(false);
+  });
+});
+
+describe('the forecast of a game (S10.149)', () => {
+  const forecast = {
+    ancient: { expected: [60, 40], real: [70, 30] },
+    positional: { expected: [55, 45], real: [90, 10] },
+  };
+  const metadata = {
+    captainFirstDraft: 'a',
+    captainSecondDraft: 'x',
+    forecast,
+  };
+
+  it('is of the chosen system', () => {
+    const g = game({ metadata });
+    expect(gameView(g, new Map()).forecast?.expected).toEqual([60, 40]);
+    expect(gameView(g, new Map(), 'Positional').forecast?.real).toEqual([
+      90, 10,
+    ]);
+  });
+
+  it('turns with the teams when the first draft is the second team', () => {
+    const g = game({
+      metadata: {
+        ...metadata,
+        captainFirstDraft: 'x',
+        captainSecondDraft: 'a',
+      },
+    });
+    expect(gameView(g, new Map()).forecast?.expected).toEqual([40, 60]);
+  });
+
+  it('is absent in a game without a snapshot', () => {
+    expect(gameView(game({ metadata: {} }), new Map()).forecast).toBeNull();
   });
 });

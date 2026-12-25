@@ -46,6 +46,7 @@ function setup(games: unknown[], options: Options = {}) {
     confirm: vi.fn(() => of({})),
     unconfirm: vi.fn(() => of({})),
     revoke: vi.fn(() => of({})),
+    patchTodo: vi.fn(() => of({})),
   };
   const store = {
     loading: signal(options.loading ?? false),
@@ -246,7 +247,7 @@ describe('the table', () => {
     const confirm = row.querySelector(
       'button[aria-label^="Confirm game 7"]',
     ) as HTMLButtonElement;
-    expect(review.getAttribute('href')).toBe('/games/2026/7');
+    expect(review.getAttribute('href')).toBe('/games/details/2026/7');
     expect(edit.getAttribute('href')).toBe('/admin/wizard/2026/7');
     expect(review.classList).toContain('k-btn--ghost');
     expect(edit.classList).toContain('k-btn--secondary');
@@ -285,6 +286,12 @@ describe('the table', () => {
   it('a moderator confirms but has no Edit; a missing Saturday is filled from its row', () => {
     const moderator = setup([game({})], { roles: ['MODERATOR'] });
     expect(moderator.el.querySelector('a[aria-label^="Edit game"]')).toBeNull();
+    // He opens it in the wizard to check it, read only (S10.157)
+    expect(
+      moderator.el
+        .querySelector('a[aria-label="Check game 7"]')
+        ?.getAttribute('href'),
+    ).toBe('/admin/wizard/2026/7');
     expect(
       moderator.el.querySelector('button[aria-label^="Confirm game 7"]'),
     ).not.toBeNull();
@@ -337,6 +344,14 @@ describe('the cards', () => {
     const fill = el.querySelector('article.missing a')!;
     expect(fill.textContent?.trim()).toBe('Fill this week');
     expect(fill.getAttribute('href')).toMatch(/^\/admin\/wizard\?date=/);
+  });
+
+  it('the link to the game opens its page (S10.120)', () => {
+    const { el } = setup([game({ id: 'g1', number: 7 })], { view: 'cards' });
+    const links = [...el.querySelectorAll('a')].map(a =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain('/games/details/2026/7');
   });
 
   it('a game on review shows its score, the confirmations and a button to confirm', () => {
@@ -464,6 +479,104 @@ describe('the cards', () => {
   });
 });
 
+describe('the open items of "To check" (S10.100)', () => {
+  const todo = (over: Record<string, unknown> = {}) => ({
+    id: 'q1',
+    kind: 'question',
+    text: 'Who passed for the 2nd goal?',
+    place: 'Goal order · #2',
+    createdBy: 'ann',
+    createdByName: 'Anna',
+    createdAt: 'x',
+    doneAt: null,
+    replies: [],
+    ...over,
+  });
+  const asked = (todos: unknown[]) => game({ createdBy: 'me', todos });
+  const items = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-open-todo]')].map(li =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('a card lists the open ones: the words, the place and the author', () => {
+    const { el } = setup(
+      [
+        asked([
+          todo({
+            replies: [
+              { id: 'r', text: 'Ivo', createdBy: 'me', createdByName: 'Me' },
+            ],
+          }),
+          todo({ id: 'q2', text: 'Closed one', doneAt: 'x' }),
+        ]),
+      ],
+      { view: 'cards', roles: ['EDITOR'] },
+    );
+    expect(items(el)).toHaveLength(1);
+    expect(items(el)[0]).toContain('Who passed for the 2nd goal?');
+    expect(items(el)[0]).toContain('Goal order · #2');
+    expect(items(el)[0]).toContain('closes: Anna');
+    expect(items(el)[0]).toContain('answered');
+    expect(items(el)[0]).toContain('Ivo');
+    // Only its author closes it (S10.157)
+    expect(el.querySelector('[data-open-todo] button')).toBeNull();
+  });
+
+  it('its author closes it from the list, and the season is read again', () => {
+    const { el, service, store } = setup([asked([todo({ createdBy: 'me' })])], {
+      view: 'cards',
+      roles: ['MODERATOR'],
+    });
+    const before = store.initGamesStore.mock.calls.length;
+    (
+      el.querySelector(
+        '[data-open-todo] button[aria-label^="Close"]',
+      ) as HTMLButtonElement
+    ).click();
+    expect(service.patchTodo).toHaveBeenCalledWith('g1', 'q1', { done: true });
+    expect(store.initGamesStore.mock.calls.length).toBe(before + 1);
+  });
+
+  it('the admin closes the item of another person with a reason', () => {
+    const { fixture, el, service } = setup([asked([todo()])], {
+      view: 'cards',
+    });
+    const item = el.querySelector('[data-open-todo]')!;
+    (item.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const form = item.querySelector('form')!;
+    const send = (reason: string) => {
+      form.querySelector('input')!.value = reason;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    };
+    send('  ');
+    expect(service.patchTodo).not.toHaveBeenCalled();
+    send('She left');
+    expect(service.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+      done: true,
+      reason: 'She left',
+    });
+  });
+
+  it('a row of the table opens the same list; a game without items has no button', () => {
+    const { fixture, el } = setup([
+      asked([todo()]),
+      game({ id: 'g2', number: 8, createdBy: 'me' }),
+    ]);
+    const buttons = [
+      ...el.querySelectorAll<HTMLButtonElement>('[data-todos-toggle]'),
+    ];
+    expect(
+      buttons.map(b => b.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['1 to check in game 7']);
+    expect(items(el)).toEqual([]);
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    expect(items(el)).toHaveLength(1);
+  });
+});
+
 describe('the calendar', () => {
   it('the season as the ribbon of Saturdays; a cell opens Edit or Fill in the wizard, no card', () => {
     const games = [
@@ -495,7 +608,7 @@ describe('the calendar', () => {
     expect(el.querySelector('sfl-card')).toBeNull();
   });
 
-  it('without the right to edit, a cell keeps the link to the game', () => {
+  it('without the right to edit, a cell opens the wizard only for a game to check (S10.157)', () => {
     const games = [
       game({ id: 'g2', number: 1, status: 'published' }),
       game({ id: 'g1', number: 2 }),
@@ -504,7 +617,8 @@ describe('the calendar', () => {
     const hrefs = [...el.querySelectorAll('sfl-season-ribbon a.cell')].map(a =>
       a.getAttribute('href'),
     );
-    expect(hrefs.some(h => h?.startsWith('/admin/wizard'))).toBe(false);
+    expect(hrefs).toContain('/admin/wizard/2026/2');
+    expect(hrefs).not.toContain('/admin/wizard/2026/1');
     expect(hrefs).toContain('/games/details/2026/1');
   });
 });

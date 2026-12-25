@@ -18,8 +18,11 @@ import {
   GameService,
   GamesStore,
   MissingGamesStore,
+  ProcessQueueStore,
   SeasonStore,
 } from '@entities/game';
+import { NotificationBellComponent } from '@entities/notification';
+import { GameNoteBarComponent } from '@features/game-note';
 import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
@@ -33,6 +36,7 @@ import { isOnReview } from '../model/confirm-queue';
  */
 import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { SeasonClosingState } from '../model/season-closing';
 
 /** The narrow menu is kept in this browser (S10.134): `collapsed` or nothing. */
 export const ADMIN_SIDEBAR_KEY = 'sfl.adminSidebar';
@@ -54,6 +58,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/wizard': 'games.edit',
   '/admin/process': 'games.missing',
   '/admin/schedule': 'games.missing',
+  '/admin/season-close': 'season.close',
   '/admin/players': 'players.edit',
   '/admin/players/new': 'players.edit',
   '/admin/connect': 'players.edit',
@@ -88,13 +93,15 @@ const GROUP_ICONS: Record<string, string> = {
 @Component({
   selector: 'sfl-admin-layout',
   imports: [
+    GameNoteBarComponent,
     IconComponent,
     NgTemplateOutlet,
+    NotificationBellComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
   ],
-  providers: [GameService, GamesStore, MissingGamesStore],
+  providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -161,6 +168,21 @@ const GROUP_ICONS: Record<string, string> = {
       padding: 16px 12px;
       align-items: center;
     }
+    /* The bell stands between the name and the button: the name gives it the room (S10.159) */
+    .top.with-bell {
+      gap: 0;
+    }
+    .with-bell .brand {
+      flex: 1;
+      gap: 8px;
+    }
+    .with-bell .brand span:last-child {
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+    aside.collapsed .top.with-bell {
+      gap: 8px;
+    }
     aside.collapsed .top {
       flex-direction: column;
     }
@@ -203,6 +225,7 @@ const GROUP_ICONS: Record<string, string> = {
     }
     .logo {
       display: inline-flex;
+      flex: none;
       width: 40px;
       height: 40px;
       align-items: center;
@@ -334,6 +357,32 @@ const GROUP_ICONS: Record<string, string> = {
     main {
       flex: 999 1 640px;
       min-width: 0;
+      /* The floating note stands beside the page, not over it (S10.40) */
+      padding-right: var(--sfl-note-room, 0);
+    }
+    /* The old games: what is processed now and how many wait (S10.40) */
+    .old-games {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--sfl-border);
+    }
+    .waiting {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      color: var(--sfl-text);
+    }
+    .waiting:hover {
+      border-color: var(--sfl-accent);
+      color: var(--sfl-accent);
     }
     @media (max-width: 760px) {
       aside {
@@ -354,7 +403,10 @@ const GROUP_ICONS: Record<string, string> = {
   `,
   template: `
     <aside [class.collapsed]="collapsed()">
-      <div class="top">
+      <div
+        class="top"
+        [class.with-bell]="bellOn()"
+      >
         <div class="brand">
           <a
             class="logo"
@@ -365,7 +417,10 @@ const GROUP_ICONS: Record<string, string> = {
           </a>
           <span>Dashboard</span>
         </div>
-        @if (canCollapse) {
+        @if (bellOn()) {
+          <sfl-notification-bell />
+        }
+        @if (canCollapse()) {
           <button
             type="button"
             class="collapse"
@@ -489,6 +544,30 @@ const GROUP_ICONS: Record<string, string> = {
       class="k-compact"
       [style.--sfl-main-left]="mainLeft() + 'px'"
     >
+      @if (processOn()) {
+        <div class="old-games">
+          <sfl-game-note-bar />
+          <a
+            class="waiting"
+            routerLink="/admin/process"
+            [attr.aria-label]="'Process games, ' + oldGames() + ' waiting'"
+            title="Process games"
+          >
+            <sfl-icon
+              name="inbox"
+              [size]="20"
+            />
+            @if (oldGames()) {
+              <span
+                class="count"
+                aria-hidden="true"
+              >
+                {{ oldGames() }}
+              </span>
+            }
+          </a>
+        </div>
+      }
       <router-outlet />
     </main>
   `,
@@ -500,19 +579,26 @@ export class AdminLayoutComponent {
   protected readonly seasonName = seasonLabel;
   private readonly comments = inject(AdminCommentsQueue);
   private readonly claims = inject(AdminClaimsQueue);
+  private readonly closing = inject(SeasonClosingState);
   protected readonly user = inject(AuthService).user;
 
   private readonly features = inject(FeatureService);
-  protected readonly canCollapse = this.features.isOn(
-    'FF_ADMIN_SIDEBAR_COLLAPSE',
+  protected readonly bellOn = computed(() =>
+    this.features.isOn('FF_NOTIFICATIONS'),
+  );
+  protected readonly canCollapse = computed(() =>
+    this.features.isOn('FF_ADMIN_SIDEBAR_COLLAPSE'),
+  );
+  private readonly rail = signal(
+    localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
   );
   /** The rail of icons instead of the wide menu (S10.134), as left in this browser. */
-  protected readonly collapsed = signal(
-    this.canCollapse && localStorage.getItem(ADMIN_SIDEBAR_KEY) === 'collapsed',
+  protected readonly collapsed = computed(
+    () => this.canCollapse() && this.rail(),
   );
   protected toggleCollapsed(): void {
     const next = !this.collapsed();
-    this.collapsed.set(next);
+    this.rail.set(next);
     if (next) localStorage.setItem(ADMIN_SIDEBAR_KEY, 'collapsed');
     else localStorage.removeItem(ADMIN_SIDEBAR_KEY);
   }
@@ -535,6 +621,9 @@ export class AdminLayoutComponent {
     });
     this.comments.load();
     if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
+    // The season to work in is the same for the whole staff (S10.140)
+    if (this.features.isOn('FF_SEASON_CLOSE') && this.auth.can('games.confirm'))
+      this.closing.ensure();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
     // A game saved or a season changed: the missing Saturdays of the page Games are asked again
     effect(() => {
@@ -544,10 +633,20 @@ export class AdminLayoutComponent {
         this.features.isOn('FF_ADMIN_MISSING')
       )
         untracked(() => this.missingGames.load());
+      if (this.processOn()) untracked(() => this.queue.load());
     });
   }
 
   private readonly auth = inject(AuthService);
+  private readonly queue = inject(ProcessQueueStore);
+  protected readonly processOn = computed(
+    () =>
+      this.features.isOn('FF_ADMIN_PROCESS') && this.auth.can('games.missing'),
+  );
+  /** The past Saturdays since 2011 that wait for their game (S10.40). */
+  protected readonly oldGames = computed(
+    () => this.queue.summary()?.waiting ?? 0,
+  );
   /** "Games": the drafts on review, as the filter On review of that page counts them. */
   private readonly onReview = computed(
     () => this.games.gamesEntities().filter(isOnReview).length,
@@ -608,6 +707,25 @@ export class AdminLayoutComponent {
       count: this.onReview(),
       showZero: true,
       countOf: 'on review',
+      exact: true,
+      group: 'Games',
+    },
+    {
+      label: 'Process games',
+      icon: 'inbox',
+      href: '/admin/process',
+      flag: 'FF_ADMIN_PROCESS',
+      count: this.oldGames(),
+      exact: false,
+      group: 'Games',
+    },
+    {
+      label: 'Close season',
+      icon: 'season',
+      href: '/admin/season-close',
+      flag: 'FF_SEASON_CLOSE',
+      count: this.closing.pending() ? 1 : 0,
+      countOf: 'season to close',
       exact: true,
       group: 'Games',
     },

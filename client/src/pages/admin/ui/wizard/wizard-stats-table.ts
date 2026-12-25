@@ -10,6 +10,7 @@ import { KIT, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
+import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 /**
  * The table of the players of the game (board Stats): one block per team, the captain first.
@@ -33,7 +34,7 @@ const OUTCOME_WORDS: Record<string, string> = {
 
 @Component({
   selector: 'sfl-wizard-stats-table',
-  imports: [...KIT],
+  imports: [WizardTodoFlagComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -43,6 +44,12 @@ const OUTCOME_WORDS: Record<string, string> = {
        scroll sideways; the position menu is in an overlay, so the scroll box does not clip it. */
     @media (max-width: 1199px) {
       .wz-scroll {
+        overflow-x: auto;
+      }
+    }
+    /* The floating note takes its 336px of the page (S10.40) */
+    @media (max-width: 1535px) {
+      :host-context([data-note-docked]) .wz-scroll {
         overflow-x: auto;
       }
     }
@@ -490,6 +497,10 @@ const OUTCOME_WORDS: Record<string, string> = {
                     @if (r.isCaptain) {
                       <span class="k-visually-hidden">(captain)</span>
                     }
+                    <sfl-wizard-todo-flag
+                      [playerId]="r.playerId"
+                      [name]="r.playerData.nickname"
+                    />
                   </div>
                 </td>
                 @if (w.hasPositions()) {
