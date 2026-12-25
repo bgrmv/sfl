@@ -122,6 +122,108 @@ describe('API: comments', () => {
     expect(stored!.review.at(-1)!.by).toBeTruthy();
   });
 
+  describe('nobody approves the own comment (S13.7)', () => {
+    const own = async (token: string) =>
+      (
+        await t
+          .api()
+          .post('/rest/comments')
+          .set({ Authorization: `Bearer ${token}` })
+          .send({ gameId, text: `My own words ${Math.random()}` })
+      ).body.data.id as string;
+    const decide = (id: string, token: string, status: string) =>
+      t
+        .api()
+        .patch(`/rest/comments/${id}`)
+        .set({ Authorization: `Bearer ${token}` })
+        .send({ status });
+    const stored = (id: string) =>
+      t
+        .model('Comment')
+        .findById(id)
+        .lean<{ status: string; review: unknown[] }>();
+
+    it.each([
+      ['a moderator', () => t.moderatorToken, () => t.token],
+      ['an admin', () => t.token, () => t.moderatorToken],
+    ])('%s gets 403, another person approves it', async (_n, me, other) => {
+      const id = await own(me());
+
+      expect((await decide(id, me(), 'approved')).status).toBe(403);
+      const kept = await stored(id);
+      expect(kept!.status).toBe('pending');
+      // The refused try is not a decision
+      expect(kept!.review).toHaveLength(1);
+
+      expect((await decide(id, other(), 'approved')).status).toBe(200);
+      expect((await stored(id))!.status).toBe('approved');
+    });
+
+    it('the own comment may be rejected, and a gone one answers 404', async () => {
+      const id = await own(t.moderatorToken);
+      expect((await decide(id, t.moderatorToken, 'rejected')).status).toBe(200);
+      expect(
+        (await decide('64b7f0f0f0f0f0f0f0f0f0f0', t.token, 'approved')).status,
+      ).toBe(404);
+    });
+  });
+
+  describe('only a published game that is not deleted has comments (S13.7)', () => {
+    const newGame = async (number: number, status = 'published') => {
+      const players = await createPlayers(t, 2);
+      const res = await postGame(
+        t,
+        gameBody([players[0].id, players[1].id], { number, status }),
+      );
+      return res.body.data.id as string;
+    };
+    const sendTo = (id: string) =>
+      t
+        .api()
+        .post('/rest/comments')
+        .set(user())
+        .send({ gameId: id, text: `About this game ${Math.random()}` });
+    const listOf = async (id: string) =>
+      (await t.api().get('/rest/comments').query({ gameId: id })).body.data;
+
+    it('a draft takes none: 404, as for an unknown game', async () => {
+      const id = await newGame(20, 'draft');
+      const res = await sendTo(id);
+      expect(res.status).toBe(404);
+      expect(await t.model('Comment').countDocuments({ gameId: id })).toBe(0);
+    });
+
+    it.each([
+      ['revoked', 21, { $set: { status: 'draft' } }],
+      ['deleted', 22, { $set: { deletedAt: new Date() } }],
+    ])(
+      'a %s game hides its comments and takes no new ones',
+      async (_n, number, hide) => {
+        const id = await newGame(number);
+        const comment = (await sendTo(id)).body.data.id as string;
+        await t
+          .api()
+          .patch(`/rest/comments/${comment}`)
+          .set(auth())
+          .send({ status: 'approved' });
+        expect(await listOf(id)).toHaveLength(1);
+
+        await t.model('Game').updateOne({ _id: id }, hide);
+        expect(await listOf(id)).toEqual([]);
+        expect((await sendTo(id)).status).toBe(404);
+
+        // Published again: the comments are back
+        await t
+          .model('Game')
+          .updateOne(
+            { _id: id },
+            { $set: { status: 'published' }, $unset: { deletedAt: 1 } },
+          );
+        expect(await listOf(id)).toHaveLength(1);
+      },
+    );
+  });
+
   it('the admin sees the queue, approves, and the public reads the comment', async () => {
     const created = await send('Approved one');
     const id = created.body.data.id;

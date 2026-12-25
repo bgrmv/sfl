@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   ParseEnumPipe,
@@ -35,6 +36,8 @@ export enum TopPlayersSystem {
   Ancient = 'ancient',
 }
 
+export const MAX_TOP_PLAYERS = 100;
+
 // Read-only statistics, open to everyone
 @Public()
 @ApiTags('charts')
@@ -44,7 +47,11 @@ export class ChartsController {
 
   @ApiQuery({ name: 'system', required: true, enum: TopPlayersSystem })
   @ApiQuery({ name: 'season', required: true, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    schema: { type: 'integer', minimum: 1, maximum: MAX_TOP_PLAYERS },
+  })
   @ApiOkResponse({ type: Array })
   @ApiBadRequestResponse({ description: 'Bad Request' })
   @ApiInternalServerErrorResponse({
@@ -57,6 +64,9 @@ export class ChartsController {
     @Query('season', ParseIntPipe) season: number,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
+    if (limit !== undefined && (limit < 1 || limit > MAX_TOP_PLAYERS)) {
+      throw new BadRequestException(`limit is from 1 to ${MAX_TOP_PLAYERS}`);
+    }
     return system === TopPlayersSystem.TotalPoints
       ? await this.chartsService.topTotalPointsPlayers({ season, limit })
       : await this.chartsService.topAncientRatingSystemPlayers({

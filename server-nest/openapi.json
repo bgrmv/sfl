@@ -4521,7 +4521,9 @@
             "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           }
         ],
@@ -6093,7 +6095,7 @@
                   "type": "string"
                 }
               },
-              "required": ["userId", "name", "playerId"],
+              "required": ["name", "playerId"],
               "additionalProperties": false
             }
           },
@@ -7375,7 +7377,8 @@
                     },
                     "name": {
                       "type": "string",
-                      "minLength": 3
+                      "minLength": 3,
+                      "maxLength": 60
                     },
                     "color": {
                       "type": "string",
@@ -7383,11 +7386,13 @@
                     },
                     "description": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     },
                     "logo": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   },
                   "required": ["id", "name", "color"]
@@ -7400,7 +7405,8 @@
                     },
                     "name": {
                       "type": "string",
-                      "minLength": 3
+                      "minLength": 3,
+                      "maxLength": 60
                     },
                     "color": {
                       "type": "string",
@@ -7408,11 +7414,13 @@
                     },
                     "description": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     },
                     "logo": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   },
                   "required": ["id", "name", "color"]
@@ -7611,8 +7619,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          },
-          "metadata": {}
+          }
         },
         "required": [
           "number",
@@ -7705,7 +7712,8 @@
                     },
                     "name": {
                       "type": "string",
-                      "minLength": 3
+                      "minLength": 3,
+                      "maxLength": 60
                     },
                     "color": {
                       "type": "string",
@@ -7713,11 +7721,13 @@
                     },
                     "description": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     },
                     "logo": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   },
                   "required": ["id", "name", "color"]
@@ -7730,7 +7740,8 @@
                     },
                     "name": {
                       "type": "string",
-                      "minLength": 3
+                      "minLength": 3,
+                      "maxLength": 60
                     },
                     "color": {
                       "type": "string",
@@ -7738,11 +7749,13 @@
                     },
                     "description": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     },
                     "logo": {
                       "nullable": true,
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   },
                   "required": ["id", "name", "color"]
@@ -7941,8 +7954,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          },
-          "metadata": {}
+          }
         },
         "required": [
           "id",
@@ -7975,7 +7987,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 60
           },
           "color": {
             "type": "string",
@@ -7983,11 +7996,13 @@
           },
           "description": {
             "nullable": true,
-            "type": "string"
+            "type": "string",
+            "maxLength": 1000
           },
           "logo": {
             "nullable": true,
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048
           }
         },
         "required": ["name", "color"]
@@ -8056,7 +8071,8 @@
             "maxLength": 30
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 254
           }
         },
         "required": ["name", "surname", "email"]
@@ -8873,7 +8889,8 @@
             "maxLength": 60
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 254
           },
           "role": {
             "type": "string",
@@ -8913,7 +8930,8 @@
           },
           "email": {
             "nullable": true,
-            "type": "string"
+            "type": "string",
+            "maxLength": 254
           }
         },
         "required": ["name", "surname", "nickname", "email"]

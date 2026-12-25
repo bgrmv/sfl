@@ -1,8 +1,11 @@
 import type { FanOption, GameFan } from '@sfl/schemas';
 import type { SelectOption } from '@shared/ui/kit';
 
-/** A fan as the wizard keeps it: the account, the public name and the player, if any. */
-export type WizardFan = GameFan;
+/**
+ * A fan as the wizard keeps it: the account, the public name and the player, if any.
+ * The staff gets the account of a fan, a visitor does not (S13.7).
+ */
+export type WizardFan = GameFan & { userId: string };
 
 export const FAN_GROUP_RECENT = 'Recent';
 export const FAN_GROUP_OTHERS = 'Others';
@@ -18,7 +21,7 @@ export function fanOptions({
   playing,
 }: {
   candidates: readonly FanOption[];
-  fans: readonly Pick<GameFan, 'userId'>[];
+  fans: readonly Pick<WizardFan, 'userId'>[];
   /** The ids of the players of the squads. */
   playing: ReadonlySet<string>;
 }): SelectOption[] {

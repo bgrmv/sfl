@@ -29,10 +29,11 @@ import { isValidPosition } from './positions.js';
 
 const text = z.string().check(z.trim());
 /** `null` and a missing value become an empty string (the API never stores null text). */
-const textOrEmpty = z.pipe(
-  z.nullish(z.string()),
-  z.transform(value => (value ?? '').trim()),
-);
+const textOrEmpty = (max: number) =>
+  z.pipe(
+    z.nullish(z.string().check(z.maxLength(max))),
+    z.transform(value => (value ?? '').trim()),
+  );
 
 // ---- Player statistic ------------------------------------------------------
 
@@ -149,11 +150,16 @@ export const teamShape = z.object({
 });
 export const teamSchema = z.looseObject(teamShape.shape);
 
+/** The longest strings of a team (S13.7); the logo is an address of a picture. */
+export const TEAM_NAME_MAX = 60;
+export const TEAM_DESCRIPTION_MAX = 1000;
+export const TEAM_LOGO_MAX = 2048;
+
 const teamFields = {
-  name: z.string().check(z.trim(), z.minLength(3)),
+  name: z.string().check(z.trim(), z.minLength(3), z.maxLength(TEAM_NAME_MAX)),
   color: z.enum(EnumTeamColor),
-  description: textOrEmpty,
-  logo: textOrEmpty,
+  description: textOrEmpty(TEAM_DESCRIPTION_MAX),
+  logo: textOrEmpty(TEAM_LOGO_MAX),
 };
 
 /** A new team (`POST /teams`). */
@@ -762,7 +768,8 @@ export type GameTodoPatch = z.input<typeof gameTodoPatchSchema>;
  * answer: the nickname of his player, else "Anna O.". `playerId` links to the page of the player.
  */
 export const gameFanSchema = z.object({
-  userId: z.string(),
+  /** The account: only for the staff, a visitor gets the name (S13.7). */
+  userId: z.optional(z.string()),
   name: z.string(),
   playerId: z.nullable(z.string()),
 });
@@ -837,7 +844,7 @@ export const gameShape = z.object({
   kornatovskyNote: z._default(z.string(), ''),
   /** The story of the game: emotions, a text commentary (S10.39); not the review. */
   description: z._default(z.string(), ''),
-  /** The account that wrote the story (S10.132); none when nobody signed it. */
+  /** The account that wrote the story (S10.132), only for the staff; none when nobody signed it. */
   storyAuthorId: z.nullish(z.string()),
   /**
    * Its name as the server makes it from the profile ("Ivo P. (Ivo11)", `storyAuthorName`),
@@ -851,9 +858,9 @@ export const gameShape = z.object({
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
    */
   staffNote: z.optional(z.string()),
-  /** The fans of the game (S10.141): public, they count for nothing. */
-  /** The fans (S10.141): the accounts as the game keeps them. */
+  /** The accounts of the fans as the game keeps them (S10.141): only for the staff. */
   fanIds: z.optional(z.array(z.string())),
+  /** The fans of the game: public, they count for nothing. */
   fans: z.optional(z.array(gameFanSchema)),
   /** The tags of the game (S14.2): the ids, the names are in `GET /tags`. */
   tagIds: z.optional(z.array(z.string())),
@@ -943,8 +950,6 @@ const gameInputFields = {
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
   ),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  metadata: z.optional(z.any()),
 };
 
 export type GameToCheck = {
@@ -1513,7 +1518,12 @@ export const adminUsersSchema = z.array(adminUserSchema);
 
 /** The Google address an admin sets: the person signs in with Google under it (S8.19). */
 const googleEmail = z.pipe(
-  z.string().check(z.trim(), z.toLowerCase()),
+  z.string().check(
+    z.trim(),
+    z.toLowerCase(),
+    // The longest address of a mailbox (RFC 5321, erratum 1690)
+    z.maxLength(254, 'Up to 254 characters'),
+  ),
   z.email('Enter a valid email'),
 );
 

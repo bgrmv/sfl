@@ -83,7 +83,6 @@ export function gameBody(
     kornatovskyLink: '',
     kornatovskyNote: '',
     description: '',
-    metadata: {},
     statistics: [
       stat(playerIds[0], TEAM_WHITE.id, {
         isCaptain: true,

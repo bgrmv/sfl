@@ -47,6 +47,7 @@ import {
   GamesService,
   MAX_GAMES_LIMIT,
 } from './games.service';
+import { publicGame } from './public-game';
 
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
@@ -54,35 +55,10 @@ const rolesOf = (req: Request): string[] =>
 const accountOf = (req: Request): string =>
   String((req as { user?: { _id?: string } }).user?._id);
 
-/**
- * Who filled and confirmed a game, why it was revoked, its to-do list and the note of the staff
- * are for the people who work with it.
- */
-function present(game: object | null, privileged: boolean) {
-  if (!game) return game;
-  const json = (
-    'toJSON' in game && typeof game.toJSON === 'function' ? game.toJSON() : game
-  ) as Record<string, unknown>;
-  if (privileged) return json;
-  const {
-    confirmations,
-    editors,
-    createdBy,
-    revoked,
-    lock,
-    todos,
-    staffNote,
-    ...rest
-  } = json;
-  void staffNote;
-  void todos;
-  void confirmations;
-  void editors;
-  void createdBy;
-  void revoked;
-  void lock;
-  return rest;
-}
+const plain = (game: object) =>
+  ('toJSON' in game && typeof game.toJSON === 'function'
+    ? game.toJSON()
+    : game) as Record<string, unknown>;
 
 @ApiTags('games')
 @Controller('games')
@@ -92,12 +68,18 @@ export class GamesController {
     private readonly permissions: PermissionsService,
   ) {}
 
-  /** The games as the answer carries them: with the names of the authors of the stories (S10.132). */
+  /**
+   * The games as the answer carries them: with the names of the authors of the stories (S10.132).
+   * The names are made from the ids of the accounts, so the public fields are picked after it.
+   */
+  private async shownAll(games: object[], privileged: boolean) {
+    const named = await this.gamesService.withStoryAuthors(games.map(plain));
+    return privileged ? named : named.map(publicGame);
+  }
+
   private async shown(game: object | null, privileged: boolean) {
-    const json = present(game, privileged);
-    if (!json) return json;
-    const [named] = await this.gamesService.withStoryAuthors([json]);
-    return named;
+    if (!game) return game;
+    return (await this.shownAll([game], privileged))[0];
   }
 
   /** Who checks games works with drafts; everybody else sees only published games (S10.35, S8.28). */
@@ -201,9 +183,7 @@ export class GamesController {
       },
       { limit, offset, order: order as 'asc' | 'desc' | undefined },
     );
-    return this.gamesService.withStoryAuthors(
-      games.map(game => present(game, privileged)!),
-    );
+    return this.shownAll(games, privileged);
   }
 
   // Saturdays in the past without a game (admin only by default); before ':id'
@@ -224,9 +204,7 @@ export class GamesController {
   @Get('deleted')
   @Answers(['Game'])
   async deleted() {
-    return this.gamesService.withStoryAuthors(
-      (await this.gamesService.findDeleted()).map(game => present(game, true)!),
-    );
+    return this.shownAll(await this.gamesService.findDeleted(), true);
   }
 
   @Public()

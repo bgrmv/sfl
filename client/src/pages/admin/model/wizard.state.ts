@@ -294,7 +294,8 @@ export class WizardState {
   /** The fans of the game; a player put into a squad is no longer one (GLOSSARY: Болельщик). */
   readonly fans = computed<WizardFan[]>(() =>
     (this.game().fans ?? []).filter(
-      f => !f.playerId || !this.playing().has(f.playerId),
+      (f): f is WizardFan =>
+        !!f.userId && (!f.playerId || !this.playing().has(f.playerId)),
     ),
   );
   readonly fanOptions = computed(() =>

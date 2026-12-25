@@ -29,6 +29,10 @@ import {
   playerStatisticSchema,
   devSignInSchema,
   teamInputSchema,
+  accessRequestInputSchema,
+  TEAM_DESCRIPTION_MAX,
+  TEAM_LOGO_MAX,
+  TEAM_NAME_MAX,
 } from './schemas.js';
 
 const stat = (overrides: Record<string, unknown> = {}) => ({
@@ -137,6 +141,44 @@ describe('playerStatisticSchema', () => {
     expect(playerStatisticSchema.safeParse(stat(overrides)).success).toBe(
       false,
     );
+  });
+});
+
+describe('the length of the input is limited (S13.7)', () => {
+  const email = (length: number) => `${'a'.repeat(length - 9)}@sfl.test`;
+
+  it('an address is up to 254 characters', () => {
+    const request = { name: 'Ivo', surname: 'Pike' };
+    const parse = (length: number) =>
+      accessRequestInputSchema.safeParse({ ...request, email: email(length) });
+    expect(parse(254).success).toBe(true);
+    expect(parse(255).success).toBe(false);
+    expect(
+      messagesOf(accessRequestInputSchema, { ...request, email: email(255) }),
+    ).toEqual(['Up to 254 characters']);
+  });
+
+  it.each([
+    ['name', TEAM_NAME_MAX],
+    ['description', TEAM_DESCRIPTION_MAX],
+    ['logo', TEAM_LOGO_MAX],
+  ])('a team: %s is up to %i characters', (field, max) => {
+    const parse = (length: number) =>
+      teamInputSchema.safeParse({
+        name: 'Red team',
+        color: 'RED',
+        [field]: 'x'.repeat(length),
+      }).success;
+    expect(parse(max)).toBe(true);
+    expect(parse(max + 1)).toBe(false);
+  });
+
+  it('a game does not take the metadata: the server calculates them', () => {
+    const body = game({ metadata: { score: [9, 0] } });
+    expect('metadata' in gameInputSchema.parse(body)).toBe(false);
+    expect(
+      'metadata' in gameUpdateInputSchema.parse({ ...body, id: 'g1' }),
+    ).toBe(false);
   });
 });
 

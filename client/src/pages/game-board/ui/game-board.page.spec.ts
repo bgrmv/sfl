@@ -195,6 +195,9 @@ describe('GameBoardPageComponent: only published games, the halves (S10.102, S10
     const el = render(draft as never, true);
     expect(el.querySelector('sfl-scoreboard')).toBeNull();
     expect(el.textContent).toContain('This game is not published yet');
+    // The server takes comments to published games only (S13.7)
+    expect(el.querySelector('sfl-game-comments')).toBeNull();
+    expect(render(game()).querySelector('sfl-game-comments')).not.toBeNull();
     expect(
       [...el.querySelectorAll('a')].some(a =>
         a.textContent?.includes('Open in the wizard'),

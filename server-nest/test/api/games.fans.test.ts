@@ -193,9 +193,10 @@ describe('API: the fans of a game', () => {
     expect(created.body.data.status).toBe('published');
     const shown = await t.api().get(`/rest/games/${created.body.data.id}`);
     expect(shown.body.data.fans).toEqual([
-      { userId: fan.userId, name: 'Rasma L.', playerId: null },
+      { name: 'Rasma L.', playerId: null },
     ]);
     expect(JSON.stringify(shown.body.data)).not.toContain('Liepa');
+    expect(JSON.stringify(shown.body.data)).not.toContain(fan.userId);
   });
 
   it('Recent: a fan of a published game in the last six months', async () => {
