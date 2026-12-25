@@ -2,18 +2,78 @@ import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import { draftPicks, goalMoments, halfScores } from '@sfl/domain';
-import { hasPositions, MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
+import {
+  hasPositionalSystem,
+  hasPositions,
+  MVP_MEDAL_NAMES,
+  type MvpPlace,
+} from '@sfl/schemas';
+import {
+  type RatingSystemName,
+  systemOfSeason,
+} from '@shared/store/rating-system.store';
+import type { GoalFeedRow } from '@shared/ui/kit';
 
-export interface GoalLine {
-  n: number;
+/** The two teams of the page: the first draft, then the second. */
+type Sides = readonly [string | undefined, string | undefined];
+
+export interface GoalStep {
   /** The half of the goal when the half-time is known. */
   half: 1 | 2 | null;
-  score: string;
-  team: string;
-  color: string;
-  text: string;
-  assisters: string;
-  moments: string[];
+  /** The score of both teams after the goal. */
+  a: number;
+  b: number;
+  side: 0 | 1;
+  weight: number;
+}
+
+/**
+ * The course of the score (S10.27, S10.150): a header weighs 2, an own goal counts for the team
+ * of the event.
+ */
+export function scoreTimeline(
+  events: NonNullable<IGameDTO['events']>,
+  [aTeam]: Sides,
+  halfTimeAfter: number | null,
+): GoalStep[] {
+  let a = 0;
+  let b = 0;
+  return events.map((event, index) => {
+    const weight = event.kind === 'head' ? 2 : 1;
+    const side = event.teamId === aTeam ? 0 : 1;
+    if (side === 0) a += weight;
+    else b += weight;
+    const half = halfTimeAfter === null ? null : index < halfTimeAfter ? 1 : 2;
+    return { half, a, b, side, weight };
+  });
+}
+
+const KINDS = [
+  { kind: 'goal', label: 'Goal', field: 'goalsByFoot' },
+  { kind: 'head', label: 'Header', field: 'goalsByHead' },
+  { kind: 'penalty', label: 'Penalty', field: 'goalsByPenalty' },
+  { kind: 'own', label: 'Own goal', field: 'goalsByOwn' },
+] as const;
+
+/**
+ * How many goals of each kind each team got (S10.150); a kind nobody scored is left out. From the
+ * totals of the players, so a game without the order has them too. An own goal goes to the other
+ * team, as in the score.
+ */
+export function goalKinds(
+  statistics: IGameDTO['statistics'],
+  [aTeam]: Sides,
+): { kind: string; label: string; a: number; b: number }[] {
+  return KINDS.map(({ kind, label, field }) => {
+    let a = 0;
+    let b = 0;
+    for (const row of statistics) {
+      const first = (row.teamId === aTeam) !== (kind === 'own');
+      if (first) a += row[field] ?? 0;
+      else b += row[field] ?? 0;
+    }
+    return { kind, label, a, b };
+  }).filter(k => k.a + k.b > 0);
 }
 
 export interface SquadPlayer {
@@ -53,7 +113,11 @@ const INJURY: Record<number, string> = {
  * half, the squads in the colours of their teams with goals and assists, MVP medals, transfers
  * and injuries, and the story. Pure: the page only draws it.
  */
-export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
+export function gameView(
+  game: IGameDTO,
+  names: ReadonlyMap<string, string>,
+  system: RatingSystemName = 'Ancient',
+) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
   const meta = game.metadata ?? {};
   const positions = hasPositions(game.season);
@@ -80,33 +144,64 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
   const halfTimeAfter = game.halfTimeAfter ?? null;
   const halvesKnown = !!game.events?.length && halfTimeAfter !== null;
 
-  // The goals in the order they were scored, with the score after each (S10.27):
-  // a header weighs 2, an own goal counts for the team of the event
-  let scoreA = 0;
-  let scoreB = 0;
+  const events = game.events ?? [];
+  const sides = [aTeam, bTeam] as const;
+  // ANCIENT knows no own goals (GLOSSARY: Автогол)
+  const positional = systemOfSeason(system, game.season) === 'Positional';
   // The first and the winning goal come from the order (GLOSSARY, S10.97)
-  const moments = goalMoments(game.events ?? [], [aTeam ?? '', bTeam ?? '']);
-  const timeline: GoalLine[] = (game.events ?? []).map((event, index) => {
-    const weight = event.kind === 'head' ? 2 : 1;
-    if (event.teamId === aTeam) scoreA += weight;
-    else scoreB += weight;
-    const assisters = event.assistIds.map(nameOf).join(', ');
+  const moments = goalMoments(events, [aTeam ?? '', bTeam ?? '']);
+  const course = scoreTimeline(
+    events,
+    sides,
+    halvesKnown ? halfTimeAfter : null,
+  );
+  const timeline: GoalFeedRow[] = course.map((step, index) => {
+    const event = events[index];
+    const assists = event.assistIds.map(nameOf);
     return {
       n: event.n,
-      half: halvesKnown ? (index < halfTimeAfter! ? 1 : 2) : null,
-      score: `${scoreA} : ${scoreB}`,
+      half: step.half,
+      score: `${step.a} : ${step.b}`,
       team: teamName(event.teamId),
       color: colorOf(event.teamId),
-      text: `${nameOf(event.authorId)} · ${KIND[event.kind]}`,
+      author: nameOf(event.authorId),
+      authorId: event.authorId,
+      kind: KIND[event.kind],
       moments: [
         ...(moments.first === index ? ['First goal'] : []),
         ...(moments.winning === index ? ['Winning goal'] : []),
       ],
-      assisters: assisters
-        ? `${event.kind === 'own' ? 'with' : 'assist'} ${assisters}${event.kind === 'head' ? ' (+2)' : ''}`
-        : '',
+      assists,
+      assistLabel:
+        event.kind === 'own'
+          ? 'with'
+          : assists.length > 1
+            ? 'assists'
+            : 'assist',
+      assistDouble: event.kind === 'head' && assists.length > 0,
+      delta:
+        event.kind === 'own' ? (positional ? '−1' : '0') : `+${step.weight}`,
     };
   });
+
+  const kinds = goalKinds(game.statistics, sides);
+  // Penalties and own goals are recorded from S26/27 (GLOSSARY); an older game may still have one
+  const recorded = (kind: string) =>
+    hasPositionalSystem(game.season) || kinds.some(k => k.kind === kind);
+  const legend = [
+    { term: 'Goal', text: '+1' },
+    { term: 'Header ×2', text: 'counts double everywhere' },
+    ...(recorded('penalty') ? [{ term: 'Penalty', text: '+1' }] : []),
+    { term: 'Assist', text: '+1 for the assister, ×2 before a header' },
+    ...(recorded('own')
+      ? [
+          {
+            term: 'Own goal',
+            text: `counts for the opponent, ${positional ? '−1' : 'no points'} for the author`,
+          },
+        ]
+      : []),
+  ];
 
   const scores = halvesKnown ? halfScores(game as never) : null;
   const halves = scores
@@ -114,7 +209,6 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
         title: i === 0 ? '1st half' : '2nd half',
         a: scores[i].get(String(aTeam)) ?? 0,
         b: scores[i].get(String(bTeam)) ?? 0,
-        goals: timeline.filter(g => g.half === i + 1),
       }))
     : null;
 
@@ -128,6 +222,14 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
   const medalOf = (playerId: string) =>
     (game.statistics.find(s => s.playerId === playerId && s.mvpPlace)
       ?.mvpPlace as MvpPlace | undefined) ?? null;
+  // A leader is not an MVP by himself, it only says why he may be one (owner 2026-12-18)
+  const reasonOf = (playerId: string) => {
+    const by = [
+      ...(meta.mvpByGoalsIds?.includes(playerId) ? ['by goals'] : []),
+      ...(meta.mvpByAssistsIds?.includes(playerId) ? ['by assists'] : []),
+    ];
+    return by.length ? `Leader ${by.join(' and ')}` : '';
+  };
   const squadOf = (teamId: string | undefined, draft: 1 | 2): SquadPlayer[] =>
     // The squad in the order of the draft (GLOSSARY: «Номер выбора», S10.139)
     (teamId ? draftPicks(game.statistics, teamId, draft) : []).map(
@@ -189,7 +291,16 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
     date: format(game.playedAt, 'EEEE, d MMMM yyyy'),
     published: game.status === 'published',
     timeline,
+    // The chart of the score: the same goals as numbers
+    steps: course.map(({ a, b }, i) => ({
+      a,
+      b,
+      text: `${timeline[i].author}, ${timeline[i].kind}`,
+    })),
+    halfTimeAfter: halvesKnown ? halfTimeAfter : null,
     halves,
+    goalKinds: kinds,
+    legend,
     a: {
       name: teamName(aTeam),
       score: meta.scoreFirstDraft ?? 0,
@@ -211,6 +322,7 @@ export function gameView(game: IGameDTO, names: ReadonlyMap<string, string>) {
           name: nameOf(id),
           place,
           medal: place ? MVP_MEDAL_NAMES[place] : '',
+          reason: reasonOf(id),
         };
       })
       .sort((a, b) => (a.place ?? 9) - (b.place ?? 9)),
