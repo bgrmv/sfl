@@ -1,0 +1,353 @@
+import type { FeatureKey } from '@shared/config/feature-flags';
+import { PAGE_FLAGS } from '@shared/config/page-flags';
+
+/** What a flag switches: a whole page, a block of a page, a detail of a block, or nothing yet. */
+export type FeatureKind = 'page' | 'block' | 'element' | 'unused';
+
+export interface FeaturePlace {
+  readonly kind: FeatureKind;
+  /** Where to look for it, in the words of the site. */
+  readonly where: string;
+  /** The page to open; none when there is no way to it by a link. */
+  readonly link?: string;
+}
+
+const place =
+  (kind: FeatureKind) =>
+  (where: string, link?: string): FeaturePlace => ({ kind, where, link });
+const page = place('page');
+const block = place('block');
+const element = place('element');
+const unused = place('unused')('Not used by the site yet');
+
+/** Where each flag hangs (S10.170, S10.171): the hint and the link on the page of the flags. */
+export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
+  FF_SHELL_SEARCH: element('Header, the search field', '/home'),
+  FF_SHELL_THEME_SWITCH: element('Header, the theme button', '/home'),
+  FF_SHELL_FOOTER: block('The footer of every page', '/home'),
+  FF_SHELL_RELEASE_LINK: element(
+    "Footer, the link What's new; needs FF_SHELL_FOOTER",
+    '/home',
+  ),
+  FF_DESIGN_FLIP_BOARD: unused,
+  FF_DESIGN_SEASON_RIBBON: block(
+    'The ribbon of Saturdays on Games and Home',
+    '/games',
+  ),
+  FF_DESIGN_PERSON_NAME_TIP: element(
+    'The tooltip over the name of a person: Statistics, Players, admin',
+    '/stats',
+  ),
+  FF_MEMORIAL_RIBBON: element(
+    'Next to the name of a person who died, on every page',
+    '/stats',
+  ),
+  FF_NOTIFICATIONS: page(
+    'Notifications, and the bell in the header and the admin menu',
+    '/notifications',
+  ),
+  FF_HOME_NEXT_GAME: block('Home, Next game', '/home'),
+  FF_HOME_LAST_GAME: block('Home, the last game', '/home'),
+  FF_HOME_KPIS: block('Home, the numbers of the season', '/home'),
+  FF_HOME_TOP_SEASON: block('Home, the top of the season', '/home'),
+  FF_HOME_HOT: block('Home, Hot right now', '/home'),
+  FF_HOME_FORM: block('Home, goals and wins of the teams', '/home'),
+  FF_HOME_ON_THIS_DAY: block('Home, On this day', '/home'),
+  FF_HOME_BIRTHDAYS: block(
+    'Home, Birthdays of the coming week, with the consent of the player',
+    '/home',
+  ),
+  FF_HOME_MINI_CALENDAR: block('Home, the calendar of the month', '/home'),
+  FF_HOME_VOTE: block('Home, the open vote', '/home'),
+  FF_HOME_CAPTAINS: block('Home, Captains', '/home'),
+  FF_HOME_PLAYER_FOCUS: block('Home, the player of the week', '/home'),
+  FF_HOME_PHOTOS: block(
+    'Home, Fresh photos; hidden while there are no photos',
+    '/home',
+  ),
+  FF_HOME_COMMENTS: block('Home, Latest comments', '/home'),
+  FF_HOME_LATEST_GAMES: block('Home, Latest games', '/home'),
+  FF_HOME_EXPLORE: block('Home, the tiles Explore', '/home'),
+  FF_HOME_JOIN: block(
+    'Home, the call to sign in; only a guest sees it',
+    '/home',
+  ),
+  FF_GAMES_LIST: page('Games, the content of the page', '/games'),
+  FF_GAME_SCOREBOARD: block(
+    'A game, the score and the score of the halves',
+    '/games',
+  ),
+  FF_GAME_MVP: block('A game, MVP', '/games'),
+  FF_GAME_EVENTS: block('A game, the goals in order', '/games'),
+  FF_GAME_GOAL_CHART: element(
+    'A game, the course of the score; needs FF_GAME_EVENTS',
+    '/games',
+  ),
+  FF_GAME_GOAL_KINDS: element(
+    'A game, the goals by kind; needs FF_GAME_EVENTS',
+    '/games',
+  ),
+  FF_GAME_FORECAST: block(
+    'A game, the forecast and the real percent',
+    '/games',
+  ),
+  FF_GAME_DUEL: block(
+    'A game, the captains duel; the whole announcement of a game ahead',
+    '/games',
+  ),
+  FF_GAME_MAP: block('A game, positions on the pitch', '/games'),
+  FF_GAME_SQUADS: block('A game, the squads', '/games'),
+  FF_GAME_PICK_ORDER: element(
+    'A game, the number of the pick in the squads',
+    '/games',
+  ),
+  FF_GAME_FANS: block(
+    'A game, the fans; the scarf by a name; the choice of fans in the wizard',
+    '/games',
+  ),
+  FF_GAME_STORY: block('A game, the story', '/games'),
+  FF_GAME_MEDIA: block('A game, photo and video', '/games'),
+  FF_GAME_COMMENTS: block(
+    'A game, the comments; FF_ADMIN_COMMENTS checks them',
+    '/games',
+  ),
+  FF_PLAYERS_RANKING: page('Players, the content of the page', '/players'),
+  FF_PLAYER_HEADER: block('A player, the header', '/stats'),
+  FF_PLAYER_NUMBERS: block('A player, the numbers', '/stats'),
+  FF_PLAYER_MEDIA: block('A player, photo and video', '/stats'),
+  FF_PLAYER_CHARTS: block('A player, the charts', '/stats'),
+  FF_PLAYER_RADAR: element(
+    'A player, the radar; needs FF_PLAYER_CHARTS',
+    '/stats',
+  ),
+  FF_PLAYER_RIVALS: block('A player, rivals and allies', '/stats'),
+  FF_PLAYER_CAPTAIN_TAB: block(
+    'A player, the tab Captain: the results',
+    '/stats',
+  ),
+  FF_PLAYER_CAPTAIN_H2_H: block(
+    'A player, the tab Captain: head to head',
+    '/stats',
+  ),
+  FF_PLAYER_SEASONS: block('A player, the table of the seasons', '/stats'),
+  FF_CAPTAINS_RANKING: block('Captains, the ranking', '/captains'),
+  FF_CAPTAINS_NEXT_DAY: block(
+    'Captains, the next pairs; needs FF_CAPTAINS_TOURNAMENT',
+    '/captains',
+  ),
+  FF_CAPTAINS_MATRIX: block(
+    'Captains, everyone against everyone; needs FF_CAPTAINS_TOURNAMENT',
+    '/captains',
+  ),
+  FF_CAPTAINS_TOURNAMENT: block(
+    'Captains, the whole tournament; the pairs suggested in the wizard',
+    '/captains',
+  ),
+  FF_SEASONS_PAGE: block(
+    'Seasons, the top three, awards, comparison',
+    '/seasons',
+  ),
+  FF_SEASONS_FAME: block('Seasons, the hall of fame', '/seasons'),
+  FF_CALENDAR_PAGE: page('Calendar, the content of the page', '/calendar'),
+  FF_CALENDAR_EVENTS: block('Calendar, the events of the month', '/calendar'),
+  FF_RULES_PAGE: page('Codex, the content of the page', '/rules'),
+  FF_VOTE_PAGE: page('Vote, the content of the page', '/vote'),
+  FF_SUGGEST_PAGE: page(
+    'Proposal or complaint, the content of the page',
+    '/suggest',
+  ),
+  FF_SCORING_PAGE: page('How points work, the content of the page', '/scoring'),
+  FF_COMPARE_SYSTEMS: page(
+    'Compare systems, the content of the page',
+    '/compare/systems',
+  ),
+  FF_COMPARE_PEOPLE: page('Compare, the content of the page', '/compare'),
+  FF_COMPARE_TOGETHER: block(
+    'Compare, games together and against each other',
+    '/compare',
+  ),
+  FF_MEDIA_PAGE: page('Photo and video, the content of the page', '/media'),
+  FF_HISTORY_PAGE: page('History, the content of the page', '/history'),
+  FF_PROFILE_ACCOUNT: block('My profile, the own fields', '/profile'),
+  FF_PROFILE_PLAYER: block('My profile, My player', '/profile'),
+  FF_PROFILE_SIGN_IN: block('My profile, the ways to sign in', '/profile'),
+  FF_PROFILE_BIRTHDAY: block(
+    'My profile, Birthday; only with a linked player',
+    '/profile',
+  ),
+  FF_PROFILE_PREFERENCES: block(
+    'My profile, Preferences: how the pages open',
+    '/profile',
+  ),
+  FF_PROFILE_PAGE: block('My profile, preferences and my data', '/profile'),
+  FF_RELEASES_PAGE: page('Release notes, the content of the page', '/releases'),
+  FF_RELEASES_NEXT: block('Release notes, What is next', '/releases'),
+  FF_STATES_PAGE: page(
+    'States, the content of the page; for the developer',
+    '/states',
+  ),
+  FF_CONNECT_PAGES: page(
+    'Connect an account, the content of the page',
+    '/connect',
+  ),
+  FF_ADMIN_DASHBOARD: page(
+    'Admin, Overview; without it the admin opens Games',
+    '/admin',
+  ),
+  FF_ADMIN_SIDEBAR_COUNTS: unused,
+  FF_ADMIN_SIDEBAR_COLLAPSE: element(
+    'Admin, the button that narrows the menu',
+    '/admin',
+  ),
+  FF_ADMIN_DASHBOARD_FEED: block(
+    'Admin, Overview: comments and the log; needs FF_ADMIN_DASHBOARD',
+    '/admin',
+  ),
+  FF_ADMIN_CONFIRM: page(
+    'Admin, Games; the button Confirm in the wizard',
+    '/admin/games',
+  ),
+  FF_ADMIN_MISSING: element(
+    'Admin, Games: the Saturdays without a game',
+    '/admin/games',
+  ),
+  FF_ADMIN_PROCESS: page(
+    'Admin, Process games; the queue icon and the floating note',
+    '/admin/process',
+  ),
+  FF_ADMIN_PLAYERS: page(
+    'Admin, Players and the card of a player',
+    '/admin/players',
+  ),
+  FF_ADMIN_TODO: element(
+    'Admin, To check: the wizard and Games',
+    '/admin/games',
+  ),
+  FF_ADMIN_HISTORY: element(
+    'Admin, the wizard: Reviewer edits, the question before a change',
+    '/admin/games',
+  ),
+  FF_SEASON_CLOSE: page(
+    'Admin, Close season, and the reminder at the end of a season',
+    '/admin/season-close',
+  ),
+  FF_ADMIN_NEW_PLAYER: page(
+    'Admin, Add player; without it the old dialog',
+    '/admin/players/new',
+  ),
+  FF_ADMIN_CONNECT: page('Admin, Connect accounts', '/admin/connect'),
+  FF_ADMIN_USERS: page(
+    'Admin, Users and access, and the page of an account',
+    '/admin/users',
+  ),
+  FF_ADMIN_PERMISSIONS: page(
+    'Admin, Roles and permissions and this page',
+    '/admin/permissions',
+  ),
+  FF_ADMIN_RELEASES: page('Admin, Releases', '/admin/releases'),
+  FF_ADMIN_COMMENTS: page('Admin, Comments', '/admin/comments'),
+  FF_ADMIN_SCHEDULE: page(
+    'Admin, Schedule; not in the menu, only by the address',
+    '/admin/schedule',
+  ),
+  FF_ADMIN_TAGS: page(
+    'Admin, Tags; the tags in the card of a player',
+    '/admin/tags',
+  ),
+  FF_WIZARD_MEDIA: element('The wizard, the step Media', '/admin/wizard'),
+  FF_AVATAR_EDIT: element(
+    'The photo in My profile and in the card of a player',
+    '/profile',
+  ),
+  FF_WIZARD_TAGS: element(
+    'The wizard, the tags on the step Story',
+    '/admin/wizard',
+  ),
+  FF_WIZARD_SCORE_CHECK: element(
+    'The wizard, the score check on the step Statistics',
+    '/admin/wizard',
+  ),
+  FF_ADMIN_SERVER: page('Admin, Server', '/admin/server'),
+  FF_ADMIN_MEDIA: page('Admin, Photo and video', '/admin/media'),
+  FF_PAGE_GAMES: page('Games, the page and the menu item', '/games'),
+  FF_PAGE_GAME: page(
+    'A game; without it the games in the lists are plain text',
+    '/games',
+  ),
+  FF_PAGE_PLAYERS: page('Players, the page and the menu item', '/players'),
+  FF_PAGE_PLAYER: page(
+    'A player; without it the names are plain text',
+    '/stats',
+  ),
+  FF_PAGE_CAPTAINS: page('Captains, the page and the menu item', '/captains'),
+  FF_PAGE_COMPARE: page(
+    'Compare, the page, the menu item and the buttons Compare',
+    '/compare',
+  ),
+  FF_PAGE_COMPARE_SYSTEMS: page(
+    'Compare systems, opened from How points work',
+    '/compare/systems',
+  ),
+  FF_PAGE_SEASONS: page('Seasons, the page and the menu item', '/seasons'),
+  FF_PAGE_CALENDAR: page('Calendar, the page and the menu item', '/calendar'),
+  FF_PAGE_HISTORY: page(
+    'History, the page and the link in the footer',
+    '/history',
+  ),
+  FF_PAGE_PRIVACY: page(
+    'Privacy, linked from the registration and the footer',
+    '/privacy',
+  ),
+  FF_PAGE_RELEASES: page(
+    'Release notes, the page and the menu item',
+    '/releases',
+  ),
+  FF_PAGE_STATES: page('States, for the developer', '/states'),
+  FF_PAGE_TAGS: page(
+    'Tags, the page and the menu item; the tags of a game and a player',
+    '/tags',
+  ),
+  FF_PAGE_MEDIA: page(
+    'Photo and video, the page, the menu item and the links All photos',
+    '/media',
+  ),
+  FF_PAGE_STATS: page('Statistics, the page and the menu item', '/stats'),
+  FF_STATS_STRENGTH: element(
+    'Statistics, the columns Strength; a paragraph in How points work',
+    '/stats',
+  ),
+  FF_PAGE_RULES: page('Rules, the tab Codex', '/rules'),
+  FF_PAGE_VOTE: page('Vote, the page and the menu item', '/vote'),
+  FF_PAGE_SUGGEST: page(
+    'Proposal or complaint, the button in Codex',
+    '/suggest',
+  ),
+  FF_PAGE_SCORING: page('Rules, the tab How points work', '/scoring'),
+  FF_PAGE_SYMBOLS: page('Rules, the tab Symbols', '/rules/symbols'),
+  FF_PAGE_PROFILE: page('My profile, in the menu under the avatar', '/profile'),
+  FF_PAGE_CONNECT: page(
+    'Connect an account; the invitation links; a line on Sign in',
+    '/connect',
+  ),
+  FF_ADMIN_CLAIMS: page('Admin, Player claims', '/admin/claims'),
+  FF_PROFILE_CLAIM: element(
+    'My profile, This is me; needs FF_PROFILE_PLAYER',
+    '/profile',
+  ),
+  FF_PAGE_REGISTER: page(
+    'Registration after Google; no link, the server opens it',
+  ),
+  FF_SIGN_IN_REQUEST: block(
+    'Sign in, the request for access; the tab Requests in Users',
+    '/sign-in',
+  ),
+  FF_PAGE_LEGACY: page('The old pages under /legacy', '/legacy/games'),
+};
+
+/** The flags that must be on together with this one: they open the same page. */
+export function partnersOf(key: FeatureKey): FeatureKey[] {
+  const pages: readonly (readonly FeatureKey[])[] = Object.values(PAGE_FLAGS);
+  return [...new Set(pages.filter(flags => flags.includes(key)).flat())].filter(
+    other => other !== key,
+  );
+}

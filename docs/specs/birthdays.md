@@ -20,7 +20,7 @@
 - **Для всех** — `GET /players/birthdays`: `{ playerId, on, inDays, turns? }`. Года рождения нет, скрытые не попадают и в виде числа. Имя клиент берёт из списка игроков, поэтому правила показа имён (S10.95, S10.168) действуют и здесь.
 - **Кого нет:** не согласившихся, заблокированных, архивных, умерших (`maySignIn`), людей без игрока.
 - **Согласие привязано к дате:** убрали дату (сам человек или организатор) — выбор стирается; при слиянии записей он переходит только вместе с датой; обезличивание стирает оба.
-- **Клиент** — [birthday-card.component.ts](../../client/src/pages/profile/ui/birthday-card.component.ts) (`FF_PROFILE_BIRTHDAY`, только у кого есть игрок) и [birthdays-card.component.ts](../../client/src/pages/home/ui/birthdays-card.component.ts) (`FF_HOME_BIRTHDAYS`).
+- **Клиент** — [birthday-card.component.ts](../../client/src/pages/profile/ui/birthday-card.component.ts) (`FF_PROFILE_BIRTHDAY`, только у кого есть игрок) и [birthdays-card.component.ts](../../client/src/pages/home/ui/birthdays-card.component.ts) (`FF_HOME_BIRTHDAYS`). Стартовое значение обоих флагов — включено; `FF_HOME_BIRTHDAYS` старше S10.171, поэтому в базе, куда он уже попал выключенным, его включает владелец на странице «Feature flags» ([ADR 0038](../adr/0038-every-feature-flag-lives-in-the-database.md)).
 
 ## Данные и миграции
 

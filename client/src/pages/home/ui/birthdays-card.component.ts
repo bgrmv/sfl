@@ -44,7 +44,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           <p class="k-callout">
             <a
               class="k-link"
-              [routerLink]="b.link"
+              [routerLink]="['/players', b.playerId] | sflPage"
             >
               Happy birthday, {{ b.name }}!
             </a>
@@ -61,7 +61,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                 <span class="k-grow">
                   <a
                     class="k-link"
-                    [routerLink]="b.link"
+                    [routerLink]="['/players', b.playerId] | sflPage"
                   >
                     {{ b.name }}
                   </a>
@@ -84,6 +84,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         }
         @if (canShowOwn()) {
           <a
+            *sflPage="'/profile'"
             class="k-link k-small"
             routerLink="/profile"
           >
@@ -114,7 +115,6 @@ export class BirthdaysCardComponent {
             {
               ...b,
               name: person.label,
-              link: ['/players', b.playerId],
               date: format(parseISO(b.on), 'EEEE, d MMMM yyyy'),
               when: b.inDays === 1 ? 'Tomorrow' : `In ${b.inDays} days`,
             },
@@ -129,9 +129,6 @@ export class BirthdaysCardComponent {
     this.shown().filter(b => b.inDays > 0),
   );
   protected readonly canShowOwn = computed(
-    () =>
-      this.signedIn() &&
-      this.features.isOn('FF_PAGE_PROFILE') &&
-      this.features.isOn('FF_PROFILE_BIRTHDAY'),
+    () => this.signedIn() && this.features.isOn('FF_PROFILE_BIRTHDAY'),
   );
 }

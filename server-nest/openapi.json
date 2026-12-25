@@ -9928,39 +9928,32 @@
           "key": {
             "type": "string"
           },
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
+          },
+          "changedAt": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["key", "audience"],
+        "required": ["key", "enabled", "audience", "changedAt"],
         "additionalProperties": false
       },
       "FeatureAudienceInput": {
         "type": "object",
         "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
           }
-        },
-        "required": ["audience"]
+        }
       },
       "FanOption": {
         "type": "object",

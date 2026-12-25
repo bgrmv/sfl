@@ -4,6 +4,7 @@ import type { ShownBirthdayDTO } from '@sfl/schemas';
 import { type Observable, of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { PlayersService } from '@entities/player';
+import { FeatureState } from '@shared/config/feature-state';
 import { BirthdaysCardComponent } from './birthdays-card.component';
 
 function setup(answer: Observable<ShownBirthdayDTO[]>, signedIn = false) {
@@ -24,7 +25,7 @@ function setup(answer: Observable<ShownBirthdayDTO[]>, signedIn = false) {
   fixture.componentRef.setInput('signedIn', signedIn);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  return { el, text: el.textContent!.replace(/\s+/g, ' ') };
+  return { el, fixture, text: el.textContent!.replace(/\s+/g, ' ') };
 }
 
 describe('Birthdays on the home page (S10.180)', () => {
@@ -66,5 +67,19 @@ describe('Birthdays on the home page (S10.180)', () => {
     ).not.toBeNull();
     TestBed.resetTestingModule();
     expect(setup(of([])).el.querySelector('a[href="/profile"]')).toBeNull();
+  });
+
+  it('a page that is off gets no link, the greeting stays', async () => {
+    const { el, fixture } = setup(
+      of([{ playerId: 'p1', on: '2026-12-25', inDays: 0 }]),
+      true,
+    );
+    TestBed.inject(FeatureState).follow(
+      of({ on: [], off: ['FF_PAGE_PLAYER', 'FF_PAGE_PROFILE'] }),
+      'me',
+    );
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Happy birthday, Falcon!');
+    expect(el.querySelector('a[href]')).toBeNull();
   });
 });

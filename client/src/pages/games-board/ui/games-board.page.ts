@@ -185,7 +185,9 @@ import { KIT } from '@shared/ui/kit';
                     <td>
                       <a
                         class="k-link"
-                        [routerLink]="['/games/details', g.season, g.number]"
+                        [routerLink]="
+                          ['/games/details', g.season, g.number] | sflPage
+                        "
                       >
                         Game {{ g.number }}
                       </a>
