@@ -4,8 +4,11 @@ import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   pictureOf,
   captainedIn,
+  captainForm,
   captainRecord,
+  captainSides,
   seasonSaturdays,
+  seasonTotals,
   formLetters,
   formInjuredOf,
   formOf,
@@ -395,6 +398,77 @@ describe('player page helpers', () => {
       rate: 50,
     });
     expect(captainRecord(m, 'Ancient').games).toBe(3);
+  });
+});
+
+describe('a captain is judged by the games he led (S10.165)', () => {
+  const m = meta({
+    gamesIds: ['a', 'b', 'c', 'd', 'e'],
+    gamesResults: [0, 1, 1, 1, -1],
+    captainedGamesIds: ['b', 'd'],
+    positionalRatingSystem: {
+      plusMinus: 0,
+      lastResult: 0,
+      totalPoints: 0,
+      gamesOutcomes: ['D', 'I', 'W', 'W', 'L'],
+      gamesInjured: [1, 2],
+    },
+  });
+
+  it('the form and the streak leave out the games he only played', () => {
+    expect(captainForm(m, 'Ancient')).toEqual({
+      form: 'WW',
+      formInjured: [],
+      streak: 2,
+    });
+  });
+
+  it('the positional form marks an injury at its place in the form', () => {
+    expect(captainForm(m, 'Positional')).toEqual({
+      form: 'IW',
+      formInjured: [0],
+      streak: 1,
+    });
+  });
+
+  it('the drafts and the goal difference are those of his team', () => {
+    const games = [
+      { number: 1, first: 'x', second: 'y', scoreFirst: 5, scoreSecond: 3 },
+      { number: 2, first: 'z', second: 'x', scoreFirst: 1, scoreSecond: 4 },
+      { number: 3, first: 'y', second: 'z', scoreFirst: 0, scoreSecond: 9 },
+    ];
+    expect(captainSides(games, 'x')).toEqual({
+      first: 1,
+      second: 1,
+      plusMinus: 5,
+    });
+  });
+});
+
+describe('seasonTotals (S10.165)', () => {
+  it('counts the games of the season, not the most games of one person', () => {
+    const of = (id: string, gamesIds: string[], goals: number, own = 0) =>
+      ({
+        id,
+        nickname: id,
+        metadata: {
+          bySeason: {
+            2027: meta({
+              totalGames: gamesIds.length,
+              gamesIds,
+              totalGoals: goals,
+              totalGoalsByOwn: own,
+            }),
+          },
+        },
+      }) as unknown as PlayerLike;
+    const players = [of('p', ['a', 'b'], 3), of('q', ['b', 'c'], 1, 1)];
+    expect(seasonTotals(players, '2027')).toEqual({
+      games: 3,
+      goals: 5,
+      players: 2,
+    });
+    expect(seasonTotals(players, '2026').games).toBe(0);
   });
 });
 

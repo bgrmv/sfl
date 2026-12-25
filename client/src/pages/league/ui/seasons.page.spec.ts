@@ -15,6 +15,7 @@ it('the card of a season names it by both years (S10.97)', () => {
       bySeason: {
         2027: {
           totalGames: 1,
+          gamesIds: ['g1'],
           gamesResults: [],
           ancientRatingSystem: { plusMinus: 0, totalPoints: 1 },
         },

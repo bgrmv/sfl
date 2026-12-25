@@ -1,7 +1,7 @@
 name: CI
 
 # Every PR into main: the same pnpm check as locally (S2.1), then the Docker image is built
-# without pushing, so a PR that breaks the image cannot be merged.
+# and started without pushing, so a PR that breaks the image cannot be merged.
 # deploy.yml calls this workflow before it builds and pushes the image.
 on:
   pull_request:
@@ -19,7 +19,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # The whole history: gitleaks also looks for secrets that a later commit removed (S8.3)
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # pnpm version from packageManager in package.json
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -32,8 +35,9 @@ jobs:
             server-nest/pnpm-lock.yaml
             packages/*/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # gitleaks is not installed on the runner; the pre-commit hook and local check run it
-      - run: pnpm check --skip=secrets:tree,secrets:history
+      # The same pinned gitleaks as in the dev container
+      - run: bash .devcontainer/install-gitleaks.sh
+      - run: pnpm check
 
   image:
     # deploy.yml builds and pushes the image itself
@@ -52,7 +56,13 @@ jobs:
         with:
           context: .
           push: false
+          # Into the Docker of the runner, the next step starts it
+          load: true
+          tags: sfl:pr
           build-args: |
             APP_VERSION=${{ steps.version.outputs.value }}
             NODE_IMAGE=mirror.gcr.io/library/node:22-bookworm-slim
           cache-from: type=gha
+      # The image comes up and /rest/health follows the database (S7.1)
+      - run: bash scripts/image-smoke.sh sfl:pr
+        timeout-minutes: 5

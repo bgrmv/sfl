@@ -40,6 +40,7 @@ import {
   isDeceased,
   pictureOf,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -277,8 +278,19 @@ type SeasonLoad =
           @if (!meta()) {
             <sfl-state
               title="No games yet"
-              text="Numbers and charts appear after the first published game of the season."
-            />
+              [text]="
+                'Numbers and charts appear here after the first published game. ' +
+                nextSaturday
+              "
+            >
+              <a
+                sflBtn
+                size="sm"
+                routerLink="/games"
+              >
+                Games of the league
+              </a>
+            </sfl-state>
           } @else {
             <sfl-section
               *sflFeature="'FF_PLAYER_NUMBERS'"
@@ -356,10 +368,22 @@ type SeasonLoad =
                     <p class="k-hint">
                       Accent bars are wins; the label is the game number.
                     </p>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see the points of every game."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The chart is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                 </sfl-card>
                 <sfl-card
@@ -409,10 +433,22 @@ type SeasonLoad =
                       <span>–: did not play</span>
                       <span>Empty: not played yet</span>
                     </div>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see every Saturday: played, won or missed."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The grid is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                   <div class="k-row">
                     <span class="k-label">Last five</span>
@@ -794,6 +830,12 @@ export class PlayerBoardPageComponent {
     this.picked.set(key);
     this.preferences.opened(key);
   }
+  protected readonly label = seasonLabel;
+  /** The season an all-time view offers for what is drawn by season (S10.167). */
+  protected readonly lastSeason = computed(
+    () => this.keys().find(k => k !== 'all') ?? null,
+  );
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly meta = computed(() => {

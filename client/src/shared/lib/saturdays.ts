@@ -1,6 +1,7 @@
 import {
   addDays,
   endOfMonth,
+  format,
   getDay,
   getDaysInMonth,
   isSameDay,
@@ -13,6 +14,10 @@ export const nextSaturday = (from: Date): Date => {
   const ahead = (6 - getDay(d) + 7) % 7;
   return addDays(d, ahead);
 };
+
+/** When an empty block may fill up: the league plays on Saturdays (S10.167). */
+export const nextSaturdayText = (today: Date): string =>
+  `The next Saturday is ${format(nextSaturday(today), 'd MMM')}.`;
 
 export interface MonthCell {
   d: number | null;

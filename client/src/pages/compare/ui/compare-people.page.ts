@@ -170,8 +170,8 @@ import { KIT } from '@shared/ui/kit';
           </div>
         } @else {
           <sfl-state
-            title="Choose two players"
-            text="Players with games in this season appear in the lists."
+            title="Two players are needed"
+            text="Players appear in the lists once they have published games in the season. Try another season."
           />
         }
       }
