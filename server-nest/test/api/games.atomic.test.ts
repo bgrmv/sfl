@@ -17,6 +17,7 @@ import {
   postGame,
   moderator,
 } from '../helpers/fixtures';
+import { GamesService } from '../../src/entities/games/games.service';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
 // S3.5: a game and the metadata of its players are saved in one transaction
@@ -125,9 +126,18 @@ describe('API: a game and its recalculation are atomic', () => {
     );
     const id = created.body.data.id;
     await lockGame(t, id);
-    vi.spyOn(t.model('Game'), 'findOneAndUpdate').mockReturnValue({
-      session: () => ({ exec: async () => null }),
-    } as never);
+    // Deleted between the check and the write: the conflict runs the check again (S8.31)
+    const service = t.app.get(GamesService) as unknown as {
+      assertEditable: (...args: unknown[]) => Promise<unknown>;
+    };
+    const check = service.assertEditable.bind(service);
+    vi.spyOn(service, 'assertEditable').mockImplementationOnce(
+      async (...args) => {
+        const game = await check(...args);
+        await t.model('Game').deleteOne({ _id: id });
+        return game;
+      },
+    );
 
     const res = await t
       .api()

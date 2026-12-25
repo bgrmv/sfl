@@ -306,6 +306,27 @@ export class GamesService {
     return stored;
   }
 
+  /**
+   * The write takes only the game that was checked (S8.31): not published, in the version
+   * the check read. Holds even if the check is ever moved out of the transaction.
+   */
+  private checkedGame(_id: string, stored: { version?: number }) {
+    const version = stored.version ?? 1;
+    return {
+      _id,
+      deletedAt: null,
+      status: { $ne: EnumGameStatus.Published },
+      // A game saved before the versions has none and is read as the first
+      version: version === 1 ? { $in: [1, null] } : version,
+    };
+  }
+
+  private changedMeanwhile() {
+    return new ConflictException(
+      'The game was changed or published while you were saving it',
+    );
+  }
+
   /** 412 when the person acts on another version than the one he saw (`If-Match`). */
   private assertSeen(stored: { version?: number }, ifMatch?: string) {
     if (ifMatch !== undefined && Number(ifMatch) !== (stored.version ?? 1)) {
@@ -400,25 +421,18 @@ export class GamesService {
 
         const before = await this.gameModel
           // A change of the content takes the votes of the others back and raises the version
-          .findOneAndUpdate(
-            { _id },
-            {
-              $set: {
-                ...input,
-                ...afterEdit(
-                  this.storedVotes(stored, status),
-                  editor.accountId,
-                ),
-              },
-              $addToSet: { editors: editor.accountId },
-              $inc: { version: 1 },
+          .findOneAndUpdate(this.checkedGame(_id, stored), {
+            $set: {
+              ...input,
+              ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             },
-          )
+            $addToSet: { editors: editor.accountId },
+            $inc: { version: 1 },
+          })
           .session(session)
           .exec();
 
-        // Deleted by someone else since the check above
-        if (!before) throw new NotFoundException('Game is not found');
+        if (!before) throw this.changedMeanwhile();
 
         const updated = await this.gameModel
           .findOne({ _id, deletedAt: null })
@@ -455,27 +469,26 @@ export class GamesService {
         );
 
         const updatedGame = await this.gameModel
-          .findOneAndReplace(
-            { _id },
-            {
-              ...game,
-              ...afterEdit(this.storedVotes(stored, status), editor.accountId),
-              // What the body does not have and the server keeps (S13.15)
-              ...(stored.createdBy ? { createdBy: stored.createdBy } : {}),
-              ...(stored.revoked ? { revoked: stored.revoked } : {}),
-              createdAt: stored.get('createdAt') as Date | undefined,
-              editors: [
-                ...new Set([...(stored.editors ?? []), editor.accountId]),
-              ],
-              version: (stored.version ?? 1) + 1,
-              lock: stored.lock,
-              // The list is not a part of the content: its own routes change it
-              todos: stored.todos ?? [],
-              ...(stored.tagIds ? { tagIds: stored.tagIds } : {}),
-            },
-          )
+          .findOneAndReplace(this.checkedGame(_id, stored), {
+            ...game,
+            ...afterEdit(this.storedVotes(stored, status), editor.accountId),
+            // What the body does not have and the server keeps (S13.15)
+            ...(stored.createdBy ? { createdBy: stored.createdBy } : {}),
+            ...(stored.revoked ? { revoked: stored.revoked } : {}),
+            createdAt: stored.get('createdAt') as Date | undefined,
+            editors: [
+              ...new Set([...(stored.editors ?? []), editor.accountId]),
+            ],
+            version: (stored.version ?? 1) + 1,
+            lock: stored.lock,
+            // The list is not a part of the content: its own routes change it
+            todos: stored.todos ?? [],
+            ...(stored.tagIds ? { tagIds: stored.tagIds } : {}),
+          })
           .session(session)
           .exec();
+
+        if (!updatedGame) throw this.changedMeanwhile();
 
         if (updatedGame.season !== game.season) {
           // The album keeps the season of the game on its photos (S15.3)
@@ -595,7 +608,8 @@ export class GamesService {
   /**
    * A person confirms a draft as filled in correctly. The second confirmation of
    * another person publishes the game in the same transaction (S10.35). The vote is for
-   * the version he saw: a game changed since then answers 412 (S13.6).
+   * the version he saw: a game changed since then answers 412 (S13.6). The lease of another
+   * person does not stop the vote (ADR 0015); only the publication ends it.
    */
   async confirm(_id: string, accountId: string, ifMatch?: string) {
     return await this.changeGames(async session => {
@@ -663,6 +677,8 @@ export class GamesService {
             $set: {
               confirmations,
               status,
+              // A published game is not edited: the lease of the editor ends with it (S8.31)
+              ...(status === EnumGameStatus.Published ? { lock: null } : {}),
             },
           },
           { returnDocument: 'after' },
