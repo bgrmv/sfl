@@ -22,14 +22,14 @@
 | New player                     | `/admin/players/new` | `FF_ADMIN_NEW_PLAYER` |  —   |     —     |  ✅   |          🎯          |
 | Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |     —     |  ✅   |          🎯          |
 | Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |     —     |  ✅   | 🎯 карточка; роли ❓ |
-| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  —   |    ✅     |  ✅   |          ✅          |
-| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  —   |     —     |  ✅   |          ❓          |
+| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |    ✅     |  ✅   |          ✅          |
+| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |     —     |  ✅   |          ❓          |
 | Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |     —     |  ✅   |          —           |
 | Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |     —     |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
 
-**Что модератор видит на проде сейчас:** только «Games on review» и «Season games». Overview и Comments выключены флагами для всех, остальные страницы открыты только `ADMIN`. Без Overview `/admin` открывает «Games on review».
+**Что модератор видит на проде сейчас:** «Games on review», «Season games» и «Comments». Overview выключен флагом для всех, остальные страницы открыты только `ADMIN`. Без Overview `/admin` открывает «Games on review».
 
 ## Публичные страницы
 
