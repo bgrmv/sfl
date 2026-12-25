@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import swc from 'unplugin-swc';
 import { configDefaults, defineConfig } from 'vitest/config';
+import floors from '../coverage-thresholds.json' with { type: 'json' };
 
 export default defineConfig({
   // esbuild cannot emit decorator metadata, which Nest DI needs
@@ -30,12 +31,13 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'e2e/**/*'], // Exclude e2e tests from this config
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'], // Coverage reports in console and HTML format
+      reporter: ['text', 'html', 'json-summary'], // json-summary: scripts/coverage-summary.mjs
       include: ['src/**/*.ts'],
       exclude: ['**/*.test.ts', '**/*.d.ts'],
-      reportsDirectory: '../coverage', // Specify directory for coverage reports
-      // League calculation rules must stay covered (S2.3)
+      reportsDirectory: '../coverage/server',
       thresholds: {
+        ...floors.server, // never below what is covered today (S2.7)
+        // League calculation rules must stay covered (S2.3)
         'src/entities/games/games.service.ts': { lines: 80, branches: 80 },
       },
     },
