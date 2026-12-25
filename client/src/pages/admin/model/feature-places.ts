@@ -32,6 +32,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     "Footer, the link What's new; needs FF_SHELL_FOOTER",
     '/home',
   ),
+  FF_SHELL_BETA_WELCOME: block(
+    'The welcome window, once in a browser: open the site in a private window',
+    '/home',
+  ),
   FF_DESIGN_FLIP_BOARD: unused,
   FF_DESIGN_SEASON_RIBBON: block(
     'The ribbon of Saturdays on Games and Home',

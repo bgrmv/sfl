@@ -229,9 +229,9 @@ export class AdminReleasesPageComponent {
 export class AdminSchedulePageComponent {
   protected readonly skip = signal('');
   protected readonly weeks = [
-    { date: '21 Nov', sub: 'Game 47', st: 'Draft' },
-    { date: '28 Nov', sub: 'Planned', st: 'Planned' },
-    { date: '5 Dec', sub: 'Planned', st: 'Planned' },
-    { date: '10 Oct', sub: 'Pitch is closed', st: 'Skipped' },
+    { date: '21 November 2026', sub: 'Game 47', st: 'Draft' },
+    { date: '28 November 2026', sub: 'Planned', st: 'Planned' },
+    { date: '5 December 2026', sub: 'Planned', st: 'Planned' },
+    { date: '10 October 2026', sub: 'Pitch is closed', st: 'Skipped' },
   ];
 }

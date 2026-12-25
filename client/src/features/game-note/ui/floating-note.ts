@@ -12,7 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { IconComponent } from '@shared/ui/kit/icon';
-import { dayLabel, GameNoteStore } from '../model/game-note.store';
+import { GameNoteStore } from '../model/game-note.store';
+import { dayText } from '@shared/lib/dates';
 
 /** How far one press of an arrow key moves the window. */
 const STEP = 24;
@@ -238,7 +239,7 @@ export class FloatingNoteComponent {
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');
   protected readonly day = computed(() =>
-    dayLabel(this.store.game()?.day ?? '1980-01-05'),
+    dayText(this.store.game()?.day ?? '1980-01-05'),
   );
   /** Kept on the screen: the window may be smaller than when the note was dragged. */
   protected readonly spot = computed(() => {

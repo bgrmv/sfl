@@ -1,5 +1,5 @@
 import type { NoteHints } from '@sfl/domain';
-import { dayLabel } from '@features/game-note';
+import { dayText } from '@shared/lib/dates';
 
 export interface Found {
   readonly text: string;
@@ -14,7 +14,7 @@ const many = (n: number, one: string, other = `${one}s`) =>
 export function noteFound(hints: NoteHints, day: string): Found[] {
   const out: Found[] = [];
   if (hints.date && hints.date !== day)
-    out.push({ text: `Another date: ${dayLabel(hints.date)}`, warn: true });
+    out.push({ text: `Another date: ${dayText(hints.date)}`, warn: true });
   if (hints.teams.length)
     out.push({
       text: `${many(hints.teams.length, 'team')}: ${hints.teams.join(', ')}`,

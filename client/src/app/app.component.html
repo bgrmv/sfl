@@ -133,6 +133,15 @@
   }
 }
 
+@if (welcomeDue()) {
+  @defer {
+    <sfl-beta-welcome
+      [links]="welcomeLinks()"
+      (closed)="welcomeSeen()"
+    />
+  }
+}
+
 @if (!adminArea()) {
   <sfl-footer *sflFeature="'FF_SHELL_FOOTER'" />
 }

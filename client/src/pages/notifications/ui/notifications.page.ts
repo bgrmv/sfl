@@ -21,9 +21,9 @@ import {
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { FeatureService, KIT } from '@shared/ui/kit';
-import { format } from 'date-fns';
 import { forkJoin, type Subscription } from 'rxjs';
 import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
+import { dateTimeText } from '@shared/lib/dates';
 
 /**
  * The notifications of the signed-in person (S10.159): the folders with their unread, kept in the
@@ -331,7 +331,7 @@ export class NotificationsPageComponent {
       id: n.id,
       read: n.read,
       at: n.at,
-      when: format(new Date(n.at), 'd MMM yyyy, HH:mm'),
+      when: dateTimeText(n.at),
     })),
   );
 

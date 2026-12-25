@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +15,7 @@ import { seasonLabel } from '@sfl/domain';
 import type { MediaDTO, TagPageDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /** The rows of a group before "Show all". */
 const FIRST = 12;
@@ -23,7 +23,7 @@ const FIRST = 12;
 /** Everything with one tag (S14.5, board TagPage): the games, the players, the photos. */
 @Component({
   selector: 'sfl-tag-page',
-  imports: [DatePipe, PhotoGridComponent, RouterLink, ...KIT],
+  imports: [DateTextPipe, PhotoGridComponent, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     h1 {
@@ -110,7 +110,7 @@ const FIRST = 12;
                       {{ season(g.season) }} · Game {{ g.number }}
                     </a>
                     <span class="k-muted k-small">
-                      {{ g.playedAt | date: 'd MMM y' : 'UTC' }}
+                      {{ g.playedAt | sflDate: 'day' : 'UTC' }}
                     </span>
                   </span>
                   <span>

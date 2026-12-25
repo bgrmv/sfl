@@ -59,7 +59,7 @@ describe('The floating note (S10.40)', () => {
   it('the bar names the day of the game, the window shows the text as it is', async () => {
     const { el } = await setup();
     expect(el.querySelector('.what')?.textContent).toContain(
-      'Processing: game of 19 Dec 2015',
+      'Processing: game of 19 December 2015',
     );
     expect(el.querySelector('.what a')?.getAttribute('href')).toBe(
       '/admin/wizard/2016/3',

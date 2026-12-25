@@ -149,7 +149,7 @@ describe('rankingRows', () => {
     expect(rankingRows([none, without], '2026', 'Ancient')).toEqual([]);
   });
 
-  it('breaks a tie by goals, then by name', () => {
+  it('equal points share a place; the goals, then the name, only order the rows (S10.177)', () => {
     const a = player('a', 'Zed', meta({ totalGoals: 5 }));
     const b = player('b', 'Amy', meta({ totalGoals: 5 }));
     const c = player('c', 'Max', meta({ totalGoals: 9 }));
@@ -157,6 +157,9 @@ describe('rankingRows', () => {
       'Max',
       'Amy',
       'Zed',
+    ]);
+    expect(rankingRows([a, b, c], '2026', 'Ancient').map(r => r.rank)).toEqual([
+      1, 1, 1,
     ]);
   });
 
