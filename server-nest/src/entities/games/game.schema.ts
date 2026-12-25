@@ -6,6 +6,8 @@ import {
   EnumGameStatus,
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
+  GAME_TODO_KINDS,
+  type GameTodoKind,
   type GameEvent,
   type HalfPosition,
   type PlayerStatisticDTO,
@@ -71,6 +73,7 @@ export interface IGame {
 /** An item of the to-do list of a game (GLOSSARY: Чек-лист игры, S10.99). */
 export interface GameTodoRecord {
   id: string;
+  kind: GameTodoKind;
   text: string;
   step?: number;
   place: string;
@@ -80,6 +83,17 @@ export interface GameTodoRecord {
   doneBy: string | null;
   doneByName: string | null;
   doneAt: Date | null;
+  doneReason?: string | null;
+  replies: GameTodoReplyRecord[];
+}
+
+/** A reply under an item of the list (S10.157). */
+export interface GameTodoReplyRecord {
+  id: string;
+  text: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Date;
 }
 
 @Schema({
@@ -309,6 +323,7 @@ export class Game implements IGame {
       {
         _id: false,
         id: String,
+        kind: { type: String, enum: GAME_TODO_KINDS, default: 'question' },
         text: String,
         step: Number,
         place: String,
@@ -318,6 +333,20 @@ export class Game implements IGame {
         doneBy: String,
         doneByName: String,
         doneAt: Date,
+        doneReason: String,
+        replies: {
+          type: [
+            {
+              _id: false,
+              id: String,
+              text: String,
+              createdBy: String,
+              createdByName: String,
+              createdAt: Date,
+            },
+          ],
+          default: [],
+        },
       },
     ],
     default: [],

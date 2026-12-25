@@ -7,8 +7,10 @@ import {
   createPlayers,
   editor,
   gameBody,
+  gameOrder,
   lockGame,
   moderator,
+  withGoalkeepers,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -41,6 +43,12 @@ describe('API: the to-do list of a game', () => {
     t.api().post(`/rest/games/${id}/todos`).set(headers).send(body);
   const patch = (id: string, todoId: string, body: object, headers = ed()) =>
     t.api().patch(`/rest/games/${id}/todos/${todoId}`).set(headers).send(body);
+  const reply = (id: string, todoId: string, text: string, headers = ed()) =>
+    t
+      .api()
+      .post(`/rest/games/${id}/todos/${todoId}/replies`)
+      .set(headers)
+      .send({ text });
   const gameOf = async (
     id: string,
     headers: Record<string, string> = admin(),
@@ -68,23 +76,159 @@ describe('API: the to-do list of a game', () => {
     expect(Date.parse(todo.createdAt)).not.toBeNaN();
   });
 
-  it('anybody who fills games closes an item and opens it again; who closed it is kept', async () => {
+  it('a question by default, or a comment (S10.157)', async () => {
     const { id } = await draft();
-    const todoId = (await add(id, { text: 'Check the draft' })).body.data
+    await add(id, { text: 'Who passed?' });
+    const res = await add(id, { text: 'By head, I think', kind: 'comment' });
+
+    expect(res.body.data.todos.map((x: { kind: string }) => x.kind)).toEqual([
+      'question',
+      'comment',
+    ]);
+    expect((await add(id, { text: 'a', kind: 'required' })).status).toBe(400);
+  });
+
+  it('only its author closes an item and opens it again (S10.157)', async () => {
+    const { id } = await draft();
+    const todoId = (await add(id, { text: 'Check the draft' }, mod())).body.data
       .todos[0].id;
 
-    const closed = await patch(id, todoId, { done: true }, admin());
+    expect((await patch(id, todoId, { done: true })).status).toBe(403);
+    // A reason helps only the admin
+    expect(
+      (await patch(id, todoId, { done: true, reason: 'I know' })).status,
+    ).toBe(403);
+    expect((await gameOf(id)).todos[0].doneAt).toBeNull();
+
+    const closed = await patch(id, todoId, { done: true }, mod());
     expect(closed.status).toBe(200);
     expect(closed.body.data.todos[0]).toMatchObject({
-      doneByName: 'Admin',
+      doneByName: 'Moderator',
       doneAt: expect.any(String),
+      doneReason: null,
     });
-
-    const opened = await patch(id, todoId, { done: false });
+    expect((await patch(id, todoId, { done: false })).status).toBe(403);
+    const opened = await patch(id, todoId, { done: false }, mod());
     expect(opened.body.data.todos[0]).toMatchObject({
       doneAt: null,
       doneBy: null,
     });
+  });
+
+  it('the admin closes the item of another person with a reason, which stays in it', async () => {
+    const { id } = await draft();
+    const todoId = (await add(id, { text: 'Who passed?' }, mod())).body.data
+      .todos[0].id;
+
+    expect((await patch(id, todoId, { done: true }, admin())).status).toBe(400);
+    const closed = await patch(
+      id,
+      todoId,
+      { done: true, reason: 'The moderator left the league' },
+      admin(),
+    );
+    expect(closed.body.data.todos[0]).toMatchObject({
+      doneByName: 'Admin',
+      doneReason: 'The moderator left the league',
+    });
+
+    expect((await patch(id, todoId, { done: false }, admin())).status).toBe(
+      400,
+    );
+    const opened = await patch(
+      id,
+      todoId,
+      { done: false, reason: 'He is back' },
+      admin(),
+    );
+    const [todo] = opened.body.data.todos;
+    expect(todo).toMatchObject({ doneAt: null, doneReason: null });
+    // An open item keeps no "closed by": the reason stays as a reply
+    expect(todo.replies.map((r: { text: string }) => r.text)).toEqual([
+      'He is back',
+    ]);
+  });
+
+  it('who fills and who checks reply under an item; a closed one takes no replies', async () => {
+    const { id } = await draft();
+    const todoId = (await add(id, { text: 'By head?' }, mod())).body.data
+      .todos[0].id;
+
+    expect((await reply(id, todoId, '  By foot  ')).status).toBe(201);
+    const res = await reply(id, todoId, 'Thanks', mod());
+    expect(res.body.data.todos[0].replies).toEqual([
+      expect.objectContaining({ text: 'By foot', createdByName: 'Editor' }),
+      expect.objectContaining({ text: 'Thanks', createdByName: 'Moderator' }),
+    ]);
+    // A reply closes nothing
+    expect(res.body.data.todos[0].doneAt).toBeNull();
+
+    expect((await reply(id, todoId, ' ')).status).toBe(400);
+    expect((await reply(id, todoId, 'a'.repeat(501))).status).toBe(400);
+    expect((await reply(id, 'nope', 'a')).status).toBe(404);
+    await patch(id, todoId, { done: true }, mod());
+    expect((await reply(id, todoId, 'Late')).status).toBe(409);
+  });
+
+  it('an item holds a limited number of replies', async () => {
+    const { id } = await draft();
+    const todoId = (await add(id, { text: 'Long talk' })).body.data.todos[0].id;
+    const one = { id: 'r', text: 'a', createdBy: 'x', createdByName: 'X' };
+    await t.model('Game').updateOne(
+      { _id: id, 'todos.id': todoId },
+      {
+        $set: {
+          'todos.$.replies': Array.from({ length: 50 }, () => ({
+            ...one,
+            createdAt: new Date(),
+          })),
+        },
+      },
+    );
+    expect((await reply(id, todoId, 'One more')).status).toBe(409);
+  });
+
+  it('an item saved before S10.157 reads as a question without replies', async () => {
+    const { id } = await draft();
+    await t.model('Game').collection.updateOne({ number: counter }, {
+      $set: {
+        todos: [{ id: 'old', text: 'Old', place: '', createdBy: 'x' }],
+      },
+    } as never);
+    expect((await gameOf(id)).todos[0]).toMatchObject({
+      kind: 'question',
+      replies: [],
+    });
+    expect((await reply(id, 'old', 'An answer')).status).toBe(201);
+  });
+
+  it('from S26/27 a game without an MVP takes no vote, before it does (S10.157)', async () => {
+    const votes = async (season: number, isMVP: boolean) => {
+      const body = withGoalkeepers(
+        gameBody(ids, {
+          number: ++counter,
+          season,
+          status: 'draft',
+          events: gameOrder(ids),
+          halfTimeAfter: 1,
+        }),
+      );
+      body.statistics = body.statistics.map((s, i) =>
+        i === 0 ? { ...s, isMVP } : s,
+      );
+      const created = await t.api().post('/rest/games').set(admin()).send(body);
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      return await t
+        .api()
+        .post(`/rest/games/${created.body.data.id}/confirm`)
+        .set(admin());
+    };
+
+    const refused = await votes(2027, false);
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.message).toContain('needs an MVP');
+    expect((await votes(2027, true)).status).toBe(201);
+    expect((await votes(2026, false)).status).toBe(201);
   });
 
   it('only its author changes the words of an item', async () => {
@@ -114,7 +258,10 @@ describe('API: the to-do list of a game', () => {
       .todos[0].id;
 
     // The creator of the game votes first (S10.142)
-    const refused = await t.api().post(`/rest/games/${id}/confirm`).set(admin());
+    const refused = await t
+      .api()
+      .post(`/rest/games/${id}/confirm`)
+      .set(admin());
     expect(refused.status).toBe(409);
     expect(refused.body.error.message).toContain('to-do list');
 
@@ -131,7 +278,9 @@ describe('API: the to-do list of a game', () => {
     await lockGame(t, created.id);
     await t.api().post(`/rest/games/${created.id}/confirm`).set(admin());
 
-    const res = await add(created.id, { text: 'A late question' });
+    const asked = await add(created.id, { text: 'A late question' }, mod());
+    // Neither is a reply (S10.157), though the admin holds the lease
+    const res = await reply(created.id, asked.body.data.todos[0].id, 'So?');
 
     expect(res.status).toBe(201);
     expect(res.body.data.version).toBe(created.version);

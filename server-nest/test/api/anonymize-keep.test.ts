@@ -81,6 +81,15 @@ function fixture() {
           createdByName: 'Othername',
           doneBy: OWNER,
           doneByName: 'Ownername',
+          doneReason: 'OtherNick told me',
+          replies: [
+            {
+              id: 'r1',
+              text: 'OtherNick did',
+              createdBy: OWNER,
+              createdByName: 'Ownername',
+            },
+          ],
         },
       ],
     },
@@ -239,6 +248,8 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
         createdByName: '',
         doneBy: OWNER,
         doneByName: '',
+        doneReason: '',
+        replies: [{ id: 'r1', text: '', createdBy: OWNER, createdByName: '' }],
       },
     ]);
     expect(log).toContain('leaks: 0');

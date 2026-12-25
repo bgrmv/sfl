@@ -34,6 +34,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardState } from '../model/wizard.state';
+import { toCheckOf } from '../model/confirm-queue';
+import { toCheckText } from '../model/to-check';
 import { WizardTodos } from '../model/wizard-todos';
 import { AdminWizardPageComponent } from './admin-wizard.page';
 
@@ -128,6 +130,7 @@ function setup(
   params: Record<string, string> = {},
   history: unknown[] = [stored],
   query: Record<string, string> = {},
+  roles = ['ADMIN'],
 ) {
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
@@ -181,14 +184,15 @@ function setup(
             id: 'x1',
             text: body.text,
             place: body.place ?? '',
-            createdBy: 'u1',
-            createdByName: 'Anna',
+            createdBy: 'me',
+            createdByName: 'Me',
             createdAt: '2026-12-18T10:00:00.000Z',
             doneAt: null,
           },
         ],
       }),
     ),
+    replyTodo: vi.fn(() => of({ ...stored, todos: [] })),
     patchTodo: vi.fn(() => of({ ...stored, todos: [] })),
     confirm: vi.fn((id: string) =>
       of({
@@ -218,7 +222,7 @@ function setup(
       provideRouter([]),
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       { provide: MatDialog, useValue: dialog },
-      { provide: AuthService, useValue: authStub(['ADMIN']) },
+      { provide: AuthService, useValue: authStub(roles) },
       { provide: TeamsService, useValue: { find: () => of(teams) } },
       {
         provide: ActivatedRoute,
@@ -691,7 +695,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Save goal 1');
       w.click('8 · Review');
       expect(
-        w.el.querySelector('[data-menu-panel="checks"]')!.textContent,
+        w.el.querySelector('[data-menu-panel="todos"]')!.textContent,
       ).toContain('The goal order is not complete');
       // The review step has no button of its own to save: every change is saved by itself
       expect(
@@ -891,12 +895,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(state.halvesProblems().map(v => v.rule)).toContain('P-09');
       w.click('8 · Review');
       const checks = w.el.querySelector(
-        '[data-menu-panel="checks"]',
+        '[data-menu-panel="todos"]',
       )!.textContent;
       expect(checks).toContain(
         'Required from S26/27 and with a transfer: the score of each half comes from the goal order',
       );
-      expect(checks).toContain(
+      // Said once: the halves do not count the missing order again (S10.157)
+      expect(checks).not.toContain(
         'Enter the order of the goals: from S26/27 it is required',
       );
     });
@@ -906,7 +911,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     const w = setup();
     fill(w);
     w.click('8 · Review');
-    const panel = w.el.querySelector('[data-menu-panel="checks"]')!;
+    const panel = w.el.querySelector('[data-menu-panel="todos"]')!;
     const state = (id: string) =>
       panel
         .querySelector(`[data-publish-check="${id}"]`)
@@ -927,7 +932,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(state('halves')).toBe('pending');
     expect(
       w.el
-        .querySelector('[data-menu-button="checks"]')!
+        .querySelector('[data-menu-button="todos"]')!
         .getAttribute('data-tone'),
     ).toBe('open');
   });
@@ -1178,7 +1183,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('8 · Review');
-      const checks = w.el.querySelector('[data-menu-panel="checks"]')!;
+      const checks = w.el.querySelector('[data-menu-panel="todos"]')!;
       // The captains are named under their check
       expect(checks.textContent).toContain('P-a and P-c');
       expect(
@@ -1192,7 +1197,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
           .querySelector('[data-publish-check="order"]')!
           .getAttribute('data-state'),
       ).toBe('pending');
-      const icon = w.el.querySelector('[data-menu-button="checks"]')!;
+      const icon = w.el.querySelector('[data-menu-button="todos"]')!;
       expect(icon.getAttribute('data-tone')).toBe('open');
 
       (icon as HTMLButtonElement).click();
@@ -1201,8 +1206,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('sfl-wizard-order-step')).not.toBeNull();
       // The panel closes once the step is open
       expect(
-        (w.el.querySelector('[data-menu-panel="checks"]') as HTMLElement)
-          .hidden,
+        (w.el.querySelector('[data-menu-panel="todos"]') as HTMLElement).hidden,
       ).toBe(true);
     });
 
@@ -1213,9 +1217,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         { n: 1, kind: 'goal', teamId: 't1', authorId: 'a', assistIds: [] },
       ]);
       w.click('8 · Review');
-      const icon = w.el.querySelector('[data-menu-button="checks"]')!;
+      const icon = w.el.querySelector('[data-menu-button="todos"]')!;
       expect(icon.getAttribute('data-tone')).toBe('error');
-      expect(icon.textContent).toContain('problem');
+      expect(
+        w.el
+          .querySelector('[data-publish-check="order"]')
+          ?.getAttribute('data-state'),
+      ).toBe('error');
     });
 
     it('the review has no MVP card and no badge «by hand»: the MVPs are in the table', () => {
@@ -1496,7 +1504,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
       expect(w.el.querySelector('[role="alert"]')?.textContent).toContain(
-        'only the to-do list',
+        'only "To check" stays open',
       );
       expect(
         (w.el.querySelector('#wz-link') as HTMLInputElement).closest('fieldset')
@@ -2199,7 +2207,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.el
         .querySelectorAll('ol[aria-label="Steps"] li')
         .item(n)
-        .querySelector('[data-mark]')
+        // The number of what is left on the step (S10.157) is another mark
+        .querySelector('[data-mark]:not([data-mark="todo"])')
         ?.getAttribute('data-mark') ?? 'none';
     // The game opens on a Saturday: the first step is done, the others are not
     expect([0, 1, 2, 3, 4, 5].map(mark)).toEqual([
@@ -3038,40 +3047,155 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.fixture.detectChanges();
     };
 
-    it('is a menu of the toolbar on every step, review included (S10.124)', () => {
-      const w = setup();
+    const savedGame = (
+      over: Record<string, unknown> = {},
+      roles = ['ADMIN'],
+      lease: 'none' | 'held' = 'held',
+    ) =>
+      setup(
+        lease,
+        { season: '2026', number: '3' },
+        [{ ...complete, createdBy: 'me', ...over }],
+        {},
+        roles,
+      );
+    const todo = (over: Record<string, unknown> = {}) => ({
+      id: 'q1',
+      kind: 'question',
+      text: 'Who passed?',
+      place: '',
+      createdBy: 'ann',
+      createdByName: 'Anna',
+      createdAt: '2026-12-25T10:00:00.000Z',
+      doneAt: null,
+      replies: [],
+      ...over,
+    });
+    const head = (w: ReturnType<typeof setup>, id: string) =>
+      panel(w).querySelector(
+        `[data-section="${id}"] .head`,
+      ) as HTMLButtonElement;
+    const row = (w: ReturnType<typeof setup>, id: string) =>
+      panel(w).querySelector(`[data-todo="${id}"]`) as HTMLElement;
+    const send = (
+      w: ReturnType<typeof setup>,
+      form: HTMLFormElement,
+      text: string,
+    ) => {
+      form.querySelector('input')!.value = text;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      w.fixture.detectChanges();
+    };
+    const why = (w: ReturnType<typeof setup>) =>
+      w.el.querySelector('#wz-vote-why')!.textContent!.trim();
+
+    it('is one menu of the toolbar on every step, review included (S10.124, S10.157)', () => {
+      const w = savedGame();
       expect(panel(w).textContent).toContain('To check · all done');
-      // Empty: a green frame (owner 2026-12-19)
+      // Nothing open: a green frame (owner 2026-12-19)
       expect(panel(w).dataset['tone']).toBe('ok');
       expect(icon(w).dataset['tone']).toBe('ok');
-      expect(
-        (w.el.querySelector('#wz-todo-new') as HTMLInputElement).placeholder,
-      ).toBe('Add a question or comment…');
+      expect(icon(w).querySelector('.badge')).toBeNull();
+      expect(w.el.querySelector('[data-menu-button="checks"]')).toBeNull();
       w.click('8 · Review');
       expect(icon(w)).not.toBeNull();
+      expect(w.el.querySelector('[data-left]')?.textContent).toContain(
+        'All done',
+      );
     });
 
-    it('its icon counts the open items (S10.124)', () => {
+    it('three sections, closed at first, each says its open items in words', () => {
+      const w = savedGame({ todos: [todo(), todo({ id: 'q2', doneAt: 'x' })] });
+      for (const id of ['required', 'question', 'comment']) {
+        expect(head(w, id).getAttribute('aria-expanded')).toBe('false');
+        const body = head(w, id).getAttribute('aria-controls')!;
+        expect((w.el.querySelector(`#${body}`) as HTMLElement).hidden).toBe(
+          true,
+        );
+      }
+      expect(head(w, 'question').textContent).toContain('1 open');
+      expect(head(w, 'comment').textContent).toContain('all done');
+
+      head(w, 'question').click();
+      w.fixture.detectChanges();
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
+      expect(
+        (w.el.querySelector('#wz-check-question') as HTMLElement).hidden,
+      ).toBe(false);
+    });
+
+    it('a new game has its required items at once; a click opens the step', () => {
       const w = setup();
-      expect(icon(w).querySelector('.badge')).toBeNull();
-      ask(w, 'Who scored the second?');
-      expect(icon(w).textContent).toContain('To check · 1 open');
-      expect(icon(w).querySelector('.badge')?.textContent?.trim()).toBe('1');
+      const left = w.state.requiredLeft().map(c => c.id);
+      expect(left).toEqual(expect.arrayContaining(['captains', 'mvp']));
+      expect(icon(w).querySelector('.badge')?.textContent?.trim()).toBe(
+        String(left.length),
+      );
+      // Empty is not a mistake: amber, not red
       expect(icon(w).dataset['tone']).toBe('open');
+      const mvp = panel(w).querySelector('[data-publish-check="mvp"]')!;
+      expect(mvp.querySelector('input')).toBeNull();
+
+      w.click('Fix: One captain in each team');
+      expect(w.el.querySelector('sfl-wizard-captains-step')).not.toBeNull();
     });
 
-    it('an item of a new game waits in the page: a red frame, counted on its step and in the review', () => {
+    it('an item of a step that is not open yet leads to the step before it', () => {
+      const w = setup();
+      w.click('Fix: Both teams have players');
+      expect(w.el.querySelector('sfl-wizard-captains-step')).not.toBeNull();
+    });
+
+    it('from S26/27 a game without an MVP takes no vote; before it the MVP is optional', () => {
+      const w = savedGame({ statistics: lineup });
+      const mvp = () => w.state.checks().find(c => c.id === 'mvp')!;
+      expect(mvp().optional).toBe(true);
+      expect(w.state.confirmBlock()).toBeNull();
+
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      expect(mvp()).toMatchObject({ optional: false, state: 'pending' });
+      expect(w.state.confirmBlock()).toContain('Still to check');
+    });
+
+    it('the wizard, the steps, Confirm and the list of the games count the same', () => {
+      const todos = [
+        todo({ step: 3 }),
+        todo({ id: 'q2', kind: 'comment', step: 0 }),
+      ];
+      const saved = {
+        ...complete,
+        season: 2027,
+        createdBy: 'me',
+        statistics: lineup,
+        todos,
+      };
+      const w = setup('held', { season: '2027', number: '3' }, [saved]);
+      const counts = toCheckOf(w.store.game() as never);
+      const ofList = toCheckOf(saved as never);
+      expect(w.state.toCheck()).toEqual(ofList);
+      expect(counts.questions + counts.comments).toBe(2);
+      expect(ofList.required).toBeGreaterThan(0);
+      const steps = w.state.steps.map((_, i) => w.state.leftOnStep(i));
+      expect(steps.reduce((a, b) => a + b, 0)).toBe(ofList.total);
+      expect(why(w)).toContain(toCheckText(ofList));
+    });
+
+    it('an item of a new game waits in the page, counted on its step and in the review', () => {
       const w = setup();
       fill(w);
       w.click('3 · Draft');
+      const before = w.state.toCheck().total;
       ask(w, 'Is it Kaspars in BMW?');
 
       expect(w.games.addTodo).not.toHaveBeenCalled();
-      expect(panel(w).getAttribute('aria-label')).toBe('To check · 1 open');
-      // Open items: a red frame
+      expect(panel(w).getAttribute('aria-label')).toBe(
+        `To check · ${before + 1} open`,
+      );
       expect(panel(w).dataset['tone']).toBe('open');
+      // The section of the new item opens, so it is seen
+      expect(head(w, 'question').getAttribute('aria-expanded')).toBe('true');
       expect(panel(w).textContent).toContain('Is it Kaspars in BMW?');
-      expect(panel(w).textContent).toContain('Draft');
       const step = [...w.el.querySelectorAll('.wz-steps button')].find(b =>
         b.textContent?.includes('3 · Draft'),
       )!;
@@ -3080,9 +3204,90 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       );
 
       w.click('8 · Review');
-      const check = w.el.querySelector('[data-publish-check="todos"]')!;
-      expect(check.getAttribute('data-state')).toBe('pending');
-      expect(check.textContent).toContain('1 open');
+      const left = w.el.querySelector('[data-left]')!.textContent;
+      expect(left).toContain('Is it Kaspars in BMW?');
+      expect(left).toContain('The halves');
+    });
+
+    it('the item of another person has no checkbox: who closes it and a field to answer', () => {
+      const w = savedGame({ todos: [todo()] }, ['EDITOR']);
+      const item = row(w, 'q1');
+      expect(item.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(item.textContent).toContain('closes: Anna');
+      expect(item.textContent).not.toContain('with a reason');
+      expect(why(w)).toBe('Still to check: 1 question. Closed by Anna');
+
+      send(w, item.querySelector('form')!, 'By foot');
+      expect(w.games.replyTodo).toHaveBeenCalledWith('g1', 'q1', {
+        text: 'By foot',
+      });
+    });
+
+    it('my item with an answer of another person is marked "answered"', () => {
+      const w = savedGame({
+        todos: [
+          todo({
+            createdBy: 'me',
+            replies: [
+              {
+                id: 'r1',
+                text: 'By head',
+                createdBy: 'ann',
+                createdByName: 'Anna',
+                createdAt: 'x',
+              },
+            ],
+          }),
+        ],
+      });
+      expect(row(w, 'q1').textContent).toContain('By head');
+      expect(row(w, 'q1').querySelector('.answered')).not.toBeNull();
+      expect(why(w)).toContain('Closed by you');
+    });
+
+    it('the admin closes the item of another person only with a reason', () => {
+      const w = savedGame({ todos: [todo()] });
+      (
+        row(w, 'q1').querySelector(
+          'button[aria-label^="Close with a reason"]',
+        ) as HTMLButtonElement
+      ).click();
+      w.fixture.detectChanges();
+      const form = [...row(w, 'q1').querySelectorAll('form')].at(-1)!;
+      send(w, form, '  ');
+      expect(w.games.patchTodo).not.toHaveBeenCalled();
+      send(w, form, 'He left');
+      expect(w.games.patchTodo).toHaveBeenCalledWith('g1', 'q1', {
+        done: true,
+        reason: 'He left',
+      });
+    });
+
+    it('a moderator without the right to edit reads the game, asks and votes; takes no lease', () => {
+      const w = savedGame(
+        {
+          status: 'review',
+          createdBy: 'ann',
+          confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+        },
+        ['MODERATOR'],
+        'none',
+      );
+      expect(w.lease.start).not.toHaveBeenCalled();
+      expect(w.state.locked()).toBe(true);
+      expect(w.state.saveStatus().state).toBe('readonly');
+      expect(w.el.querySelector('[data-viewer]')).not.toBeNull();
+      expect(
+        (w.el.querySelector('fieldset.wz-lock') as HTMLFieldSetElement)
+          .disabled,
+      ).toBe(true);
+      expect(w.state.confirmBlock()).toBeNull();
+
+      ask(w, 'Who passed?');
+      expect(w.games.addTodo).toHaveBeenCalled();
+      expect(
+        row(w, 'x1').querySelector('input[type="checkbox"]'),
+      ).not.toBeNull();
     });
 
     it('the items of a new game reach the server when it is created, before the wizard leaves (S10.125)', () => {
@@ -3096,6 +3301,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       expect(w.games.addTodo).toHaveBeenCalledTimes(1);
       expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
         text: 'Is it Kaspars in BMW?',
         step: 2,
         place: 'Draft',
@@ -3114,6 +3320,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ask(w, 'Second goal: by head?');
 
       expect(w.games.addTodo).toHaveBeenCalledWith('g1', {
+        kind: 'question',
         text: 'Second goal: by head?',
         step: 0,
         place: 'Game',

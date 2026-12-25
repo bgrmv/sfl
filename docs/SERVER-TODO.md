@@ -129,6 +129,20 @@ globalThis.sfl = async (method, path, body) => {
 
 ## 4. Проверить
 
+- [ ] Сколько опубликованных матчей S26/27 без MVP. На сайте F12 → Console, скрипт только читает открытый список. Прислать агенту число; сами матчи не меняются. [S10.157](backlog/E10-product-features/S10.157.md)
+
+  ```js
+  await (async () => {
+    const url = '/rest/games?season=2027&status=published&limit=100';
+    const { data } = await (await fetch(url)).json();
+    const none = data.filter(
+      g => !g.statistics.some(s => s.isMVP || s.mvpPlace),
+    );
+    console.log(`Без MVP: ${none.length} из ${data.length}`);
+    console.table(none.map(g => ({ number: g.number, date: g.playedAt })));
+  })();
+  ```
+
 - [ ] `/admin/server`: через пару минут есть точки графиков; диск и память сходятся с `df -h`, `free -h` и отчётом в Summary деплоя. Скриншот — агенту. S9.3
 
 - [ ] Скачать один автоматический дамп с сервера и проверить восстановление в локальную базу ([команды](runbooks/mongo-backup.md#автоматический-дамп-на-сервере)). Агенту написать только «восстановился» или текст ошибки. S6.10
