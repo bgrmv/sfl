@@ -21,7 +21,7 @@ export const FEATURE_CATALOG = {
   FF_SHELL_THEME_SWITCH: dummy(
     'Light theme is S10.50; the switch is only a stub',
   ),
-  FF_SHELL_FOOTER: dummy('Owner texts: address, time, e-mail, socials'),
+  FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
 
   // ---- design features (docs/design/flip-board-and-ribbon.md)
@@ -280,7 +280,7 @@ export const FEATURE_KEYS = Object.keys(FEATURE_CATALOG) as FeatureKey[];
 export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: false,
-  FF_SHELL_FOOTER: false,
+  FF_SHELL_FOOTER: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
@@ -416,7 +416,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
 export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: false,
-  FF_SHELL_FOOTER: false,
+  FF_SHELL_FOOTER: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
