@@ -285,6 +285,12 @@ describe('the table', () => {
   it('a moderator confirms but has no Edit; a missing Saturday is filled from its row', () => {
     const moderator = setup([game({})], { roles: ['MODERATOR'] });
     expect(moderator.el.querySelector('a[aria-label^="Edit game"]')).toBeNull();
+    // He opens it in the wizard to check it, read only (S10.157)
+    expect(
+      moderator.el
+        .querySelector('a[aria-label="Check game 7"]')
+        ?.getAttribute('href'),
+    ).toBe('/admin/wizard/2026/7');
     expect(
       moderator.el.querySelector('button[aria-label^="Confirm game 7"]'),
     ).not.toBeNull();
@@ -495,7 +501,7 @@ describe('the calendar', () => {
     expect(el.querySelector('sfl-card')).toBeNull();
   });
 
-  it('without the right to edit, a cell keeps the link to the game', () => {
+  it('without the right to edit, a cell opens the wizard only for a game to check (S10.157)', () => {
     const games = [
       game({ id: 'g2', number: 1, status: 'published' }),
       game({ id: 'g1', number: 2 }),
@@ -504,7 +510,8 @@ describe('the calendar', () => {
     const hrefs = [...el.querySelectorAll('sfl-season-ribbon a.cell')].map(a =>
       a.getAttribute('href'),
     );
-    expect(hrefs.some(h => h?.startsWith('/admin/wizard'))).toBe(false);
+    expect(hrefs).toContain('/admin/wizard/2026/2');
+    expect(hrefs).not.toContain('/admin/wizard/2026/1');
     expect(hrefs).toContain('/games/details/2026/1');
   });
 });
