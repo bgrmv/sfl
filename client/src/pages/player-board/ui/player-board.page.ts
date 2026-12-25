@@ -218,6 +218,7 @@ type SeasonLoad =
             }
           </div>
           <a
+            *sflFeature="'FF_PAGE_COMPARE'"
             sflBtn
             variant="ghost"
             routerLink="/compare"
@@ -632,7 +633,7 @@ type SeasonLoad =
           <sfl-section
             *sflFeature="'FF_PLAYER_CAPTAIN_TAB'"
             flag="FF_PLAYER_CAPTAIN_TAB"
-            title="Results and draft"
+            title="Results"
           >
             <div class="k-grid">
               <sfl-card
@@ -652,20 +653,6 @@ type SeasonLoad =
                 </ul>
                 <p class="k-hint">
                   W win, D draw, L loss. Only published games count.
-                </p>
-              </sfl-card>
-              <sfl-card
-                [sub]="true"
-                title="First and second draft"
-              >
-                <sfl-split-bar
-                  [a]="draft().first"
-                  [b]="draft().second"
-                  aLabel="1st draft"
-                  bLabel="2nd draft"
-                />
-                <p class="k-hint">
-                  First draft is the team of the captain who picked first.
                 </p>
               </sfl-card>
             </div>
@@ -717,6 +704,10 @@ export class PlayerBoardPageComponent {
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
   private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
+  /** The captain tab opens only when a block of it is on. */
+  private readonly captainTabOn =
+    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_TAB') ||
+    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_H2_H');
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
     toObservable(this.id).pipe(
@@ -778,7 +769,9 @@ export class PlayerBoardPageComponent {
     return p ? captainedIn(p) : false;
   });
   protected readonly tabs = computed(() =>
-    this.isCaptain() ? ['Player', 'As captain'] : ['Player'],
+    this.captainTabOn && this.isCaptain()
+      ? ['Player', 'As captain']
+      : ['Player'],
   );
   private readonly keys = computed(() => {
     const p = this.player();
@@ -890,7 +883,7 @@ export class PlayerBoardPageComponent {
     }
     return playedSeasons(p).map(y => {
       const m = seasonMetadata(p, y)!;
-      const r = ratingOf(m, this.system());
+      const r = ratingOf(m, systemOfSeason(this.chosen(), y));
       return {
         year: Number(y),
         season: seasonLabel(y),
@@ -921,7 +914,10 @@ export class PlayerBoardPageComponent {
     return playedSeasons(p)
       .map(y => ({
         y: seasonLabel(y),
-        ...captainRecord(seasonMetadata(p, y)!, this.system()),
+        ...captainRecord(
+          seasonMetadata(p, y)!,
+          systemOfSeason(this.chosen(), y),
+        ),
       }))
       .filter(r => r.games > 0);
   });
