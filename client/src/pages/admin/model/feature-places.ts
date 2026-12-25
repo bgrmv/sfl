@@ -24,7 +24,7 @@ const unused = place('unused')('Not used by the site yet');
 export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_SHELL_SEARCH: element('Header, the search field', '/home'),
   FF_SHELL_THEME_SWITCH: element(
-    'The theme: the header, the account menu, the menu on a phone, the profile',
+    'The theme: the header, the account menu, the menu on a phone, the footer, the profile',
     '/home',
   ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
