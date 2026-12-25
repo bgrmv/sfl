@@ -47,6 +47,12 @@ const OUTCOME_WORDS: Record<string, string> = {
         overflow-x: auto;
       }
     }
+    /* The floating note takes its 336px of the page (S10.40) */
+    @media (max-width: 1535px) {
+      :host-context([data-note-docked]) .wz-scroll {
+        overflow-x: auto;
+      }
+    }
     .wz-stats {
       table-layout: fixed;
       min-width: 1000px;

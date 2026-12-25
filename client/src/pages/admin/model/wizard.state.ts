@@ -37,6 +37,7 @@ import {
   type GameStageMine,
   type TPlayerStatisticFinal,
 } from '@entities/game';
+import { GameNoteStore } from '@features/game-note';
 import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
@@ -346,6 +347,31 @@ export class WizardState {
       },
     });
   }
+  /** The floating note (S10.40): the same text beside every page, not only in the wizard. */
+  private readonly floating = inject(GameNoteStore);
+  private readonly noteOfGame = computed(() => {
+    const { id, season, number, staffNote, kornatovskyNote } = this.game();
+    const day = this.pickedDay();
+    return id && season && number && day
+      ? {
+          season,
+          number,
+          day: day.toISOString().slice(0, 10),
+          note: staffNote ?? '',
+          review: kornatovskyNote ?? '',
+        }
+      : null;
+  });
+  readonly canFloatNote = computed(
+    () =>
+      this.canEdit &&
+      this.features.isOn('FF_ADMIN_PROCESS') &&
+      !!this.noteOfGame(),
+  );
+  floatNote() {
+    const note = this.noteOfGame();
+    if (note) this.floating.start(note);
+  }
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;
   private readonly auth = inject(AuthService);
@@ -355,6 +381,7 @@ export class WizardState {
     leagueActivity([], new Date()),
   );
 
+  private readonly features = inject(FeatureService);
   private readonly mediaOn = inject(FeatureService).isOn('FF_WIZARD_MEDIA');
   /** The tags live on the step of the story: its name tells it (S14.3). */
   private readonly tagsOn = inject(FeatureService).isOn('FF_WIZARD_TAGS');
@@ -1255,6 +1282,11 @@ export class WizardState {
         .subscribe(list =>
           this.knownGames.update(known => [...known, ...list]),
         );
+    });
+    // The floating note shows the text as it is now
+    effect(() => {
+      const note = this.noteOfGame();
+      if (note) untracked(() => this.floating.refresh(note));
     });
     // A new game opens in the working season: this week in the season of today, else its
     // first Saturday. A day asked in the address (Missing games) makes its season the working one.
