@@ -82,10 +82,13 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/games',
   ),
   FF_GAME_SCOREBOARD: block(
-    'A game, the score and the score of the halves',
+    'A game, the score, the halves and what stands out',
     '/games',
   ),
-  FF_GAME_MVP: block('A game, MVP', '/games'),
+  FF_GAME_MVP: block(
+    'A game, MVP under the score; needs FF_GAME_SCOREBOARD',
+    '/games',
+  ),
   FF_GAME_EVENTS: block('A game, the goals in order', '/games'),
   FF_GAME_GOAL_CHART: element(
     'A game, the course of the score; needs FF_GAME_EVENTS',

@@ -17,11 +17,14 @@ function render<T>(type: Type<T>, inputs: Record<string, unknown>) {
 const row = (n: number, over: Partial<GoalFeedRow> = {}): GoalFeedRow => ({
   n,
   half: null,
+  side: 0,
   score: `${n} : 0`,
   team: 'Team Falcon',
   color: 'var(--sfl-team-yellow)',
   author: 'Falcon',
   authorId: 'f',
+  number: 65,
+  shirt: 'var(--sfl-team-yellow)',
   kind: 'goal',
   assists: [],
   assistLabel: '',
@@ -51,6 +54,28 @@ describe('sfl-goal-feed (S10.150)', () => {
     ]);
     expect(items[1].querySelector('[data-double]')?.textContent).toContain(
       'counts double',
+    );
+  });
+
+  it('each team has its side; the author wears his own shirt, also at an own goal (S10.182)', () => {
+    const { el } = render(GoalFeedComponent, {
+      goals: [
+        row(1),
+        row(2, {
+          side: 1,
+          color: 'var(--sfl-team-red)',
+          kind: 'own goal',
+          shirt: 'var(--sfl-team-yellow)',
+        }),
+      ],
+    });
+    const items = [...el.querySelectorAll('li')];
+    expect(items.map(li => li.getAttribute('data-side'))).toEqual(['0', '1']);
+    expect(items[1].querySelector('path')?.style.fill).toBe(
+      'var(--sfl-team-yellow)',
+    );
+    expect(items[1].querySelector('sfl-shirt text')?.textContent?.trim()).toBe(
+      '65',
     );
   });
 
@@ -105,6 +130,23 @@ describe('sfl-score-steps (S10.150)', () => {
     expect(el.querySelector<HTMLElement>('[data-half-time]')?.style.left).toBe(
       '50%',
     );
+  });
+
+  it('the field between the lines has the colour of the team that leads (S10.182)', () => {
+    const { el } = render(ScoreStepsComponent, {
+      ...inputs,
+      steps: [
+        { a: 1, b: 0, text: '' },
+        { a: 1, b: 1, text: '' },
+        { a: 1, b: 2, text: '' },
+      ],
+    });
+    // A draw has no field: 1 : 0 is the first team, 1 : 2 the second
+    expect(
+      [...el.querySelectorAll('rect')].map(r =>
+        r.style.getPropertyValue('--team'),
+      ),
+    ).toEqual(['var(--sfl-team-yellow)', 'var(--sfl-team-red)']);
   });
 
   it('the pointer names the goal under it', () => {

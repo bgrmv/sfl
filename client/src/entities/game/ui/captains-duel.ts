@@ -40,6 +40,12 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }
+    /* A name of two long words fits its half of a phone */
+    @media (max-width: 520px) {
+      .vs {
+        font-size: var(--sfl-fs-h3);
+      }
+    }
     .vs .a {
       text-align: right;
     }

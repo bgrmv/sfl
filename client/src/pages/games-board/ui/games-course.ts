@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PageLinkPipe } from '@shared/ui/kit';
+import { PageLinkPipe, TeamNameComponent } from '@shared/ui/kit';
 import type { GameCard } from '../model/game-card';
 import { CourseChartComponent } from './course-chart';
 import { GameMvpsComponent } from './game-mvps';
@@ -8,7 +8,13 @@ import { GameMvpsComponent } from './game-mvps';
 /** How each game went, goal by goal (S10.181): the newest one large, with the names. */
 @Component({
   selector: 'sfl-games-course',
-  imports: [RouterLink, CourseChartComponent, GameMvpsComponent, PageLinkPipe],
+  imports: [
+    RouterLink,
+    CourseChartComponent,
+    GameMvpsComponent,
+    PageLinkPipe,
+    TeamNameComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -121,13 +127,15 @@ import { GameMvpsComponent } from './game-mvps';
           </span>
           @if (first) {
             <span class="versus">
-              <span [style.color]="g.sides[0].color">
-                {{ g.sides[0].label }}
-              </span>
+              <sfl-team-name
+                [style.color]="g.sides[0].color"
+                [name]="g.sides[0].label"
+              />
               <span class="score">{{ g.score[0] }}:{{ g.score[1] }}</span>
-              <span [style.color]="g.sides[1].color">
-                {{ g.sides[1].label }}
-              </span>
+              <sfl-team-name
+                [style.color]="g.sides[1].color"
+                [name]="g.sides[1].label"
+              />
             </span>
           }
           <sfl-course-chart
@@ -141,7 +149,7 @@ import { GameMvpsComponent } from './game-mvps';
                 [class.lost]="g.winner !== null && g.winner !== $index"
               >
                 <i [style.background]="s.color"></i>
-                {{ s.label }}
+                <sfl-team-name [name]="s.label" />
                 <b>{{ s.score }}</b>
               </span>
             }

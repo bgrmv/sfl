@@ -183,7 +183,10 @@ import { GameMvpsComponent } from './game-mvps';
                   [style.background]="g.winner === $index ? s.color : null"
                   [style.color]="g.winner === $index ? s.ink : null"
                 >
-                  <span class="name">{{ s.label }}</span>
+                  <sfl-team-name
+                    class="name"
+                    [name]="s.label"
+                  />
                   <span class="digits">{{ s.score }}</span>
                   <span class="scorers">{{ s.scorers }}</span>
                 </span>
