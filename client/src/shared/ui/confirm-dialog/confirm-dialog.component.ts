@@ -22,7 +22,13 @@ export interface ConfirmDialogData {
   /** The other button, when it is a choice and not a cancel: "Stay and look". */
   cancelLabel?: string;
   /** Asks why as well (S8.21): the action waits for 3 characters, the dialog closes with the text. */
-  reason?: { label: string };
+  reason?: {
+    label: string;
+    /** The action does not wait; without words the dialog closes with an empty text. */
+    optional?: boolean;
+    /** The longest text, 500 by default. */
+    max?: number;
+  };
 }
 
 /**
@@ -50,7 +56,7 @@ export interface ConfirmDialogData {
             id="confirm-reason"
             class="k-input"
             rows="3"
-            maxlength="500"
+            [attr.maxlength]="data.reason.max ?? 500"
             [value]="reason()"
             (input)="reason.set($any($event.target).value)"
           ></textarea>
@@ -81,6 +87,9 @@ export class ConfirmDialogComponent {
   protected readonly data: ConfirmDialogData = inject(MAT_DIALOG_DATA);
   protected readonly reason = signal('');
   protected readonly ready = computed(
-    () => !this.data.reason || this.reason().trim().length >= 3,
+    () =>
+      !this.data.reason ||
+      this.data.reason.optional ||
+      this.reason().trim().length >= 3,
   );
 }

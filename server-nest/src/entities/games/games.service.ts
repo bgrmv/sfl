@@ -59,6 +59,7 @@ import {
   GAME_TODO_REPLIES_MAX,
   type GameTodoPatch,
   type GameTodoReplyInput,
+  type SkippedWeek,
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -106,6 +107,10 @@ export interface Editor {
 /** A game as read from the database, for its history (S10.158). */
 type StoredGame = IGame & { _id: Types.ObjectId; updatedAt?: Date };
 type GameDay = Pick<IGame, 'playedAt' | 'season' | 'number'>;
+
+/** The reason goes with the status: a week that is not skipped any more has none (S10.32). */
+const skipReasonOf = (game: Pick<IGame, 'status' | 'skipReason'>) =>
+  game.status === EnumGameStatus.Skipped ? (game.skipReason ?? '') : '';
 
 const toSnapshot = (
   game: {
@@ -301,6 +306,23 @@ export class GamesService {
     };
   }
 
+  /** The skipped weeks of a season (S10.32): only what everybody may read. */
+  async skipped(season: number): Promise<SkippedWeek[]> {
+    const weeks = await this.gameModel
+      .find(
+        { season, status: EnumGameStatus.Skipped, deletedAt: null },
+        { season: 1, number: 1, skipReason: 1, _id: 0 },
+      )
+      .sort({ number: 1 })
+      .lean()
+      .exec();
+    return weeks.map(w => ({
+      season: w.season,
+      number: w.number,
+      reason: w.skipReason ?? '',
+    }));
+  }
+
   /** Past Saturdays that wait for their game, season by season (`@sfl/domain`). */
   async missing(today = new Date()) {
     const saved = await this.gameModel
@@ -442,6 +464,7 @@ export class GamesService {
     // A new game is not on review: the creator sends it there with his confirmation
     game = {
       ...this.withStatus(game),
+      skipReason: skipReasonOf(game),
       editors: [accountId],
       createdBy: accountId,
     };
@@ -679,6 +702,7 @@ export class GamesService {
           .findOneAndUpdate(this.checkedGame(_id, stored), {
             $set: {
               ...input,
+              skipReason: skipReasonOf({ ...input, status }),
               ...(creator ? { createdBy: creator } : {}),
               ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             },
@@ -748,6 +772,7 @@ export class GamesService {
         const updatedGame = await this.gameModel
           .findOneAndReplace(this.checkedGame(_id, stored), {
             ...game,
+            skipReason: skipReasonOf({ ...game, status }),
             ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             // What the body does not have and the server keeps (S13.15)
             ...((creator ?? stored.createdBy)

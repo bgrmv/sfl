@@ -8,10 +8,8 @@ export { AdminProcessPageComponent } from './ui/admin-process.page';
 export { AdminPlayersPageComponent } from './ui/admin-players.page';
 export { AdminNewPlayerPageComponent } from './ui/admin-new-player.page';
 export { AdminPlayerPageComponent } from './ui/admin-player.page';
-export {
-  AdminReleasesPageComponent,
-  AdminSchedulePageComponent,
-} from './ui/admin-content.page';
+export { AdminReleasesPageComponent } from './ui/admin-content.page';
+export { AdminSchedulePageComponent } from './ui/admin-schedule.page';
 export { AdminCommentsPageComponent } from './ui/admin-comments.page';
 export { AdminClaimsPageComponent } from './ui/admin-claims.page';
 export { AdminTagsPageComponent } from './ui/admin-tags.page';

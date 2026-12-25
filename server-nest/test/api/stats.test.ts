@@ -274,6 +274,116 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     });
   });
 
+  describe('GET /stats/players/:id/profile: how a player plays (S10.58)', () => {
+    const profileOf = (id: string, season?: string) =>
+      t
+        .api()
+        .get(`/rest/stats/players/${id}/profile`)
+        .query(season ? { season } : {});
+    const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+    const pairs = (p: any) => [...p.opponents, ...p.allies];
+
+    it.each(['2026', '2027', 'all'])(
+      'season %s: the games and wins by colour are those of the stored statistics',
+      async season => {
+        let games = 0;
+        for (const [id, metadata] of stored) {
+          const own =
+            season === 'all'
+              ? metadata?.byCareer
+              : metadata?.bySeason?.[season];
+          if (!own?.totalGames) continue;
+          const res = await profileOf(id, season);
+          expect(res.status).toBe(200);
+          const { yellow, red } = res.body.data.ancient.colors;
+          // Only a transfer plays for both colours in one game, he is in neither
+          const single =
+            own.totalPlayedAsFirstDraft + own.totalPlayedAsSecondDraft;
+          const transfers = single - own.totalGames;
+          expect(yellow.games + red.games).toBe(own.totalGames - transfers);
+          if (!transfers)
+            expect(yellow.won + red.won).toBe(
+              own.ancientRatingSystem.totalWonGames,
+            );
+          games += yellow.games + red.games;
+        }
+        expect(games).toBeGreaterThan(0);
+      },
+    );
+
+    it('an opponent and an ally are read from the squads of the games', async () => {
+      const games = await t
+        .model('Game')
+        .find({ status: 'published', deletedAt: null })
+        .lean();
+      const teamsOf = (g: any, id: string) => [
+        ...new Set(
+          g.statistics
+            .filter((s: any) => String(s.playerId) === id)
+            .map((s: any) => String(s.teamId)),
+        ),
+      ];
+      let checked = 0;
+      for (const id of [...stored.keys()].slice(0, 10)) {
+        const { ancient } = (await profileOf(id, 'all')).body.data;
+        for (const [list, same] of [
+          [ancient.opponents, false],
+          [ancient.allies, true],
+        ] as const) {
+          for (const pair of list) {
+            const met = games.filter(g => {
+              const [mine, theirs] = [id, pair.playerId].map(p =>
+                teamsOf(g, p),
+              );
+              return (
+                mine.length === 1 &&
+                theirs.length === 1 &&
+                (mine[0] === theirs[0]) === same
+              );
+            });
+            expect(pair.games).toBe(met.length);
+            expect(pair.games).toBeGreaterThanOrEqual(5);
+            expect(pair.won).toBe(
+              met.filter((g: any) => g.metadata.players[id].hasWon).length,
+            );
+            checked += 1;
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(0);
+    });
+
+    it('the positional system and the positions are of S26/27 only', async () => {
+      const id = [...stored].find(
+        ([, m]) => m?.bySeason?.['2026'] && m?.bySeason?.['2027'],
+      )![0];
+      const before = (await profileOf(id, '2026')).body.data;
+      expect(before.positional).toBeNull();
+      expect(before.positions).toEqual([]);
+      const season = (await profileOf(id, '2027')).body.data;
+      const career = (await profileOf(id, 'all')).body.data;
+      expect(season.positional).not.toBeNull();
+      expect(career.positional).toEqual(season.positional);
+      expect(sum(season.positions.map((p: any) => p.games))).toBeGreaterThan(0);
+      for (const axis of career.ancient.style) {
+        expect(axis.value).toBeGreaterThanOrEqual(0);
+        expect(axis.value).toBeLessThanOrEqual(1);
+        expect(axis.average).toBeLessThanOrEqual(1);
+      }
+      expect(career.ancient.style).toHaveLength(6);
+    });
+
+    it('a stranger has nothing; a wrong id or season is refused', async () => {
+      const [id] = stored.keys();
+      const nobody = (await profileOf('0'.repeat(24), 'all')).body.data;
+      expect(nobody.ancient.style).toEqual([]);
+      expect(pairs(nobody.ancient)).toEqual([]);
+      expect((await profileOf('nobody', 'all')).status).toBe(400);
+      expect((await profileOf(id)).status).toBe(400);
+      expect((await profileOf(id, '26-27')).status).toBe(400);
+    });
+  });
+
   it('refuses a period that ends before it starts, or a round that is not one', async () => {
     expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
     expect((await range({ from: '27-5' })).status).toBe(400);

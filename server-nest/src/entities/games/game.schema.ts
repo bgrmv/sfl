@@ -47,6 +47,8 @@ export interface IGame {
   storyAuthorId?: string | null;
   /** The note of the staff (S10.103): not published. */
   staffNote?: string;
+  /** Why there was no game (S10.32): only in a skipped week. */
+  skipReason?: string;
   /** The fans (S10.141): the accounts of the people; they count for nothing. */
   fanIds?: string[];
   /** The tags (S14.2): their own route changes them. */
@@ -295,6 +297,11 @@ export class Game implements IGame {
   @ApiProperty({ type: String, required: false })
   @Prop({ type: String, default: '' })
   staffNote: string;
+
+  /** Why there was no game that week (S10.32): public, only in a skipped week. */
+  @ApiProperty({ type: String, required: false })
+  @Prop({ type: String, default: '' })
+  skipReason: string;
 
   /**
    * The fans of the game (S10.141): the ids of their accounts, like `editors`. The names are not

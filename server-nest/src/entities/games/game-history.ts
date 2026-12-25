@@ -9,6 +9,7 @@ const MARKED = [
   'description',
   'storyAuthorId',
   'staffNote',
+  'skipReason',
   'fanIds',
 ] as const;
 
