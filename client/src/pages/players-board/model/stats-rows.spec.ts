@@ -56,6 +56,33 @@ describe('statsRows: the place, the threshold, per game and the filters', () => 
     ]);
   });
 
+  it('equal points share a place, the next one counts everybody above (S10.177)', () => {
+    const rows = [
+      row({ name: 'Anna', pts: 10, goals: 1 }),
+      row({ name: 'Boris', pts: 10, goals: 5 }),
+      row({ name: 'Cleo', pts: 12 }),
+      row({ name: 'Dan', pts: 4 }),
+    ];
+    expect(statsRows(rows, q()).map(r => [r.name, r.rank])).toEqual([
+      ['Cleo', 1],
+      ['Boris', 2],
+      ['Anna', 2],
+      ['Dan', 4],
+    ]);
+    // Found by the search, a player keeps the shared place
+    expect(statsRows(rows, q({ q: 'anna' }))[0].rank).toBe(2);
+  });
+
+  it('per game, equal points per game share a place', () => {
+    const rows = [
+      row({ name: 'Anna', pts: 10, days: 5 }),
+      row({ name: 'Boris', pts: 20, days: 10 }),
+    ];
+    expect(
+      statsRows(rows, q({ values: 'game', min: 0 })).map(r => r.rank),
+    ).toEqual([1, 1]);
+  });
+
   it('per game, the threshold of games leaves out who played less, before the places', () => {
     expect(
       statsRows(ROWS, q({ values: 'game', min: 5 })).map(r => [r.name, r.rank]),
@@ -159,6 +186,16 @@ describe('placeTrends: the place against the table before the last game (S10.30)
     expect(trends.get('Anna')).toBe(1);
     expect(trends.get('Cleo')).toBe(-1);
     expect(trends.get('Boris')).toBe('new');
+  });
+
+  it('catching up with a player above takes his place (S10.177)', () => {
+    const trends = placeTrends(
+      [row({ name: 'Anna', pts: 5, goals: 3 }), row({ name: 'Boris', pts: 5 })],
+      [row({ name: 'Anna', pts: 5, goals: 3 }), row({ name: 'Boris', pts: 2 })],
+      q(),
+    );
+    expect(trends.get('Anna')).toBe(0);
+    expect(trends.get('Boris')).toBe(1);
   });
 
   it('the search does not move the places of the trend', () => {

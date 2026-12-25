@@ -289,7 +289,12 @@ export class SeasonsPageComponent {
         y: seasonLabel(y),
         g: games,
         gg: games ? Number((goals / games).toFixed(1)) : 0,
-        w: rows[0]?.name ?? '–',
+        // Equal points share the first place (S10.177)
+        w:
+          rows
+            .filter(r => r.rank === 1)
+            .map(r => r.name)
+            .join(', ') || '–',
       };
     }),
   );

@@ -9,6 +9,7 @@ import {
   getMaxRepeatedCountHelper,
   type CareerForm,
   type TournamentGame,
+  sharedPlaces,
 } from '@sfl/domain';
 import {
   MVP_MEDAL_NAMES,
@@ -317,13 +318,27 @@ export function pictureOf(p: PlayerLike): string | null {
   return user?.avatar || p.photo || user?.gravatar || null;
 }
 
-/** Players who played the season, by points; a tie goes to more goals, then to the name. */
+/**
+ * The place of every row, sorted by points before: equal points share it (GLOSSARY «Место»,
+ * S10.177).
+ */
+export function withPlaces<T extends { pts: number }>(
+  rows: readonly T[],
+): (T & { rank: number })[] {
+  const places = sharedPlaces(rows.map(r => r.pts));
+  return rows.map((row, i) => ({ ...row, rank: places[i] }));
+}
+
+/**
+ * Players who played the season, by points. Equal points share a place; among them more goals,
+ * then the name go first.
+ */
 export function rankingRows(
   players: readonly PlayerLike[],
   season: SeasonKey,
   system: RatingSystem,
 ): RankingRow[] {
-  return players
+  const rows = players
     .flatMap(p => {
       const m = seasonMetadata(p, season);
       if (!m || m.totalGames === 0 || !hasSystem(m, system)) {
@@ -365,8 +380,8 @@ export function rankingRows(
     .sort(
       (a, b) =>
         b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
-    )
-    .map((row, i) => ({ ...row, rank: i + 1 }));
+    );
+  return withPlaces(rows);
 }
 
 /** Seasons in which the player has statistics, newest first. */
