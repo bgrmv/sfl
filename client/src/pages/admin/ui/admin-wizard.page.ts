@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameService, GameStageComponent } from '@entities/game';
@@ -28,7 +27,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
   selector: 'sfl-admin-wizard-page',
   imports: [
     RouterLink,
-    DatePipe,
     GameStageComponent,
     WizardSummaryBarComponent,
     WizardGameStepComponent,
@@ -265,11 +263,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           class="k-callout"
           role="alert"
         >
-          {{ w.lease.owner() }} is editing this game
-          @if (w.lease.until(); as until) {
-            until {{ until | date: 'HH:mm' }}
-          }
-          . You can look, but not change it{{
+          {{ w.readOnlyReason() }}. You can look, but not change it{{
             todosOn ? ': only the to-do list stays open' : ''
           }}.
           <a routerLink="/admin/games">Back to games</a>
@@ -287,7 +281,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           class="wz-where"
           data-where
         >
-          Season {{ g.season || '—' }} · Sat {{ w.dayText() }} · Game
+          Season {{ w.seasonOfGame() }} · Sat {{ w.dayText() }} · Game
           {{ g.number || '—' }}
         </p>
         <sfl-wizard-summary-bar

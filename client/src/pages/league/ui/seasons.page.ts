@@ -55,7 +55,7 @@ import { KIT } from '@shared/ui/kit';
           <sfl-card
             flag="FF_SEASONS_PAGE"
             tone="score"
-            [title]="'Season ' + key()"
+            [title]="'Season ' + current()"
           >
             <p>{{ summary().games }} Saturdays played</p>
             <div class="k-grid-sm">

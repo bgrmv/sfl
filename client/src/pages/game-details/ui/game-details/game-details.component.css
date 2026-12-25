@@ -33,13 +33,21 @@
     }
 
     & .bmw {
-      /* background-color: gold !important; */
-      background-color: color-mix(in srgb, gold 20%, transparent 90%);
+      /* background-color: var(--sfl-team-yellow) !important; */
+      background-color: color-mix(
+        in srgb,
+        var(--sfl-team-yellow) 20%,
+        transparent 90%
+      );
     }
 
     & .honda {
-      /* background-color: tomato !important; */
-      background-color: color-mix(in srgb, tomato 20%, transparent 90%);
+      /* background-color: var(--sfl-team-red) !important; */
+      background-color: color-mix(
+        in srgb,
+        var(--sfl-team-red) 20%,
+        transparent 90%
+      );
     }
   }
 
@@ -83,8 +91,8 @@
     background:
       linear-gradient(
         45deg,
-        color-mix(in srgb, gold 50%, transparent 60%) 0%,
-        color-mix(in srgb, tomato 50%, transparent 60%) 100%
+        color-mix(in srgb, var(--sfl-team-yellow) 50%, transparent 60%) 0%,
+        color-mix(in srgb, var(--sfl-team-red) 50%, transparent 60%) 100%
       ),
       repeating-linear-gradient(
         45deg,
@@ -96,13 +104,13 @@
 
     & span.bmw {
       background-color: unset;
-      color: gold !important;
+      color: var(--sfl-team-yellow) !important;
       -webkit-text-stroke: 3px black;
     }
 
     & span.honda {
       background-color: unset;
-      color: tomato !important;
+      color: var(--sfl-team-red) !important;
       -webkit-text-stroke: 3px black;
     }
   }

@@ -7,6 +7,8 @@ export const AUTOSAVE_MS = 4000;
 export interface AutosaveInput {
   mode: EnumGameMode;
   lease: LeaseState;
+  /** The server refuses the lease of a published game: `busy` with nobody editing it. */
+  published: boolean;
   /** The form and the rules of the game have no errors. */
   valid: boolean;
   changed: boolean;
@@ -31,7 +33,10 @@ export function canAutosave(input: AutosaveInput): boolean {
 /** The line under the buttons: what the editor needs to know about his changes. */
 export function autosaveLabel(input: AutosaveInput): string {
   if (input.mode !== EnumGameMode.Edit) return '';
-  if (input.lease === 'busy') return 'Read only: another admin is editing';
+  if (input.lease === 'busy')
+    return input.published
+      ? 'Read only: the game is published'
+      : 'Read only: another admin is editing';
   if (input.saving) return 'Saving…';
   if (!input.changed) return 'All changes saved';
   return input.valid

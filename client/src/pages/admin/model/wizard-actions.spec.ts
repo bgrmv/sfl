@@ -215,6 +215,7 @@ describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
   const saved: SaveStatusInput = {
     created: true,
     busy: false,
+    published: false,
     saving: false,
     changed: false,
     valid: true,
@@ -227,6 +228,12 @@ describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
   it('a game somebody else is editing is read only: an eye, nothing to press', () => {
     const s = of({ busy: true, changed: true });
     expect([s.state, s.icon, s.action]).toEqual(['readonly', 'eye', null]);
+  });
+
+  it('a published game is read only until its publication is revoked (S10.97)', () => {
+    const s = of({ busy: true, published: true });
+    expect(s.state).toBe('readonly');
+    expect(s.hint).toContain('Revoke the publication');
   });
 
   it('a request on its way: saving, nothing to press', () => {

@@ -105,6 +105,13 @@ function render(g: ReturnType<typeof game>, staff = false, season = '2026') {
 }
 
 describe('GameBoardPageComponent: the goals', () => {
+  it('names the season by both years in the path and under the title (S10.97)', () => {
+    const el = render(game());
+    expect(el.textContent).toMatch(/Games\s*\/\s*S25\/26\s*\/\s*Game/);
+    expect(el.textContent).toContain('Season S25/26');
+    expect(el.textContent).not.toContain('Season 2026');
+  });
+
   it('shows the goals in the order they were scored, with the score after each and the weight of the assist', () => {
     const el = render(
       game([

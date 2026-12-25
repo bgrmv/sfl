@@ -9,11 +9,11 @@
     border-width: var(--borderWidth);
 
     &.bmw {
-      border: var(--borderWidth) solid gold;
+      border: var(--borderWidth) solid var(--sfl-team-yellow);
     }
 
     &.honda {
-      border: var(--borderWidth) solid tomato;
+      border: var(--borderWidth) solid var(--sfl-team-red);
     }
 
     &.further-game {
@@ -32,11 +32,11 @@
     position: relative;
 
     &.bmw {
-      background-color: gold;
+      background-color: var(--sfl-team-yellow);
     }
 
     &.honda {
-      background-color: tomato;
+      background-color: var(--sfl-team-red);
     }
 
     &.game-was-not-played {

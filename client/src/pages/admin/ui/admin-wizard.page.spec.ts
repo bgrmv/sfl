@@ -16,7 +16,12 @@ import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameLease, NewGameStore } from '@features/game-edit';
 import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
-import { gameWeek, saturdaysOfSeason, seasonOf } from '@sfl/domain';
+import {
+  gameWeek,
+  saturdaysOfSeason,
+  seasonLabel,
+  seasonOf,
+} from '@sfl/domain';
 import { defaultGameDay } from '../model/wizard-steps';
 import {
   firstValueFrom,
@@ -632,6 +637,22 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Place P-d · own goal');
       w.click('Save goal 3');
       expect(marks()).toEqual(['First goal', 'Winning goal', '']);
+    });
+
+    it('one goal can be both the first and the winning one: it has both marks (S10.97)', () => {
+      const w = setup();
+      fill(w, false);
+      w.click('4 · Statistics');
+      w.click('Add one goal for P-a');
+      w.click('5 · Goal order');
+      w.click('Place P-a · goal');
+      w.click('Save goal 1');
+
+      expect(
+        [...w.el.querySelectorAll('.wz-goal .wz-moment')].map(m =>
+          m.textContent?.trim(),
+        ),
+      ).toEqual(['First goal', 'Winning goal']);
     });
 
     it('moves, reopens and returns goals; the numbers follow', () => {
@@ -1410,6 +1431,36 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(config.data['confirmLabel']).toBe('Back to games');
       expect(config.data['cancelLabel']).toBe('Stay and look');
       expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
+    });
+
+    it('a published game is not "being edited": it says to revoke the publication (S10.97)', () => {
+      const w = setup('busy', { season: '2026', number: '3' }, [
+        {
+          ...complete,
+          status: 'published',
+          playedAt: new Date(complete.playedAt),
+        },
+      ]);
+      w.fixture.detectChanges();
+
+      const [, config] = w.dialog.open.mock.calls[0] as [
+        unknown,
+        { data: Record<string, string> },
+      ];
+      expect(config.data['title']).toBe('Game is published');
+      expect(config.data['text']).toContain('Revoke the publication');
+      const alert = w.el.querySelector('[role="alert"]')?.textContent;
+      expect(alert).toContain('This game is published');
+      expect(alert).toContain('Revoke the publication');
+      expect(w.el.textContent).not.toMatch(/is editing/);
+    });
+
+    it('names the season by both years in the title and over the score (S10.97)', () => {
+      const w = open('held');
+      expect(w.el.querySelector('h1')?.textContent).toContain('season S25/26');
+      expect(w.el.querySelector('[data-where]')?.textContent).toContain(
+        'Season S25/26',
+      );
     });
 
     it('"Back to games" goes to the list of games', () => {
@@ -2476,7 +2527,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const where = top.querySelector('[data-where]')!;
       const { season, number } = w.store.game();
       expect(where.textContent?.replace(/\s+/g, ' ').trim()).toMatch(
-        new RegExp(`^Season ${season} · Sat \\d{1,2} \\w{3} · Game ${number}$`),
+        new RegExp(
+          `^Season ${seasonLabel(season!)} · Sat \\d{1,2} \\w{3} · Game ${number}$`,
+        ),
       );
       const head = w.el.querySelector('sfl-page-head')!;
       expect(
