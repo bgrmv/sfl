@@ -143,7 +143,9 @@ export const FEATURE_CATALOG = {
   FF_PROFILE_SIGN_IN: live('GET /me: accounts of services (S10.90)'),
   FF_PROFILE_PAGE: dummy('Preferences and my data (S10.33)'),
   FF_RELEASES_PAGE: live('Release notes from docs/releases (S10.51)'),
-  FF_RELEASES_NEXT: dummy('Plan of the next releases (S10.51)'),
+  FF_RELEASES_NEXT: live(
+    'Plan from docs/releases/ROADMAP.md and the backlog (S10.51)',
+  ),
   FF_STATES_PAGE: live(),
 
   // ---- connect

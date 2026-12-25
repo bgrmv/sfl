@@ -18,10 +18,10 @@ import { HttpService } from '@shared/api/http.service';
 import { JwtService } from '@shared/auth/jwt.service';
 import { BUILD_INFO } from '@shared/config/build-info';
 import {
-  RELEASE_NOTES,
+  LATEST,
   ReleaseSeenService,
   releaseLine,
-} from '@shared/lib/release-notes';
+} from '@shared/lib/latest-release';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
@@ -92,10 +92,7 @@ export class AppComponent {
 
   protected readonly releaseSeen = inject(ReleaseSeenService);
   protected readonly version = BUILD_INFO.version;
-  protected readonly releaseLine = releaseLine(
-    BUILD_INFO.version,
-    RELEASE_NOTES.releases,
-  );
+  protected readonly releaseLine = releaseLine(BUILD_INFO.version, LATEST);
   protected readonly year = new Date().getFullYear();
 
   private readonly features = inject(FeatureService);

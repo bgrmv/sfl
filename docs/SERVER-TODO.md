@@ -147,6 +147,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
 - [ ] **Фото и видео, админка:** `FF_ADMIN_MEDIA`, `FF_WIZARD_MEDIA` — после `media-copies`. Работают файлы с компьютера и ссылки YouTube, импорта из Google Photos ещё нет. S15.8, S15.10
 - [ ] **Аватары:** `FF_AVATAR_EDIT` — после `media-copies`. Кнопки «взять из альбома» ещё нет. S15.4
+- [ ] **Release notes:** `FF_PAGE_RELEASES`, `FF_RELEASES_PAGE`, `FF_RELEASES_NEXT` — посмотреть страницу `/releases` в dev, на сервере готовить нечего. S10.51
 - [ ] **Фото и видео, сайт:** `FF_PAGE_MEDIA` и `FF_MEDIA_PAGE` (только вместе), `FF_GAME_MEDIA`, `FF_PLAYER_MEDIA`, `FF_HOME_PHOTOS` — когда загружены первые фото. S15.9, S15.11
 
 ## 6. Решить

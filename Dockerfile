@@ -18,8 +18,10 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 ARG SITE_URL=http://localhost
+# .git is not in the build context: the page of the releases takes the commit from here
+ARG GIT_COMMIT=
 # Empty API_URL: the client calls the same origin (/rest)
-RUN APP_ENV=production SITE_URL=$SITE_URL pnpm --dir client build:prod \
+RUN APP_ENV=production SITE_URL=$SITE_URL GIT_COMMIT=$GIT_COMMIT pnpm --dir client build:prod \
  && pnpm --dir server-nest build
 
 # Runtime dependencies only, same workspace layout so workspace:* links resolve
