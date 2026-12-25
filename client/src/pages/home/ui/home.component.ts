@@ -11,7 +11,6 @@ import {
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, timer, switchMap } from 'rxjs';
-import { format } from 'date-fns';
 import {
   GameService,
   GamesStore,
@@ -38,12 +37,13 @@ import {
   monthCells,
   nextSaturday,
   nextSaturdayText,
-} from '@shared/lib/saturdays';
+} from '@shared/lib/dates/saturdays';
 import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { dayText, monthTitle, weekdayText } from '@shared/lib/dates';
 
 /**
  * Home of the "Табло" design. Each block has a flag in `@shared/config/feature-flags` (`home.*`).
@@ -85,7 +85,7 @@ export class HomeComponent {
 
   // ---- LIVE: next Saturday
   protected readonly nextDate = nextSaturday(this.today);
-  protected readonly nextLabel = format(this.nextDate, 'EEEE, d MMMM');
+  protected readonly nextLabel = weekdayText(this.nextDate);
   /** Ticks twice a minute: the flip board shows the time that is left right now. */
   private readonly now = toSignal(
     timer(0, 30_000).pipe(map(() => new Date())),
@@ -143,7 +143,7 @@ export class HomeComponent {
     return {
       number: g.number,
       season: g.season,
-      date: format(g.playedAt, 'd MMM'),
+      date: dayText(g.playedAt),
       a: teamOf(m.captainFirstDraft),
       b: teamOf(m.captainSecondDraft),
       sa: m.scoreFirstDraft ?? 0,
@@ -162,7 +162,7 @@ export class HomeComponent {
       .map(g => ({
         number: g.number,
         season: g.season,
-        date: format(g.playedAt, 'd MMM yyyy'),
+        date: dayText(g.playedAt),
         a: g.metadata?.scoreFirstDraft ?? 0,
         b: g.metadata?.scoreSecondDraft ?? 0,
       })),
@@ -261,7 +261,7 @@ export class HomeComponent {
       this.today,
     ),
   );
-  protected readonly monthLabel = format(this.today, 'MMMM yyyy');
+  protected readonly monthLabel = monthTitle(this.today);
 
   protected readonly captains = computed(() => {
     const key = this.ranking().key;
@@ -308,14 +308,14 @@ export class HomeComponent {
       k: 'Record',
       who: 'Falcon',
       what: 'scored a hat-trick in game 46',
-      when: '14 Nov',
+      when: '14 November 2026',
       top: true,
     },
     {
       k: 'Rise',
       who: 'Lynx',
       what: 'went up 3 places in the table',
-      when: '7 Nov',
+      when: '7 November 2026',
       top: false,
     },
   ];

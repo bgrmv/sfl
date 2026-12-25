@@ -56,19 +56,24 @@ jobs:
           # BuildKit and the base image from Google's mirror of Docker Hub: Docker Hub
           # refused the runners ("authentication required") on 2026-12-16
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config: .github/buildkitd.toml
       - id: version
         run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: false
-          # Into the Docker of the runner, the next step starts it
+          # Into the Docker of the runner, the next steps start it
           load: true
-          tags: sfl:pr
+          tags: |
+            sfl:pr
+            ghcr.io/bgrmv/sfl:smoke
           build-args: |
             APP_VERSION=${{ steps.version.outputs.value }}
-            NODE_IMAGE=mirror.gcr.io/library/node:22-bookworm-slim
           cache-from: type=gha
       # The image comes up and /rest/health follows the database (S7.1)
       - run: bash scripts/image-smoke.sh sfl:pr
+        timeout-minutes: 5
+      # The image with the rights of prod, behind the proxy of prod (S13.13)
+      - run: scripts/containers-smoke.sh
         timeout-minutes: 5

@@ -12,7 +12,7 @@
         <sub>/ {{ totalWeeks() }}</sub>
       </mat-card-title>
       <mat-card-subtitle>
-        {{ gameCard().playedAt | date }}
+        {{ gameCard().playedAt | sflDate }}
       </mat-card-subtitle>
     </mat-card-header>
 
@@ -83,7 +83,7 @@
         Game {{ gameCard().number }}
         <sub>/ {{ totalWeeks() }}</sub>
       </mat-card-title>
-      <mat-card-subtitle>{{ gameCard().playedAt | date }}</mat-card-subtitle>
+      <mat-card-subtitle>{{ gameCard().playedAt | sflDate }}</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
       <p>Skipped: no game this week</p>
@@ -99,7 +99,7 @@
         Game {{ gameCard().number }}
         <sub>/ {{ totalWeeks() }}</sub>
       </mat-card-title>
-      <mat-card-subtitle>{{ gameCard().playedAt | date }}</mat-card-subtitle>
+      <mat-card-subtitle>{{ gameCard().playedAt | sflDate }}</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
@@ -133,7 +133,7 @@
         <sub>/ {{ totalWeeks() }}</sub>
       </mat-card-title>
       <mat-card-subtitle>
-        {{ gameCard().playedAt | date }}
+        {{ gameCard().playedAt | sflDate }}
       </mat-card-subtitle>
     </mat-card-header>
 

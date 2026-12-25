@@ -1,4 +1,5 @@
 // The lint keeps data of people out of HTML (S8.6): a template and a script each have their own rule.
+// Dates are written in one place, the month in words (S10.175).
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -53,4 +54,29 @@ test('text, links and pictures by a binding stay allowed', async () => {
     ),
     false,
   );
+});
+
+const rulesOf = async (code, file) => {
+  const [result] = await eslint.lintText(code, { filePath: join(cwd, file) });
+  return result.messages.map(m => m.ruleId);
+};
+
+for (const line of [
+  "import { format } from 'date-fns';",
+  "import { DatePipe } from '@angular/common';",
+]) {
+  test(`a page does not write dates on its own: ${line}`, async () => {
+    const rules = await rulesOf(`${line}\n`, 'src/pages/sample/sample.ts');
+    assert.ok(rules.includes('no-restricted-imports'));
+  });
+}
+
+test('a date is not written by the browser either; the place for dates may format', async () => {
+  const code = 'export const day = (at: Date) => at.toLocaleDateString();\n';
+  assert.equal(await refused(code, 'sample.ts'), true);
+  const rules = await rulesOf(
+    "import { format } from 'date-fns';\n",
+    'src/shared/lib/dates/index.ts',
+  );
+  assert.equal(rules.includes('no-restricted-imports'), false);
 });

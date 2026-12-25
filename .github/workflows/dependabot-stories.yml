@@ -1,0 +1,76 @@
+name: Dependabot stories
+
+# Once a day open Dependabot alerts become backlog stories in one pull request (S8.33).
+# There is no workflow event for a new alert, hence the schedule.
+# The logs are public: nothing from the alerts is printed, only story numbers.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  # A change of the robot itself: reads the alerts and writes nothing
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/dependabot-stories.yml
+      - scripts/dependabot-stories.mjs
+
+concurrency:
+  group: dependabot-stories-${{ github.event_name }}
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  BRANCH: docs/dependabot-stories
+
+jobs:
+  dry-run:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      vulnerability-alerts: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/dependabot/alerts?state=open&per_page=100" > "$RUNNER_TEMP/alerts.json"
+      - run: node scripts/dependabot-stories.mjs "$RUNNER_TEMP/alerts.json" --dry-run
+
+  stories:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      vulnerability-alerts: read
+    steps:
+      # Every branch: a story number may be taken in one that is not merged yet
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/dependabot/alerts?state=open&per_page=100" > "$RUNNER_TEMP/alerts.json"
+      # An open pull request of the robot is extended, a merged branch starts again from main
+      - id: pr
+        run: |
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ -n "$number" ]; then git switch "$BRANCH"; else git switch -c "$BRANCH" --no-track; fi
+      - run: node scripts/dependabot-stories.mjs "$RUNNER_TEMP/alerts.json"
+      - env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          git add docs/backlog
+          if git diff --cached --quiet; then echo 'nothing new'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          title='docs(backlog): stories for vulnerable packages (S8.33)'
+          git commit -m "$title"
+          if [ -n "$PR" ]; then git push origin "$BRANCH"; exit 0; fi
+          git push --force origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file - <<'BODY' || { echo '::error::The branch is pushed, but the pull request is not open: allow it in Settings, Actions, General, Workflow permissions'; exit 1; }
+          Робот завёл или дополнил истории по предупреждениям Dependabot ([S8.33](https://github.com/bgrmv/sfl/blob/main/docs/backlog/E08-security-privacy/S8.33.md)), по одной на пакет. Код не меняется.
+
+          Перед слиянием агент вливает `main` и поднимает версию (ADR 0036): его коммит запускает проверки CI. Подробностей уязвимостей здесь быть не должно, репозиторий публичный.
+          BODY

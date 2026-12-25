@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,6 +42,7 @@ import {
   roleLabel,
   STATE_LABEL,
 } from '../model/account-rights';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /**
  * The profile of an account (S10.96): everything about one person in one place.
@@ -53,7 +53,7 @@ import {
  */
 @Component({
   selector: 'sfl-admin-user-profile-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   providers: [
     UsersAdminService,
     AuditService,
@@ -276,11 +276,11 @@ import {
                   <div>{{ i.name || '—' }} · {{ i.email || '—' }}</div>
                   <div class="k-muted k-small">
                     @if (i.linkedAt) {
-                      linked {{ i.linkedAt | date: 'd MMM y' }}
+                      linked {{ i.linkedAt | sflDate }}
                     }
                     @if (i.lastSignInAt) {
                       · last sign-in
-                      {{ i.lastSignInAt | date: 'd MMM y, HH:mm' }}
+                      {{ i.lastSignInAt | sflDate: 'time' }}
                     }
                   </div>
                 } @empty {
@@ -329,7 +329,7 @@ import {
                 @if (row()?.blocked; as b) {
                   <span class="profile-neg">Blocked: {{ b.reason }}</span>
                   <span class="k-muted k-small">
-                    · {{ b.at | date: 'd MMM y, HH:mm' }}
+                    · {{ b.at | sflDate: 'time' }}
                   </span>
                 } @else if (closed()) {
                   Cannot sign in
@@ -342,7 +342,7 @@ import {
                 <dd>
                   {{ words }}
                   <span class="k-muted k-small">
-                    · {{ row()?.stateAt | date: 'd MMM y' }}
+                    · {{ row()?.stateAt | sflDate }}
                   </span>
                 </dd>
               }
@@ -480,7 +480,7 @@ import {
                     @for (e of history(); track e.id) {
                       <tr>
                         <td class="k-small">
-                          {{ e.at | date: 'd MMM y, HH:mm' }}
+                          {{ e.at | sflDate: 'time' }}
                         </td>
                         <td class="k-small">{{ e.method }} {{ e.route }}</td>
                         <td class="k-small">{{ e.status }}</td>

@@ -16,6 +16,7 @@ import {
   saturdaysOfSeason,
   weeksInSeason,
 } from './season-calendar.js';
+import { sharedPlaces } from './places.js';
 
 const startOfUtcDay = (date: Date) =>
   Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
@@ -207,7 +208,7 @@ export interface SeasonResults {
   mvp: string[];
 }
 
-/** The first of the ranking; equal in points and goals share the place. */
+/** The first place of the ranking: everybody with the most points (S10.177). */
 function best(
   rows: readonly SeasonResultRow[],
   points: (row: SeasonResultRow) => number | null,
@@ -218,10 +219,9 @@ function best(
       return value === null ? [] : [{ row, value }];
     })
     .sort((a, b) => b.value - a.value || b.row.goals - a.row.goals);
+  const places = sharedPlaces(ranked.map(r => r.value));
   return ranked
-    .filter(
-      r => r.value === ranked[0].value && r.row.goals === ranked[0].row.goals,
-    )
+    .filter((_, i) => places[i] === 1)
     .map(r => r.row.playerId);
 }
 

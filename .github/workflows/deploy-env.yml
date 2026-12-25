@@ -60,10 +60,14 @@ jobs:
           scp deploy/caddy/sfl.caddy vps:/opt/edge/sites/sfl.caddy
           scp infra/edge/docker-compose.yml infra/edge/Caddyfile vps:/opt/edge/
 
+      # The new settings are tried in a container beside the running one: when they do not
+      # work, the job stops here and the site stays up (S13.13)
       - name: Reload edge proxy if the routes are valid
         run: |
-          ssh vps 'cd /opt/edge && docker compose up -d && \
-            docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile && \
+          ssh vps 'cd /opt/edge && \
+            { docker network inspect sfl-prod-proxy >/dev/null 2>&1 || docker network create sfl-prod-proxy; } && \
+            docker compose run --rm -T --no-deps caddy caddy validate --config /etc/caddy/Caddyfile && \
+            docker compose up -d --wait --wait-timeout 60 && \
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile'
 
       - name: Pull and start (waits for the healthcheck)

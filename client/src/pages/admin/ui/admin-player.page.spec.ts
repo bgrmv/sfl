@@ -67,7 +67,9 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
       (el.querySelector(`#${id}`) as HTMLInputElement).value;
     expect(value('pf-nickname')).toBe('Twin');
     expect(value('pf-number')).toBe('14');
-    expect(value('pf-birth')).toBe('1991-03-02');
+    expect(value('pf-birth')).toBe('2');
+    expect(value('pf-birth-month')).toBe('03');
+    expect(value('pf-birth-year')).toBe('1991');
     expect(value('pf-note')).toBe('The tall one');
     expect(el.textContent).toContain('Ivan Petrov');
     expect(
@@ -80,9 +82,13 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
   it('Save sends every field: an emptied birth date is cleared', () => {
     const { el, fixture, service } = setup();
 
-    const birth = el.querySelector('#pf-birth') as HTMLInputElement;
-    birth.value = '';
-    birth.dispatchEvent(new Event('input'));
+    for (const id of ['pf-birth', 'pf-birth-month', 'pf-birth-year']) {
+      const part = el.querySelector(`#${id}`) as HTMLInputElement;
+      part.value = '';
+      part.dispatchEvent(
+        new Event(id === 'pf-birth-month' ? 'change' : 'input'),
+      );
+    }
     fixture.detectChanges();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
 

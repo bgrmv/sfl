@@ -15,6 +15,7 @@ import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { catchError, of, switchMap } from 'rxjs';
 import { CommentsService } from '../api/comments.service';
+import { dayText } from '@shared/lib/dates';
 
 /**
  * The comments of a game: the approved ones as plain text (the template
@@ -134,9 +135,7 @@ export class GameCommentsComponent {
   );
 
   protected when(comment: CommentDTO): string {
-    return comment.createdAt
-      ? ` · ${new Date(comment.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-      : '';
+    return comment.createdAt ? ` · ${dayText(comment.createdAt)}` : '';
   }
 
   protected send() {

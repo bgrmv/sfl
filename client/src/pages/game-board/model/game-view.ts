@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import { draftPicks, goalMoments, halfScores } from '@sfl/domain';
@@ -15,6 +14,7 @@ import {
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import type { GoalFeedRow } from '@shared/ui/kit';
+import { weekdayText } from '@shared/lib/dates';
 
 /** The two teams of the page: the first draft, then the second. */
 type Sides = readonly [string | undefined, string | undefined];
@@ -302,7 +302,7 @@ export function gameView(
     }));
 
   return {
-    date: format(game.playedAt, 'EEEE, d MMMM yyyy'),
+    date: weekdayText(game.playedAt),
     published: game.status === 'published',
     timeline,
     // The chart of the score: the same goals as numbers
@@ -394,7 +394,7 @@ export function duelView(
     };
   };
   return {
-    date: format(new Date(duel.playedAt), 'EEEE, d MMMM yyyy'),
+    date: weekdayText(duel.playedAt),
     upcoming: duel.upcoming,
     a: captain(0),
     b: captain(1),
