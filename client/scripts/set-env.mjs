@@ -5,6 +5,7 @@
 // local (default) uses the dev server from the README; every other environment
 // takes API_URL, or the same origin (`/rest`) when it is not set.
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildInfoSource, readBuildInfo } from './build-info.mjs';
 import {
   latestSource,
@@ -46,7 +47,7 @@ const siteUrl = (process.env.SITE_URL || 'http://localhost:4200').replace(
   /\/$/,
   '',
 );
-const docs = new URL('../../docs', import.meta.url).pathname;
+const docs = fileURLToPath(new URL('../../docs', import.meta.url));
 const notes = {
   ...loadReleases(`${docs}/releases`),
   next: loadRoadmap(docs),
