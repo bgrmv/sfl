@@ -10,6 +10,10 @@ on:
       label:
         required: false
         type: string
+      rollback:
+        required: false
+        type: boolean
+        default: false
       # The commit of the compose file and the routes, the head of main when empty
       ref:
         required: false
@@ -32,6 +36,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+
+      # A newer merge has started its own deploy: this one stops before it touches the server.
+      # A rollback is the choice of the owner, nothing stops it (S10.183)
+      - name: Stop if a newer deploy is there
+        if: ${{ !inputs.rollback }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-queue.mjs guard
 
       - name: Prepare ssh
         run: |

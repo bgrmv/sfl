@@ -13,7 +13,7 @@ concurrency:
 
 permissions:
   contents: read
-  # To start deploy.yml
+  # To start deploy.yml and to cancel an older deploy that has not begun (S10.183)
   actions: write
 
 jobs:
@@ -23,11 +23,10 @@ jobs:
       - uses: actions/checkout@v4
       - id: name
         run: node scripts/deploy-name.mjs >> "$GITHUB_OUTPUT"
+      # The new deploy replaces the older ones that only wait; one on its way is left alone
       - name: Start "Deploy to production"
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.name.outputs.version }}
           TITLE: ${{ steps.name.outputs.title }}
-        run: |
-          gh workflow run deploy.yml --ref main \
-            -f version="$VERSION" -f title="$TITLE" -f commit="$GITHUB_SHA"
+        run: node scripts/deploy-queue.mjs start

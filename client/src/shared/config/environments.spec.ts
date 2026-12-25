@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { environment as prod } from '../../environments/environment.prod';
 import { environment as test } from '../../environments/environment.unit';
-import { DEV_FEATURES } from '../../environments/features.dev';
+import { DEV_FEATURES } from '@sfl/schemas';
 import { FEATURE_KEYS } from './feature-catalog';
 import { resolveFeatures } from './feature-flags';
 

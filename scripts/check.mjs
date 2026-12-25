@@ -66,7 +66,7 @@ const STEPS = [
   {
     id: 'release',
     cwd: '.',
-    cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs',
+    cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs scripts/deploy-queue.test.mjs',
   },
   {
     id: 'pull-prod',

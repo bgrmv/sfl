@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  computed,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameService, GameStageComponent } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
@@ -218,7 +223,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       >
         <ol>
           <li><a routerLink="/admin">Dashboard</a></li>
-          <li><a routerLink="/admin/games">Games</a></li>
+          <li><a [routerLink]="'/admin/games' | sflPage">Games</a></li>
           <li aria-current="page">{{ w.crumb() }}</li>
         </ol>
         <!-- The vote, on every step (S10.142): the game is saved by itself, a vote is a decision -->
@@ -269,9 +274,14 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           role="alert"
         >
           {{ w.readOnlyReason() }}. You can look, but not change it{{
-            todosOn ? ': only "To check" stays open' : ''
+            todosOn() ? ': only "To check" stays open' : ''
           }}.
-          <a routerLink="/admin/games">Back to games</a>
+          <a
+            *sflPage="'/admin/games'"
+            routerLink="/admin/games"
+          >
+            Back to games
+          </a>
         </p>
       } @else if (!w.canEdit) {
         <p
@@ -415,5 +425,8 @@ export class AdminWizardPageComponent implements CanLeave {
   canLeave() {
     return this.w.canLeave();
   }
-  protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
+  private readonly features = inject(FeatureService);
+  protected readonly todosOn = computed(() =>
+    this.features.isOn('FF_ADMIN_TODO'),
+  );
 }

@@ -253,7 +253,7 @@ export const NO_NAMES: MediaNames = new Map();
               @for (x of list; track x.label) {
                 <li>
                   <a
-                    [routerLink]="x.link"
+                    [routerLink]="x.link | sflPage"
                     (click)="dialog.close()"
                   >
                     {{ x.label }}
@@ -270,7 +270,7 @@ export const NO_NAMES: MediaNames = new Map();
               @for (x of list; track x.label) {
                 <li>
                   <a
-                    [routerLink]="x.link"
+                    [routerLink]="x.link | sflPage"
                     (click)="dialog.close()"
                   >
                     #{{ x.label }}

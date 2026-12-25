@@ -92,7 +92,7 @@ describe('PlayerChipComponent', () => {
 
   it('gives no link while the player page is switched off (FF_PAGE_PLAYER)', () => {
     const el = render(false).querySelector('#linked') as HTMLElement;
-    expect(el.querySelector('a')).toBeNull();
+    expect(el.querySelector('a[href]')).toBeNull();
     expect(el.textContent).toContain('Falcon');
   });
 

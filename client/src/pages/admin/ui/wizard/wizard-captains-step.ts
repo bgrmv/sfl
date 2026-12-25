@@ -205,7 +205,7 @@ import { WizardState } from '../../model/wizard.state';
         [season]="w.period() === 'Season' ? w.game().season : 'all'"
       />
     </div>
-    @if (w.tournamentOn && w.poolCaptains().length) {
+    @if (w.tournamentOn() && w.poolCaptains().length) {
       <section
         class="wz-pairs"
         aria-labelledby="wz-pairs-title"

@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
-import { FeatureService } from '@shared/ui/kit/feature';
+import { FeatureDirective, PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
 import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
@@ -25,6 +25,8 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 @Component({
   selector: 'sfl-user-menu',
   imports: [
+    FeatureDirective,
+    PageDirective,
     RouterLink,
     AvatarComponent,
     ButtonDirective,
@@ -155,21 +157,18 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               <sfl-role-badge [roles]="u.roles" />
             </div>
           </div>
-          @if (features.isOn('FF_SHELL_THEME_SWITCH')) {
-            <sfl-theme-switch />
-          }
+          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
           <div class="user-menu__actions">
-            @if (features.isOn('FF_PAGE_PROFILE')) {
-              <a
-                sflBtn
-                variant="ghost"
-                routerLink="/profile"
-                (click)="close()"
-              >
-                <sfl-icon name="user" />
-                My profile
-              </a>
-            }
+            <a
+              *sflPage="'/profile'"
+              sflBtn
+              variant="ghost"
+              routerLink="/profile"
+              (click)="close()"
+            >
+              <sfl-icon name="user" />
+              My profile
+            </a>
             <button
               sflBtn
               variant="ghost"
@@ -189,7 +188,6 @@ export class UserMenuComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
-  protected readonly features = inject(FeatureService);
   private readonly trigger =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
 

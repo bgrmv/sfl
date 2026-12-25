@@ -160,6 +160,7 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
           @for (f of folders(); track f.id) {
             <li>
               <a
+                *sflPage="'/notifications'"
                 routerLink="/notifications"
                 [queryParams]="{ folder: f.id }"
                 [attr.aria-current]="f.id === folder() ? 'page' : null"
@@ -233,7 +234,7 @@ import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
                   <a
                     class="line"
                     [class.unread]="!l.read"
-                    [routerLink]="l.link"
+                    [routerLink]="l.link | sflPage"
                     [queryParams]="l.query"
                     (click)="read(l.id, l.read)"
                   >
@@ -289,7 +290,10 @@ export class NotificationsPageComponent {
   private readonly api = inject(NotificationsService);
   private readonly counts = inject(NotificationCountsStore);
   private readonly notify = injectNotifier();
-  private readonly gamePageOn = inject(FeatureService).isOn('FF_PAGE_GAME');
+  private readonly features = inject(FeatureService);
+  private readonly gamePageOn = computed(() =>
+    this.features.isOn('FF_PAGE_GAME'),
+  );
 
   private readonly address = toSignal(inject(ActivatedRoute).queryParamMap);
   /** An unknown folder in the address is All. */
@@ -323,7 +327,7 @@ export class NotificationsPageComponent {
 
   protected readonly lines = computed(() =>
     this.items().map(n => ({
-      ...notificationLine(n, this.gamePageOn),
+      ...notificationLine(n, this.gamePageOn()),
       id: n.id,
       read: n.read,
       at: n.at,

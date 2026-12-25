@@ -148,7 +148,7 @@ type SeasonLoad =
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/stats">Players</a>
+        <a [routerLink]="'/stats' | sflPage">Players</a>
         / {{ player()?.nickname ?? '…' }}
       </nav>
 
@@ -174,6 +174,7 @@ type SeasonLoad =
           text="The link is old or the player was removed."
         >
           <a
+            *sflPage="'/stats'"
             sflBtn
             routerLink="/stats"
           >
@@ -225,7 +226,7 @@ type SeasonLoad =
             }
           </div>
           <a
-            *sflFeature="'FF_PAGE_COMPARE'"
+            *sflPage="'/compare'"
             sflBtn
             variant="ghost"
             routerLink="/compare"
@@ -265,7 +266,7 @@ type SeasonLoad =
                 [people]="people()"
               />
               <a
-                *sflFeature="'FF_PAGE_MEDIA'"
+                *sflPage="'/media'"
                 class="k-link"
                 routerLink="/media"
                 [queryParams]="{ players: id() }"
@@ -284,6 +285,7 @@ type SeasonLoad =
               "
             >
               <a
+                *sflPage="'/games'"
                 sflBtn
                 size="sm"
                 routerLink="/games"
@@ -745,14 +747,21 @@ export class PlayerBoardPageComponent {
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
-  private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
+  private readonly features = inject(FeatureService);
+  private readonly chartsOn = computed(() =>
+    this.features.isOn('FF_PLAYER_CHARTS'),
+  );
   /** The captain tab opens only when a block of it is on. */
-  private readonly captainTabOn =
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_TAB') ||
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_H2_H');
+  private readonly captainTabOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_CAPTAIN_TAB') ||
+      this.features.isOn('FF_PLAYER_CAPTAIN_H2_H'),
+  );
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
-    toObservable(this.id).pipe(
+    toObservable(
+      computed(() => (this.features.isOn('FF_PLAYER_MEDIA') ? this.id() : '')),
+    ).pipe(
       switchMap(playerId =>
         playerId
           ? this.mediaService.find({ playerIds: [playerId], limit: 12 })
@@ -762,13 +771,14 @@ export class PlayerBoardPageComponent {
     ),
     { initialValue: [] as MediaDTO[] },
   );
+  private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    inject(FeatureService).isOn('FF_PAGE_TAGS')
-      ? inject(TagsService)
-          .list()
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+      switchMap(on =>
+        on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly tags = computed(() => {
@@ -812,7 +822,7 @@ export class PlayerBoardPageComponent {
     return p ? captainedIn(p) : false;
   });
   protected readonly tabs = computed(() =>
-    this.captainTabOn && this.isCaptain()
+    this.captainTabOn() && this.isCaptain()
       ? ['Player', 'As captain']
       : ['Player'],
   );
@@ -877,7 +887,7 @@ export class PlayerBoardPageComponent {
   private readonly seasonGames = toSignal(
     toObservable(this.seasonAsked).pipe(
       switchMap(({ id, season }) =>
-        id && this.chartsOn
+        id && this.chartsOn()
           ? this.playersService.seasonGames(id, season).pipe(
               map((data): SeasonLoad => ({ state: 'ok', data })),
               catchError(() => of<SeasonLoad>({ state: 'error' })),

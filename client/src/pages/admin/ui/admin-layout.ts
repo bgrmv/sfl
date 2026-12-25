@@ -31,6 +31,9 @@ import {
   FeatureDirective,
   FeatureService,
   IconComponent,
+  isPageOn,
+  PageDirective,
+  PageLinkPipe,
 } from '@shared/ui/kit';
 import { isOnReview } from '../model/confirm-queue';
 
@@ -59,6 +62,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
   '/admin/users': 'users.roles',
   '/admin/claims': 'claims.answer',
   '/admin/permissions': 'permissions.manage',
+  '/admin/features': 'permissions.manage',
   '/admin/server': 'server.read',
   '/admin/wizard': 'games.edit',
   '/admin/process': 'games.missing',
@@ -72,7 +76,7 @@ const PAGE_ACCESS: Readonly<Record<string, PermissionKey | RankedRole>> = {
 interface AdminLink {
   readonly label: string;
   readonly href: string;
-  /** Without a flag the link is always there. */
+  /** Only for a page that has none of its own in `PAGE_FLAGS` (Overview). */
   readonly flag?: FeatureKey;
   readonly count: number;
   readonly exact: boolean;
@@ -99,6 +103,8 @@ const GROUP_ICONS: Record<string, string> = {
   selector: 'sfl-admin-layout',
   imports: [
     FeatureDirective,
+    PageDirective,
+    PageLinkPipe,
     GameNoteBarComponent,
     IconComponent,
     NgTemplateOutlet,
@@ -513,7 +519,7 @@ const GROUP_ICONS: Record<string, string> = {
           let-sub="sub"
         >
           <a
-            [routerLink]="l.href"
+            [routerLink]="l.href | sflPage"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: l.exact }"
             ariaCurrentWhenActive="page"
@@ -559,6 +565,7 @@ const GROUP_ICONS: Record<string, string> = {
         <div class="old-games">
           <sfl-game-note-bar />
           <a
+            *sflPage="'/admin/process'"
             class="waiting"
             routerLink="/admin/process"
             [attr.aria-label]="'Process games, ' + oldGames() + ' waiting'"
@@ -674,6 +681,7 @@ export class AdminLayoutComponent {
     this.allLinks().filter(
       l =>
         (!l.flag || this.features.isOn(l.flag)) &&
+        isPageOn(this.features, l.href) &&
         this.opens(PAGE_ACCESS[l.href] ?? 'ADMIN'),
     ),
   );
@@ -714,7 +722,6 @@ export class AdminLayoutComponent {
       label: 'Games',
       icon: 'list',
       href: '/admin/games',
-      flag: 'FF_ADMIN_CONFIRM',
       count: this.onReview(),
       showZero: true,
       countOf: 'on review',
@@ -725,7 +732,6 @@ export class AdminLayoutComponent {
       label: 'Process games',
       icon: 'inbox',
       href: '/admin/process',
-      flag: 'FF_ADMIN_PROCESS',
       count: this.oldGames(),
       exact: false,
       group: 'Games',
@@ -734,7 +740,6 @@ export class AdminLayoutComponent {
       label: 'Close season',
       icon: 'season',
       href: '/admin/season-close',
-      flag: 'FF_SEASON_CLOSE',
       count: this.closing.pending() ? 1 : 0,
       countOf: 'season to close',
       exact: true,
@@ -745,7 +750,6 @@ export class AdminLayoutComponent {
       label: 'Players',
       icon: 'players',
       href: '/admin/players',
-      flag: 'FF_ADMIN_PLAYERS',
       count: 0,
       exact: true,
       group: 'Players',
@@ -754,7 +758,6 @@ export class AdminLayoutComponent {
       label: 'Add player',
       icon: 'plus',
       href: '/admin/players/new',
-      flag: 'FF_ADMIN_NEW_PLAYER',
       count: 0,
       exact: true,
       group: 'Players',
@@ -763,7 +766,6 @@ export class AdminLayoutComponent {
       label: 'Player claims',
       icon: 'user',
       href: '/admin/claims',
-      flag: 'FF_ADMIN_CLAIMS',
       count: this.claims.queue().length,
       exact: true,
       group: 'Players',
@@ -772,7 +774,6 @@ export class AdminLayoutComponent {
       label: 'Connect accounts',
       icon: 'user',
       href: '/admin/connect',
-      flag: 'FF_ADMIN_CONNECT',
       count: 0,
       exact: false,
       group: 'People',
@@ -781,7 +782,6 @@ export class AdminLayoutComponent {
       label: 'Users and access',
       icon: 'key',
       href: '/admin/users',
-      flag: 'FF_ADMIN_USERS',
       count: 0,
       exact: false,
       group: 'People',
@@ -790,7 +790,6 @@ export class AdminLayoutComponent {
       label: 'Comments',
       icon: 'comment',
       href: '/admin/comments',
-      flag: 'FF_ADMIN_COMMENTS',
       count: this.comments.queue().length,
       exact: false,
       group: 'Content',
@@ -799,7 +798,6 @@ export class AdminLayoutComponent {
       label: 'Tags',
       icon: 'tag',
       href: '/admin/tags',
-      flag: 'FF_ADMIN_TAGS',
       count: 0,
       exact: false,
       group: 'Content',
@@ -808,7 +806,6 @@ export class AdminLayoutComponent {
       label: 'Photo and video',
       icon: 'camera',
       href: '/admin/media',
-      flag: 'FF_ADMIN_MEDIA',
       count: 0,
       exact: false,
       group: 'Content',
@@ -817,7 +814,6 @@ export class AdminLayoutComponent {
       label: 'Releases',
       icon: 'book',
       href: '/admin/releases',
-      flag: 'FF_ADMIN_RELEASES',
       count: 1,
       exact: false,
       group: 'Content',
@@ -827,7 +823,14 @@ export class AdminLayoutComponent {
       label: 'Roles and permissions',
       icon: 'admin',
       href: '/admin/permissions',
-      flag: 'FF_ADMIN_PERMISSIONS',
+      count: 0,
+      exact: true,
+      group: 'Settings',
+    },
+    {
+      label: 'Feature flags',
+      icon: 'flag',
+      href: '/admin/features',
       count: 0,
       exact: true,
       group: 'Settings',
@@ -836,7 +839,6 @@ export class AdminLayoutComponent {
       label: 'Server',
       icon: 'server',
       href: '/admin/server',
-      flag: 'FF_ADMIN_SERVER',
       count: 0,
       exact: true,
       group: 'Settings',

@@ -87,8 +87,9 @@ import { adminPlayerRows } from '../model/player-profile';
           '. Open a player to change him.'
         "
       >
-        @if (newPlayerPage) {
+        @if (newPlayerPage()) {
           <a
+            *sflPage="'/admin/players/new'"
             sflBtn
             routerLink="/admin/players/new"
           >
@@ -175,7 +176,7 @@ import { adminPlayerRows } from '../model/player-profile';
                   >
                     <td>
                       <div class="ap-who">
-                        <a [routerLink]="['/admin/players', p.id]">
+                        <a [routerLink]="['/admin/players', p.id] | sflPage">
                           <sfl-player-chip
                             [name]="p.nickname"
                             [deceased]="p.deceased"
@@ -265,8 +266,9 @@ export class AdminPlayersPageComponent {
     'MVP:num',
     'Points:num',
   ];
-  protected readonly newPlayerPage = inject(FeatureService).isOn(
-    'FF_ADMIN_NEW_PLAYER',
+  private readonly features = inject(FeatureService);
+  protected readonly newPlayerPage = computed(() =>
+    this.features.isOn('FF_ADMIN_NEW_PLAYER'),
   );
   protected readonly seasonName = computed(() => seasonLabel(this.season()));
   protected readonly q = signal('');
