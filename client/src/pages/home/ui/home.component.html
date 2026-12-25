@@ -81,7 +81,7 @@
           @for (m of g.mvps; track m.id) {
             <a
               class="k-link"
-              [routerLink]="['/players', m.id]"
+              [routerLink]="['/players', m.id] | sflPage"
             >
               {{ m.name }}
             </a>
@@ -92,7 +92,7 @@
             {{ g.story }}
             <a
               class="k-link"
-              [routerLink]="['/games/details', g.season, g.number]"
+              [routerLink]="['/games/details', g.season, g.number] | sflPage"
             >
               Read the story
             </a>
@@ -159,7 +159,7 @@
             <span class="rank k-num">{{ p.rank }}</span>
             <a
               class="k-grow"
-              [routerLink]="['/players', p.id]"
+              [routerLink]="['/players', p.id] | sflPage"
             >
               {{ p.name }}
             </a>
@@ -186,7 +186,7 @@
             <span class="k-grow">
               <a
                 class="k-link"
-                [routerLink]="['/players', h.who.toLowerCase()]"
+                [routerLink]="['/players', h.who.toLowerCase()] | sflPage"
               >
                 {{ h.who }}
               </a>
@@ -237,6 +237,7 @@
       <p class="k-small">
         11 years ago · Red 5 : 5 Yellow. Wolf equalised in the last minute.
         <a
+          *sflPage="'/games/details/2015/46'"
           class="k-link"
           routerLink="/games/details/2015/46"
         >
@@ -263,7 +264,7 @@
           <li>
             <a
               class="k-grow k-link"
-              [routerLink]="['/players', b.name.toLowerCase()]"
+              [routerLink]="['/players', b.name.toLowerCase()] | sflPage"
             >
               {{ b.name }}
             </a>
@@ -310,6 +311,7 @@
       />
       <div class="k-row">
         <a
+          *sflPage="'/vote'"
           sflBtn
           size="sm"
           routerLink="/vote"
@@ -317,6 +319,7 @@
           Yes
         </a>
         <a
+          *sflPage="'/vote'"
           sflBtn
           size="sm"
           variant="ghost"
@@ -325,6 +328,7 @@
           No
         </a>
         <a
+          *sflPage="'/suggest'"
           class="k-link"
           routerLink="/suggest"
         >
@@ -346,7 +350,7 @@
             <span class="rank">{{ i + 1 }}</span>
             <a
               class="k-grow"
-              [routerLink]="['/players', c.id]"
+              [routerLink]="['/players', c.id] | sflPage"
             >
               {{ c.name }}
             </a>
@@ -432,7 +436,7 @@
                 {{ c.who }} ·
                 <a
                   class="k-link"
-                  [routerLink]="['/games/details', 2026, c.game]"
+                  [routerLink]="['/games/details', 2026, c.game] | sflPage"
                 >
                   Game {{ c.game }}
                 </a>
@@ -457,7 +461,7 @@
           <li>
             <a
               class="k-link"
-              [routerLink]="['/games/details', g.season, g.number]"
+              [routerLink]="['/games/details', g.season, g.number] | sflPage"
             >
               Game {{ g.number }}
             </a>
@@ -487,6 +491,7 @@
       @for (x of tiles; track x[1]) {
         <a
           class="tile"
+          *sflPage="x[1]"
           [routerLink]="x[1]"
         >
           <b class="k-head">{{ x[0] }} →</b>

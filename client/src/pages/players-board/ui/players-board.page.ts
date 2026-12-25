@@ -48,6 +48,7 @@ import { KIT } from '@shared/ui/kit';
         "
       >
         <a
+          *sflPage="'/compare'"
           sflBtn
           variant="ghost"
           routerLink="/compare"
@@ -85,6 +86,7 @@ import { KIT } from '@shared/ui/kit';
             }
             ·
             <a
+              *sflPage="'/compare/systems'"
               class="k-link"
               routerLink="/compare/systems"
             >

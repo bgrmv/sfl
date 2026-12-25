@@ -93,7 +93,7 @@ import { RegistrationService } from '../api/registration.service';
           <span>
             I agree to the
             <a
-              routerLink="/privacy"
+              [routerLink]="'/privacy' | sflPage"
               target="_blank"
             >
               privacy policy

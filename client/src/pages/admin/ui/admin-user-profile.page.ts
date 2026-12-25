@@ -111,6 +111,7 @@ import {
   template: `
     <div class="k-page k-page--admin">
       <a
+        *sflPage="'/admin/users'"
         class="k-small"
         routerLink="/admin/users"
       >
@@ -414,7 +415,9 @@ import {
 
           <sfl-card title="Player">
             @if (p.player; as pl) {
-              <a [routerLink]="['/players', pl.id]">{{ pl.nickname }}</a>
+              <a [routerLink]="['/players', pl.id] | sflPage">
+                {{ pl.nickname }}
+              </a>
               @if (pl.number !== null) {
                 <span class="k-muted">· № {{ pl.number }}</span>
               }

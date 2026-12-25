@@ -178,6 +178,7 @@ import { tournamentView } from '../model/tournament-view';
         "
       >
         <a
+          *sflPage="'/compare'"
           sflBtn
           variant="ghost"
           routerLink="/compare"
@@ -417,7 +418,9 @@ import { tournamentView } from '../model/tournament-view';
                   <tr>
                     <td>{{ r.rank }}</td>
                     <td>
-                      <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                      <a [routerLink]="['/players', r.id] | sflPage">
+                        {{ r.name }}
+                      </a>
                       @if (r.deceased) {
                         <sfl-memorial-ribbon />
                       }
@@ -505,7 +508,9 @@ import { tournamentView } from '../model/tournament-view';
                     @for (r of t.rows; track r.id) {
                       <tr>
                         <th scope="row">
-                          <a [routerLink]="['/players', r.id]">{{ r.name }}</a>
+                          <a [routerLink]="['/players', r.id] | sflPage">
+                            {{ r.name }}
+                          </a>
                           @if (r.deceased) {
                             <sfl-memorial-ribbon />
                           }
@@ -692,8 +697,9 @@ export class CaptainsBoardPageComponent {
   // ---- the captains tournament of the season (S10.136)
   private readonly gameApi = inject(GameService);
   private readonly playersApi = inject(PlayersService);
-  private readonly tournamentOn = inject(FeatureService).isOn(
-    'FF_CAPTAINS_TOURNAMENT',
+  private readonly features = inject(FeatureService);
+  private readonly tournamentOn = computed(() =>
+    this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
   );
   private readonly today = new Date();
   private readonly currentSeason = seasonOf(this.today);
@@ -726,7 +732,7 @@ export class CaptainsBoardPageComponent {
   constructor() {
     effect(onCleanup => {
       const season = Number(this.key());
-      if (!this.tournamentOn || !Number.isInteger(season)) return;
+      if (!this.tournamentOn() || !Number.isInteger(season)) return;
       const find = (y: number) => this.gameApi.find({ season: y });
       const sub = forkJoin([
         find(season),

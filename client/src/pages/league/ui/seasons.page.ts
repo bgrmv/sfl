@@ -112,7 +112,7 @@ import { KIT } from '@shared/ui/kit';
                     <sfl-badge tone="accent">{{ a.t }}</sfl-badge>
                     <a
                       class="k-grow"
-                      [routerLink]="['/players', a.id]"
+                      [routerLink]="['/players', a.id] | sflPage"
                     >
                       {{ a.name }}
                       @if (a.deceased) {
