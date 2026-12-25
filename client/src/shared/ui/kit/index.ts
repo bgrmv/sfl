@@ -34,7 +34,7 @@ export * from './picture-url';
 export * from './fan-mark';
 export * from './memorial-ribbon';
 
-import { FeatureDirective } from './feature';
+import { FeatureDirective, PageDirective, PageLinkPipe } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
 import { PersonNameComponent } from './person-name';
@@ -94,6 +94,8 @@ import {
 /** One import for every page: `imports: [...KIT]`. */
 export const KIT = [
   FeatureDirective,
+  PageDirective,
+  PageLinkPipe,
   ScrollEdgesDirective,
   HeightVarDirective,
   InfoTipComponent,

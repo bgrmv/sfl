@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
 import { FeatureState } from '@shared/config/feature-state';
+import { PAGE_FLAGS, type PagePath } from '@shared/config/page-flags';
 
 /**
  * The page is for the role or a higher one (thresholds: docs/access-matrix.md, ADR 0030).
@@ -58,18 +59,31 @@ const PERMISSION_GUARDS = new Map<string, CanActivateFn>();
 /** Pages of the admin only. */
 export const authGuard: CanActivateFn = roleGuard('ADMIN');
 
+/** Where `/admin` leads without its Overview: the first of these that is on and open to the person. */
+const ADMIN_HOMES: readonly [PagePath, PermissionKey | null][] = [
+  ['/admin/games', null],
+  ['/admin/comments', 'comments.moderate'],
+  // Its flag cannot be switched off: the admin always gets to the flags (ADR 0037)
+  ['/admin/permissions', 'permissions.manage'],
+];
+
 /**
  * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
- * would be an empty page: it opens Games, which every staff member has.
+ * would be an empty page: it opens Games, or another page when Games is off too.
  */
 export const adminHomeGuard: CanActivateFn = async () => {
   const features = inject(FeatureState);
   const router = inject(Router);
-  await features.ready();
-  return (
-    features.flags().FF_ADMIN_DASHBOARD.enabled ||
-    router.parseUrl('/admin/games')
+  const auth = inject(AuthService);
+  await Promise.all([features.ready(), auth.permissionsReady()]);
+  const flags = features.flags();
+  if (flags.FF_ADMIN_DASHBOARD.enabled) return true;
+  const home = ADMIN_HOMES.find(
+    ([path, action]) =>
+      PAGE_FLAGS[path].every(key => flags[key].enabled) &&
+      (!action || auth.can(action)),
   );
+  return router.parseUrl(home?.[0] ?? '/home');
 };
 
 /**

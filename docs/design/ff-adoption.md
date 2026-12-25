@@ -1,6 +1,6 @@
 # Адаптация флагов функций (FF): блоки и порядок
 
-Временный файл на время адаптации флагов. Когда все флаги закрыты, файл можно удалить. Источник правды по самим флагам: [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts) и `client/src/environments/` (dev — `features.dev.ts`, prod — `environment.prod.ts`). Порядок работ в эпике 10: [feature-priority.md](feature-priority.md).
+Временный файл на время адаптации флагов. Когда все флаги закрыты, файл можно удалить. Источник правды по самим флагам: [feature-catalog.ts](../../client/src/shared/config/feature-catalog.ts) и `client/src/environments/` (dev — `features.dev.ts`, prod — `environment.prod.ts`). Где висит каждый флаг: [feature-flags.md](feature-flags.md). Порядок работ в эпике 10: [feature-priority.md](feature-priority.md).
 
 ## Как работаем
 
@@ -8,7 +8,7 @@
 
 1. Включаем флаг в `features.dev.ts`. Агент говорит, что проверить.
 2. Владелец проверяет в браузере и поправляет, если что-то не так.
-3. После «ок» флаг закрывается: убираем его из каталога, из `features.dev.ts`, `environment.prod.ts`, `environment.unit.ts`, из `sflFeature`, `featureGuard` и меню; функционал остаётся включённым навсегда.
+3. После «ок» флаг закрывается: убираем его из каталога, из `features.dev.ts`, `environment.prod.ts`, `environment.unit.ts`, из `sflFeature` и [page-flags.ts](../../client/src/shared/config/page-flags.ts); функционал остаётся включённым навсегда.
 4. Прогон тестов и `pnpm check`, отметка здесь, коммит.
 5. Следующий флаг.
 

@@ -111,6 +111,7 @@ import { RulesTabsComponent } from './rules-tabs';
         [lead]="meta.league + ' · ' + meta.name + ' · ' + meta.edition"
       >
         <a
+          *sflPage="'/suggest'"
           sflBtn
           routerLink="/suggest"
         >
@@ -177,6 +178,7 @@ import { RulesTabsComponent } from './rules-tabs';
                 <a
                   class="k-link more k-small"
                   [routerLink]="s.more.href"
+                  *sflPage="s.more.href"
                 >
                   {{ s.more.label }} →
                 </a>

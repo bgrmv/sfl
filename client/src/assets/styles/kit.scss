@@ -23,6 +23,12 @@ a {
 a:hover {
   text-decoration: underline;
 }
+/* The page behind the name is off: the name is plain text (S10.170) */
+a:not([href]) {
+  color: inherit;
+  cursor: inherit;
+  text-decoration: none;
+}
 :focus-visible {
   outline: 2px solid var(--sfl-accent);
   outline-offset: 2px;
@@ -173,6 +179,9 @@ p {
   color: var(--sfl-link);
   font-weight: 600;
   font-size: 14px;
+}
+.k-link:not([href]) {
+  color: inherit;
 }
 .k-list {
   list-style: none;
