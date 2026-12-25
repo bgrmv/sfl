@@ -71,8 +71,8 @@ const EDGE = 48;
       align-items: center;
       gap: 4px;
       padding: 2px 4px;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     h2 {
       flex: 1;
@@ -94,7 +94,7 @@ const EDGE = 48;
       cursor: pointer;
     }
     button:focus-visible {
-      outline: 2px solid var(--sfl-on-accent);
+      outline: 2px solid var(--sfl-on-fill);
       outline-offset: -3px;
     }
     .grip {

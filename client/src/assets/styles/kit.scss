@@ -215,8 +215,8 @@ p {
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: var(--sfl-radius);
-  background: var(--sfl-accent);
-  color: var(--sfl-on-accent);
+  background: var(--sfl-fill);
+  color: var(--sfl-on-fill);
   font: 700 14px var(--sfl-font-body);
   cursor: pointer;
   white-space: nowrap;
@@ -449,13 +449,13 @@ sfl-card .k-scroll {
   line-height: 1.5;
 }
 
-// Snack bars of the notifier: an error is red with a light text, a success has the accent
+// Snack bars of the notifier: an error is red, a success has the accent
 .mat-mdc-snack-bar-container.sfl-snack-error {
   --mat-snack-bar-container-color: var(--sfl-neg);
   --mdc-snackbar-container-color: var(--sfl-neg);
-  --mat-snack-bar-supporting-text-color: #1a0d0b;
-  --mdc-snackbar-supporting-text-color: #1a0d0b;
-  --mat-snack-bar-button-color: #1a0d0b;
+  --mat-snack-bar-supporting-text-color: var(--sfl-on-neg);
+  --mdc-snackbar-supporting-text-color: var(--sfl-on-neg);
+  --mat-snack-bar-button-color: var(--sfl-on-neg);
   font-weight: 600;
 }
 .mat-mdc-snack-bar-container.sfl-snack-success {

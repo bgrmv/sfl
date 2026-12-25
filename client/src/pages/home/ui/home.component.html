@@ -14,7 +14,7 @@
         [attr.aria-label]="counterLabel()"
       >
         @for (c of counter(); track c.l) {
-          <div>
+          <div data-theme="dark">
             <sfl-flip-digits
               [value]="c.v"
               [size]="32"

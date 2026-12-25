@@ -21,8 +21,8 @@ export const FEATURE_CATALOG = {
   FF_SHELL_SEARCH: dummy(
     'Search of players and games: PlayersStore + GamesStore',
   ),
-  FF_SHELL_THEME_SWITCH: dummy(
-    'Light theme is S10.50; the switch is only a stub',
+  FF_SHELL_THEME_SWITCH: live(
+    'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
   FF_SHELL_FOOTER: dummy('Owner texts: address, time, e-mail, socials'),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),

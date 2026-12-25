@@ -131,13 +131,13 @@ import { WizardTodosComponent } from './wizard-todos';
     button.icon[data-tone='ready'] {
       width: 52px;
       height: 52px;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     button.icon[data-tone='primary']:hover:not([aria-disabled='true']),
     button.icon[data-tone='ready']:hover:not([aria-disabled='true']) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       box-shadow: 0 0 0 4px
         color-mix(in srgb, var(--sfl-accent) 25%, transparent);
     }

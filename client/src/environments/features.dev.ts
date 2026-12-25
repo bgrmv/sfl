@@ -8,7 +8,7 @@ import type { FeatureKey } from '../shared/config/feature-catalog';
 export const DEV_FEATURES = {
   // ---- shell
   FF_SHELL_SEARCH: false,
-  FF_SHELL_THEME_SWITCH: false,
+  FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: false,
   FF_SHELL_RELEASE_LINK: false,
   // ---- design features (docs/design/flip-board-and-ribbon.md)

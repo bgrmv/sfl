@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import { FeatureService } from '@shared/ui/kit/feature';
@@ -29,6 +30,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
     ButtonDirective,
     IconComponent,
     RoleBadgeComponent,
+    ThemeSwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -153,6 +155,9 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               <sfl-role-badge [roles]="u.roles" />
             </div>
           </div>
+          @if (features.isOn('FF_SHELL_THEME_SWITCH')) {
+            <sfl-theme-switch />
+          }
           <div class="user-menu__actions">
             @if (features.isOn('FF_PAGE_PROFILE')) {
               <a

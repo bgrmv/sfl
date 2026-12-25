@@ -23,10 +23,15 @@ import {
 } from '@entities/game';
 import { NotificationBellComponent } from '@entities/notification';
 import { GameNoteBarComponent } from '@features/game-note';
+import { ThemeSwitchComponent } from '@features/theme-switch';
 import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
-import { FeatureService, IconComponent } from '@shared/ui/kit';
+import {
+  FeatureDirective,
+  FeatureService,
+  IconComponent,
+} from '@shared/ui/kit';
 import { isOnReview } from '../model/confirm-queue';
 
 /**
@@ -93,6 +98,7 @@ const GROUP_ICONS: Record<string, string> = {
 @Component({
   selector: 'sfl-admin-layout',
   imports: [
+    FeatureDirective,
     GameNoteBarComponent,
     IconComponent,
     NgTemplateOutlet,
@@ -100,6 +106,7 @@ const GROUP_ICONS: Record<string, string> = {
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    ThemeSwitchComponent,
   ],
   providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -230,8 +237,8 @@ const GROUP_ICONS: Record<string, string> = {
       height: 40px;
       align-items: center;
       justify-content: center;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-radius: var(--sfl-radius);
       font: 700 18px var(--sfl-font-head);
       text-decoration: none;
@@ -304,8 +311,8 @@ const GROUP_ICONS: Record<string, string> = {
     nav a.active,
     nav a.active:hover,
     .group a.active:hover {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     nav a .label {
       flex: 1 1 auto;
@@ -317,8 +324,8 @@ const GROUP_ICONS: Record<string, string> = {
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 999px;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .count.zero {
       background: transparent;
@@ -326,8 +333,11 @@ const GROUP_ICONS: Record<string, string> = {
       box-shadow: inset 0 0 0 1px var(--sfl-border);
     }
     a.active .count {
-      background: var(--sfl-on-accent);
-      color: var(--sfl-accent);
+      background: var(--sfl-on-fill);
+      color: var(--sfl-fill);
+    }
+    .foot sfl-theme-switch {
+      margin-top: 8px;
     }
     .foot {
       margin-top: auto;
@@ -536,6 +546,7 @@ const GROUP_ICONS: Record<string, string> = {
           Signed in as {{ user()?.name || user()?.email || 'admin' }}
           <br />
           <a routerLink="/home">Open public site</a>
+          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
         </div>
       }
     </aside>

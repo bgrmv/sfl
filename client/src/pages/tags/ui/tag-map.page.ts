@@ -174,7 +174,12 @@ import { KIT } from '@shared/ui/kit';
                     [attr.aria-label]="c.label"
                   >
                     <span>#{{ c.tag.label }}</span>
-                    <span class="n">{{ c.count }}</span>
+                    <span
+                      class="n"
+                      data-theme="dark"
+                    >
+                      {{ c.count }}
+                    </span>
                   </a>
                 </li>
               }
