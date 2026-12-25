@@ -2268,3 +2268,47 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 /** The actions open to the signed-in person. */
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
+
+// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+
+/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+export const FEATURE_AUDIENCES = [
+  'NOBODY',
+  'ADMIN',
+  'EDITOR',
+  'MODERATOR',
+  'USER',
+  'EVERYONE',
+] as const;
+export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
+
+/** The flag of the page that turns the flags: hidden, it could not be brought back. */
+export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
+
+/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+export const featureFlagSchema = z
+  .string()
+  .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
+
+/**
+ * The flags the owner moved, for the person who asks: on and off. A flag that is
+ * in neither list stays as the release has it.
+ */
+export const featuresSchema = z.object({
+  on: z.array(z.string()),
+  off: z.array(z.string()),
+});
+export type Features = z.infer<typeof featuresSchema>;
+
+/** The audience of one flag; null: the owner moved nothing, the release decides. */
+export const featureAudienceSchema = z.object({
+  key: z.string(),
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
+export const featureAudiencesSchema = z.array(featureAudienceSchema);
+
+export const featureAudienceInputSchema = z.object({
+  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+});
+export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;
