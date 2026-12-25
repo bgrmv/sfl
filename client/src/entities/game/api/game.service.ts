@@ -7,6 +7,8 @@ import {
   fanOptionSchema,
   fanOptionsSchema,
   missingGamesSchema,
+  processQueueSchema,
+  queueWeeksSchema,
   storyAuthorOptionsSchema,
   type StoryAuthorOption,
   type FanInput,
@@ -17,6 +19,8 @@ import {
   type GameTodoPatch,
   type GameTodoReplyInput,
   type MissingGames,
+  type ProcessQueue,
+  type QueueWeeks,
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
@@ -95,6 +99,25 @@ export class GameService {
     return this.httpService
       .get<unknown>('games/missing')
       .pipe(checkedResponse(missingGamesSchema, 'GET games/missing'));
+  }
+
+  /** How much of the old games is processed, by season (S10.40). */
+  public queue(): Observable<ProcessQueue> {
+    return this.httpService
+      .get<unknown>('games/queue')
+      .pipe(checkedResponse(processQueueSchema, 'GET games/queue'));
+  }
+
+  /** A portion of the queue of old games, the newest week first. */
+  public queueWeeks(query: {
+    show: string;
+    season?: number;
+    offset: number;
+    limit: number;
+  }): Observable<QueueWeeks> {
+    return this.httpService
+      .get<unknown>('games/queue/weeks', query)
+      .pipe(checkedResponse(queueWeeksSchema, 'GET games/queue/weeks'));
   }
 
   /** Who may sign the story of a game (S10.132): the accounts of the site, id and name. */

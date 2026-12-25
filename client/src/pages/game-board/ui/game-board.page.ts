@@ -15,6 +15,9 @@ import {
   GameForecastComponent,
   GameService,
   GamesStore,
+  GameStageComponent,
+  type GameStage,
+  type IGameDTO,
 } from '@entities/game';
 import { duelView, gameView } from '../model/game-view';
 import { GameStoryComponent } from './game-story';
@@ -49,6 +52,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
     CaptainsDuelComponent,
     GameCommentsComponent,
     GameForecastComponent,
+    GameStageComponent,
     GameStoryComponent,
     PhotoGridComponent,
     PlayerChipComponent,
@@ -108,6 +112,13 @@ import { FeatureService, KIT } from '@shared/ui/kit';
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
+    }
+    .unpublished {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sfl-gap);
+      margin: 0;
     }
     .squad {
       border-top: 4px solid var(--sfl-border);
@@ -197,16 +208,12 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             [bColor]="d.b.color"
           />
         </sfl-section>
-      } @else if (duelPending() && !view()) {
+      } @else if (duelPending() && !view()?.published) {
         <sfl-state kind="loading" />
       } @else if (!view()) {
         <sfl-state
-          title="Game not found"
-          [text]="
-            unpublished()
-              ? 'This game is not published yet: it appears here once two people confirm it.'
-              : 'This Saturday has no game yet.'
-          "
+          [title]="missing().title"
+          [text]="missing().text"
         >
           <a
             sflBtn
@@ -240,6 +247,19 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             </a>
           }
         </sfl-page-head>
+        @if (stage(); as s) {
+          <!-- Only those who confirm games get it from the server (S10.164) -->
+          <p
+            class="unpublished"
+            data-unpublished
+          >
+            <sfl-game-stage [stage]="s" />
+            <span class="k-small k-muted">
+              Not published: it does not count in the ratings. Visitors do not
+              see this game.
+            </span>
+          </p>
+        }
 
         <sfl-scoreboard
           *sflFeature="'FF_GAME_SCOREBOARD'"
@@ -701,7 +721,10 @@ export class GameBoardPageComponent {
     return this.allTags().filter(tag => ids.has(tag.id));
   });
 
-  /** The game of the address; outside the admin area only a published one (S10.102). */
+  /**
+   * The game of the address. The server gives one that is not published only to those who confirm
+   * games, a visitor has the placeholder of the Saturday instead (S10.164).
+   */
   private readonly game = computed(() =>
     this.games
       .gamesEntities()
@@ -710,6 +733,30 @@ export class GameBoardPageComponent {
   protected readonly unpublished = computed(
     () => !!this.game() && this.game()!.status !== 'published',
   );
+  /** The mark of a game that is not published; `null` for a published one and a skipped week. */
+  protected readonly stage = computed<GameStage | null>(() => {
+    const status = this.game()?.status;
+    if (status === 'review') return 'review';
+    return status === 'draft' || status === 'new' ? 'draft' : null;
+  });
+  /** Why there is nothing to show at this address. */
+  protected readonly missing = computed(() => {
+    if (this.stage()) {
+      return {
+        title: 'Empty game',
+        text: 'Nothing is filled in yet. Visitors do not see this game.',
+      };
+    }
+    return this.unpublished()
+      ? {
+          title: 'No game this week',
+          text: 'No game was played this Saturday.',
+        }
+      : {
+          title: 'Game not found',
+          text: 'This Saturday has no game yet.',
+        };
+  });
   protected readonly people = computed<MediaNames>(
     () =>
       new Map(
@@ -732,7 +779,8 @@ export class GameBoardPageComponent {
   );
   protected readonly view = computed(() => {
     const game = this.game();
-    if (!game || game.status !== 'published') {
+    if (!game) return null;
+    if (game.status !== 'published' && !(this.stage() && filled(game))) {
       return null;
     }
     return gameView(game, this.names(), this.system(), this.deceased());
@@ -750,7 +798,9 @@ export class GameBoardPageComponent {
       !!day &&
       day.status !== 'skipped' &&
       startOfDay(day.playedAt) >= startOfDay(new Date());
-    return this.view() || ahead ? `${this.season()}/${this.number()}` : '';
+    return this.view()?.published || ahead
+      ? `${this.season()}/${this.number()}`
+      : '';
   });
   /** `undefined` while it is asked; `null`: nothing to show, the page lives without it. */
   private readonly duelAnswer = toSignal(
@@ -773,7 +823,17 @@ export class GameBoardPageComponent {
     const answer = this.duelAnswer();
     return answer ? duelView(answer, this.names(), this.system()) : null;
   });
-  protected readonly upcoming = computed(() =>
-    this.view() || !this.duel()?.upcoming ? null : this.duel(),
-  );
+  /** The announcement; a game with goals is already played, even on its own day. */
+  protected readonly upcoming = computed(() => {
+    const game = this.game();
+    const played = game?.status === 'published' || (!!game && hasGoals(game));
+    return played || !this.duel()?.upcoming ? null : this.duel();
+  });
 }
+
+const filled = (game: IGameDTO) => game.statistics.length > 0;
+
+const hasGoals = (game: IGameDTO) =>
+  game.statistics.some(
+    s => s.goalsByFoot + s.goalsByHead + s.goalsByPenalty + s.goalsByOwn > 0,
+  );

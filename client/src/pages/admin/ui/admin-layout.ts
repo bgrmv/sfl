@@ -18,9 +18,11 @@ import {
   GameService,
   GamesStore,
   MissingGamesStore,
+  ProcessQueueStore,
   SeasonStore,
 } from '@entities/game';
 import { NotificationBellComponent } from '@entities/notification';
+import { GameNoteBarComponent } from '@features/game-note';
 import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
@@ -91,6 +93,7 @@ const GROUP_ICONS: Record<string, string> = {
 @Component({
   selector: 'sfl-admin-layout',
   imports: [
+    GameNoteBarComponent,
     IconComponent,
     NgTemplateOutlet,
     NotificationBellComponent,
@@ -98,7 +101,7 @@ const GROUP_ICONS: Record<string, string> = {
     RouterLink,
     RouterLinkActive,
   ],
-  providers: [GameService, GamesStore, MissingGamesStore],
+  providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -354,6 +357,32 @@ const GROUP_ICONS: Record<string, string> = {
     main {
       flex: 999 1 640px;
       min-width: 0;
+      /* The floating note stands beside the page, not over it (S10.40) */
+      padding-right: var(--sfl-note-room, 0);
+    }
+    /* The old games: what is processed now and how many wait (S10.40) */
+    .old-games {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--sfl-border);
+    }
+    .waiting {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      color: var(--sfl-text);
+    }
+    .waiting:hover {
+      border-color: var(--sfl-accent);
+      color: var(--sfl-accent);
     }
     @media (max-width: 760px) {
       aside {
@@ -515,6 +544,30 @@ const GROUP_ICONS: Record<string, string> = {
       class="k-compact"
       [style.--sfl-main-left]="mainLeft() + 'px'"
     >
+      @if (processOn()) {
+        <div class="old-games">
+          <sfl-game-note-bar />
+          <a
+            class="waiting"
+            routerLink="/admin/process"
+            [attr.aria-label]="'Process games, ' + oldGames() + ' waiting'"
+            title="Process games"
+          >
+            <sfl-icon
+              name="inbox"
+              [size]="20"
+            />
+            @if (oldGames()) {
+              <span
+                class="count"
+                aria-hidden="true"
+              >
+                {{ oldGames() }}
+              </span>
+            }
+          </a>
+        </div>
+      }
       <router-outlet />
     </main>
   `,
@@ -580,10 +633,20 @@ export class AdminLayoutComponent {
         this.features.isOn('FF_ADMIN_MISSING')
       )
         untracked(() => this.missingGames.load());
+      if (this.processOn()) untracked(() => this.queue.load());
     });
   }
 
   private readonly auth = inject(AuthService);
+  private readonly queue = inject(ProcessQueueStore);
+  protected readonly processOn = computed(
+    () =>
+      this.features.isOn('FF_ADMIN_PROCESS') && this.auth.can('games.missing'),
+  );
+  /** The past Saturdays since 2011 that wait for their game (S10.40). */
+  protected readonly oldGames = computed(
+    () => this.queue.summary()?.waiting ?? 0,
+  );
   /** "Games": the drafts on review, as the filter On review of that page counts them. */
   private readonly onReview = computed(
     () => this.games.gamesEntities().filter(isOnReview).length,
@@ -645,6 +708,15 @@ export class AdminLayoutComponent {
       showZero: true,
       countOf: 'on review',
       exact: true,
+      group: 'Games',
+    },
+    {
+      label: 'Process games',
+      icon: 'inbox',
+      href: '/admin/process',
+      flag: 'FF_ADMIN_PROCESS',
+      count: this.oldGames(),
+      exact: false,
       group: 'Games',
     },
     {
