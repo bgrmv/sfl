@@ -31,6 +31,7 @@ import {
   isDeceased,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -286,10 +287,38 @@ import { tournamentView } from '../model/tournament-view';
             [columns]="view() === 'Cards' ? [] : skeletonColumns"
           />
         } @else if (!rows().length) {
-          <sfl-state
-            title="No captains"
-            text="Nobody captained a published game in this season."
-          />
+          @if (tq.filters().length) {
+            <sfl-state
+              icon="search"
+              title="No captains match"
+              text="No captain of this season fits the filters."
+            >
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                (click)="tq.clear()"
+              >
+                Clear filters
+              </button>
+            </sfl-state>
+          } @else {
+            <sfl-state
+              title="No captains yet"
+              [text]="
+                'Captains appear here after the first published game. ' +
+                nextSaturday
+              "
+            >
+              <a
+                sflBtn
+                size="sm"
+                routerLink="/games"
+              >
+                Games of the league
+              </a>
+            </sfl-state>
+          }
         } @else if (view() === 'Cards') {
           <div class="k-grid">
             @for (r of rows(); track r.id) {
@@ -462,9 +491,20 @@ import { tournamentView } from '../model/tournament-view';
         >
           @if (key() === 'all') {
             <sfl-state
-              title="Pick a season"
-              text="The table of everyone against everyone is kept by season."
-            />
+              title="One season at a time"
+              text="Pick a season to see who met whom as captains."
+            >
+              @if (lastSeason(); as last) {
+                <button
+                  sflBtn
+                  size="sm"
+                  type="button"
+                  (click)="picked.set(last)"
+                >
+                  Show {{ label(last) }}
+                </button>
+              }
+            </sfl-state>
           } @else if (!tournament()) {
             <sfl-state
               kind="loading"
@@ -644,6 +684,12 @@ export class CaptainsBoardPageComponent {
   ]);
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
   protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  protected readonly label = seasonLabel;
+  /** The season an all-time view offers for what is kept by season (S10.167). */
+  protected readonly lastSeason = computed(
+    () => this.keys().find(k => k !== 'all') ?? null,
+  );
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly tq = new TableQuery([

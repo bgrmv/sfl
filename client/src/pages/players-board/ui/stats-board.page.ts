@@ -22,6 +22,7 @@ import {
   type RatingSystem,
 } from '@entities/player';
 import type { StatsRangeDTO } from '@sfl/schemas';
+import { nextSaturdayText } from '@shared/lib/saturdays';
 import { seasonLabel } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
@@ -68,6 +69,17 @@ export const SEARCH_DELAY_MS = 300;
 
 const sameSort = (a: Sort | null, b: Sort | null) =>
   a?.key === b?.key && a?.dir === b?.dir;
+
+/** The table with nobody left out. */
+const WIDE = {
+  from: null,
+  to: null,
+  min: 0,
+  role: null,
+  active: false,
+  captains: false,
+  q: '',
+} as const;
 
 /**
  * Statistics (S10.30, docs/specs/statistics.md, board «Players»): the ranking of a season or
@@ -760,10 +772,41 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
           [columns]="q().view === 'table' ? skeletonColumns : []"
         />
       } @else if (!rows().length) {
-        <sfl-state
-          title="No players"
-          text="Nobody has published games in these games or matches the filters."
-        />
+        @if (narrowed()) {
+          <sfl-state
+            icon="search"
+            title="No players match"
+            text="Nobody fits these games and filters."
+          >
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="set(WIDE)"
+            >
+              Show everyone
+            </button>
+          </sfl-state>
+        } @else {
+          <sfl-state
+            title="No players yet"
+            [text]="
+              'The table appears here after the first published game. ' +
+              nextSaturday
+            "
+          >
+            @if (q().scope === 'season') {
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                (click)="set({ scope: 'career' })"
+              >
+                Show all time
+              </button>
+            }
+          </sfl-state>
+        }
       } @else if (q().view === 'table') {
         <div class="board-wrap">
           <div
@@ -1302,6 +1345,16 @@ export class StatsBoardPageComponent {
       ? strengths(rankingRows(players, RANGE, this.system()))
       : null;
   });
+  /** What makes an empty table: a choice to undo, or no games yet (S10.167). */
+  protected readonly WIDE = WIDE;
+  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly narrowed = computed(() => {
+    const q = this.q();
+    return (Object.keys(WIDE) as (keyof typeof WIDE)[]).some(
+      key => q[key] !== WIDE[key],
+    );
+  });
+
   protected readonly rows = computed(() =>
     this.tq.apply(
       withStrength(
