@@ -6,6 +6,13 @@ import { describe, it } from 'node:test';
 import { buildProxyConfig, decide } from './prod-proxy.mjs';
 
 describe('decide', () => {
+  it('shows the features of the local build, not of prod (ADR 0038)', () => {
+    assert.equal(decide('GET', '/rest/features').status, 404);
+    assert.deepEqual(decide('GET', '/rest/features/audiences'), {
+      allow: true,
+    });
+  });
+
   it('lets reads through', () => {
     assert.deepEqual(decide('GET', '/rest/games?season=2026'), { allow: true });
     assert.deepEqual(decide('HEAD', '/rest/version'), { allow: true });

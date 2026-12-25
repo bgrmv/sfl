@@ -490,7 +490,7 @@ export const CLOSED: Case[] = [
     name: 'PATCH /features/:key',
     method: 'patch',
     path: () => '/features/FF_PAGE_TAGS',
-    body: () => ({ audience: null }),
+    body: () => ({ enabled: false }),
   },
   {
     name: 'POST /migrations/keep-highest-role',
@@ -829,6 +829,13 @@ export const CLOSED: Case[] = [
     path: () => '/comments',
     body: t => ({ gameId: t.gameId, text: `A word ${Math.random()}` }),
     published: true,
+    anyRole: true,
+  },
+  {
+    name: 'PATCH /me/preferences',
+    method: 'patch',
+    path: () => '/me/preferences',
+    body: () => ({ view: 'cards' }),
     anyRole: true,
   },
   {

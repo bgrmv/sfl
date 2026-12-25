@@ -431,7 +431,7 @@ import { WizardTodosComponent } from './wizard-todos';
           @switch (m.id) {
             @case ('todos') {
               <sfl-wizard-todos (fixed)="close()" />
-              @if (w.historyOn) {
+              @if (w.historyOn()) {
                 <sfl-wizard-history
                   [active]="opened() === 'todos'"
                   (opened)="close()"

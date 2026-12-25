@@ -5,6 +5,7 @@ import { PlayersService } from '@entities/player';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
 import { MIN_LOADING_MS, PositionSelectComponent } from '@shared/ui/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DELAY_MS, StatsBoardPageComponent } from './stats-board.page';
@@ -625,6 +626,61 @@ describe('StatsBoardPageComponent (S10.30)', () => {
       );
       const h = await open('/stats?scope=career&sort=strC');
       expect(cells(h.routeNativeElement!, 'career')).toEqual(['1.33', '2.67']);
+    });
+  });
+
+  describe('the preferences of the person (S10.169)', () => {
+    const chosen = () => localStorage.getItem(RATING_SYSTEM_KEY);
+    beforeEach(() => {
+      localStorage.clear();
+      range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    });
+    afterEach(() => localStorage.clear());
+
+    it('opening the page keeps the system chosen on another page', async () => {
+      localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+      const h = await open('/stats');
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBe('Positional');
+      expect(TestBed.inject(Router).url).toBe('/stats?system=positional');
+      expect(
+        h
+          .routeNativeElement!.querySelector(
+            '[aria-label="Scoring system"] [aria-checked="true"]',
+          )
+          ?.textContent?.trim(),
+      ).toBe('Positional');
+    });
+
+    it('a link with a system shows it and changes no choice; the switch does', async () => {
+      const h = await open('/stats?system=positional');
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBeNull();
+      const ancient = [
+        ...h.routeNativeElement!.querySelectorAll<HTMLButtonElement>(
+          '[aria-label="Scoring system"] button',
+        ),
+      ].find(b => b.textContent?.trim() === 'Ancient')!;
+      ancient.click();
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBe('Ancient');
+      expect(TestBed.inject(Router).url).toBe('/stats');
+    });
+
+    it('opens as the account says and writes it to the address', async () => {
+      TestBed.inject(AuthService).setUser({
+        id: 'u1',
+        email: null,
+        roles: ['USER'],
+        preferences: { season: 'career', view: 'cards', values: 'game' },
+      });
+      await open('/stats');
+      await vi.runAllTimersAsync();
+      expect(range).toHaveBeenCalledWith({});
+      expect(range).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).toBe(
+        '/stats?scope=career&values=game&min=5&view=cards',
+      );
     });
   });
 });

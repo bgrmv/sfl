@@ -144,7 +144,9 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
 
-- [ ] Включить Dependabot alerts: [настройки репозитория](https://github.com/bgrmv/sfl/settings/security_analysis) → Advanced Security → строка «Dependabot alerts» → Enable. GitHub будет сам писать вам, когда в используемом пакете найдут уязвимость, даже если PR в это время нет. Соседнюю «Dependabot security updates» не включать: PR от бота — отдельная история [S1.11](backlog/E01-dependency-upgrades/S1.11.md). [S8.3](backlog/E08-security-privacy/S8.3.md)
+- [ ] Разрешить роботу открывать PR с историями: [Settings → Actions → General](https://github.com/bgrmv/sfl/settings/actions), внизу «Workflow permissions», галочка «Allow GitHub Actions to create and approve pull requests», Save. Переключатель над ней не трогать. [S8.33](backlog/E08-security-privacy/S8.33.md)
+
+- [ ] Выключить письма Dependabot: [настройки уведомлений](https://github.com/settings/notifications) → «Dependabot alerts: New vulnerabilities» → убрать Email. Настройка действует на все ваши репозитории. Лучше после первого PR робота. [S8.33](backlog/E08-security-privacy/S8.33.md)
 
 - [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
 
@@ -152,7 +154,7 @@ globalThis.sfl = async (method, path, body) => {
 
 ## 5. Включить флаги
 
-Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). После выката S8.29 флаг можно включить самому, без выката: админка → «Roles and permissions» → «Feature flags» → «Admin only» (видите только вы), потом «Everyone». Миграция не нужна, сразу после выката всё видно как раньше. Либо скажите агенту, какую группу включать: он поменяет `environment.prod.ts`, и она появится со следующим выкатом.
+Здесь только флаги готовых функций, выключенные на проде. Включаете сами: админка → «Feature flags» → тогл, «Seen by» сначала «Admin only» (видите только вы), потом «Everyone». Выкат и миграция не нужны: после выката S10.171 все флаги уже лежат в базе. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md).
 
 - [ ] **Страница матча:** `FF_GAME_FORECAST`, `FF_GAME_DUEL` — после миграции `forecast-backfill` (раздел 3), иначе у старых игр нет прогноза. С `FF_GAME_DUEL` посетители видят и анонс будущей игры: капитанов и ожидаемый %. S10.149
 - [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
@@ -185,6 +187,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — включены Dependabot alerts. S8.3
 - 25.12.2026 — в prod включены шапка страницы игрока, его цифры, таблица сезонов и вкладка «As captain» (`FF_PLAYER_HEADER`, `FF_PLAYER_NUMBERS`, `FF_PLAYER_SEASONS`, `FF_PLAYER_CAPTAIN_TAB`); на сайте появятся со следующим выкатом. S10.29
 - 25.12.2026 — в prod включены графики на странице игрока (`FF_PLAYER_CHARTS`); на сайте появятся со следующим выкатом. S10.163
 - 25.12.2026 — список адресов Atlas приведён в порядок: сервер сайта записан отдельно, лишний доступ убран, сайт работает. S13.11

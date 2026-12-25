@@ -48,6 +48,7 @@ import {
             them.
           </p>
           <a
+            *sflPage="'/scoring'"
             sflBtn
             variant="ghost"
             routerLink="/scoring"
