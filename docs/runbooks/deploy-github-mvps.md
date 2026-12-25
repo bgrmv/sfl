@@ -85,7 +85,8 @@ ssh-copy-id -i sfl-deploy.pub deploy@<IP-сервера>     # или добав
 - `DATABASE_URL`, `DATABASE_DB` — база окружения. Пока данные прода не обработаны, здесь остаётся прежняя база стека (`sfl_staging`); боевую базу `prod` не подключайте до решения владельца;
 - `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — разные, каждый из своего `openssl rand -base64 64 | tr -d '\n'` (не короче 64 символов, [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)); замена — «[Ротация секретов JWT](#ротация-секретов-jwt)»;
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — в Google Cloud Console добавьте redirect URI с боевым доменом;
-- `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`.
+- `CLIENT_HOSTNAME` — боевой домен; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`. То же с `BACKUP_DIR`;
+- `BACKUP_ENABLED=true` — автоматический дамп базы ([mongo-backup.md](mongo-backup.md#автоматический-дамп-на-сервере)), по умолчанию выключен.
 
 База: сначала MongoDB Atlas (`DATABASE_URL`), контейнер `mongodb` добавляется позже ([S6.9](../backlog/E06-data-migration/S6.9.md)). Перед первым переездом данных сделайте бэкап ([mongo-backup.md](mongo-backup.md)).
 

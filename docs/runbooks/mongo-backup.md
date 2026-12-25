@@ -90,6 +90,51 @@ pnpm db:backup-verify [файл.age]      # по умолчанию самый �
 
 Скрипт расшифровывает архив, восстанавливает его в **локальную** базу `sfl_restore_check` (прод не трогает, адреса Atlas и учётные данные в `DATABASE_URL` он отвергает), сравнивает число документов с manifest и при совпадении удаляет временную базу. При расхождении завершается с ошибкой и оставляет базу для разбора.
 
+## Автоматический дамп на сервере
+
+Относится к [S6.10](../backlog/E06-data-migration/S6.10.md). Сервер сам делает `mongodump` при запуске и затем каждые 7 дней. Код: `server-nest/src/entities/backups/`. Это **дополнение** к ручному бэкапу выше, а не замена: файлы лежат на том же VPS, не зашифрованы, и вместе с сервером пропадут. Копию вне сервера сделает [S7.8](../backlog/E07-vps-hosting/S7.8.md).
+
+| Переменная               | По умолчанию       | Что значит                                                                           |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------ |
+| `BACKUP_ENABLED`         | `false`            | включить дампы                                                                       |
+| `BACKUP_DIR`             | `../_backups/auto` | каталог; на проде `/data/backups` из `docker-compose.yml`, том `sfl-prod_backups`    |
+| `BACKUP_EVERY_DAYS`      | `7`                | интервал в днях, больше 0 и не больше 24                                             |
+| `BACKUP_KEEP`            | `8`                | сколько последних дампов хранить                                                     |
+| `BACKUP_START_GAP_HOURS` | `24`               | при запуске дамп не делается, если последний свежее; `0` — делать при каждом запуске |
+
+Зачем пауза в 24 часа: восемь перезапусков или выкатов за день вытеснили бы все старые дампы.
+
+**Включить на проде.** Нужен выкат с этим кодом: `mongodump` лежит в образе, том создаёт деплой.
+
+1. В `/opt/sfl/prod/.env` добавьте строку `BACKUP_ENABLED=true`.
+2. Перезапустите контейнер и посмотрите лог:
+
+```bash
+cd /opt/sfl/prod
+docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app
+docker compose --env-file .env --env-file .deploy.env logs app | grep -i dump
+docker compose --env-file .env --env-file .deploy.env exec app ls -lh /data/backups
+```
+
+Ожидается строка `Dump <база>-<дата>-<время>.archive.gz: ... KB in ... s` (время в UTC). `The dump failed: ...` — причина в той же строке, сайт при этом работает, следующая попытка через 7 дней или при перезапуске.
+
+**Скачать дамп.** На своей машине:
+
+```bash
+ssh deploy@<сервер> 'cd /opt/sfl/prod && docker compose --env-file .env --env-file .deploy.env exec -T app cat /data/backups/<файл>' > <файл>
+```
+
+В дампе персональные данные: храните его в `_backups/` и не публикуйте.
+
+**Проверить восстановление.** Только в локальную базу, в dev-container:
+
+```bash
+mongorestore --uri='mongodb://mongodb:27017/?replicaSet=rs0' --archive=<файл> --gzip --drop \
+  --nsFrom='<база>.*' --nsTo='sfl_restore_check.*'
+```
+
+В конце `mongorestore` пишет, сколько документов восстановлено и сколько не удалось (`0 document(s) failed to restore`). После проверки удалите базу `sfl_restore_check`.
+
 ## Предупреждение при запуске сервера
 
 `pnpm dev` перед стартом вызывает `pnpm db:backup-status`: если в `_backups/prod/` нет бэкапа или он старше 30 дней (`SFL_BACKUP_MAX_AGE_DAYS`), печатается предупреждение. Сервер запускается в любом случае.

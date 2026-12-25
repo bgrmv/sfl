@@ -11,6 +11,7 @@ import configuration from './config/configuration';
 import { AuditInterceptor } from './entities/audit/audit.interceptor';
 import { AuditModule } from './entities/audit/audit.module';
 import { AuthModule } from './entities/auth';
+import { BackupsModule } from './entities/backups/backups.module';
 import { ChartsModule } from './entities/charts/charts.module';
 import { StatsModule } from './entities/stats/stats.module';
 import { GamesModule } from './entities/games/games.module';
@@ -138,6 +139,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     CommentsModule,
     TagsModule,
     ServerLoadModule,
+    BackupsModule,
     AuditModule,
     ChartsModule,
     StatsModule,

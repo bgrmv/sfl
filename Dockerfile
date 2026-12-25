@@ -33,11 +33,28 @@ COPY packages/schemas/package.json packages/schemas/pnpm-lock.yaml packages/sche
 COPY packages/domain/package.json packages/domain/pnpm-lock.yaml packages/domain/
 RUN pnpm install --frozen-lockfile --prod --filter "./server-nest..." --filter "./packages/*"
 
+# mongodump for the dumps by schedule (S6.10): the same version and checksum as in
+# .devcontainer/install-backup-tools.sh, change them together
+FROM ${NODE_IMAGE} AS tools
+ADD --checksum=sha256:a08bec31705dbaefda5bb0830619c450b10e07f4600974ee437b5499cfb2416c \
+  https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.10.0.tgz /tmp/tools.tgz
+RUN mkdir /tools \
+ && tar -xzf /tmp/tools.tgz -C /tools --strip-components=2 --wildcards '*/bin/mongodump'
+
 FROM ${NODE_IMAGE}
+# mongodump is not Node: it takes the root certificates (Atlas needs TLS) and Kerberos
+# from the system, and the slim image has neither
+RUN apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends ca-certificates libgssapi-krb5-2 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=tools --chmod=755 /tools/mongodump /usr/local/bin/mongodump
+# The image does not build with a mongodump that cannot start
+RUN mongodump --version
 ARG APP_VERSION=unknown
 ENV NODE_ENV=production \
     PORT=3001 \
     MEDIA_DIR=/data/media \
+    BACKUP_DIR=/data/backups \
     APP_VERSION=$APP_VERSION \
     NODE_OPTIONS=--max-old-space-size=384
 WORKDIR /app/server-nest
@@ -49,7 +66,7 @@ COPY --from=build /repo/packages/domain/dist /app/packages/domain/dist
 COPY --from=build /repo/server-nest/dist ./dist
 COPY --from=build /repo/server-nest/public ./public
 COPY --from=build /repo/client/dist/browser ./public
-RUN mkdir -p /data/media logs && chown -R node:node /data /app/server-nest/logs
+RUN mkdir -p /data/media /data/backups logs && chown -R node:node /data /app/server-nest/logs
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

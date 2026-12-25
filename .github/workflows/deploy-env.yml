@@ -49,6 +49,7 @@ jobs:
           ssh vps "cd /opt/sfl/${SFL_ENV} && \
             printf 'SFL_ENV=%s\nSFL_TAG=%s\n' '${SFL_ENV}' '${SFL_TAG}' > .deploy.env && \
             docker volume create 'sfl-${SFL_ENV}_media' && \
+            docker volume create 'sfl-${SFL_ENV}_backups' && \
             docker compose --env-file .env --env-file .deploy.env pull && \
             docker compose --env-file .env --env-file .deploy.env up -d --wait --wait-timeout 120"
 

@@ -16,8 +16,10 @@ services:
       PORT: '3001'
       # Wins over .env: another path there would write the photos past the volume, and a deploy erases them
       MEDIA_DIR: /data/media
+      BACKUP_DIR: /data/backups
     volumes:
       - media:/data/media
+      - backups:/data/backups
     networks:
       default: {}
       edge:
@@ -40,6 +42,10 @@ volumes:
   media:
     external: true
     name: sfl-${SFL_ENV:-prod}_media
+  # The dumps of the database by schedule (S6.10), external for the same reason
+  backups:
+    external: true
+    name: sfl-${SFL_ENV:-prod}_backups
 
 networks:
   edge:

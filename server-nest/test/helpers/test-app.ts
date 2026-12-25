@@ -86,6 +86,7 @@ export async function createTestApp(
     // No timer: a test of the load writes the samples itself (S9.3)
     SERVER_SAMPLE_MIN: '0',
     SERVER_DISK_GB: '0',
+    BACKUP_ENABLED: 'false',
     // Off as in prod; a test of registration turns it on (S8.20)
     REGISTRATION_OPEN: 'false',
     ...env,

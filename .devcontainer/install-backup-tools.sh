@@ -3,6 +3,7 @@
 # the MongoDB backup procedure (S6.1, docs/runbooks/mongo-backup.md). Safe to rerun.
 set -euo pipefail
 
+# The Dockerfile of the site takes the same version and checksum: change them together
 VERSION=100.10.0
 SHA_X64=a08bec31705dbaefda5bb0830619c450b10e07f4600974ee437b5499cfb2416c
 

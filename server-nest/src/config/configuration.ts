@@ -30,6 +30,15 @@ export default () => {
     // How often the load of the server is written down (S9.3), in minutes; 0: never
     SERVER_SAMPLE_MIN: num({ default: 1 }),
 
+    // Dumps of the database by schedule (S6.10): at the start and then every few days
+    BACKUP_ENABLED: bool({ default: false }),
+    BACKUP_DIR: str({ default: '../_backups/auto' }),
+    BACKUP_EVERY_DAYS: num({ default: 7 }),
+    BACKUP_KEEP: num({ default: 8 }),
+    // No dump at the start when the last one is younger: a row of restarts would push
+    // the old dumps out. 0: a dump at every start
+    BACKUP_START_GAP_HOURS: num({ default: 24 }),
+
     // Comments of visitors: a few per address in a window (S10.22)
     COMMENT_LIMIT: num({ default: 3 }),
     COMMENT_WINDOW_SEC: num({ default: 300 }),
@@ -50,6 +59,14 @@ export default () => {
     API_LIMIT: num({ default: 300 }), // requests per window, per IP
     API_WINDOW_SEC: num({ default: 60 }),
   });
+
+  // setInterval overflows past 24.8 days and fires without a pause
+  if (!(env.BACKUP_EVERY_DAYS > 0 && env.BACKUP_EVERY_DAYS <= 24)) {
+    throw new Error('BACKUP_EVERY_DAYS must be more than 0 and at most 24');
+  }
+  if (!Number.isInteger(env.BACKUP_KEEP) || env.BACKUP_KEEP < 1) {
+    throw new Error('BACKUP_KEEP must be a whole number, at least 1');
+  }
 
   // A dev or test run never gets a remote (production) database
   assertLocalDatabase(env.DATABASE_URL, process.env.NODE_ENV);
