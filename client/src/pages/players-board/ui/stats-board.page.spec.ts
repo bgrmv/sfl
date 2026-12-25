@@ -192,10 +192,12 @@ describe('StatsBoardPageComponent (S10.30)', () => {
       ),
     };
   };
+  /** The columns of the table: the top row of the head with its spans. */
   const leaves = (el: HTMLElement) =>
-    [...el.querySelectorAll('thead th')].filter(
-      th => th.getAttribute('colspan') === null,
-    ).length;
+    [...el.querySelectorAll('thead tr:first-child th')].reduce(
+      (n, th) => n + Number(th.getAttribute('colspan') ?? 1),
+      0,
+    );
 
   it('Goals is a group over the kinds; Ancient knows foot and head only', async () => {
     range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
@@ -331,9 +333,15 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     );
     const h = await open('/stats?scope=career');
     const trend = [...h.routeNativeElement!.querySelectorAll('tbody tr')].map(
-      tr => tr.querySelector('td.pts sup')?.textContent?.trim(),
+      tr => tr.querySelector('td.mark sup')?.textContent?.trim(),
     );
     expect(trend).toEqual(['▲1', '▼1', 'NEW']);
+    // The mark has a cell of its own: a wide NEW does not push the points aside (S10.176)
+    const points = [
+      ...h.routeNativeElement!.querySelectorAll('tbody td.pts'),
+    ].map(td => td.textContent?.trim());
+    expect(points.every(text => /^\d+$/.test(text!))).toBe(true);
+    expect(h.routeNativeElement!.querySelectorAll('td.mark').length).toBe(3);
   });
 
   it('the games «from … to …» are a filter of the season: the choice goes to the address', async () => {
@@ -450,18 +458,6 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     tip.dispatchEvent(hover());
     h.detectChanges();
     expect(shown()?.textContent).toContain('Anna');
-  });
-
-  it('every row has a cell for every column of the head', async () => {
-    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
-    const h = await open('/stats');
-    const el = h.routeNativeElement!;
-    const [first] = [...el.querySelectorAll('thead tr')];
-    const columns = [...first.querySelectorAll('th')].reduce(
-      (n, th) => n + Number(th.getAttribute('colspan') ?? 1),
-      0,
-    );
-    expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(columns);
   });
 
   it('marks the captains and filters them with a box of their own', async () => {

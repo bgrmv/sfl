@@ -227,14 +227,24 @@ const WIDE = {
       font: 800 var(--sfl-fs-label) / 1 var(--sfl-font-body);
       pointer-events: none;
     }
-    /* The mark stays beside the points: under them it made the row taller (S10.176) */
-    .board .pts {
+    /*
+     * The points and the mark of the trend are two columns under one title: the points end and the
+     * marks start on one line in every row, however wide the mark is (S10.176)
+     */
+    .board td.pts {
+      padding-right: 0;
+      text-align: right;
       white-space: nowrap;
     }
-    .pts sup {
-      margin-left: 3px;
-      font-family: var(--sfl-font-body);
-      vertical-align: super;
+    .board td.mark {
+      padding-left: 4px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .mark sup {
+      position: relative;
+      top: -8px;
+      vertical-align: middle;
       line-height: 0;
     }
 
@@ -900,6 +910,7 @@ const WIDE = {
                       [query]="tq"
                       [metric]="c.hint"
                       rowspan="2"
+                      [attr.colspan]="c.key === 'pts' ? 2 : null"
                       class="c"
                     >
                       {{ c.label }}
@@ -1033,8 +1044,8 @@ const WIDE = {
                     <td class="c">{{ signed(r.pm) }}</td>
                     <td class="c">{{ signed(r.lr) }}</td>
                     <td class="c">{{ r.mvp }}</td>
-                    <td class="c pts">
-                      {{ r.pts }}
+                    <td class="pts">{{ r.pts }}</td>
+                    <td class="mark">
                       <sup>
                         <ng-container
                           *ngTemplateOutlet="
