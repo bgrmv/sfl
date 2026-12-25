@@ -51,6 +51,18 @@ export function playerTraits(id: string, activity: LeagueActivity): string[] {
   ];
 }
 
+/** The name and the face of a player in an option: the photo, or the first letter (S10.85). */
+export function playerFace(
+  p: PlayerLike,
+): Pick<SelectOption, 'label' | 'avatar' | 'photo'> {
+  const photo = pictureOf(p);
+  return {
+    label: p.nickname,
+    avatar: p.nickname.trim().charAt(0).toUpperCase(),
+    ...(photo ? { photo } : null),
+  };
+}
+
 /** Player to the option of `sfl-select`: "Recent" group first, an initial as the avatar. */
 export function playerOptions(
   players: readonly PlayerLike[],
@@ -68,9 +80,7 @@ export function playerOptions(
     const chips = stats?.(p.id) ?? [];
     return {
       id: p.id,
-      label: p.nickname,
-      avatar: p.nickname.trim().charAt(0).toUpperCase(),
-      ...(pictureOf(p) ? { photo: pictureOf(p) } : null),
+      ...playerFace(p),
       traits: playerTraits(p.id, activity),
       group: recentSet.has(p.id) ? 'Recent' : 'Others',
       ...(reason ? { disabled: reason } : null),

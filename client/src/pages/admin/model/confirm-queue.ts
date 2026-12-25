@@ -1,4 +1,4 @@
-import { confirmationRefusal, gameAuthor } from '@sfl/domain';
+import { confirmationRefusal, gameAuthor, scoreMismatches } from '@sfl/domain';
 import {
   gameRuleViolations,
   hasPositions,
@@ -80,6 +80,16 @@ export function requiredOf(
     // From S26/27 (S10.157); before it nobody may be MVP (S10.97), so it is no check
     ...(game.season >= MVP_MEDALS_FROM_SEASON
       ? [{ id: 'mvp', text: 'An MVP is chosen', ok: !broken('mvp-missing') }]
+      : []),
+    // Only when somebody wrote the final score down (S10.85)
+    ...(game.finalScore?.some(n => n !== null) && !broken('team')
+      ? [
+          {
+            id: 'score',
+            text: 'The final score matches the statistics',
+            ok: !scoreMismatches(game).length,
+          },
+        ]
       : []),
   ];
 }

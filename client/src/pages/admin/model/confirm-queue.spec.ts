@@ -55,6 +55,14 @@ describe('waitsFor: the games the signed-in person may confirm now (S10.142)', (
     expect(waitsFor(game({ createdBy: 'ann' } as never), 'me')).toBe(false);
   });
 
+  it('not when the written final score differs from the table (S10.85)', () => {
+    const mine = (finalScore: unknown) =>
+      game({ createdBy: 'me', finalScore } as never);
+    expect(waitsFor(mine([0, 0]), 'me')).toBe(true);
+    expect(waitsFor(mine([null, null]), 'me')).toBe(true);
+    expect(waitsFor(mine([1, 0]), 'me')).toBe(false);
+  });
+
   it('not when I confirmed it, nor a new or published game, nor without a person', () => {
     const mine = game({
       confirmations: [{ accountId: 'me', at: 'x' }],
