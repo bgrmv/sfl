@@ -6,15 +6,20 @@ import type {
   COMMENT_STAGES,
   commentInQueueSchema,
   commentInputSchema,
+  captainResultsSchema,
+  meetingGameSchema,
   playerPairSchema,
   playerProfileQuerySchema,
   playerProfileSchema,
   playerRecordSchema,
+  playersCompareQuerySchema,
+  playersCompareSchema,
   playerSeasonGamesQuerySchema,
   playerSeasonGamesSchema,
   playerStyleAxisSchema,
   statsRangeQuerySchema,
   statsRangeSchema,
+  systemComparisonSchema,
   commentShape,
   commentModerationSchema,
   mediaBulkSchema,
@@ -97,6 +102,12 @@ export type PlayerRecord = z.infer<typeof playerRecordSchema>;
 export type PlayerPair = z.infer<typeof playerPairSchema>;
 export type PlayerStyleAxis = z.infer<typeof playerStyleAxisSchema>;
 export type PlayerProfileDTO = z.infer<typeof playerProfileSchema>;
+
+export type PlayersCompareQuery = z.infer<typeof playersCompareQuerySchema>;
+export type MeetingGame = z.infer<typeof meetingGameSchema>;
+export type CaptainResults = z.infer<typeof captainResultsSchema>;
+export type SystemComparison = z.infer<typeof systemComparisonSchema>;
+export type PlayersCompareDTO = z.infer<typeof playersCompareSchema>;
 export type CommentInQueueDTO = z.infer<typeof commentInQueueSchema>;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 export type CommentStage = (typeof COMMENT_STAGES)[number];

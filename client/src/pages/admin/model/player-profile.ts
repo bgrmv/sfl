@@ -18,6 +18,11 @@ export interface PlayerProfileFields {
   surname: string;
   birthDate: string;
   note: string;
+  /** The usual position: the draft starts from it, the game may say another (S10.184). */
+  position: string;
+  positionDetail: string;
+  /** The first calendar year in the league (S10.184). */
+  startYear: string;
 }
 
 export const EMPTY_PROFILE: PlayerProfileFields = {
@@ -27,12 +32,18 @@ export const EMPTY_PROFILE: PlayerProfileFields = {
   surname: '',
   birthDate: '',
   note: '',
+  position: '',
+  positionDetail: '',
+  startYear: '',
 };
 
 interface PlayerWithPerson {
   nickname: string;
   number?: number;
   note?: string;
+  position?: string | null;
+  positionDetail?: string | null;
+  startYear?: number;
   user?: { name?: string; surname?: string; birthDate?: string } | string;
 }
 
@@ -46,6 +57,9 @@ export function profileOf(player: PlayerWithPerson): PlayerProfileFields {
     surname: user.surname ?? '',
     birthDate: user.birthDate ?? '',
     note: player.note ?? '',
+    position: player.position ?? '',
+    positionDetail: player.positionDetail ?? '',
+    startYear: player.startYear ? String(player.startYear) : '',
   };
 }
 
@@ -56,6 +70,9 @@ const trimmed = (f: PlayerProfileFields) => ({
   surname: f.surname.trim(),
   birthDate: f.birthDate.trim(),
   note: f.note.trim(),
+  position: f.position,
+  positionDetail: f.positionDetail,
+  startYear: f.startYear.trim(),
 });
 
 /** `POST /players`: the player and the person; an empty field is not sent. */
@@ -65,6 +82,9 @@ export function createBodyOf(fields: PlayerProfileFields) {
     nickname: f.nickname,
     ...(f.number ? { number: Number(f.number) } : {}),
     ...(f.note ? { note: f.note } : {}),
+    ...(f.position ? { position: f.position } : {}),
+    ...(f.positionDetail ? { positionDetail: f.positionDetail } : {}),
+    ...(f.startYear ? { startYear: Number(f.startYear) } : {}),
     user: {
       name: f.name,
       surname: f.surname,
@@ -74,15 +94,18 @@ export function createBodyOf(fields: PlayerProfileFields) {
 }
 
 /**
- * `PATCH /players/:id`: every field, so a field emptied is cleared; an emptied birth date
- * is `null` (the server clears it), an emptied number is not sent (a player keeps one).
+ * `PATCH /players/:id`: every field, so a field emptied is cleared: `null` for the birth
+ * date, the number, the position and the first year (S10.184).
  */
 export function patchBodyOf(fields: PlayerProfileFields) {
   const f = trimmed(fields);
   return {
     nickname: f.nickname,
-    ...(f.number ? { number: Number(f.number) } : {}),
+    number: f.number ? Number(f.number) : null,
     note: f.note,
+    position: f.position || null,
+    positionDetail: f.positionDetail || null,
+    startYear: f.startYear ? Number(f.startYear) : null,
     user: {
       name: f.name,
       surname: f.surname,

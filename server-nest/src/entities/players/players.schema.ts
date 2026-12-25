@@ -1,6 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiProperty } from '@nestjs/swagger';
-import { EnumPlayerStatus, PLAYER_NOTE_MAX } from '@sfl/schemas';
+import {
+  EnumPlayerStatus,
+  PLAYER_NOTE_MAX,
+  PLAYER_START_YEAR_MIN,
+} from '@sfl/schemas';
 import { User } from '../users';
 
 import mongoose from 'mongoose';
@@ -22,6 +26,8 @@ export interface ServerPlayer {
   positionDetail?: EnumPlayerPositionDetail;
   /** Who keeps players only: tells namesakes apart (S10.106). */
   note?: string;
+  /** Who keeps players only: the first calendar year in the league (S10.184). */
+  startYear?: number;
   /** The seasons of the captains tournament he plays (S10.138). */
   tournamentSeasons?: number[];
   /** The photo an admin set (S15.4). */
@@ -114,6 +120,11 @@ export class Player implements ServerPlayer {
   @ApiProperty({ required: false })
   @Prop({ type: String, default: '', maxlength: PLAYER_NOTE_MAX })
   note?: string;
+
+  /** Who keeps players only: the first calendar year in the league (S10.184). */
+  @ApiProperty({ required: false })
+  @Prop({ type: Number, min: PLAYER_START_YEAR_MIN })
+  startYear?: number;
 
   /** The seasons (end years) of the captains tournament he plays (S10.138). */
   @ApiProperty({ required: false, type: [Number] })

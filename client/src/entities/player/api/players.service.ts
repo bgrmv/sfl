@@ -4,12 +4,14 @@ import {
   playerProfileSchema,
   playerSchema,
   playerSeasonGamesSchema,
+  playersCompareSchema,
   playersSchema,
   shownBirthdaysSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
   type CropInput,
   type PlayerProfileDTO,
+  type PlayersCompareDTO,
   type PlayerSeasonGamesDTO,
   type ShownBirthdayDTO,
   type StatsRangeDTO,
@@ -79,6 +81,17 @@ export class PlayersService {
       .pipe(
         checkedResponse(playerProfileSchema, 'GET stats/players/:id/profile'),
       );
+  }
+
+  /** Two players side by side: together, against each other, as captains (S10.59). */
+  compare(a: string, b: string, season: string): Observable<PlayersCompareDTO> {
+    return this.#httpService
+      .get<unknown, { a: string; b: string; season: string }>('stats/compare', {
+        a,
+        b,
+        season,
+      })
+      .pipe(checkedResponse(playersCompareSchema, 'GET stats/compare'));
   }
 
   /** The photo of a player for who has none in the account (S15.4). */
