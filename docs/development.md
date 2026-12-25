@@ -228,6 +228,22 @@ pnpm check --include-known      # включить шаги, которые па
 
 Тот же `pnpm check` запускает CI на каждый PR в `main` ([ci.yml](../.github/workflows/ci.yml), [S2.1](backlog/E02-tests-ci/S2.1.md)); там же собирается Docker-образ.
 
+## Покрытие тестами
+
+Шаги `packages:coverage`, `server:test` и `client:test` в `pnpm check` (и в CI) вместе с тестами считают покрытие и падают, если оно ниже порога ([S2.7](backlog/E02-tests-ci/S2.7.md)). Пороги по строкам и ветвлениям лежат в одном файле, [coverage-thresholds.json](../coverage-thresholds.json): это значения на 25.12.2026, округлённые вниз. У `games.service.ts` есть и свой порог, 80%.
+
+- **Проверка упала** со строкой `Coverage for lines (…) does not meet …`: добавьте тест на новый код. Порог не опускайте; исключение — удалён хорошо покрытый код, тогда причина пишется в описании PR.
+- **Покрытие выросло на целый процент**: поднимите порог, сам он не меняется.
+- **Какие строки не покрыты**: откройте `coverage/<domain|server|client>/index.html` после прогона. Таблицу со всеми числами печатает `node scripts/coverage-summary.mjs`, в CI она на странице запуска (Summary).
+
+| Часть             | Команда                                                |
+| ----------------- | ------------------------------------------------------ |
+| `packages/domain` | `pnpm --filter ./server-nest run test:coverage:domain` |
+| `server-nest/`    | `pnpm test:coverage` из папки пакета                   |
+| `client/`         | `pnpm test:coverage` из папки пакета                   |
+
+В счёт идут и файлы, которые ни один тест не открывает. Не считаются сами тесты, данные для них (`*.fixtures.ts`) и файлы, которые создаёт `set-env.mjs`. Для `packages/schemas` покрытие не измеряется: там объявления, а не расчёты.
+
 ## pnpm overrides
 
 У каждого пакета свой lockfile ([ADR 0009](adr/0009-pnpm-workspace-separate-lockfiles.md)), поэтому `pnpm.overrides` задаются в `package.json` пакета (`client/`, `server-nest/`) и копируются в блок `overrides:` его lockfile. Если они разошлись, `pnpm install --frozen-lockfile` отказывается (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`). Сейчас один override: `"vite@8.3.5": "8.3.8"` в `client/` ([S8.27](backlog/E08-security-privacy/S8.27.md), убрать, когда `@angular/build` закрепит `vite` ≥ 8.3.7).

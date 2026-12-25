@@ -42,6 +42,7 @@ function render(
     loading ? NEVER : of(games.slice(offset, offset + 10)),
   ),
   view = 'table',
+  skipped: unknown = of([]),
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -58,7 +59,10 @@ function render(
   TestBed.overrideComponent(GamesBoardPageComponent, {
     set: {
       providers: [
-        { provide: GameService, useValue: { findPublished } },
+        {
+          provide: GameService,
+          useValue: { findPublished, skipped: () => skipped },
+        },
         {
           provide: GamesStore,
           useValue: {
@@ -100,6 +104,38 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       /Draft|Published|Skipped|Edit/,
     );
     expect(el.textContent).not.toContain('Create game');
+  });
+
+  it('names the weeks without a game with the public reason (S10.32)', () => {
+    const el = render(
+      [game(1, 'published')],
+      false,
+      undefined,
+      'table',
+      of([
+        { season: 2027, number: 3, reason: 'Pitch is closed' },
+        { season: 2027, number: 4, reason: '' },
+      ]),
+    );
+    const lines = [
+      ...el.querySelectorAll('[aria-label="Weeks without a game"] li'),
+    ].map(li => li.textContent?.trim());
+    expect(lines).toEqual([
+      '19 December 2026: no game. Pitch is closed',
+      '26 December 2026: no game',
+    ]);
+  });
+
+  it('the games are shown when the skipped weeks did not come', () => {
+    const el = render(
+      [game(1, 'published')],
+      false,
+      undefined,
+      'table',
+      throwError(() => new Error('down')),
+    );
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(el.querySelector('[aria-label="Weeks without a game"]')).toBeNull();
   });
 
   it('the staff may tick Drafts: the drafts join the list, each marked Draft (S10.30)', () => {

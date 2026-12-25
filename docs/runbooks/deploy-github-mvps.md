@@ -247,6 +247,8 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 **CI нашёл уязвимость** (упал шаг `audit:*`). Обновите пакет через `pnpm update` или задайте `overrides` ([development.md](../development.md#pnpm-overrides)). Уязвимость могли опубликовать сегодня, тогда проверка краснеет и без изменений в коде.
 
+**Упало покрытие** (шаг `packages:coverage`, `server:test` или `client:test`, строка `Coverage for … does not meet …`, [S2.7](../backlog/E02-tests-ci/S2.7.md)). Новый код не покрыт тестами: допишите их. Таблица с покрытием и порогами — на странице запуска, раздел Summary ([development.md](../development.md#покрытие-тестами)).
+
 **Образ запускается и на PR** ([S7.1](../backlog/E07-vps-hosting/S7.1.md)). После сборки `image` выполняет [scripts/image-smoke.sh](../../scripts/image-smoke.sh): поднимает образ с временной MongoDB, спрашивает `/rest/health`, останавливает базу и ждёт `503`. Упал — в журнале строка `FAIL:` и последние строки лога приложения. У себя, где есть Docker: `docker build -t sfl:local . && bash scripts/image-smoke.sh sfl:local`.
 
 Чтобы слить PR можно было только с зелёным CI, владелец один раз настраивает GitHub (у агента нет доступа к настройкам):

@@ -1,19 +1,29 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import {
+  colorRecords,
   compareRounds,
   leagueActivity,
   mainRoles,
   mainSides,
   parseRound,
+  playerPairs,
   playerSeasonGames,
   rangePlayersMetadata,
+  startingRoles,
+  styleOfPlay,
   withinRange,
   type ActivityGame,
+  type ProfileGameInput,
   type RangeGameInput,
+  type RatingSystemKey,
   type Round,
 } from '@sfl/domain';
-import type { PlayerSeasonGamesDTO, StatsRangeQuery } from '@sfl/schemas';
+import type {
+  PlayerProfileDTO,
+  PlayerSeasonGamesDTO,
+  StatsRangeQuery,
+} from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 import { EnumGameStatus, Game, type IGame } from '../games/game.schema';
 import { Player } from '../players/players.schema';
@@ -25,11 +35,15 @@ const roundText = ({ season, number }: Round) => `${season}-${number}`;
 const FIRST_ROUND: Round = { season: 0, number: 0 };
 const LAST_ROUND: Round = { season: 9999, number: 99 };
 
+/** A game before S26/27 stores `positional: null` for every player (S10.127). */
+const hasPositional = (g: RangeGameInput) =>
+  Object.values(g.metadata.players ?? {}).some(p => p.positional !== null);
+
 /** How many periods are kept: a visitor may ask for any pair of rounds. */
 const MAX_PERIODS = 50;
 
 interface Period {
-  games: RangeGameInput[];
+  games: ProfileGameInput[];
   byPlayer: ReturnType<typeof rangePlayersMetadata>;
   previous: Round | null;
   byPrevious: ReturnType<typeof rangePlayersMetadata>;
@@ -40,7 +54,7 @@ interface Period {
 
 /** The games of the league and what is calculated from them. No person: names are read anew. */
 interface League {
-  games: RangeGameInput[];
+  games: ProfileGameInput[];
   draftIds: Set<string>;
   rounds: { season: number; number: number; date: string; draft?: boolean }[];
   activity: ActivityGame[];
@@ -134,11 +148,43 @@ export class StatsService {
     };
   }
 
+  /** How a player plays in a season or, without one, in the career (S10.58). */
+  async playerProfile(
+    playerId: string,
+    season: number | null,
+  ): Promise<PlayerProfileDTO> {
+    const league = await this.publishedGames.get(() =>
+      this.readLeague([EnumGameStatus.Published]),
+    );
+    const from = season ? { season, number: 0 } : FIRST_ROUND;
+    const to = season ? { season, number: 99 } : LAST_ROUND;
+    const whole = this.period(league, from, to);
+    const profile = (period: Period, system: RatingSystemKey) => ({
+      style: styleOfPlay(
+        period.byPlayer,
+        period.games.length,
+        playerId,
+        system,
+      ),
+      ...playerPairs(period.games, playerId, system),
+      colors: colorRecords(period.games, playerId, system),
+    });
+    // The positional system starts with S26/27: a career before it is not a part of it (S10.127)
+    const first = whole.games.find(hasPositional);
+    return {
+      positions: startingRoles(whole.games, playerId),
+      ancient: profile(whole, 'ancient'),
+      positional: first
+        ? profile(this.period(league, first, to), 'positional')
+        : null,
+    };
+  }
+
   /** The games with these statuses, read once for every period of the league (S13.8). */
   private async readLeague(statuses: EnumGameStatus[]): Promise<League> {
     const found = await this.games
       .find({ status: { $in: statuses }, deletedAt: null })
-      .select('season number playedAt status metadata')
+      .select('season number playedAt status metadata teams.color')
       .lean()
       .exec();
     found.sort(compareRounds);
@@ -152,6 +198,8 @@ export class StatsService {
         season: g.season,
         number: g.number,
         metadata: g.metadata as RangeGameInput['metadata'],
+        // The first team of the game is the one of the first draft (GLOSSARY «Драфт»)
+        colors: [g.teams?.[0]?.color ?? null, g.teams?.[1]?.color ?? null],
       })),
       draftIds: new Set(
         counted
@@ -201,12 +249,7 @@ export class StatsService {
       byPrevious: before.length ? rangePlayersMetadata(before) : {},
       roles,
       sides: mainSides(games, roles),
-      // A game before S26/27 stores `positional: null` for every player (S10.127)
-      positionalGames: games.filter(g =>
-        Object.values(g.metadata.players ?? {}).some(
-          p => p.positional !== null,
-        ),
-      ).length,
+      positionalGames: games.filter(hasPositional).length,
     };
     league.periods.set(key, period);
     if (league.periods.size > MAX_PERIODS) {

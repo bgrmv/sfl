@@ -1,0 +1,5 @@
+{
+  "domain": { "lines": 99, "branches": 93 },
+  "server": { "lines": 91, "branches": 88 },
+  "client": { "lines": 90, "branches": 83 }
+}

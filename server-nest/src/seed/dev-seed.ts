@@ -783,7 +783,7 @@ export async function seedDev(
         games.push({
           ...base,
           statistics: [],
-          description: isSkipped ? 'The pitch is closed, no game' : '',
+          skipReason: isSkipped ? 'The pitch is closed' : '',
         });
         return;
       }

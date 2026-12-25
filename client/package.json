@@ -15,6 +15,8 @@
     "watch": "ng build  --configuration development --watch",
     "pretest": "node scripts/set-env.mjs && pnpm --dir .. build:packages",
     "test": "ng test",
+    "pretest:coverage": "node scripts/set-env.mjs && pnpm --dir .. build:packages",
+    "test:coverage": "ng test --watch=false --coverage --coverage-include=\"src/**/*.ts\" --coverage-exclude=\"**/*.spec.ts\" --coverage-exclude=\"**/*.generated.ts\" --coverage-reporters=text-summary --coverage-reporters=html --coverage-reporters=json-summary",
     "prelint": "node scripts/set-env.mjs",
     "lint": "ng lint",
     "lint:fix": "ng lint --fix"
@@ -50,6 +52,7 @@
     "@eslint/js": "^9.39.5",
     "@feature-sliced/steiger-plugin": "^0.8.2",
     "@types/lodash-es": "^4.17.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "^22.9.0",
     "eslint": "^9.39.5",
     "jsdom": "^31.3.0",

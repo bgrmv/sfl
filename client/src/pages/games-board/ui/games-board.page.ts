@@ -3,7 +3,9 @@ import {
   openingSeason,
 } from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
-import { seasonLabel, seasonOf } from '@sfl/domain';
+import { saturdaysOfSeason, seasonLabel, seasonOf } from '@sfl/domain';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of, startWith, switchMap } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +19,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MVP_MEDAL_NAMES } from '@sfl/schemas';
+import { MVP_MEDAL_NAMES, type SkippedWeek } from '@sfl/schemas';
+import { dayText, utcDay } from '@shared/lib/dates';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -77,6 +80,12 @@ import { GamesSeasonComponent } from './games-season';
       grid-template-columns: auto minmax(0, 1fr);
       gap: 10px 12px;
       margin-bottom: 16px;
+    }
+    .skipped {
+      margin: 0 0 12px;
+      padding: 0;
+      list-style: none;
+      overflow-wrap: anywhere;
     }
     .views .k-select {
       width: auto;
@@ -169,6 +178,18 @@ import { GamesSeasonComponent } from './games-season';
           [cells]="ribbon()"
           [label]="'Saturdays of ' + seasonName()"
         />
+        @if (skippedLines().length) {
+          <ul
+            class="skipped k-small k-muted"
+            aria-label="Weeks without a game"
+          >
+            @for (w of skippedLines(); track w.number) {
+              <li>
+                {{ w.date }}: no game{{ w.reason ? '. ' + w.reason : '' }}
+              </li>
+            }
+          </ul>
+        }
         @if (shown() === 'table') {
           <sfl-filter-bar [query]="tq()" />
         }
@@ -479,7 +500,29 @@ export class GamesBoardPageComponent {
       Number(this.season()),
       new Date(),
       id => this.nicks().get(id),
+      this.skipped().map(w => w.number),
     ),
+  );
+  /** The weeks without a game and why (S10.32): not in the lists, so they are named in words. */
+  private readonly skipped = toSignal(
+    toObservable(this.season).pipe(
+      switchMap(season =>
+        this.service
+          .skipped(Number(season))
+          // The list of games does not wait for it and does not fail with it
+          .pipe(
+            startWith([]),
+            catchError(() => of([])),
+          ),
+      ),
+    ),
+    { initialValue: [] as SkippedWeek[] },
+  );
+  protected readonly skippedLines = computed(() =>
+    this.skipped().flatMap(({ season, number, reason }) => {
+      const day = saturdaysOfSeason(season)[number - 1];
+      return day ? [{ number, date: dayText(utcDay(day)), reason }] : [];
+    }),
   );
 
   /** The filters offer choices: an MVP of the loaded games, a medal from S26/27 (S10.102). */

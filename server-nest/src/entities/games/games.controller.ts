@@ -211,6 +211,20 @@ export class GamesController {
     return { duel: await this.gamesService.duel(season, number) };
   }
 
+  // The weeks without a game and why; the same answer for everybody (S10.32); before ':id'
+  @Public()
+  @Get('skipped')
+  @ApiQuery({ name: 'season', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The skipped weeks of the season with the public reason, the oldest first',
+  })
+  @Answers(['SkippedWeek'])
+  async skipped(@Query('season', ParseIntPipe) season: number) {
+    return this.gamesService.skipped(season);
+  }
+
   // Saturdays in the past without a game (admin only by default); before ':id'
   @Can('games.missing')
   @Get('missing')

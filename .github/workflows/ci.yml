@@ -44,6 +44,9 @@ jobs:
       # The same pinned gitleaks as in the dev container
       - run: bash .devcontainer/install-gitleaks.sh
       - run: pnpm check
+      # What the tests cover, on the summary page of the run, also when a floor was missed (S2.7)
+      - if: ${{ !cancelled() }}
+        run: node scripts/coverage-summary.mjs
 
   image:
     # deploy.yml builds and pushes the image itself

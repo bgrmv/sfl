@@ -5,7 +5,11 @@ import {
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import type { MediaDTO, PlayerSeasonGamesDTO } from '@sfl/schemas';
+import type {
+  MediaDTO,
+  PlayerProfileDTO,
+  PlayerSeasonGamesDTO,
+} from '@sfl/schemas';
 import {
   type MediaNames,
   MediaService,
@@ -19,6 +23,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   PlayersService,
@@ -50,20 +55,28 @@ import {
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 import type { FanTallyDTO } from '@sfl/schemas';
+import {
+  colorRows,
+  pairRows,
+  positionRows,
+  radarAxes,
+} from '../model/profile-view';
 
-type SeasonLoad =
-  | { state: 'loading' }
-  | { state: 'ok'; data: PlayerSeasonGamesDTO | null }
-  | { state: 'error' };
+type Load<T> =
+  { state: 'loading' } | { state: 'ok'; data: T | null } | { state: 'error' };
+type SeasonLoad = Load<PlayerSeasonGamesDTO>;
+type ProfileLoad = Load<PlayerProfileDTO>;
 
 /**
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
- * Saturdays of the season, seasons table, results as captain (PlayersStatsStore). DUMMY: radar,
- * rivals, head to head and first picks (see `FF_PLAYER_RADAR`, `FF_PLAYER_RIVALS`, `FF_PLAYER_CAPTAIN_H2_H`).
+ * Saturdays of the season, seasons table, results as captain (PlayersStatsStore), radar, positions
+ * and team colours, opponents and allies (S10.58). DUMMY: head to head and first picks of a captain
+ * (see `FF_PLAYER_CAPTAIN_H2_H`).
  */
 @Component({
   selector: 'sfl-player-board-page',
   imports: [
+    NgTemplateOutlet,
     TagChipsComponent,
     PhotoGridComponent,
     PlayerChipComponent,
@@ -98,6 +111,14 @@ type SeasonLoad =
     }
     .medals b {
       color: var(--sfl-text);
+    }
+    .shirt {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      /* A fill is not a text: the yellow team is yellow on beige too (S10.50) */
+      --sfl-team-yellow: var(--sfl-fill);
     }
     .sat {
       list-style: none;
@@ -457,8 +478,20 @@ type SeasonLoad =
                   [sub]="true"
                   title="Style of play"
                 >
-                  <!-- DUMMY (FF_PLAYER_RADAR): the league average per axis needs league totals -->
-                  <sfl-radar [axes]="radar" />
+                  @if (profileFailed()) {
+                    <ng-container [ngTemplateOutlet]="profileError" />
+                  } @else if (profileLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else if (radar().length) {
+                    <sfl-radar [axes]="radar()" />
+                    <p class="k-hint">
+                      The edge is the best of the league, the dashed line is the
+                      league average. Per game; presence is the share of the
+                      league games.
+                    </p>
+                  } @else {
+                    <p class="k-muted k-small">No published games yet.</p>
+                  }
                 </sfl-card>
               </div>
             </sfl-section>
@@ -493,56 +526,136 @@ type SeasonLoad =
                     Games played in the team that picked first or second.
                   </p>
                 </sfl-card>
+                <sfl-card
+                  *sflFeature="'FF_PLAYER_TEAMS'"
+                  flag="FF_PLAYER_TEAMS"
+                  [sub]="true"
+                  title="Positions and teams"
+                >
+                  @if (profileFailed()) {
+                    <ng-container [ngTemplateOutlet]="profileError" />
+                  } @else if (profileLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else {
+                    @for (p of positions(); track p.role) {
+                      <div class="k-row k-between">
+                        <span>{{ p.name }}</span>
+                        <b class="k-num">{{ p.pct }}%</b>
+                      </div>
+                    }
+                    @for (c of colors(); track c.name) {
+                      <div class="k-row k-between">
+                        <span>
+                          <span
+                            class="shirt"
+                            [style.background]="c.color"
+                          ></span>
+                          {{ c.name }}
+                        </span>
+                        <span>
+                          <span class="k-muted k-small">{{ c.rec }}</span>
+                          <b class="k-num">&ngsp;{{ c.pct }}%</b>
+                        </span>
+                      </div>
+                    }
+                    <p class="k-hint">
+                      @if (positions().length) {
+                        Position: share of the games started in it, from S26/27.
+                      }
+                      Team colour: wins–draws–losses and the win rate.
+                    </p>
+                  }
+                </sfl-card>
               </div>
             </sfl-section>
           }
 
-          <sfl-section
-            *sflFeature="'FF_PLAYER_RIVALS'"
-            flag="FF_PLAYER_RIVALS"
-            title="Opponents and allies"
-          >
-            <!-- DUMMY (FF_PLAYER_RIVALS): rivals and allies need the history of games with both squads -->
-            <div class="k-grid">
-              <sfl-card
-                [sub]="true"
-                title="Toughest opponents"
-              >
-                <ul class="k-list">
-                  @for (r of rivals; track r.name) {
-                    <li>
-                      <sfl-player-chip
-                        class="k-grow"
-                        [name]="r.name"
-                        [size]="28"
-                      />
-                      <span class="k-muted k-small">{{ r.rec }}</span>
-                      <b>{{ r.pct }}%</b>
-                    </li>
+          @if (meta()) {
+            <sfl-section
+              *sflFeature="'FF_PLAYER_RIVALS'"
+              flag="FF_PLAYER_RIVALS"
+              title="Opponents and allies"
+            >
+              @if (profileFailed()) {
+                <ng-container [ngTemplateOutlet]="profileError" />
+              } @else if (profileLoading()) {
+                <sfl-state kind="loading" />
+              } @else if (opponents().length || allies().length) {
+                <div class="k-grid">
+                  <sfl-card
+                    [sub]="true"
+                    title="Toughest opponents"
+                  >
+                    <ul class="k-list">
+                      @for (r of opponents(); track r.player.id) {
+                        <li>
+                          <sfl-player-chip
+                            class="k-grow"
+                            [name]="r.player.nickname"
+                            [playerId]="r.player.id"
+                            [src]="pictureOf(r.player)"
+                            [deceased]="isDeceased(r.player)"
+                            [size]="28"
+                          />
+                          <span class="k-muted k-small">{{ r.rec }}</span>
+                          <b>{{ r.pct }}%</b>
+                        </li>
+                      } @empty {
+                        <li class="k-muted">Nobody yet.</li>
+                      }
+                    </ul>
+                    <p class="k-hint">
+                      Win rate of {{ p.nickname }} when this player was in the
+                      other team. At least 5 games.
+                    </p>
+                  </sfl-card>
+                  <sfl-card
+                    [sub]="true"
+                    title="Best allies"
+                  >
+                    <ul class="k-list">
+                      @for (r of allies(); track r.player.id) {
+                        <li>
+                          <sfl-player-chip
+                            class="k-grow"
+                            [name]="r.player.nickname"
+                            [playerId]="r.player.id"
+                            [src]="pictureOf(r.player)"
+                            [deceased]="isDeceased(r.player)"
+                            [size]="28"
+                          />
+                          <span class="k-muted k-small">{{ r.rec }}</span>
+                          <b>{{ r.pct }}%</b>
+                        </li>
+                      } @empty {
+                        <li class="k-muted">Nobody yet.</li>
+                      }
+                    </ul>
+                    <p class="k-hint">
+                      Win rate of {{ p.nickname }} when this player was in the
+                      same team. At least 5 games.
+                    </p>
+                  </sfl-card>
+                </div>
+              } @else {
+                <sfl-state
+                  title="Not enough games yet"
+                  text="Opponents and allies need at least 5 games with the same player."
+                >
+                  @if (key() !== 'all') {
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      (click)="pick('all')"
+                    >
+                      Show all time
+                    </button>
                   }
-                </ul>
-                <p class="k-hint">At least 5 games.</p>
-              </sfl-card>
-              <sfl-card
-                [sub]="true"
-                title="Best allies"
-              >
-                <ul class="k-list">
-                  @for (r of rivals.slice().reverse(); track r.name) {
-                    <li>
-                      <sfl-player-chip
-                        class="k-grow"
-                        [name]="r.name"
-                        [size]="28"
-                      />
-                      <span class="k-muted k-small">{{ r.rec }}</span>
-                      <b>{{ 100 - r.pct }}%</b>
-                    </li>
-                  }
-                </ul>
-              </sfl-card>
-            </div>
-          </sfl-section>
+                </sfl-state>
+              }
+            </sfl-section>
+          }
 
           <sfl-section
             *sflFeature="'FF_PLAYER_SEASONS'"
@@ -730,6 +843,21 @@ type SeasonLoad =
           </sfl-section>
         }
       }
+      <ng-template #profileError>
+        <sfl-state
+          kind="error"
+          title="This block did not load"
+          text="The server did not answer. Try again in a minute."
+        >
+          <button
+            sflBtn
+            type="button"
+            (click)="attempt.set(attempt() + 1)"
+          >
+            Try again
+          </button>
+        </sfl-state>
+      </ng-template>
     </div>
   `,
 })
@@ -987,20 +1115,67 @@ export class PlayerBoardPageComponent {
     second: this.meta()?.totalPlayedAsSecondDraft ?? 0,
   }));
 
-  // ---- DUMMY (player.radar, player.rivals): not derivable from the player metadata
-  protected readonly radar = [
-    { t: 'Goals', a: 0.9, b: 0.5 },
-    { t: 'Assists', a: 0.4, b: 0.5 },
-    { t: 'Headers', a: 0.8, b: 0.4 },
-    { t: 'Wins', a: 0.7, b: 0.5 },
-    { t: 'MVP', a: 0.85, b: 0.3 },
-    { t: 'Presence', a: 1, b: 0.7 },
-  ];
-  protected readonly rivals = [
-    { name: 'Wolf', rec: '2–1–5', pct: 25 },
-    { name: 'Tank', rec: '3–1–4', pct: 38 },
-    { name: 'Hawk', rec: '4–2–3', pct: 44 },
-  ];
+  /** The blocks of how he plays share one request (S10.58). */
+  private readonly profileOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_RIVALS') ||
+      (this.chartsOn() &&
+        (this.features.isOn('FF_PLAYER_RADAR') ||
+          this.features.isOn('FF_PLAYER_TEAMS'))),
+  );
+  private readonly profile = toSignal(
+    toObservable(
+      computed(() => ({
+        id: this.meta() && this.profileOn() ? this.id() : null,
+        season: this.key(),
+        attempt: this.attempt(),
+      })),
+    ).pipe(
+      switchMap(({ id, season }) =>
+        id
+          ? this.playersService.profile(id, season).pipe(
+              map((data): ProfileLoad => ({ state: 'ok', data })),
+              catchError(() => of<ProfileLoad>({ state: 'error' })),
+              startWith<ProfileLoad>({ state: 'loading' }),
+            )
+          : of<ProfileLoad>({ state: 'ok', data: null }),
+      ),
+    ),
+    { initialValue: { state: 'loading' } as ProfileLoad },
+  );
+  protected readonly profileLoading = computed(
+    () => this.profile().state === 'loading',
+  );
+  protected readonly profileFailed = computed(
+    () => this.profile().state === 'error',
+  );
+  private readonly profileData = computed(() => {
+    const load = this.profile();
+    return load.state === 'ok' ? load.data : null;
+  });
+  private readonly profileSystem = computed(() => {
+    const data = this.profileData();
+    return this.system() === 'Positional' ? data?.positional : data?.ancient;
+  });
+  protected readonly radar = computed(() =>
+    radarAxes(this.profileSystem()?.style ?? []),
+  );
+  protected readonly positions = computed(() =>
+    positionRows(this.profileData()?.positions ?? []),
+  );
+  protected readonly colors = computed(() => {
+    const system = this.profileSystem();
+    return system ? colorRows(system.colors) : [];
+  });
+  protected readonly opponents = computed(() =>
+    pairRows(
+      this.profileSystem()?.opponents ?? [],
+      this.store.playersEntities(),
+    ),
+  );
+  protected readonly allies = computed(() =>
+    pairRows(this.profileSystem()?.allies ?? [], this.store.playersEntities()),
+  );
 
   protected load() {
     this.store.load();
