@@ -128,7 +128,9 @@ export function orderChecks(input: {
           want === have
             ? want === 0
               ? `No ${WORD[key][1]}`
-              : `All ${want} ${word} are in the order`
+              : want === 1
+                ? `The only ${word} is in the order`
+                : `All ${want} ${word} are in the order`
             : `${have} of ${want} ${word} are in the order`,
       };
     },

@@ -515,9 +515,16 @@ export class WizardState {
       ? `Game ${number} · ${seasonLabel(season)}`
       : 'New game';
   });
+  /** "S26/27", or a dash until the day is picked. */
+  readonly seasonOfGame = computed(() => {
+    const { season } = this.game();
+    return season ? seasonLabel(season) : '—';
+  });
   readonly title = computed(() => {
     const { number, season } = this.game();
-    return number && season ? `Game ${number} · season ${season}` : 'New game';
+    return number && season
+      ? `Game ${number} · season ${seasonLabel(season)}`
+      : 'New game';
   });
 
   /** The rare players (not played in six months) are hidden in the draft until asked for (S10.84). Lives apart from the filters: a pick or "Reset filters" keeps it. */
@@ -655,11 +662,13 @@ export class WizardState {
     const m = goalMoments(this.events(), this.teamIds());
     return { first: m.first, winning: this.orderDone() ? m.winning : null };
   });
-  momentOf(index: number) {
+  /** The marks of a goal: the only goal of a 1:0 is both the first and the winning one. */
+  momentsOf(index: number) {
     const m = this.goalMoments();
-    if (m.winning === index) return 'Winning goal';
-    if (m.first === index) return 'First goal';
-    return '';
+    return [
+      ...(m.first === index ? ['First goal'] : []),
+      ...(m.winning === index ? ['Winning goal'] : []),
+    ];
   }
   /** Real mistakes of the order (a wrong team, a goal the totals do not have), not the goals left. */
   readonly orderErrors = computed(() =>
@@ -1285,9 +1294,15 @@ export class WizardState {
       });
   }
 
+  /** The server gives no lease of a published game: it is revoked first, then changed (S10.97). */
+  readonly published = computed(
+    () => this.game().status === EnumGameStatus.Published,
+  );
+
   private readonly autosaveInput = computed(() => ({
     mode: this.store.mode(),
     lease: this.lease.state(),
+    published: this.published(),
     valid:
       this.store.errors().size === 0 &&
       !this.linkProblem() &&
@@ -1323,6 +1338,7 @@ export class WizardState {
     return saveStatusOf({
       created,
       busy: this.lease.state() === 'busy',
+      published: this.published(),
       saving: this.store.saving(),
       changed: this.store.hasChanges(),
       valid: created ? this.autosaveInput().valid : this.canSave(),
@@ -1938,13 +1954,22 @@ export class WizardState {
   /** Somebody else holds the lease: the steps can be looked through, not changed. */
   readonly locked = computed(() => this.lease.state() === 'busy');
 
-  private askBusy() {
+  /** Why the wizard is read only, as the page and the question say it. */
+  readonly readOnlyReason = computed(() => {
+    if (this.published())
+      return 'This game is published. Revoke the publication on the Games page to change it';
     const until = this.lease.until();
+    return `${this.lease.owner() ?? 'Someone'} is editing this game${
+      until ? ` until ${format(until, 'HH:mm')}` : ''
+    }`;
+  });
+
+  private askBusy() {
     const data: ConfirmDialogData = {
-      title: 'Game is locked',
-      text: `${this.lease.owner() ?? 'Someone'} is editing this game${
-        until ? ` until ${format(until, 'HH:mm')}` : ''
-      }. Go back to the games, or stay and look through it: nothing can be changed while it is locked.`,
+      title: this.published() ? 'Game is published' : 'Game is locked',
+      text: `${this.readOnlyReason()}. Go back to the games, or stay and look through it: nothing can be changed ${
+        this.published() ? 'here' : 'while it is locked'
+      }.`,
       confirmLabel: 'Back to games',
       cancelLabel: 'Stay and look',
     };

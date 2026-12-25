@@ -162,7 +162,7 @@ import { describeAction } from '../model/describe-action';
           <div class="n">waiting for review</div>
         </li>
         <li>
-          <div class="l">Season {{ season() }}</div>
+          <div class="l">Season {{ seasonName() }}</div>
           <div class="v">{{ published().length }}</div>
           <div class="n">games published</div>
         </li>
@@ -353,7 +353,7 @@ import { describeAction } from '../model/describe-action';
 export class AdminDashboardPageComponent {
   private readonly games = inject(GamesStore);
   private readonly players = inject(PlayersStore);
-  protected readonly season = inject(SeasonStore).season;
+  protected readonly seasonName = inject(SeasonStore).label;
   protected readonly steps = ['New', 'Draft', 'Published'];
   private readonly next = nextSaturday(new Date());
   protected readonly nextLabel = format(this.next, 'EEE d MMM');
