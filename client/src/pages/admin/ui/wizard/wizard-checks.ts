@@ -8,8 +8,9 @@ import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
 /**
- * The checks before publishing (S10.146), in the panel of the toolbar: a broken rule, a required
- * item still empty, done; the optional items in grey. Fix opens the step and closes the panel.
+ * What the game needs before it is published (S10.146), the section Required of "To check"
+ * (S10.157): a broken rule, an item still empty, done; the optional items in grey. Nobody ticks
+ * them: they close when the game is filled. A click on an item opens its step.
  */
 @Component({
   selector: 'sfl-wizard-checks',
@@ -22,12 +23,19 @@ import { WizardState } from '../../model/wizard.state';
       list-style: none;
     }
     li {
+      position: relative;
       display: flex;
       gap: 10px;
       align-items: center;
       min-height: var(--sfl-target);
       padding: 6px 0;
       border-top: 1px solid var(--sfl-border);
+    }
+    /* The whole row is the button */
+    li button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
     li:first-child {
       border-top: 0;
@@ -73,7 +81,7 @@ import { WizardState } from '../../model/wizard.state';
     }
   `,
   template: `
-    <ul aria-label="Checks before publishing">
+    <ul aria-label="Required to publish">
       @for (c of w.checks(); track c.id) {
         <li
           [attr.data-publish-check]="c.id"
@@ -96,16 +104,16 @@ import { WizardState } from '../../model/wizard.state';
             </span>
             <small>{{ c.hint }}</small>
           </span>
-          @if (c.state !== 'ok' && c.step !== null && !c.optional) {
+          @if (c.state !== 'ok' && c.step !== null) {
             <button
               sflBtn
               size="sm"
               variant="ghost"
               type="button"
-              [attr.aria-label]="'Fix: ' + c.text"
+              [attr.aria-label]="(c.optional ? 'Add: ' : 'Fix: ') + c.text"
               (click)="fix(c.step)"
             >
-              Fix
+              {{ c.optional ? 'Add' : 'Fix' }}
             </button>
           }
         </li>
@@ -129,7 +137,7 @@ export class WizardChecksComponent {
   }
 
   protected fix(step: number) {
-    this.w.go(step);
+    this.w.openStep(step);
     this.fixed.emit();
   }
 }

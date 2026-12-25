@@ -31,14 +31,15 @@ export class RolesGuard implements CanActivate {
     }
 
     // The threshold of the action, as the owner set it (S8.28, ADR 0030)
-    const action = this.reflector.getAllAndOverride<PermissionKey | undefined>(
-      CAN_KEY,
-      targets,
-    );
-    if (action) {
+    const actions = this.reflector.getAllAndOverride<
+      PermissionKey[] | undefined
+    >(CAN_KEY, targets);
+    if (actions) {
       const roles: string[] =
         (context.switchToHttp().getRequest<Request>() as any).user?.roles ?? [];
-      if (await this.permissions.allows(roles, action)) return true;
+      for (const action of actions) {
+        if (await this.permissions.allows(roles, action)) return true;
+      }
       throw new ForbiddenException();
     }
 
