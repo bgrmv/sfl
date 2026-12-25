@@ -24,7 +24,12 @@ import {
   GameNoteBarComponent,
   GameNoteStore,
 } from '@features/game-note';
+import {
+  ThemeMenuComponent,
+  ThemeSwitchComponent,
+} from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
+import { ThemeStore } from '@shared/store/theme.store';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
 // of the kit into the first bundle (its budget is 900 kB, S12.3)
@@ -75,6 +80,8 @@ interface NavLink {
     HeightVarDirective,
     FloatingNoteComponent,
     GameNoteBarComponent,
+    ThemeMenuComponent,
+    ThemeSwitchComponent,
     BetaWelcomeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +104,8 @@ export class AppComponent {
     ),
     { initialValue: this.router.url.startsWith('/admin') },
   );
+  /** Puts the chosen theme on the page, the admin included (S10.50) */
+  protected readonly theme = inject(ThemeStore);
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),

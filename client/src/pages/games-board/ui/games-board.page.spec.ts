@@ -411,6 +411,20 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
     ).toBe('The course of the score: Wolf 0:1, Otter 1:1, Otter 2:1');
   });
 
+  it.each([
+    ['', '[data-poster]'],
+    ['season', '[data-column]'],
+    ['goals', '[data-course]'],
+  ])('the boards of "%s" are dark in the light theme too', (view, item) => {
+    const el = open(view);
+    expect(el.querySelector(item)).not.toBeNull();
+    for (const one of el.querySelectorAll(item))
+      expect(
+        one.closest('[data-theme="dark"]') ??
+          one.querySelector(':scope > [data-theme="dark"]'),
+      ).not.toBeNull();
+  });
+
   it('the view of the season asks no portions: it has the whole season already', () => {
     const observe = vi.fn();
     vi.stubGlobal(

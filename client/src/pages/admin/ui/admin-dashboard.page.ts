@@ -43,8 +43,8 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
       padding: 14px 16px;
     }
     .kpis li.accent {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     .kpis .l {
@@ -98,8 +98,8 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
       color: var(--sfl-muted);
     }
     .chain li[aria-current='step'] {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .cards {
       list-style: none;

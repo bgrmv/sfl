@@ -17,26 +17,31 @@ import { GameMvpsComponent } from './game-mvps';
       gap: 12px;
     }
     a {
+      display: grid;
+      min-width: 0;
+      border-radius: var(--sfl-radius);
+      text-decoration: none;
+    }
+    a:hover {
+      outline: 2px solid var(--sfl-text);
+      outline-offset: 2px;
+    }
+    /* A board, dark in both themes; the outline of the link stays outside, on the page */
+    .board {
       display: flex;
       flex-direction: column;
       gap: 12px;
       min-width: 0;
       padding: 16px;
-      border-radius: var(--sfl-radius);
+      border-radius: inherit;
       background: var(--sfl-surface);
       color: var(--sfl-text);
-      text-decoration: none;
-    }
-    a:hover {
-      background: var(--sfl-surface-2);
     }
     .hero {
       grid-column: 1 / -1;
-      background: var(--sfl-score-bg);
     }
-    .hero:hover {
+    .hero .board {
       background: var(--sfl-score-bg);
-      outline: 2px solid var(--sfl-text);
     }
     .line {
       display: flex;
@@ -106,34 +111,43 @@ import { GameMvpsComponent } from './game-mvps';
         [class.hero]="first"
         [routerLink]="g.link | sflPage"
       >
-        <span class="line">
-          <span>Game {{ g.number }}, {{ g.date }}</span>
-          <b>{{ g.draft ? 'Draft' : g.note }}</b>
-        </span>
-        @if (first) {
-          <span class="versus">
-            <span [style.color]="g.sides[0].color">{{ g.sides[0].label }}</span>
-            <span class="score">{{ g.score[0] }}:{{ g.score[1] }}</span>
-            <span [style.color]="g.sides[1].color">{{ g.sides[1].label }}</span>
+        <span
+          class="board"
+          data-theme="dark"
+        >
+          <span class="line">
+            <span>Game {{ g.number }}, {{ g.date }}</span>
+            <b>{{ g.draft ? 'Draft' : g.note }}</b>
           </span>
-        }
-        <sfl-course-chart
-          [game]="g"
-          [named]="first"
-        />
-        @if (!first) {
-          @for (s of g.sides; track $index) {
-            <span
-              class="team"
-              [class.lost]="g.winner !== null && g.winner !== $index"
-            >
-              <i [style.background]="s.color"></i>
-              {{ s.label }}
-              <b>{{ s.score }}</b>
+          @if (first) {
+            <span class="versus">
+              <span [style.color]="g.sides[0].color">
+                {{ g.sides[0].label }}
+              </span>
+              <span class="score">{{ g.score[0] }}:{{ g.score[1] }}</span>
+              <span [style.color]="g.sides[1].color">
+                {{ g.sides[1].label }}
+              </span>
             </span>
           }
-        }
-        <sfl-game-mvps [mvps]="g.mvps" />
+          <sfl-course-chart
+            [game]="g"
+            [named]="first"
+          />
+          @if (!first) {
+            @for (s of g.sides; track $index) {
+              <span
+                class="team"
+                [class.lost]="g.winner !== null && g.winner !== $index"
+              >
+                <i [style.background]="s.color"></i>
+                {{ s.label }}
+                <b>{{ s.score }}</b>
+              </span>
+            }
+          }
+          <sfl-game-mvps [mvps]="g.mvps" />
+        </span>
       </a>
       @if (first) {
         <p class="how">

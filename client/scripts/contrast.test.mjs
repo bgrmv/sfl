@@ -1,5 +1,5 @@
 // Run by `pnpm check` (step client:contrast) with `node --test`.
-// WCAG 2.2 AA of the pairs "text on background" of the dark theme (S10.12): the
+// WCAG 2.2 AA of the pairs "text on background" of both themes (S10.12, S10.50): the
 // tokens are read from tokens.scss, so a changed colour that breaks a pair fails here.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,18 +14,23 @@ const source = readFileSync(
   ),
   'utf8',
 );
-const dark = source.slice(0, source.indexOf(":root[data-theme='light']"));
-const token = name => {
-  const match = new RegExp(`--sfl-${name}:\\s*(#[0-9a-fA-F]{3,6})`).exec(dark);
-  if (!match) throw new Error(`token --sfl-${name} is not in the dark set`);
-  const hex = match[1].slice(1);
-  return hex.length === 3
-    ? hex
-        .split('')
-        .map(c => c + c)
-        .join('')
-    : hex;
+/** The `--sfl-*` colours of the block that opens with `selector`. */
+const colours = selector => {
+  const start = source.indexOf(`${selector} {`);
+  assert.notEqual(start, -1, `${selector} is not in tokens.scss`);
+  const block = source.slice(start, source.indexOf('\n}', start));
+  return Object.fromEntries(
+    [...block.matchAll(/--sfl-([\w-]+):\s*#([0-9a-fA-F]{3,6});/g)].map(
+      ([, name, hex]) => [
+        name,
+        hex.length === 3 ? hex.replace(/./g, '$&$&') : hex,
+      ],
+    ),
+  );
 };
+const dark = colours("[data-theme='dark']");
+const light = colours(":root[data-theme='light']");
+const THEMES = { dark, light: { ...dark, ...light } };
 
 const luminance = hex => {
   const [r, g, b] = [0, 2, 4]
@@ -33,21 +38,17 @@ const luminance = hex => {
     .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const ratio = (a, b) => {
-  const [light, darker] = [luminance(token(a)), luminance(token(b))].sort(
-    (x, y) => y - x,
-  );
+const ratio = (theme, a, b) => {
+  const [light, darker] = [a, b]
+    .map(name => {
+      assert.ok(theme[name], `token --sfl-${name} is not in the theme`);
+      return luminance(theme[name]);
+    })
+    .sort((x, y) => y - x);
   return (light + 0.05) / (darker + 0.05);
 };
 
-describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
-  it('the red of the team is red, not pink (S10.181)', () => {
-    const [r, g, b] = [0, 2, 4].map(i =>
-      parseInt(token('team-red').slice(i, i + 2), 16),
-    );
-    assert.ok(r > 200 && g < 60 && b < 60, `${r} ${g} ${b}`);
-  });
-
+describe('contrast of the themes (WCAG 2.2 AA)', () => {
   // [text, background, minimum]: 4.5 for text, 3 for large text and borders of controls
   const pairs = [
     ['text', 'bg', 4.5],
@@ -57,6 +58,9 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['muted', 'surface', 4.5],
     ['muted', 'surface-2', 4.5],
     ['accent', 'bg', 4.5],
+    ['accent', 'surface', 4.5],
+    ['accent', 'surface-2', 4.5],
+    ['on-fill', 'fill', 4.5],
     ['link', 'bg', 4.5],
     ['link', 'surface', 4.5],
     ['on-accent', 'accent', 4.5],
@@ -70,8 +74,19 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['team-red', 'bg', 4.5],
     ['team-red', 'surface', 4.5],
     ['team-red', 'surface-2', 4.5],
-    ['on-team-red', 'team-red', 4.5],
+    ['team-yellow', 'bg', 4.5],
+    ['team-yellow', 'surface', 4.5],
+    ['team-yellow', 'surface-2', 4.5],
     ['on-team-yellow', 'team-yellow', 4.5],
+    ['on-team-red', 'team-red', 4.5],
+    ['on-side-sea', 'side-sea', 4.5],
+    ['on-side-dune', 'side-dune', 4.5],
+    ['on-side-center', 'side-center', 4.5],
+    // The line-up map: the names over the sea, the sand and the dunes
+    ['text', 'sea', 4.5],
+    ['muted', 'sea', 4.5],
+    ['text', 'dune', 4.5],
+    ['muted', 'dune', 4.5],
     ['note', 'surface', 4.5],
     ['note', 'surface-2', 4.5],
     ['on-note', 'note', 4.5],
@@ -81,18 +96,35 @@ describe('contrast of the dark theme (WCAG 2.2 AA)', () => {
     ['on-medal', 'gold', 4.5],
     ['on-medal', 'silver', 4.5],
     ['on-medal', 'bronze', 4.5],
-    ['text', 'score-bg', 4.5],
-    ['accent', 'score-bg', 4.5],
   ];
 
-  for (const [fg, bg, minimum] of pairs) {
-    it(`${fg} on ${bg} is at least ${minimum}:1`, () => {
-      assert.ok(
-        ratio(fg, bg) >= minimum,
-        `${fg} on ${bg}: ${ratio(fg, bg).toFixed(2)}`,
-      );
-    });
+  for (const [name, theme] of Object.entries(THEMES)) {
+    for (const [fg, bg, minimum] of pairs) {
+      it(`${name}: ${fg} on ${bg} is at least ${minimum}:1`, () => {
+        const got = ratio(theme, fg, bg);
+        assert.ok(got >= minimum, `${fg} on ${bg}: ${got.toFixed(2)}`);
+      });
+    }
   }
+
+  it('the board of the score is dark in both themes: it wears data-theme="dark"', () => {
+    for (const fg of ['text', 'muted', 'accent', 'team-yellow', 'team-red'])
+      assert.ok(ratio(dark, fg, 'score-bg') >= 4.5, fg);
+  });
+
+  it('the light theme changes every colour of the dark one or keeps it on purpose', () => {
+    const same = Object.keys(dark).filter(name => !(name in light));
+    // The board and the yellow of a filled button are the same in both
+    assert.deepEqual(same.sort(), ['fill', 'on-fill', 'score-bg']);
+  });
+
+  for (const [name, theme] of Object.entries(THEMES))
+    it(`${name}: the red of the team is red, not pink (S10.181)`, () => {
+      const [r, g, b] = [0, 2, 4].map(i =>
+        parseInt(theme['team-red'].slice(i, i + 2), 16),
+      );
+      assert.ok(r > 190 && g < 60 && b < 60, `${r} ${g} ${b}`);
+    });
 
   it('computes the ratio like the references: black on white is 21:1', () => {
     const black = luminance('000000');

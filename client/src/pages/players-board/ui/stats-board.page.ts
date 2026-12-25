@@ -225,8 +225,8 @@ const WIDE = {
       width: 16px;
       display: grid;
       place-items: center;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 800 var(--sfl-fs-label) / 1 var(--sfl-font-body);
       pointer-events: none;
     }
@@ -426,7 +426,7 @@ const WIDE = {
       align-items: center;
       justify-content: flex-end;
       border-radius: 0 var(--sfl-radius) var(--sfl-radius) 0;
-      background: linear-gradient(to left, rgb(0 0 0 / 0.55), transparent);
+      background: linear-gradient(to left, var(--sfl-shade), transparent);
     }
     .board-box.edge-right ~ .shade-right {
       opacity: 1;
@@ -435,7 +435,7 @@ const WIDE = {
     .board-box.edge-left .pin-cap {
       box-shadow:
         inset -1px 0 0 var(--sfl-border),
-        10px 0 12px -8px rgb(0 0 0 / 0.6);
+        10px 0 12px -8px var(--sfl-shade);
     }
     .nudge {
       display: grid;
@@ -444,8 +444,8 @@ const WIDE = {
       height: 24px;
       margin-right: 6px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 700 var(--sfl-fs-body) var(--sfl-font-body);
       line-height: 1;
     }

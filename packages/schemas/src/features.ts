@@ -18,8 +18,8 @@ export const FEATURE_CATALOG = {
   FF_SHELL_SEARCH: dummy(
     'Search of players and games: PlayersStore + GamesStore',
   ),
-  FF_SHELL_THEME_SWITCH: dummy(
-    'Light theme is S10.50; the switch is only a stub',
+  FF_SHELL_THEME_SWITCH: live(
+    'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
@@ -282,7 +282,7 @@ export const FEATURE_KEYS = Object.keys(FEATURE_CATALOG) as FeatureKey[];
 /** What a flag starts with on prod. Turning it here later changes nothing: the site does. */
 export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
-  FF_SHELL_THEME_SWITCH: false,
+  FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
@@ -419,7 +419,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
 /** The same for the local development. */
 export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
-  FF_SHELL_THEME_SWITCH: false,
+  FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,

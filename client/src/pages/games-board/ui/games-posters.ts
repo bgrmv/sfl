@@ -20,14 +20,20 @@ import { GameMvpsComponent } from './game-mvps';
       container-type: inline-size;
     }
     a {
+      display: grid;
+      min-width: 0;
+      border-radius: var(--sfl-radius);
+      text-decoration: none;
+    }
+    /* A board, dark in both themes; the outline of the link stays outside, on the page */
+    .board {
       display: flex;
       flex-direction: column;
       min-width: 0;
-      border-radius: var(--sfl-radius);
+      border-radius: inherit;
       overflow: hidden;
       background: var(--sfl-surface-2);
       color: var(--sfl-text);
-      text-decoration: none;
     }
     a:hover {
       outline: 2px solid var(--sfl-text);
@@ -166,28 +172,33 @@ import { GameMvpsComponent } from './game-mvps';
           data-poster
           [routerLink]="g.link | sflPage"
         >
-          <span class="halves">
-            @for (s of g.sides; track $index) {
-              <span
-                class="half"
-                [style.background]="g.winner === $index ? s.color : null"
-                [style.color]="g.winner === $index ? s.ink : null"
-              >
-                <span class="name">{{ s.label }}</span>
-                <span class="digits">{{ s.score }}</span>
-                <span class="scorers">{{ s.scorers }}</span>
-              </span>
-            }
-          </span>
-          <span class="foot">
-            <sfl-game-mvps [mvps]="g.mvps" />
-            @if (g.note) {
-              <span class="note">{{ g.note }}</span>
-            }
-            @if (g.draft) {
-              <sfl-badge tone="outline">Draft</sfl-badge>
-            }
-            <span class="when">Game {{ g.number }}, {{ g.date }}</span>
+          <span
+            class="board"
+            data-theme="dark"
+          >
+            <span class="halves">
+              @for (s of g.sides; track $index) {
+                <span
+                  class="half"
+                  [style.background]="g.winner === $index ? s.color : null"
+                  [style.color]="g.winner === $index ? s.ink : null"
+                >
+                  <span class="name">{{ s.label }}</span>
+                  <span class="digits">{{ s.score }}</span>
+                  <span class="scorers">{{ s.scorers }}</span>
+                </span>
+              }
+            </span>
+            <span class="foot">
+              <sfl-game-mvps [mvps]="g.mvps" />
+              @if (g.note) {
+                <span class="note">{{ g.note }}</span>
+              }
+              @if (g.draft) {
+                <sfl-badge tone="outline">Draft</sfl-badge>
+              }
+              <span class="when">Game {{ g.number }}, {{ g.date }}</span>
+            </span>
           </span>
         </a>
       } @else {
@@ -196,31 +207,36 @@ import { GameMvpsComponent } from './game-mvps';
           [routerLink]="g.link | sflPage"
         >
           <span
-            class="field"
-            [style.background]="field(g)"
-            [style.color]="g.sides[g.winner ?? 0].ink"
+            class="board"
+            data-theme="dark"
           >
-            <span class="when">
-              <span>{{ g.date }}</span>
-              <span>Game {{ g.number }}</span>
-            </span>
-            @for (s of g.sides; track $index) {
-              <span [class.lost]="lost(g, $index)">
-                <span class="digits">{{ s.score }}</span>
+            <span
+              class="field"
+              [style.background]="field(g)"
+              [style.color]="g.sides[g.winner ?? 0].ink"
+            >
+              <span class="when">
+                <span>{{ g.date }}</span>
+                <span>Game {{ g.number }}</span>
               </span>
-            }
-            @for (s of g.sides; track $index) {
-              <span class="name">{{ s.name }}</span>
-            }
-          </span>
-          <span class="foot">
-            <sfl-game-mvps [mvps]="g.mvps" />
-            @if (g.draft) {
-              <sfl-badge tone="outline">Draft</sfl-badge>
-            }
-            @if (g.note) {
-              <span class="note">{{ g.note }}</span>
-            }
+              @for (s of g.sides; track $index) {
+                <span [class.lost]="lost(g, $index)">
+                  <span class="digits">{{ s.score }}</span>
+                </span>
+              }
+              @for (s of g.sides; track $index) {
+                <span class="name">{{ s.name }}</span>
+              }
+            </span>
+            <span class="foot">
+              <sfl-game-mvps [mvps]="g.mvps" />
+              @if (g.draft) {
+                <sfl-badge tone="outline">Draft</sfl-badge>
+              }
+              @if (g.note) {
+                <span class="note">{{ g.note }}</span>
+              }
+            </span>
           </span>
         </a>
       }

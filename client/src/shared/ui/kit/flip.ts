@@ -89,7 +89,12 @@ import {
     >
       @for (c of chars(); track c.key) {
         @if (c.digit) {
-          <span class="tile">{{ c.ch }}</span>
+          <span
+            class="tile"
+            data-theme="dark"
+          >
+            {{ c.ch }}
+          </span>
         } @else {
           <span class="sep">{{ c.ch }}</span>
         }

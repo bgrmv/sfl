@@ -71,6 +71,18 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
   });
 });
 
+describe('AppComponent: the theme (S10.50)', () => {
+  it('a guest has the button in the header, a signed-in person has it in the account menu', () => {
+    expect(setup(null).querySelector('sfl-theme-menu')).not.toBeNull();
+    const fixture = render(['USER']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('sfl-theme-menu')).toBeNull();
+    el.querySelector<HTMLButtonElement>('.user-menu__trigger')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-user-menu sfl-theme-switch')).not.toBeNull();
+  });
+});
+
 describe('AppComponent: the footer (S10.174)', () => {
   it('is under every public page and leaves with its flag', async () => {
     const fixture = render(null);

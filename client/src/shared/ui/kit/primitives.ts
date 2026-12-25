@@ -104,7 +104,7 @@ export class ButtonDirective {
       padding: 20px;
       gap: 14px;
       background: var(--sfl-score-bg);
-      color: #f6f1e4;
+      color: var(--sfl-text);
       border-color: transparent;
     }
     header {
@@ -129,6 +129,7 @@ export class ButtonDirective {
     <section
       class="card"
       [class.score]="tone() === 'score'"
+      [attr.data-theme]="tone() === 'score' ? 'dark' : null"
       [class.done]="state() === 'done'"
       [class.attention]="state() === 'attention'"
       [attr.aria-label]="title()"
@@ -285,8 +286,8 @@ export class SectionComponent {
       white-space: nowrap;
     }
     :host(.accent) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     :host(.outline) {
@@ -331,8 +332,8 @@ export class BadgeComponent {
       letter-spacing: 0.04em;
     }
     :host(.accent) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     img {
       width: 100%;
@@ -402,8 +403,8 @@ export class AvatarComponent {
       background: var(--sfl-chip);
     }
     .W {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .L {
       background: transparent;
@@ -598,8 +599,8 @@ export class StatComponent {
       cursor: pointer;
     }
     button[aria-checked='true'] {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       border-color: var(--sfl-accent);
     }
     /* One frame around all: the ways to look at the same thing (S10.181) */
@@ -1066,6 +1067,8 @@ export class StateComponent {
       border-radius: 2px;
       overflow: hidden;
       gap: 2px;
+      /* A bar is not a text: the yellow team is yellow on beige too (S10.50) */
+      --sfl-team-yellow: var(--sfl-fill);
     }
     .a {
       background: var(--sfl-team-yellow);
