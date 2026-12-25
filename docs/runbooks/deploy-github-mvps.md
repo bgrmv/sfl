@@ -231,7 +231,7 @@ Seed на непустой базе ничего не делает, а `--reset`
 - **Образ и проверка идут параллельно:** в `deploy.yml` задания `check` и `image` стартуют вместе, деплой ждёт обоих.
 - **Порядок слоёв в `Dockerfile`:** то, что меняется в каждом коммите (`dist`, `public`), копируется после `pnpm install`. Тогда сервер на деплое скачивает ~10–20 МБ, а слой `node_modules` (~165 МБ) — только при изменении lockfile или базового образа.
 - **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый `node:22-bookworm-slim` (`--build-arg NODE_IMAGE=...`). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub (значение `ARG NODE_IMAGE` по умолчанию).
-- Версия поднимается в каждом коммите вместе с `docs/releases/X.Y.Z.md` и тегом `vX.Y.Z` ([ADR 0028](../adr/0028-release-per-commit.md)); теги пушатся с `git push --follow-tags`.
+- Версию вместе с `docs/releases/X.Y.Z.md` поднимает отдельный релизный PR, один на группу слитых историй ([ADR 0035](../adr/0035-one-release-pr-for-merged-stories.md)); тег `vX.Y.Z` ставится на его коммит после слияния. На прод лучше подтверждать запуск, созданный релизным PR.
 
 ## CI на PR
 
