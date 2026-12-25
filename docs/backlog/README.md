@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        32         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3         |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 160 (отменено: 3) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 161 (отменено: 3) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        17         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 361, из них отменено: 23.
+Всего историй: 362, из них отменено: 23.
 
 ---
 
