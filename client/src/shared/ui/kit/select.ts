@@ -287,6 +287,7 @@ let seq = 0;
           <div
             class="list"
             role="listbox"
+            tabindex="-1"
             [id]="uid + '-list'"
             [attr.aria-label]="label()"
             [attr.aria-multiselectable]="multiple() ? 'true' : null"

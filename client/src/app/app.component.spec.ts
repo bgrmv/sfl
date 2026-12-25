@@ -159,3 +159,52 @@ describe('AppComponent: the way into the admin', () => {
     expect(adminLink(null)).toBeNull();
   });
 });
+
+describe('AppComponent: from the keyboard (S11.11)', () => {
+  const press = (el: Element, key: string) =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+  it('«Skip to content» moves the focus to the content and does not leave the page', () => {
+    const el = setup(null);
+    document.body.append(el);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    el.querySelector('.skip')!.dispatchEvent(click);
+    // With <base href="/"> the browser would open /#main, the home page
+    expect(click.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('#main'));
+    el.remove();
+  });
+
+  it('Escape closes the menu of a phone and the focus goes back to its button', () => {
+    const fixture = render(null);
+    const el = fixture.nativeElement as HTMLElement;
+    const burger = el.querySelector<HTMLButtonElement>('.burger')!;
+    // Not drawn on a wide screen, so the test page cannot give it the focus itself
+    const focus = vi.spyOn(burger, 'focus');
+    burger.click();
+    fixture.detectChanges();
+    expect(burger.getAttribute('aria-expanded')).toBe('true');
+
+    press(el.querySelector('.main-nav a')!, 'Escape');
+    fixture.detectChanges();
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it('the menu of a phone closes when the focus leaves it', () => {
+    const fixture = render(null);
+    const el = fixture.nativeElement as HTMLElement;
+    const burger = el.querySelector<HTMLButtonElement>('.burger')!;
+    burger.click();
+    fixture.detectChanges();
+    const leave = (to: Element) => {
+      el.querySelector('.main-nav')!.dispatchEvent(
+        new FocusEvent('focusout', { relatedTarget: to }),
+      );
+      fixture.detectChanges();
+      return burger.getAttribute('aria-expanded');
+    };
+    expect(leave(el.querySelector('.main-nav a')!)).toBe('true');
+    expect(leave(el.querySelector('.side a')!)).toBe('false');
+  });
+});

@@ -16,7 +16,7 @@ const NAMES = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
 
 /**
  * The theme in the header: a button with the three choices behind it. A disclosure (WAI-ARIA
- * APG) as the account menu: Escape and a click outside close it.
+ * APG) as the account menu: Escape, a click outside and the focus that leaves close it.
  */
 @Component({
   selector: 'sfl-theme-menu',
@@ -25,6 +25,7 @@ const NAMES = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
   host: {
     '(document:click)': 'outside($event)',
     '(keydown.escape)': 'close()',
+    '(focusout)': 'left($event)',
   },
   styles: `
     :host {
@@ -100,6 +101,11 @@ export class ThemeMenuComponent {
     if (!this.open()) return;
     this.open.set(false);
     this.trigger().nativeElement.focus();
+  }
+
+  protected left(event: FocusEvent) {
+    const to = event.relatedTarget as Node | null;
+    if (to && !this.host.nativeElement.contains(to)) this.open.set(false);
   }
 
   protected outside(event: Event) {

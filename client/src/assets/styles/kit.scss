@@ -16,6 +16,14 @@ body {
   line-height: 1.5;
 }
 
+// The header of the site is sticky: what gets the focus or is scrolled to stops under it, not
+// behind it (WCAG 2.4.11). The header writes its height, the wizard the height of its bar
+html {
+  scroll-padding-top: calc(
+    max(var(--sfl-shell-top, 0px), var(--sfl-wizard-top, 0px)) + 8px
+  );
+}
+
 a {
   color: inherit;
   text-decoration: none;
