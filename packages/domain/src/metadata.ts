@@ -1,6 +1,7 @@
 import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
+  type GameForecast,
   type MvpPlace,
 } from '@sfl/schemas';
 
@@ -386,6 +387,8 @@ export interface IGameMetadata {
     [key in EnumPlayerPosition]: number;
   };
   players: Record<string, IPlayerGameResultMetadata>;
+  /** The snapshot of the publication (S10.148): a calculation of the metadata keeps it as it is. */
+  forecast?: GameForecast;
 
   // Mvp
   mvpByGoalsIds: string[];

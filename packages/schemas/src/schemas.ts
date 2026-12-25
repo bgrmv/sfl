@@ -808,10 +808,35 @@ export const fanInputSchema = z.object({
 });
 export type FanInput = z.infer<typeof fanInputSchema>;
 
+const percentPair = z.tuple([
+  z.int().check(z.gte(1), z.lte(99)),
+  z.int().check(z.gte(1), z.lte(99)),
+]);
+const systemForecastSchema = z.object({
+  /** The forecast by the careers before the game. */
+  expected: percentPair,
+  /** The points the teams made in the game, on the same curve. */
+  real: percentPair,
+});
+/**
+ * The forecast of a published game (GLOSSARY: Прогноз, S10.148), in the order of its teams.
+ * Stored at the publication and never calculated again; the positional system from S26/27.
+ */
+export const gameForecastSchema = z.object({
+  ancient: systemForecastSchema,
+  positional: z.optional(systemForecastSchema),
+});
+export type GameForecast = z.infer<typeof gameForecastSchema>;
+
+/** Checked at run time; the type stays `any`: the domain package describes the metadata. */
+const gameMetadataSchema: z.ZodMiniType<any> = z.catchall(
+  z.object({ forecast: z.optional(gameForecastSchema) }),
+  z.any(),
+);
+
 /**
  * A game as the server sends it. Dates are ISO strings on the wire. `metadata`
- * is calculated by the server; its shape is typed once the domain package
- * exists (S3.1), until then it is `any`.
+ * is calculated by the server; only the forecast in it is described, the rest is `any`.
  */
 export const gameShape = z.object({
   id: z.string(),
@@ -864,8 +889,7 @@ export const gameShape = z.object({
   fans: z.optional(z.array(gameFanSchema)),
   /** The tags of the game (S14.2): the ids, the names are in `GET /tags`. */
   tagIds: z.optional(z.array(z.string())),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  metadata: z.optional(z.any()),
+  metadata: z.optional(gameMetadataSchema),
 });
 export const gameSchema = z.looseObject({
   ...gameShape.shape,

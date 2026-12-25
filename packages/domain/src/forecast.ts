@@ -9,6 +9,16 @@ import {
   type GameInput,
   type GamePlayerStatistic,
 } from './game-metadata.js';
+import {
+  METADATA_DEFAULT,
+  type IPlayerGameResultMetadata,
+  type IPlayerMetadata,
+} from './metadata.js';
+import {
+  accumulatePlayerSeasonMetadata,
+  type SeasonGameInput,
+} from './player-season-metadata.js';
+import { hasPositions, type GameForecast } from '@sfl/schemas';
 
 export type ForecastSystem = 'ancient' | 'positional';
 
@@ -151,4 +161,95 @@ export function teamGamePoints(
     totals.set(teamId, (totals.get(teamId) ?? 0) + points);
   }
   return [totals.get(ids[0]) ?? 0, totals.get(ids[1]) ?? 0];
+}
+
+/** The form of a player in both systems. */
+export type CareerForms = Record<ForecastSystem, CareerForm>;
+
+const NO_FORM: CareerForm = { games: 0, points: 0, injured: 0 };
+
+/** The fields of a season or a career the form is made of. */
+export type CareerNumbers = Partial<Pick<IPlayerMetadata, 'totalGames'>> &
+  Partial<
+    Record<
+      `${ForecastSystem}RatingSystem`,
+      {
+        totalPoints?: number;
+        gamesOutcomes?: unknown[];
+        gamesInjured?: unknown[];
+      }
+    >
+  >;
+
+/**
+ * The form out of the stored numbers of a career (or of a season). The positional system counts
+ * only its own games, from S26/27; ANCIENT without outcomes (stored before S10.116) counts all.
+ */
+export function careerFormOf(
+  career: CareerNumbers | null | undefined,
+  system: ForecastSystem,
+): CareerForm {
+  const rating = career?.[`${system}RatingSystem`];
+  if (!rating) return NO_FORM;
+  return {
+    games:
+      rating.gamesOutcomes?.length ??
+      (system === 'ancient' ? (career.totalGames ?? 0) : 0),
+    points: rating.totalPoints ?? 0,
+    injured: rating.gamesInjured?.length ?? 0,
+  };
+}
+
+/** The form after one more game: what the game adds to the career. */
+export function formAfterGame(
+  forms: CareerForms | undefined,
+  player: IPlayerGameResultMetadata,
+  metadata: SeasonGameInput['metadata'],
+): CareerForms {
+  const game = accumulatePlayerSeasonMetadata(METADATA_DEFAULT, player, {
+    id: '',
+    metadata,
+  });
+  const add = (system: ForecastSystem): CareerForm => {
+    const before = forms?.[system] ?? NO_FORM;
+    const one = careerFormOf(game, system);
+    return {
+      games: before.games + one.games,
+      points: before.points + one.points,
+      injured: before.injured + one.injured,
+    };
+  };
+  return { ancient: add('ancient'), positional: add('positional') };
+}
+
+/**
+ * The snapshot of the forecast of a game (GLOSSARY: Прогноз, S10.148). `forms`: the careers of
+ * the whole league before the game by the id of the player, for the league mean; a player
+ * without one has no history. The positional system is there from S26/27.
+ */
+export function gameForecast(
+  game: GameInput,
+  forms: ReadonlyMap<string, CareerForms>,
+): GameForecast {
+  const [first, second] = game.teams.map(t => String(t.id));
+  const league = [...forms.values()];
+  const inSystem = (system: ForecastSystem) => ({
+    expected: expectedPercent(
+      game.statistics.map(row => ({
+        teamId: String(row.teamId),
+        form: forms.get(String(row.playerId))?.[system] ?? NO_FORM,
+        share: gameShare(row, system),
+      })),
+      [first, second],
+      leagueMean(league.map(f => f[system])),
+      system,
+    ),
+    real: realPercent(teamGamePoints(game, system), system),
+  });
+  return {
+    ancient: inSystem('ancient'),
+    ...(hasPositions(game.season)
+      ? { positional: inSystem('positional') }
+      : {}),
+  };
 }
