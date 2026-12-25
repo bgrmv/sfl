@@ -101,4 +101,19 @@ describe('the account menu under the avatar', () => {
     expect(trigger.querySelector('img')).toBeNull();
     expect(trigger.textContent?.trim()).toBe('IP');
   });
+
+  it('closes when the focus leaves it (S11.11)', () => {
+    const { el, fixture, trigger, open } = setup();
+    open();
+    const leave = (to: Element) => {
+      trigger.dispatchEvent(
+        new FocusEvent('focusout', { relatedTarget: to, bubbles: true }),
+      );
+      fixture.detectChanges();
+    };
+    leave(el.querySelector('.user-menu__panel button')!);
+    expect(el.querySelector('.user-menu__panel')).not.toBeNull();
+    leave(document.body);
+    expect(el.querySelector('.user-menu__panel')).toBeNull();
+  });
 });
