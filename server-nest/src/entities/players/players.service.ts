@@ -8,6 +8,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model, Types } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
+  type NameView,
+  type ShownName,
   TOURNAMENT_MAX_CAPTAINS,
   canJoinTournament,
   tournamentGames,
@@ -18,6 +20,7 @@ import { SeasonLockService } from '../seasons/season-lock.service';
 import { ImagesService } from 'src/shared/images/images.service';
 import { AccountActor, UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
+import { playerNames } from './utils/player-names';
 
 /** An id kept as an ObjectId or a string, as text. */
 const idText = (value: unknown): string | null =>
@@ -66,19 +69,20 @@ export class PlayersService {
     return date instanceof Date ? date.toISOString().slice(0, 10) : undefined;
   }
 
-  /** The user behind the player and the nickname of the player, or null if there is no such player. */
-  async personOf(
-    id: string,
-  ): Promise<{ userId: string; nickname: string } | null> {
+  /** The names of every player to show to this viewer, by id (S10.95). */
+  names(view: NameView): Promise<Map<string, ShownName>> {
+    return playerNames(this.playerModel, view);
+  }
+
+  /** The user behind the player, or null if there is no such player. */
+  async personOf(id: string): Promise<{ userId: string } | null> {
     const player = await this.playerModel
       .findById(id)
-      .select('user nickname')
+      .select('user')
       .lean()
       .exec();
 
-    return player
-      ? { userId: player.user.toString(), nickname: player.nickname }
-      : null;
+    return player ? { userId: player.user.toString() } : null;
   }
 
   async find(
@@ -116,11 +120,11 @@ export class PlayersService {
     return updated;
   }
 
-  /** The entrants of the captains tournament of a season (S10.138), by nickname. */
+  /** The entrants of the captains tournament of a season (S10.138). */
   async tournamentEntrants(season: number): Promise<string[]> {
     const players = await this.playerModel
-      .find({ tournamentSeasons: season }, { _id: 1, nickname: 1 })
-      .sort({ nickname: 1 })
+      .find({ tournamentSeasons: season }, { _id: 1 })
+      .sort({ _id: 1 })
       .lean()
       .exec();
     return players.map(p => String(p._id));
@@ -200,13 +204,11 @@ export class PlayersService {
   }
 
   async create(player: {
-    nickname: string;
     userId: string | Types.UUID;
     number?: number;
     note?: string;
   }): Promise<any> {
     const { id } = await this.playerModel.create({
-      nickname: player.nickname,
       user: new mongoose.Types.UUID(player.userId),
       number: player.number,
       note: player.note ?? '',
@@ -242,11 +244,11 @@ export class PlayersService {
     try {
       const players: any[] = [];
 
-      for (const { user: userBody, ...playerBody } of inputs) {
+      for (const { user: userBody, nickname, ...playerBody } of inputs) {
         const user = await this.usersService.createUser({
           ...userBody,
-          // The nickname is of the person (S10.155): until the player loses his, both carry it
-          nickname: playerBody.nickname,
+          // The nickname is of the person (S10.155)
+          nickname,
           roles: roleIds,
         });
         const entry: { playerId?: string; userId: string } = {
@@ -290,8 +292,9 @@ export class PlayersService {
 
   /**
    * The player stays in the games and the statistics, the person goes (S8.4):
-   * the nickname becomes "Former player ...", the user loses name, surname,
-   * avatar, age and email (see `UsersService.anonymize`), the photos lose the
+   * the user loses name, surname, nickname, avatar, age and email, so the player
+   * is shown as "Former player ..." (`displayNames`)
+   * (see `UsersService.anonymize`), the photos lose the
    * link to the player. Safe to repeat.
    */
   async anonymize(id: string, actor: AccountActor): Promise<ServerPlayer> {
@@ -309,9 +312,6 @@ export class PlayersService {
       .updateOne(
         { _id: id },
         {
-          $set: {
-            nickname: `Former player ${player.number ?? String(id).slice(-4)}`,
-          },
           // A tag may tell who the person was (S14.7)
           $unset: { tagIds: 1, photo: 1 },
         },

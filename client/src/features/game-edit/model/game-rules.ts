@@ -16,7 +16,7 @@ interface TeamToCheck {
 
 type StatisticToCheck = GameToCheck['statistics'][number] & {
   // The player of the row, to name them in a message
-  playerData?: { nickname?: string };
+  playerData?: { displayName?: string };
 };
 
 /**
@@ -45,7 +45,7 @@ export function validateGameRules({
   const teamName = (id?: string) =>
     teams.find(team => team.id === id)?.name ?? 'Unknown team';
   const playerName = (id?: string) =>
-    statistics.find(stat => stat.playerId === id)?.playerData?.nickname ??
+    statistics.find(stat => stat.playerId === id)?.playerData?.displayName ??
     'Unknown player';
 
   const violations = gameRuleViolations({

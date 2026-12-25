@@ -10,7 +10,7 @@ import {
   type CalendarNames,
   type PlayoffMatch,
 } from '@sfl/domain';
-import { isDeceased, pairReason } from '@entities/player';
+import { isDeceased, pairReason, nicknameOf } from '@entities/player';
 
 type GameLike = Parameters<typeof tournamentGames>[0][number];
 
@@ -19,7 +19,7 @@ export interface TournamentInput {
   games: readonly GameLike[];
   /** Captains of the last six months: in the pool of the season that goes on. */
   recentCaptains: Iterable<string>;
-  players: readonly { id: string; nickname: string; user?: unknown }[];
+  players: readonly { id: string; displayName: string; user?: unknown }[];
   /** The season goes on: the pool takes the recent captains, the next pairs are suggested. */
   current: boolean;
   /** The calendar of the organizer for the season, by nicknames; none: the suggestions alone. */
@@ -53,7 +53,10 @@ export function tournamentView({
   calendar: names = [],
   entrants = [],
 }: TournamentInput) {
-  const resolved = resolveCalendar(names, players);
+  const resolved = resolveCalendar(
+    names,
+    players.map(p => ({ id: p.id, nickname: nicknameOf(p as never) })),
+  );
   const setup = tournamentSetup({
     games: tournamentGames(games),
     entrants,
@@ -63,12 +66,12 @@ export function tournamentView({
   const { games: played, pool, regularGames, calendar } = setup;
   const state = captainsTournament(played, pool, { regularGames });
   const table = captainsRoundRobin(played, pool, { regularGames });
-  const nicknames = new Map(players.map(p => [p.id, p.nickname]));
+  const shown = new Map(players.map(p => [p.id, p.displayName]));
   const gone = new Set(
     players.filter(p => isDeceased(p as never)).map(p => p.id),
   );
   const name = (id: string | null) =>
-    id ? (nicknames.get(id) ?? 'Unknown') : 'TBD';
+    id ? (shown.get(id) ?? 'Unknown') : 'TBD';
   // The rows go as the standings: the leader first, who never captained last
   const order = state.standings.map(s => s.id);
   const rows = order.map(a => ({

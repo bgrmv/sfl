@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Game, IGame } from '../games/game.schema';
 import { Player } from '../players';
+import { nameView, playerNames } from '../players/utils/player-names';
 
 @Injectable()
 export class ChartsService {
@@ -14,19 +15,26 @@ export class ChartsService {
     private gameModel: Model<IGame>,
   ) {}
 
+  private async named<T extends { id: unknown }>(top: T[], signedIn: boolean) {
+    const names = await playerNames(this.playerModel, nameView(signedIn));
+    return top.map(row => ({
+      ...row,
+      displayName: names.get(String(row.id))?.displayName ?? '',
+    }));
+  }
+
   async topTotalPointsPlayers({
     season,
     limit = 20,
+    signedIn = false,
   }: {
     season: number;
     limit: number;
+    signedIn?: boolean;
   }): Promise<
     {
       id: string;
-      nickname: string;
-      user: {
-        name?: string;
-      };
+      displayName: string;
       ancientRatingSystem: {
         plusMinus: number;
         lastResult: number;
@@ -34,7 +42,7 @@ export class ChartsService {
       };
     }[]
   > {
-    return await this.playerModel
+    const top = await this.playerModel
       .aggregate(
         [
           {
@@ -50,8 +58,6 @@ export class ChartsService {
             $project: {
               _id: '$_id',
               id: '$_id',
-              user: '$user',
-              nickname: '$nickname',
               totalPoints: `$metadata.bySeason.${season}.ancientRatingSystem.totalPoints`,
             },
           },
@@ -61,45 +67,33 @@ export class ChartsService {
             },
           },
           { $limit: limit },
-          {
-            $lookup: {
-              from: 'users',
-              localField: 'user',
-              foreignField: '_id',
-              as: 'user',
-            },
-          },
-          { $unwind: '$user' },
-          // Public data: only what the chart labels need (S8.10). A whitelist, so
-          // that a new user field never leaks (a nested $set would merge, not replace)
+          // Public data: only what the chart labels need (S8.10)
           {
             $project: {
               _id: 0,
               id: 1,
-              nickname: 1,
               totalPoints: 1,
-              user: { name: '$user.name' },
             },
           },
         ],
         { maxTimeMS: 60000, allowDiskUse: true },
       )
       .exec();
+    return await this.named(top, signedIn);
   }
 
   async topAncientRatingSystemPlayers({
     season,
     limit = 20,
+    signedIn = false,
   }: {
     season: number;
     limit: number;
+    signedIn?: boolean;
   }): Promise<
     {
       id: string;
-      nickname: string;
-      user: {
-        name?: string;
-      };
+      displayName: string;
       ancientRatingSystem: {
         plusMinus: number;
         lastResult: number;
@@ -107,7 +101,7 @@ export class ChartsService {
       };
     }[]
   > {
-    return await this.playerModel
+    const top = await this.playerModel
       .aggregate(
         [
           {
@@ -123,8 +117,6 @@ export class ChartsService {
             $project: {
               _id: '$_id',
               id: '$_id',
-              user: '$user',
-              nickname: '$nickname',
               ancientRatingSystem: `$metadata.bySeason.${season}.ancientRatingSystem`,
             },
           },
@@ -136,29 +128,18 @@ export class ChartsService {
             },
           },
           { $limit: limit },
-          {
-            $lookup: {
-              from: 'users',
-              localField: 'user',
-              foreignField: '_id',
-              as: 'user',
-            },
-          },
-          { $unwind: '$user' },
-          // Public data: only what the chart labels need (S8.10). A whitelist, so
-          // that a new user field never leaks (a nested $set would merge, not replace)
+          // Public data: only what the chart labels need (S8.10)
           {
             $project: {
               _id: 0,
               id: 1,
-              nickname: 1,
               ancientRatingSystem: 1,
-              user: { name: '$user.name' },
             },
           },
         ],
         { maxTimeMS: 60000, allowDiskUse: true },
       )
       .exec();
+    return await this.named(top, signedIn);
   }
 }

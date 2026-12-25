@@ -8,7 +8,8 @@ import { SeasonsPageComponent } from './seasons.page';
 it('the card of a season names it by both years (S10.97)', () => {
   const player = {
     id: 'a',
-    nickname: 'Wolf',
+    displayName: 'Wolf',
+    shortName: 'Wolf',
     active: true,
     mainRole: null,
     metadata: {

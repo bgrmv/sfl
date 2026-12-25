@@ -11,11 +11,17 @@ import { AdminPlayerPageComponent } from './admin-player.page';
 
 const player = {
   id: 'p1',
-  nickname: 'Twin',
+  displayName: 'Ivan Petrov',
+  shortName: 'I. Petrov',
   number: 14,
   isCaptain: false,
   note: 'The tall one',
-  user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
+  user: {
+    name: 'Ivan',
+    surname: 'Petrov',
+    nickname: 'Twin',
+    birthDate: '1991-03-02',
+  },
 };
 
 function setup(

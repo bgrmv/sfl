@@ -40,7 +40,10 @@ describe('API: players', () => {
 
     expect(isSuccess(res.status)).toBe(true);
     expect(res.body.data).toHaveLength(2);
-    expect(res.body.data[0]).toMatchObject({ nickname: 'Bomber', number: 9 });
+    expect(res.body.data[0]).toMatchObject({
+      user: { nickname: 'Bomber' },
+      number: 9,
+    });
     expect(res.body.data[0].user).toMatchObject({ email: 'bomber@sfl.test' });
   });
 
@@ -51,7 +54,7 @@ describe('API: players', () => {
     expect(byId.status).toBe(200);
     expect(byId.body.data).toMatchObject({
       id: player.id,
-      nickname: player.nickname,
+      displayName: expect.stringMatching(/^Test S\./),
     });
 
     const list = await t
@@ -91,7 +94,7 @@ describe('API: players', () => {
     expect(isSuccess(res.status)).toBe(true);
 
     const after = await t.api().get(`/rest/players/${player.id}`);
-    expect(after.body.data.nickname).toBe('Renamed');
+    expect(after.body.data.user.nickname).toBe('Renamed');
   });
 
   it('DELETE archives: the player and the user stay (S8.32)', async () => {
@@ -158,7 +161,7 @@ describe('API: players', () => {
       expect(after).not.toHaveProperty('isAdmin');
 
       const stored = await t.model('Player').findById(player.id).lean();
-      expect(stored.nickname).toBe('Whitelisted');
+      expect(after.nickname).toBe('Whitelisted');
       expect(JSON.stringify(stored.metadata ?? {})).not.toContain('hacked');
     });
 
@@ -275,12 +278,11 @@ describe('API: players', () => {
 
       expect(res.body.data.length).toBeGreaterThan(0);
       expect(res.body.data[0]).toMatchObject({
-        nickname: expect.any(String),
-        user: { name: 'Test' },
+        displayName: expect.stringMatching(/^Test S\./),
       });
     });
 
-    it('a public player keeps the nickname, number and the first name', async () => {
+    it('a public player keeps the number and the first name', async () => {
       const {
         body: { data: body },
       } = await t.api().get(`/rest/players/${playerId}`);
@@ -300,13 +302,15 @@ describe('API: players', () => {
       expect(res.body.data).toBeUndefined();
     });
 
-    it('a plain USER gets no personal data either', async () => {
+    it('a plain USER gets the name and the surname (S10.95), no email and no id', async () => {
       const res = await t
         .api()
         .get(`/rest/players/${playerId}`)
         .set('Authorization', `Bearer ${t.userToken}`);
 
-      expectNoPersonalData(res.body.data);
+      expect(res.body.data.user).toMatchObject({ surname: 'Secret' });
+      expect(res.body.data.user).not.toHaveProperty('id');
+      expect(JSON.stringify(res.body.data)).not.toContain('@sfl.test');
     });
 
     it('an ADMIN gets the full user with the email, without the Google account and roles', async () => {

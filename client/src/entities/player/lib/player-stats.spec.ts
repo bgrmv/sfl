@@ -2,6 +2,9 @@ import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
+  callName,
+  nicknameUnder,
+  withNumber,
   pictureOf,
   captainedIn,
   captainRecord,
@@ -74,12 +77,13 @@ const withoutPositional = (): MetadataView => {
 
 const player = (
   id: string,
-  nickname: string,
+  displayName: string,
   m: MetadataView | null,
   extra: Partial<PlayerLike> = {},
 ): PlayerLike => ({
   id,
-  nickname,
+  displayName,
+  shortName: displayName,
   metadata: m ? { bySeason: { '2026': m }, byCareer: m } : {},
   ...extra,
 });
@@ -170,7 +174,8 @@ describe('rankingRows', () => {
   it('reads a period of `GET /stats/players` with `range`, with the picture, the role and the activity (S10.30)', () => {
     const p: PlayerLike = {
       id: 'a',
-      nickname: 'Anna',
+      displayName: 'Anna',
+      shortName: 'Anna',
       metadata: { byRange: meta() },
       active: true,
       mainRole: 'DEF',
@@ -191,13 +196,15 @@ describe('rankingRows', () => {
       [
         {
           id: 'a',
-          nickname: 'Anna',
+          displayName: 'Anna',
+          shortName: 'Anna',
           metadata: { byRange: meta({ captainedGamesIds: ['g2'] }) },
         },
         // An old answer may still carry the flag of the card
         {
           id: 'b',
-          nickname: 'Boris',
+          displayName: 'Boris',
+          shortName: 'Boris',
           isCaptain: true,
           metadata: { byRange: meta() },
         } as PlayerLike,
@@ -214,7 +221,8 @@ describe('rankingRows', () => {
   it('captainedIn: led a team in a game of the season or the career, the flag counts for nothing (S10.135)', () => {
     const p = {
       id: 'a',
-      nickname: 'Anna',
+      displayName: 'Anna',
+      shortName: 'Anna',
       isCaptain: true,
       metadata: {
         bySeason: {
@@ -233,12 +241,14 @@ describe('rankingRows', () => {
   it('reads the table before the last game of the period with `previous` (S10.30)', () => {
     const p: PlayerLike = {
       id: 'a',
-      nickname: 'Anna',
+      displayName: 'Anna',
+      shortName: 'Anna',
       metadata: { byRange: meta(), byPrevious: null },
     };
     const q: PlayerLike = {
       id: 'b',
-      nickname: 'Bob',
+      displayName: 'Bob',
+      shortName: 'Bob',
       metadata: { byRange: meta(), byPrevious: meta() },
     };
     expect(rankingRows([p, q], PREVIOUS, 'Ancient').map(r => r.id)).toEqual([
@@ -291,7 +301,8 @@ describe('player page helpers', () => {
   it('lists the played seasons, newest first', () => {
     const p: PlayerLike = {
       id: 'a',
-      nickname: 'A',
+      displayName: 'A',
+      shortName: 'A',
       metadata: {
         bySeason: {
           '2024': meta(),
@@ -465,38 +476,84 @@ describe('personOf (S10.106)', () => {
     expect(
       personOf({
         id: 'a',
-        nickname: 'A',
+        displayName: 'A',
+        shortName: 'A',
         user: { name: 'Ivan', surname: 'Petrov' },
       }),
     ).toBe('Ivan Petrov');
-    expect(personOf({ id: 'a', nickname: 'A', user: { name: 'Ivan' } })).toBe(
-      'Ivan',
-    );
-    expect(personOf({ id: 'a', nickname: 'A', user: 'u1' })).toBe('');
-    expect(personOf({ id: 'a', nickname: 'A' })).toBe('');
+    expect(
+      personOf({ id: 'a', displayName: 'A', user: { name: 'Ivan' } }),
+    ).toBe('Ivan');
+    expect(personOf({ id: 'a', displayName: 'A', user: 'u1' })).toBe('');
+    expect(personOf({ id: 'a', displayName: 'A', shortName: 'A' })).toBe('');
   });
 });
 
 describe('personParts: the name, the nickname and the surname of a tooltip (S10.154)', () => {
-  it('the nickname of the person, not of the player (S10.155); trimmed', () => {
+  it('the nickname of the person (S10.155); trimmed', () => {
     expect(
       personParts({
         id: 'a',
-        nickname: 'Old',
+        displayName: 'Old',
+        shortName: 'Old',
         user: { name: ' Ivan', nickname: ' Vanya ', surname: 'Petrov ' },
       }),
-    ).toEqual({ name: 'Ivan', nickname: 'Vanya', surname: 'Petrov' });
+    ).toEqual({
+      name: 'Ivan',
+      nickname: 'Vanya',
+      surname: 'Petrov',
+    });
   });
 
   it('a person without a nickname, or no person: empty parts', () => {
     expect(
-      personParts({ id: 'a', nickname: 'Old', user: { name: 'Ivan' } }),
+      personParts({ id: 'a', displayName: 'Old', user: { name: 'Ivan' } }),
     ).toEqual({ name: 'Ivan', nickname: '', surname: '' });
-    expect(personParts({ id: 'a', nickname: 'Old', user: 'u1' })).toEqual({
+    expect(personParts({ id: 'a', displayName: 'Old', user: 'u1' })).toEqual({
       name: '',
       nickname: '',
       surname: '',
     });
+  });
+});
+
+describe('nicknameUnder: the line under the name (S10.95)', () => {
+  const player = (displayName: string, user?: PlayerLike['user']) => ({
+    id: 'a',
+    displayName,
+    user,
+  });
+
+  it('the nickname of the person; not twice when he is shown by it', () => {
+    expect(nicknameUnder(player('Ivan P.', { nickname: ' Vanya ' }))).toBe(
+      'Vanya',
+    );
+    expect(nicknameUnder(player('Vanya', { nickname: 'Vanya' }))).toBe('');
+    expect(nicknameUnder(player('Ivan P.', 'u1'))).toBe('');
+    expect(nicknameUnder(player('Ivan P.'))).toBe('');
+  });
+});
+
+describe('callName: "Team Gromov" and the rows of the wizard (S10.95)', () => {
+  it('the nickname, else the short name, else the shown one', () => {
+    const shown = { displayName: 'Ivan Petrov', shortName: 'I. Petrov' };
+    expect(callName({ ...shown, user: { nickname: 'Vanya' } })).toBe('Vanya');
+    expect(callName({ ...shown, user: { name: 'Ivan' } })).toBe('I. Petrov');
+    expect(callName({ displayName: 'Ivan P.' })).toBe('Ivan P.');
+  });
+});
+
+describe('withNumber (S10.95)', () => {
+  it('the number once, also for a namesake who has it in the name', () => {
+    expect(withNumber({ displayName: 'Ivan P.', number: 7 })).toBe(
+      'Ivan P. #7',
+    );
+    expect(withNumber({ displayName: 'Ivan P. #7', number: 7 })).toBe(
+      'Ivan P. #7',
+    );
+    expect(withNumber({ displayName: 'Ivan P.', number: null })).toBe(
+      'Ivan P.',
+    );
   });
 });
 

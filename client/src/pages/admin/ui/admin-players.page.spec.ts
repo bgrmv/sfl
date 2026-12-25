@@ -18,13 +18,19 @@ const season = {
 const players = [
   {
     id: 'a',
-    nickname: 'Twin',
+    displayName: 'Ivan Petrov',
+    shortName: 'I. Petrov',
     number: 14,
     note: 'The tall one',
-    user: { name: 'Ivan', surname: 'Petrov' },
+    user: { name: 'Ivan', surname: 'Petrov', nickname: 'Twin' },
     metadata: { bySeason: { '2027': season } },
   },
-  { id: 'b', nickname: 'Newbie', user: { name: 'Olga' }, metadata: {} },
+  {
+    id: 'b',
+    displayName: 'Newbie',
+    user: { name: 'Olga', nickname: 'Newbie' },
+    metadata: {},
+  },
 ];
 
 function setup() {
@@ -49,8 +55,8 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     const { el } = setup();
 
     const row = el.querySelector('tr[data-id="a"]')!;
-    expect(row.textContent).toContain('Twin');
-    expect(row.textContent).toContain('Ivan Petrov · The tall one');
+    expect(row.textContent).toContain('Ivan Petrov');
+    expect(row.textContent).toMatch(/Twin\s+· The tall one/);
     const cells = [...row.querySelectorAll('td.r')].map(c =>
       c.textContent?.trim(),
     );

@@ -67,6 +67,14 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       text-align: right;
     }
     @media (max-width: 480px) {
+      .vs {
+        gap: 8px;
+        font-size: var(--sfl-fs-h3);
+      }
+      .vs .mark {
+        width: 36px;
+        height: 36px;
+      }
       td {
         padding: 8px 4px;
         font-size: var(--sfl-fs-h3);

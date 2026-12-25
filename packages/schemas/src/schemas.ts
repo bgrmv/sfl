@@ -170,8 +170,8 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 // ---- Player ------------------------------------------------------------------
 
 /**
- * The person behind a player. `id`, `email`, `surname` and `hasGoogle` are sent
- * to an ADMIN only; everybody else gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
+ * The person behind a player. `id`, `email` and `hasGoogle` are sent to an ADMIN only, `surname`
+ * to the signed-in (S10.95); everybody gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
  * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
@@ -230,7 +230,13 @@ export type TopFansQuery = z.infer<typeof topFansQuerySchema>;
 /** A player as the server sends it. */
 export const playerShape = z.object({
   id: z.string(),
-  nickname: z.string(),
+  /**
+   * The name to show, made by the server for who asks (`displayNames` of `@sfl/domain`, S10.95):
+   * "Ivan Petrov" for the signed-in, "Ivan P." for a visitor, namesakes with the number.
+   */
+  displayName: z.string(),
+  /** For a tight place: "I. Petrov". */
+  shortName: z.string(),
   number: z.optional(z.number()),
   avatar: z.optional(z.string()),
   /** The photo an admin set, `avatars/<key>` (S15.4): shown until the person has an own one. */
@@ -612,7 +618,7 @@ export const tagPageSchema = z.looseObject({
       ),
     }),
   ),
-  players: z.array(z.looseObject({ id: z.string(), nickname: z.string() })),
+  players: z.array(z.looseObject({ id: z.string(), displayName: z.string() })),
   media: z.array(mediaSchema),
 });
 
@@ -843,7 +849,7 @@ export type GameTodoPatch = z.input<typeof gameTodoPatchSchema>;
 
 /**
  * A fan as the server sends it (GLOSSARY: Болельщик): a person of the site, named for each
- * answer: the nickname of his player, else "Anna O.". `playerId` links to the page of the player.
+ * answer: "Anna O." (S10.95). `playerId` links to the page of the player.
  */
 export const gameFanSchema = z.object({
   /** The account: only for the staff, a visitor gets the name (S13.7). */
@@ -1820,7 +1826,7 @@ export const profileSchema = z.object({
   player: z.nullable(
     z.object({
       id: z.string(),
-      nickname: z.string(),
+      displayName: z.string(),
       number: z.nullable(z.number()),
     }),
   ),
@@ -1951,6 +1957,9 @@ export const playerClaimSchema = z.object({
   decidedAt: z.nullable(z.string()),
   player: z.object({
     id: z.string(),
+    /** The name to show (S10.95). */
+    displayName: z.string(),
+    /** Of the person behind the player; empty: none. */
     nickname: z.string(),
     number: z.nullable(z.number()),
     name: z.nullable(z.string()),

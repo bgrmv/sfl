@@ -46,11 +46,8 @@ import {
 import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
+import { isSignedIn, nameView } from './utils/player-names';
 import { presentPlayer } from './utils/present-player';
-
-/** A valid token names the caller on the public routes too (S8.10). */
-const signedIn = (req: object): boolean =>
-  Boolean((req as { user?: unknown }).user);
 
 /** The account of a player, whether the user is read with him or only referenced. */
 const userIdOf = (player: { user?: unknown }): string => {
@@ -60,7 +57,7 @@ const userIdOf = (player: { user?: unknown }): string => {
     ? String(user._id)
     : String(user);
 };
-import { Player } from './players.schema';
+import { Player, ServerPlayer } from './players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
 import { Can } from '../../shared/decorators/can.decorator';
@@ -108,6 +105,12 @@ export class PlayersController {
     );
   }
 
+  /** The full record with the names to show, for who keeps players. */
+  private async shown(...players: ServerPlayer[]) {
+    const names = await this.playersService.names('whole');
+    return players.map(p => presentPlayer(p, names.get(String(p.id)), true));
+  }
+
   @Public()
   @Get()
   @ApiQuery({
@@ -147,8 +150,15 @@ export class PlayersController {
     const tallies = await this.usersService.fanTallies(
       players.map(p => userIdOf(p)).filter(Boolean),
     );
+    const names = await this.playersService.names(nameView(isSignedIn(req)));
     return players.map(player => {
-      const shown = presentPlayer(player, admin, undefined, signedIn(req));
+      const shown = presentPlayer(
+        player,
+        names.get(String(player.id)),
+        admin,
+        undefined,
+        isSignedIn(req),
+      );
       const fanGames = tallies.get(userIdOf(player));
       return fanGames ? { ...shown, fanGames } : shown;
     });
@@ -222,11 +232,13 @@ export class PlayersController {
     const admin = await this.seesAll(req);
     const player = await this.playersService.findById(id);
     // The card of the staff shows the birth date; nobody else gets it (S10.106)
+    const names = await this.playersService.names(nameView(isSignedIn(req)));
     return presentPlayer(
       player,
+      names.get(id),
       admin,
       admin ? await this.playersService.birthDayOf(id) : undefined,
-      signedIn(req),
+      isSignedIn(req),
     );
   }
 
@@ -240,7 +252,7 @@ export class PlayersController {
     @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(UpdatePlayerDTO))
-    { user: userBody, ...playerBody }: UpdatePlayerDTOOutput,
+    { user: userBody, nickname, ...playerBody }: UpdatePlayerDTOOutput,
   ) {
     assertObjectId(id);
 
@@ -250,20 +262,15 @@ export class PlayersController {
       throw new NotFoundException('Player is not found');
     }
 
-    // The nickname is of the person (S10.155): until the player loses his, both
-    // carry it. The form sends it always: the one the player has is no change
-    const { nickname } = playerBody;
+    // The nickname is of the person (S10.155)
     await this.usersService.patchPerson(
       person.userId,
-      {
-        ...userBody,
-        ...(nickname && nickname !== person.nickname ? { nickname } : {}),
-      },
+      { ...userBody, ...(nickname ? { nickname } : {}) },
       actorOf(req),
     );
     const updatedPlayer = await this.playersService.patch(id, playerBody);
 
-    return updatedPlayer;
+    return (await this.shown(updatedPlayer))[0];
   }
 
   @Can('players.edit')
@@ -293,7 +300,7 @@ export class PlayersController {
       USER_ROLE_ID,
     ]);
 
-    return created;
+    return await this.shown(...created);
   }
 
   /** Into the archive (S8.32): the player and the account stay, the person leaves the lists. */
@@ -306,7 +313,8 @@ export class PlayersController {
   async delete(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.archive(id, actorOf(req));
+    const archived = await this.playersService.archive(id, actorOf(req));
+    return (await this.shown(archived))[0];
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.
@@ -318,7 +326,8 @@ export class PlayersController {
   async anonymize(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.anonymize(id, actorOf(req));
+    const left = await this.playersService.anonymize(id, actorOf(req));
+    return (await this.shown(left))[0];
   }
 
   // Not public: the global AuthGuard requires a token (S0.1)

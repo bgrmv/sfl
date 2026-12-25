@@ -29,7 +29,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
       lastSignInAt: '2026-12-01T10:00:00.000Z',
     },
   ],
-  player: { id: 'p1', nickname: 'Lynx', number: 7 },
+  player: { id: 'p1', displayName: 'Lynx', number: 7 },
   avatar: null,
   fanGames: 0,
   ...over,

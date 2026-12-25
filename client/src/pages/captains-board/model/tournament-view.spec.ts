@@ -19,10 +19,10 @@ const game = (
 });
 
 const players = [
-  { id: 'a', nickname: 'Falcon' },
-  { id: 'b', nickname: 'Wolf' },
-  { id: 'c', nickname: 'Lynx' },
-  { id: 'r', nickname: 'Raven' },
+  { id: 'a', displayName: 'Falcon', user: { nickname: 'Nick Falcon' } },
+  { id: 'b', displayName: 'Wolf', user: { nickname: 'Nick Wolf' } },
+  { id: 'c', displayName: 'Lynx', user: { nickname: 'Nick Lynx' } },
+  { id: 'r', displayName: 'Raven', user: { nickname: 'Nick Raven' } },
 ];
 
 describe('tournamentView (S10.136)', () => {
@@ -87,9 +87,9 @@ describe('tournamentView (S10.136)', () => {
       players,
       current: true,
       calendar: [
-        { number: 1, first: 'Falcon', second: 'Wolf' },
-        { number: 2, first: 'Raven', second: 'Lynx' },
-        { number: 3, first: 'Ghost', second: 'Lynx' },
+        { number: 1, first: 'Nick Falcon', second: 'Nick Wolf' },
+        { number: 2, first: 'Nick Raven', second: 'Nick Lynx' },
+        { number: 3, first: 'Ghost', second: 'Nick Lynx' },
       ],
     });
     expect(v.rows.map(r => r.name)).toContain('Raven');

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   viewChild,
@@ -18,7 +19,7 @@ import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 
 import { TPlayerFinal } from '@entities/player';
-import { PlayersStore } from '@entities/player';
+import { nicknameOf, PlayersStore } from '@entities/player';
 import { PlayerDeleteDialogComponent } from '@features/player-delete';
 import { PlayerEditDialogComponent } from '@features/player-edit';
 import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
@@ -59,11 +60,16 @@ export class PlayersTableComponent {
 
   readonly sort = viewChild(MatSort);
   readonly dataSource = sortedTableSource(
-    this.playersStore.playersEntities,
+    // The nickname at the row itself: the header sorts by it
+    computed(() =>
+      this.playersStore
+        .playersEntities()
+        .map(p => ({ ...p, nickname: nicknameOf(p) || null })),
+    ),
     this.sort,
   );
   readonly displayedColumns: (
-    keyof TPlayerFinal | 'actions' | 'name' | 'surname'
+    keyof TPlayerFinal | 'actions' | 'name' | 'surname' | 'nickname'
   )[] = [
     'avatar',
     'number',

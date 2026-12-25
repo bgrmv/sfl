@@ -19,11 +19,12 @@ const season = (goals: number, assists: number, pm: number, lr: number) => ({
 
 const player = (
   id: string,
-  nickname: string,
+  displayName: string,
   m?: ReturnType<typeof season>,
 ) => ({
   id,
-  nickname,
+  displayName,
+  shortName: displayName,
   metadata: m ? { bySeason: { '2026': m } } : undefined,
 });
 
@@ -76,7 +77,7 @@ describe('draft pool (S10.84)', () => {
     expect(ids(rows)).toEqual(['a', 'b', 'c']);
   });
 
-  it('searches the nickname without case and sorts by name', () => {
+  it('searches the name without case and sorts by name', () => {
     const rows = draftPool(PLAYERS, {
       activity: ACTIVITY,
       system: 'Ancient',

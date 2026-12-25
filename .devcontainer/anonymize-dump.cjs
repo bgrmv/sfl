@@ -185,7 +185,11 @@ const players = collections.players.docs.map(player => {
   playerNo += 1;
   if (keptId && String(player.user) === keptId) return player;
   remember(player.nickname, 'players.nickname');
-  const copy = { ...player, nickname: `Player${playerNo}` };
+  // Only an old dump has it: the nickname is of the person (S10.95)
+  const copy = {
+    ...player,
+    ...(player.nickname ? { nickname: `Player${playerNo}` } : {}),
+  };
   for (const [key, value] of Object.entries(player)) {
     if (
       key === 'nickname' ||

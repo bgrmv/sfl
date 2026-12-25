@@ -7,23 +7,45 @@ import { InvitationsService } from '../api/invitations.service';
 import { AdminConnectPageComponent } from './admin-connect.page';
 
 const players = [
-  { id: 'p1', nickname: 'Lynx', user: { name: 'Ivan', surname: 'Petrov' } },
-  { id: 'p2', nickname: 'Hawk', user: { name: 'Oleg', surname: 'Sidorov' } },
-  { id: 'p3', nickname: 'Viper', user: { name: 'Anna', surname: 'Ivanova' } },
+  {
+    id: 'p1',
+    displayName: 'Ivan Petrov',
+    user: { name: 'Ivan', surname: 'Petrov', nickname: 'Lynx' },
+  },
+  {
+    id: 'p2',
+    displayName: 'Oleg Sidorov',
+    user: { name: 'Oleg', surname: 'Sidorov', nickname: 'Hawk' },
+  },
+  {
+    id: 'p3',
+    displayName: 'Anna Ivanova',
+    user: { name: 'Anna', surname: 'Ivanova', nickname: 'Viper' },
+  },
 ];
 
 const list = (over: Partial<InvitationList> = {}): InvitationList => ({
   items: [
     {
       id: 'i1',
-      player: { id: 'p2', nickname: 'Hawk', name: 'Oleg', surname: 'Sidorov' },
+      player: {
+        id: 'p2',
+        nickname: 'Hawk',
+        name: 'Oleg',
+        surname: 'Sidorov',
+      },
       status: 'active',
       createdAt: '2026-11-18T10:00:00.000Z',
       expiresAt: '2099-01-01T00:00:00.000Z',
     },
     {
       id: 'i2',
-      player: { id: 'p3', nickname: 'Viper', name: 'Anna', surname: 'Ivanova' },
+      player: {
+        id: 'p3',
+        nickname: 'Viper',
+        name: 'Anna',
+        surname: 'Ivanova',
+      },
       status: 'used',
       createdAt: '2026-11-17T10:00:00.000Z',
       expiresAt: '2026-11-18T10:00:00.000Z',
@@ -84,19 +106,19 @@ function setup(invitations: Partial<Record<string, unknown>> = {}) {
 }
 
 describe('AdminConnectPageComponent', () => {
-  it('offers only the players without a Google account, as "Nick, Name Surname"', () => {
+  it('offers only the players without a Google account, as "Name Surname, Nick"', () => {
     const { options } = setup();
 
-    expect(options()).toEqual(['Hawk, Oleg Sidorov', 'Lynx, Ivan Petrov']);
+    expect(options()).toEqual(['Ivan Petrov, Lynx', 'Oleg Sidorov, Hawk']);
   });
 
   it('narrows the list as you type, by nickname, name or surname', () => {
     const { options, type, el } = setup();
 
     type('sid');
-    expect(options()).toEqual(['Hawk, Oleg Sidorov']);
+    expect(options()).toEqual(['Oleg Sidorov, Hawk']);
     type('ivan petr');
-    expect(options()).toEqual(['Lynx, Ivan Petrov']);
+    expect(options()).toEqual(['Ivan Petrov, Lynx']);
     type('nobody');
     expect(options()).toEqual([]);
     expect(el.textContent).toContain('No player matches.');
@@ -106,7 +128,7 @@ describe('AdminConnectPageComponent', () => {
     const { service, choose, button, fixture, el } = setup();
 
     expect(button('Generate link')?.disabled).toBe(true);
-    choose('Lynx, Ivan Petrov');
+    choose('Ivan Petrov, Lynx');
     button('Generate link')!.click();
     fixture.detectChanges();
 
@@ -118,7 +140,7 @@ describe('AdminConnectPageComponent', () => {
   it('lists the links with their status and revokes an active one', () => {
     const { service, el, button, fixture } = setup();
 
-    expect(el.textContent).toContain('Hawk');
+    expect(el.textContent).toContain('Oleg Sidorov');
     expect(el.textContent).toContain('Active');
     expect(el.textContent).toContain('Used');
 
@@ -139,6 +161,6 @@ describe('AdminConnectPageComponent', () => {
 
     const rows = el.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain('Viper');
+    expect(rows[0].textContent).toContain('Anna Ivanova');
   });
 });

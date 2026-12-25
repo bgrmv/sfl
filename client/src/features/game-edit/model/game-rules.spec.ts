@@ -17,7 +17,10 @@ const row = (
   teamId,
   isCaptain: false,
   position: EnumPlayerPosition.Midfielder as EnumPlayerPosition | null,
-  playerData: { nickname: `Nick ${playerId}` },
+  playerData: {
+    displayName: `Nick ${playerId}`,
+    shortName: `Nick ${playerId}`,
+  },
   ...overrides,
 });
 

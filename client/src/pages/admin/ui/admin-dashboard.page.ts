@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { format } from 'date-fns';
 import { GamesStore, scoreLine, SeasonStore } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, callName } from '@entities/player';
 import { nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
@@ -396,7 +396,7 @@ export class AdminDashboardPageComponent {
 
   protected readonly todo = computed(() => {
     const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.nickname]),
+      this.players.playersEntities().map(p => [p.id, callName(p)]),
     );
     const rows = this.toPublish()
       .slice()

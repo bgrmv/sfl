@@ -35,8 +35,9 @@ describe('PlayersTableComponent', () => {
     const row = rowOf({
       id: 'a',
       number: TAG,
-      nickname: TAG,
-      user: { name: TAG, surname: TAG },
+      displayName: TAG,
+      shortName: TAG,
+      user: { name: TAG, surname: TAG, nickname: TAG },
     });
 
     for (const column of ['number', 'name', 'surname', 'nickname']) {

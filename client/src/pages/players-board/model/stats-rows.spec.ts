@@ -14,7 +14,7 @@ const row = (over: Partial<RankingRow>): RankingRow => ({
   id: over.name ?? 'x',
   rank: 0,
   name: 'x',
-  person: '',
+  nickname: '',
   deceased: false,
   who: { name: '', nickname: '', surname: '' },
   ini: 'X',
@@ -124,13 +124,13 @@ describe('statsRows: the place, the threshold, per game and the filters', () => 
     expect(statsRows(ROWS, q({ season: 2026, role: 'GK' }))).toHaveLength(3);
   });
 
-  it('finds by the number and by the name of the person', () => {
+  it('finds by the number and by the nickname of the person', () => {
     const rows = [
-      row({ name: 'Anna', no: 7, person: 'Ivan Petrov' }),
+      row({ name: 'Anna', no: 7, nickname: 'Vanya' }),
       row({ name: 'Boris', no: 77 }),
     ];
     expect(statsRows(rows, q({ q: '7' })).map(r => r.name)).toEqual(['Anna']);
-    expect(statsRows(rows, q({ q: 'petrov' })).map(r => r.name)).toEqual([
+    expect(statsRows(rows, q({ q: 'vany' })).map(r => r.name)).toEqual([
       'Anna',
     ]);
   });

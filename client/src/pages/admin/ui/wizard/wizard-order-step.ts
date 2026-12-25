@@ -703,7 +703,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   </div>
                   @if (ed.editing() !== i) {
                     <div class="wz-who">
-                      <b>{{ w.nick(e.authorId) }}</b>
+                      <b>{{ w.nameOf(e.authorId) }}</b>
                       <span [class.own]="e.kind === 'own'">
                         {{ w.kindLabel[e.kind].toLowerCase() }}
                         @if (e.kind === 'head') {
@@ -720,7 +720,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                               name="assist"
                               [size]="14"
                             />
-                            {{ w.nick(id) }}
+                            {{ w.nameOf(id) }}
                           </span>
                         }
                       }
@@ -794,7 +794,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   type="button"
                   [attr.aria-label]="
                     'Place ' +
-                    w.nick(g.authorId) +
+                    w.nameOf(g.authorId) +
                     ' · ' +
                     w.kindLabel[g.kind].toLowerCase()
                   "
@@ -805,7 +805,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     [size]="20"
                   />
                   <span>
-                    <b>{{ w.nick(g.authorId) }}</b>
+                    <b>{{ w.nameOf(g.authorId) }}</b>
                     · {{ w.kindLabel[g.kind].toLowerCase() }}
                     @if (g.left > 1) {
                       ×{{ g.left }}

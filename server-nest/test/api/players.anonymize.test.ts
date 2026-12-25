@@ -46,7 +46,7 @@ describe('API: anonymize a player (S8.4)', () => {
     expect(res.body.data).toMatchObject({
       id: player.id,
       number: 7,
-      nickname: expect.stringMatching(/^Former player/),
+      displayName: 'Former player 7',
     });
     expect(res.body.data.user).toMatchObject({ name: '', surname: '' });
     expect(res.body.data.user).not.toHaveProperty('email');

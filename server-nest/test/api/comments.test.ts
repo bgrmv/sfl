@@ -55,13 +55,16 @@ describe('API: comments', () => {
     );
   });
 
-  it('the surname never reaches the public: the nickname, else the first name', async () => {
+  it('the public reads the first letter of the surname, never the whole (S10.95)', async () => {
     const users = t.model('User');
     const me = await users.findOne({ email: 'user@sfl.test' });
     await users.updateOne({ _id: me!._id }, { surname: 'Secret' });
     try {
-      expect((await send('Who am I')).body.data.name).toBe('User');
-      await users.updateOne({ _id: me!._id }, { nickname: 'Pike' });
+      expect((await send('Who am I')).body.data.name).toBe('User S.');
+      await users.updateOne(
+        { _id: me!._id },
+        { nickname: 'Pike', surname: '' },
+      );
       expect((await send('And now')).body.data.name).toBe('Pike');
     } finally {
       await users.updateOne(

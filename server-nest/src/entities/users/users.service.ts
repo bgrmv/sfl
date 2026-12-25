@@ -32,6 +32,7 @@ import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { ImagesService } from 'src/shared/images/images.service';
 import { mergeUsers } from './merge-users';
+import { playerNames } from '../players/utils/player-names';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
 import { createFan, fanOptions, fanTalliesOf, topFans } from './fans';
@@ -142,9 +143,13 @@ export class UsersService {
     if (!user) throw new NotFoundException('User is not found');
     const player: any = await this.connection
       .model('Player')
-      .findOne({ user: userId }, 'nickname number')
+      .findOne({ user: userId }, '_id number')
       .lean()
       .exec();
+
+    const names = player
+      ? await playerNames(this.connection.model('Player'), 'whole')
+      : null;
 
     const iso = (date?: Date) => (date ? new Date(date).toISOString() : null);
     return {
@@ -172,7 +177,7 @@ export class UsersService {
       player: player
         ? {
             id: String(player._id),
-            nickname: player.nickname,
+            displayName: names?.get(String(player._id))?.displayName ?? '',
             number: player.number ?? null,
           }
         : null,
@@ -440,20 +445,12 @@ export class UsersService {
       .find()
       .populate<{ roles: Role[] }>('roles')
       .exec();
-    // Not `lean()`: the ids of users are UUIDs, a plain read gives them as binary
-    const players = await this.connection
-      .model('Player')
-      .find({}, 'nickname user')
-      .exec();
-    const nickname = new Map(
-      players.map((p: any) => [String(p.user), p.nickname as string] as const),
-    );
 
     return users.map((u: any) => ({
       id: String(u._id),
       name: u.name ?? '',
       surname: u.surname ?? '',
-      nickname: nickname.get(String(u._id)),
+      nickname: u.nickname,
       email: u.email ?? null,
       picture: google(u)?.picture ?? null,
       lastSignInAt: lastSignIn(u),

@@ -123,12 +123,14 @@ export function gameView(
   system: RatingSystemName = 'Ancient',
   /** The players who died (S8.32). */
   deceased: ReadonlySet<string> = new Set(),
+  /** How the captains name the teams (`callName`): not the names of the lists. */
+  teamNames: ReadonlyMap<string, string> = names,
 ) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
   const meta = game.metadata ?? {};
   const positions = hasPositions(game.season);
   // "Team <captain>" as the league says it, else its colour
-  const labels = teamLabels(game, id => names.get(id));
+  const labels = teamLabels(game, id => teamNames.get(id));
   const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
   const colorOf = (id: string | undefined) => {
     const place = game.teams.findIndex(t => t.id === id);
@@ -363,7 +365,7 @@ export function gameView(
     storyAuthor: game.storyAuthor ?? '',
     storyAuthorFan: !!game.storyAuthorFan,
     storyAuthorDeceased: !!game.storyAuthorDeceased,
-    // The fans (S10.141): a player by the nickname the page knows, with a link; anyone else as text
+    // The fans (S10.141): a player by the name the page knows, with a link; anyone else as text
     fans: (game.fans ?? []).map((fan, i) => ({
       // A visitor gets no id of the account (S13.7): two fans may have one name
       key: i,
@@ -381,6 +383,7 @@ export function duelView(
   duel: GameDuel,
   names: ReadonlyMap<string, string>,
   system: RatingSystemName,
+  teamNames: ReadonlyMap<string, string> = names,
 ) {
   const key =
     systemOfSeason(system, duel.season) === 'Positional' && duel.positional
@@ -390,6 +393,7 @@ export function duelView(
     const { playerId, color } = duel.captains[place];
     return {
       name: names.get(playerId) ?? 'Unknown',
+      team: `Team ${teamNames.get(playerId) ?? 'Unknown'}`,
       color: teamColorVar(color, place),
     };
   };

@@ -435,6 +435,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/drop-player-nickname',
+    method: 'post',
+    path: () => '/migrations/drop-player-nickname',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/forecast-backfill',
     method: 'post',
     path: () => '/migrations/forecast-backfill',

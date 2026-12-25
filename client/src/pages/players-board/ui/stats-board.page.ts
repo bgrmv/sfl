@@ -911,14 +911,14 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                         [bold]="true"
                         [size]="36"
                       >
-                        @if (r.person) {
+                        @if (r.nickname) {
                           {{ r.no ? ' · ' : '' }}
                           <sfl-person-name
                             [name]="r.who.name"
                             [nickname]="r.who.nickname"
                             [surname]="r.who.surname"
                           >
-                            {{ r.person }}
+                            {{ r.nickname }}
                           </sfl-person-name>
                         }
                       </sfl-player-chip>

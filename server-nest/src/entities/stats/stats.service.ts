@@ -18,6 +18,7 @@ import { Model, Types } from 'mongoose';
 import { EnumGameStatus, Game, type IGame } from '../games/game.schema';
 import { Player } from '../players/players.schema';
 import { PublishedGamesCache } from '../statistics';
+import { nameView, playerNames } from '../players/utils/player-names';
 import { presentPlayer } from '../players/utils/present-player';
 
 const roundText = ({ season, number }: Round) => `${season}-${number}`;
@@ -57,7 +58,7 @@ export class StatsService {
   ) {}
 
   /** `drafts`: the staff asked for a preview with the drafts (never stored, never the ranking). */
-  async range(query: StatsRangeQuery, drafts = false) {
+  async range(query: StatsRangeQuery, drafts = false, signedIn = false) {
     const statuses = drafts
       ? [EnumGameStatus.Published, EnumGameStatus.Review, EnumGameStatus.Draft]
       : [EnumGameStatus.Published];
@@ -94,6 +95,8 @@ export class StatsService {
           .exec()
       : [];
 
+    const names = await playerNames(this.players, nameView(signedIn));
+
     return {
       from: from ? roundText(from) : games[0] ? roundText(games[0]) : null,
       to: to ? roundText(to) : games.at(-1) ? roundText(games.at(-1)!) : null,
@@ -103,8 +106,14 @@ export class StatsService {
       rounds: league.rounds,
       positionalGames,
       players: players.map(player => {
-        const json = presentPlayer(player, false);
         const id = String(player._id);
+        const json = presentPlayer(
+          player,
+          names.get(id),
+          false,
+          undefined,
+          signedIn,
+        );
         return {
           ...json,
           active: active.has(id),

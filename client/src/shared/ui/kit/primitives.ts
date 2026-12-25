@@ -765,7 +765,7 @@ export class PageHeadComponent {
     .sk-end {
       width: 48px;
     }
-    /* The cell of a player: chip and nickname on one line, the name under it */
+    /* The cell of a player: chip and name on one line, the nickname under it */
     .sk-who {
       display: grid;
       gap: 4px;

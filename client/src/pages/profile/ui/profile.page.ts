@@ -188,7 +188,7 @@ import { ProfileService } from '../api/profile.service';
           @if (p.player; as pl) {
             <p>
               Linked to the player
-              <b>{{ pl.nickname }}</b>
+              <b>{{ pl.displayName }}</b>
               @if (pl.number !== null) {
                 , № {{ pl.number }}
               }

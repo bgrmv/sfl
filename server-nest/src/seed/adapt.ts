@@ -57,6 +57,7 @@ export async function adaptToCurrentModel(
   await migrations.gameReviewStatus({ apply: true });
 
   await migrations.copyNicknameToUser({ apply: true });
+  await migrations.dropPlayerNickname({ apply: true });
 
   // The same order as the rollout on prod (runbook migrations.md)
   const signIn = await migrations.dropPasswordsAndEmails({ apply: false });

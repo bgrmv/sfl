@@ -77,7 +77,7 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
             matInput
             type="text"
             [disabled]="true"
-            [value]="data.player.nickname | nilToDash"
+            [value]="data.player.displayName | nilToDash"
           />
         </mat-form-field>
 

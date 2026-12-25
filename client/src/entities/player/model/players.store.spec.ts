@@ -10,7 +10,8 @@ import { PlayersStore } from './players.store';
 const player = (id: string, captained: string[] = [], extra = {}) =>
   ({
     id,
-    nickname: id,
+    displayName: id,
+    shortName: id,
     metadata: { byCareer: { captainedGamesIds: captained } },
     ...extra,
   }) as never;
@@ -76,10 +77,10 @@ describe('PlayersStore', () => {
     service.patch.mockReturnValue(throwError(() => new Error('boom')));
     const store = TestBed.inject(PlayersStore);
 
-    store.updateOne({ id: 'a', changes: { nickname: 'x' } });
+    store.updateOne({ id: 'a', changes: { displayName: 'x', shortName: 'x' } });
 
     expect(snackBar.open).toHaveBeenCalled();
-    expect(store.playersEntityMap()['a'].nickname).toBe('a');
+    expect(store.playersEntityMap()['a'].displayName).toBe('a');
     expect(store.loading()).toBe(false);
   });
 
@@ -89,15 +90,15 @@ describe('PlayersStore', () => {
     service.patch.mockReturnValueOnce(first).mockReturnValueOnce(second);
     const store = TestBed.inject(PlayersStore);
 
-    store.updateOne({ id: 'a', changes: { nickname: 'x' } });
-    store.updateOne({ id: 'b', changes: { nickname: 'y' } });
+    store.updateOne({ id: 'a', changes: { displayName: 'x', shortName: 'x' } });
+    store.updateOne({ id: 'b', changes: { displayName: 'y', shortName: 'y' } });
     expect(store.mutating()).toBe(true);
 
-    first.next({ id: 'a', nickname: 'x' });
+    first.next({ id: 'a', displayName: 'x', shortName: 'x' });
     first.complete();
     expect(store.mutating()).toBe(true);
 
-    second.next({ id: 'b', nickname: 'y' });
+    second.next({ id: 'b', displayName: 'y', shortName: 'y' });
     second.complete();
     expect(store.mutating()).toBe(false);
   });
@@ -117,13 +118,21 @@ describe('PlayersStore', () => {
   });
 
   it('updateOne sends the request and takes the answer (5)', () => {
-    service.patch.mockReturnValue(of({ id: 'a', nickname: 'new' }));
+    service.patch.mockReturnValue(
+      of({ id: 'a', displayName: 'new', shortName: 'new' }),
+    );
     const store = TestBed.inject(PlayersStore);
 
-    store.updateOne({ id: 'a', changes: { nickname: 'new' } });
+    store.updateOne({
+      id: 'a',
+      changes: { displayName: 'new', shortName: 'new' },
+    });
 
-    expect(service.patch).toHaveBeenCalledWith('a', { nickname: 'new' });
-    expect(store.playersEntityMap()['a'].nickname).toBe('new');
+    expect(service.patch).toHaveBeenCalledWith('a', {
+      displayName: 'new',
+      shortName: 'new',
+    });
+    expect(store.playersEntityMap()['a'].displayName).toBe('new');
   });
 
   it('deleteOne removes the player only after the server agrees (5)', () => {
@@ -141,14 +150,14 @@ describe('PlayersStore', () => {
 
   it('anonymizeOne takes the player without personal data from the server and says so (S8.4)', () => {
     service.anonymize.mockReturnValue(
-      of({ id: 'a', nickname: 'Former player 7', user: { name: '' } }),
+      of({ id: 'a', displayName: 'Former player 7', user: { name: '' } }),
     );
     const store = TestBed.inject(PlayersStore);
 
     store.anonymizeOne('a');
 
     expect(service.anonymize).toHaveBeenCalledWith('a');
-    expect(store.playersEntityMap()['a'].nickname).toBe('Former player 7');
+    expect(store.playersEntityMap()['a'].displayName).toBe('Former player 7');
     expect(snackBar.open).toHaveBeenCalledWith(
       'Player anonymized',
       undefined,
@@ -162,7 +171,7 @@ describe('PlayersStore', () => {
 
     store.anonymizeOne('a');
 
-    expect(store.playersEntityMap()['a'].nickname).toBe('a');
+    expect(store.playersEntityMap()['a'].displayName).toBe('a');
     expect(snackBar.open).toHaveBeenCalled();
   });
 });

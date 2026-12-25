@@ -496,7 +496,8 @@ export class AdminSeasonClosePageComponent {
   });
 
   private readonly names = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+    () =>
+      new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
   );
 
   constructor() {

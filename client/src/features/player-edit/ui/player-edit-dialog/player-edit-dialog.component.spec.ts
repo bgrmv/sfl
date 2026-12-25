@@ -6,9 +6,14 @@ import { PlayerEditDialogComponent } from './player-edit-dialog.component';
 
 const player = {
   id: 'p1',
-  nickname: 'Bomber',
   number: 9,
-  user: { id: 'u1', email: 'gerd@sfl.test', name: 'Gerd', surname: 'M' },
+  user: {
+    id: 'u1',
+    email: 'gerd@sfl.test',
+    name: 'Gerd',
+    surname: 'M',
+    nickname: 'Bomber',
+  },
 };
 
 function setup(data = player) {

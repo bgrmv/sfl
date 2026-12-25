@@ -5,30 +5,19 @@ import {
   ParseEnumPipe,
   ParseIntPipe,
   Query,
+  Req,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiInternalServerErrorResponse,
   ApiOkResponse,
-  ApiProperty,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
+import type { Request } from 'express';
+import { isSignedIn } from '../players/utils/player-names';
 import { ChartsService } from './charts.service';
-
-export class DTO {
-  @ApiProperty({ required: true, type: String })
-  nickname: string;
-  number: number;
-
-  @ApiProperty({ required: true })
-  user: {
-    email?: string;
-    name?: string;
-    surname?: string;
-  };
-}
 
 /** The rating system a top is made by: the new one (total points) or the old one. */
 export enum TopPlayersSystem {
@@ -62,16 +51,22 @@ export class ChartsController {
     @Query('system', new ParseEnumPipe(TopPlayersSystem))
     system: TopPlayersSystem,
     @Query('season', ParseIntPipe) season: number,
+    @Req() req: Request,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
     if (limit !== undefined && (limit < 1 || limit > MAX_TOP_PLAYERS)) {
       throw new BadRequestException(`limit is from 1 to ${MAX_TOP_PLAYERS}`);
     }
     return system === TopPlayersSystem.TotalPoints
-      ? await this.chartsService.topTotalPointsPlayers({ season, limit })
+      ? await this.chartsService.topTotalPointsPlayers({
+          season,
+          limit,
+          signedIn: isSignedIn(req),
+        })
       : await this.chartsService.topAncientRatingSystemPlayers({
           season,
           limit,
+          signedIn: isSignedIn(req),
         });
   }
 }

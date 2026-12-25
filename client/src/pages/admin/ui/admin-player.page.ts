@@ -107,9 +107,9 @@ import { PlayerProfileFormComponent } from './player-profile-form';
         @let p = player()!;
         <header class="pc-head">
           <div>
-            <h1 class="k-visually-hidden">{{ p.nickname }}</h1>
+            <h1 class="k-visually-hidden">{{ p.displayName }}</h1>
             <sfl-player-chip
-              [name]="p.nickname"
+              [name]="p.displayName"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
               [number]="p.number ?? null"
@@ -166,7 +166,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
           title="Photo"
         >
           <sfl-avatar-editor
-            [text]="initialsOf(p.nickname)"
+            [text]="initialsOf(p.displayName)"
             [current]="p.photo ?? null"
             [removable]="!!p.photo"
             [busy]="savingPhoto()"
@@ -338,11 +338,11 @@ export class AdminPlayerPageComponent {
 
   protected readonly fields = computed(() => {
     const p = this.player();
-    return p ? profileOf(p) : profileOf({ nickname: '' });
+    return p ? profileOf(p) : profileOf({});
   });
   /** The person part by part: the nickname is of the person (S10.155). */
   protected readonly who = computed(() =>
-    personParts(this.player() ?? { id: '', nickname: '' }),
+    personParts(this.player() ?? { id: '', displayName: '' }),
   );
   protected readonly person = computed(() => {
     const f = this.fields();
@@ -408,7 +408,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Anonymize ${p.nickname}?`,
+        title: `Anonymize ${p.displayName}?`,
         text: 'The nickname, name, surname, picture, age and email are erased and the person cannot sign in any more. The games and the numbers stay. This cannot be undone.',
         confirmLabel: 'Anonymize',
       },
@@ -422,7 +422,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Archive ${p.nickname}?`,
+        title: `Archive ${p.displayName}?`,
         text: 'The person cannot sign in and is not offered in the lists of choice. The games and the numbers stay. An admin can bring the person back.',
         confirmLabel: 'Archive',
       },

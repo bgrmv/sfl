@@ -11,7 +11,12 @@ import {
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { canBeLinked, PlayersService } from '@entities/player';
+import {
+  canBeLinked,
+  PlayersService,
+  nicknameUnder,
+  withNumber,
+} from '@entities/player';
 import {
   matchPlayers,
   PlayerClaimsService,
@@ -414,7 +419,7 @@ import {
 
           <sfl-card title="Player">
             @if (p.player; as pl) {
-              <a [routerLink]="['/players', pl.id]">{{ pl.nickname }}</a>
+              <a [routerLink]="['/players', pl.id]">{{ pl.displayName }}</a>
               @if (pl.number !== null) {
                 <span class="k-muted">· № {{ pl.number }}</span>
               }
@@ -423,7 +428,7 @@ import {
               @if (canLink) {
                 <div class="k-field">
                   <label for="link-search">
-                    Link to a player: nickname or number
+                    Link to a player: name, nickname or number
                   </label>
                   <input
                     id="link-search"
@@ -442,8 +447,7 @@ import {
                     [disabled]="busy()"
                     (click)="linkTo(pl)"
                   >
-                    Link to {{ pl.nickname
-                    }}{{ pl.number ? ' #' + pl.number : '' }}
+                    Link to {{ withNumber(pl) }}
                   </button>
                 }
                 <p class="k-hint">
@@ -495,6 +499,7 @@ import {
 })
 export class AdminUserProfilePageComponent {
   protected readonly fanText = fanGamesText;
+  protected readonly withNumber = withNumber;
   /** The route parameter `:id`. */
   readonly id = input.required<string>();
 
@@ -599,7 +604,8 @@ export class AdminUserProfilePageComponent {
             this.allPlayers.set(
               result.value.filter(canBeLinked).map(p => ({
                 id: p.id,
-                nickname: p.nickname,
+                displayName: p.displayName,
+                nickname: nicknameUnder(p),
                 number: p.number ?? null,
               })),
             );

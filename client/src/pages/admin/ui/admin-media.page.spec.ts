@@ -80,8 +80,8 @@ function setup(initial: MediaDTO[] = [], yes = true) {
           provide: PlayersStore,
           useValue: {
             playersEntities: signal([
-              { id: 'p1', nickname: 'Falcon' },
-              { id: 'p2', nickname: 'Viper' },
+              { id: 'p1', displayName: 'Falcon', shortName: 'Falcon' },
+              { id: 'p2', displayName: 'Viper', shortName: 'Viper' },
             ]),
           },
         },

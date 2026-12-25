@@ -661,9 +661,9 @@ export class CaptainsBoardPageComponent {
         return [
           {
             id: p.id,
-            name: p.nickname,
+            name: p.displayName,
             deceased: isDeceased(p),
-            ini: initials(p.nickname),
+            ini: initials(p.displayName),
             no: p.number ?? null,
             ...rec,
             first: m.totalPlayedAsFirstDraft,

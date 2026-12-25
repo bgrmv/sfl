@@ -70,12 +70,14 @@ export interface PlayerMetadataView {
 
 export interface PlayerLike {
   id: string;
-  nickname: string;
+  /** The names the server made for the reader (S10.95). */
+  displayName: string;
+  shortName?: string;
   number?: number;
   /** The photo an admin set (S15.4). */
   photo?: string;
   metadata?: unknown;
-  /** The person: a guest gets the name, the staff the surname too (S8.10). */
+  /** The person: a guest gets the name, the signed-in the surname too (S10.95). */
   user?:
     | {
         name?: string;
@@ -116,8 +118,8 @@ export interface RankingRow {
   id: string;
   rank: number;
   name: string;
-  /** The name of the person behind the player, as the answer gives it (S10.106). */
-  person: string;
+  /** The nickname under the name; empty when he has none or is shown by it (S10.95). */
+  nickname: string;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
   /** The person has died: the ribbon (S8.32). */
@@ -290,6 +292,38 @@ export function personOf(p: PlayerLike): string {
     .join(' ');
 }
 
+/** The nickname of the person behind a player, empty when he has none. */
+export function nicknameOf(p: Pick<PlayerLike, 'user'>): string {
+  return (typeof p.user === 'object' && p.user.nickname?.trim()) || '';
+}
+
+/**
+ * How the league calls a player where a name stands for a team or a row of the wizard, "Team
+ * Gromov" (the owner, 2026-12-18 and 2026-12-22): the nickname, else the short name.
+ */
+export function callName(
+  p: Pick<PlayerLike, 'user' | 'displayName' | 'shortName'>,
+): string {
+  return nicknameOf(p) || p.shortName || p.displayName;
+}
+
+/** The nickname as a line under the name: not said twice when it is the name shown (S10.95). */
+export function nicknameUnder(p: PlayerLike): string {
+  const nickname = nicknameOf(p);
+  return nickname === p.displayName ? '' : nickname;
+}
+
+/** "Ivan P. #7"; a namesake has the number in the name already (S10.95). */
+export function withNumber(p: {
+  displayName: string;
+  number?: number | null;
+}): string {
+  const number = p.number ? ` #${p.number}` : '';
+  return p.displayName.endsWith(number)
+    ? p.displayName
+    : p.displayName + number;
+}
+
 /**
  * The three parts of `sfl-person-name` (S10.154): trimmed, an absent part is empty. The
  * nickname is of the person (`user.nickname`, S10.155), not of the player.
@@ -328,11 +362,11 @@ export function rankingRows(
       return [
         {
           id: p.id,
-          name: p.nickname,
-          person: personOf(p),
+          name: p.displayName,
+          nickname: nicknameUnder(p),
           who: personParts(p),
           deceased: isDeceased(p),
-          ini: initials(p.nickname),
+          ini: initials(p.displayName),
           no: p.number ?? null,
           days: m.totalGames,
           goals: m.totalGoals,

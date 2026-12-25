@@ -23,6 +23,7 @@ import { Public } from 'src/shared/decorators/public.decorator';
 import type { Request } from 'express';
 import { PermissionsService } from '../permissions/permissions.service';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
+import { isSignedIn } from '../players/utils/player-names';
 import { StatsService } from './stats.service';
 
 @ApiTags('stats')
@@ -55,7 +56,7 @@ export class StatsController {
     const drafts =
       query.drafts === '1' &&
       (await this.permissions.allows(roles, 'games.confirm'));
-    return await this.stats.range(query, drafts);
+    return await this.stats.range(query, drafts, isSignedIn(req));
   }
 
   // The charts of the player page: published games only, as on the page itself (S10.163)

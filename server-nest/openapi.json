@@ -6040,6 +6040,55 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/drop-player-nickname": {
+      "post": {
+        "operationId": "MigrationsController_dropPlayerNickname",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Which nicknames of players are removed, which stay because the person has none, who has no whole name and who are namesakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/forecast-backfill": {
       "post": {
         "operationId": "MigrationsController_forecastBackfill",
@@ -6426,7 +6475,10 @@
           "id": {
             "type": "string"
           },
-          "nickname": {
+          "displayName": {
+            "type": "string"
+          },
+          "shortName": {
             "type": "string"
           },
           "number": {
@@ -6513,7 +6565,7 @@
             "additionalProperties": {}
           }
         },
-        "required": ["id", "nickname", "user"],
+        "required": ["id", "displayName", "shortName", "user"],
         "additionalProperties": {}
       },
       "PlayerCreationDTO": {
@@ -7924,11 +7976,11 @@
                 "id": {
                   "type": "string"
                 },
-                "nickname": {
+                "displayName": {
                   "type": "string"
                 }
               },
-              "required": ["id", "nickname"],
+              "required": ["id", "displayName"],
               "additionalProperties": {}
             }
           },
@@ -8186,7 +8238,10 @@
                 "id": {
                   "type": "string"
                 },
-                "nickname": {
+                "displayName": {
+                  "type": "string"
+                },
+                "shortName": {
                   "type": "string"
                 },
                 "number": {
@@ -8286,7 +8341,8 @@
               },
               "required": [
                 "id",
-                "nickname",
+                "displayName",
+                "shortName",
                 "user",
                 "active",
                 "mainRole",
@@ -10366,6 +10422,9 @@
               "id": {
                 "type": "string"
               },
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
                 "type": "string"
               },
@@ -10382,7 +10441,14 @@
                 "type": "string"
               }
             },
-            "required": ["id", "nickname", "number", "name", "surname"],
+            "required": [
+              "id",
+              "displayName",
+              "nickname",
+              "number",
+              "name",
+              "surname"
+            ],
             "additionalProperties": false
           },
           "claimant": {
@@ -10479,6 +10545,9 @@
               "id": {
                 "type": "string"
               },
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
                 "type": "string"
               },
@@ -10495,7 +10564,14 @@
                 "type": "string"
               }
             },
-            "required": ["id", "nickname", "number", "name", "surname"],
+            "required": [
+              "id",
+              "displayName",
+              "nickname",
+              "number",
+              "name",
+              "surname"
+            ],
             "additionalProperties": false
           },
           "claimant": {
@@ -10671,7 +10747,7 @@
               "id": {
                 "type": "string"
               },
-              "nickname": {
+              "displayName": {
                 "type": "string"
               },
               "number": {
@@ -10679,7 +10755,7 @@
                 "type": "number"
               }
             },
-            "required": ["id", "nickname", "number"],
+            "required": ["id", "displayName", "number"],
             "additionalProperties": false
           }
         },

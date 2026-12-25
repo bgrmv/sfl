@@ -144,7 +144,7 @@ type SeasonLoad =
         aria-label="Breadcrumb"
       >
         <a routerLink="/stats">Players</a>
-        / {{ player()?.nickname ?? '…' }}
+        / {{ player()?.displayName ?? '…' }}
       </nav>
 
       @if (loading()) {
@@ -184,7 +184,7 @@ type SeasonLoad =
         >
           <sfl-player-header
             class="k-grow"
-            [name]="p.nickname"
+            [name]="p.displayName"
             [deceased]="isDeceased(p)"
             [src]="pictureOf(p)"
             [size]="96"
@@ -740,7 +740,7 @@ export class PlayerBoardPageComponent {
       new Map(
         this.store
           .playersEntities()
-          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
       ),
   );
   protected readonly seasonKeyOf = seasonKeyOf;

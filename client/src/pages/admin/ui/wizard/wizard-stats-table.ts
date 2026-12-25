@@ -6,6 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { callName } from '@entities/player';
 import { KIT, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
@@ -477,7 +478,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         [nickname]="who.nickname"
                         [surname]="who.surname"
                       >
-                        {{ r.playerData.nickname }}
+                        {{ callName(r.playerData) }}
                       </sfl-person-name>
                     </span>
                     @if (r.isDual) {
@@ -493,7 +494,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                     }
                     <sfl-wizard-todo-flag
                       [playerId]="r.playerId"
-                      [name]="r.playerData.nickname"
+                      [name]="callName(r.playerData)"
                     />
                   </div>
                 </td>
@@ -513,7 +514,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         <sfl-position-select
                           [fill]="true"
                           [bottomInset]="overToolbar"
-                          [label]="'Position of ' + r.playerData.nickname"
+                          [label]="'Position of ' + callName(r.playerData)"
                           [invalid]="w.missesPosition(r)"
                           [value]="r.position ?? ''"
                           [detail]="r.positionDetail ?? ''"
@@ -547,7 +548,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                             [bottomInset]="overToolbar"
                             [label]="
                               'Position of ' +
-                              r.playerData.nickname +
+                              callName(r.playerData) +
                               ' in the ' +
                               halfName(no) +
                               ' half'
@@ -592,7 +593,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       <sfl-icon-select
                         [options]="injuryOptions"
                         [value]="w.injuryOfRow(r)"
-                        [label]="'Injury of ' + r.playerData.nickname"
+                        [label]="'Injury of ' + callName(r.playerData)"
                         (picked)="w.setInjury(r, $any($event))"
                       />
                     }
@@ -616,7 +617,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                             'Remove one ' +
                             f.one +
                             ' for ' +
-                            r.playerData.nickname
+                            callName(r.playerData)
                           "
                           (click)="w.stepStat(r, f.key, -1)"
                         >
@@ -625,7 +626,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         <output
                           [class.on]="!!r[f.key]"
                           [attr.aria-label]="
-                            f.label + ' of ' + r.playerData.nickname
+                            f.label + ' of ' + callName(r.playerData)
                           "
                         >
                           {{ r[f.key] ?? 0 }}
@@ -633,7 +634,10 @@ const OUTCOME_WORDS: Record<string, string> = {
                         <button
                           type="button"
                           [attr.aria-label]="
-                            'Add one ' + f.one + ' for ' + r.playerData.nickname
+                            'Add one ' +
+                            f.one +
+                            ' for ' +
+                            callName(r.playerData)
                           "
                           (click)="w.stepStat(r, f.key, 1)"
                         >
@@ -671,7 +675,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                           r.isMVP && !r.mvpPlace ? medalsWithOld : medals
                         "
                         [value]="medalOf(r)"
-                        [label]="'MVP medal of ' + r.playerData.nickname"
+                        [label]="'MVP medal of ' + callName(r.playerData)"
                         [hint]="w.mvpHints().get(r.playerId) ?? ''"
                         (picked)="pickMedal(r, $event)"
                       />
@@ -692,7 +696,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       [title]="
                         w.mvpHints().get(r.playerId) ?? 'Tick to make MVP'
                       "
-                      [attr.aria-label]="'MVP ' + r.playerData.nickname"
+                      [attr.aria-label]="'MVP ' + callName(r.playerData)"
                       (change)="w.tickMvp(r)"
                     />
                   }
@@ -763,6 +767,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   `,
 })
 export class WizardStatsTableComponent {
+  protected readonly callName = callName;
   protected readonly halfNumbers = [1, 2] as const;
   protected readonly injuryOptions: IconOption[] = INJURY_CHOICES.map(c => ({
     value: c.value,

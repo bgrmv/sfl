@@ -46,12 +46,13 @@ const teams = [
 /** b prefers to defend: his position is set when he is drafted. */
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
   id,
-  nickname: `P-${id}`,
+  displayName: `P-${id}`,
+  shortName: `P-${id}`,
   number: i + 1,
   isCaptain: false,
   ...(id === 'b' ? { position: 'DEF' } : {}),
   ...(id === 'a'
-    ? { user: { name: 'Ivan', nickname: 'Vanya', surname: 'Petrov' } }
+    ? { user: { name: 'Ivan', nickname: 'P-a', surname: 'Petrov' } }
     : {}),
 }));
 /** `a` and `b` have a season: a is strong, c and d have no history. */
@@ -556,7 +557,12 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     /** Three more players of the first team. */
     const teammates = (w: ReturnType<typeof setup>) => {
       for (const id of ['e', 'f', 'g']) {
-        w.store.addPlayer({ id, nickname: `P-${id}`, number: 9 } as never);
+        w.store.addPlayer({
+          id,
+          displayName: `P-${id}`,
+          shortName: `P-${id}`,
+          number: 9,
+        } as never);
         w.state.addToTeam(id, 't1');
       }
       w.fixture.detectChanges();
@@ -3221,7 +3227,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         b.textContent!.trim(),
       );
 
-    it('searches by nickname or number and resets the search after a pick', () => {
+    it('searches by name, nickname or number and resets the search after a pick', () => {
       const w = setup();
       captains(w);
       w.click('3 · Draft');
@@ -3414,7 +3420,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         .querySelector('[role="tooltip"]')
         ?.textContent?.replace(/\s+/g, ' ')
         .trim(),
-    ).toBe('Ivan «Vanya» Petrov');
+    ).toBe('Ivan «P-a» Petrov');
   });
 
   it('the statistics are split by team, the captain first, MVP is a box of the kit', () => {

@@ -36,7 +36,8 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
       playersEntities: signal([
         {
           id: 'p1',
-          nickname: 'Anna',
+          displayName: 'Anna',
+          shortName: 'Anna',
           metadata: { bySeason: { '2026': season }, byCareer: season },
         },
       ]),

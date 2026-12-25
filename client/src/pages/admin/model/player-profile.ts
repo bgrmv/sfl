@@ -1,8 +1,10 @@
 import {
+  nicknameUnder,
   personOf,
   isArchived,
   isDeceased,
   personParts,
+  pictureOf,
   ratingOf,
   seasonMetadata,
   type PersonParts,
@@ -30,17 +32,18 @@ export const EMPTY_PROFILE: PlayerProfileFields = {
 };
 
 interface PlayerWithPerson {
-  nickname: string;
   number?: number;
   note?: string;
-  user?: { name?: string; surname?: string; birthDate?: string } | string;
+  user?:
+    | { name?: string; surname?: string; nickname?: string; birthDate?: string }
+    | string;
 }
 
-/** The fields of a saved player: the person gives the name, the surname and the birth date. */
+/** The fields of a saved player: the person gives the name, the surname, the nickname and the birth date. */
 export function profileOf(player: PlayerWithPerson): PlayerProfileFields {
   const user = typeof player.user === 'object' ? player.user : {};
   return {
-    nickname: player.nickname,
+    nickname: user.nickname ?? '',
     number: player.number ? String(player.number) : '',
     name: user.name ?? '',
     surname: user.surname ?? '',
@@ -94,11 +97,14 @@ export function patchBodyOf(fields: PlayerProfileFields) {
 /** One row of the players of the admin: who he is and his numbers in the season. */
 export interface AdminPlayerRow {
   id: string;
+  name: string;
+  /** Under the name, see `nicknameUnder`. */
   nickname: string;
   no: number | null;
   person: string;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
+  picture: string | null;
   /** The states of the account (S8.32). */
   deceased: boolean;
   archived: boolean;
@@ -120,10 +126,12 @@ export function adminPlayerRows(
     const m = seasonMetadata(p, String(season));
     return {
       id: p.id,
-      nickname: p.nickname,
+      name: p.displayName,
+      nickname: nicknameUnder(p),
       no: p.number ?? null,
       person: personOf(p),
       who: personParts(p),
+      picture: pictureOf(p),
       deceased: isDeceased(p),
       archived: isArchived(p),
       note: p.note ?? '',

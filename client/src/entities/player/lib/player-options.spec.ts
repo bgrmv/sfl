@@ -13,9 +13,9 @@ const stat = (playerId: string, isCaptain = false) => ({ playerId, isCaptain });
 const TODAY = day('2026-11-19');
 
 const players = [
-  { id: 'a', nickname: 'Alex' },
-  { id: 'b', nickname: 'Boris' },
-  { id: 'c', nickname: 'Chris' },
+  { id: 'a', displayName: 'Alex', shortName: 'Alex' },
+  { id: 'b', displayName: 'Boris', shortName: 'Boris' },
+  { id: 'c', displayName: 'Chris', shortName: 'Chris' },
 ];
 
 describe('who is offered in a list of choice (S8.32)', () => {
@@ -23,7 +23,7 @@ describe('who is offered in a list of choice (S8.32)', () => {
     { id: 'a', nickname: 'Alex', user: { name: 'A' } },
     { id: 'b', nickname: 'Boris', user: { archived: true } },
     { id: 'c', nickname: 'Chris', user: { deceased: true } },
-    { id: 'd', nickname: 'Dan' },
+    { id: 'd', displayName: 'Dan', shortName: 'Dan' },
   ];
 
   it('the archived are not, the deceased stay for the old games', () => {

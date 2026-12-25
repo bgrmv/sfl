@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { ShownName } from '@sfl/domain';
 
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
@@ -20,6 +21,8 @@ const publicUser = (user: any, photo?: string, signedIn = false) =>
   user && typeof user === 'object'
     ? {
         name: user.name,
+        // The surname only for the signed-in; a visitor gets its first letter in the names (S10.95)
+        ...(signedIn && user.surname ? { surname: user.surname } : {}),
         // The nickname is of the person and public (S10.155)
         nickname: user.nickname,
         avatar: user.avatar,
@@ -31,6 +34,7 @@ const publicUser = (user: any, photo?: string, signedIn = false) =>
     : user;
 
 /**
+ * `names`: the names to show (`playerNames`), made for the same viewer.
  * Public requests get no email, surname, user id or note (the birth date and country are
  * stored but removed for everybody, S3.33); who keeps players gets the full record (the
  * edit and details screens need it). The card of one player adds the birth date for him
@@ -38,11 +42,17 @@ const publicUser = (user: any, photo?: string, signedIn = false) =>
  */
 export function presentPlayer<T extends PlayerLike>(
   player: T,
+  names: ShownName | undefined,
   admin: boolean,
   birthDate?: string,
   signedIn = admin,
 ) {
-  const json = typeof player.toJSON === 'function' ? player.toJSON() : player;
+  const json = {
+    ...(typeof player.toJSON === 'function' ? player.toJSON() : player),
+    // `names` lacks a player only when he was made after they were read
+    displayName: names?.displayName ?? '',
+    shortName: names?.shortName ?? '',
+  };
 
   if (!admin) {
     const rest = { ...json };

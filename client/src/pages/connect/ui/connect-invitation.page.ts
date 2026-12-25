@@ -40,14 +40,14 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
           <sfl-card title="Link your account">
             <p>
               <span class="k-eyebrow">This is your player</span>
-              <strong class="player">{{ nickname() }}</strong>
-              <span class="k-muted">
+              <strong class="player">
                 <sfl-person-name
                   [name]="preview()?.player?.name ?? ''"
                   [nickname]="nickname()"
                   [surname]="preview()?.player?.surname ?? ''"
                 />
-              </span>
+              </strong>
+              <span class="k-muted">{{ nickname() }}</span>
             </p>
             <a
               sflBtn

@@ -58,6 +58,8 @@ import {
   PlayersService,
   PlayersStatsStore,
   seasonMetadata,
+  callName,
+  nicknameOf,
 } from '@entities/player';
 import {
   calculateGameMetadata,
@@ -732,9 +734,9 @@ export class WizardState {
       ids.length > 2
         ? `${ids
             .slice(0, 2)
-            .map(id => this.nick(id))
+            .map(id => this.nameOf(id))
             .join(', ')} and ${ids.length - 2} more`
-        : ids.map(id => this.nick(id)).join(' and ');
+        : ids.map(id => this.nameOf(id)).join(' and ');
     const state = (ok: boolean, broken = false): CheckState =>
       broken ? 'error' : ok ? 'ok' : 'pending';
     const squads =
@@ -752,8 +754,10 @@ export class WizardState {
     );
     const mvpText = (id: string) => {
       const place = placeOf(id);
-      if (place) return `${MVP_MEDAL_NAMES[place]} ${this.nick(id)}`;
-      return this.medals() ? `${this.nick(id)}: no medal yet` : this.nick(id);
+      if (place) return `${MVP_MEDAL_NAMES[place]} ${this.nameOf(id)}`;
+      return this.medals()
+        ? `${this.nameOf(id)}: no medal yet`
+        : this.nameOf(id);
     };
     const keepers = this.goalkeeperProblems();
     // The missing order has its own item
@@ -905,7 +909,7 @@ export class WizardState {
               .slice(0, 2)
               .map(
                 v =>
-                  (v.playerId ? `${this.nick(v.playerId)}: ` : '') +
+                  (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
                   HALVES_RULE_MESSAGES[v.rule],
               )
               .join(' · ')
@@ -1192,7 +1196,7 @@ export class WizardState {
   readonly captainViews = computed(() =>
     this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
-      const name = id ? this.nick(id) : '';
+      const name = id ? this.nameOf(id) : '';
       // The card of a team is called by its colour: the captain is shown inside it
       const colour = teamColorLabel(team.color, place);
       // The first team of the game drafts first (GLOSSARY: Драфт)
@@ -1518,7 +1522,7 @@ export class WizardState {
   }
   captainName(teamId: string) {
     const id = this.captainOf(teamId);
-    return id ? `Captain ${this.nick(id)}` : '';
+    return id ? `Captain ${this.nameOf(id)}` : '';
   }
   /** The rare players stay in the list when they were asked for. */
   resetFilters() {
@@ -1711,12 +1715,13 @@ export class WizardState {
   /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
     const captain = this.captainOf(id);
-    if (captain && this.nick(captain)) return `Team ${this.nick(captain)}`;
+    if (captain && this.nameOf(captain)) return `Team ${this.nameOf(captain)}`;
     const at = this.teams().findIndex(t => t.id === id);
     return at < 0 ? '' : teamColorLabel(this.teams()[at].color, at);
   }
-  nick(playerId: string) {
-    return this.players().find(p => p.id === playerId)?.nickname ?? '';
+  nameOf(playerId: string) {
+    const player = this.players().find(p => p.id === playerId);
+    return player ? callName(player) : '';
   }
   /** The person of a row for its tooltip (S10.154): the list of the players has the person, the row may not. */
   person(row: TPlayerStatisticFinal) {
@@ -1819,7 +1824,7 @@ export class WizardState {
     });
     const { calendar } = resolveCalendar(
       CAPTAINS_CALENDARS[season] ?? [],
-      this.players(),
+      this.players().map(p => ({ id: p.id, nickname: nicknameOf(p) })),
     );
     const entrants = this.entrants();
     return tournamentSetup({
@@ -1834,7 +1839,7 @@ export class WizardState {
     this.tournament()
       .pool.map(id => ({
         id,
-        name: this.nick(id),
+        name: this.nameOf(id),
         absent: this.absentCaptains().has(id),
       }))
       .filter(c => c.name),
@@ -1847,8 +1852,8 @@ export class WizardState {
       regularGames,
     }).map(s => ({
       ...s,
-      firstName: this.nick(s.first),
-      secondName: this.nick(s.second),
+      firstName: this.nameOf(s.first),
+      secondName: this.nameOf(s.second),
       reason: pairReason(s),
     }));
   });

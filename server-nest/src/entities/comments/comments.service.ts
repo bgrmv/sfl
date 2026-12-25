@@ -16,6 +16,7 @@ import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
 import { FORMER_USER } from '../users/story-authors';
+import { visitorName } from '../users/visitor-name';
 
 /** A list of comments is capped: the newest first. */
 const LIST_LIMIT = 200;
@@ -25,13 +26,9 @@ const RECENT_LIMIT = 20;
 
 export { FORMER_USER };
 
-type Person = Pick<User, 'name' | 'nickname'>;
+type Person = Pick<User, 'name' | 'surname' | 'nickname'>;
 
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
-
-/** The nickname, else the first name: the surname is never shown to visitors (privacy page). */
-const nameOf = (person: Person) =>
-  person.nickname?.trim() || person.name?.trim() || FORMER_USER;
 
 @Injectable()
 export class CommentsService {
@@ -55,7 +52,7 @@ export class CommentsService {
       throw new NotFoundException('The game is not found');
     }
     const author = await this.users
-      .findById(uuid(authorId), { name: 1, nickname: 1 })
+      .findById(uuid(authorId), { name: 1, surname: 1, nickname: 1 })
       .lean<Person>();
     const recent = await this.model
       .find({ authorId }, { text: 1, createdAt: 1 })
@@ -72,7 +69,7 @@ export class CommentsService {
     const created = await this.model.create({
       gameId: new Types.ObjectId(gameId),
       authorId,
-      authorName: author ? nameOf(author) : FORMER_USER,
+      authorName: author ? visitorName(author) : FORMER_USER,
       text,
       stage: 'moderator',
       flags,
@@ -165,7 +162,7 @@ export class CommentsService {
       ? await this.users
           .find(
             { _id: { $in: ids.map(uuid) } },
-            { name: 1, nickname: 1, deceasedAt: 1 },
+            { name: 1, surname: 1, nickname: 1, deceasedAt: 1 },
           )
           .lean<(Person & { _id: unknown; deceasedAt?: Date })[]>()
       : [];
@@ -174,7 +171,7 @@ export class CommentsService {
       const json = comment.toJSON() as Record<string, any>;
       if (comment.authorId) {
         const author = authors.get(comment.authorId);
-        json.name = author ? nameOf(author) : FORMER_USER;
+        json.name = author ? visitorName(author) : FORMER_USER;
         if (author?.deceasedAt) json.deceased = true;
       }
       return json;

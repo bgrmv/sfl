@@ -15,7 +15,6 @@ import {
   PlayerChipComponent,
   PlayersService,
   PlayersStatsStore,
-  pictureOf,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
 import { TableQuery } from '@shared/lib/table-query';
@@ -102,8 +101,8 @@ import { adminPlayerRows } from '../model/player-profile';
       <input
         class="k-input"
         style="max-width: 320px"
-        aria-label="Search by nickname, name or number"
-        placeholder="Search by nickname, name or number"
+        aria-label="Search by name, nickname or number"
+        placeholder="Search by name, nickname or number"
         [value]="q()"
         (input)="q.set($any($event.target).value)"
       />
@@ -125,7 +124,7 @@ import { adminPlayerRows } from '../model/player-profile';
               <thead>
                 <tr>
                   <th
-                    sflSortKey="nickname"
+                    sflSortKey="name"
                     [query]="tq"
                   >
                     Player
@@ -177,9 +176,9 @@ import { adminPlayerRows } from '../model/player-profile';
                       <div class="ap-who">
                         <a [routerLink]="['/admin/players', p.id]">
                           <sfl-player-chip
-                            [name]="p.nickname"
+                            [name]="p.name"
                             [deceased]="p.deceased"
-                            [src]="pictureOf(p)"
+                            [src]="p.picture"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
@@ -188,7 +187,7 @@ import { adminPlayerRows } from '../model/player-profile';
                         @if (p.archived) {
                           <sfl-badge tone="muted">In the archive</sfl-badge>
                         }
-                        @if (p.person || p.note) {
+                        @if (p.nickname || p.note) {
                           <span
                             class="ap-sub"
                             [attr.title]="p.note || null"
@@ -197,9 +196,11 @@ import { adminPlayerRows } from '../model/player-profile';
                               [name]="p.who.name"
                               [nickname]="p.who.nickname"
                               [surname]="p.who.surname"
-                            />
+                            >
+                              {{ p.nickname }}
+                            </sfl-person-name>
                             <span>
-                              {{ p.person && p.note ? '· ' : '' }}{{ p.note }}
+                              {{ p.nickname && p.note ? '· ' : '' }}{{ p.note }}
                             </span>
                           </span>
                         }
@@ -246,7 +247,6 @@ import { adminPlayerRows } from '../model/player-profile';
   `,
 })
 export class AdminPlayersPageComponent {
-  protected readonly pictureOf = pictureOf;
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);
   protected readonly season = inject(SeasonStore).season;
@@ -272,8 +272,8 @@ export class AdminPlayersPageComponent {
   protected readonly q = signal('');
   protected readonly tq = new TableQuery(
     [
-      { key: 'nickname', label: 'Player', type: 'text' },
-      { key: 'person', label: 'Name', type: 'text' },
+      { key: 'name', label: 'Player', type: 'text' },
+      { key: 'nickname', label: 'Nickname', type: 'text' },
       { key: 'no', label: 'Number', type: 'number' },
       { key: 'games', label: 'Games', type: 'number' },
       { key: 'goals', label: 'Goals', type: 'number' },
@@ -292,6 +292,7 @@ export class AdminPlayersPageComponent {
     ).filter(
       p =>
         !q ||
+        p.name.toLowerCase().includes(q) ||
         p.nickname.toLowerCase().includes(q) ||
         p.person.toLowerCase().includes(q) ||
         String(p.no) === q,

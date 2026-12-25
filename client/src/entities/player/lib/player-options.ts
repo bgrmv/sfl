@@ -1,4 +1,5 @@
 import {
+  callName,
   isArchived,
   pictureOf,
   type PlayerLike as Person,
@@ -25,7 +26,9 @@ export function gamesToActivity(games: readonly GameLike[]): ActivityGame[] {
 
 interface PlayerLike {
   id: string;
-  nickname: string;
+  displayName: string;
+  shortName?: string;
+  user?: Person['user'];
 }
 
 export interface PlayerOptionsConfig {
@@ -74,8 +77,8 @@ export function playerFace(
 ): Pick<SelectOption, 'label' | 'avatar' | 'photo'> {
   const photo = pictureOf(p);
   return {
-    label: p.nickname,
-    avatar: p.nickname.trim().charAt(0).toUpperCase(),
+    label: callName(p),
+    avatar: callName(p).trim().charAt(0).toUpperCase(),
     ...(photo ? { photo } : null),
   };
 }

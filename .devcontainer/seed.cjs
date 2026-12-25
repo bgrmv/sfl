@@ -48,7 +48,6 @@ function buildData() {
     });
     players.push({
       _id: new ObjectId(),
-      nickname: `Player ${n}`,
       number: i,
       isCaptain: i <= 2,
       status: 'ACTIVE',
