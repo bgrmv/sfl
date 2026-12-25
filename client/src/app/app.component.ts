@@ -17,12 +17,7 @@ import {
 import { CookieService } from '@shared/lib/cookie.service';
 import { HttpService } from '@shared/api/http.service';
 import { JwtService } from '@shared/auth/jwt.service';
-import { BUILD_INFO } from '@shared/config/build-info';
-import {
-  LATEST,
-  ReleaseSeenService,
-  releaseLine,
-} from '@shared/lib/latest-release';
+import { ReleaseSeenService } from '@shared/lib/latest-release';
 import { NotificationBellComponent } from '@entities/notification';
 import {
   FloatingNoteComponent,
@@ -46,6 +41,7 @@ import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { RULES_TABS } from '@shared/config/rules-section';
 import { BetaWelcomeComponent } from './beta-welcome';
 import { BetaWelcomeService } from './beta-welcome.service';
+import { FooterComponent } from './footer';
 import { UserMenuComponent } from './user-menu';
 
 interface NavLink {
@@ -60,8 +56,6 @@ interface NavLink {
   readonly section?: readonly string[];
 }
 
-type FooterLink = readonly [name: string, href: string];
-
 @Component({
   selector: 'sfl-root',
   templateUrl: './app.component.html',
@@ -73,6 +67,7 @@ type FooterLink = readonly [name: string, href: string];
     RouterLink,
     RouterLinkActive,
     UserMenuComponent,
+    FooterComponent,
     NotificationBellComponent,
     ButtonDirective,
     FeatureDirective,
@@ -94,7 +89,6 @@ export class AppComponent {
   /** The note of the game being processed floats over every page, the public ones too (S10.40). */
   protected readonly note = inject(GameNoteStore);
   readonly menuOpen = signal(false);
-  protected readonly socials = ['Instagram', 'Telegram', 'YouTube', 'Facebook'];
   /** The admin area has its own sidebar shell (board Dashboard): no public header and footer. */
   protected readonly adminArea = toSignal(
     this.router.events.pipe(
@@ -114,9 +108,6 @@ export class AppComponent {
     !!l.section?.some(p => this.url().split(/[?#]/)[0] === p);
 
   protected readonly releaseSeen = inject(ReleaseSeenService);
-  protected readonly version = BUILD_INFO.version;
-  protected readonly releaseLine = releaseLine(BUILD_INFO.version, LATEST);
-  protected readonly year = new Date().getFullYear();
 
   private readonly features = inject(FeatureService);
   protected readonly isOn = (key: FeatureKey) => this.features.isOn(key);
@@ -225,30 +216,5 @@ export class AppComponent {
   /** «Available now» is the menu itself, so it cannot fall behind the flags (S10.173) */
   protected readonly welcomeLinks = computed(() =>
     this.links().filter(l => l.href !== '/home'),
-  );
-
-  private readonly allFooterLeague: readonly FooterLink[] = [
-    ['Games', '/games'],
-    ['Players', '/players'],
-    ['Statistics', '/stats'],
-    ['Captains', '/captains'],
-    ['Seasons', '/seasons'],
-    ['History', '/history'],
-    ['Tags', '/tags'],
-    ['Photo and video', '/media'],
-  ];
-  private readonly allFooterRules: readonly FooterLink[] = [
-    ['Codex', '/rules'],
-    ['Vote', '/vote'],
-    ['How points work', '/scoring'],
-    ['Suggest or complain anonymously', '/suggest'],
-    ['Privacy', '/privacy'],
-  ];
-  /** The footer repeats the state of the flags: a link of a switched off page is not there */
-  protected readonly footerLeague = computed(() =>
-    this.allFooterLeague.filter(l => isPageOn(this.features, l[1])),
-  );
-  protected readonly footerRules = computed(() =>
-    this.allFooterRules.filter(l => isPageOn(this.features, l[1])),
   );
 }
