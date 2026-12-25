@@ -2,10 +2,12 @@ import { inject, Service } from '@angular/core';
 import { IPlayerDTO, TPlayerFinal } from '../model/player';
 import {
   playerSchema,
+  playerSeasonGamesSchema,
   playersSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
   type CropInput,
+  type PlayerSeasonGamesDTO,
   type StatsRangeDTO,
   type TournamentEntrants,
 } from '@sfl/schemas';
@@ -53,6 +55,15 @@ export class PlayersService {
         query,
       )
       .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
+  }
+
+  /** The points of each game of a player in a season, its end year (S10.162). */
+  seasonGames(id: string, season: string): Observable<PlayerSeasonGamesDTO> {
+    return this.#httpService
+      .get<unknown, { season: string }>(`stats/players/${id}/games`, { season })
+      .pipe(
+        checkedResponse(playerSeasonGamesSchema, 'GET stats/players/:id/games'),
+      );
   }
 
   /** The photo of a player for who has none in the account (S15.4). */

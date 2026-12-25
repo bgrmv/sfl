@@ -5,12 +5,15 @@
  * the season, and a game before S26/27 adds nothing to the positional system (S10.127, S10.133).
  */
 import {
+  type GameOutcome,
   IGameMetadata,
   IPlayerMetadata,
   METADATA_DEFAULT,
 } from './metadata.js';
+import { outcomeOf } from './outcomes.js';
 import {
   applyGame,
+  contributionOf,
   rebuildGameSequence,
   type SeasonSequenceGameInput,
 } from './player-season-metadata.js';
@@ -82,6 +85,53 @@ export function rangePlayersMetadata(
       rebuildGameSequence(sum, sequences[playerId]),
     ]),
   );
+}
+
+/** The points and the outcome of one game in one rating system. */
+export interface GamePoints {
+  totalPoints: number;
+  outcome: GameOutcome;
+}
+
+/** A game of a player; `positional: null` before S26/27 (S10.127). */
+export interface PlayerSeasonGame {
+  id: string;
+  number: number;
+  ancient: GamePoints;
+  positional: GamePoints | null;
+}
+
+/**
+ * The points of each game of a player in a season, by number (S10.162): what the same game
+ * adds to his season, so the points of the games add up to the points of the season.
+ */
+export function playerSeasonGames(
+  games: readonly RangeGameInput[],
+  playerId: string,
+  season: number,
+): PlayerSeasonGame[] {
+  return games
+    .filter(g => g.season === season)
+    .sort(compareRounds)
+    .flatMap(game => {
+      const input = game.metadata.players?.[playerId];
+      if (!input) return [];
+      const { ancient, positional } = contributionOf(input, game);
+      return [
+        {
+          id: String(game.id),
+          number: game.number,
+          ancient: {
+            totalPoints: ancient.totalPoints,
+            outcome: outcomeOf(input, 'ancient'),
+          },
+          positional: positional && {
+            totalPoints: positional.totalPoints,
+            outcome: outcomeOf(input, 'positional'),
+          },
+        },
+      ];
+    });
 }
 
 /**

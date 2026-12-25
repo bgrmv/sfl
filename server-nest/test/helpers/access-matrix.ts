@@ -743,6 +743,7 @@ export const PUBLIC = [
   'GET /teams',
   'GET /charts/top-players',
   'GET /stats/players',
+  'GET /stats/players/:id/games',
   'GET /version',
   'GET /media',
   'GET /media/:id/file',

@@ -6,13 +6,14 @@ import {
   mainRoles,
   mainSides,
   parseRound,
+  playerSeasonGames,
   rangePlayersMetadata,
   withinRange,
   type ActivityGame,
   type RangeGameInput,
   type Round,
 } from '@sfl/domain';
-import type { StatsRangeQuery } from '@sfl/schemas';
+import type { PlayerSeasonGamesDTO, StatsRangeQuery } from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 import { EnumGameStatus, Game, type IGame } from '../games/game.schema';
 import { Player } from '../players/players.schema';
@@ -115,6 +116,21 @@ export class StatsService {
           },
         };
       }),
+    };
+  }
+
+  /** The points of each published game of a player in a season (S10.162). */
+  async playerSeason(
+    playerId: string,
+    season: number,
+  ): Promise<PlayerSeasonGamesDTO> {
+    const { games } = await this.publishedGames.get(() =>
+      this.readLeague([EnumGameStatus.Published]),
+    );
+    return {
+      season,
+      lastNumber: games.findLast(g => g.season === season)?.number ?? 0,
+      games: playerSeasonGames(games, playerId, season),
     };
   }
 

@@ -206,6 +206,74 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     });
   });
 
+  describe('GET /stats/players/:id/games: the points of each game (S10.162)', () => {
+    const gamesOf = (id: string, season?: string) =>
+      t
+        .api()
+        .get(`/rest/stats/players/${id}/games`)
+        .query(season ? { season } : {});
+    const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+    it.each(['2026', '2027'])(
+      'the games of S%s add up to the stored season in every system',
+      async season => {
+        let checked = 0;
+        for (const [id, metadata] of stored) {
+          const own = metadata?.bySeason?.[season];
+          if (!own) continue;
+          const res = await gamesOf(id, season);
+          expect(res.status).toBe(200);
+          const { games } = res.body.data;
+          expect(games.map((g: any) => g.id)).toEqual(own.gamesIds);
+          for (const system of ['ancient', 'positional'] as const) {
+            const rating = own[`${system}RatingSystem`];
+            const counted = games.flatMap((g: any) => g[system] ?? []);
+            expect(sum(counted.map((g: any) => g.totalPoints))).toBeCloseTo(
+              rating?.totalPoints ?? 0,
+            );
+            expect(counted.map((g: any) => g.outcome)).toEqual(
+              rating?.gamesOutcomes ?? [],
+            );
+          }
+          checked += games.length;
+        }
+        expect(checked).toBeGreaterThan(0);
+      },
+    );
+
+    it('names the last published game of the season, whoever played it', async () => {
+      const last = await t
+        .model('Game')
+        .findOne({ season: 2027, status: 'published', deletedAt: null })
+        .sort({ number: -1 })
+        .lean();
+      for (const id of [...stored.keys(), '0'.repeat(24)]) {
+        const { data } = (await gamesOf(id, '2027')).body;
+        expect(data.season).toBe(2027);
+        expect(data.lastNumber).toBe(last.number);
+      }
+    });
+
+    it('a stranger or an empty season has no games', async () => {
+      const [id] = stored.keys();
+      expect((await gamesOf('0'.repeat(24), '2027')).body.data.games).toEqual(
+        [],
+      );
+      expect((await gamesOf(id, '2030')).body.data).toEqual({
+        season: 2030,
+        lastNumber: 0,
+        games: [],
+      });
+    });
+
+    it('refuses an id that is not one and a season that is not a year', async () => {
+      const [id] = stored.keys();
+      expect((await gamesOf('nobody', '2027')).status).toBe(400);
+      expect((await gamesOf(id)).status).toBe(400);
+      expect((await gamesOf(id, '26-27')).status).toBe(400);
+    });
+  });
+
   it('refuses a period that ends before it starts, or a round that is not one', async () => {
     expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
     expect((await range({ from: '27-5' })).status).toBe(400);

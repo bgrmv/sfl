@@ -9,6 +9,7 @@ import {
   mainRoles,
   mainSides,
   parseRound,
+  playerSeasonGames,
   rangePlayersMetadata,
   withinRange,
   type RangeGameInput,
@@ -190,5 +191,56 @@ describe('mainSides: the side of the main role a player started on most often', 
     const games = [g(1, 'GK', null)];
     expect(mainSides(games, mainRoles(games))).toEqual({ anna: null });
     expect(mainSides(games, { anna: null })).toEqual({ anna: null });
+  });
+});
+
+describe('playerSeasonGames: the points of each game of a season (S10.162)', () => {
+  it('gives the games of the player in the season, by number, in both systems', () => {
+    const games = [after(3), before(30), after(1), game(2027, 2, {})];
+    expect(playerSeasonGames(games, 'boris', 2027)).toEqual([
+      {
+        id: '2027-1',
+        number: 1,
+        ancient: { totalPoints: 0, outcome: 'L' },
+        positional: { totalPoints: -1, outcome: 'L' },
+      },
+      {
+        id: '2027-3',
+        number: 3,
+        ancient: { totalPoints: 0, outcome: 'L' },
+        positional: { totalPoints: -1, outcome: 'L' },
+      },
+    ]);
+    expect(playerSeasonGames(games, 'nobody', 2027)).toEqual([]);
+  });
+
+  it('a season before S26/27 has no positional system', () => {
+    expect(playerSeasonGames([before(30)], 'anna', 2026)).toEqual([
+      {
+        id: '2026-30',
+        number: 30,
+        ancient: { totalPoints: 1, outcome: 'W' },
+        positional: null,
+      },
+    ]);
+  });
+
+  it('a game calculated before the systems were apart counts as in its season', () => {
+    const old = before(5, {
+      ancient: undefined,
+      positional: undefined,
+      hasPosition: 'DEF',
+      totalAssists: 1,
+      totalGoalsByHead: 1,
+    });
+    const season = rangePlayersMetadata([old]).anna;
+    const [row] = playerSeasonGames([old], 'anna', 2026);
+    expect(row.ancient.totalPoints).toBe(
+      season.ancientRatingSystem.totalPoints,
+    );
+    expect(row.positional?.totalPoints).toBe(
+      season.positionalRatingSystem?.totalPoints,
+    );
+    expect(row.ancient.outcome).toBe('W');
   });
 });
