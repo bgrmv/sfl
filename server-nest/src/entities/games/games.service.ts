@@ -37,6 +37,7 @@ import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
   GameSnapshot,
   PlayerMetadataService,
+  PublishedGamesCache,
   TransactionService,
 } from '../statistics';
 import {
@@ -95,6 +96,7 @@ export class GamesService {
     private readonly playerMetadata: PlayerMetadataService,
 
     private readonly transactions: TransactionService,
+    private readonly publishedGames: PublishedGamesCache,
 
     private readonly logger: FileLoggerService,
 
@@ -229,7 +231,7 @@ export class GamesService {
 
     try {
       // The game and the metadata of its players are saved together (S3.5)
-      return await this.transactions.run(async session => {
+      return await this.changeGames(async session => {
         await this.gameModel.create([game], { session });
         const createdGame = await this.gameModel
           .findOne({
@@ -384,7 +386,7 @@ export class GamesService {
   async update(_id: string, input: IGame, editor: Editor) {
     this.logger.info('Update game', { _id });
     try {
-      return await this.transactions.run(async session => {
+      return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, input, editor, session);
         // A patch without statistics keeps the stored ones, and they decide the status
         const statistics = input.statistics ?? stored.statistics ?? [];
@@ -442,7 +444,7 @@ export class GamesService {
 
   async replace(_id: string, game: IGame, editor: Editor) {
     try {
-      return await this.transactions.run(async session => {
+      return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, game, editor, session);
         await assertStoryAuthor(this.connection, game.storyAuthorId);
         await assertFans(this.connection, game.fanIds, game.statistics ?? []);
@@ -596,7 +598,7 @@ export class GamesService {
    * the version he saw: a game changed since then answers 412 (S13.6).
    */
   async confirm(_id: string, accountId: string, ifMatch?: string) {
-    return await this.transactions.run(async session => {
+    return await this.changeGames(async session => {
       const game = await this.gameModel
         .findOne({ _id, deletedAt: null })
         .session(session)
@@ -681,7 +683,7 @@ export class GamesService {
    * a checker's leaves it on review (a published game goes back there too, S10.142).
    */
   async unconfirm(_id: string, accountId: string) {
-    return await this.transactions.run(async session => {
+    return await this.changeGames(async session => {
       const game = await this.gameModel
         .findOne({ _id, deletedAt: null })
         .session(session)
@@ -724,7 +726,7 @@ export class GamesService {
 
   /** The publication is taken back with a reason: a draft, no confirmations, out of the ratings. */
   async revoke(_id: string, accountId: string, reason: string) {
-    return await this.transactions.run(async session => {
+    return await this.changeGames(async session => {
       const game = await this.gameModel
         .findOne({ _id, deletedAt: null })
         .session(session)
@@ -779,7 +781,19 @@ export class GamesService {
       )
       .exec();
     if (!restored) throw new NotFoundException('Game is not found');
+    this.publishedGames.clear();
     return restored;
+  }
+
+  /** One transaction that changes games; the statistics are calculated anew after it (S13.8). */
+  private async changeGames<T>(
+    work: (session: ClientSession) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.transactions.run(work);
+    } finally {
+      this.publishedGames.clear();
+    }
   }
 
   private async runMetadataFlow(

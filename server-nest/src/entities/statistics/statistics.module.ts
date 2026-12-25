@@ -4,6 +4,7 @@ import { FileLoggerService } from 'src/shared/services/logger.service';
 import { Game, GameSchema } from '../games/game.schema';
 import { Player, PlayerSchema } from '../players/players.schema';
 import { PlayerMetadataService } from './player-metadata.service';
+import { PublishedGamesCache } from './published-games.cache';
 import { TransactionService } from './transaction.service';
 
 @Module({
@@ -13,7 +14,12 @@ import { TransactionService } from './transaction.service';
       { name: Game.name, schema: GameSchema },
     ]),
   ],
-  providers: [PlayerMetadataService, TransactionService, FileLoggerService],
-  exports: [PlayerMetadataService, TransactionService],
+  providers: [
+    PlayerMetadataService,
+    PublishedGamesCache,
+    TransactionService,
+    FileLoggerService,
+  ],
+  exports: [PlayerMetadataService, PublishedGamesCache, TransactionService],
 })
 export class StatisticsModule {}
