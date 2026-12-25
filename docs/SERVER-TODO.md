@@ -149,6 +149,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Здесь только флаги, которые **включены в dev и выключены в prod**: функция сделана и ждёт прода. Остальные выключенные флаги — в [ff-adoption.md](design/ff-adoption.md). Флаг меняет агент в `environment.prod.ts`: посмотрите функцию в dev и скажите, какую группу включать. На проде она появится со следующим выкатом.
 
+- [ ] **Профиль:** `FF_PAGE_PROFILE`, `FF_PROFILE_ACCOUNT`, `FF_PROFILE_PLAYER`, `FF_PROFILE_SIGN_IN` (только вместе) — после `copy-nickname-to-user` и `ensure-permissions`: без первой ник в профиле пуст, без второй заявку «Это я» некому разобрать. S10.90, S10.91
 - [ ] **Теги, админка:** `FF_WIZARD_TAGS`, `FF_ADMIN_TAGS` — после `ensure-permissions`. S14.3, S14.6, S14.7
 - [ ] **Теги, сайт:** `FF_PAGE_TAGS` — когда у матчей появятся теги, иначе страница пустая. S14.5
 - [ ] **Фото и видео, админка:** `FF_ADMIN_MEDIA`, `FF_WIZARD_MEDIA` — после `media-copies`. Работают файлы с компьютера и ссылки YouTube, импорта из Google Photos ещё нет. S15.8, S15.10
