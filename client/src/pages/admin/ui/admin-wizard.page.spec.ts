@@ -1606,6 +1606,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('not a bet');
   });
 
+  it('the review of a published game shows the forecast of its publication (S10.148)', () => {
+    const w = setup('busy', { season: '2026', number: '3' }, [
+      {
+        ...complete,
+        status: 'published',
+        playedAt: new Date(complete.playedAt),
+        metadata: {
+          forecast: { ancient: { expected: [23, 77], real: [53, 47] } },
+        },
+      },
+    ]);
+    w.click('8 · Review');
+
+    const text = w.el.querySelector(
+      '[aria-label="Win chance estimate"]',
+    )!.textContent!;
+    const percents = [...text.matchAll(/(\d+)%/g)].map(m => m[1]);
+    expect(percents.slice(0, 2)).toEqual(['23', '77']);
+  });
+
   describe('a game another admin is editing (S10.143)', () => {
     const open = (lease: 'held' | 'busy' = 'busy') =>
       setup(lease, { season: '2026', number: '3' }, [complete]);

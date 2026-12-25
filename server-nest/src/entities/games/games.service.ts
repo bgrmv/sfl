@@ -20,6 +20,7 @@ import {
   confirmationRefusal,
   countMissing,
   gameAuthor,
+  gameForecast,
   latestVotes,
   missingGames,
   openTodos,
@@ -983,7 +984,13 @@ export class GamesService {
         ...game,
         metadata,
       });
-      update = { $set: { ...set, metadata: { ...metadata, players } } };
+      const forecast = await this.forecastOf(game, before, session);
+      update = {
+        $set: {
+          ...set,
+          metadata: { ...metadata, players, ...(forecast ? { forecast } : {}) },
+        },
+      };
     }
     const gameWithMetadata = await this.gameModel
       .findOneAndUpdate({ _id: game.id }, update, { returnDocument: 'after' })
@@ -997,6 +1004,23 @@ export class GamesService {
     );
 
     return gameWithMetadata.toJSON();
+  }
+
+  /**
+   * The forecast of a published game (GLOSSARY: Прогноз, S10.148): made once, at the
+   * publication, by the careers that do not have the game yet; a game that stays published
+   * keeps it, a game that is not published has none.
+   */
+  private async forecastOf(
+    game: WithId<IGame>,
+    before: GameSnapshot | null,
+    session?: ClientSession,
+  ) {
+    if (game.status !== EnumGameStatus.Published) return undefined;
+    if (before?.status === EnumGameStatus.Published) {
+      return before.metadata?.forecast;
+    }
+    return gameForecast(game, await this.playerMetadata.careerForms(session));
   }
 
   private calculateGameMetadata(game: IGame): IGameMetadata {

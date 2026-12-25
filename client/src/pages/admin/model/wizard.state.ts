@@ -976,7 +976,8 @@ export class WizardState {
   );
   /**
    * The forecast of the squads (GLOSSARY: Прогноз, S10.147): the strength of each player by his
-   * career in the chosen system, his share of this game; none until both squads exist.
+   * career in the chosen system, his share of this game; none until both squads exist. A
+   * published game shows the forecast stored at its publication.
    */
   readonly chance = computed(() => {
     const [first, second] = this.teams();
@@ -985,6 +986,11 @@ export class WizardState {
       return null;
     const system = this.system();
     const key = system === 'Positional' ? 'positional' : 'ancient';
+    // The careers of today have a published game in them: its snapshot does not (S10.148)
+    const stored = this.published()
+      ? this.game().metadata?.forecast?.[key]
+      : undefined;
+    if (stored) return { a: stored.expected[0], b: stored.expected[1] };
     const byId = this.statsById();
     const players = this.rows().map(r => ({
       teamId: r.teamId,

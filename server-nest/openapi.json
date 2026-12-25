@@ -5354,6 +5354,55 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/forecast-backfill": {
+      "post": {
+        "operationId": "MigrationsController_forecastBackfill",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many published games have no forecast, how many got one by the careers before them; skipped: games without calculated metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/rename-football-terms": {
       "post": {
         "operationId": "MigrationsController_renameFootballTerms",
@@ -6147,7 +6196,109 @@
               "type": "string"
             }
           },
-          "metadata": {}
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "forecast": {
+                "type": "object",
+                "properties": {
+                  "ancient": {
+                    "type": "object",
+                    "properties": {
+                      "expected": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "real": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "required": ["expected", "real"],
+                    "additionalProperties": false
+                  },
+                  "positional": {
+                    "type": "object",
+                    "properties": {
+                      "expected": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "real": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            }
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "required": ["expected", "real"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["ancient"],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": {}
+          }
         },
         "required": [
           "id",
