@@ -13,6 +13,7 @@ export * from './game-confirmation.js';
 export * from './game-todos.js';
 export * from './player-activity.js';
 export * from './place-shift.js';
+export * from './places.js';
 export * from './missing-games.js';
 export * from './roles.js';
 export * from './feature-audience.js';

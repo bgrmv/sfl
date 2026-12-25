@@ -278,7 +278,7 @@ describe('AdminSeasonClosePageComponent (S10.140)', () => {
         season: '2027',
       },
     );
-    expect(el.textContent).toContain('27 Nov 2027');
+    expect(el.textContent).toContain('27 November 2027');
     expect(row('tournament').querySelector('button')).toBeNull();
   });
 

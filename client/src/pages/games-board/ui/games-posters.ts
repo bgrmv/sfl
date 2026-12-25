@@ -80,7 +80,17 @@ import { GameMvpsComponent } from './game-mvps';
       gap: 6px 8px;
       padding: 10px 12px;
     }
-    .field > :nth-child(even) {
+    .field > .when {
+      display: flex;
+      flex-wrap: wrap;
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      gap: 0 8px;
+    }
+    .field > .when > span {
+      white-space: nowrap;
+    }
+    .field > :nth-child(odd):not(.when) {
       text-align: right;
     }
     .field .name {
@@ -190,8 +200,10 @@ import { GameMvpsComponent } from './game-mvps';
             [style.background]="field(g)"
             [style.color]="g.sides[g.winner ?? 0].ink"
           >
-            <span class="when">{{ g.day }}</span>
-            <span class="when">Game {{ g.number }}</span>
+            <span class="when">
+              <span>{{ g.date }}</span>
+              <span>Game {{ g.number }}</span>
+            </span>
             @for (s of g.sides; track $index) {
               <span [class.lost]="lost(g, $index)">
                 <span class="digits">{{ s.score }}</span>

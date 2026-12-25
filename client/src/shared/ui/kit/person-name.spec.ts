@@ -68,6 +68,15 @@ describe('PersonNameComponent (S10.154)', () => {
     expect(tip()).toBeNull();
   });
 
+  it('lies in the top layer, over the next rows of a table, and goes when a box scrolls (S10.176)', () => {
+    const { tip, act } = render();
+    act(new Event('mouseenter'));
+    expect(tip()!.getAttribute('popover')).toBe('manual');
+    document.body.dispatchEvent(new Event('scroll'));
+    act(new Event('mousemove'));
+    expect(tip()).toBeNull();
+  });
+
   it('Escape of an open tip goes no further, of a closed one it passes on', () => {
     const { host, act } = render();
     let reached = 0;

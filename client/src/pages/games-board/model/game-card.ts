@@ -1,8 +1,8 @@
-import { format } from 'date-fns';
 import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
 import type { MvpPlace } from '@sfl/schemas';
 import { EnumGameStatus, teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
+import { dayText } from '@shared/lib/dates';
 
 export interface GameSide {
   /** "Team Andy", or the colour of a team without a captain. */
@@ -28,7 +28,6 @@ export interface GameCard {
   number: number;
   season: number;
   link: (string | number)[];
-  day: string;
   date: string;
   ts: number;
   draft: boolean;
@@ -144,8 +143,7 @@ export function gameCard(
     number: game.number,
     season: game.season,
     link: ['/games/details', game.season, game.number],
-    day: format(game.playedAt, 'd MMM'),
-    date: format(game.playedAt, 'd MMM yyyy'),
+    date: dayText(game.playedAt),
     ts: game.playedAt.getTime(),
     draft: isUnpublished(game.status),
     sides: [side(aId, 0), side(bId, 1)],

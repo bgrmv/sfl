@@ -53,7 +53,7 @@ usermod -aG docker deploy
 mkdir -p /opt/edge/sites /opt/sfl/prod
 chown -R deploy:deploy /opt/edge /opt/sfl
 
-# 4. Общая сеть для прокси и проектов
+# 4. Общая сеть для прокси и других проектов. Сеть SFL (sfl-prod-proxy) создаёт деплой
 docker network inspect edge >/dev/null 2>&1 || docker network create edge
 
 # 5. Ротация логов Docker (чтобы не забить диск). Файл уже есть — допишите ключи в него
@@ -232,7 +232,11 @@ Seed на непустой базе ничего не делает, а `--reset`
 - **Заголовок слияния.** PR сливаем обычным слиянием, без squash. GitHub по умолчанию пишет в первую строку `Merge pull request #…`, поэтому при слиянии замените её на заголовок PR с номером: `fix(client): … (S8.5) (#7)`. Агент передаёт её в `commit_title` вместе с `merge_method=merge`.
 - **Образ и проверка идут параллельно:** в `deploy.yml` задания `check` и `image` стартуют вместе, деплой ждёт обоих.
 - **Порядок слоёв в `Dockerfile`:** то, что меняется в каждом коммите (`dist`, `public`), копируется после `pnpm install`. Тогда сервер на деплое скачивает ~10–20 МБ, а слой `node_modules` (~165 МБ) — только при изменении lockfile или базового образа.
-- **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый `node:22-bookworm-slim` (`--build-arg NODE_IMAGE=...`). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub (значение `ARG NODE_IMAGE` по умолчанию).
+- **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый образ Node ([.github/buildkitd.toml](../../.github/buildkitd.toml)). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub.
+- **Образы закреплены по digest** ([S13.13](../backlog/E13-security-review/S13.13.md)): Node в `Dockerfile`, Caddy в `infra/edge/docker-compose.yml`. Новые версии раз в неделю предлагает Dependabot отдельным PR, он проходит те же проверки.
+- **Права контейнеров** (S13.13): диск приложения только для чтения, писать можно в тома, `/tmp` и `logs` (по 64 МБ в памяти, логи пропадают при пересоздании, те же строки есть в `docker compose logs`). Новая папка для записи требует тома или `tmpfs` в `docker-compose.yml`. Проверка на компьютере с Docker: `docker build -t ghcr.io/bgrmv/sfl:smoke . && scripts/containers-smoke.sh`, в CI она идёт в задании `image`.
+- **Сети:** приложение и Caddy связаны своей сетью `sfl-prod-proxy`, её создаёт деплой. Сеть `edge` остаётся для других проектов сервера.
+- **Прокси сначала проверяется с новыми настройками** в отдельном контейнере. Если проверка не прошла, деплой останавливается, а сайт работает как раньше. Файлы в `/opt/edge/sites` должны быть доступны на чтение всем (`chmod 644`).
 - Версию вместе с `docs/releases/X.Y.Z.md` поднимает каждый PR последним коммитом ветки, PR сливаются по одному ([ADR 0036](../adr/0036-version-per-branch.md)); тег `vX.Y.Z` ставится на этот коммит после слияния. На прод можно подтверждать самый новый запуск: в нём все слитые версии.
 
 ## CI на PR

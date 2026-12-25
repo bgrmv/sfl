@@ -90,11 +90,6 @@ const MVP_ROWS = 5;
       font: 600 var(--sfl-fs-h3) / 1.2 var(--sfl-font-head);
       color: var(--sfl-text);
     }
-    /* The day over the month, whatever the width */
-    .day {
-      width: min-content;
-      align-self: center;
-    }
     .on .score {
       background: var(--sfl-text);
       color: var(--sfl-bg);
@@ -214,7 +209,8 @@ const MVP_ROWS = 5;
     >
       <p class="legend">
         Up: the 1st draft, down: the 2nd. A block is a goal, a header is two.
-        Press a game to see it.
+        Under a column is the number of the game, press it to see the date and
+        the scorers.
       </p>
       <div
         #plot
@@ -262,7 +258,7 @@ const MVP_ROWS = 5;
                 ></i>
               }
             </span>
-            <span class="day">{{ g.day }}</span>
+            <span>{{ g.number }}</span>
           </button>
         }
       </div>
@@ -402,7 +398,7 @@ export class GamesSeasonComponent {
 
   protected name(g: GameCard): string {
     const [a, b] = g.sides;
-    return `Game ${g.number}, ${g.day}: ${a.label} ${a.score}:${b.score} ${b.label}`;
+    return `Game ${g.number}, ${g.date}: ${a.label} ${a.score}:${b.score} ${b.label}`;
   }
 
   protected readonly records = computed(() => {

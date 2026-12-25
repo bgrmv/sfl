@@ -12,10 +12,11 @@
 
 - [ ] **Выкатить S13.1, S13.2 и S13.7 сразу после пуша.** Исправления действуют на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md), [S13.2](backlog/E13-security-review/S13.2.md), [S13.7](backlog/E13-security-review/S13.7.md)). После выката S13.2 все один раз входят заново, это ожидаемо.
 - [ ] Выкатить [S13.17](backlog/E13-security-review/S13.17.md): действует на проде только после выката. Настраивать ничего не нужно.
+- [ ] Выкатить [S13.13](backlog/E13-security-review/S13.13.md): действует на проде только после выката. Настраивать ничего не нужно, Caddy при этом один раз перезапустится. После выката открыть сайт и проверить, что фото видны. Если на сервере есть другие сайты, открыть и их.
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
 - [ ] 01.01.2027 ещё раз открыть F12 → Console и пройти главную, матч, админку, вход через Google (загрузку фото и видео в альбоме, если их флаги уже включены). Строк со словами `Content Security Policy` нет — сказать агенту «CSP чистая»: он включит блокировку. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
-- [ ] Остальное делает агент: S13.10, S13.12, S13.13 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
+- [ ] Остальное делает агент: S13.10, S13.12 ([эпик 13](backlog/README.md#эпик-13--безопасность-по-итогам-owasp-ревью)).
 
 ## 1. До выката
 
@@ -144,7 +145,9 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
 
-- [ ] Включить Dependabot alerts: [настройки репозитория](https://github.com/bgrmv/sfl/settings/security_analysis) → Advanced Security → строка «Dependabot alerts» → Enable. GitHub будет сам писать вам, когда в используемом пакете найдут уязвимость, даже если PR в это время нет. Соседнюю «Dependabot security updates» не включать: PR от бота — отдельная история [S1.11](backlog/E01-dependency-upgrades/S1.11.md). [S8.3](backlog/E08-security-privacy/S8.3.md)
+- [ ] Разрешить роботу открывать PR с историями: [Settings → Actions → General](https://github.com/bgrmv/sfl/settings/actions), внизу «Workflow permissions», галочка «Allow GitHub Actions to create and approve pull requests», Save. Переключатель над ней не трогать. [S8.33](backlog/E08-security-privacy/S8.33.md)
+
+- [ ] Выключить письма Dependabot: [настройки уведомлений](https://github.com/settings/notifications) → «Dependabot alerts: New vulnerabilities» → убрать Email. Настройка действует на все ваши репозитории. Лучше после первого PR робота. [S8.33](backlog/E08-security-privacy/S8.33.md)
 
 - [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
 
@@ -185,6 +188,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — включены Dependabot alerts. S8.3
 - 25.12.2026 — в prod включены шапка страницы игрока, его цифры, таблица сезонов и вкладка «As captain» (`FF_PLAYER_HEADER`, `FF_PLAYER_NUMBERS`, `FF_PLAYER_SEASONS`, `FF_PLAYER_CAPTAIN_TAB`); на сайте появятся со следующим выкатом. S10.29
 - 25.12.2026 — в prod включены графики на странице игрока (`FF_PLAYER_CHARTS`); на сайте появятся со следующим выкатом. S10.163
 - 25.12.2026 — список адресов Atlas приведён в порядок: сервер сайта записан отдельно, лишний доступ убран, сайт работает. S13.11
