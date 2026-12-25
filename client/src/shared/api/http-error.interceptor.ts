@@ -10,8 +10,8 @@ import { globalErrorMessage, isGlobalStatus } from './global-error';
 /** The forms of `/auth/*` show their own errors; a 401 there is not an expired session. */
 const AUTH_ROUTES = /\/auth\/(dev-sign-in|sign-out|refresh)(\?|$)/;
 
-/** Asked by the page itself, again and again (S10.159): nobody waits for the answer. */
-const BACKGROUND_ROUTES = /\/notifications\/counts(\?|$)/;
+/** Asked by the page itself (S10.159, S8.29): nobody waits for the answer. */
+const BACKGROUND_ROUTES = /\/(notifications\/counts|features)(\?|$)/;
 
 /** N parallel requests fail together: show and redirect once per window. */
 const QUIET_MS = 3000;

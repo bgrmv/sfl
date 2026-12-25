@@ -17,6 +17,7 @@ import { BackupsModule } from './entities/backups/backups.module';
 import { ChartsModule } from './entities/charts/charts.module';
 import { StatsController } from './entities/stats/stats.controller';
 import { StatsModule } from './entities/stats/stats.module';
+import { FeaturesModule } from './entities/features/features.module';
 import { GamesModule } from './entities/games/games.module';
 import { CommentsController } from './entities/comments/comments.controller';
 import { CommentsModule } from './entities/comments/comments.module';
@@ -173,6 +174,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     VersionModule,
     MigrationsModule,
     PermissionsModule,
+    FeaturesModule,
   ],
   providers: [
     // First of all: a flood is rejected before anything else runs
