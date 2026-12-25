@@ -101,8 +101,19 @@ describe('mergeUsers (S8.22)', () => {
       revoked: { reason: 'typo', accountId: from, at: new Date() },
       // The to-do list (S10.99): both items stay, only the ids move
       todos: [
+        // Saved before the replies (S10.157): it has none
         { id: 't1', text: 'a', createdBy: from, doneBy: into },
-        { id: 't2', text: 'b', createdBy: into, doneBy: from },
+        {
+          id: 't2',
+          text: 'b',
+          createdBy: into,
+          doneBy: from,
+          replies: [
+            { id: 'r1', text: 'c', createdBy: from },
+            { id: 'r2', text: 'd', createdBy: 'someone-else' },
+            { id: 'r3', text: 'e', createdBy: from },
+          ],
+        },
       ],
     });
     await t.model('Invitation').collection.insertOne({
@@ -156,6 +167,9 @@ describe('mergeUsers (S8.22)', () => {
       [into, into],
       [into, into],
     ]);
+    expect(
+      g.todos[1].replies.map((r: { createdBy: string }) => r.createdBy),
+    ).toEqual([into, 'someone-else', into]);
     expect(
       (
         await t

@@ -538,10 +538,10 @@ function playGame(
     halfTimeAfter,
   });
   if (isHalvesSeason(season)) {
-    // From S26/27 MVP is a medal given by hand (S10.101), optional (S10.97): gold, silver and
-    // bronze to the best by goals and assists, sometimes only gold, sometimes nobody
+    // From S26/27 MVP is a medal given by hand (S10.101), required (S10.157): gold, silver and
+    // bronze to the best by goals and assists, sometimes only gold
     const roll = rng();
-    const medals = roll < 0.15 ? 0 : roll < 0.4 ? 1 : 3;
+    const medals = roll < 0.4 ? 1 : 3;
     const transfers = new Set(
       statistics.filter(s => s.isDual).map(s => s.playerId),
     );
@@ -822,6 +822,7 @@ export async function seedDev(
               todos: [
                 {
                   id: 'seed-todo-1',
+                  kind: 'question',
                   text: 'Ask the captains who kept the goal in the 2nd half',
                   step: 3,
                   place: 'Statistics · goalkeepers',
@@ -831,17 +832,42 @@ export async function seedDev(
                   doneBy: null,
                   doneByName: null,
                   doneAt: null,
+                  replies: [
+                    {
+                      id: 'seed-reply-1',
+                      text: 'The red captain says he did, from the 30th minute',
+                      createdBy: MODERATOR_UUID.toString(),
+                      createdByName: 'Moderator Dev',
+                      createdAt: hours(at, 1),
+                    },
+                  ],
+                },
+                {
+                  id: 'seed-todo-3',
+                  kind: 'comment',
+                  text: 'The penalty of the 1st half looks like a goal by foot',
+                  step: 4,
+                  place: 'Goal order',
+                  createdBy: MODERATOR_UUID.toString(),
+                  createdByName: 'Moderator Dev',
+                  createdAt: at,
+                  doneBy: null,
+                  doneByName: null,
+                  doneAt: null,
+                  replies: [],
                 },
                 {
                   id: 'seed-todo-2',
+                  kind: 'question',
                   text: 'Add the photo of the team',
                   place: '',
-                  createdBy: ADMIN_UUID.toString(),
-                  createdByName: 'Admin Dev',
+                  createdBy: MODERATOR_UUID.toString(),
+                  createdByName: 'Moderator Dev',
                   createdAt: at,
                   doneBy: MODERATOR_UUID.toString(),
                   doneByName: 'Moderator Dev',
                   doneAt: hours(at, 1),
+                  replies: [],
                 },
               ],
             }

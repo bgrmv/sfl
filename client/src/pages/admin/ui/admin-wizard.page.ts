@@ -264,9 +264,17 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           role="alert"
         >
           {{ w.readOnlyReason() }}. You can look, but not change it{{
-            todosOn ? ': only the to-do list stays open' : ''
+            todosOn ? ': only "To check" stays open' : ''
           }}.
           <a routerLink="/admin/games">Back to games</a>
+        </p>
+      } @else if (!w.canEdit) {
+        <p
+          class="k-callout"
+          data-viewer
+        >
+          You check this game: the steps are read only. Ask, answer and close
+          your own items in "To check", then confirm.
         </p>
       }
 
@@ -329,7 +337,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                     </span>
                   }
                 }
-                @if (todosOn && todos.openOnStep(i); as open) {
+                @if (w.leftOnStep(i); as open) {
                   <span
                     class="wz-mark todo"
                     data-mark="todo"
@@ -402,6 +410,5 @@ export class AdminWizardPageComponent implements CanLeave {
   canLeave() {
     return this.w.canLeave();
   }
-  protected readonly todos = inject(WizardTodos);
   protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
 }

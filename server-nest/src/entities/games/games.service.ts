@@ -19,6 +19,7 @@ import {
   countMissing,
   missingGames,
   openTodos,
+  todoClosing,
   savedGameStatus,
   statusAfterConfirmation,
 } from '@sfl/domain';
@@ -27,7 +28,9 @@ import {
   gameRuleViolations,
   GAME_RULE_MESSAGES,
   type GameTodoInput,
+  GAME_TODO_REPLIES_MAX,
   type GameTodoPatch,
+  type GameTodoReplyInput,
 } from '@sfl/schemas';
 import mongoose, { ClientSession, Connection, Model, Types } from 'mongoose';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
@@ -542,6 +545,7 @@ export class GamesService {
     }
     const todo = {
       id: randomUUID(),
+      kind: input.kind ?? 'question',
       text: input.text,
       ...(input.step === undefined ? {} : { step: input.step }),
       place: input.place ?? '',
@@ -551,17 +555,13 @@ export class GamesService {
       doneBy: null,
       doneByName: null,
       doneAt: null,
+      doneReason: null,
+      replies: [],
     };
     return await this.withTodos(_id, { $push: { todos: todo } }, {});
   }
 
-  /** Closes an item or opens it again (anybody who fills games), or changes its words (its author). */
-  async patchTodo(
-    _id: string,
-    todoId: string,
-    accountId: string,
-    patch: GameTodoPatch,
-  ) {
+  private async todoOf(_id: string, todoId: string) {
     const game = await this.gameModel
       .findOne({ _id, deletedAt: null, 'todos.id': todoId })
       .select('todos')
@@ -569,23 +569,94 @@ export class GamesService {
       .exec();
     const todo = game?.todos?.find(x => x.id === todoId);
     if (!todo) throw new NotFoundException('The item is not found');
+    return todo;
+  }
+
+  private async replyOf(accountId: string, text: string) {
+    return {
+      id: randomUUID(),
+      text,
+      createdBy: accountId,
+      createdByName: await this.nameOf(accountId),
+      createdAt: new Date(),
+    };
+  }
+
+  /** A reply under an open item (S10.157); like the item, it is no change of the game. */
+  async replyTodo(
+    _id: string,
+    todoId: string,
+    accountId: string,
+    input: GameTodoReplyInput,
+  ) {
+    const todo = await this.todoOf(_id, todoId);
+    if (todo.doneAt) throw new ConflictException('The item is closed');
+    if ((todo.replies ?? []).length >= GAME_TODO_REPLIES_MAX) {
+      throw new ConflictException(
+        `An item holds up to ${GAME_TODO_REPLIES_MAX} replies`,
+      );
+    }
+    const reply = await this.replyOf(accountId, input.text);
+    return await this.withTodos(
+      _id,
+      { $push: { 'todos.$.replies': reply } },
+      { 'todos.id': todoId },
+    );
+  }
+
+  /**
+   * Closes an item or opens it again: its author, or the admin with a reason (S10.157). The words
+   * are changed only by the author.
+   */
+  async patchTodo(
+    _id: string,
+    todoId: string,
+    { accountId, isAdmin }: { accountId: string; isAdmin: boolean },
+    patch: GameTodoPatch,
+  ) {
+    const todo = await this.todoOf(_id, todoId);
     if (patch.text !== undefined && todo.createdBy !== accountId) {
       throw new ForbiddenException('Only its author changes the words');
     }
+    const closing = todoClosing(todo, accountId, isAdmin);
+    if (patch.done !== undefined && closing === 'no') {
+      throw new ForbiddenException('Only its author closes or opens the item');
+    }
+    if (
+      patch.done !== undefined &&
+      closing === 'with-reason' &&
+      !patch.reason
+    ) {
+      throw new BadRequestException(
+        'Give a reason to close or open the item of another person',
+      );
+    }
+    const reason = closing === 'with-reason' ? patch.reason : undefined;
     const set: Record<string, unknown> = {};
+    const push: Record<string, unknown> = {};
     if (patch.text !== undefined) set['todos.$.text'] = patch.text;
     if (patch.done === true && !todo.doneAt) {
       set['todos.$.doneAt'] = new Date();
       set['todos.$.doneBy'] = accountId;
       set['todos.$.doneByName'] = await this.nameOf(accountId);
+      set['todos.$.doneReason'] = reason ?? null;
     }
-    if (patch.done === false) {
+    if (patch.done === false && todo.doneAt) {
       set['todos.$.doneAt'] = null;
       set['todos.$.doneBy'] = null;
       set['todos.$.doneByName'] = null;
+      set['todos.$.doneReason'] = null;
+      // An open item has no "closed by": the reason of the admin stays as his reply
+      if (reason) {
+        push['todos.$.replies'] = await this.replyOf(accountId, reason);
+      }
     }
     if (!Object.keys(set).length) return await this.withTodos(_id, null, {});
-    return await this.withTodos(_id, { $set: set }, { 'todos.id': todoId });
+    return await this.withTodos(
+      _id,
+      { $set: set, ...(Object.keys(push).length ? { $push: push } : {}) },
+      { 'todos.id': todoId },
+    );
   }
 
   private async withTodos(

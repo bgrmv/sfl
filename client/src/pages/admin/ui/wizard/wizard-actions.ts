@@ -9,16 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { GAME_STAGES } from '@entities/game';
-import { FeatureService, KIT } from '@shared/ui/kit';
+import { KIT } from '@shared/ui/kit';
 import {
   wizardActions,
   wizardMenus,
   type WizardAction,
   type WizardMenuId,
 } from '../../model/wizard-actions';
-import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
-import { WizardChecksComponent } from './wizard-checks';
 import { WizardStoryComponent } from './wizard-story';
 import { WizardTodosComponent } from './wizard-todos';
 
@@ -35,12 +33,7 @@ import { WizardTodosComponent } from './wizard-todos';
  */
 @Component({
   selector: 'sfl-wizard-actions',
-  imports: [
-    WizardChecksComponent,
-    WizardStoryComponent,
-    WizardTodosComponent,
-    ...KIT,
-  ],
+  imports: [WizardStoryComponent, WizardTodosComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'escape()',
@@ -427,11 +420,8 @@ import { WizardTodosComponent } from './wizard-todos';
         </header>
         <div class="body">
           @switch (m.id) {
-            @case ('checks') {
-              <sfl-wizard-checks (fixed)="close()" />
-            }
             @case ('todos') {
-              <sfl-wizard-todos />
+              <sfl-wizard-todos (fixed)="close()" />
             }
             @case ('note') {
               <sfl-wizard-story [inMenu]="true" />
@@ -645,8 +635,6 @@ export class WizardActionsComponent {
   protected readonly reviewOpen = computed(
     () => this.w.open()[this.w.steps.length - 1] ?? false,
   );
-  private readonly todos = inject(WizardTodos);
-  private readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   /** The icon whose hint is open. */
@@ -657,9 +645,8 @@ export class WizardActionsComponent {
   protected readonly menus = computed(() =>
     wizardMenus({
       step: this.w.step(),
-      todosOn: this.todosOn,
-      open: this.todos.open(),
-      checks: this.w.checksState(),
+      left: this.w.toCheck(),
+      broken: this.w.checksState().errors,
       note: this.w.game().staffNote ?? '',
     }),
   );
@@ -692,7 +679,7 @@ export class WizardActionsComponent {
     afterNextRender(
       () =>
         this.find<HTMLElement>(
-          `#wz-menu-${id} textarea, #wz-menu-${id} input:not([type="checkbox"])`,
+          `#wz-menu-${id} textarea, #wz-menu-${id} #wz-todo-new`,
         )?.focus(),
       { injector: this.injector },
     );

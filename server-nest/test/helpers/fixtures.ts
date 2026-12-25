@@ -102,6 +102,7 @@ export function gameBody(
 /**
  * From S26/27 each team has one goalkeeper in each half (P-10, S10.130): the red captain of
  * `gameBody` plays forward, so he keeps the goal here.
+ * And a game has an MVP (S10.157): the white captain.
  */
 export function withGoalkeepers<
   T extends { statistics: Record<string, unknown>[] },
@@ -109,7 +110,7 @@ export function withGoalkeepers<
   return {
     ...body,
     statistics: body.statistics.map((s, i) =>
-      i === 1 ? { ...s, position: 'GK' } : s,
+      i === 1 ? { ...s, position: 'GK' } : { ...s, isMVP: true },
     ),
   };
 }

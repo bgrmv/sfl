@@ -8,6 +8,7 @@ import {
   isSaved,
   isToConfirm,
   checklistOf,
+  toCheckOf,
   waitsFor,
 } from './confirm-queue';
 
@@ -154,19 +155,54 @@ describe('checklistOf: what the confirming person looks at', () => {
     const asked = game({
       todos: [{ id: 't', text: 'Who passed?', doneAt: null }],
     } as never);
-    const item = checklistOf(asked).find(c => c.text.startsWith('The to-do'))!;
+    const item = checklistOf(asked).find(c => c.text.startsWith('Questions'))!;
     expect(item).toEqual({
-      text: 'The to-do list is done: 1 open',
+      text: 'Questions and comments are closed: 1 question open',
       ok: false,
     });
     expect(waitsFor(asked, 'me')).toBe(false);
   });
 
-  it('a game without an MVP passes: MVP is optional (S10.97)', () => {
+  it('before S26/27 a game without an MVP passes: it is optional (S10.97)', () => {
     const noMvp = game({
+      season: 2026,
       statistics: game().statistics.map(s => ({ ...s, isMVP: false })),
     } as never);
     expect(checklistOf(noMvp).every(c => c.ok)).toBe(true);
     expect(waitsFor(noMvp, 'me')).toBe(true);
+  });
+
+  it('from S26/27 an MVP is required (S10.157)', () => {
+    const filled = (isMVP: boolean) =>
+      game({
+        season: 2027,
+        halfTimeAfter: 0,
+        statistics: game().statistics.map((s, i) => ({
+          ...s,
+          isMVP: isMVP && i === 0,
+          halves: [{ position: 'GK' }, { position: 'GK' }],
+        })),
+      } as never);
+    expect(waitsFor(filled(true), 'me')).toBe(true);
+    expect(waitsFor(filled(false), 'me')).toBe(false);
+    expect(toCheckOf(filled(false))).toMatchObject({ required: 1, total: 1 });
+  });
+
+  it('what is left is counted by the three sections', () => {
+    const asked = game({
+      season: 2026,
+      teams: [{ id: 't1' }],
+      todos: [
+        { kind: 'question' },
+        { kind: 'comment' },
+        { kind: 'comment', doneAt: 'x' },
+      ],
+    } as never);
+    expect(toCheckOf(asked)).toEqual({
+      required: 2,
+      questions: 1,
+      comments: 1,
+      total: 4,
+    });
   });
 });
