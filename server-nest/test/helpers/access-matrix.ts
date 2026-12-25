@@ -845,6 +845,13 @@ export const CLOSED: Case[] = [
     anyRole: true,
   },
   {
+    name: 'PATCH /me/preferences',
+    method: 'patch',
+    path: () => '/me/preferences',
+    body: () => ({ view: 'cards' }),
+    anyRole: true,
+  },
+  {
     name: 'GET /me/permissions',
     method: 'get',
     path: () => '/me/permissions',

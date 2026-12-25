@@ -35,7 +35,8 @@ import { KIT } from '@shared/ui/kit';
               your age too, a week before the day. A country can be stored;
               nobody sees it. The league keeps no passwords: you sign in with
               Google, and of your Google account only its address and its id are
-              stored.
+              stored. How the pages open for you (the preferences of your
+              profile) is kept with the account and seen by you alone.
             </li>
             <li>
               <b>Request for access.</b>

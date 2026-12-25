@@ -83,7 +83,7 @@
 | C1  | `FF_PAGE_PROFILE`, `FF_PROFILE_ACCOUNT`   | ⭐⭐⭐⭐ | 🟢        | включён в dev и prod 25.12.2026 (S10.90), флаг ещё в коде                                                     | 🔧     |
 | C2  | `FF_PAGE_CONNECT`                         | ⭐⭐⭐⭐ | 🟢        | —                                                                                                             | ⬜     |
 | C3  | `FF_CONNECT_PAGES`                        | ⭐⭐⭐⭐ | 🔴        | одноразовые ссылки привязки (S8.13)                                                                           | ⬜     |
-| C4  | `FF_PROFILE_PAGE`                         | ⭐⭐⭐⭐ | 🔴        | предпочтения и мои данные (S10.33)                                                                            | ⬜     |
+| C4  | `FF_PROFILE_PAGE`                         | ⭐⭐⭐⭐ | 🔴        | мои данные: выгрузка (S10.33); настройки уже под `FF_PROFILE_PREFERENCES` (S10.169)                           | ⬜     |
 | C6  | `FF_PROFILE_PLAYER`, `FF_PROFILE_SIGN_IN` | ⭐⭐⭐⭐ | 🟢        | включён в dev и prod 25.12.2026 (S10.90), флаг ещё в коде                                                     | 🔧     |
 | C7  | `FF_SIGN_IN_REQUEST`                      | ⭐⭐⭐⭐ | 🟢        | — (S8.26: заявка на доступ и очередь у админа); включён в prod 16.12.2026, флаг ещё в коде                    | 🔧     |
 | C8  | `FF_PAGE_REGISTER`                        | ⭐⭐⭐⭐ | 🟢        | регистрация после Google (S8.20), решает серверный `REGISTRATION_OPEN`; включён в dev и prod, флаг ещё в коде | 🔧     |

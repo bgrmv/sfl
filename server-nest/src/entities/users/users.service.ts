@@ -30,6 +30,8 @@ import type {
   BirthdayInput,
   FanInput,
   Profile,
+  Preferences,
+  PreferencesInput,
   ProfileInput,
   UserInviteInput,
 } from '@sfl/schemas';
@@ -38,6 +40,7 @@ import mongoose, { ClientSession, Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { ImagesService } from 'src/shared/images/images.service';
+import { preferencesOf } from './preferences.schema';
 import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
@@ -430,6 +433,32 @@ export class UsersService {
     );
   }
 
+  /** Changes only the preferences sent (S10.169); `null` gives one back to the site. */
+  async updatePreferences(
+    id: string,
+    input: PreferencesInput,
+  ): Promise<Preferences> {
+    const fields = Object.entries(input).filter(([, v]) => v !== undefined);
+    const path = (entries: [string, unknown][], value?: '') =>
+      Object.fromEntries(
+        entries.map(([key, v]) => [`preferences.${key}`, value ?? v]),
+      );
+    const set = fields.filter(([, v]) => v !== null);
+    const unset = fields.filter(([, v]) => v === null);
+    const user = await this.userModel
+      .findByIdAndUpdate(
+        new mongoose.Types.UUID(id),
+        {
+          ...(set.length ? { $set: path(set) } : {}),
+          ...(unset.length ? { $unset: path(unset, '') } : {}),
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    return preferencesOf(user.preferences);
+  }
+
   /**
    * An admin invites a person by the Google address (S10.93): an account
    * without a player; the person signs in with Google under the address.
@@ -810,6 +839,7 @@ export class UsersService {
               email: '',
               identities: '',
               nickname: '',
+              preferences: '',
               googleSub: '',
               password: '',
               passwordAlgorithm: '',

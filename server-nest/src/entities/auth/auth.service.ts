@@ -12,6 +12,7 @@ import { accountStateOf, maySignIn, type AccountState } from '@sfl/domain';
 import { Model, Types } from 'mongoose';
 import { Role } from '../roles';
 import { User } from '../users';
+import { preferencesOf } from '../users/preferences.schema';
 import {
   ACCESS_AUDIENCE,
   JWT_ALGORITHM,
@@ -323,6 +324,8 @@ export class AuthService {
       surname: user.surname,
       avatar: user.avatar,
       roles: user.roles.map(role => role.name),
+      // With the session, so the first page opens as chosen (S10.169)
+      preferences: preferencesOf(user.preferences),
       // What the services said at the last sign-in, next to the own fields: read-only, never the `sub`
       identities: (user.identities ?? []).map(i => ({
         provider: i.provider,

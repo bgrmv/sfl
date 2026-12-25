@@ -13,9 +13,14 @@ import { ApiBody, ApiTags } from '@nestjs/swagger';
 import {
   birthdayInputSchema,
   openApiRef,
+  preferencesInputSchema,
   profileInputSchema,
 } from '@sfl/schemas';
-import type { BirthdayInput, ProfileInput } from '@sfl/schemas';
+import type {
+  BirthdayInput,
+  PreferencesInput,
+  ProfileInput,
+} from '@sfl/schemas';
 import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -76,6 +81,19 @@ export class MeController {
     @Body(new ZodValidationPipe(birthdayInputSchema)) input: BirthdayInput,
   ) {
     return this.users.setBirthday((req as any).user._id, input);
+  }
+
+  /** How the pages open for the person (S10.169); they come back with the session. */
+  @Roles()
+  @Patch('preferences')
+  @ApiBody({ schema: openApiRef('PreferencesInput') })
+  @Answers('Preferences')
+  updatePreferences(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(preferencesInputSchema))
+    input: PreferencesInput,
+  ) {
+    return this.users.updatePreferences((req as any).user._id, input);
   }
 
   /**

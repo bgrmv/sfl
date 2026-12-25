@@ -1850,6 +1850,41 @@ export const shownBirthdaySchema = z.object({
 export const shownBirthdaysSchema = z.array(shownBirthdaySchema);
 export type ShownBirthdayDTO = z.infer<typeof shownBirthdaySchema>;
 
+// ---- Own preferences (S10.169) ------------------------------------------------
+
+/** The season the pages open with: of today, the one opened last, the whole career. */
+export const PREFERRED_SEASONS = ['current', 'last', 'career'] as const;
+export type PreferredSeason = (typeof PREFERRED_SEASONS)[number];
+
+const preferenceFields = {
+  season: z.enum(PREFERRED_SEASONS),
+  view: z.enum(['table', 'cards']),
+  values: z.enum(['total', 'game']),
+  system: z.enum(['Ancient', 'Positional']),
+  /** The season opened last, by its end year: what `season: 'last'` means. */
+  lastSeason: z.int().check(z.gte(2011), z.lte(2100)),
+};
+
+/** How the pages open for the person. A field that is not there: as the site does. */
+export const preferencesSchema = z.object({
+  season: z.optional(preferenceFields.season),
+  view: z.optional(preferenceFields.view),
+  values: z.optional(preferenceFields.values),
+  system: z.optional(preferenceFields.system),
+  lastSeason: z.optional(preferenceFields.lastSeason),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+/** A change of some preferences; `null` gives the choice back to the site. */
+export const preferencesInputSchema = z.strictObject({
+  season: z.optional(z.nullable(preferenceFields.season)),
+  view: z.optional(z.nullable(preferenceFields.view)),
+  values: z.optional(z.nullable(preferenceFields.values)),
+  system: z.optional(z.nullable(preferenceFields.system)),
+  lastSeason: z.optional(z.nullable(preferenceFields.lastSeason)),
+});
+export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
+
 // ---- Open registration (S8.20, ADR 0027) ------------------------------------------
 
 /**
