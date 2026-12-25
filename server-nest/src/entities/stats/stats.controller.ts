@@ -14,10 +14,15 @@ import {
 } from '@nestjs/swagger';
 import {
   openApiRef,
+  playerProfileQuerySchema,
   playerSeasonGamesQuerySchema,
   statsRangeQuerySchema,
 } from '@sfl/schemas';
-import type { PlayerSeasonGamesQuery, StatsRangeQuery } from '@sfl/schemas';
+import type {
+  PlayerProfileQuery,
+  PlayerSeasonGamesQuery,
+  StatsRangeQuery,
+} from '@sfl/schemas';
 import { Answers } from 'src/shared/decorators/answers.decorator';
 import { Public } from 'src/shared/decorators/public.decorator';
 import type { Request } from 'express';
@@ -71,5 +76,23 @@ export class StatsController {
   ) {
     if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
     return await this.stats.playerSeason(id.toLowerCase(), Number(season));
+  }
+
+  // The radar, the positions and colours, the opponents and allies of the player page (S10.58)
+  @Public()
+  @Get('players/:id/profile')
+  @ApiQuery({ name: 'season', required: true, type: String, example: '2027' })
+  @ApiBadRequestResponse({ description: 'Invalid id or season' })
+  @Answers('PlayerProfile')
+  async playerProfile(
+    @Param('id') id: string,
+    @Query(new ZodValidationPipe(playerProfileQuerySchema))
+    { season }: PlayerProfileQuery,
+  ) {
+    if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
+    return await this.stats.playerProfile(
+      id.toLowerCase(),
+      season === 'all' ? null : Number(season),
+    );
   }
 }

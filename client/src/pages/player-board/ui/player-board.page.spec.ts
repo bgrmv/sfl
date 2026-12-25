@@ -17,6 +17,15 @@ import { of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlayerBoardPageComponent } from './player-board.page';
 
+const NO_RECORD = { games: 0, won: 0, draws: 0, lost: 0 };
+const NO_SYSTEM = {
+  style: [],
+  opponents: [],
+  allies: [],
+  colors: { yellow: NO_RECORD, red: NO_RECORD },
+};
+const NO_PROFILE = { positions: [], ancient: NO_SYSTEM, positional: null };
+
 function open(
   error: string | null,
   players: { id: string }[] = [],
@@ -42,7 +51,10 @@ function open(
   TestBed.overrideComponent(PlayerBoardPageComponent, {
     set: {
       providers: [
-        { provide: PlayersService, useValue: service },
+        {
+          provide: PlayersService,
+          useValue: { profile: () => of(NO_PROFILE), ...service },
+        },
         {
           provide: PlayersStatsStore,
           useValue: {
@@ -297,5 +309,130 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
     );
     expect(state?.textContent).toContain('The next Saturday is');
     expect(state?.querySelector('a[href="/games"]')).not.toBeNull();
+  });
+});
+
+describe('PlayerBoardPageComponent: how the player plays (S10.58)', () => {
+  afterEach(() => localStorage.removeItem(RATING_SYSTEM_KEY));
+
+  const season = {
+    totalGames: 8,
+    totalWonGames: 5,
+    totalDraws: 1,
+    totalLostGames: 2,
+    totalGoals: 4,
+    totalAssists: 0,
+    totalMvp: 0,
+    gamesIds: ['g1'],
+    gamesResults: [1],
+    captainedGamesIds: [],
+    ancientRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: 8 },
+    positionalRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: 8 },
+  };
+  const players = [
+    {
+      id: 'anna',
+      nickname: 'Anna',
+      metadata: { bySeason: { '2027': season }, byCareer: season },
+    },
+    { id: 'wolf', nickname: 'Wolf' },
+    { id: 'lynx', nickname: 'Lynx' },
+  ];
+  const system = (won: number) => ({
+    style: [
+      { axis: 'goals', value: won / 10, average: 0.5 },
+      { axis: 'wins', value: 1, average: 0.5 },
+      { axis: 'mvp', value: 0, average: 0 },
+    ],
+    opponents: [{ playerId: 'wolf', games: 10, won, draws: 0, lost: 10 - won }],
+    allies: [{ playerId: 'lynx', games: 5, won: 4, draws: 1, lost: 0 }],
+    colors: {
+      yellow: { games: 10, won, draws: 0, lost: 10 - won },
+      red: { games: 5, won: 4, draws: 1, lost: 0 },
+    },
+  });
+  const answer = {
+    positions: [
+      { role: 'FWD', games: 3 },
+      { role: 'DEF', games: 1 },
+    ],
+    ancient: system(2),
+    positional: system(1),
+  };
+  const section = (el: HTMLElement, title: string) =>
+    [...el.querySelectorAll('sfl-section, sfl-card')].find(
+      s => s.querySelector('h2, h3')?.textContent?.trim() === title,
+    );
+  const text = (e?: Element) => e?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+  it('shows the answer of the server in the chosen system', () => {
+    const profile = vi.fn(() => of(answer));
+    const service = { profile, seasonGames: () => of(null) };
+    const { el, detect } = open(null, players, service);
+    detect();
+    expect(profile).toHaveBeenCalledWith('anna', '2027');
+    const radar = () =>
+      el.querySelector('sfl-radar svg')?.getAttribute('aria-label');
+    expect(radar()).toContain('Goals 20%');
+
+    const hard = section(el, 'Toughest opponents');
+    expect(text(hard)).toContain('Wolf');
+    expect(text(hard)).toContain('2–0–8');
+    expect(text(hard)).toContain('20%');
+    expect(hard?.querySelector('a[href="/players/wolf"]')).not.toBeNull();
+    expect(text(section(el, 'Best allies'))).toContain('80%');
+
+    const teams = text(section(el, 'Positions and teams'));
+    expect(teams).toContain('Forward');
+    expect(teams).toContain('75%');
+    expect(teams).toContain('Yellow');
+    expect(teams).toContain('4–1–0');
+
+    TestBed.inject(RatingSystemStore).choose('Positional');
+    detect();
+    expect(radar()).toContain('Goals 10%');
+    expect(text(section(el, 'Toughest opponents'))).toContain('1–0–9');
+  });
+
+  it('too few games of a season: says so and opens the career', () => {
+    const profile = vi.fn((_: string, key: string) =>
+      of(key === 'all' ? answer : NO_PROFILE),
+    );
+    const service = { profile, seasonGames: () => of(null) };
+    const { el, detect } = open(null, players, service);
+    detect();
+    const rivals = section(el, 'Opponents and allies');
+    expect(text(rivals)).toContain('Not enough games yet');
+    rivals!.querySelector<HTMLButtonElement>('sfl-state button')!.click();
+    detect();
+    expect(profile).toHaveBeenLastCalledWith('anna', 'all');
+    expect(text(section(el, 'Toughest opponents'))).toContain('Wolf');
+  });
+
+  it('a failed request is an error with a retry', () => {
+    const profile = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('offline')))
+      .mockReturnValue(of(answer));
+    const service = { profile, seasonGames: () => of(null) };
+    const { el, detect } = open(null, players, service);
+    detect();
+    const rivals = section(el, 'Opponents and allies');
+    expect(text(rivals)).toContain('did not load');
+    rivals!.querySelector<HTMLButtonElement>('sfl-state button')!.click();
+    detect();
+    expect(text(section(el, 'Toughest opponents'))).toContain('Wolf');
+  });
+
+  it('asks nothing when none of its blocks is on', () => {
+    const profile = vi.fn(() => of(answer));
+    const { detect } = open(
+      null,
+      players,
+      { profile, seasonGames: () => of(null) },
+      ['FF_PLAYER_RADAR', 'FF_PLAYER_TEAMS', 'FF_PLAYER_RIVALS'],
+    );
+    detect();
+    expect(profile).not.toHaveBeenCalled();
   });
 });
