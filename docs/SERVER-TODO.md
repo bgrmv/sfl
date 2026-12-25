@@ -12,10 +12,8 @@
 
 - [ ] **Выкатить S13.1, S13.2 и S13.7 сразу после пуша.** Исправления действуют на проде только после выката ([S13.1](backlog/E13-security-review/S13.1.md), [S13.2](backlog/E13-security-review/S13.2.md), [S13.7](backlog/E13-security-review/S13.7.md)). После выката S13.2 все один раз входят заново, это ожидаемо.
 - [ ] Выкатить [S13.17](backlog/E13-security-review/S13.17.md): действует на проде только после выката. Настраивать ничего не нужно.
-- [ ] После выката: «Users and access», фильтр No Google — нет ли там людей с ролью выше USER. Есть — пусть войдут через Google или снять роль. S13.1
 - [ ] Убрать временный IP в Atlas (Network Access). S13.11
 - [ ] Новые `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в `.env` на VPS, каждый из своего `openssl rand -base64 64 | tr -d '\n'`, затем перезапуск: [шаги](runbooks/deploy-github-mvps.md#ротация-секретов-jwt). Все выйдут из аккаунтов, это ожидаемо. В чат секреты не присылать, только «сделано». После этого агент поднимает минимум длины. [S13.3](backlog/E13-security-review/S13.3.md)
-- [ ] После выката проверить заголовки (в терминале, адрес сайта вместо `<сайт>`): `curl -sI https://<сайт>/ | grep -iE "security-policy|permissions|cache-control"` — три строки, у страницы `no-cache`; `curl -sI https://<сайт>/rest/version | grep -i cache-control` — `no-store`. [S13.4](backlog/E13-security-review/S13.4.md)
 - [ ] После выката открыть F12 → Console и пройти главную, админку, вход через Google, загрузку фото, видео в альбоме. Строки со словами `Content Security Policy` прислать агенту. S13.4
 - [ ] Через неделю после выката без таких строк сказать агенту «CSP чистая»: он включит блокировку. S13.4
 - [ ] Пройти чек-лист GitHub, VPS и Atlas из [S13.11](backlog/E13-security-review/S13.11.md).
@@ -41,7 +39,9 @@ globalThis.sfl = async (method, path, body) => {
   const auth = await fetch('/rest/auth/refresh', { method: 'POST' });
   if (!auth.ok)
     return console.error('Нет сессии: войдите на сайт', auth.status);
-  const { accessToken } = await auth.json();
+  const {
+    data: { accessToken },
+  } = await auth.json();
   const res = await fetch(`/rest/${path}`, {
     method,
     headers: {
@@ -158,6 +158,8 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 25.12.2026 — заголовки прода проверены после выката 1.88.0: CSP (Report-Only), Permissions-Policy, `no-cache` у страницы, `no-store` у API. S13.4
+- 25.12.2026 — «Users and access», фильтр No Google: у всех роль USER. S13.1
 - 25.12.2026 — фото игроков на проде проверены после выката 1.88.0: 244 игрока, чужих и повторных фото нет. S13.14
 - 25.12.2026 — папка `~/sfl-private/` скопирована вне компьютера, не в GitHub.
 - 25.12.2026 — оба файла бэкапа `prod-2026-12-24-2117` скопированы вне компьютера.
