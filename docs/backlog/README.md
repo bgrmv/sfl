@@ -117,7 +117,7 @@ flowchart LR
 | Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       | 9 (все отменены)  |
 | Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           | 11 (отменено: 5)  |
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
-| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        32         |
+| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        33         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3         |
 | Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 161 (отменено: 3) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 366, из них отменено: 23.
+Всего историй: 367, из них отменено: 23.
 
 ---
 
@@ -285,7 +285,7 @@ flowchart LR
 | :----: | -------------------------------------- | ----------------------------------------------------------------------- | :-------: | :----: | ------------------------------------------------------------------------------------------------------------------------ |
 |   ✅   | [S8.1](E08-security-privacy/S8.1.md)   | Роли в интерфейсе                                                       |    P2     |   M    | [S0.1](E00-security-hotfix/S0.1.md)                                                                                      |
 |   ✅   | [S8.2](E08-security-privacy/S8.2.md)   | Защита входа от перебора                                                |    P2     |   S    | [S0.1](E00-security-hotfix/S0.1.md)                                                                                      |
-|   ❌   | [S8.3](E08-security-privacy/S8.3.md)   | Проверка на секреты и уязвимости в CI                                   |    P4     |   S    | [S2.1](E02-tests-ci/S2.1.md), [S8.8](E08-security-privacy/S8.8.md)                                                       |
+|   ✅   | [S8.3](E08-security-privacy/S8.3.md)   | Проверка на секреты и уязвимости в CI                                   |    P4     |   S    | [S2.1](E02-tests-ci/S2.1.md), [S8.8](E08-security-privacy/S8.8.md)                                                       |
 |   ✅   | [S8.4](E08-security-privacy/S8.4.md)   | Персональные данные и GDPR                                              |    P3     |   M    | [S0.1](E00-security-hotfix/S0.1.md)                                                                                      |
 |   ✅   | [S8.5](E08-security-privacy/S8.5.md)   | Страница 404 и страницы ошибок                                          |    P4     |   S    | [S7.5](E07-vps-hosting/S7.5.md)                                                                                          |
 |   ✅   | [S8.6](E08-security-privacy/S8.6.md)   | Безопасные ссылки и изображения на клиенте                              |    P4     |   S    | [S7.4](E07-vps-hosting/S7.4.md)                                                                                          |
@@ -315,6 +315,7 @@ flowchart LR
 |   ✅   | [S8.30](E08-security-privacy/S8.30.md) | Просроченный токен на публичном маршруте: 401, а не урезанный ответ     |    P1     |   S    | [S8.10](E08-security-privacy/S8.10.md), [S8.12](E08-security-privacy/S8.12.md)                                           |
 |   ✅   | [S8.31](E08-security-privacy/S8.31.md) | Правка матча не перезаписывает опубликованный матч                      |    P1     |   M    | [S10.142](E10-product-features/S10.142.md)                                                                               |
 |   ❌   | [S8.32](E08-security-privacy/S8.32.md) | Без удаления пользователя: состояния «умер», «заблокирован», «в архиве» |    P2     |   L    | [S8.20](E08-security-privacy/S8.20.md), [S8.21](E08-security-privacy/S8.21.md)                                           |
+|   ❌   | [S8.33](E08-security-privacy/S8.33.md) | Предупреждение Dependabot само заводит историю                          |    P2     |   S    | [S8.3](E08-security-privacy/S8.3.md)                                                                                     |
 
 ## Эпик 9 — Наблюдаемость
 
