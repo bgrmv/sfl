@@ -21,6 +21,7 @@ export * from './select';
 export * from './filter-chips';
 export * from './icon-select';
 export * from './season-list';
+export * from './date-input';
 export * from './select-options';
 export * from './rule-mark';
 export * from './metric-tile';
@@ -32,6 +33,7 @@ export * from './stat-chips';
 export * from './system-switch';
 export * from './layout';
 export * from './info-tip';
+export * from './name-tip';
 export * from './person-name';
 export * from './picture-url';
 export * from './fan-mark';
@@ -40,6 +42,7 @@ export * from './memorial-ribbon';
 import { FeatureDirective, PageDirective, PageLinkPipe } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
+import { NameTipComponent } from './name-tip';
 import { PersonNameComponent } from './person-name';
 import {
   AvatarComponent,
@@ -91,6 +94,7 @@ import { SelectComponent } from './select';
 import { FilterChipsComponent } from './filter-chips';
 import { IconSelectComponent } from './icon-select';
 import { SeasonListComponent } from './season-list';
+import { DateInputComponent } from './date-input';
 import {
   FilterBarComponent,
   SortHeaderComponent,
@@ -106,6 +110,7 @@ export const KIT = [
   HeightVarDirective,
   InfoTipComponent,
   PersonNameComponent,
+  NameTipComponent,
   StatChipsComponent,
   SystemSwitchComponent,
   ButtonDirective,
@@ -156,4 +161,5 @@ export const KIT = [
   FilterChipsComponent,
   IconSelectComponent,
   SeasonListComponent,
+  DateInputComponent,
 ] as const;

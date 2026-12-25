@@ -165,7 +165,7 @@ export interface DummyGame {
 export const GAMES: readonly DummyGame[] = [
   {
     number: 46,
-    date: '14 Nov 2026',
+    date: '14 November 2026',
     a: 4,
     b: 1,
     mvp: 'Falcon',
@@ -173,7 +173,7 @@ export const GAMES: readonly DummyGame[] = [
   },
   {
     number: 45,
-    date: '7 Nov 2026',
+    date: '7 November 2026',
     a: 3,
     b: 3,
     mvp: 'Lynx',
@@ -181,7 +181,7 @@ export const GAMES: readonly DummyGame[] = [
   },
   {
     number: 44,
-    date: '31 Oct 2026',
+    date: '31 October 2026',
     a: 2,
     b: 5,
     mvp: 'Wolf',
@@ -189,7 +189,7 @@ export const GAMES: readonly DummyGame[] = [
   },
   {
     number: 43,
-    date: '24 Oct 2026',
+    date: '24 October 2026',
     a: 6,
     b: 4,
     mvp: 'Otter',
@@ -197,22 +197,36 @@ export const GAMES: readonly DummyGame[] = [
   },
   {
     number: 42,
-    date: '17 Oct 2026',
+    date: '17 October 2026',
     a: 1,
     b: 2,
     mvp: 'Hawk',
     status: 'Published',
   },
-  { number: 41, date: '10 Oct 2026', a: 0, b: 0, mvp: '–', status: 'Skipped' },
+  {
+    number: 41,
+    date: '10 October 2026',
+    a: 0,
+    b: 0,
+    mvp: '–',
+    status: 'Skipped',
+  },
   {
     number: 40,
-    date: '3 Oct 2026',
+    date: '3 October 2026',
     a: 5,
     b: 5,
     mvp: 'Falcon',
     status: 'Published',
   },
-  { number: 47, date: '21 Nov 2026', a: 6, b: 4, mvp: '–', status: 'Draft' },
+  {
+    number: 47,
+    date: '21 November 2026',
+    a: 6,
+    b: 4,
+    mvp: '–',
+    status: 'Draft',
+  },
 ];
 
 export const SEASONS = [
@@ -398,39 +412,49 @@ export const SEASON_ROWS = [
 export const RELEASES = [
   {
     v: '2026.11.3',
-    d: '15 Nov 2026',
+    d: '15 November 2026',
     t: 'Two scoring systems, side by side',
     n: 12,
   },
-  { v: '2026.11.2', d: '8 Nov 2026', t: 'Compare players and captains', n: 9 },
-  { v: '2026.10.4', d: '25 Oct 2026', t: 'Calendar and subscriptions', n: 7 },
+  {
+    v: '2026.11.2',
+    d: '8 November 2026',
+    t: 'Compare players and captains',
+    n: 9,
+  },
+  {
+    v: '2026.10.4',
+    d: '25 October 2026',
+    t: 'Calendar and subscriptions',
+    n: 7,
+  },
 ] as const;
 
 export const COMMENTS = [
   {
     who: 'Viper',
     game: 46,
-    when: '15 Nov, 10:12',
+    when: '15 November 2026, 10:12',
     text: 'Great game, the penalty at the end was fair.',
   },
   {
     who: 'Pike',
     game: 46,
-    when: '15 Nov, 11:40',
+    when: '15 November 2026, 11:40',
     text: 'Rematch on Saturday?',
   },
   {
     who: 'Marta',
     game: 43,
-    when: '25 Oct, 20:01',
+    when: '25 October 2026, 20:01',
     text: 'Best goal of the season!',
   },
 ] as const;
 
 export const BIRTHDAYS = [
-  { name: 'Lynx', date: '19 Nov', age: '32' },
-  { name: 'Hawk', date: '2 Dec', age: '29' },
-  { name: 'Otter', date: '14 Dec', age: '35' },
+  { name: 'Lynx', date: '19 November 2026', age: '32' },
+  { name: 'Hawk', date: '2 December 2026', age: '29' },
+  { name: 'Otter', date: '14 December 2026', age: '35' },
 ] as const;
 
 /** November 2026 starts on Sunday; Saturdays 7, 14, 21, 28. */

@@ -27,7 +27,7 @@ import {
   type GamesView,
 } from '../model/board-query';
 import { gameCard, isUnpublished } from '../model/game-card';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import {
   EnumGameStatus,
@@ -63,6 +63,10 @@ import { GamesSeasonComponent } from './games-season';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* The day and the month stay on one line on a phone (S10.175) */
+    .date {
+      min-width: 124px;
+    }
     .feed-end {
       justify-content: center;
       min-height: 40px;
@@ -94,6 +98,10 @@ import { GamesSeasonComponent } from './games-season';
       .views .k-select {
         width: 100%;
       }
+    }
+    sfl-filter-bar {
+      display: block;
+      margin-bottom: 12px;
     }
     /* A name and its medal stay together (S10.165) */
     .mvp {
@@ -266,7 +274,7 @@ import { GamesSeasonComponent } from './games-season';
                         <sfl-badge tone="outline">Draft</sfl-badge>
                       }
                     </td>
-                    <td class="k-muted">{{ g.date }}</td>
+                    <td class="k-muted date">{{ g.date }}</td>
                     <td class="r">
                       <b class="k-num">{{ g.a }} : {{ g.b }}</b>
                     </td>

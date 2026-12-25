@@ -130,7 +130,9 @@ describe('CaptainsBoardPageComponent (S10.165)', () => {
     const state = [...render(null, []).querySelectorAll('sfl-state')].find(s =>
       s.textContent?.includes('No captains yet'),
     );
-    expect(state?.textContent).toContain('The next Saturday is 26 Dec.');
+    expect(state?.textContent).toContain(
+      'The next Saturday is 26 December 2026.',
+    );
     expect(state?.querySelector('a[href="/games"]')).not.toBeNull();
   });
 });

@@ -1,9 +1,10 @@
 # One image: the Angular browser bundle is served by Nest from server-nest/public
 # (ADR 0001, SSR is postponed). Build: docker build --build-arg APP_VERSION=1.0.0 .
-# The base image; CI takes it from mirror.gcr.io, Docker Hub refuses its runners at times
-ARG NODE_IMAGE=node:22-bookworm-slim
+# The base image, named once: Dependabot renews the digest (S13.13). CI takes it from the
+# mirror in .github/buildkitd.toml, Docker Hub refuses its runners at times
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 
-FROM ${NODE_IMAGE} AS build
+FROM base AS build
 ENV HUSKY=0 CI=true
 RUN corepack enable
 WORKDIR /repo
@@ -25,7 +26,7 @@ RUN APP_ENV=production SITE_URL=$SITE_URL GIT_COMMIT=$GIT_COMMIT pnpm --dir clie
  && pnpm --dir server-nest build
 
 # Runtime dependencies only, same workspace layout so workspace:* links resolve
-FROM ${NODE_IMAGE} AS deps
+FROM base AS deps
 ENV HUSKY=0 CI=true
 RUN corepack enable
 WORKDIR /app
@@ -37,13 +38,13 @@ RUN pnpm install --frozen-lockfile --prod --filter "./server-nest..." --filter "
 
 # mongodump for the dumps by schedule (S6.10): the same version and checksum as in
 # .devcontainer/install-backup-tools.sh, change them together
-FROM ${NODE_IMAGE} AS tools
+FROM base AS tools
 ADD --checksum=sha256:a08bec31705dbaefda5bb0830619c450b10e07f4600974ee437b5499cfb2416c \
   https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.10.0.tgz /tmp/tools.tgz
 RUN mkdir /tools \
  && tar -xzf /tmp/tools.tgz -C /tools --strip-components=2 --wildcards '*/bin/mongodump'
 
-FROM ${NODE_IMAGE}
+FROM base
 # mongodump is not Node: it takes the root certificates (Atlas needs TLS) and Kerberos
 # from the system, and the slim image has neither
 RUN apt-get update -qq \

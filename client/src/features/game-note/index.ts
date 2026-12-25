@@ -1,7 +1,6 @@
 export {
   GameNoteStore,
   NOTE_KEY,
-  dayLabel,
   type ProcessedGame,
 } from './model/game-note.store';
 export { FloatingNoteComponent } from './ui/floating-note';

@@ -3,7 +3,8 @@
 #   docker compose --env-file .env --env-file .deploy.env up -d --wait
 # .env holds the secrets of the app (see server-nest/.env.example), .deploy.env is
 # written by the workflow: SFL_ENV (prod) and SFL_TAG (image tag).
-# No ports are published: the edge proxy (infra/edge) reaches the app by its alias.
+# No ports are published: the edge proxy (infra/edge) reaches the app by its alias, in a
+# network of these two only (S13.13).
 name: sfl-${SFL_ENV:-prod}
 
 services:
@@ -20,9 +21,17 @@ services:
     volumes:
       - media:/data/media
       - backups:/data/backups
+    # The least rights the app works with (S13.13): what it writes is in the volumes and here
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/server-nest/logs:uid=1000,gid=1000,mode=0750,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     networks:
       default: {}
-      edge:
+      proxy:
         aliases:
           - sfl-${SFL_ENV:-prod}-app
     deploy:
@@ -30,6 +39,7 @@ services:
         limits:
           memory: 512m
           cpus: '1.0'
+          pids: 256
     logging:
       driver: json-file
       options:
@@ -48,5 +58,6 @@ volumes:
     name: sfl-${SFL_ENV:-prod}_backups
 
 networks:
-  edge:
+  proxy:
     external: true
+    name: sfl-${SFL_ENV:-prod}-proxy

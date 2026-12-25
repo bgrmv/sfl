@@ -1,11 +1,12 @@
-import { format, isSameDay } from 'date-fns';
+import { isSameDay } from 'date-fns';
 import { EnumTeamColor } from '@entities/team/@x/game';
-import { nextSaturday } from '@shared/lib/saturdays';
+import { nextSaturday } from '@shared/lib/dates/saturdays';
 import type { RibbonCell } from '@shared/ui/kit';
 import { EnumGameStatus } from '../model/game-status';
 import type { IGameDTO } from '../model/game';
 import { buildSeasonCards } from '../model/season-cards';
 import { teamLabels } from './team-label';
+import { dayText, monthTitle } from '@shared/lib/dates';
 
 /**
  * The season as a ribbon of Saturdays: a played game with its score and winner, a draft,
@@ -24,8 +25,8 @@ export function seasonRibbon(
   return buildSeasonCards([...real], season).map(card => {
     const base = {
       number: card.number,
-      date: format(card.playedAt, 'd MMM'),
-      month: format(card.playedAt, 'MMM yyyy'),
+      date: dayText(card.playedAt),
+      month: monthTitle(card.playedAt),
     };
 
     if (card.status === EnumGameStatus.Published) {

@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import {
@@ -24,6 +23,7 @@ import {
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import type { GoalFeedRow } from '@shared/ui/kit';
+import { weekdayText } from '@shared/lib/dates';
 
 /** The goals he scored for his own team. */
 const goalsOf = (s: IGameDTO['statistics'][number]) =>
@@ -369,7 +369,7 @@ export function gameView(
       kinds.reduce((n, k) => n + k.a + k.b, 0),
       [teamName(aTeam), teamName(bTeam)],
     ),
-    date: format(game.playedAt, 'EEEE, d MMMM yyyy'),
+    date: weekdayText(game.playedAt),
     published: game.status === 'published',
     timeline,
     // The chart of the score: the same goals as numbers
@@ -469,7 +469,7 @@ export function duelView(
     };
   };
   return {
-    date: format(new Date(duel.playedAt), 'EEEE, d MMMM yyyy'),
+    date: weekdayText(duel.playedAt),
     upcoming: duel.upcoming,
     a: captain(0),
     b: captain(1),

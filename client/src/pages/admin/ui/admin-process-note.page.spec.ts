@@ -65,14 +65,18 @@ async function setup(season = '2016', number = '3') {
     await fixture.whenStable();
   };
   const date = async (value: string) => {
-    const field = el.querySelector<HTMLInputElement>('#process-date')!;
-    // The browser refuses nothing here: the page checks the day itself
-    Object.defineProperty(field, 'value', {
-      get: () => value,
-      set: () => {},
-      configurable: true,
-    });
-    field.dispatchEvent(new Event('change'));
+    const [year, month, day] = value.split('-');
+    const type = (id: string, text: string, event: string) => {
+      const part = el.querySelector<HTMLInputElement>(`#process-date${id}`)!;
+      part.value = text;
+      part.dispatchEvent(new Event(event));
+    };
+    type('', day, 'input');
+    type('-month', month, 'change');
+    type('-year', year, 'input');
+    el.querySelector('#process-date-year')!.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
     await fixture.whenStable();
   };
   const button = (text: string) =>
@@ -96,9 +100,13 @@ describe('The note of an old game (S10.40)', () => {
   it('opens on the Saturday of the week, with the note kept before', async () => {
     notes.find.mockReturnValue(of(game));
     const { el, button } = await setup();
-    expect(el.querySelector<HTMLInputElement>('#process-date')!.value).toBe(
-      '2015-12-19',
-    );
+    const part = (id: string) =>
+      el.querySelector<HTMLInputElement>(`#process-date${id}`)!.value;
+    expect([part(''), part('-month'), part('-year')]).toEqual([
+      '19',
+      '12',
+      '2015',
+    ]);
     expect(el.querySelector('textarea')!.value).toBe('Reds 5:4 Blues');
     expect(button('Save for later')!.disabled).toBe(true);
     expect(button('No game: mark skipped')).toBeUndefined();
@@ -109,7 +117,7 @@ describe('The note of an old game (S10.40)', () => {
     expect(el.textContent).toContain('Nothing yet.');
     await type('12.12.2015');
     expect(el.querySelector('.found .warn')?.textContent).toContain(
-      'Another date: 12 Dec 2015',
+      'Another date: 12 December 2015',
     );
   });
 
