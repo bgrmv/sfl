@@ -283,6 +283,7 @@ import { ProfileService } from '../api/profile.service';
         </sfl-card>
       }
       <sfl-card
+        *sflFeature="'FF_PROFILE_PAGE'"
         flag="FF_PROFILE_PAGE"
         title="Preferences"
       >
@@ -335,6 +336,7 @@ import { ProfileService } from '../api/profile.service';
         </button>
       </sfl-card>
       <sfl-card
+        *sflFeature="'FF_PROFILE_PAGE'"
         flag="FF_PROFILE_PAGE"
         title="My data"
       >

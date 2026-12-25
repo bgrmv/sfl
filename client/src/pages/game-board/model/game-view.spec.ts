@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameView } from './game-view';
+import { gameView, goalKinds, scoreTimeline } from './game-view';
 
 const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
@@ -103,9 +103,9 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
       ['2 : 0', 1],
       ['2 : 1', 2],
     ]);
-    expect(v.halves!.map(h => [h.title, h.a, h.b, h.goals.length])).toEqual([
-      ['1st half', 2, 0, 2],
-      ['2nd half', 0, 1, 1],
+    expect(v.halves!.map(h => [h.title, h.a, h.b])).toEqual([
+      ['1st half', 2, 0],
+      ['2nd half', 0, 1],
     ]);
   });
 
@@ -134,7 +134,9 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
       captain: true,
     });
     expect(by(yellow, 'a').halves).toBe('');
-    expect(v.mvp).toEqual([{ id: 'x', name: 'Xan', place: 1, medal: 'Gold' }]);
+    expect(v.mvp).toEqual([
+      { id: 'x', name: 'Xan', place: 1, medal: 'Gold', reason: '' },
+    ]);
   });
 
   it('a game before S26/27 shows no positions, the transfer still says his half (S10.127)', () => {
@@ -183,6 +185,132 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
       ['x', 0],
       ['y', 2],
     ]);
+  });
+});
+
+describe('scoreTimeline: the course of the score (S10.150)', () => {
+  const steps = (events: unknown[], halfTimeAfter: number | null = null) =>
+    scoreTimeline(events as never, ['Y', 'R'], halfTimeAfter);
+
+  it('the score after each goal: a header weighs 2, an own goal counts for the team of the goal', () => {
+    expect(
+      steps([
+        goal(1, 'Y', 'a', 'head'),
+        goal(2, 'R', 'a', 'own'),
+        goal(3, 'R', 'x', 'penalty'),
+      ]).map(s => [s.a, s.b, s.side, s.weight]),
+    ).toEqual([
+      [2, 0, 0, 2],
+      [2, 1, 1, 1],
+      [2, 2, 1, 1],
+    ]);
+  });
+
+  it('the half of a goal comes from the half-time; without it no goal has a half', () => {
+    const two = [goal(1, 'Y', 'a'), goal(2, 'R', 'x')];
+    expect(steps(two, 1).map(s => s.half)).toEqual([1, 2]);
+    expect(steps(two, 0).map(s => s.half)).toEqual([2, 2]);
+    expect(steps(two, 2).map(s => s.half)).toEqual([1, 1]);
+    expect(steps(two).map(s => s.half)).toEqual([null, null]);
+  });
+
+  it('a game without goals has no steps', () => {
+    expect(steps([], 0)).toEqual([]);
+  });
+});
+
+describe('goalKinds: the goals by kind and team (S10.150)', () => {
+  it('counts goals, not their weight; an own goal goes to the other team, as in the score', () => {
+    expect(
+      goalKinds(
+        [
+          stat('a', 'Y', { goalsByFoot: 2, goalsByHead: 1, goalsByOwn: 1 }),
+          stat('b', 'Y', { goalsByFoot: 1 }),
+          stat('x', 'R', { goalsByHead: 2 }),
+        ] as never,
+        ['Y', 'R'],
+      ),
+    ).toEqual([
+      { kind: 'goal', label: 'Goal', a: 3, b: 0 },
+      { kind: 'head', label: 'Header', a: 1, b: 2 },
+      { kind: 'own', label: 'Own goal', a: 0, b: 1 },
+    ]);
+  });
+
+  it('a game without goals has no kinds', () => {
+    expect(goalKinds([stat('a', 'Y')] as never, ['Y', 'R'])).toEqual([]);
+  });
+});
+
+describe('gameView: the feed of the goals and the MVP (S10.150)', () => {
+  const events = [
+    { ...goal(1, 'Y', 'a', 'head'), assistIds: ['t', 'i'] },
+    { ...goal(2, 'R', 'a', 'own'), assistIds: ['x'] },
+    { ...goal(3, 'Y', 'a'), assistIds: ['t'] },
+  ];
+
+  it('a goal has its author, kind, assists and the points of the author; an assist before a header is double', () => {
+    const v = gameView(game({ events }), names, 'Positional');
+    expect(v.timeline[0]).toMatchObject({
+      author: 'Anna',
+      authorId: 'a',
+      kind: 'header',
+      assists: ['Tom', 'Ivo'],
+      assistLabel: 'assists',
+      assistDouble: true,
+      delta: '+2',
+    });
+    expect(v.timeline[1]).toMatchObject({
+      kind: 'own goal',
+      assists: ['Xan'],
+      assistLabel: 'with',
+      assistDouble: false,
+      delta: '−1',
+    });
+    expect(v.timeline[2]).toMatchObject({
+      assistLabel: 'assist',
+      assistDouble: false,
+      delta: '+1',
+    });
+  });
+
+  it('ANCIENT takes no points for an own goal, and so does a season before S26/27 (GLOSSARY)', () => {
+    expect(gameView(game({ events }), names).timeline[1].delta).toBe('0');
+    expect(
+      gameView(game({ events, season: 2026 }), names, 'Positional').timeline[1]
+        .delta,
+    ).toBe('0');
+  });
+
+  it('the legend names penalties and own goals only where they exist', () => {
+    const terms = (over: Record<string, unknown>) =>
+      gameView(game(over), names).legend.map(l => l.term);
+    expect(terms({})).toEqual([
+      'Goal',
+      'Header ×2',
+      'Penalty',
+      'Assist',
+      'Own goal',
+    ]);
+    expect(terms({ season: 2026 })).toEqual(['Goal', 'Header ×2', 'Assist']);
+  });
+
+  it('an MVP says why: the leader by goals, by assists or both; the others say nothing', () => {
+    const v = gameView(
+      game({
+        metadata: {
+          mvpListIds: ['x', 'a', 't'],
+          mvpByGoalsIds: ['a', 't'],
+          mvpByAssistsIds: ['t'],
+        },
+      }),
+      names,
+    );
+    expect(Object.fromEntries(v.mvp.map(m => [m.id, m.reason]))).toEqual({
+      x: '',
+      a: 'Leader by goals',
+      t: 'Leader by goals and by assists',
+    });
   });
 });
 
