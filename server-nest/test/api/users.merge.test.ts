@@ -288,6 +288,32 @@ describe('mergeUsers (S8.22)', () => {
     ]);
   });
 
+  it('moves the closing of a season: who closed it, did a task, opened it again (S10.140)', async () => {
+    const into = await makeUser({ name: 'Иван' });
+    const from = await makeUser({ name: 'Ваня' });
+    const at = new Date();
+    await t.model('SeasonClosing').create({
+      _id: 2014,
+      closedAt: at,
+      closedBy: from,
+      records: [
+        { key: 'games', skipped: true, by: 'someone-else', at },
+        { key: 'forecast', skipped: false, by: from, at },
+      ],
+      log: [{ action: 'closed', by: from, at }],
+    });
+
+    await merge(from, into);
+
+    const doc = await t.model('SeasonClosing').findById(2014).lean<any>();
+    expect(doc.closedBy).toBe(into);
+    expect(doc.records.map((r: { by: string }) => r.by)).toEqual([
+      'someone-else',
+      into,
+    ]);
+    expect(doc.log[0].by).toBe(into);
+  });
+
   it('refuses two Google accounts and changes nothing', async () => {
     const into = await makeUser({ name: 'A', identities: [google('sub-a')] });
     const from = await makeUser({ name: 'B', identities: [google('sub-b')] });

@@ -14,6 +14,17 @@ describe('describeAction', () => {
     ['POST', '/rest/players/recalculations/full', 'recalculated statistics'],
     ['DELETE', '/rest/users/:id/google', 'reset a Google account'],
     ['POST', '/rest/users/:id/block', 'blocked a user'],
+    ['POST', '/rest/seasons/:season/closing', 'closed a season'],
+    [
+      'POST',
+      '/rest/seasons/:season/closing/reopen',
+      'opened a closed season again',
+    ],
+    [
+      'PUT',
+      '/rest/seasons/:season/closing/tasks/:key/skip',
+      'did a task of the closing of a season',
+    ],
     ['POST', '/rest/users/:id/unblock', 'unblocked a user'],
     ['PUT', '/rest/users/:id/state', 'changed the state of a user'],
     ['DELETE', '/rest/players/:id', 'archived a player'],

@@ -103,6 +103,7 @@ export const environment = {
     FF_ADMIN_PLAYERS: true,
     FF_ADMIN_TODO: true,
     FF_ADMIN_HISTORY: true,
+    FF_SEASON_CLOSE: true,
     FF_ADMIN_NEW_PLAYER: true,
     FF_ADMIN_CONNECT: true,
     FF_ADMIN_USERS: true,

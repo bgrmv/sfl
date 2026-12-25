@@ -193,6 +193,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_HISTORY: live(
     'GET /games/:id/history: Reviewer edits in "To check", the question before a change of a game on review (S10.158)',
   ),
+  FF_SEASON_CLOSE: live(
+    'Close season: the list of tasks when a season is over, the kept results (S10.140)',
+  ),
   FF_ADMIN_NEW_PLAYER: live(
     'Add player: a page of its own, the player and the person (S10.106)',
   ),

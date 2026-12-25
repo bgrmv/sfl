@@ -96,6 +96,8 @@
 | Фото и видео                                                                                 | `MODERATOR`                |
 | Выдать роль и блокировать (только тех, кто ниже, и только роль ниже своей)                   | `MODERATOR`                |
 | Участники турнира капитанов сезона (`PUT`/`DELETE /players/:id/tournament/:season`, S10.138) | `MODERATOR`                |
+| Закрыть сезон и открыть снова, дела закрытия (`/seasons/:season/closing…`, S10.140)          | `ADMIN`                    |
+| Какой сезон ждёт закрытия (`GET /seasons/closing`, S10.140)                                  | `MODERATOR`                |
 | Мастер: создать и править матч, аренда правки                                                | `EDITOR`                   |
 | Вернуть матч, удалённый раньше; корзина                                                      | `EDITOR`                   |
 | Missing games, Process games, расписание                                                     | `EDITOR`                   |
