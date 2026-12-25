@@ -72,6 +72,13 @@ p {
   margin: 0;
 }
 
+// The floating note on its place takes a column on the right; a narrower screen has no room for it
+@media (min-width: 1100px) {
+  html[data-note-docked] {
+    --sfl-note-room: 336px;
+  }
+}
+
 .k-page {
   width: 100%;
   max-width: var(--sfl-page-max);

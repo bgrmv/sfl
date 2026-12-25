@@ -104,6 +104,7 @@ const STEPS = [
   },
   { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run' },
   { id: 'server:build', cwd: 'server-nest', cmd: 'pnpm build' },
+  { id: 'audit:root', cwd: '.', cmd: 'pnpm audit --audit-level high' },
   { id: 'audit:client', cwd: 'client', cmd: 'pnpm audit --audit-level high' },
   {
     id: 'audit:server',
@@ -119,6 +120,11 @@ const STEPS = [
     id: 'audit:domain',
     cwd: 'packages/domain',
     cmd: 'pnpm audit --audit-level high',
+  },
+  {
+    id: 'secrets:test',
+    cwd: '.',
+    cmd: 'node --test scripts/secrets.test.mjs',
   },
   {
     id: 'secrets:tree',

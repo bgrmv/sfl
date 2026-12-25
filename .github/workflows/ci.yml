@@ -19,7 +19,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # The whole history: gitleaks also looks for secrets that a later commit removed (S8.3)
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # pnpm version from packageManager in package.json
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -32,8 +35,9 @@ jobs:
             server-nest/pnpm-lock.yaml
             packages/*/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # gitleaks is not installed on the runner; the pre-commit hook and local check run it
-      - run: pnpm check --skip=secrets:tree,secrets:history
+      # The same pinned gitleaks as in the dev container
+      - run: bash .devcontainer/install-gitleaks.sh
+      - run: pnpm check
 
   image:
     # deploy.yml builds and pushes the image itself

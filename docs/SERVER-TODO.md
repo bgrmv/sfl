@@ -144,7 +144,7 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
 
-- [ ] GitHub → Settings → Advanced Security → включить Dependabot alerts. S8.3
+- [ ] Включить Dependabot alerts: [настройки репозитория](https://github.com/bgrmv/sfl/settings/security_analysis) → Advanced Security → строка «Dependabot alerts» → Enable. GitHub будет сам писать вам, когда в используемом пакете найдут уязвимость, даже если PR в это время нет. Соседнюю «Dependabot security updates» не включать: PR от бота — отдельная история [S1.11](backlog/E01-dependency-upgrades/S1.11.md). [S8.3](backlog/E08-security-privacy/S8.3.md)
 
 - [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
 
@@ -160,6 +160,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **История матча, админка:** `FF_ADMIN_HISTORY` — после выката S10.158 посмотрите в dev: чужой матч на проверке, правка, «To check» → «Reviewer edits». Миграция не нужна. S10.158
 - [ ] **Сверка счёта, админка:** `FF_WIZARD_SCORE_CHECK` — посмотрите в dev шаг «Statistics», блок «Check the score» под таблицей: итоговый счёт против таблицы, расхождение не даёт подтвердить матч. Миграция не нужна. S10.85
 - [ ] **Уведомления:** `FF_NOTIFICATIONS` — утвердите макет (`docs/design/canvas/Notifications.dc.html`) и посмотрите в dev колокольчик и `/notifications`. Лучше включить вместе с `FF_ADMIN_HISTORY`: часть уведомлений ведёт в «Reviewer edits». Миграция не нужна. S10.159
+- [ ] **Старые матчи, админка:** `FF_ADMIN_PROCESS` — посмотрите в dev «Process games»: вставьте текст старого матча, «Save and continue», заметка остаётся рядом на всех страницах. Миграция не нужна. S10.40
 - [ ] **Ленточка у имени умершего:** `FF_MEMORIAL_RIBBON` — когда согласуете её вид. Миграция не нужна. Состояния «Archive» и «Passed away» в «Users and access» работают и без флага. S8.32
 
 ## 6. Решить
