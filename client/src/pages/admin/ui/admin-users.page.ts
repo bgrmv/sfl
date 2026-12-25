@@ -225,7 +225,7 @@ type Filter = (typeof FILTERS)[number];
                           [size]="32"
                         />
                         <div>
-                          <a [routerLink]="['/admin/users', u.id]">
+                          <a [routerLink]="['/admin/users', u.id] | sflPage">
                             <sfl-person-name
                               [name]="u.name ?? ''"
                               [nickname]="u.nickname ?? ''"

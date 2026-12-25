@@ -10,7 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
-import { FeatureService } from '@shared/ui/kit/feature';
+import { PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
 import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
@@ -24,6 +24,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 @Component({
   selector: 'sfl-user-menu',
   imports: [
+    PageDirective,
     RouterLink,
     AvatarComponent,
     ButtonDirective,
@@ -154,17 +155,16 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
             </div>
           </div>
           <div class="user-menu__actions">
-            @if (features.isOn('FF_PAGE_PROFILE')) {
-              <a
-                sflBtn
-                variant="ghost"
-                routerLink="/profile"
-                (click)="close()"
-              >
-                <sfl-icon name="user" />
-                My profile
-              </a>
-            }
+            <a
+              *sflPage="'/profile'"
+              sflBtn
+              variant="ghost"
+              routerLink="/profile"
+              (click)="close()"
+            >
+              <sfl-icon name="user" />
+              My profile
+            </a>
             <button
               sflBtn
               variant="ghost"
@@ -184,7 +184,6 @@ export class UserMenuComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
-  protected readonly features = inject(FeatureService);
   private readonly trigger =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
 

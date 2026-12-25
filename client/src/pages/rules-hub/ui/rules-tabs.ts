@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { RULES_TABS } from '@shared/config/rules-section';
-import { FeatureService } from '@shared/ui/kit';
+import { FeatureService, isPageOn, PageLinkPipe } from '@shared/ui/kit';
 
 @Component({
   selector: 'sfl-rules-tabs',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [PageLinkPipe, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     nav {
@@ -39,9 +44,9 @@ import { FeatureService } from '@shared/ui/kit';
   `,
   template: `
     <nav aria-label="Rules">
-      @for (t of tabs; track t.href) {
+      @for (t of tabs(); track t.href) {
         <a
-          [routerLink]="t.href"
+          [routerLink]="t.href | sflPage"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
@@ -55,5 +60,7 @@ import { FeatureService } from '@shared/ui/kit';
 })
 export class RulesTabsComponent {
   private readonly features = inject(FeatureService);
-  protected readonly tabs = RULES_TABS.filter(t => this.features.isOn(t.flag));
+  protected readonly tabs = computed(() =>
+    RULES_TABS.filter(t => isPageOn(this.features, t.href)),
+  );
 }

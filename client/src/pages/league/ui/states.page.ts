@@ -36,6 +36,7 @@ import { KIT } from '@shared/ui/kit';
           Home
         </a>
         <a
+          *sflPage="'/stats'"
           sflBtn
           variant="ghost"
           routerLink="/stats"

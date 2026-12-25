@@ -223,11 +223,13 @@ Seed на непустой базе ничего не делает, а `--reset`
 ## Шаг 7. Обычный деплой
 
 - **Каждый push в `main`:** CI → сборка образа `ghcr.io/bgrmv/sfl:sha-<коммит>` → ожидание подтверждения в окружении `production` → ssh на сервер → `cd /opt/sfl/prod && docker compose pull && docker compose up -d --wait`. Незавершённое прячется флагами `FF_*`.
-- **Откат или ручной выкат:** в Actions запускаете workflow «Deploy to production» с нужным `sha-<коммит>`, подтверждаете в `production`.
+- **Откат или ручной выкат:** в Actions запускаете workflow «Deploy to production», заполняете только поле `tag` (`sha-<коммит>`), остальные оставляете пустыми, подтверждаете в `production`.
 - **Старые образы удаляются сами:** после деплоя `docker image prune -af --filter "until=168h"` убирает неиспользуемые образы старше недели (запущенные остаются). Образ для отката старше недели сервер заново скачает из GHCR. Проверка места: `docker system df -v | head -20` ([S7.17](../backlog/E07-vps-hosting/S7.17.md)).
 - **Состояние сервера:** последний шаг деплоя пишет в Summary запуска диск, память, место Docker, контейнеры и их перезапуски ([scripts/server-report.sh](../../scripts/server-report.sh), S9.3). Сбой шага деплой не ломает. Графики — в админке, «Server».
 - **Реестр:** workflow «GHCR cleanup» по понедельникам оставляет 60 последних версий пакета (~20 образов), откат возможен на них. Запустить вручную: Actions → «GHCR cleanup» → Run workflow.
-- **Названия запусков:** после push запуск называется первой строкой коммита (GitHub обрезает её примерно на 70 символах), ручной — `Manual deploy of sha-<коммит>`; версия видна в имени задания: `Deploy v1.88.0 to production`. PR сливаем обычным слиянием, без squash. GitHub по умолчанию пишет в первую строку `Merge pull request #…`, поэтому при слиянии замените её на заголовок PR с номером: `fix(client): … (S8.5) (#7)`. Агент передаёт её в `commit_title` вместе с `merge_method=merge`.
+- **Названия запусков** ([S10.172](../backlog/E10-product-features/S10.172.md)): `Deploy 1.107.0: An empty block says what will be here`, то есть версия и заголовок её заметок; откат — `Rollback to sha-<коммит>`. GitHub не умеет прочитать версию из файла для запуска после push, поэтому слияние запускает короткий workflow «Start a deploy» ([deploy-start.yml](../../.github/workflows/deploy-start.yml)), а он — «Deploy to production» с готовым названием. Упал «Start a deploy» — выката не будет: перезапустите его. Список только выкатов: Actions → слева «Deploy to production».
+- **Ждёт только один выкат, самый новый** ([S10.183](../backlog/E10-product-features/S10.183.md)): «Start a deploy» после запуска нового отменяет старые, которые ещё не начали выкладку. Уже идущий выкат и откат он не трогает. Отклонять старый вручную не нужно. Если старый подтвердили в ту же секунду, он сам остановится до обращения к серверу с текстом `a newer deploy is there`: подтвердите новый.
+- **Заголовок слияния.** PR сливаем обычным слиянием, без squash. GitHub по умолчанию пишет в первую строку `Merge pull request #…`, поэтому при слиянии замените её на заголовок PR с номером: `fix(client): … (S8.5) (#7)`. Агент передаёт её в `commit_title` вместе с `merge_method=merge`.
 - **Образ и проверка идут параллельно:** в `deploy.yml` задания `check` и `image` стартуют вместе, деплой ждёт обоих.
 - **Порядок слоёв в `Dockerfile`:** то, что меняется в каждом коммите (`dist`, `public`), копируется после `pnpm install`. Тогда сервер на деплое скачивает ~10–20 МБ, а слой `node_modules` (~165 МБ) — только при изменении lockfile или базового образа.
 - **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый `node:22-bookworm-slim` (`--build-arg NODE_IMAGE=...`). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub (значение `ARG NODE_IMAGE` по умолчанию).
@@ -252,7 +254,7 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 ### Откат
 
-Обычный путь — Actions → «Deploy» → **Run workflow** с тегом `sha-<полный коммит>` прошлого успешного запуска и подтверждение. Если GitHub недоступен, то же на сервере:
+Обычный путь — Actions → «Deploy to production» → **Run workflow** с тегом `sha-<полный коммит>` в поле `tag` прошлого успешного запуска и подтверждение. Если GitHub недоступен, то же на сервере:
 
 ```bash
 ssh deploy@<сервер>

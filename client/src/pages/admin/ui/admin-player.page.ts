@@ -86,6 +86,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
   template: `
     <div class="k-page k-page--admin">
       <a
+        *sflPage="'/admin/players'"
         class="k-small"
         routerLink="/admin/players"
       >
@@ -127,6 +128,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
             }
           </div>
           <a
+            *sflPage="['/players', p.id]"
             sflBtn
             variant="ghost"
             [routerLink]="['/players', p.id]"
@@ -204,7 +206,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
                 <p class="k-small">
                   {{ words }}.
                   @if (accountId(); as account) {
-                    <a [routerLink]="['/admin/users', account]">
+                    <a [routerLink]="['/admin/users', account] | sflPage">
                       Change it in the account
                     </a>
                   }
@@ -299,9 +301,10 @@ export class AdminPlayerPageComponent {
   }
 
   protected readonly canTag = computed(
-    () => this.tagsOn && this.auth.can('tags.manage'),
+    () => this.tagsOn() && this.auth.can('tags.manage'),
   );
-  private readonly tagsOn = inject(FeatureService).isOn('FF_ADMIN_TAGS');
+  private readonly features = inject(FeatureService);
+  private readonly tagsOn = computed(() => this.features.isOn('FF_ADMIN_TAGS'));
   // ---- the captains tournament of the working season (S10.138): saved at once
   private readonly working = inject(SeasonStore);
   protected readonly maxCaptains = TOURNAMENT_MAX_CAPTAINS;
