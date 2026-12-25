@@ -50,7 +50,7 @@ type GameInput = IPlayerMetadataByGame &
   IPlayerGameRatings;
 
 /** What one game adds to the additive fields of a season (ADR 0017, group a). */
-function contributionOf(input: GameInput, game: SeasonGameInput) {
+export function contributionOf(input: GameInput, game: SeasonGameInput) {
   const gameMetadata = game.metadata;
   // A transfer player (both drafts) is counted by halves, unknown in the old metadata: 0
   const isTransfer = input.asFirstDraft && input.asSecondDraft;

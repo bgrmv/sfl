@@ -236,10 +236,6 @@ export interface ISystemOutcomes {
 }
 
 export type TPlayerMetadata = {
-  byGame: Record<
-    `${number}:${number}`,
-    IPlayerMetadataByGame & IPlayerCommonTotalsMetadata & IPlayerGameRatings
-  >;
   bySeason: Record<number, IPlayerMetadata>;
   byCareer: IPlayerMetadata;
 };

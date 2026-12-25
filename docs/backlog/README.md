@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 362, из них отменено: 23.
+Всего историй: 363, из них отменено: 23.
 
 ---
 
@@ -489,6 +489,8 @@ flowchart LR
 |   ❌   | [S10.159](E10-product-features/S10.159.md) | Уведомления: колокольчик, счётчик и страница с папками                                          |    P1     |   L    | [S10.157](E10-product-features/S10.157.md), [S10.158](E10-product-features/S10.158.md)                                                                                                                           |
 |   ❌   | [S10.160](E10-product-features/S10.160.md) | Приглашения по ссылке: довести до включения                                                     |    P1     |   M    | [S8.13](E08-security-privacy/S8.13.md), [S13.1](E13-security-review/S13.1.md)                                                                                                                                    |
 |   ⏸    | [S10.161](E10-product-features/S10.161.md) | Направление позиции обязательно при публикации матча                                            |    P3     |   S    | [S10.88](E10-product-features/S10.88.md), [S10.107](E10-product-features/S10.107.md), [S10.113](E10-product-features/S10.113.md)                                                                                 |
+|   ✅   | [S10.162](E10-product-features/S10.162.md) | Пересмотр дизайна страниц: было, стало, принимаем?                                              |    P1     |   M    | —                                                                                                                                                                                                                |
+|   ✅   | [S10.163](E10-product-features/S10.163.md) | Страница игрока: очки по матчам и субботы сезона из настоящих данных                            |    P1     |   S    | [S13.8](E13-security-review/S13.8.md)                                                                                                                                                                            |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 
