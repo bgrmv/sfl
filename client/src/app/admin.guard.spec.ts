@@ -121,9 +121,8 @@ describe('authGuard', () => {
       expect(guardOf('wizard/:season/:number')).toContain(
         permissionGuard('games.edit', 'games.confirm'),
       );
-      for (const path of ['games']) {
-        expect(guardOf(path), path).toEqual([]);
-      }
+      // Games serves no action: only its flag guards it (S10.170)
+      expect(guardOf('games').length).toBe(1);
       expect(guardOf('releases')).toContain(authGuard);
     });
 

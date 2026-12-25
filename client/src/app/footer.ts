@@ -6,42 +6,44 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BUILD_INFO } from '@shared/config/build-info';
-import { type FeatureKey } from '@shared/config/feature-flags';
 import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { RULES_TABS } from '@shared/config/rules-section';
 import { LATEST, releaseLine } from '@shared/lib/latest-release';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
-import { FeatureDirective, FeatureService } from '@shared/ui/kit/feature';
+import {
+  FeatureDirective,
+  FeatureService,
+  PageLinkPipe,
+  isPageOn,
+} from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 
 interface FooterLink {
   readonly label: string;
   readonly href: string;
-  readonly flag: FeatureKey;
 }
 
 const LEAGUE: readonly FooterLink[] = [
-  { label: 'Games', href: '/games', flag: 'FF_PAGE_GAMES' },
-  { label: 'Players', href: '/players', flag: 'FF_PAGE_PLAYERS' },
-  { label: 'Statistics', href: '/stats', flag: 'FF_PAGE_STATS' },
-  { label: 'Captains', href: '/captains', flag: 'FF_PAGE_CAPTAINS' },
-  { label: 'Seasons', href: '/seasons', flag: 'FF_PAGE_SEASONS' },
-  { label: 'Calendar', href: '/calendar', flag: 'FF_PAGE_CALENDAR' },
-  { label: 'History', href: '/history', flag: 'FF_PAGE_HISTORY' },
-  { label: 'Tags', href: '/tags', flag: 'FF_PAGE_TAGS' },
-  { label: 'Photo and video', href: '/media', flag: 'FF_PAGE_MEDIA' },
+  { label: 'Games', href: '/games' },
+  { label: 'Players', href: '/players' },
+  { label: 'Statistics', href: '/stats' },
+  { label: 'Captains', href: '/captains' },
+  { label: 'Seasons', href: '/seasons' },
+  { label: 'Calendar', href: '/calendar' },
+  { label: 'History', href: '/history' },
+  { label: 'Tags', href: '/tags' },
+  { label: 'Photo and video', href: '/media' },
 ];
 
 const RULES: readonly FooterLink[] = [
   ...RULES_TABS,
-  { label: 'Vote', href: '/vote', flag: 'FF_PAGE_VOTE' },
+  { label: 'Vote', href: '/vote' },
   {
     label: 'Suggest or complain anonymously',
     href: '/suggest',
-    flag: 'FF_PAGE_SUGGEST',
   },
-  { label: 'Privacy', href: '/privacy', flag: 'FF_PAGE_PRIVACY' },
+  { label: 'Privacy', href: '/privacy' },
 ];
 
 /**
@@ -50,7 +52,13 @@ const RULES: readonly FooterLink[] = [
  */
 @Component({
   selector: 'sfl-footer',
-  imports: [RouterLink, ButtonDirective, FeatureDirective, IconComponent],
+  imports: [
+    RouterLink,
+    ButtonDirective,
+    FeatureDirective,
+    IconComponent,
+    PageLinkPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     footer {
@@ -184,7 +192,7 @@ const RULES: readonly FooterLink[] = [
               <ul>
                 @for (l of group.links; track l.href) {
                   <li>
-                    <a [routerLink]="l.href">{{ l.label }}</a>
+                    <a [routerLink]="l.href | sflPage">{{ l.label }}</a>
                   </li>
                 }
               </ul>
@@ -233,7 +241,7 @@ const RULES: readonly FooterLink[] = [
           <span>© {{ year }} SFL</span>
           <a
             *sflFeature="'FF_SHELL_RELEASE_LINK'"
-            routerLink="/releases"
+            [routerLink]="'/releases' | sflPage"
           >
             {{ releaseLine }} · What’s new
           </a>
@@ -256,7 +264,7 @@ export class FooterComponent {
     ]
       .map(g => ({
         ...g,
-        links: g.links.filter(l => this.features.isOn(l.flag)),
+        links: g.links.filter(l => isPageOn(this.features, l.href)),
       }))
       .filter(g => g.links.length),
   );

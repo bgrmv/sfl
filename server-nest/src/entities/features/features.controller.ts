@@ -54,8 +54,8 @@ export class FeaturesController {
   set(
     @Param('key', new ZodValidationPipe(featureFlagSchema)) key: string,
     @Body(new ZodValidationPipe(featureAudienceInputSchema))
-    { audience }: FeatureAudienceInput,
+    input: FeatureAudienceInput,
   ) {
-    return this.features.set(key, audience);
+    return this.features.set(key, input);
   }
 }

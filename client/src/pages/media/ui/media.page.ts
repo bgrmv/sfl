@@ -353,9 +353,7 @@ export class MediaPageComponent {
           id,
           {
             label,
-            link: this.features.isOn('FF_PAGE_PLAYER')
-              ? ['/players', id]
-              : ['/media'],
+            link: ['/players', id],
           },
         ]),
       ),

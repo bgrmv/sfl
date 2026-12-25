@@ -6,6 +6,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe } from './feature';
 import { RibbonIconComponent, RibbonLegendComponent } from './ribbon-mark';
 
 export type RibbonState =
@@ -57,7 +58,12 @@ const STATE_TEXT: Record<RibbonState, string> = {
  */
 @Component({
   selector: 'sfl-season-ribbon',
-  imports: [RouterLink, RibbonIconComponent, RibbonLegendComponent],
+  imports: [
+    PageLinkPipe,
+    RouterLink,
+    RibbonIconComponent,
+    RibbonLegendComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -271,7 +277,7 @@ const STATE_TEXT: Record<RibbonState, string> = {
                   <a
                     class="cell"
                     [class]="cls(c)"
-                    [routerLink]="c.link"
+                    [routerLink]="c.link | sflPage"
                     [queryParams]="c.query ?? null"
                     [attr.aria-label]="text(c)"
                     [title]="text(c)"

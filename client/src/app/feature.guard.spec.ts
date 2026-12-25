@@ -5,9 +5,9 @@ import { of, Subject } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { FeatureState } from '@shared/config/feature-state';
-import { featureGuard } from './feature.guard';
+import { pageGuard } from './feature.guard';
 
-describe('featureGuard (S8.29)', () => {
+describe('pageGuard (S8.29)', () => {
   function setup() {
     TestBed.configureTestingModule({
       providers: [
@@ -24,7 +24,7 @@ describe('featureGuard (S8.29)', () => {
     const run = async () =>
       String(
         await TestBed.runInInjectionContext(() =>
-          featureGuard('FF_PAGE_TAGS')(null as never, null as never),
+          pageGuard('/tags')(null as never, null as never),
         ),
       );
     return { state: TestBed.inject(FeatureState), run };

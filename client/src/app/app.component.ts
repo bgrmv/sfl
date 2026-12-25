@@ -28,7 +28,13 @@ import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
 // of the kit into the first bundle (its budget is 900 kB, S12.3)
-import { FeatureDirective, FeatureService } from '@shared/ui/kit/feature';
+import {
+  FeatureDirective,
+  FeatureService,
+  isPageOn,
+  PageDirective,
+  PageLinkPipe,
+} from '@shared/ui/kit/feature';
 import { HeightVarDirective } from '@shared/ui/kit/layout';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
@@ -42,8 +48,6 @@ interface NavLink {
   /** A symbol of the UI kit: bold and in the accent, a main page. */
   readonly icon: string;
   readonly badge?: boolean;
-  /** `FF_PAGE_*` of the page: the item is in the menu only while the flag is on */
-  readonly flag?: FeatureKey;
   /** The other pages of the section: the item stays active on them too */
   readonly section?: readonly string[];
 }
@@ -53,6 +57,8 @@ interface NavLink {
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
   imports: [
+    PageLinkPipe,
+    PageDirective,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -104,63 +110,55 @@ export class AppComponent {
   /** The menu follows the flags of the person: a sign-in may open a page (S8.29) */
   private readonly allLinks = computed((): readonly NavLink[] => [
     { name: 'Home', href: '/home', icon: 'home' },
-    { name: 'Games', href: '/games', icon: 'ball', flag: 'FF_PAGE_GAMES' },
+    { name: 'Games', href: '/games', icon: 'ball' },
     {
       name: 'Players',
       href: '/players',
       icon: 'players',
-      flag: 'FF_PAGE_PLAYERS',
     },
     {
       name: 'Statistics',
       href: '/stats',
       icon: 'podium',
-      flag: 'FF_PAGE_STATS',
     },
     {
       name: 'Captains',
       href: '/captains',
       icon: 'captain',
-      flag: 'FF_PAGE_CAPTAINS',
     },
     {
       name: 'Compare',
       href: '/compare',
       icon: 'compare',
-      flag: 'FF_PAGE_COMPARE',
     },
     {
       name: 'Release notes',
       href: '/releases',
       icon: 'book',
-      flag: 'FF_PAGE_RELEASES',
       badge: true,
     },
     {
       name: 'Seasons',
       href: '/seasons',
       icon: 'trophy',
-      flag: 'FF_PAGE_SEASONS',
     },
     {
       name: 'Calendar',
       href: '/calendar',
       icon: 'calendar',
-      flag: 'FF_PAGE_CALENDAR',
     },
     ...this.rulesLink(),
-    { name: 'Vote', href: '/vote', icon: 'vote', flag: 'FF_PAGE_VOTE' },
-    { name: 'Tags', href: '/tags', icon: 'tag', flag: 'FF_PAGE_TAGS' },
+    { name: 'Vote', href: '/vote', icon: 'vote' },
+    { name: 'Tags', href: '/tags', icon: 'tag' },
     {
       name: 'Photo and video',
       href: '/media',
       icon: 'camera',
-      flag: 'FF_PAGE_MEDIA',
     },
   ]);
   /** One item for the section «Rules»: its first page that is on, the tabs lead to the rest */
   private rulesLink(): NavLink[] {
-    const tabs = RULES_TABS.filter(t => this.features.isOn(t.flag));
+    const tabs = RULES_TABS.filter(t => isPageOn(this.features, t.href));
     if (!tabs.length) return [];
     return [
       {
@@ -173,6 +171,6 @@ export class AppComponent {
   }
 
   protected readonly links = computed(() =>
-    this.allLinks().filter(l => !l.flag || this.features.isOn(l.flag)),
+    this.allLinks().filter(l => isPageOn(this.features, l.href)),
   );
 }

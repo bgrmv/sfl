@@ -56,7 +56,7 @@
     >
       @for (l of links(); track l.href) {
         <a
-          [routerLink]="l.href"
+          [routerLink]="l.href | sflPage"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
           [class.active]="inSection(l)"
