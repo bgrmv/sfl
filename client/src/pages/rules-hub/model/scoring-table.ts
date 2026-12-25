@@ -83,7 +83,7 @@ export interface ScoringGroup {
   rows: ScoringRow[];
 }
 
-const ROLE_NAME: Record<EnumPlayerPosition, string> = {
+export const ROLE_NAME: Record<EnumPlayerPosition, string> = {
   [GK]: 'Вратарь',
   [DEF]: 'Защитник',
   [MID]: 'Полузащитник',
@@ -288,7 +288,7 @@ function positionalGroups(): ScoringGroup[] {
     {
       id: 'states',
       title: 'Смена позиции и травмы · с S26/27',
-      note: 'Результат — матча, роль — своя в каждом тайме. Числа таймов — из блока «Очки за один тайм».',
+      note: 'Сменил позицию: результат — матча, роль — своя в каждом тайме. Травма: доигранный тайм — по счёту этого тайма. Числа таймов — из блока «Очки за один тайм».',
       rows: [
         {
           id: 'change-position',
@@ -330,7 +330,7 @@ function positionalGroups(): ScoringGroup[] {
           win: null,
           draw: null,
           loss: null,
-          span: 'Засчитан только 1-й тайм: его роль, результат матча.',
+          span: 'Засчитан только 1-й тайм: его роль, счёт этого тайма.',
           points: 'только 1-й тайм',
           plusMinus: 'только 1-й тайм',
           lr: '+0,5 / 0 / −0,5',
@@ -343,7 +343,7 @@ function positionalGroups(): ScoringGroup[] {
           win: null,
           draw: null,
           loss: null,
-          span: 'Засчитан только 1-й тайм: его роль, результат матча.',
+          span: 'Засчитан только 1-й тайм: его роль, счёт этого тайма.',
           points: 'только 1-й тайм',
           plusMinus: 'только 1-й тайм',
           lr: '+0,5 / 0 / −0,5',

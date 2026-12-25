@@ -73,6 +73,14 @@ describe('app routes', () => {
     }
   });
 
+  it('the comparison of the systems does not wait for the flag of the comparison of players (S10.70)', () => {
+    const paths = routes.map(r => r.path);
+    expect(paths).toContain('compare/systems');
+    expect(paths.indexOf('compare/systems')).toBeLessThan(
+      paths.indexOf('compare'),
+    );
+  });
+
   it('the page of a player does not wait for the flag of the list of players', () => {
     const players = routes.find(r => r.path === 'players');
     expect(players?.canActivate).toBeUndefined();

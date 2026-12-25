@@ -5,8 +5,14 @@ import {
   RatingSystemStore,
   type RatingSystemName,
 } from '@shared/store/rating-system.store';
+import { playerPointsBreakdown } from '@sfl/domain';
+import { EXAMPLES, gameOf } from '@sfl/domain/halves-examples';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { KNOWN_ISSUES, ScoringPageComponent } from './scoring.page';
+import {
+  KNOWN_ISSUES,
+  OUTCOME_CASES,
+  ScoringPageComponent,
+} from './scoring.page';
 
 function render(system: RatingSystemName) {
   localStorage.setItem(RATING_SYSTEM_KEY, system);
@@ -137,8 +143,8 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'H-05': '−3',
       'H-06': '+2',
       'H-07': '+1',
-      'H-08': '+0,25',
-      'H-09': '−1,5',
+      'H-08': '+1,5',
+      'H-09': '+0,25',
       'H-10': '+3,5',
       'H-11': '−0,75',
       'H-12': '+3',
@@ -161,7 +167,7 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
       'H-11': '0',
       'H-16': '0',
       'H-15': '+1',
-      'H-12': '+2',
+      'H-12': '+3',
       'H-13': '+1',
       'H-14': '0',
       absent: '0',
@@ -299,6 +305,23 @@ describe('ScoringPageComponent (docs/specs/halves.md)', () => {
     expect(row('К-2')).toEqual(['H-07', 'L', 'Травма']);
     expect(row('К-4')).toEqual(['H-08', 'D', 'W']);
     // The same cases are checked against the domain: halves-examples.test.ts, «QP-02 H-xx»
+  });
+
+  it('names the outcome the domain gives to the example of each case (S10.70)', () => {
+    const LETTER = { I: 'Травма', '?': 'не публикуется' } as Record<
+      string,
+      string
+    >;
+    for (const c of OUTCOME_CASES.filter(o => EXAMPLES[o.example])) {
+      const { ancient, positional } = playerPointsBreakdown(
+        gameOf(EXAMPLES[c.example]),
+        'p',
+      );
+      expect(
+        [ancient, positional].map(s => LETTER[s.outcome] ?? s.outcome),
+        c.id,
+      ).toEqual([c.ancient, c.positional]);
+    }
   });
 
   it('lists the decisions of the owner by system, the question of the transfer closed', () => {

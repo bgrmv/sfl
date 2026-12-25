@@ -1,5 +1,6 @@
 // The examples H-01…H-18 of docs/specs/halves.md as whole games (S10.111): one fixture for
-// the tests of the domain and the API tests of the server (S10.112). Not built into dist.
+// the tests of the domain, the API tests of the server (S10.112) and the page of the points,
+// which counts its examples from them (S10.70): `@sfl/domain/halves-examples`.
 import type {
   GameEvent,
   GameInput,

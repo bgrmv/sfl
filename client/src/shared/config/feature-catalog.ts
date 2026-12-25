@@ -128,8 +128,8 @@ export const FEATURE_CATALOG = {
   ),
   FF_VOTE_PAGE: dummy('Votes (S10.35)'),
   FF_SUGGEST_PAGE: dummy('Anonymous proposals (S10.37)'),
-  FF_SCORING_PAGE: dummy('Texts from GLOSSARY.md and the domain package'),
-  FF_COMPARE_SYSTEMS: dummy('Scoring systems table from @sfl/domain'),
+  FF_SCORING_PAGE: live('Texts from GLOSSARY.md, numbers from @sfl/domain'),
+  FF_COMPARE_SYSTEMS: live('Scoring systems table from @sfl/domain'),
   FF_COMPARE_PEOPLE: live('Numbers and form from PlayersStatsStore'),
   FF_COMPARE_TOGETHER: dummy(
     'Games together and against each other: needs squads of every game',

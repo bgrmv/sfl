@@ -201,6 +201,14 @@ export const routes: Routes = [
   },
   // The old address of the symbols (before S10.113): links keep working
   { path: 'symbols', redirectTo: 'rules/symbols', pathMatch: 'full' },
+  // Before `compare` and out of it: this page has a flag of its own (S10.70)
+  {
+    path: 'compare/systems',
+    title: 'Compare systems',
+    canActivate: [featureGuard('FF_PAGE_COMPARE_SYSTEMS')],
+    loadComponent: () =>
+      import('@pages/compare').then(c => c.CompareSystemsPageComponent),
+  },
   {
     path: 'compare',
     title: 'Compare',
@@ -210,13 +218,6 @@ export const routes: Routes = [
         path: '',
         loadComponent: () =>
           import('@pages/compare').then(c => c.ComparePeoplePageComponent),
-      },
-      {
-        path: 'systems',
-        title: 'Compare systems',
-        canActivate: [featureGuard('FF_PAGE_COMPARE_SYSTEMS')],
-        loadComponent: () =>
-          import('@pages/compare').then(c => c.CompareSystemsPageComponent),
       },
     ],
   },

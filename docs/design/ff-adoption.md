@@ -110,8 +110,8 @@
 | E2  | `FF_PAGE_CAPTAINS`, `FF_CAPTAINS_RANKING`, `FF_PLAYER_CAPTAIN_TAB` | ⭐⭐⭐   | 🟢        | включён в dev и prod 23.12.2026; карточки и вкладка капитана ждут                                             | 🔧     |
 | E3  | `FF_PAGE_COMPARE`, `FF_COMPARE_PEOPLE`                             | ⭐⭐⭐   | 🟢        | —                                                                                                             | ⬜     |
 | E4  | `FF_PAGE_CALENDAR`, `FF_CALENDAR_PAGE`                             | ⭐⭐⭐   | 🟡        | пропущенные недели (S10.18)                                                                                   | ⬜     |
-| E5  | `FF_PAGE_SCORING`, `FF_SCORING_PAGE`                               | ⭐⭐⭐   | 🔴        | включён в dev и prod 20.12.2026, флаг ещё в коде                                                              | 🔧     |
-| E6  | `FF_PAGE_COMPARE_SYSTEMS`, `FF_COMPARE_SYSTEMS`                    | ⭐⭐⭐   | 🔴        | таблица систем из `@sfl/domain`                                                                               | ⬜     |
+| E5  | `FF_PAGE_SCORING`, `FF_SCORING_PAGE`                               | ⭐⭐⭐   | 🟢        | включён в dev и prod 20.12.2026, флаг ещё в коде                                                              | 🔧     |
+| E6  | `FF_PAGE_COMPARE_SYSTEMS`, `FF_COMPARE_SYSTEMS`                    | ⭐⭐⭐   | 🟢        | данные из `@sfl/domain` (S10.70); включён в dev 25.12.2026, ждёт проверки владельца и prod                    | 🔧     |
 | E7  | `FF_COMPARE_TOGETHER`                                              | ⭐⭐     | 🔴        | нужны составы каждого матча                                                                                   | ⬜     |
 | E8  | `FF_PLAYER_CAPTAIN_H2_H`, `FF_CAPTAINS_MATRIX`                     | ⭐⭐     | 🟡        | матрица — по матчам (S10.136), включена в dev и prod 23.12.2026; вкладка игрока — S10.60                      | 🔧     |
 | E9  | `FF_CAPTAINS_NEXT_DAY`                                             | ⭐⭐     | 🟢        | подсказки пар и плей-офф (S10.136), включён в dev и prod 23.12.2026                                           | 🔧     |
