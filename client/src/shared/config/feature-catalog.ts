@@ -24,7 +24,7 @@ export const FEATURE_CATALOG = {
   FF_SHELL_THEME_SWITCH: dummy(
     'Light theme is S10.50; the switch is only a stub',
   ),
-  FF_SHELL_FOOTER: dummy('Owner texts: address, time, e-mail, socials'),
+  FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
 
   // ---- design features (docs/design/flip-board-and-ribbon.md)

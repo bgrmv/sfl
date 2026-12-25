@@ -13,7 +13,7 @@ export const environment = {
     // ---- shell
     FF_SHELL_SEARCH: false,
     FF_SHELL_THEME_SWITCH: false,
-    FF_SHELL_FOOTER: false,
+    FF_SHELL_FOOTER: true,
     FF_SHELL_RELEASE_LINK: false,
     // ---- design features (docs/design/flip-board-and-ribbon.md)
     FF_DESIGN_FLIP_BOARD: false,
