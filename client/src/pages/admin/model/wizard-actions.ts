@@ -229,8 +229,9 @@ export type SaveState =
 export interface SaveStatusInput {
   /** The game exists on the server. */
   created: boolean;
-  /** Somebody else holds the lease. */
+  /** Read only: somebody else holds the lease, or the game is published. */
   busy: boolean;
+  published: boolean;
   saving: boolean;
   /** The game differs from what the server sent last. */
   changed: boolean;
@@ -263,7 +264,9 @@ export function saveStatus(i: SaveStatusInput): SaveStatus {
       state: 'readonly',
       icon: 'eye',
       label: 'Read only',
-      hint: 'Another admin is editing the game: you can look, not change it',
+      hint: i.published
+        ? 'The game is published. Revoke the publication on the Games page to change it'
+        : 'Another admin is editing the game: you can look, not change it',
       action: null,
     };
   }

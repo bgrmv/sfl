@@ -26,6 +26,7 @@ import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { seasonLabel } from '@shared/lib/season-label';
 import { FeatureService, KIT } from '@shared/ui/kit';
 
 /**
@@ -115,7 +116,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         aria-label="Breadcrumb"
       >
         <a routerLink="/games">Games</a>
-        / {{ season() }} / Game
+        / {{ seasonName() }} / Game
         {{ number() }}
       </nav>
 
@@ -164,7 +165,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         @let v = view()!;
         <sfl-page-head
           [title]="'Game ' + number()"
-          [lead]="v.date + ' · Season ' + season()"
+          [lead]="v.date + ' · Season ' + seasonName()"
         >
           @if (canEdit()) {
             <a
@@ -546,6 +547,10 @@ export class GameBoardPageComponent {
   private readonly system = inject(RatingSystemStore).system;
   readonly canEdit = computed(() => this.auth.can('games.edit'));
   readonly season = input('');
+  /** "S26/27"; a broken address is shown as it is. */
+  protected readonly seasonName = computed(() =>
+    Number(this.season()) > 0 ? seasonLabel(this.season()) : this.season(),
+  );
   readonly number = input('');
   protected readonly Number = Number;
   protected readonly lineup = LINEUP;

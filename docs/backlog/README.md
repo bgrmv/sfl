@@ -122,11 +122,11 @@ flowchart LR
 | Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 160 (отменено: 3) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
-| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        16         |
+| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        17         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 360, из них отменено: 23.
+Всего историй: 361, из них отменено: 23.
 
 ---
 
@@ -313,7 +313,7 @@ flowchart LR
 |   ✅   | [S8.28](E08-security-privacy/S8.28.md) | Права ролей в базе: порог «доступно с роли» и страница прав             |    P1     |   L    | [S8.25](E08-security-privacy/S8.25.md), [S10.96](E10-product-features/S10.96.md)                                         |
 |   ❌   | [S8.29](E08-security-privacy/S8.29.md) | Флаги функций по ролям без деплоя                                       |    P2     |   L    | [S8.28](E08-security-privacy/S8.28.md)                                                                                   |
 |   ✅   | [S8.30](E08-security-privacy/S8.30.md) | Просроченный токен на публичном маршруте: 401, а не урезанный ответ     |    P1     |   S    | [S8.10](E08-security-privacy/S8.10.md), [S8.12](E08-security-privacy/S8.12.md)                                           |
-|   ❌   | [S8.31](E08-security-privacy/S8.31.md) | Правка матча не перезаписывает опубликованный матч                      |    P1     |   M    | [S10.142](E10-product-features/S10.142.md)                                                                               |
+|   ✅   | [S8.31](E08-security-privacy/S8.31.md) | Правка матча не перезаписывает опубликованный матч                      |    P1     |   M    | [S10.142](E10-product-features/S10.142.md)                                                                               |
 |   ❌   | [S8.32](E08-security-privacy/S8.32.md) | Без удаления пользователя: состояния «умер», «заблокирован», «в архиве» |    P2     |   L    | [S8.20](E08-security-privacy/S8.20.md), [S8.21](E08-security-privacy/S8.21.md)                                           |
 
 ## Эпик 9 — Наблюдаемость
@@ -488,8 +488,9 @@ flowchart LR
 |   ❌   | [S10.158](E10-product-features/S10.158.md) | История версий матча и «что изменилось» с моего последнего голоса                               |    P1     |   L    | [S10.142](E10-product-features/S10.142.md), [S13.6](E13-security-review/S13.6.md), [S13.15](E13-security-review/S13.15.md)                                                                                       |
 |   ❌   | [S10.159](E10-product-features/S10.159.md) | Уведомления: колокольчик, счётчик и страница с папками                                          |    P1     |   L    | [S10.157](E10-product-features/S10.157.md), [S10.158](E10-product-features/S10.158.md)                                                                                                                           |
 |   ❌   | [S10.160](E10-product-features/S10.160.md) | Приглашения по ссылке: довести до включения                                                     |    P1     |   M    | [S8.13](E08-security-privacy/S8.13.md), [S13.1](E13-security-review/S13.1.md)                                                                                                                                    |
+|   ⏸    | [S10.161](E10-product-features/S10.161.md) | Направление позиции обязательно при публикации матча                                            |    P3     |   S    | [S10.88](E10-product-features/S10.88.md), [S10.107](E10-product-features/S10.107.md), [S10.113](E10-product-features/S10.113.md)                                                                                 |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
-|   ❌   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
+|   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 
@@ -538,9 +539,10 @@ flowchart LR
 |   ❌   | [S13.11](E13-security-review/S13.11.md) | Чек-лист безопасности для владельца                            |    P1     |   S    | —                                       |
 |   ❌   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
 |   ❌   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав                                 |    P4     |   S    | —                                       |
-|   ❌   | [S13.14](E13-security-review/S13.14.md) | Учётные записи: второй проход                                  |    P1     |   S    | —                                       |
+|   ✅   | [S13.14](E13-security-review/S13.14.md) | Учётные записи: второй проход                                  |    P1     |   S    | —                                       |
 |   ✅   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
 |   ✅   | [S13.16](E13-security-review/S13.16.md) | OpenAPI описывает тела, ответы и открытые маршруты             |    P3     |   M    | —                                       |
+|   ✅   | [S13.17](E13-security-review/S13.17.md) | Лимиты запросов                                                |    P2     |   S    | —                                       |
 
 ## Эпик 14 — Теги
 
