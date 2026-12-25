@@ -9,6 +9,9 @@ import {
   accumulatePlayerCareerMetadata,
   accumulatePlayerSeasonMetadata,
   applyGame,
+  careerFormOf,
+  CareerForms,
+  CareerNumbers,
   compareMetadata,
   IGameMetadata,
   IPlayerMetadata,
@@ -103,6 +106,46 @@ export class PlayerMetadataService {
 
     private readonly transactions: TransactionService,
   ) {}
+
+  /**
+   * The careers of the league as the forecast needs them (S10.148): one read for the players of
+   * the game and for the league mean, three numbers of a system for each player.
+   */
+  async careerForms(
+    session?: ClientSession,
+  ): Promise<Map<string, CareerForms>> {
+    const system = (name: 'ancient' | 'positional') =>
+      Object.fromEntries(
+        ['totalPoints', 'gamesOutcomes', 'gamesInjured'].map(field => [
+          `metadata.byCareer.${name}RatingSystem.${field}`,
+          1,
+        ]),
+      );
+    const players = (await this.playerModel
+      .find(
+        { 'metadata.byCareer.totalGames': { $gt: 0 } },
+        {
+          'metadata.byCareer.totalGames': 1,
+          ...system('ancient'),
+          ...system('positional'),
+        },
+      )
+      .session(session ?? null)
+      .lean()
+      .exec()) as unknown as {
+      _id: Types.ObjectId;
+      metadata: { byCareer: CareerNumbers };
+    }[];
+    return new Map(
+      players.map(({ _id, metadata: { byCareer } }) => [
+        String(_id),
+        {
+          ancient: careerFormOf(byCareer, 'ancient'),
+          positional: careerFormOf(byCareer, 'positional'),
+        },
+      ]),
+    );
+  }
 
   /**
    * Changes the statistics of the players of one game by the contribution of

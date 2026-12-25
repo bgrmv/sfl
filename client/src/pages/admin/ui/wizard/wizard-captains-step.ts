@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 
@@ -287,6 +288,7 @@ import { WizardState } from '../../model/wizard.state';
               [label]="'Captain · ' + c.colour"
               placeholder="Choose a captain"
               [options]="w.captainOptions(c.team.id)"
+              [filters]="filters"
               [value]="w.captainOf(c.team.id) ?? null"
               (valueChange)="w.setCaptain(c.team.id, $event ?? '')"
             />
@@ -340,5 +342,6 @@ import { WizardState } from '../../model/wizard.state';
   `,
 })
 export class WizardCaptainsStepComponent {
+  protected readonly filters = PLAYER_FILTERS;
   protected readonly w = inject(WizardState);
 }

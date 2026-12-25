@@ -4,6 +4,7 @@ import {
   confirmTwice,
   createPlayers,
   gameBody,
+  gameDay,
   gameOrder,
   isSuccess,
   lockGame,
@@ -279,7 +280,6 @@ describe('API: games', () => {
         number: 23,
         status: 'draft',
         season: 2027,
-        playedAt: '2027-01-09T10:00:00.000Z',
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
@@ -304,7 +304,6 @@ describe('API: games', () => {
         number: 24,
         status: 'draft',
         season: 2027,
-        playedAt: '2027-01-16T10:00:00.000Z',
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
@@ -330,7 +329,7 @@ describe('API: games', () => {
         withGoalkeepers({
           ...body,
           number: 25,
-          playedAt: '2027-01-23T10:00:00.000Z',
+          playedAt: gameDay(2027, 25),
         }),
       );
       expect(fine.status, JSON.stringify(fine.body)).toBe(201);

@@ -1418,6 +1418,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('not a bet');
   });
 
+  it('the review of a published game shows the forecast of its publication (S10.148)', () => {
+    const w = setup('busy', { season: '2026', number: '3' }, [
+      {
+        ...complete,
+        status: 'published',
+        playedAt: new Date(complete.playedAt),
+        metadata: {
+          forecast: { ancient: { expected: [23, 77], real: [53, 47] } },
+        },
+      },
+    ]);
+    w.click('8 · Review');
+
+    const text = w.el.querySelector(
+      '[aria-label="Win chance estimate"]',
+    )!.textContent!;
+    const percents = [...text.matchAll(/(\d+)%/g)].map(m => m[1]);
+    expect(percents.slice(0, 2)).toEqual(['23', '77']);
+  });
+
   describe('a game another admin is editing (S10.143)', () => {
     const open = (lease: 'held' | 'busy' = 'busy') =>
       setup(lease, { season: '2026', number: '3' }, [complete]);
@@ -2112,6 +2132,28 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     ).toBe(true);
   });
 
+  describe('a new game opened on a Saturday (S10.82)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 26, 9, 30));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('is the game of today, with its season and number', () => {
+      const w = setup();
+      expect(w.store.game()).toMatchObject({
+        season: 2027,
+        number: 4,
+        playedAt: new Date(2026, 11, 26, 12),
+      });
+    });
+
+    it('is the game of the day asked in the address', () => {
+      const w = setup('none', {}, [], { date: '2027-01-02' });
+      expect(w.store.game()).toMatchObject({ season: 2027, number: 5 });
+    });
+  });
+
   it('a Saturday of December belongs to the next season: game 1 (S10.82)', () => {
     const w = setup();
     w.saturday('2026-12-05');
@@ -2421,6 +2463,20 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(chips).toContain('Points');
     expect(chips).toContain('Goals');
     expect(chips).toContain('Balance');
+  });
+
+  it('the select of a captain has the chips "Active" and "Recent captain" (S10.83)', () => {
+    const w = setup();
+    w.click('2 · Captains');
+    const input = w.el.querySelector(
+      'input[aria-label="Captain · Yellow"]',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('focus'));
+    w.fixture.detectChanges();
+    const chips = [
+      ...w.el.querySelectorAll('sfl-filter-chips [aria-pressed]'),
+    ].map(b => b.textContent?.trim());
+    expect(chips).toEqual(['Active', 'Recent captain']);
   });
 
   it('a game before S26/27 shows no positions anywhere and needs none (S10.127)', () => {

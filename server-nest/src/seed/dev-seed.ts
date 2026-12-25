@@ -967,6 +967,8 @@ export async function seedDev(
       `The seed produced a game the rules refuse: ${JSON.stringify({ unexpected, failed: report.failedBatches })}`,
     );
   }
+  // The games were not published one by one: their forecasts come from the migration (S10.148)
+  await migrations.forecastBackfill({ apply: true });
   const check = await migrations.recalculateGames({ apply: false });
   if (check.gamesChanged || check.playersChanged) {
     throw new Error(

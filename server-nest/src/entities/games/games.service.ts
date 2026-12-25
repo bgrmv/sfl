@@ -17,10 +17,15 @@ import {
   afterUnconfirm,
   confirmationRefusal,
   countMissing,
+  gameForecast,
+  gameWeek,
+  matchesSeasonCalendar,
   missingGames,
   openTodos,
   todoClosing,
   savedGameStatus,
+  seasonLabel,
+  seasonOf,
   statusAfterConfirmation,
 } from '@sfl/domain';
 import { randomUUID } from 'node:crypto';
@@ -68,6 +73,8 @@ export interface Editor {
   accountId: string;
   ifMatch?: string;
 }
+
+type GameDay = Pick<IGame, 'playedAt' | 'season' | 'number'>;
 
 const toSnapshot = (
   game: {
@@ -182,6 +189,29 @@ export class GamesService {
     }
   }
 
+  /**
+   * The season and the number follow from the date (S10.82). A game saved before the rule is
+   * edited as it is, until its date, season or number changes.
+   */
+  private assertCalendar(game: GameDay, stored?: GameDay) {
+    if (
+      stored &&
+      stored.season === game.season &&
+      stored.number === game.number &&
+      stored.playedAt?.getTime() === game.playedAt.getTime()
+    ) {
+      return;
+    }
+    const verdict = matchesSeasonCalendar(game);
+    if (verdict.ok === false) {
+      throw new BadRequestException(
+        verdict.reason === 'not-saturday'
+          ? 'A game is played on a Saturday'
+          : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
+      );
+    }
+  }
+
   /** The stored votes as the rule reads them, with the status the saving gives the game. */
   private storedVotes(
     stored: Pick<IGame, 'createdBy' | 'editors' | 'confirmations'>,
@@ -214,6 +244,7 @@ export class GamesService {
       number: game.number,
     });
     this.assertNotPublished(game);
+    this.assertCalendar(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
     await assertFans(this.connection, game.fanIds, game.statistics ?? []);
     // A new game is not on review: the creator sends it there with his confirmation
@@ -412,6 +443,7 @@ export class GamesService {
     try {
       return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, input, editor, session);
+        this.assertCalendar(input, stored);
         // A patch without statistics keeps the stored ones, and they decide the status
         const statistics = input.statistics ?? stored.statistics ?? [];
         await assertStoryAuthor(this.connection, input.storyAuthorId);
@@ -463,6 +495,7 @@ export class GamesService {
     try {
       return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, game, editor, session);
+        this.assertCalendar(game, stored);
         await assertStoryAuthor(this.connection, game.storyAuthorId);
         await assertFans(this.connection, game.fanIds, game.statistics ?? []);
         const status = savedGameStatus(
@@ -896,7 +929,10 @@ export class GamesService {
         ...game,
         metadata,
       });
-      update = { metadata: { ...metadata, players } };
+      const forecast = await this.forecastOf(game, before, session);
+      update = {
+        metadata: { ...metadata, players, ...(forecast ? { forecast } : {}) },
+      };
     }
     const gameWithMetadata = await this.gameModel
       .findOneAndUpdate({ _id: game.id }, update, { returnDocument: 'after' })
@@ -910,6 +946,23 @@ export class GamesService {
     );
 
     return gameWithMetadata.toJSON();
+  }
+
+  /**
+   * The forecast of a published game (GLOSSARY: Прогноз, S10.148): made once, at the
+   * publication, by the careers that do not have the game yet; a game that stays published
+   * keeps it, a game that is not published has none.
+   */
+  private async forecastOf(
+    game: WithId<IGame>,
+    before: GameSnapshot | null,
+    session?: ClientSession,
+  ) {
+    if (game.status !== EnumGameStatus.Published) return undefined;
+    if (before?.status === EnumGameStatus.Published) {
+      return before.metadata?.forecast;
+    }
+    return gameForecast(game, await this.playerMetadata.careerForms(session));
   }
 
   private calculateGameMetadata(game: IGame): IGameMetadata {

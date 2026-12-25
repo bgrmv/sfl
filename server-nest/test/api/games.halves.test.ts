@@ -60,7 +60,6 @@ describe('API: halves of a game S26/27', () => {
     gameBody([c1, c2], {
       number: ++number,
       season: 2027,
-      playedAt: '2027-01-09T10:00:00.000Z',
       status: 'draft',
       halfTimeAfter: 2,
       events: [
@@ -129,7 +128,6 @@ describe('API: halves of a game S26/27', () => {
     const body = gameBody([c1, c2], {
       number: ++number,
       season: 2027,
-      playedAt: '2027-01-16T10:00:00.000Z',
       status: 'draft',
       halfTimeAfter: 1,
       events: [

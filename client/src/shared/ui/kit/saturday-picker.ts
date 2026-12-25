@@ -121,6 +121,8 @@ interface Cell {
       border-color: var(--sfl-chip);
       font-weight: 700;
       cursor: pointer;
+      /* Room for the number of the game above the day */
+      padding: 10px 0 0;
     }
     .day.sat:hover {
       border-color: var(--sfl-accent);
