@@ -744,6 +744,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'ServerStatus',
       'SessionUser',
       'ShownBirthday',
+      'SkippedWeek',
       'StatsRange',
       'StoryAuthorOption',
       'Tag',

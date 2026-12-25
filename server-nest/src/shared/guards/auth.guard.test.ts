@@ -31,6 +31,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/games',
   'GET /rest/games/:id',
   'GET /rest/games/duel',
+  'GET /rest/games/skipped',
   'GET /rest/players',
   'GET /rest/players/:id',
   'GET /rest/players/birthdays',

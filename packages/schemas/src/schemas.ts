@@ -1032,6 +1032,8 @@ export const gameShape = z.object({
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
    */
   staffNote: z.optional(z.string()),
+  /** Why there was no game that week (S10.32): only in a skipped week, empty without a reason. */
+  skipReason: z.optional(z.string()),
   /** The accounts of the fans as the game keeps them (S10.141): only for the staff. */
   fanIds: z.optional(z.array(z.string())),
   /** The fans of the game: public, they count for nothing. */
@@ -1241,6 +1243,18 @@ export type StoryAuthorOption = z.infer<typeof storyAuthorOptionSchema>;
 /** The longest note of the staff on a game (S10.103): a pasted page fits. */
 export const STAFF_NOTE_MAX = 20000;
 
+/** The longest public reason of a skipped week (S10.32): one line. */
+export const SKIP_REASON_MAX = 200;
+/** `GET /games/skipped?season=`: the weeks without a game, for everybody; the oldest first. */
+export const skippedWeekSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  /** Empty when nobody wrote it. */
+  reason: z.string(),
+});
+export const skippedWeeksSchema = z.array(skippedWeekSchema);
+export type SkippedWeek = z.infer<typeof skippedWeekSchema>;
+
 /** Why the link of a round review is refused, or null; an empty link is fine. */
 export function reviewLinkProblem(link: string): string | null {
   const value = link.trim();
@@ -1283,6 +1297,8 @@ const gameInputFields = {
     z.transform(value => value ?? null),
   ),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
+  /** Why there is no game that week (S10.32): public; kept only in a skipped week. */
+  skipReason: z._default(text.check(z.maxLength(SKIP_REASON_MAX)), ''),
   /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
   fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),
