@@ -20,6 +20,7 @@ import {
   closeVersion,
   confirmationRefusal,
   countMissing,
+  creatorAfterSave,
   gameAuthor,
   gameForecast,
   gameWeek,
@@ -27,6 +28,11 @@ import {
   matchesSeasonCalendar,
   missingGames,
   openTodos,
+  processQueue,
+  queueSummary,
+  queueWeeks,
+  type QueueGame,
+  type QueueShow,
   recordVersion,
   returnedAfterEdit,
   todoClosing,
@@ -82,6 +88,9 @@ export const LOCK_TTL_MS = 2 * 60 * 1000;
 /** A list without a season is capped: a game weighs about 18 KB. */
 export const DEFAULT_GAMES_LIMIT = 100;
 export const MAX_GAMES_LIMIT = 500;
+
+/** So much of a note is shown in the queue of old games (S10.40). */
+const NOTE_START = 160;
 
 const NUMBER_TAKEN = 'A game with this number and season already exists';
 
@@ -300,6 +309,67 @@ export class GamesService {
       .exec();
     const seasons = missingGames(saved, today);
     return { total: countMissing(seasons), seasons };
+  }
+
+  /**
+   * The past Saturdays on the way to the statistics (S10.40): one light read, the notes cut by the
+   * database. A pasted round review is a source as good as the note of the staff.
+   */
+  private async queue(today: Date) {
+    const start = (field: string) => ({
+      $trim: {
+        input: { $substrCP: [{ $ifNull: [field, ''] }, 0, NOTE_START * 2] },
+      },
+    });
+    const games = await this.gameModel
+      .aggregate<Omit<QueueGame, 'id'> & { _id: Types.ObjectId }>([
+        { $match: { deletedAt: null } },
+        {
+          $project: {
+            season: 1,
+            number: 1,
+            status: 1,
+            staff: start('$staffNote'),
+            review: start('$kornatovskyNote'),
+          },
+        },
+        {
+          $project: {
+            season: 1,
+            number: 1,
+            status: 1,
+            note: { $cond: [{ $ne: ['$staff', ''] }, '$staff', '$review'] },
+          },
+        },
+      ])
+      .exec();
+    return processQueue(
+      games.map(g => ({
+        id: String(g._id),
+        season: g.season,
+        number: g.number,
+        status: g.status,
+        note: g.note.replace(/\s+/g, ' ').slice(0, NOTE_START),
+      })),
+      today,
+    );
+  }
+
+  async queueSummary(today = new Date()) {
+    return queueSummary(await this.queue(today));
+  }
+
+  async queueWeeks(
+    {
+      show,
+      season,
+      offset,
+      limit,
+    }: { show: QueueShow; season?: number; offset: number; limit: number },
+    today = new Date(),
+  ) {
+    const weeks = queueWeeks(await this.queue(today), show, season);
+    return { total: weeks.length, weeks: weeks.slice(offset, offset + limit) };
   }
 
   /** The status `published` comes only from the confirmations (S10.35). */
@@ -597,12 +667,19 @@ export class GamesService {
           stored.status,
         );
 
+        const creator = creatorAfterSave(
+          { statistics: stored.statistics?.length ?? 0 },
+          statistics.length,
+          editor.accountId,
+        );
+
         const kept = await this.readHistory(stored, session);
         const before = await this.gameModel
           // A change of the content takes the votes of the others back and raises the version
           .findOneAndUpdate(this.checkedGame(_id, stored), {
             $set: {
               ...input,
+              ...(creator ? { createdBy: creator } : {}),
               ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             },
             $addToSet: { editors: editor.accountId },
@@ -661,13 +738,21 @@ export class GamesService {
           stored.status,
         );
 
+        const creator = creatorAfterSave(
+          { statistics: stored.statistics?.length ?? 0 },
+          game.statistics?.length ?? 0,
+          editor.accountId,
+        );
+
         const kept = await this.readHistory(stored, session);
         const updatedGame = await this.gameModel
           .findOneAndReplace(this.checkedGame(_id, stored), {
             ...game,
             ...afterEdit(this.storedVotes(stored, status), editor.accountId),
             // What the body does not have and the server keeps (S13.15)
-            ...(stored.createdBy ? { createdBy: stored.createdBy } : {}),
+            ...((creator ?? stored.createdBy)
+              ? { createdBy: creator ?? stored.createdBy }
+              : {}),
             ...(stored.revoked ? { revoked: stored.revoked } : {}),
             createdAt: stored.get('createdAt') as Date | undefined,
             editors: [
@@ -1318,12 +1403,12 @@ export class GamesService {
     before: GameSnapshot | null = null,
     set: Partial<IGame> = {},
   ): Promise<WithId<IGame>> {
-    // A skipped week has no teams data, so there is nothing to calculate (S10.18)
+    // A skipped week (S10.18) and a game that is only a note yet (S10.40) have no teams data
     let update: Record<string, unknown> = {
       $set: set,
       $unset: { metadata: '' },
     };
-    if (game.status !== EnumGameStatus.Skipped) {
+    if (game.status !== EnumGameStatus.Skipped && game.statistics.length) {
       const metadata = this.calculateGameMetadata(game);
       const players = this.recalculateGamePlayersMetadata({
         ...game,

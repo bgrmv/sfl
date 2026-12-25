@@ -119,6 +119,12 @@ describe('API: POST /migrations/recalculate-games', () => {
         metadata: {},
       },
       {
+        // Only the note of an old game (S10.40): not a refused one, it is not in `skipped`
+        ...gameBody([], { number: 8, status: 'new', staffNote: 'the text' }),
+        statistics: [],
+        metadata: {},
+      },
+      {
         ...gameBody([ids[2], ids[3]], { number: 6, status: 'new' }),
         statistics: [
           stat(ids[2], TEAM_WHITE.id, { isCaptain: true }),
@@ -154,7 +160,7 @@ describe('API: POST /migrations/recalculate-games', () => {
     const report = res.body.data as Report;
 
     expect(report.applied).toBe(false);
-    expect(report.gamesTotal).toBe(7);
+    expect(report.gamesTotal).toBe(8);
     expect(report.gamesChanged).toBeGreaterThanOrEqual(1);
     expect(report.playersChanged).toBeGreaterThanOrEqual(1);
     expect(await gameOf(goodGameId)).toEqual(before);
@@ -213,6 +219,7 @@ describe('API: POST /migrations/recalculate-games', () => {
       'new',
       'new',
       'published',
+      'new',
     ]);
 
     // The totals of the players equal a calculation from scratch

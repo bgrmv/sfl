@@ -242,6 +242,14 @@ describe('NewGameStore', () => {
     expect(store.errors().has('statistics:teamA:atleastOne')).toBe(true);
   });
 
+  it('a saved new game that is only a note has no errors: its note can be saved (S10.40)', () => {
+    const store = TestBed.inject(NewGameStore);
+    store.updateGameFields({ id: 'g1' });
+    expect(store.errors().size).toBe(0);
+    store.updateGameFields({ status: 'draft' as never });
+    expect(store.errors().size).toBeGreaterThan(0);
+  });
+
   it('the order of the goals places the totals: it does not change them and is sent only when complete (S10.27)', () => {
     gameService.update.mockReturnValue(
       of({ id: 'g1', number: 1, season: 2026 }),

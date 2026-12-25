@@ -79,7 +79,13 @@ export const NewGameStore = signalStore(
   // What the form lacks: derived from the data, never stored
   withComputed(({ storeLoaded, game, teamsEntities, statisticsEntities }) => ({
     errors: computed(() =>
-      storeLoaded()
+      storeLoaded() &&
+      // A saved game that is only a note yet (S10.40): nothing is wrong with its empty squads
+      !(
+        game().id &&
+        game().status === EnumGameStatus.New &&
+        !statisticsEntities().length
+      )
         ? new Map([
             ...validateTeamsAndStatistics({
               teams: teamsEntities(),

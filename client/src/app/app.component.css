@@ -131,6 +131,10 @@
 main {
   flex: 1;
 }
+/* The floating note stands beside the page, not over it (S10.40); the admin has its own main */
+main:not(.in-admin) {
+  padding-right: var(--sfl-note-room, 0);
+}
 .foot {
   margin-top: 40px;
   border-top: 1px solid var(--sfl-border);

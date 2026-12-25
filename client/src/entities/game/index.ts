@@ -10,6 +10,7 @@ export {
 export { GameStageComponent, type GameStageMine } from './ui/game-stage';
 export { GamesStore } from './model/games.store';
 export { MissingGamesStore } from './model/missing-games.store';
+export { ProcessQueueStore } from './model/process-queue.store';
 export { SeasonStore, WORKING_SEASON_KEY } from './model/season.store';
 export { CaptainsDuelComponent } from './ui/captains-duel';
 export { GameForecastComponent } from './ui/game-forecast';

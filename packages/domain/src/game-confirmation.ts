@@ -29,6 +29,18 @@ export function gameAuthor(game: GameToConfirm): string | undefined {
   return game.createdBy ?? game.editors?.[0];
 }
 
+/**
+ * The new creator of a game after a save, or undefined when he stays. A game can begin as a note
+ * (S10.40): its creator is the person who fills the statistics first, not who pasted the text.
+ */
+export function creatorAfterSave(
+  stored: { statistics: number },
+  statistics: number,
+  accountId: string,
+): string | undefined {
+  return stored.statistics === 0 && statistics > 0 ? accountId : undefined;
+}
+
 /** A game that takes votes: a draft (the creator's) or a game on review (anybody's). */
 export function takesVotes(game: GameToConfirm): boolean {
   return (
