@@ -1,0 +1,33 @@
+name: Start a deploy
+
+# GitHub cannot read a file for the title of a run started by a push, so a merge starts this
+# short workflow: it reads the version and starts "Deploy to production" with a title such as
+# "Deploy 1.107.0: An empty block says what will be here" (S10.172)
+on:
+  push:
+    branches: [main]
+
+# One after another, so that an older merge never comes after a newer one
+concurrency:
+  group: deploy-start
+
+permissions:
+  contents: read
+  # To start deploy.yml
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: name
+        run: node scripts/deploy-name.mjs >> "$GITHUB_OUTPUT"
+      - name: Start "Deploy to production"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.name.outputs.version }}
+          TITLE: ${{ steps.name.outputs.title }}
+        run: |
+          gh workflow run deploy.yml --ref main \
+            -f version="$VERSION" -f title="$TITLE" -f commit="$GITHUB_SHA"
