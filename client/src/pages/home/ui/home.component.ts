@@ -31,7 +31,7 @@ import {
   seasonMetadata,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { BIRTHDAYS, COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
+import { COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
 import {
   countdown,
   monthCells,
@@ -44,16 +44,17 @@ import {
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { dayText, monthTitle, weekdayText } from '@shared/lib/dates';
+import { BirthdaysCardComponent } from './birthdays-card.component';
 
 /**
  * Home of the "Табло" design. Each block has a flag in `@shared/config/feature-flags` (`home.*`).
  * LIVE: next Saturday, last game, season numbers, top of the season, form, mini calendar,
- * captains, latest games, photos. DUMMY: captains of the day and RSVP, hot feed, memories, birthdays,
+ * captains, latest games, photos, birthdays. DUMMY: captains of the day and RSVP, hot feed, memories,
  * vote, player in focus, comments.
  */
 @Component({
   selector: 'sfl-home',
-  imports: [PhotoGridComponent, RouterLink, ...KIT],
+  imports: [BirthdaysCardComponent, PhotoGridComponent, RouterLink, ...KIT],
   providers: [
     MediaService,
     GameService,
@@ -343,7 +344,6 @@ export class HomeComponent {
       ),
   );
   protected readonly comments = COMMENTS;
-  protected readonly birthdays = BIRTHDAYS;
   protected readonly vote = VOTES[0];
   protected readonly tiles = [
     ['Rules', '/rules', 'The codex of the league'],

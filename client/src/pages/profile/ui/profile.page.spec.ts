@@ -73,7 +73,12 @@ function setup(
       providers: [
         {
           provide: ProfileService,
-          useValue: { get: () => of(value), update, leave: extra.leave },
+          useValue: {
+            get: () => of(value),
+            update,
+            leave: extra.leave,
+            birthday: () => of({ birthDate: null, visibility: 'hidden' }),
+          },
         },
       ],
     },
@@ -113,6 +118,13 @@ describe('ProfilePageComponent (S10.90)', () => {
     expect(text(false)).toContain('Delete my account');
   });
 
+  it('the birthday is for who has a player: the site greets players (S10.180)', () => {
+    const card = (value: Profile) =>
+      setup(value).el.querySelector('sfl-birthday-card');
+    expect(card(profile())).not.toBeNull();
+    expect(card(profile({ player: null }))).toBeNull();
+  });
+
   it('a fan sees the scarf with the games he came to, apart from the role (S10.141)', () => {
     const { el } = setup(profile({ fanGames: 7 }));
     expect(el.querySelector('[data-fan-badge]')?.textContent?.trim()).toBe(
@@ -144,7 +156,7 @@ describe('ProfilePageComponent (S10.90)', () => {
     expect(el.textContent).toContain('From Google');
     expect(el.textContent).toContain('Ivan G.');
     // Google data is text, never a field to edit
-    expect(el.querySelectorAll('form input').length).toBe(3);
+    expect(el.querySelector('form')!.querySelectorAll('input').length).toBe(3);
   });
 
   it('marks the linked player with a link to the page', () => {

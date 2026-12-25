@@ -26,6 +26,8 @@ export * from './select-options';
 export * from './rule-mark';
 export * from './metric-tile';
 export * from './mvp-medal';
+export * from './shirt';
+export * from './team-name';
 export * from './metric-hint';
 export * from './stat-chips';
 export * from './system-switch';
@@ -68,6 +70,8 @@ import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
 import { FanMarkComponent } from './fan-mark';
 import { MvpMedalComponent } from './mvp-medal';
+import { ShirtComponent } from './shirt';
+import { TeamNameComponent } from './team-name';
 import { MemorialRibbonComponent } from './memorial-ribbon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
@@ -133,6 +137,8 @@ export const KIT = [
   IconComponent,
   FanMarkComponent,
   MvpMedalComponent,
+  ShirtComponent,
+  TeamNameComponent,
   MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,

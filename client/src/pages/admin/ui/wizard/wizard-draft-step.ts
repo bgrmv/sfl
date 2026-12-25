@@ -453,10 +453,13 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
         <span>
           <b>
             Pick {{ w.rows().length + 1 }} ·
-            {{ w.teamName(w.nextTeam()?.id ?? '') }} picks next.
+            <sfl-team-name [name]="w.teamName(w.nextTeam()?.id ?? '')" />
+            &ngsp; picks next.
           </b>
           Captains were chosen on the previous step. Enter in the search adds
-          the first player found to {{ w.teamName(w.nextTeam()?.id ?? '') }}.
+          the first player found to
+          <sfl-team-name [name]="w.teamName(w.nextTeam()?.id ?? '')" />
+          .
         </span>
       </p>
     }
@@ -658,7 +661,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
           [attr.aria-labelledby]="'wz-squad-' + team.id"
         >
           <h3 [id]="'wz-squad-' + team.id">
-            {{ w.teamName(team.id) }} · {{ w.rowsOf(team.id).length }}
+            <sfl-team-name [name]="w.teamName(team.id)" />
+            · {{ w.rowsOf(team.id).length }}
           </h3>
           <ol
             class="wz-picks"

@@ -254,34 +254,11 @@
       </p>
     </sfl-card>
 
-    <!-- DUMMY (FF_HOME_BIRTHDAYS): birthdays only with player consent (S10.44) -->
-    <sfl-card
+    <sfl-birthdays-card
       *sflFeature="'FF_HOME_BIRTHDAYS'"
-      flag="FF_HOME_BIRTHDAYS"
-      title="Birthdays"
-      link="/calendar"
-      linkLabel="Calendar"
-    >
-      <p>
-        <b>This week</b>
-        · Lynx turns 32 · Thursday, 19 November
-      </p>
-      <span class="k-eyebrow">Next 30 days</span>
-      <ul class="k-list">
-        @for (b of birthdays; track b.name) {
-          <li>
-            <a
-              class="k-grow k-link"
-              [routerLink]="['/players', b.name.toLowerCase()] | sflPage"
-            >
-              {{ b.name }}
-            </a>
-            <span class="k-muted k-small">{{ b.date }} · {{ b.age }}</span>
-          </li>
-        }
-      </ul>
-      <p class="k-hint">Only players who agreed to show their birthday.</p>
-    </sfl-card>
+      [names]="people()"
+      [signedIn]="signedIn()"
+    />
 
     <sfl-card
       *sflFeature="'FF_HOME_MINI_CALENDAR'"

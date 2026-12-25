@@ -38,3 +38,4 @@ export * from './notifications.js';
 export * from './process-queue.js';
 export * from './note-hints.js';
 export * from './season-close.js';
+export * from './birthdays.js';

@@ -286,7 +286,7 @@ const MVP_ROWS = 5;
               [style.color]="s.color"
             />
             <div>
-              <strong>{{ s.label }}</strong>
+              <sfl-team-name [name]="s.label" />
               <small>{{ s.scorers || 'no goals' }}</small>
             </div>
             <b>{{ s.score }}</b>

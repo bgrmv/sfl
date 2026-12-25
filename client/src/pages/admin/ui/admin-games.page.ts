@@ -22,6 +22,8 @@ import {
   MissingGamesStore,
   SeasonStore,
   scoreLine,
+  ScoreLineComponent,
+  scoreSides,
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
@@ -128,6 +130,7 @@ const MARKS: readonly GameMark[] = [
     NgTemplateOutlet,
     OpenTodosComponent,
     SeasonCloseBannerComponent,
+    ScoreLineComponent,
     ...KIT,
   ],
   providers: [PlayersService, PlayersStore],
@@ -407,7 +410,13 @@ const MARKS: readonly GameMark[] = [
                   >
                     <td>Game {{ r.number }}</td>
                     <td class="k-muted date">{{ r.date }}</td>
-                    <td>{{ r.score }}</td>
+                    <td>
+                      @if (r.sides; as sides) {
+                        <sfl-score-line [of]="sides" />
+                      } @else {
+                        —
+                      }
+                    </td>
                     <td>
                       <sfl-ribbon-mark
                         [state]="r.mark"
@@ -620,7 +629,7 @@ const MARKS: readonly GameMark[] = [
           </section>
         }
         <div class="k-row k-between">
-          <b class="k-num">{{ g.score }}</b>
+          <b class="k-num"><sfl-score-line [of]="g.sides" /></b>
           <sfl-ribbon-mark [state]="i.mark" />
         </div>
         @if (g.draft) {
@@ -911,6 +920,7 @@ export class AdminGamesPageComponent {
           ts: i.game ? new Date(i.game.playedAt).getTime() : Date.parse(i.iso),
           date: this.dateOf(i.game?.playedAt ?? i.iso),
           score: i.game ? scoreLine(i.game, this.nickOf()) : '—',
+          sides: i.game ? scoreSides(i.game, this.nickOf()) : null,
           mark: i.mark,
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
@@ -1000,7 +1010,7 @@ export class AdminGamesPageComponent {
       statusLabel: STATUS_LABEL[g.status] ?? g.status,
       published: g.status === 'published',
       date: this.dateOf(g.playedAt),
-      score: scoreLine(g, this.nickOf()),
+      sides: scoreSides(g, this.nickOf()),
       confirmations: g.confirmations?.length ?? 0,
       mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
       slots: slotsOf(g, me),
