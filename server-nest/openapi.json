@@ -2889,6 +2889,66 @@
         "security": []
       }
     },
+    "/rest/games/calendar.ics": {
+      "get": {
+        "operationId": "GamesController_calendarFeed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
+    "/rest/games/next.ics": {
+      "get": {
+        "operationId": "GamesController_nextGameFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The next game that is not skipped, one event of an iCalendar file; 404 when there is none",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
     "/rest/games/missing": {
       "get": {
         "operationId": "GamesController_missing",

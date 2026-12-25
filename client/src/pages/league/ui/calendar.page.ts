@@ -6,15 +6,20 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { addMonths } from 'date-fns';
-import { GameService, GamesStore } from '@entities/game';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { saturdaysOfSeason, seasonOf } from '@sfl/domain';
+import type { SkippedWeek } from '@sfl/schemas';
+import { addMonths, isSameMonth } from 'date-fns';
+import { catchError, of, startWith, switchMap } from 'rxjs';
+import { GameService, gamesCalendarLinks, GamesStore } from '@entities/game';
 import { monthCells, nextSaturday } from '@shared/lib/dates/saturdays';
 import { KIT } from '@shared/ui/kit';
-import { monthTitle } from '@shared/lib/dates';
+import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
 
 /**
  * Calendar. LIVE (FF_CALENDAR_PAGE): the Saturdays of the month are computed (the league plays
- * every Saturday) and the played games come from GamesStore. DUMMY: birthdays, votes and
+ * every Saturday), the played games come from GamesStore, the skipped weeks and the subscription
+ * from the server (S10.185). DUMMY: birthdays, votes and
  * "on this day" entries of the list (`FF_CALENDAR_EVENTS`).
  */
 @Component({
@@ -22,6 +27,14 @@ import { monthTitle } from '@shared/lib/dates';
   imports: [...KIT],
   providers: [GameService, GamesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .off {
+      text-decoration: line-through;
+    }
+    .address {
+      overflow-wrap: anywhere;
+    }
+  `,
   template: `
     <div
       class="k-page k-page--wide k-page--tight"
@@ -29,22 +42,8 @@ import { monthTitle } from '@shared/lib/dates';
     >
       <sfl-page-head
         title="Calendar"
-        lead="Saturdays, birthdays, memories and dates of votes in one place."
-      >
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-        >
-          Subscribe (iCal)
-        </button>
-        <button
-          sflBtn
-          type="button"
-        >
-          Add next game to my calendar
-        </button>
-      </sfl-page-head>
+        lead="Every Saturday of the league: played, next and without a game."
+      />
       <div class="k-grid-2">
         <sfl-card
           flag="FF_CALENDAR_PAGE"
@@ -75,12 +74,79 @@ import { monthTitle } from '@shared/lib/dates';
           </div>
           <sfl-month
             [cells]="cells()"
-            [label]="label() + ': played, next and planned Saturdays'"
+            [label]="label() + ': played, next, planned and skipped Saturdays'"
           />
           <div class="k-row k-small k-muted">
             <span>Played</span>
             <span>Next game</span>
             <span>Planned</span>
+            <span class="off">No game</span>
+          </div>
+          @for (w of skippedLines(); track w.date) {
+            <p class="k-small">{{ w.date }}: no game. {{ w.reason }}</p>
+          }
+        </sfl-card>
+        <sfl-card
+          flag="FF_CALENDAR_PAGE"
+          title="Games in your calendar"
+        >
+          <p>
+            Subscribe once, and every Saturday of the season is in the calendar
+            of your phone. Scores and weeks without a game update by themselves,
+            usually within a day.
+          </p>
+          <div class="k-row">
+            <a
+              sflBtn
+              [href]="links.webcal"
+            >
+              Open in my calendar
+            </a>
+            <a
+              sflBtn
+              variant="ghost"
+              target="_blank"
+              rel="noopener noreferrer"
+              [href]="links.google"
+            >
+              Google Calendar
+            </a>
+            <button
+              sflBtn
+              variant="ghost"
+              type="button"
+              (click)="copy()"
+            >
+              Copy the link
+            </button>
+          </div>
+          <p
+            class="k-small address"
+            role="status"
+          >
+            @switch (copied()) {
+              @case ('yes') {
+                Copied. Add it in your calendar as a calendar “from URL”.
+              }
+              @case ('no') {
+                Copy it by hand: {{ links.feed }}
+              }
+            }
+          </p>
+          <p class="k-hint">
+            iPhone and Mac: the first button. Android: open Google Calendar on a
+            computer with the second one, then the games come to the phone too.
+          </p>
+          <div>
+            <a
+              sflBtn
+              variant="ghost"
+              size="sm"
+              download
+              [href]="links.next"
+            >
+              Add only the next game
+            </a>
           </div>
         </sfl-card>
         <sfl-card
@@ -127,20 +193,11 @@ import { monthTitle } from '@shared/lib/dates';
           </ul>
         </sfl-card>
       </div>
-      <sfl-card
-        flag="FF_CALENDAR_PAGE"
-        title="What is here"
-      >
-        <ul class="k-small k-muted">
-          <li>Saturdays: played with the score, next, planned.</li>
-          <li>Birthdays of players who agreed to show them (sample).</li>
-          <li>Dates when a vote ends (sample).</li>
-        </ul>
-      </sfl-card>
     </div>
   `,
 })
 export class CalendarPageComponent {
+  private readonly service = inject(GameService);
   private readonly games = inject(GamesStore);
   private readonly today = new Date();
   protected readonly cursor = signal(
@@ -151,10 +208,51 @@ export class CalendarPageComponent {
   protected readonly nextDay = this.next.getDate();
   protected readonly nextMonth = monthTitle(this.next);
 
-  constructor() {
-    effect(() =>
-      this.games.initGamesStore({ season: this.cursor().getFullYear() }),
+  /** All Saturdays of a month are in one season: it starts on the first Saturday of December. */
+  private readonly season = computed(() => {
+    const month = this.cursor();
+    return seasonOf(
+      new Date(Date.UTC(month.getFullYear(), month.getMonth(), 28)),
     );
+  });
+  private readonly skippedWeeks = toSignal(
+    toObservable(this.season).pipe(
+      switchMap(season =>
+        this.service.skipped(season).pipe(
+          startWith([]),
+          // The month is there without them
+          catchError(() => of([])),
+        ),
+      ),
+    ),
+    { initialValue: [] as SkippedWeek[] },
+  );
+  private readonly skipped = computed(() =>
+    this.skippedWeeks().flatMap(({ season, number, reason }) => {
+      const day = saturdaysOfSeason(season)[number - 1];
+      return day ? [{ day: utcDay(day), reason }] : [];
+    }),
+  );
+  protected readonly skippedLines = computed(() =>
+    this.skipped()
+      .filter(w => isSameMonth(w.day, this.cursor()))
+      .map(w => ({ date: dayText(w.day), reason: w.reason })),
+  );
+
+  protected readonly links = gamesCalendarLinks();
+  protected readonly copied = signal<'yes' | 'no' | null>(null);
+
+  constructor() {
+    effect(() => this.games.initGamesStore({ season: this.season() }));
+  }
+
+  protected async copy() {
+    try {
+      await navigator.clipboard.writeText(this.links.feed);
+      this.copied.set('yes');
+    } catch {
+      this.copied.set('no');
+    }
   }
 
   protected readonly cells = computed(() =>
@@ -166,6 +264,7 @@ export class CalendarPageComponent {
         .filter(g => g.status === 'published')
         .map(g => g.playedAt),
       this.today,
+      this.skipped().map(w => w.day),
     ),
   );
 
