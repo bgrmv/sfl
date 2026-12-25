@@ -16,7 +16,7 @@ import {
   type ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { PLAYER_NOTE_MAX } from '@sfl/schemas';
+import { PLAYER_NOTE_MAX, PLAYER_START_YEAR_MIN } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import type { PlayerProfileFields } from '../model/player-profile';
 
@@ -28,6 +28,14 @@ const SHIRT = [
   Validators.min(1),
   Validators.max(999),
 ];
+
+/** The first calendar year in the league, up to the current one; empty is fine (S10.184). */
+const SINCE = [
+  Validators.pattern(/^\d{4}$/),
+  Validators.min(PLAYER_START_YEAR_MIN),
+  Validators.max(new Date().getFullYear()),
+];
+const SINCE_WRONG = `A year from ${PLAYER_START_YEAR_MIN} to now`;
 
 /** `YYYY-MM-DD` from 1900 to today, or empty. */
 function birthDay(control: AbstractControl<string>): ValidationErrors | null {
@@ -70,6 +78,9 @@ const MESSAGES: Record<Field, Record<string, string>> = {
     maxlength: 'Up to 60 characters',
   },
   birthDate: { birthDay: 'A date between 1900 and today' },
+  position: {},
+  positionDetail: {},
+  startYear: { pattern: SINCE_WRONG, min: SINCE_WRONG, max: SINCE_WRONG },
   note: { maxlength: `Up to ${PLAYER_NOTE_MAX} characters` },
 };
 
@@ -96,6 +107,12 @@ const MESSAGES: Record<Field, Record<string, string>> = {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       gap: var(--sfl-gap);
+    }
+    /* On a phone the picker is a row of large buttons: it needs the whole width */
+    @media (max-width: 700px) {
+      .pf-pair--position {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
     .pf-error {
       color: var(--sfl-neg);
@@ -158,6 +175,48 @@ const MESSAGES: Record<Field, Record<string, string>> = {
                   <span class="pf-error">{{ shown().number }}</span>
                 } @else {
                   1 to 999, optional.
+                }
+              </span>
+            </div>
+          </div>
+          <div class="pf-pair pf-pair--position">
+            <div class="k-field">
+              <span
+                class="k-label"
+                aria-hidden="true"
+              >
+                Usual position
+              </span>
+              <sfl-position-select
+                label="Usual position"
+                [fill]="true"
+                [value]="position().role"
+                [detail]="position().detail"
+                (picked)="setPosition($event)"
+              />
+              <span class="k-hint">
+                The draft starts from it; each game keeps its own.
+              </span>
+            </div>
+            <div class="k-field">
+              <label for="pf-since">In the league since</label>
+              <input
+                id="pf-since"
+                class="k-input"
+                inputmode="numeric"
+                autocomplete="off"
+                [attr.aria-invalid]="!!shown().startYear"
+                [attr.aria-describedby]="'pf-since-hint'"
+                formControlName="startYear"
+              />
+              <span
+                id="pf-since-hint"
+                class="k-hint"
+              >
+                @if (shown().startYear) {
+                  <span class="pf-error">{{ shown().startYear }}</span>
+                } @else {
+                  The year, for the staff only.
                 }
               </span>
             </div>
@@ -277,6 +336,9 @@ export class PlayerProfileFormComponent {
       nonNullable: true,
       validators: [birthDay],
     }),
+    position: new FormControl('', { nonNullable: true }),
+    positionDetail: new FormControl('', { nonNullable: true }),
+    startYear: new FormControl('', { nonNullable: true, validators: SINCE }),
     note: new FormControl('', {
       nonNullable: true,
       validators: [Validators.maxLength(PLAYER_NOTE_MAX)],
@@ -290,6 +352,17 @@ export class PlayerProfileFormComponent {
     this.events();
     return this.form.valid;
   });
+
+  /** The picker is not a control of Angular Forms: the form keeps its two halves. */
+  protected readonly position = computed(() => {
+    this.events();
+    const { position, positionDetail } = this.form.controls;
+    return { role: position.value, detail: positionDetail.value };
+  });
+
+  protected setPosition({ role, detail }: { role: string; detail: string }) {
+    this.form.patchValue({ position: role, positionDetail: detail });
+  }
 
   constructor() {
     // A saved player fills the fields again, a new one starts empty

@@ -203,7 +203,7 @@ export const FEATURE_CATALOG = {
     'GET /games/queue: the queue of old games, the step Note and the floating note (S10.40)',
   ),
   FF_ADMIN_PLAYERS: live(
-    'PlayersStore with the edit and delete dialogs; left: archive (S10.32), account status',
+    'The players with views, position, captain, account and status, and the card of a player (S10.106, S10.184)',
   ),
   FF_ADMIN_TODO: live(
     'To-do list of a game in the wizard; open items stop the confirmation (S10.99)',

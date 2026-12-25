@@ -50,6 +50,7 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     expect(labels).toEqual([
       'Nickname',
       'Number on the shirt',
+      'In the league since',
       'Note',
       'First name',
       'Last name',

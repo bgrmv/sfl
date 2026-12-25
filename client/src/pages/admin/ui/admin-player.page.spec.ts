@@ -96,8 +96,73 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
       nickname: 'Twin',
       number: 14,
       note: 'The tall one',
+      position: null,
+      positionDetail: null,
+      startYear: null,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
     });
+  });
+
+  it('the usual position and the first year are changed with Save (S10.184)', () => {
+    const { el, fixture, service } = setup(undefined, {
+      position: 'DEF',
+      positionDetail: 'SEA',
+    });
+    const picker = el.querySelector<HTMLElement>(
+      'sfl-position-select [role=combobox]',
+    )!;
+    expect(picker.getAttribute('aria-label')).toContain('Usual position');
+    picker.click();
+    fixture.detectChanges();
+    [...document.querySelectorAll<HTMLElement>('[role=gridcell]')]
+      .find(c => c.getAttribute('aria-label')?.startsWith('Goalkeeper'))!
+      .click();
+    const year = el.querySelector('#pf-since') as HTMLInputElement;
+    year.value = '2014';
+    year.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    expect(service.patch).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        position: 'GK',
+        positionDetail: null,
+        startYear: 2014,
+      }),
+    );
+  });
+
+  it('a first year outside the league is said and not sent (S10.184)', () => {
+    const { el, fixture, service } = setup();
+    const year = el.querySelector('#pf-since') as HTMLInputElement;
+    for (const wrong of ['1979', '20', '2999']) {
+      year.value = wrong;
+      year.dispatchEvent(new Event('input'));
+      year.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      expect(year.getAttribute('aria-invalid')).toBe('true');
+    }
+    expect(service.patch).not.toHaveBeenCalled();
+  });
+
+  it('says why there is no deletion, and shows the account without its address (S10.184)', () => {
+    const { el } = setup(undefined, {
+      user: {
+        id: 'u1',
+        name: 'Ivan',
+        surname: 'Petrov',
+        email: 'ivan@example.test',
+        hasGoogle: true,
+      },
+    });
+    expect(el.textContent).toContain('A player is never deleted');
+    expect(el.querySelector('[data-account]')?.textContent).toContain(
+      'Signed in with Google',
+    );
+    expect(el.querySelector('a[href="/admin/users/u1"]')).not.toBeNull();
+    expect(el.innerHTML).not.toContain('ivan@example.test');
   });
 
   it('Anonymize and Archive live in the card, each after a confirmation', () => {

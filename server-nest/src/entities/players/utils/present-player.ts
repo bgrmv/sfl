@@ -31,7 +31,7 @@ const publicUser = (user: any, photo?: string, signedIn = false) =>
     : user;
 
 /**
- * Public requests get no email, surname, user id or note (the birth date and country are
+ * Public requests get no email, surname, user id, note or first year (the birth date and country are
  * stored but removed for everybody, S3.33); who keeps players gets the full record (the
  * edit and details screens need it). The card of one player adds the birth date for him
  * (`birthDate`, `1991-03-02`; the user schema removes it from every JSON, S10.106). The password and roles are removed by the user schema for everybody.
@@ -47,6 +47,7 @@ export function presentPlayer<T extends PlayerLike>(
   if (!admin) {
     const rest = { ...json };
     delete rest.note;
+    delete rest.startYear;
     return { ...rest, user: publicUser(json.user, json.photo, signedIn) };
   }
   if (!json.user || typeof json.user !== 'object') return json;

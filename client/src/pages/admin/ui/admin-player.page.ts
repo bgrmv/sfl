@@ -39,7 +39,14 @@ import {
   profileOf,
   type PlayerProfileFields,
 } from '../model/player-profile';
+import { accountOf, type PlayerAccount } from '../model/player-list';
 import { PlayerProfileFormComponent } from './player-profile-form';
+
+const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
+  Google: 'Signed in with Google',
+  'Not signed in yet': 'not signed in yet',
+  None: 'none',
+};
 
 /**
  * The card of a player for the staff (S10.106): his profile saved with Save, and the
@@ -126,6 +133,16 @@ import { PlayerProfileFormComponent } from './player-profile-form';
                 />
               </p>
             }
+            <p
+              class="pc-person k-small"
+              data-account
+            >
+              Account: {{ accountWords() }}
+              @if (canOpenAccounts && accountId(); as account) {
+                ·
+                <a [routerLink]="['/admin/users', account] | sflPage">Open</a>
+              }
+            </p>
           </div>
           <a
             *sflPage="['/players', p.id]"
@@ -196,6 +213,10 @@ import { PlayerProfileFormComponent } from './player-profile-form';
         @if (canDelete()) {
           <sfl-card title="Remove">
             <div class="pc-danger">
+              <p class="k-small">
+                A player is never deleted: the results of the games he played
+                and the statistics of the league count him.
+              </p>
               <p class="k-small k-muted">
                 Archive: the person leaves the lists of choice and cannot sign
                 in, the games and the numbers stay; an admin can bring him back.
@@ -262,6 +283,11 @@ export class AdminPlayerPageComponent {
     if (isDeceased(p)) return 'Passed away';
     return isArchived(p) ? 'In the archive' : '';
   });
+  /** Whether the person can sign in; the address stays in Users and access (S10.184). */
+  protected readonly accountWords = computed(
+    () => ACCOUNT_WORDS[accountOf(this.player() ?? {})],
+  );
+  protected readonly canOpenAccounts = inject(AuthService).can('users.roles');
   protected readonly accountId = computed(() => {
     const user = this.player()?.user;
     return typeof user === 'object' ? (user?.id ?? null) : null;

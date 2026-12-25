@@ -138,6 +138,10 @@
 .content {
   flex: 1;
 }
+/* Its place is kept, so nothing moves when it is shown (S12.3) */
+sfl-footer.waits {
+  visibility: hidden;
+}
 /* The focus comes here by «Skip to content» or with a new page: a place, not a control */
 .content:focus-visible {
   outline: none;

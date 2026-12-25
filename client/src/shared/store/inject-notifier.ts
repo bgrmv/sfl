@@ -1,5 +1,5 @@
-import { inject } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ApplicationRef, inject } from '@angular/core';
+import type { MatSnackBarConfig } from '@angular/material/snack-bar';
 import type { ApiError } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { isGlobalApiError } from '@shared/api/global-error';
@@ -22,6 +22,23 @@ export interface Notifier {
 /** An error stays longer and is coloured as one (styles: `.sfl-snack-error` in kit.scss). */
 const ERROR = { duration: 10000, panelClass: 'sfl-snack-error' };
 
+type SnackBar = typeof import('@angular/material/snack-bar');
+
+/** The snack bar is a file of its own: the first page does not wait for Material (S12.3). */
+let loaded: SnackBar | null = null;
+
+const loadSnackBar = async (): Promise<SnackBar> =>
+  (loaded ??= await import('@angular/material/snack-bar'));
+
+/**
+ * Brings the snack bar once the first page stands: without it a lost connection could not be
+ * reported, because its own file would need that connection. A failure is not one of the
+ * person: the next notification asks again.
+ */
+export async function preloadNotifier(): Promise<void> {
+  await loadSnackBar().catch(() => undefined);
+}
+
 /**
  * The rule of the client: every action of the user gets an answer. A store
  * calls `success` after the server accepted a change and `error` when it did
@@ -29,11 +46,22 @@ const ERROR = { duration: 10000, panelClass: 'sfl-snack-error' };
  * from `httpErrorInterceptor` and `GlobalErrorHandler`.
  */
 export function injectNotifier(): Notifier {
-  const snackBar = inject(MatSnackBar);
+  // Of the app, not of the screen: the screen that asked may be gone when the file arrives
+  const app = inject(ApplicationRef).injector;
+  const open = (
+    message: string,
+    action: string | undefined,
+    config: MatSnackBarConfig,
+  ) => {
+    const show = ({ MatSnackBar }: SnackBar) =>
+      app.get(MatSnackBar).open(message, action, config);
+    if (loaded) show(loaded);
+    else loadSnackBar().then(show).catch(console.error);
+  };
 
   return {
     success: message => {
-      snackBar.open(message, undefined, {
+      open(message, undefined, {
         duration: 3000,
         panelClass: 'sfl-snack-success',
       });
@@ -42,16 +70,16 @@ export function injectNotifier(): Notifier {
       const message = apiErrorMessage(error);
       console.error(error);
       if (!isGlobalApiError(error)) {
-        snackBar.open(message, 'Close', ERROR);
+        open(message, 'Close', ERROR);
       }
       return message;
     },
     fail: message => {
       console.error(message);
-      snackBar.open(message, 'Close', ERROR);
+      open(message, 'Close', ERROR);
     },
     notice: message => {
-      snackBar.open(message, 'Close', { duration: 10000 });
+      open(message, 'Close', { duration: 10000 });
     },
   };
 }
