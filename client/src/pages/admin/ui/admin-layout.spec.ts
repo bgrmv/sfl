@@ -191,7 +191,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Games is a group of two: a new game and the page of the games (S10.120)', () => {
+  it('Games: a new game, the page of the games (S10.120), closing a season (S10.140)', () => {
     const el = setup();
     const group = el.querySelector('[role="group"][aria-labelledby]')!;
     const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
@@ -204,6 +204,7 @@ describe('AdminLayoutComponent', () => {
     ).toEqual([
       ['New game', '/admin/wizard'],
       ['Games', '/admin/games'],
+      ['Close season', '/admin/season-close'],
     ]);
   });
 

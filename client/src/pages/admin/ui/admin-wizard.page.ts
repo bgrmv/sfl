@@ -17,6 +17,7 @@ import { WizardStatsStepComponent } from './wizard/wizard-stats-step';
 import { WizardMediaStepComponent } from './wizard/wizard-media-step';
 import { WizardStoryStepComponent } from './wizard/wizard-story-step';
 import { WizardActionsComponent } from './wizard/wizard-actions';
+import { SeasonCloseBannerComponent } from './season-close-banner';
 import { WizardSummaryBarComponent } from './wizard-summary-bar';
 
 /**
@@ -28,6 +29,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
   imports: [
     RouterLink,
     GameStageComponent,
+    SeasonCloseBannerComponent,
     WizardSummaryBarComponent,
     WizardGameStepComponent,
     WizardCaptainsStepComponent,
@@ -257,6 +259,9 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         [title]="w.title()"
         lead="Step by step: the game, the captains, the draft, the statistics, the goals, the story, the photos, the review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
       />
+
+      <!-- The last game of the season is saved: the season can be closed (S10.140) -->
+      <sfl-season-close-banner [game]="w.game()" />
 
       @if (w.lease.state() === 'busy') {
         <p

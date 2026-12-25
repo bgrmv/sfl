@@ -32,3 +32,4 @@ export * from './youtube.js';
 export * from './disk-plan.js';
 export * from './game-history.js';
 export * from './notifications.js';
+export * from './season-close.js';

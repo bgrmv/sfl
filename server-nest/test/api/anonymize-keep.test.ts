@@ -301,6 +301,35 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
     expect(log).toContain('leaks: 0');
   });
 
+  it('keeps the closing of a season without its reasons: they are free text (S10.140)', () => {
+    const dir = fixture();
+    const record = { key: 'forecast', skipped: true, by: OTHER };
+    const line = { action: 'reopened', by: OWNER, at: '2026-12-25' };
+    writeFileSync(
+      join(dir, 'prod.seasonclosings.json'),
+      JSON.stringify([
+        {
+          _id: 2026,
+          records: [{ ...record, reason: 'OtherNick said so' }],
+          log: [{ ...line, reason: 'OtherNick was wrong' }],
+        },
+      ]),
+    );
+    const { log } = run(dir, {});
+    const out = readFileSync(
+      join(`${dir}-out`, 'prod.seasonclosings.json'),
+      'utf8',
+    );
+    expect(JSON.parse(out)).toEqual([
+      {
+        _id: 2026,
+        records: [{ ...record, reason: '' }],
+        log: [{ ...line, reason: '' }],
+      },
+    ]);
+    expect(log).toContain('leaks: 0');
+  });
+
   it('keeps a bare step of the wizard as the place of a to-do: a common word, not a false leak', () => {
     const dir = fixture();
     const games = JSON.parse(

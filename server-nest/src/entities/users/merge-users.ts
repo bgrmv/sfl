@@ -54,6 +54,15 @@ export const USER_REFERENCES: readonly UserReference[] = [
     uniqueWith: ['gameId', 'kind'],
   },
   { model: 'Notification', path: 'by', id: 'string', shape: 'value' },
+  // The closing of a season (S10.140): who closed it, did its tasks, and its journal
+  { model: 'SeasonClosing', path: 'closedBy', id: 'string', shape: 'value' },
+  {
+    model: 'SeasonClosing',
+    path: 'records.by',
+    id: 'string',
+    shape: 'history',
+  },
+  { model: 'SeasonClosing', path: 'log.by', id: 'string', shape: 'history' },
   { model: 'Invitation', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'createdBy', id: 'string', shape: 'value' },
   { model: 'Game', path: 'editors', id: 'string', shape: 'list' },
