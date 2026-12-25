@@ -43,6 +43,49 @@ export function comebackFrom(
   return Math.max(0, ...steps.map(s => (s.b - s.a) * sign));
 }
 
+/**
+ * The score of the comeback: the worst one the winner turned, the later of two equal gaps. Null
+ * in a draw and when the winner was never behind.
+ */
+export function worstScore(
+  steps: readonly Pick<GoalStep, 'a' | 'b'>[],
+): [number, number] | null {
+  const gap = comebackFrom(steps);
+  const last = steps.at(-1);
+  if (!gap || !last) return null;
+  const sign = last.a > last.b ? 1 : -1;
+  const worst = steps.filter(s => (s.b - s.a) * sign === gap).at(-1);
+  return worst ? [worst.a, worst.b] : null;
+}
+
+/** How many times the lead went from one team to the other; a draw takes it from nobody. */
+export function leadChanges(
+  steps: readonly Pick<GoalStep, 'a' | 'b'>[],
+): number {
+  const leaders = steps
+    .filter(s => s.a !== s.b)
+    .map(s => (s.a > s.b ? 'a' : 'b'));
+  return leaders.filter((team, i) => i > 0 && team !== leaders[i - 1]).length;
+}
+
+export interface GoalRun {
+  side: 0 | 1;
+  goals: number;
+}
+
+/** The longest run of goals of one team without an answer, the first of equal ones. */
+export function longestRun(
+  steps: readonly Pick<GoalStep, 'side'>[],
+): GoalRun | null {
+  let best: GoalRun | null = null;
+  let goals = 0;
+  steps.forEach(({ side }, i) => {
+    goals = steps[i - 1]?.side === side ? goals + 1 : 1;
+    if (goals > (best?.goals ?? 0)) best = { side, goals };
+  });
+  return best;
+}
+
 export interface RecordGame {
   score: readonly [number, number];
   /** 0 when the order of the goals is not known. */

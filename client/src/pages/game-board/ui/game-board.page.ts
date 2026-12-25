@@ -27,22 +27,17 @@ import {
   MediaService,
   PhotoGridComponent,
 } from '@entities/media';
-import {
-  isDeceased,
-  PlayerChipComponent,
-  PlayersService,
-  PlayersStore,
-} from '@entities/player';
+import { isDeceased, PlayersService, PlayersStore } from '@entities/player';
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { seasonLabel } from '@shared/lib/season-label';
-import { FeatureService, KIT } from '@shared/ui/kit';
+import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 
 /**
- * Game page of the design. LIVE: the score, the goals in order with the course of the score and
- * the kinds, the forecast, MVP, the duel of the captains, squads and the story (GamesStore +
+ * Game page of the design. LIVE: the score with MVP and the facts, the goals in order with the course
+ * of the score and the kinds, the forecast, the duel of the captains, squads and the story (GamesStore +
  * PlayersStore, `GET /games/duel`); a game ahead shows its captains only. DUMMY: the line-up map
  * (`FF_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
  */
@@ -55,54 +50,167 @@ import { FeatureService, KIT } from '@shared/ui/kit';
     GameStageComponent,
     GameStoryComponent,
     PhotoGridComponent,
-    PlayerChipComponent,
     RouterLink,
     TagChipsComponent,
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .fans {
+    .halves-score {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--sfl-gap);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .halves-score {
-      gap: var(--sfl-gap);
+      gap: 4px var(--sfl-gap);
       justify-content: center;
-      margin: 0;
+      margin: 12px 0 0;
     }
     .halves-score > span {
       display: inline-flex;
       gap: 6px;
       align-items: baseline;
     }
-    .charts {
-      gap: var(--sfl-gap-xl);
-    }
-    /* Both charts are off */
     .charts:empty {
       display: none;
     }
+    .panel {
+      padding: 20px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface);
+    }
+    /* Under the score, on the black of the board */
+    .stars {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--sfl-border);
+    }
     .mvps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 14px 20px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .mvps > li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .who {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+    .facts {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .squads {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: var(--sfl-gap);
+      align-items: start;
+    }
+    .squad {
+      border-top: 4px solid var(--team);
+    }
+    .squad > header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin-bottom: 14px;
+    }
+    .squad h3 {
+      margin: 0;
+      font: 600 var(--sfl-fs-h2-compact) var(--sfl-font-head);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .cards > li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 12px 6px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      text-align: center;
+    }
+    .cards .name {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 6px;
+      max-width: 100%;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .cards .name a {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .cards .role {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 8px;
+    }
+    .did {
+      color: var(--sfl-accent);
+      font-size: var(--sfl-fs-sm);
+      font-weight: 700;
+    }
+    .fans {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
       gap: var(--sfl-gap);
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    .mvps > li:not(.none) {
-      display: inline-flex;
+    .fans > li {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 12px 8px 8px;
-      border: 1px solid var(--sfl-border);
+      gap: 14px;
+      min-width: 0;
+      padding: 12px;
       border-radius: var(--sfl-radius);
-      background: var(--sfl-surface);
+      background: var(--sfl-surface-2);
+    }
+    .scarf {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--sfl-chip);
+    }
+    @media (max-width: 640px) {
+      .panel {
+        padding: 14px 12px;
+      }
+      .cards {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      }
     }
     .unpublished {
       display: flex;
@@ -110,10 +218,6 @@ import { FeatureService, KIT } from '@shared/ui/kit';
       align-items: center;
       gap: var(--sfl-gap);
       margin: 0;
-    }
-    .squad {
-      border-top: 4px solid var(--sfl-border);
-      padding-top: 6px;
     }
   `,
   providers: [
@@ -252,6 +356,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           </p>
         }
 
+        <!-- The score, the halves, the MVPs and what stands out (S10.182) -->
         <sfl-scoreboard
           *sflFeature="'FF_GAME_SCOREBOARD'"
           [aName]="v.a.name"
@@ -260,23 +365,99 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           [b]="v.b.score"
           [aSub]="'1st draft · captain ' + v.a.captain"
           [bSub]="'2nd draft · captain ' + v.b.captain"
-        />
-        @if (v.halves) {
-          <!-- The score of each half from the goal order and the half-time (S10.104) -->
-          <p
-            class="k-row halves-score"
-            data-halves-score
-          >
-            @for (h of v.halves; track h.title) {
-              <span>
-                <span class="k-muted">{{ h.title }}</span>
-                <b class="k-num">{{ h.a }} : {{ h.b }}</b>
-              </span>
-            }
-          </p>
-        }
+          [aColor]="v.a.color"
+          [bColor]="v.b.color"
+          [aNumber]="v.a.number"
+          [bNumber]="v.b.number"
+        >
+          @if (v.halves) {
+            <!-- The score of each half from the goal order and the half-time (S10.104) -->
+            <p
+              class="halves-score"
+              data-halves-score
+            >
+              @for (h of v.halves; track h.title) {
+                <span>
+                  <span class="k-muted">{{ h.title }}</span>
+                  <b class="k-num">{{ h.a }} : {{ h.b }}</b>
+                </span>
+              }
+            </p>
+          }
+          @if (v.facts.length) {
+            <ul
+              class="facts"
+              aria-label="What stands out"
+              data-facts
+            >
+              @for (f of v.facts; track f.text) {
+                <li>
+                  <sfl-badge [tone]="$first && !$last ? 'outline' : 'default'">
+                    @if (f.team) {
+                      <span>
+                        <sfl-team-name [name]="f.team" />
+                        :
+                      </span>
+                    }
+                    {{ f.text }}
+                  </sfl-badge>
+                </li>
+              }
+            </ul>
+          }
+          @if (v.mvp.length) {
+            <section
+              *sflFeature="'FF_GAME_MVP'"
+              class="stars"
+              aria-label="MVP"
+            >
+              <ul
+                class="mvps"
+                data-mvp
+              >
+                @for (m of v.mvp; track m.id) {
+                  <li [attr.data-medal]="m.place">
+                    @if (m.place) {
+                      <sfl-mvp-medal
+                        [place]="m.place"
+                        [size]="36"
+                        [decorative]="true"
+                      />
+                    }
+                    <sfl-shirt
+                      [color]="m.color"
+                      [number]="m.number"
+                      [size]="48"
+                    />
+                    <span class="who">
+                      <span>
+                        <a [routerLink]="['/players', m.id]">
+                          <b>{{ m.name }}</b>
+                        </a>
+                        @if (m.deceased) {
+                          <sfl-memorial-ribbon />
+                        }
+                        @if (m.reason) {
+                          <sfl-info-tip [label]="'Why ' + m.name">
+                            {{ m.reason }}
+                          </sfl-info-tip>
+                        }
+                      </span>
+                      <span class="k-small k-muted">
+                        {{ m.medal }} MVP
+                        @if (m.did) {
+                          · {{ m.did }}
+                        }
+                      </span>
+                    </span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </sfl-scoreboard>
 
-        <!-- The order of the sections: S10.150, S10.149 -->
+        <!-- The order of the sections: S10.150, S10.149, S10.182 -->
         @if (v.forecast; as f) {
           <sfl-section
             *sflFeature="'FF_GAME_FORECAST'"
@@ -296,8 +477,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         }
         <sfl-section
           *sflFeature="'FF_GAME_EVENTS'"
+          class="panel"
           flag="FF_GAME_EVENTS"
-          title="Goals"
+          title="How it went"
         >
           @if (v.timeline.length) {
             <sfl-goal-feed
@@ -308,7 +490,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             <ul class="k-list">
               @for (s of v.scorers; track s.id) {
                 <li>
-                  <sfl-badge>{{ s.team }}</sfl-badge>
+                  <sfl-badge><sfl-team-name [name]="s.team" /></sfl-badge>
                   <span class="k-grow">{{ s.name }}</span>
                   <span class="k-small k-muted">{{ s.text }}</span>
                 </li>
@@ -332,6 +514,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             @if (v.timeline.length) {
               <sfl-section
                 *sflFeature="'FF_GAME_GOAL_CHART'"
+                class="panel"
                 flag="FF_GAME_GOAL_CHART"
                 title="Course of the score"
               >
@@ -347,6 +530,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             }
             <sfl-section
               *sflFeature="'FF_GAME_GOAL_KINDS'"
+              class="panel"
               flag="FF_GAME_GOAL_KINDS"
               title="Goals by kind"
             >
@@ -361,49 +545,6 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             </sfl-section>
           </div>
         }
-
-        <sfl-section
-          *sflFeature="'FF_GAME_MVP'"
-          flag="FF_GAME_MVP"
-          [title]="'MVP · ' + v.mvp.length"
-        >
-          <ul
-            class="mvps"
-            data-mvp
-          >
-            @for (m of v.mvp; track m.id) {
-              <li [attr.data-medal]="m.place">
-                @if (m.place) {
-                  <sfl-mvp-medal
-                    [place]="m.place"
-                    [size]="36"
-                    [decorative]="true"
-                  />
-                }
-                <sfl-player-chip
-                  [playerId]="m.id"
-                  [name]="m.name"
-                  [deceased]="m.deceased"
-                  [size]="40"
-                  [bold]="true"
-                >
-                  {{ m.medal }} MVP
-                </sfl-player-chip>
-                @if (m.reason) {
-                  <sfl-info-tip [label]="'Why ' + m.name">
-                    {{ m.reason }}
-                  </sfl-info-tip>
-                }
-              </li>
-            } @empty {
-              <li class="k-muted none">No MVP in this game.</li>
-            }
-          </ul>
-          <p class="k-hint">
-            Named by the organiser, and optional. From the season S26/27 an MVP
-            gets a medal: gold, silver or bronze.
-          </p>
-        </sfl-section>
 
         @if (duel(); as d) {
           <sfl-section
@@ -440,90 +581,93 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           flag="FF_GAME_SQUADS"
           title="Draft and squads"
         >
-          <div class="k-grid">
-            @for (s of v.squads; track s.title) {
+          <div class="squads">
+            @for (s of v.squads; track s.draft) {
               <div
-                class="k-scroll squad"
-                [style.border-top-color]="s.color"
+                class="panel squad"
+                [style.--team]="s.color"
                 data-squad
               >
-                <h3>{{ s.title }}</h3>
-                <table class="k-table">
-                  <caption class="k-visually-hidden">
-                    Squad {{ s.title }}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th
-                        *sflFeature="'FF_GAME_PICK_ORDER'"
-                        class="r"
-                      >
-                        <abbr title="Number of the pick in the draft">#</abbr>
-                      </th>
-                      <th>Player</th>
-                      @if (v.positions) {
-                        <th>Pos</th>
-                      }
-                      <th class="r">
-                        G+A
-                        <sfl-metric-hint metric="goals" />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (p of s.players; track p.id) {
-                      <tr>
-                        <td
-                          *sflFeature="'FF_GAME_PICK_ORDER'"
-                          class="r k-muted"
-                          data-pick
-                        >
-                          {{ p.captain ? '' : p.pick }}
-                        </td>
-                        <td>
-                          <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
-                          @if (p.deceased) {
-                            <sfl-memorial-ribbon />
-                          }
-                          @if (p.captain) {
-                            <sfl-badge tone="accent">C</sfl-badge>
-                          }
-                          @if (p.medalPlace) {
-                            <sfl-mvp-medal [place]="p.medalPlace" />
-                          }
-                          @if (p.transfer) {
-                            <sfl-badge data-transfer>
-                              {{ p.transfer }}
-                            </sfl-badge>
-                          }
-                          @if (p.injured) {
-                            <sfl-badge
-                              tone="outline"
-                              data-injured
-                            >
-                              ✚ {{ p.injured }}
-                            </sfl-badge>
-                          }
-                        </td>
-                        @if (v.positions) {
-                          <td>
-                            <sfl-position-badge
-                              [role]="p.pos"
-                              [detail]="p.posDetail"
-                              empty="–"
-                            />
-                            @if (p.halves) {
-                              <span class="k-small k-muted">
-                                {{ p.halves }}
-                              </span>
-                            }
-                          </td>
+                <header>
+                  <h3><sfl-team-name [name]="s.title" /></h3>
+                  <span class="k-small k-muted">
+                    {{ s.draft }} · {{ s.players.length }} players
+                  </span>
+                </header>
+                <ul class="cards">
+                  @for (p of s.players; track p.id) {
+                    <li>
+                      <sfl-shirt
+                        [color]="s.color"
+                        [number]="p.number"
+                        [size]="56"
+                        [named]="true"
+                      />
+                      <span class="name">
+                        <a [routerLink]="['/players', p.id]">{{ p.name }}</a>
+                        @if (p.deceased) {
+                          <sfl-memorial-ribbon />
                         }
-                        <td class="r">{{ p.goals }}+{{ p.assists }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                        @if (p.captain) {
+                          <sfl-badge
+                            tone="accent"
+                            title="Captain"
+                          >
+                            C
+                            <span class="k-visually-hidden">, captain</span>
+                          </sfl-badge>
+                        }
+                        @if (p.medalPlace) {
+                          <sfl-mvp-medal [place]="p.medalPlace" />
+                        }
+                      </span>
+                      <span class="role k-small k-muted">
+                        @if (v.positions) {
+                          <sfl-position-badge
+                            [role]="p.pos"
+                            [detail]="p.posDetail"
+                            empty=""
+                          />
+                        }
+                        @if (!p.captain) {
+                          <span
+                            *sflFeature="'FF_GAME_PICK_ORDER'"
+                            data-pick
+                          >
+                            pick {{ p.pick }}
+                          </span>
+                        }
+                      </span>
+                      @if (p.did) {
+                        <span
+                          class="did"
+                          data-did
+                        >
+                          {{ p.did }}
+                        </span>
+                      }
+                      @if (p.halves) {
+                        <span class="k-small k-muted">{{ p.halves }}</span>
+                      }
+                      @if (p.transfer) {
+                        <span
+                          class="k-small k-muted"
+                          data-transfer
+                        >
+                          {{ p.transfer }}
+                        </span>
+                      }
+                      @if (p.injured) {
+                        <span
+                          class="k-small k-muted"
+                          data-injured
+                        >
+                          ✚ {{ p.injured }}
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
               </div>
             }
           </div>
@@ -553,6 +697,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
         @if (v.fans.length) {
           <sfl-section
             *sflFeature="'FF_GAME_FANS'"
+            class="panel"
             flag="FF_GAME_FANS"
             [title]="'Fans · ' + v.fans.length"
           >
@@ -562,15 +707,24 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             >
               @for (f of v.fans; track f.key) {
                 <li>
-                  <sfl-fan-mark />
-                  @if (f.playerId) {
-                    <a [routerLink]="['/players', f.playerId]">{{ f.name }}</a>
-                  } @else {
-                    {{ f.name }}
-                  }
-                  @if (f.deceased) {
-                    <sfl-memorial-ribbon />
-                  }
+                  <span class="scarf"><sfl-fan-mark [size]="28" /></span>
+                  <span class="who">
+                    <span>
+                      @if (f.playerId) {
+                        <a [routerLink]="['/players', f.playerId]">
+                          <b>{{ f.name }}</b>
+                        </a>
+                      } @else {
+                        <b>{{ f.name }}</b>
+                      }
+                      @if (f.deceased) {
+                        <sfl-memorial-ribbon />
+                      }
+                    </span>
+                    <span class="k-small k-muted">
+                      {{ f.games ? fanText(f.games) : 'Fan' }}
+                    </span>
+                  </span>
                 </li>
               }
             </ul>
@@ -649,6 +803,7 @@ export class GameBoardPageComponent {
   readonly number = input('');
   protected readonly Number = Number;
   protected readonly lineup = LINEUP;
+  protected readonly fanText = fanGamesText;
   protected readonly loading = computed(
     () => this.games.loading() || this.players.loading(),
   );
@@ -759,13 +914,28 @@ export class GameBoardPageComponent {
           .map(p => p.id),
       ),
   );
+  /** The numbers of the shirts and the games as a fan. */
+  private readonly numbers = computed(
+    () =>
+      new Map(
+        this.players
+          .playersEntities()
+          .map(p => [p.id, { number: p.number, fanGames: p.fanGames?.career }]),
+      ),
+  );
   protected readonly view = computed(() => {
     const game = this.game();
     if (!game) return null;
     if (game.status !== 'published' && !(this.stage() && filled(game))) {
       return null;
     }
-    return gameView(game, this.names(), this.system(), this.deceased());
+    return gameView(
+      game,
+      this.names(),
+      this.system(),
+      this.deceased(),
+      this.numbers(),
+    );
   });
 
   private readonly gameService = inject(GameService);

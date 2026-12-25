@@ -93,6 +93,8 @@ function render(
               ['a', 'b', 'c', 'x'].map(id => ({
                 id,
                 nickname: id.toUpperCase(),
+                number: id === 'a' ? 65 : null,
+                ...(id === 'b' && { fanGames: { career: 3, seasons: {} } }),
                 user: id === 'b' ? { deceased: true } : {},
               })),
             ),
@@ -157,9 +159,9 @@ describe('GameBoardPageComponent: the goals', () => {
     ].map(li => li.textContent?.replace(/\s+/g, ' ').trim());
     // The teams by their captains; a header weighs 2, so the first goal is also the winning one
     expect(rows).toEqual([
-      '2 : 0 Team A A header · assist B ×2 counts double First goal Winning goal +2 points for the author',
-      '2 : 1 Team X X penalty +1 points for the author',
-      '3 : 1 Team A A goal · assist C +1 points for the author',
+      '2 : 0 65 Team A A +2 points for the author header · assist B ×2 counts double First goal Winning goal',
+      '2 : 1 Team X X +1 points for the author penalty',
+      '3 : 1 65 Team A A +1 points for the author goal · assist C',
     ]);
     expect(el.textContent).not.toContain('The order of goals is not recorded');
   });
@@ -190,7 +192,8 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
       [...first.querySelectorAll('[data-pick]')].map(td =>
         td.textContent!.trim(),
       ),
-    ).toEqual(['', '1', '3']);
+    ).toEqual(['pick 1', 'pick 3']);
+    expect(first.querySelector('li')?.textContent).toContain(', captain');
   });
 
   it('the squads show the tile of the position with its full name from S26/27 (S10.28)', () => {
@@ -222,6 +225,52 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
     expect(items.map(li => li.getAttribute('data-medal'))).toEqual(['1', '2']);
     expect(items[0].textContent).toContain('Gold MVP');
     expect(el.textContent).not.toContain('leader by assists. A tie');
+  });
+});
+
+describe('GameBoardPageComponent: the board (S10.182)', () => {
+  const events = [
+    { n: 1, kind: 'penalty', teamId: 'T2', authorId: 'x', assistIds: [] },
+    { n: 2, kind: 'head', teamId: 'T1', authorId: 'a', assistIds: ['b'] },
+    { n: 3, kind: 'goal', teamId: 'T1', authorId: 'a', assistIds: ['c'] },
+  ];
+  const squash = (el: Element | null | undefined) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('the board has the MVPs with what they did and the facts of the game', () => {
+    const g = game(events);
+    Object.assign(g.metadata, { mvpListIds: ['a'] });
+    const board = render(g).querySelector('sfl-scoreboard')!;
+    expect(squash(board.querySelector('[data-mvp] li'))).toContain(
+      '2 goals, scored the winning goal',
+    );
+    expect([...board.querySelectorAll('[data-facts] li')].map(squash)).toEqual([
+      'Comeback from 0 : 1',
+      '3 goals',
+    ]);
+  });
+
+  it('the shirts have the numbers of the captains, a plain one without a number', () => {
+    const shirts = [
+      ...render(game()).querySelectorAll('sfl-scoreboard sfl-shirt'),
+    ];
+    expect(shirts.map(s => squash(s.querySelector('text')))).toEqual([
+      '65',
+      undefined,
+    ]);
+  });
+
+  it('a card of the squad says what the player did, nothing when he did nothing', () => {
+    const g = game();
+    g.statistics.push(stat('d', 'T2'));
+    const cards = [...render(g).querySelectorAll('[data-squad] li')];
+    expect(cards.map(c => squash(c.querySelector('[data-did]')))).toEqual([
+      '2 goals',
+      '1 assist',
+      '1 assist',
+      '1 goal',
+      undefined,
+    ]);
   });
 });
 
@@ -297,7 +346,7 @@ describe('GameBoardPageComponent: a game that is not published (S10.164)', () =>
 });
 
 describe('GameBoardPageComponent: the halves (S10.104)', () => {
-  it('with the half-time the goals stand in two columns with the score of each half', () => {
+  it('with the half-time the feed is cut by halves with the score of each half', () => {
     const g = {
       ...game([
         { n: 1, kind: 'goal', teamId: 'T1', authorId: 'a', assistIds: [] },
@@ -344,19 +393,19 @@ describe('GameBoardPageComponent: the course of the game (S10.150)', () => {
     expect(el.querySelector('sfl-paired-bars')).not.toBeNull();
   });
 
-  it('the sections go: goals, course of the score, kinds, MVP, squads, comments', () => {
+  it('the sections go: the feed of goals, course of the score, kinds, squads, comments; no MVP, no block', () => {
     const el = render(game(events));
     const titles = [...el.querySelectorAll('sfl-section > section')].map(s =>
       s.getAttribute('aria-label'),
     );
     expect(titles.filter(t => t !== 'Line-up map')).toEqual([
-      'Goals',
+      'How it went',
       'Course of the score',
       'Goals by kind',
-      'MVP · 0',
       'Draft and squads',
       'Comments',
     ]);
+    expect(el.querySelector('[data-mvp]')).toBeNull();
   });
 
   it('an MVP explains himself in a hint, never as set by hand', () => {
@@ -417,7 +466,7 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
     ...over,
   });
 
-  it('the forecast stands before the goals, the duel after the MVP', () => {
+  it('the forecast stands before the goals, the duel before the squads', () => {
     const g = game();
     Object.assign(g.metadata, {
       forecast: { ancient: { expected: [58, 42], real: [70, 30] } },
@@ -428,10 +477,10 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
     expect(asked).toHaveBeenCalledExactlyOnceWith(2026, 7);
     const order = titles(el);
     expect(order.indexOf('Forecast and reality')).toBe(
-      order.indexOf('Goals') - 1,
+      order.indexOf('How it went') - 1,
     );
-    expect(order.indexOf('Captains duel')).toBeGreaterThan(
-      order.indexOf('MVP · 0'),
+    expect(order.indexOf('Captains duel')).toBeLessThan(
+      order.indexOf('Draft and squads'),
     );
     expect(text(el.querySelector('[data-expected]'))).toContain(
       'Team A 58%42% Team X',
@@ -543,7 +592,13 @@ describe('GameBoardPageComponent: the fans (S10.141)', () => {
     } as never);
     expect(el.querySelectorAll('[data-fans] [data-fan-mark]').length).toBe(2);
     const items = [...el.querySelectorAll('[data-fans] li')];
-    expect(items.map(li => li.textContent?.trim())).toEqual(['B', 'Anna O.']);
+    expect(items.map(li => li.querySelector('b')?.textContent)).toEqual([
+      'B',
+      'Anna O.',
+    ]);
+    // How often he came, when the list of players knows it (S10.182)
+    expect(items[0].textContent).toContain('Fan · 3 games');
+    expect(items[1].textContent).not.toContain('games');
     expect(items[0].querySelector('a')?.getAttribute('href')).toBe(
       '/players/b',
     );

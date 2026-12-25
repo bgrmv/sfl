@@ -8,7 +8,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { format } from 'date-fns';
-import { GamesStore, scoreLine, SeasonStore } from '@entities/game';
+import {
+  GamesStore,
+  ScoreLineComponent,
+  scoreSides,
+  SeasonStore,
+} from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { nextSaturday } from '@shared/lib/saturdays';
 import { KIT } from '@shared/ui/kit';
@@ -24,7 +29,7 @@ import { describeAction } from '../model/describe-action';
  */
 @Component({
   selector: 'sfl-admin-dashboard-page',
-  imports: [RouterLink, SeasonCloseBannerComponent, ...KIT],
+  imports: [RouterLink, SeasonCloseBannerComponent, ScoreLineComponent, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -226,7 +231,8 @@ import { describeAction } from '../model/describe-action';
             <li>
               <div style="flex: 1 1 200px; min-width: 0">
                 <div style="font-weight: 700">
-                  Game {{ g.number }} · {{ g.teams }}
+                  Game {{ g.number }} ·
+                  <sfl-score-line [of]="g.teams" />
                 </div>
                 <div class="k-muted k-small">
                   {{ g.date }} · {{ g.problem }}
@@ -406,7 +412,7 @@ export class AdminDashboardPageComponent {
         return {
           key: g.id,
           number: g.number,
-          teams: scoreLine(g, id => names.get(id)),
+          teams: scoreSides(g, id => names.get(id)),
           date: format(g.playedAt, 'EEE d MMM'),
           problem: isNew ? 'no squads yet' : 'ready to check and publish',
           step: isNew ? 0 : 1,

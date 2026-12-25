@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gameView, goalKinds } from './game-view';
+import { scoreTimeline } from '@sfl/domain';
+import { contribution, gameFacts, gameView, goalKinds } from './game-view';
 
 const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
@@ -137,6 +138,9 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     expect(v.mvp).toEqual([
       {
         id: 'x',
+        number: null,
+        color: 'var(--sfl-team-red)',
+        did: '',
         name: 'Xan',
         place: 1,
         medal: 'Gold',
@@ -192,6 +196,50 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
       ['x', 0],
       ['y', 2],
     ]);
+  });
+});
+
+describe('contribution (S10.182)', () => {
+  it.each([
+    [2, 1, '2 goals, 1 assist'],
+    [1, 0, '1 goal'],
+    [0, 3, '3 assists'],
+    [0, 0, ''],
+  ])('%i and %i: "%s"', (goals, assists, text) => {
+    expect(contribution(goals, assists)).toBe(text);
+  });
+});
+
+describe('gameFacts: what stands out (S10.182)', () => {
+  const facts = (order: string, final: [number, number]) =>
+    gameFacts(
+      scoreTimeline(
+        [...order].map((t, i) => goal(i + 1, t, 'p') as never),
+        ['Y', 'R'],
+        null,
+      ),
+      final,
+      final[0] + final[1],
+      ['Team A', 'Team X'],
+    ).map(f => (f.team ? `${f.team}: ${f.text}` : f.text));
+
+  it('a comeback first, then the lead, the run and the number of goals', () => {
+    expect(facts('YRRYYY', [4, 2])).toEqual([
+      'Comeback from 1 : 2',
+      'The lead changed 2 times',
+      'Team A: 3 goals in a row',
+      '6 goals',
+    ]);
+  });
+
+  it('a clean sheet; one goal is not "1 goals"; 0 : 0 has nothing to tell', () => {
+    expect(facts('Y', [1, 0])).toEqual(['Clean sheet', '1 goal']);
+    expect(facts('', [0, 0])).toEqual([]);
+  });
+
+  it('an order that does not add up to the score tells nothing of the course', () => {
+    expect(facts('RYY', [5, 1])).toEqual(['6 goals']);
+    expect(facts('', [2, 1])).toEqual(['3 goals']);
   });
 });
 
@@ -303,8 +351,8 @@ describe('gameView: the fans of the game (S10.141)', () => {
       new Map([...names, ['f', 'Fred']]),
     );
     expect(v.fans).toEqual([
-      { key: 0, name: 'Fred', playerId: 'f', deceased: false },
-      { key: 1, name: 'Anna O.', playerId: null, deceased: false },
+      { key: 0, name: 'Fred', playerId: 'f', deceased: false, games: 0 },
+      { key: 1, name: 'Anna O.', playerId: null, deceased: false, games: 0 },
     ]);
   });
 
@@ -314,7 +362,13 @@ describe('gameView: the fans of the game (S10.141)', () => {
       names,
     );
     expect(v.fans).toEqual([
-      { key: 0, name: 'Former player', playerId: 'z', deceased: false },
+      {
+        key: 0,
+        name: 'Former player',
+        playerId: 'z',
+        deceased: false,
+        games: 0,
+      },
     ]);
     expect(gameView(game(), names).fans).toEqual([]);
   });

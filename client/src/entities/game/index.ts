@@ -15,7 +15,8 @@ export { SeasonStore, WORKING_SEASON_KEY } from './model/season.store';
 export { CaptainsDuelComponent } from './ui/captains-duel';
 export { GameForecastComponent } from './ui/game-forecast';
 export { seasonRibbon } from './lib/season-ribbon';
-export { scoreLine, teamLabels } from './lib/team-label';
+export { ScoreLineComponent } from './ui/score-line';
+export { scoreLine, scoreSides, teamLabels } from './lib/team-label';
 export type {
   IGameDTO,
   IGameSettings,

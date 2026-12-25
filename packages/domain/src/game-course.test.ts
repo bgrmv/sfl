@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   comebackFrom,
+  leadChanges,
+  longestRun,
   mvpTally,
   scoreTimeline,
   seasonRecords,
+  worstScore,
 } from './game-course.js';
 
 const goal = (teamId: string, kind = 'goal') => ({
@@ -59,6 +62,51 @@ describe('comebackFrom: how far behind the winner was (S10.181)', () => {
     ['', 0],
   ])('%s: %i', (goals, size) => {
     expect(comebackFrom(course(goals))).toBe(size);
+  });
+});
+
+describe('worstScore: the score the winner turned (S10.182)', () => {
+  it.each([
+    ['AABBBAB', [2, 0]],
+    ['BABBAAA', [1, 3]],
+    // Of two equal gaps the later one
+    ['BABAA', [1, 2]],
+    ['AABB', null],
+    ['AAB', null],
+    ['', null],
+  ])('%s', (goals, score) => {
+    expect(worstScore(course(goals))).toEqual(score);
+  });
+});
+
+describe('leadChanges (S10.182)', () => {
+  it.each([
+    ['ABBAA', 2],
+    // A draw between takes the lead from nobody
+    ['ABAB', 0],
+    ['AAA', 0],
+    ['', 0],
+  ])('%s: %i', (goals, times) => {
+    expect(leadChanges(course(goals))).toBe(times);
+  });
+
+  it('a header turns the score at once', () => {
+    const steps = scoreTimeline(
+      [goal('A'), goal('B', 'head')],
+      ['A', 'B'],
+      null,
+    );
+    expect(leadChanges(steps)).toBe(1);
+  });
+});
+
+describe('longestRun: goals in a row of one team (S10.182)', () => {
+  it('the longest one, the first of equal ones; a header is one goal', () => {
+    expect(longestRun(course('ABBBA'))).toEqual({ side: 1, goals: 3 });
+    expect(longestRun(course('AABB'))).toEqual({ side: 0, goals: 2 });
+    expect(longestRun(course(''))).toBeNull();
+    const header = scoreTimeline([goal('A', 'head')], ['A', 'B'], null);
+    expect(longestRun(header)).toEqual({ side: 0, goals: 1 });
   });
 });
 

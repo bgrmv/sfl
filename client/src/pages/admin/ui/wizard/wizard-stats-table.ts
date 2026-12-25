@@ -445,8 +445,8 @@ const OUTCOME_WORDS: Record<string, string> = {
                 [attr.colspan]="columns()"
                 scope="rowgroup"
               >
-                {{ w.teamName(team.id) }} ·
-                {{ w.rowsOf(team.id).length }} players ·
+                <sfl-team-name [name]="w.teamName(team.id)" />
+                · {{ w.rowsOf(team.id).length }} players ·
                 {{ w.summary().sides[ti]?.goals ?? 0 }} goals
               </th>
             </tr>

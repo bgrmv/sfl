@@ -5,7 +5,11 @@ import {
   draftPicks,
   goalMoments,
   halfScores,
+  leadChanges,
+  longestRun,
   scoreTimeline,
+  worstScore,
+  type GoalStep,
 } from '@sfl/domain';
 import {
   hasPositionalSystem,
@@ -20,6 +24,10 @@ import {
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import type { GoalFeedRow } from '@shared/ui/kit';
+
+/** The goals he scored for his own team. */
+const goalsOf = (s: IGameDTO['statistics'][number]) =>
+  s.goalsByFoot + s.goalsByHead + s.goalsByPenalty;
 
 /** The two teams of the page: the first draft, then the second. */
 type Sides = readonly [string | undefined, string | undefined];
@@ -55,14 +63,16 @@ export function goalKinds(
 export interface SquadPlayer {
   id: string;
   name: string;
+  /** The number on the shirt; null when the league has not given one. */
+  number: number | null;
   /** The person has died: the ribbon (S8.32). */
   deceased: boolean;
   pos: string | null | undefined;
   posDetail: string | null | undefined;
   /** The position of each half, when the halves are entered (S10.107). */
   halves: string;
-  goals: number;
-  assists: number;
+  /** "2 goals, 1 assist"; empty when he has neither. */
+  did: string;
   captain: boolean;
   /** The number of the pick in the draft: 1, 3, 5… for the first draft, 2, 4, 6… for the second; the captain 0 (S10.139). */
   pick: number;
@@ -80,10 +90,59 @@ const KIND = {
   own: 'own goal',
 } as const;
 
+const count = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+/** "2 goals, 1 assist", without what is zero. */
+export const contribution = (goals: number, assists: number) =>
+  [goals && count(goals, 'goal'), assists && count(assists, 'assist')]
+    .filter(Boolean)
+    .join(', ');
+
+export interface GameFact {
+  /** The team the fact is about. */
+  team?: string;
+  text: string;
+}
+
+/** What stands out in the course of a game, in short words (S10.182); the first is the main one. */
+export function gameFacts(
+  course: readonly GoalStep[],
+  final: readonly [number, number],
+  goals: number,
+  names: readonly [string, string],
+): GameFact[] {
+  const facts: GameFact[] = [];
+  const last = course.at(-1);
+  // An order that does not add up to the score would tell a game that was not played
+  if (last && last.a === final[0] && last.b === final[1]) {
+    const worst = worstScore(course);
+    if (worst) facts.push({ text: `Comeback from ${worst[0]} : ${worst[1]}` });
+    const changes = leadChanges(course);
+    if (changes > 1) facts.push({ text: `The lead changed ${changes} times` });
+    const run = longestRun(course);
+    if (run && run.goals > 2)
+      facts.push({
+        team: names[run.side],
+        text: `${run.goals} goals in a row`,
+      });
+  }
+  if (final[0] !== final[1] && Math.min(...final) === 0)
+    facts.push({ text: 'Clean sheet' });
+  if (goals) facts.push({ text: count(goals, 'goal') });
+  return facts;
+}
+
 const INJURY: Record<number, string> = {
   1: 'Injured in the 1st half',
   2: 'Injured at half-time or in the 2nd half',
 };
+
+export interface PersonOfGame {
+  number?: number | null;
+  /** The games he came to as a fan in his career (S10.141). */
+  fanGames?: number;
+}
 
 /**
  * What the game page shows of a game (S10.102, S10.104): the score with the captains, the goals
@@ -97,8 +156,11 @@ export function gameView(
   system: RatingSystemName = 'Ancient',
   /** The players who died (S8.32). */
   deceased: ReadonlySet<string> = new Set(),
+  /** What the list of players knows besides the name. */
+  people: ReadonlyMap<string, PersonOfGame> = new Map(),
 ) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
+  const numberOf = (id: string) => people.get(id)?.number || null;
   const meta = game.metadata ?? {};
   const positions = hasPositions(game.season);
   // "Team <captain>" as the league says it, else its colour
@@ -141,11 +203,18 @@ export function gameView(
     return {
       n: event.n,
       half: step.half,
+      side: step.side,
       score: `${step.a} : ${step.b}`,
       team: teamName(event.teamId),
       color: colorOf(event.teamId),
       author: nameOf(event.authorId),
       authorId: event.authorId,
+      number: numberOf(event.authorId),
+      // The author of an own goal wears the shirt of the other team
+      shirt:
+        event.kind === 'own'
+          ? colorOf(sides[step.side === 0 ? 1 : 0])
+          : colorOf(event.teamId),
       kind: KIND[event.kind],
       moments: [
         ...(moments.first === index ? ['First goal'] : []),
@@ -209,6 +278,23 @@ export function gameView(
   const medalOf = (playerId: string) =>
     (game.statistics.find(s => s.playerId === playerId && s.mvpPlace)
       ?.mvpPlace as MvpPlace | undefined) ?? null;
+  /** Everything he did in the game: a transfer player has a row in both teams. */
+  const didOf = (playerId: string) => {
+    const rows = game.statistics.filter(s => s.playerId === playerId);
+    const winning =
+      moments.winning === null ? undefined : events[moments.winning];
+    return [
+      contribution(
+        rows.reduce((n, s) => n + goalsOf(s), 0),
+        rows.reduce((n, s) => n + s.assists, 0),
+      ),
+      winning?.authorId === playerId && winning.kind !== 'own'
+        ? 'scored the winning goal'
+        : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  };
   // A leader is not an MVP by himself, it only says why he may be one (owner 2026-12-18)
   const reasonOf = (playerId: string) => {
     const by = [
@@ -229,6 +315,7 @@ export function gameView(
         return {
           id: s.playerId,
           name: nameOf(s.playerId),
+          number: numberOf(s.playerId),
           deceased: deceased.has(s.playerId),
           // Positions exist from S26/27 only (S10.127)
           pos: positions ? s.position : null,
@@ -241,8 +328,7 @@ export function gameView(
             played[0] !== played[1]
               ? `${played[0]} → ${played[1]}`
               : '',
-          goals: s.goalsByFoot + s.goalsByHead + s.goalsByPenalty,
-          assists: s.assists,
+          did: contribution(goalsOf(s), s.assists),
           captain: !!s.isCaptain,
           pick,
           transfer: transfers.has(s.playerId)
@@ -276,6 +362,12 @@ export function gameView(
     }));
 
   return {
+    facts: gameFacts(
+      course,
+      [meta.scoreFirstDraft ?? 0, meta.scoreSecondDraft ?? 0],
+      kinds.reduce((n, k) => n + k.a + k.b, 0),
+      [teamName(aTeam), teamName(bTeam)],
+    ),
     date: format(game.playedAt, 'EEEE, d MMMM yyyy'),
     published: game.status === 'published',
     timeline,
@@ -297,12 +389,14 @@ export function gameView(
       name: teamName(aTeam),
       score: meta.scoreFirstDraft ?? 0,
       captain: nameOf(meta.captainFirstDraft),
+      number: numberOf(meta.captainFirstDraft ?? ''),
       color: colorOf(aTeam),
     },
     b: {
       name: teamName(bTeam),
       score: meta.scoreSecondDraft ?? 0,
       captain: nameOf(meta.captainSecondDraft),
+      number: numberOf(meta.captainSecondDraft ?? ''),
       color: colorOf(bTeam),
     },
     // Gold, silver, bronze first (from S26/27, S10.101), then the MVPs without a medal
@@ -316,6 +410,9 @@ export function gameView(
           place,
           medal: place ? MVP_MEDAL_NAMES[place] : '',
           reason: reasonOf(id),
+          number: numberOf(id),
+          color: colorOf(game.statistics.find(s => s.playerId === id)?.teamId),
+          did: didOf(id),
         };
       })
       .sort((a, b) => (a.place ?? 9) - (b.place ?? 9)),
@@ -324,11 +421,13 @@ export function gameView(
     squads: [
       {
         title: teamName(aTeam),
+        draft: '1st draft',
         color: colorOf(aTeam),
         players: squadOf(aTeam, 1),
       },
       {
         title: teamName(bTeam),
+        draft: '2nd draft',
         color: colorOf(bTeam),
         players: squadOf(bTeam, 2),
       },
@@ -344,6 +443,7 @@ export function gameView(
       name: (fan.playerId && names.get(fan.playerId)) || fan.name,
       playerId: fan.playerId,
       deceased: !!fan.deceased,
+      games: (fan.playerId && people.get(fan.playerId)?.fanGames) || 0,
     })),
   };
 }

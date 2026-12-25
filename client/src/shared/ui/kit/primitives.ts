@@ -15,6 +15,7 @@ import { FeatureService } from './feature';
 import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
+import { TeamNameComponent } from './team-name';
 
 /**
  * `<button sflBtn variant="ghost" size="sm">`. Primary (accent) is the main action, secondary
@@ -1027,6 +1028,7 @@ export class StateComponent {
 /** The yellow team against the red one: a split bar. */
 @Component({
   selector: 'sfl-split-bar',
+  imports: [TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .bar {
@@ -1052,8 +1054,14 @@ export class StateComponent {
   `,
   template: `
     <div class="labels">
-      <span>{{ aLabel() }} {{ a() }}{{ unit() }}</span>
-      <span>{{ b() }}{{ unit() }} {{ bLabel() }}</span>
+      <span>
+        <sfl-team-name [name]="aLabel()" />
+        &ngsp; {{ a() }}{{ unit() }}
+      </span>
+      <span>
+        {{ b() }}{{ unit() }} &ngsp;
+        <sfl-team-name [name]="bLabel()" />
+      </span>
     </div>
     <div
       class="bar"

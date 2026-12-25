@@ -11,6 +11,8 @@ import {
 } from '@sfl/schemas';
 import { FlipDigitsComponent } from './flip';
 import { PositionTileComponent } from './position-tile';
+import { ShirtComponent } from './shirt';
+import { TeamNameComponent } from './team-name';
 
 /** Every chart is `role="img"` with a text alternative (audit of the canvas, finding 5). */
 
@@ -372,10 +374,10 @@ export class PitchComponent {
   });
 }
 
-/** Score board with the two team shields. */
+/** Score board of two teams; what is inside the element stands under the score. */
 @Component({
   selector: 'sfl-scoreboard',
-  imports: [FlipDigitsComponent],
+  imports: [FlipDigitsComponent, ShirtComponent, TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -386,15 +388,28 @@ export class PitchComponent {
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 16px;
+    }
+    .board {
       background: var(--sfl-score-bg);
       color: #f6f1e4;
       padding: 20px;
       border-radius: var(--sfl-radius);
     }
+    .side {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
+    }
+    .side.r {
+      flex-direction: row-reverse;
+    }
     .team {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
+      overflow-wrap: break-word;
     }
     .team.r {
       text-align: right;
@@ -418,9 +433,27 @@ export class PitchComponent {
       color: #b3aa94;
       font-size: 13px;
     }
+    @media (max-width: 640px) {
+      .side,
+      .side.r {
+        flex-direction: column;
+        gap: 6px;
+      }
+      .side:has(sfl-shirt) .team {
+        text-align: center;
+        align-items: center;
+      }
+    }
     @media (max-width: 520px) {
+      .board {
+        padding: 16px 12px;
+      }
+      .sb {
+        gap: 8px;
+      }
       .name {
-        font-size: 20px;
+        font-size: 18px;
+        letter-spacing: 0;
       }
       .score {
         font-size: 40px;
@@ -428,25 +461,52 @@ export class PitchComponent {
     }
   `,
   template: `
-    <div
-      class="sb"
-      role="group"
-      [attr.aria-label]="aName() + ' ' + a() + ' to ' + b() + ' ' + bName()"
-    >
-      <div class="team">
-        <span class="name">{{ aName() }}</span>
-        <span class="sub">{{ aSub() }}</span>
+    <div class="board">
+      <div
+        class="sb"
+        role="group"
+        [attr.aria-label]="aName() + ' ' + a() + ' to ' + b() + ' ' + bName()"
+      >
+        <div class="side">
+          @if (aColor(); as color) {
+            <sfl-shirt
+              [color]="color"
+              [number]="aNumber()"
+              [size]="72"
+            />
+          }
+          <div class="team">
+            <sfl-team-name
+              class="name"
+              [name]="aName()"
+            />
+            <span class="sub">{{ aSub() }}</span>
+          </div>
+        </div>
+        <sfl-flip-digits
+          class="score"
+          [value]="a() + ':' + b()"
+          [label]="a() + ' to ' + b()"
+          [size]="56"
+        />
+        <div class="side r">
+          @if (bColor(); as color) {
+            <sfl-shirt
+              [color]="color"
+              [number]="bNumber()"
+              [size]="72"
+            />
+          }
+          <div class="team r">
+            <sfl-team-name
+              class="name"
+              [name]="bName()"
+            />
+            <span class="sub">{{ bSub() }}</span>
+          </div>
+        </div>
       </div>
-      <sfl-flip-digits
-        class="score"
-        [value]="a() + ':' + b()"
-        [label]="a() + ' to ' + b()"
-        [size]="56"
-      />
-      <div class="team r">
-        <span class="name">{{ bName() }}</span>
-        <span class="sub">{{ bSub() }}</span>
-      </div>
+      <ng-content />
     </div>
   `,
 })
@@ -457,6 +517,11 @@ export class ScoreboardComponent {
   readonly b = input.required<number>();
   readonly aSub = input('');
   readonly bSub = input('');
+  /** The colour of a team puts its shirt on the board, with the number of the captain (S10.182). */
+  readonly aColor = input('');
+  readonly bColor = input('');
+  readonly aNumber = input<number | null>(null);
+  readonly bNumber = input<number | null>(null);
 }
 
 export interface CalendarCell {
