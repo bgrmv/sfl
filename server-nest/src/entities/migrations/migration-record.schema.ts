@@ -121,6 +121,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'media.playerId becomes playerIds, the season is taken from the game, WebP copies without EXIF are made of the stored photos',
   },
   {
+    name: 'forecast-backfill',
+    kind: 'once',
+    story: 'S10.148',
+    description:
+      'published games without metadata.forecast get it by the careers before each game; a stored one stays',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',
