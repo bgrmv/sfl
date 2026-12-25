@@ -1,4 +1,8 @@
-import { pictureOf } from './player-stats';
+import {
+  isArchived,
+  pictureOf,
+  type PlayerLike as Person,
+} from './player-stats';
 import type { ActivityGame, LeagueActivity } from '@sfl/domain';
 import type { SelectFilter, SelectOption, StatChip } from '@shared/ui/kit';
 
@@ -49,6 +53,19 @@ export function playerTraits(id: string, activity: LeagueActivity): string[] {
     ...(!activity.active.size || activity.active.has(id) ? ['active'] : []),
     ...(activity.recentCaptains.has(id) ? ['recentCaptain'] : []),
   ];
+}
+
+/**
+ * Who is offered in a list of choice (S8.32): not the archived, unless chosen already (`kept`).
+ * The deceased stay: the games of the past are still filled in.
+ */
+export function offeredPlayers<T extends { id: string; user?: unknown }>(
+  players: readonly T[],
+  kept: ReadonlySet<string> = new Set(),
+): T[] {
+  return players.filter(
+    p => !isArchived(p as Pick<Person, 'user'>) || kept.has(p.id),
+  );
 }
 
 /** The name and the face of a player in an option: the photo, or the first letter (S10.85). */

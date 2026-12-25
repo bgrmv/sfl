@@ -68,7 +68,7 @@ describe('API: the last admin and the photo of the person (S13.14)', () => {
         ),
       'erases the person': (target: Admin, auth: string) =>
         send('post', `/players/${target.playerId}/anonymize`, {}, auth),
-      'deletes the player': (target: Admin, auth: string) =>
+      'archives the player': (target: Admin, auth: string) =>
         send('delete', `/players/${target.playerId}`, {}, auth),
     };
     type Admin = Awaited<ReturnType<typeof anAdmin>>;
@@ -93,6 +93,7 @@ describe('API: the last admin and the photo of the person (S13.14)', () => {
             const left = await users().countDocuments({
               roles: admin,
               blockedAt: { $exists: false },
+              archivedAt: { $exists: false },
               email: { $type: 'string' },
             });
             expect(left, JSON.stringify(answers.map(r => r.status))).toBe(1);

@@ -149,7 +149,7 @@ export class GamesService {
     const fansOf = (g: object) =>
       (g as { fanIds?: string[] | null }).fanIds ?? null;
     // The fans are named here too (S10.141)
-    const [names, people] = await Promise.all([
+    const [authors, people] = await Promise.all([
       storyAuthorNames(this.connection, games.map(idOf).filter(Boolean)),
       peopleOf(
         this.connection,
@@ -158,7 +158,10 @@ export class GamesService {
     ]);
     return games.map(g => ({
       ...g,
-      storyAuthor: idOf(g) ? (names.get(idOf(g)) ?? '') : '',
+      storyAuthor: authors.get(idOf(g))?.name ?? '',
+      ...(authors.get(idOf(g))?.deceased
+        ? { storyAuthorDeceased: true }
+        : null),
       // A fan belongs to a game: the author is marked when he is a fan of this one
       storyAuthorFan: !!idOf(g) && !!fansOf(g)?.includes(idOf(g)),
       ...(fansOf(g) ? { fans: namedFans(fansOf(g)!, people) } : null),
@@ -577,8 +580,17 @@ export class GamesService {
         this.assertCalendar(input, stored);
         // A patch without statistics keeps the stored ones, and they decide the status
         const statistics = input.statistics ?? stored.statistics ?? [];
-        await assertStoryAuthor(this.connection, input.storyAuthorId);
-        await assertFans(this.connection, input.fanIds, statistics);
+        await assertStoryAuthor(
+          this.connection,
+          input.storyAuthorId,
+          stored.storyAuthorId,
+        );
+        await assertFans(
+          this.connection,
+          input.fanIds,
+          statistics,
+          stored.fanIds,
+        );
         const status = savedGameStatus(
           input.status ?? stored.status,
           statistics.length,
@@ -632,8 +644,17 @@ export class GamesService {
       return await this.changeGames(async session => {
         const stored = await this.assertEditable(_id, game, editor, session);
         this.assertCalendar(game, stored);
-        await assertStoryAuthor(this.connection, game.storyAuthorId);
-        await assertFans(this.connection, game.fanIds, game.statistics ?? []);
+        await assertStoryAuthor(
+          this.connection,
+          game.storyAuthorId,
+          stored.storyAuthorId,
+        );
+        await assertFans(
+          this.connection,
+          game.fanIds,
+          game.statistics ?? [],
+          stored.fanIds,
+        );
         const status = savedGameStatus(
           game.status,
           game.statistics?.length ?? 0,

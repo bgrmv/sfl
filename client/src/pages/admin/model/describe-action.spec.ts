@@ -26,6 +26,9 @@ describe('describeAction', () => {
       'did a task of the closing of a season',
     ],
     ['POST', '/rest/users/:id/unblock', 'unblocked a user'],
+    ['PUT', '/rest/users/:id/state', 'changed the state of a user'],
+    ['DELETE', '/rest/players/:id', 'archived a player'],
+    ['DELETE', '/rest/players/:id/photo', 'deleted a player'],
   ])('%s %s is "%s"', (method, route, words) => {
     expect(describeAction(method, route)).toBe(words);
   });

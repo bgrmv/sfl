@@ -48,6 +48,10 @@ import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
 import { presentPlayer } from './utils/present-player';
 
+/** A valid token names the caller on the public routes too (S8.10). */
+const signedIn = (req: object): boolean =>
+  Boolean((req as { user?: unknown }).user);
+
 /** The account of a player, whether the user is read with him or only referenced. */
 const userIdOf = (player: { user?: unknown }): string => {
   const user = player.user as { _id?: unknown } | string | null | undefined;
@@ -144,7 +148,7 @@ export class PlayersController {
       players.map(p => userIdOf(p)).filter(Boolean),
     );
     return players.map(player => {
-      const shown = presentPlayer(player, admin);
+      const shown = presentPlayer(player, admin, undefined, signedIn(req));
       const fanGames = tallies.get(userIdOf(player));
       return fanGames ? { ...shown, fanGames } : shown;
     });
@@ -222,6 +226,7 @@ export class PlayersController {
       player,
       admin,
       admin ? await this.playersService.birthDayOf(id) : undefined,
+      signedIn(req),
     );
   }
 
@@ -291,16 +296,17 @@ export class PlayersController {
     return created;
   }
 
+  /** Into the archive (S8.32): the player and the account stay, the person leaves the lists. */
   @Can('players.delete')
   @Delete(':id')
   @ApiOkResponse({ type: Player })
   @ApiBadRequestResponse({ description: 'Invalid id' })
   @ApiNotFoundResponse({ description: 'Player is not found' })
-  @ApiConflictResponse({ description: 'The player has games' })
+  @ApiConflictResponse({ description: 'The person is marked as deceased' })
   async delete(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.delete(id, actorOf(req));
+    return await this.playersService.archive(id, actorOf(req));
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.

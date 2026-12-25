@@ -32,6 +32,7 @@ export * from './info-tip';
 export * from './person-name';
 export * from './picture-url';
 export * from './fan-mark';
+export * from './memorial-ribbon';
 
 import { FeatureDirective } from './feature';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
@@ -62,6 +63,7 @@ import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
 import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
 import { FanMarkComponent } from './fan-mark';
+import { MemorialRibbonComponent } from './memorial-ribbon';
 import { FlipDigitsComponent } from './flip';
 import { SeasonRibbonComponent } from './ribbon';
 import {
@@ -121,6 +123,7 @@ export const KIT = [
   MonthComponent,
   IconComponent,
   FanMarkComponent,
+  MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,
   SortSelectComponent,

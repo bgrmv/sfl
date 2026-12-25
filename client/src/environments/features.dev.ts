@@ -46,6 +46,7 @@ export const DEV_FEATURES = {
   FF_GAME_SQUADS: true,
   FF_GAME_PICK_ORDER: true,
   FF_GAME_FANS: true,
+  FF_MEMORIAL_RIBBON: true,
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: true,
   FF_GAME_COMMENTS: true,

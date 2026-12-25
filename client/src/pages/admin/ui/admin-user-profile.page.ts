@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { PlayersService } from '@entities/player';
+import { canBeLinked, PlayersService } from '@entities/player';
 import {
   matchPlayers,
   PlayerClaimsService,
@@ -20,6 +20,7 @@ import {
 import { ROLE_RANK, type RankedRole } from '@sfl/domain';
 import { adminUserUpdateInputSchema } from '@sfl/schemas';
 import type {
+  AccountStateInput,
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
@@ -40,6 +41,7 @@ import {
   accountRights,
   ROLE_SUMMARY,
   roleLabel,
+  STATE_LABEL,
 } from '../model/account-rights';
 
 /**
@@ -143,11 +145,17 @@ import {
               >
                 {{ fullName() }}
               </sfl-person-name>
+              @if (row()?.state === 'deceased') {
+                <sfl-memorial-ribbon [size]="22" />
+              }
             </h1>
             <div class="k-row">
               <sfl-role-badge [roles]="p.roles" />
               @if (p.fanGames) {
                 <sfl-fan-mark [text]="fanText(p.fanGames)" />
+              }
+              @if (closed(); as words) {
+                <sfl-badge tone="muted">{{ words }}</sfl-badge>
               }
               @if (row()?.blocked) {
                 <sfl-badge tone="neg">Blocked</sfl-badge>
@@ -322,10 +330,21 @@ import {
                   <span class="k-muted k-small">
                     · {{ b.at | date: 'd MMM y, HH:mm' }}
                   </span>
+                } @else if (closed()) {
+                  Cannot sign in
                 } @else {
                   Can sign in
                 }
               </dd>
+              @if (closed(); as words) {
+                <dt>State</dt>
+                <dd>
+                  {{ words }}
+                  <span class="k-muted k-small">
+                    · {{ row()?.stateAt | date: 'd MMM y' }}
+                  </span>
+                </dd>
+              }
             </dl>
             @if (rights().block) {
               <div class="profile-actions">
@@ -351,6 +370,45 @@ import {
                   </button>
                 }
               </div>
+            }
+            @if (rights().state && row()) {
+              <div class="profile-actions">
+                @if (closed()) {
+                  <button
+                    sflBtn
+                    variant="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setState('active')"
+                  >
+                    Bring back
+                  </button>
+                } @else {
+                  <button
+                    sflBtn
+                    variant="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setState('archived')"
+                  >
+                    Archive
+                  </button>
+                  <button
+                    *sflFeature="'FF_MEMORIAL_RIBBON'"
+                    sflBtn
+                    variant="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setState('deceased')"
+                  >
+                    Passed away
+                  </button>
+                }
+              </div>
+              <p class="k-hint">
+                Nobody is deleted: the person stays in the games and the
+                statistics.
+              </p>
             }
           </sfl-card>
 
@@ -539,7 +597,7 @@ export class AdminUserProfilePageComponent {
         .subscribe(result => {
           if (result.ok)
             this.allPlayers.set(
-              result.value.map(p => ({
+              result.value.filter(canBeLinked).map(p => ({
                 id: p.id,
                 nickname: p.nickname,
                 number: p.number ?? null,
@@ -651,6 +709,37 @@ export class AdminUserProfilePageComponent {
         this.apply(this.users.block(this.id(), reason), row =>
           this.row.set(row),
         );
+      });
+  }
+
+  /** The archive and "passed away" in words, empty for an open account (S8.32). */
+  protected readonly closed = computed(
+    () => STATE_LABEL[this.row()?.state ?? 'active'],
+  );
+
+  /** Instead of deletion (S8.32): asked first, as the person is signed out at once. */
+  protected setState(state: AccountStateInput['state']) {
+    const send = () =>
+      this.apply(this.users.setState(this.id(), state), row =>
+        this.row.set(row),
+      );
+    if (state === 'active') return send();
+    const archive = state === 'archived';
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: archive
+            ? `Archive ${this.fullName()}?`
+            : `Mark ${this.fullName()} as passed away?`,
+          text: archive
+            ? 'The person cannot sign in and is not offered in the lists of choice. The games and the statistics stay.'
+            : 'A black ribbon stands next to the name for everybody, and the account cannot be signed in to. The games and the statistics stay.',
+          confirmLabel: archive ? 'Archive' : 'Passed away',
+        } satisfies ConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((confirmed: boolean) => {
+        if (confirmed) send();
       });
   }
 

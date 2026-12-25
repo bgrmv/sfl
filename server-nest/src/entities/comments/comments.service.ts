@@ -163,14 +163,19 @@ export class CommentsService {
     ];
     const people = ids.length
       ? await this.users
-          .find({ _id: { $in: ids.map(uuid) } }, { name: 1, nickname: 1 })
-          .lean<(Person & { _id: unknown })[]>()
+          .find(
+            { _id: { $in: ids.map(uuid) } },
+            { name: 1, nickname: 1, deceasedAt: 1 },
+          )
+          .lean<(Person & { _id: unknown; deceasedAt?: Date })[]>()
       : [];
-    const names = new Map(people.map(p => [String(p._id), nameOf(p)]));
+    const authors = new Map(people.map(p => [String(p._id), p]));
     return comments.map(comment => {
       const json = comment.toJSON() as Record<string, any>;
       if (comment.authorId) {
-        json.name = names.get(comment.authorId) ?? FORMER_USER;
+        const author = authors.get(comment.authorId);
+        json.name = author ? nameOf(author) : FORMER_USER;
+        if (author?.deceasedAt) json.deceased = true;
       }
       return json;
     });

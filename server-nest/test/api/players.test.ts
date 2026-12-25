@@ -94,7 +94,7 @@ describe('API: players', () => {
     expect(after.body.data.nickname).toBe('Renamed');
   });
 
-  it('deletes a player together with the user', async () => {
+  it('DELETE archives: the player and the user stay (S8.32)', async () => {
     const [player] = await createPlayers(t, 1);
 
     const res = await t.api().delete(`/rest/players/${player.id}`).set(auth());
@@ -103,8 +103,10 @@ describe('API: players', () => {
     const list = await t
       .api()
       .get('/rest/players')
+      .set(auth())
       .query({ ids: player.id, includeMetadata: false });
-    expect(list.body.data).toHaveLength(0);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0].user.archived).toBe(true);
   });
 
   it('recalculates the season for the given players', async () => {
@@ -438,13 +440,13 @@ describe('API: players', () => {
       expect(res.status).toBe(200);
     });
 
-    it('a player with games cannot be deleted: 409, the records stay', async () => {
+    it('DELETE of a player with games archives him, the records stay (S8.32)', async () => {
       const [a, b] = await createPlayers(t, 2);
       await postGame(t, gameBody([a.id, b.id], { number: 31, season: 2021 }));
 
       const res = await t.api().delete(`/rest/players/${a.id}`).set(auth());
 
-      expect(res.status).toBe(409);
+      expect(res.status).toBe(200);
       expect((await t.api().get(`/rest/players/${a.id}`)).status).toBe(200);
     });
 

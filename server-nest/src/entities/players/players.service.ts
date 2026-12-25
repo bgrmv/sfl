@@ -132,9 +132,17 @@ export class PlayersService {
    * changes nothing.
    */
   async joinTournament(id: string, season: number): Promise<string[]> {
-    const player = await this.playerModel.exists({ _id: id }).exec();
+    const player = await this.playerModel
+      .findById(id)
+      .select('user')
+      .populate({ path: 'user', select: 'archivedAt deceasedAt' })
+      .lean<{ user?: { archivedAt?: Date; deceasedAt?: Date } }>()
+      .exec();
     if (!player) throw new NotFoundException('Player is not found');
     await this.seasonLock.assertOpen(season);
+    if (player.user?.archivedAt || player.user?.deceasedAt) {
+      throw new ConflictException('The account of the player is closed');
+    }
     const entrants = await this.tournamentEntrants(season);
     const games = await this.gameModel
       .find(
@@ -269,36 +277,15 @@ export class PlayersService {
     }
   }
 
-  /** The account goes with the player, so it must be below the actor (S13.1). */
-  async delete(id: string, actor: AccountActor): Promise<ServerPlayer> {
-    // The games keep the player id in their statistics and metadata: deleting
-    // would leave dangling references and break the season totals
-    if (await this.gameModel.exists({ 'statistics.playerId': id })) {
-      throw new ConflictException('The player has games and cannot be deleted');
-    }
-
+  /**
+   * The person leaves the league (S8.32): the account goes to the archive, the player, the
+   * games and the photos stay. The account must be below the actor (S13.1).
+   */
+  async archive(id: string, actor: AccountActor): Promise<ServerPlayer> {
     const person = await this.personOf(id);
     if (!person) throw new NotFoundException('Player is not found');
-    await this.usersService.guardAccount(person.userId, actor, 'edit');
-
-    const deletedPlayer = await this.usersService.deleteWith(
-      person.userId,
-      async session => {
-        const player = await this.playerModel
-          .findByIdAndDelete(id, { session })
-          .populate('user')
-          .exec();
-        if (!player) throw new NotFoundException('Player is not found');
-        return player;
-      },
-    );
-    await this.mediaModel.updateMany(
-      { playerIds: new Types.ObjectId(id) },
-      { $pull: { playerIds: new Types.ObjectId(id) } },
-    );
-    await this.images.removeAvatar(deletedPlayer.photo);
-
-    return deletedPlayer;
+    await this.usersService.archive(person.userId, actor);
+    return this.findById(id);
   }
 
   /**

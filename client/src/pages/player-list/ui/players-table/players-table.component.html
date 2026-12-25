@@ -243,13 +243,13 @@
           mat-icon-button
           [disabled]="false && !user?.roles?.includes('ADMIN')"
           color="primary"
-          aria-label="Delete the player"
-          title="Delete the player"
+          aria-label="Archive the player"
+          title="Archive the player"
           (click)="deletePlayer(element)"
         >
           <mat-icon
             color="warn"
-            fontIcon="delete"
+            fontIcon="archive"
           />
         </button>
       }

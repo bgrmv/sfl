@@ -81,6 +81,8 @@ export function goalKinds(
 export interface SquadPlayer {
   id: string;
   name: string;
+  /** The person has died: the ribbon (S8.32). */
+  deceased: boolean;
   pos: string | null | undefined;
   posDetail: string | null | undefined;
   /** The position of each half, when the halves are entered (S10.107). */
@@ -119,6 +121,8 @@ export function gameView(
   game: IGameDTO,
   names: ReadonlyMap<string, string>,
   system: RatingSystemName = 'Ancient',
+  /** The players who died (S8.32). */
+  deceased: ReadonlySet<string> = new Set(),
 ) {
   const nameOf = (id: string) => names.get(id) ?? 'Unknown';
   const meta = game.metadata ?? {};
@@ -251,6 +255,7 @@ export function gameView(
         return {
           id: s.playerId,
           name: nameOf(s.playerId),
+          deceased: deceased.has(s.playerId),
           // Positions exist from S26/27 only (S10.127)
           pos: positions ? s.position : null,
           posDetail: positions ? s.positionDetail : null,
@@ -333,6 +338,7 @@ export function gameView(
         return {
           id,
           name: nameOf(id),
+          deceased: deceased.has(id),
           place,
           medal: place ? MVP_MEDAL_NAMES[place] : '',
           reason: reasonOf(id),
@@ -356,12 +362,14 @@ export function gameView(
     story: game.description,
     storyAuthor: game.storyAuthor ?? '',
     storyAuthorFan: !!game.storyAuthorFan,
+    storyAuthorDeceased: !!game.storyAuthorDeceased,
     // The fans (S10.141): a player by the nickname the page knows, with a link; anyone else as text
     fans: (game.fans ?? []).map((fan, i) => ({
       // A visitor gets no id of the account (S13.7): two fans may have one name
       key: i,
       name: (fan.playerId && names.get(fan.playerId)) || fan.name,
       playerId: fan.playerId,
+      deceased: !!fan.deceased,
     })),
   };
 }

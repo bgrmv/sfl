@@ -35,6 +35,8 @@ type UserRow = {
     email?: string;
     picture?: string;
   }[];
+  archivedAt?: Date;
+  deceasedAt?: Date;
 };
 
 /** A user id as the database keeps it; typed as the schema's string. */
@@ -164,10 +166,13 @@ export class PlayerClaimsService {
     const player = await this.players.findById(playerId).lean<PlayerRow>();
     if (!player?.user) throw new NotFoundException('The player is not found');
     const owner = await this.users
-      .findById(player.user, 'identities')
+      .findById(player.user, 'identities archivedAt deceasedAt')
       .lean<UserRow>();
     if (owner?.identities?.length) {
       throw new ConflictException('The player already has an account');
+    }
+    if (owner?.archivedAt || owner?.deceasedAt) {
+      throw new ConflictException('The account of the player is closed');
     }
     return player;
   }

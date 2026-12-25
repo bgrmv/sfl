@@ -150,6 +150,7 @@ globalThis.sfl = async (method, path, body) => {
 - [ ] **История матча, админка:** `FF_ADMIN_HISTORY` — после выката S10.158 посмотрите в dev: чужой матч на проверке, правка, «To check» → «Reviewer edits». Миграция не нужна. S10.158
 - [ ] **Сверка счёта, админка:** `FF_WIZARD_SCORE_CHECK` — посмотрите в dev шаг «Statistics», блок «Check the score» под таблицей: итоговый счёт против таблицы, расхождение не даёт подтвердить матч. Миграция не нужна. S10.85
 - [ ] **Уведомления:** `FF_NOTIFICATIONS` — утвердите макет (`docs/design/canvas/Notifications.dc.html`) и посмотрите в dev колокольчик и `/notifications`. Лучше включить вместе с `FF_ADMIN_HISTORY`: часть уведомлений ведёт в «Reviewer edits». Миграция не нужна. S10.159
+- [ ] **Ленточка у имени умершего:** `FF_MEMORIAL_RIBBON` — когда согласуете её вид. Миграция не нужна. Состояния «Archive» и «Passed away» в «Users and access» работают и без флага. S8.32
 
 ## 6. Решить
 

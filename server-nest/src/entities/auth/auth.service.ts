@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'node:crypto';
+import { accountStateOf, maySignIn, type AccountState } from '@sfl/domain';
 import { Model, Types } from 'mongoose';
 import { Role } from '../roles';
 import { User } from '../users';
@@ -104,8 +105,12 @@ export class AuthService {
     // Every way in ends here: Google, a link, the development sign-in (S8.21)
     const account = await this.accountOf(userId);
     if (!account) throw new NotFoundException('User is not found');
-    if (account.blocked) {
-      throw new ForbiddenException('The account is blocked');
+    if (account.state !== 'active') {
+      throw new ForbiddenException(
+        account.state === 'blocked'
+          ? 'The account is blocked'
+          : 'The account is closed',
+      );
     }
     const { claims } = account;
     const sid = randomUUID();
@@ -160,11 +165,14 @@ export class AuthService {
     if (!claims) return null;
 
     const user = await this.userModel
-      .findById(uuid(claims._id), 'tokenVersion blockedAt')
+      .findById(
+        uuid(claims._id),
+        'tokenVersion blockedAt archivedAt deceasedAt',
+      )
       .lean()
       .exec();
     const live =
-      user && !user.blockedAt && (user.tokenVersion ?? 0) === claims.tv;
+      user && maySignIn(user) && (user.tokenVersion ?? 0) === claims.tv;
     return live ? claims : null;
   }
 
@@ -215,7 +223,11 @@ export class AuthService {
 
     // Read once: the new tokens carry the version that was checked here
     const account = await this.accountOf(claims._id);
-    if (!account || account.blocked || account.claims.tv !== claims.tv) {
+    if (
+      !account ||
+      account.state !== 'active' ||
+      account.claims.tv !== claims.tv
+    ) {
       return null;
     }
 
@@ -322,10 +334,10 @@ export class AuthService {
     };
   }
 
-  /** What the tokens of the account say, and whether an admin keeps it out (S8.21). */
+  /** What the tokens of the account say, and its state: only an active one is let in (S8.21, S8.32). */
   private async accountOf(
     id: string,
-  ): Promise<{ claims: TokenClaims; blocked: boolean } | null> {
+  ): Promise<{ claims: TokenClaims; state: AccountState } | null> {
     const user = await this.userModel
       .findById(uuid(id))
       .populate(['roles'])
@@ -338,7 +350,7 @@ export class AuthService {
         roles: user.roles.map(role => role.name),
         tv: user.tokenVersion ?? 0,
       },
-      blocked: Boolean(user.blockedAt),
+      state: accountStateOf(user),
     };
   }
 

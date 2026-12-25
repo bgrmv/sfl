@@ -15,6 +15,7 @@ const row = (over: Partial<RankingRow>): RankingRow => ({
   rank: 0,
   name: 'x',
   person: '',
+  deceased: false,
   who: { name: '', nickname: '', surname: '' },
   ini: 'X',
   no: null,
