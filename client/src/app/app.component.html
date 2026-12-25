@@ -138,6 +138,15 @@
   }
 }
 
+@if (welcomeDue()) {
+  @defer {
+    <sfl-beta-welcome
+      [links]="welcomeLinks()"
+      (closed)="welcomeSeen()"
+    />
+  }
+}
+
 @if (!adminArea()) {
   <!-- DUMMY (FF_SHELL_FOOTER): contacts, address and socials are filled in by the owner -->
   <footer

@@ -15,6 +15,7 @@ export const environment = {
     FF_SHELL_THEME_SWITCH: true,
     FF_SHELL_FOOTER: true,
     FF_SHELL_RELEASE_LINK: true,
+    FF_SHELL_BETA_WELCOME: true,
     // ---- design features (docs/design/flip-board-and-ribbon.md)
     FF_DESIGN_FLIP_BOARD: true,
     FF_DESIGN_SEASON_RIBBON: true,

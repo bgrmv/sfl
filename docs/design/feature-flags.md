@@ -1,6 +1,6 @@
 # Где висит каждый флаг
 
-Проверка 25.12.2026 ([S10.170](../backlog/E10-product-features/S10.170.md)): все 130 флагов каталога, по коду и в браузере. Кто какой флаг видит, показывает сайт: «Roles and permissions» → «Feature flags». Статус каждой функции — [ff-adoption.md](ff-adoption.md).
+Проверка 25.12.2026 ([S10.170](../backlog/E10-product-features/S10.170.md)): все 130 флагов каталога того дня, по коду и в браузере. Кто какой флаг видит, показывает сайт: «Roles and permissions» → «Feature flags». Статус каждой функции — [ff-adoption.md](ff-adoption.md).
 
 ## Как это работает
 
@@ -21,6 +21,7 @@
 | `FF_SHELL_THEME_SWITCH`     | элемент            | шапка, кнопка темы                                                           | `/home`          |
 | `FF_SHELL_FOOTER`           | блок               | подвал всех страниц                                                          | `/home`          |
 | `FF_SHELL_RELEASE_LINK`     | элемент            | подвал, ссылка «What’s new»; без `FF_SHELL_FOOTER` не видна                  | `/home`          |
+| `FF_SHELL_BETA_WELCOME`     | блок               | окно первого визита «Welcome to SFL»; список в нём — открытые пункты меню    | `/home`          |
 | `FF_DESIGN_FLIP_BOARD`      | нигде              | в коде не используется, включать бесполезно                                  | —                |
 | `FF_DESIGN_SEASON_RIBBON`   | блок               | лента суббот: Games и главная                                                | `/games`         |
 | `FF_DESIGN_PERSON_NAME_TIP` | элемент            | подсказка «Имя «Ник» Фамилия» у имени человека: Statistics, Players, админка | `/admin/users`   |
