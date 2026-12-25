@@ -1,5 +1,5 @@
 import { teamColorLabel } from '@entities/team';
-import { seasonOf, weeksInSeason } from '@sfl/domain';
+import { seasonLabel, seasonOf, weeksInSeason } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -67,6 +67,7 @@ export class HomeComponent {
 
   private readonly today = new Date();
   protected readonly season = seasonOf(this.today);
+  protected readonly seasonName = seasonLabel(this.season);
   protected readonly loading = computed(
     () => this.games.loading() || this.players.loading(),
   );

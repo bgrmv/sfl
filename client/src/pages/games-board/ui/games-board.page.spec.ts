@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { seasonOf } from '@sfl/domain';
+import { seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GamesBoardPageComponent } from './games-board.page';
@@ -107,6 +107,21 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(rows[0]).toContain('Game 2');
     expect(rows[0]).toContain('Draft');
     expect(rows[1]).not.toContain('Draft');
+  });
+
+  it('names the seasons as every other page, S26/27 and not 2027 (S10.166)', () => {
+    const el = render([game(1, 'published')]);
+    const group = el.querySelector('sfl-segmented')!;
+    const names = [0, 1, 2].map(i => seasonLabel(season - i));
+    const buttons = [...group.querySelectorAll('button')];
+    expect(buttons.map(b => b.textContent?.trim())).toEqual(names);
+
+    // The choice still asks the server by the year
+    buttons[1].click();
+    el.fixture.detectChanges();
+    TestBed.tick();
+    expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
+    expect(el.textContent).toContain(names[1]);
   });
 
   it('each MVP stands next to their own medal, gold first (S10.165)', () => {

@@ -17,6 +17,7 @@ import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { boardQuery, parseBoardQuery } from '../model/board-query';
+import { seasonKeyOf } from '@shared/lib/season-label';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import { format } from 'date-fns';
 import {
@@ -69,9 +70,9 @@ import { KIT } from '@shared/ui/kit';
           <span class="k-label">Season</span>
           <sfl-segmented
             label="Season"
-            [options]="seasons"
-            [value]="season()"
-            (changed)="season.set($event)"
+            [options]="seasonNames"
+            [value]="seasonName()"
+            (changed)="season.set(seasonKeyOf($event))"
           />
           @if (canDrafts()) {
             <label
@@ -90,7 +91,7 @@ import { KIT } from '@shared/ui/kit';
         <sfl-season-ribbon
           *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
           [cells]="ribbon()"
-          [label]="'Saturdays of season ' + season()"
+          [label]="'Saturdays of ' + seasonName()"
         />
         <sfl-filter-bar [query]="tq()" />
         @if (loading()) {
@@ -244,6 +245,11 @@ export class GamesBoardPageComponent {
     String(this.thisYear - 1),
     String(this.thisYear - 2),
   ];
+  /** The address keeps 2027, the page says S26/27 as every other one (S10.166). */
+  protected readonly seasonNames = this.seasons.map(s =>
+    seasonLabel(Number(s)),
+  );
+  protected readonly seasonKeyOf = seasonKeyOf;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly initial = parseBoardQuery(
