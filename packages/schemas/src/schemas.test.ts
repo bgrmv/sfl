@@ -369,6 +369,28 @@ describe('gameSchema (what the server sends)', () => {
     expect(parsed.metadata).toEqual({ anything: 'the server calculated' });
   });
 
+  it('the snapshot of the forecast is two percents of each team in a system (S10.148)', () => {
+    const forecast = { ancient: { expected: [60, 40], real: [27, 73] } };
+    const withForecast = (value: unknown) =>
+      gameSchema.safeParse({
+        ...sent,
+        metadata: { score: [1, 2], forecast: value },
+      });
+
+    expect(withForecast(forecast).data?.metadata).toEqual({
+      score: [1, 2],
+      forecast,
+    });
+    expect(
+      withForecast({ ancient: { expected: [60], real: [27, 73] } }).success,
+    ).toBe(false);
+    expect(
+      withForecast({ ancient: { expected: [101, -1], real: [27, 73] } })
+        .success,
+    ).toBe(false);
+    expect(withForecast({}).success).toBe(false);
+  });
+
   it('a game without a review gets an empty link and text (S10.98)', () => {
     expect(gameSchema.parse(sent)).toMatchObject({
       kornatovskyLink: '',

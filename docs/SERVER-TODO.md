@@ -90,6 +90,15 @@ globalThis.sfl = async (method, path, body) => {
   await sfl('POST', 'migrations/copy-nickname-to-user', { apply: true });
   ```
 
+- [ ] `forecast-backfill` — прогноз для уже опубликованных игр; `skipped` должен быть пуст. S10.148
+
+  ```js
+  await sfl('POST', 'migrations/forecast-backfill', {});
+  await sfl('POST', 'migrations/forecast-backfill', { apply: true });
+  ```
+
+- [ ] Игры на проверке подтверждать **от старых к новым**: прогноз каждой игры считается по тем, что опубликованы раньше. S10.148
+
 - [ ] `media-copies` — до включения флагов фото. Том и коллекция `media` пусты, поэтому в пробном запуске ожидается `photos: 0`; иначе остановиться и сказать агенту. S15.2, S15.3
 
   ```js
