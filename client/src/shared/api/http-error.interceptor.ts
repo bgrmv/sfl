@@ -10,6 +10,9 @@ import { globalErrorMessage, isGlobalStatus } from './global-error';
 /** The forms of `/auth/*` show their own errors; a 401 there is not an expired session. */
 const AUTH_ROUTES = /\/auth\/(dev-sign-in|sign-out|refresh)(\?|$)/;
 
+/** Asked by the page itself, again and again (S10.159): nobody waits for the answer. */
+const BACKGROUND_ROUTES = /\/notifications\/counts(\?|$)/;
+
 /** N parallel requests fail together: show and redirect once per window. */
 const QUIET_MS = 3000;
 
@@ -35,6 +38,8 @@ class Once {
  * - 401 (the session is gone): to the sign-in page with `returnUrl`, so the
  *   person comes back to the page they were on.
  *
+ * A background question that failed is silent; an expired session is not.
+ *
  * The error always goes on untouched: `toResult` still turns it into a value.
  */
 export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
@@ -51,7 +56,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && !own) {
         if (isGlobalStatus(error.status)) {
-          if (once.first('global')) {
+          if (!BACKGROUND_ROUTES.test(request.url) && once.first('global')) {
             notify.fail(globalErrorMessage(error.status));
           }
         } else if (

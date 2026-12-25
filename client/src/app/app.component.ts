@@ -22,6 +22,7 @@ import {
   ReleaseSeenService,
   releaseLine,
 } from '@shared/lib/latest-release';
+import { NotificationBellComponent } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 // Straight from the files, not the index of the kit: the index would bring every component
@@ -56,6 +57,7 @@ type FooterLink = readonly [name: string, href: string, flag: FeatureKey];
     RouterLink,
     RouterLinkActive,
     UserMenuComponent,
+    NotificationBellComponent,
     ButtonDirective,
     FeatureDirective,
     IconComponent,

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,10 @@ function setup(roles: string[] | null) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: NotificationCountsStore,
+        useValue: { total: () => 3, watch: vi.fn() },
+      },
       {
         provide: AuthService,
         useValue: { ...authStub(roles ?? null), signOut: vi.fn() },
@@ -34,6 +39,16 @@ describe('AppComponent: the main menu', () => {
       expect(svg?.innerHTML, a.textContent!).not.toBe('');
       expect(Number(svg?.getAttribute('stroke-width'))).toBeGreaterThan(1.8);
     }
+  });
+});
+
+describe('AppComponent: the bell (S10.159)', () => {
+  const bell = (roles: string[] | null) =>
+    setup(roles).querySelector('header sfl-notification-bell a');
+
+  it('is in the header of a signed-in person, not of a guest', () => {
+    expect(bell(['USER'])?.getAttribute('href')).toBe('/notifications');
+    expect(bell(null)).toBeNull();
   });
 });
 

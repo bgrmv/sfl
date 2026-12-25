@@ -663,8 +663,9 @@ export class UsersService {
   async anonymize(id: string, actor: AccountActor): Promise<boolean> {
     await this.guardAccount(id, actor, 'edit');
     const userId = new mongoose.Types.UUID(id);
-    const user = await this.keepingAnAdmin(userId, session =>
-      this.userModel
+    const user = await this.keepingAnAdmin(userId, async session => {
+      await this.forgetNotifications(id, session);
+      return await this.userModel
         .findByIdAndUpdate(
           userId,
           {
@@ -685,12 +686,20 @@ export class UsersService {
           },
           { session },
         )
-        .exec(),
-    );
+        .exec();
+    });
     // `user` is the record before the change
     await this.images.removeAvatar(user?.avatar);
 
     return !!user;
+  }
+
+  /** What waited for the person waits for nobody (S10.159). */
+  private async forgetNotifications(id: string, session: ClientSession) {
+    await this.connection
+      .model('Notification')
+      .deleteMany({ accountId: String(id) }, { session })
+      .exec();
   }
 
   async deleteUserById(id: string | mongoose.Types.UUID) {
@@ -711,6 +720,7 @@ export class UsersService {
   ): Promise<T> {
     const { result, user } = await this.keepingAnAdmin(id, async session => {
       const result = await also(session);
+      await this.forgetNotifications(id, session);
       const user = await this.userModel
         .findByIdAndDelete(new mongoose.Types.UUID(id), { session })
         .exec();

@@ -683,6 +683,13 @@ export class WizardActionsComponent {
   );
 
   constructor() {
+    // A notification leads into "To check" (S10.159), once the game is there
+    let led = false;
+    effect(() => {
+      if (led || !this.w.askedCheck() || !this.w.game().id) return;
+      led = true;
+      untracked(() => this.chosen.set('todos'));
+    });
     // The checker would rather ask than change the game (S10.158)
     effect(() => {
       if (!this.w.askInstead()) return;

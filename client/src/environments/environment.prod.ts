@@ -113,6 +113,7 @@ export const environment = {
     FF_WIZARD_MEDIA: true,
     FF_AVATAR_EDIT: true,
     FF_WIZARD_TAGS: true,
+    FF_WIZARD_SCORE_CHECK: false,
     FF_ADMIN_SERVER: true,
     FF_ADMIN_MEDIA: true,
     // ---- shell (added with the environments)
@@ -140,6 +141,7 @@ export const environment = {
     FF_PAGE_SCORING: true,
     FF_PAGE_SYMBOLS: true,
     FF_PAGE_PROFILE: true,
+    FF_NOTIFICATIONS: false,
     FF_ADMIN_CLAIMS: true,
     FF_PROFILE_CLAIM: true,
     FF_PAGE_REGISTER: true,

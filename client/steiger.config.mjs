@@ -19,6 +19,13 @@ export default defineConfig([
     },
   },
   {
+    // 21 pages, one over the recommended 20 (S10.159). A page is a route of the site and moves
+    // to no other layer; a group folder would hide the slices from the patterns of ESLint.
+    // A warning, not an error: some of them are the hidden pages that S10.8 decides on.
+    files: ['./src/pages/**'],
+    rules: { 'fsd/excessive-slicing': 'warn' },
+  },
+  {
     // A slice with one user or none: the pages of the old client that wait for
     // the decision of S10.8 (hidden pages) and the pieces of the new admin.
     files: [
