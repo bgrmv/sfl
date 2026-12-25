@@ -1,6 +1,6 @@
 # Где висит каждый флаг
 
-Проверка 25.12.2026 ([S10.170](../backlog/E10-product-features/S10.170.md)): все 130 флагов каталога, по коду и в браузере. Кто какой флаг видит, показывает сайт: «Roles and permissions» → «Feature flags». Статус каждой функции — [ff-adoption.md](ff-adoption.md).
+Проверка 25.12.2026 ([S10.170](../backlog/E10-product-features/S10.170.md)): все 130 флагов каталога, по коду и в браузере; `FF_PROFILE_PREFERENCES` появился позже. Кто какой флаг видит, показывает сайт: «Roles and permissions» → «Feature flags». Статус каждой функции — [ff-adoption.md](ff-adoption.md).
 
 ## Как это работает
 
@@ -134,19 +134,20 @@
 
 ## Вход и профиль
 
-| Флаг                 | Что это  | Где                                                                    | Где посмотреть |
-| -------------------- | -------- | ---------------------------------------------------------------------- | -------------- |
-| `FF_PAGE_PROFILE`    | страница | `/profile` и пункт в меню под аватаром                                 | `/profile`     |
-| `FF_PROFILE_ACCOUNT` | блок     | мои данные                                                             | `/profile`     |
-| `FF_PROFILE_PLAYER`  | блок     | мой игрок                                                              | `/profile`     |
-| `FF_PROFILE_CLAIM`   | элемент  | «Это я», внутри `FF_PROFILE_PLAYER`; очередь — `FF_ADMIN_CLAIMS`       | `/profile`     |
-| `FF_PROFILE_SIGN_IN` | блок     | способы входа                                                          | `/profile`     |
-| `FF_PROFILE_PAGE`    | блок     | предпочтения и мои данные (выдуманные)                                 | `/profile`     |
-| `FF_AVATAR_EDIT`     | элемент  | загрузка фото в профиле и в карточке игрока админки                    | `/profile`     |
-| `FF_PAGE_REGISTER`   | страница | `/register`; решает ещё и сервер (`REGISTRATION_OPEN`)                 | —              |
-| `FF_SIGN_IN_REQUEST` | блок     | заявка на доступ на `/sign-in` и вкладка Requests в Users              | `/sign-in`     |
-| `FF_PAGE_CONNECT`    | страница | `/connect`, ссылки-приглашения, строка на `/sign-in`                   | `/connect`     |
-| `FF_CONNECT_PAGES`   | страница | содержимое `/connect`; пара к `FF_PAGE_CONNECT`; приглашениям не нужен | `/connect`     |
+| Флаг                     | Что это  | Где                                                                    | Где посмотреть |
+| ------------------------ | -------- | ---------------------------------------------------------------------- | -------------- |
+| `FF_PAGE_PROFILE`        | страница | `/profile` и пункт в меню под аватаром                                 | `/profile`     |
+| `FF_PROFILE_ACCOUNT`     | блок     | мои данные                                                             | `/profile`     |
+| `FF_PROFILE_PLAYER`      | блок     | мой игрок                                                              | `/profile`     |
+| `FF_PROFILE_CLAIM`       | элемент  | «Это я», внутри `FF_PROFILE_PLAYER`; очередь — `FF_ADMIN_CLAIMS`       | `/profile`     |
+| `FF_PROFILE_SIGN_IN`     | блок     | способы входа                                                          | `/profile`     |
+| `FF_PROFILE_PREFERENCES` | блок     | «Preferences»: с чего открываются страницы                             | `/profile`     |
+| `FF_PROFILE_PAGE`        | блок     | предпочтения и мои данные (выдуманные)                                 | `/profile`     |
+| `FF_AVATAR_EDIT`         | элемент  | загрузка фото в профиле и в карточке игрока админки                    | `/profile`     |
+| `FF_PAGE_REGISTER`       | страница | `/register`; решает ещё и сервер (`REGISTRATION_OPEN`)                 | —              |
+| `FF_SIGN_IN_REQUEST`     | блок     | заявка на доступ на `/sign-in` и вкладка Requests в Users              | `/sign-in`     |
+| `FF_PAGE_CONNECT`        | страница | `/connect`, ссылки-приглашения, строка на `/sign-in`                   | `/connect`     |
+| `FF_CONNECT_PAGES`       | страница | содержимое `/connect`; пара к `FF_PAGE_CONNECT`; приглашениям не нужен | `/connect`     |
 
 ## Админка
 
