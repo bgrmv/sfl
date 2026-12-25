@@ -58,7 +58,11 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/contrast.test.mjs',
   },
-  { id: 'release', cwd: '.', cmd: 'node --test scripts/release.test.mjs' },
+  {
+    id: 'release',
+    cwd: '.',
+    cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs',
+  },
   {
     id: 'pull-prod',
     cwd: '.',
