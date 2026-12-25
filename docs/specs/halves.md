@@ -308,7 +308,7 @@ H-10  Transfer · switched at half-time, POSITIONAL      3,5
 - Golden-master: ANCIENT меняется только у переходящих игроков (± и LR); POSITIONAL — на +0,5 за ничьи и у переходящих (пробел 1).
 - Страница «How points work»: тест сверяет числа раздела «Halves» с константами и разбором домена.
 - Вручную: мастер, матч S26/27 со всеми случаями из таблицы «Модель» — [S10.119](../backlog/E10-product-features/S10.119.md) (владелец; у агента нет браузера).
-- Покрытие домена: `pnpm --filter ./server-nest run test:coverage:domain` (порог 80%).
+- Покрытие домена: `pnpm --filter ./server-nest run test:coverage:domain` (порог — в [coverage-thresholds.json](../../coverage-thresholds.json), [S2.7](../backlog/E02-tests-ci/S2.7.md)).
 - Тесты: `packages/domain/src/halves-examples.test.ts` (H-01…H-18 по обеим системам, сверка с таблицей этой спецификации, свойства, M-01…M-09), `packages/domain/src/halves.fixtures.ts` (матчи примеров; с S10.70 входят в сборку как `@sfl/domain/halves-examples`, по ним считает примеры страница очков), `packages/schemas/src/halves.test.ts` (P-01…P-09), `server-nest/test/api/games.halves-examples.test.ts` (каждый H-xx и P-xx через API, суммы сезона), `games.halves.test.ts`, `migrations.split-positions-by-half.test.ts`, `client/src/features/game-edit/model/halves-edit.spec.ts` (мастер: 1-й тайм копируется во 2-й, травма, смена команды).
 
 ## История
