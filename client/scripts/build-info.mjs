@@ -10,7 +10,9 @@ const rootPackage = new URL('../../package.json', import.meta.url);
 export const readRootVersion = () =>
   JSON.parse(readFileSync(rootPackage, 'utf8')).version;
 
-export const gitCommit = () =>
+/** The image is built without `.git`: there the commit comes from GIT_COMMIT (Dockerfile). */
+export const gitCommit = (env = process.env) =>
+  env.GIT_COMMIT?.slice(0, 7) ||
   execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],

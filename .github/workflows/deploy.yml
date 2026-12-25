@@ -1,7 +1,9 @@
-name: Deploy
+name: Deploy to production
 
-# The title of a run in the list: the image tag by hand, the commit message on push
-run-name: 'Deploy → production: ${{ inputs.tag || github.event.head_commit.message }}'
+# The title of a run in the list. Expressions cannot cut a string, and head_commit.message
+# brings the body and the trailers along. An empty run-name on push makes GitHub show the
+# first line of the commit message (cut at about 70 characters)
+run-name: ${{ inputs.tag && format('Manual deploy of {0}', inputs.tag) || '' }}
 
 # Two environments only, dev and prod (ADR 0023).
 # push to main: check -> image in GHCR -> production (waits for the approval of the owner)
@@ -39,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: sha-${{ github.sha }}
+      version: ${{ steps.version.outputs.value }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -61,6 +64,7 @@ jobs:
             APP_VERSION=${{ steps.version.outputs.value }}
             NODE_IMAGE=mirror.gcr.io/library/node:22-bookworm-slim
             SITE_URL=${{ vars.SITE_URL }}
+            GIT_COMMIT=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:main
@@ -73,6 +77,7 @@ jobs:
     uses: ./.github/workflows/deploy-env.yml
     with:
       tag: ${{ needs.image.outputs.tag }}
+      label: v${{ needs.image.outputs.version }}
     secrets: inherit
 
   deploy-manual:

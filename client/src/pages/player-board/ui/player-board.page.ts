@@ -138,12 +138,26 @@ import type { FanTallyDTO } from '@sfl/schemas';
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/players">Players</a>
+        <a routerLink="/stats">Players</a>
         / {{ player()?.nickname ?? '…' }}
       </nav>
 
       @if (loading()) {
         <sfl-state kind="loading" />
+      } @else if (failed()) {
+        <sfl-state
+          kind="error"
+          title="The player did not load"
+          text="The server did not answer. Try again in a minute."
+        >
+          <button
+            sflBtn
+            type="button"
+            (click)="load()"
+          >
+            Try again
+          </button>
+        </sfl-state>
       } @else if (!player()) {
         <sfl-state
           title="Player not found"
@@ -151,7 +165,7 @@ import type { FanTallyDTO } from '@sfl/schemas';
         >
           <a
             sflBtn
-            routerLink="/players"
+            routerLink="/stats"
           >
             All players
           </a>
@@ -713,6 +727,7 @@ export class PlayerBoardPageComponent {
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly pictureOf = pictureOf;
   protected readonly loading = this.store.loading;
+  protected readonly failed = computed(() => !!this.store.error());
   private readonly chosen = inject(RatingSystemStore).system;
   /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
   protected readonly system = computed(() =>
@@ -866,4 +881,8 @@ export class PlayerBoardPageComponent {
     { name: 'Tank', rec: '3–1–4', pct: 38 },
     { name: 'Hawk', rec: '4–2–3', pct: 44 },
   ];
+
+  protected load() {
+    this.store.load();
+  }
 }

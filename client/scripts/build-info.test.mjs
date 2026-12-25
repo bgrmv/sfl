@@ -3,7 +3,7 @@
 // package.json (ADR 0022), the commit and the date.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildInfoSource, readBuildInfo } from './build-info.mjs';
+import { buildInfoSource, gitCommit, readBuildInfo } from './build-info.mjs';
 
 const NOW = new Date('2026-11-18T10:30:00.000Z');
 
@@ -68,5 +68,17 @@ describe('buildInfoSource', () => {
     assert.match(source, /export const BUILD_INFO = \{/);
     assert.match(source, /version: '1\.4\.0'/);
     assert.match(source, /commit: 'abc1234'/);
+  });
+});
+
+describe('gitCommit', () => {
+  it('takes the commit of the image build from GIT_COMMIT, shortened', () => {
+    assert.equal(
+      gitCommit({ GIT_COMMIT: '03acbb36f0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5' }),
+      '03acbb3',
+    );
+  });
+  it('asks git when GIT_COMMIT is empty', () => {
+    assert.match(gitCommit({ GIT_COMMIT: '' }), /^[0-9a-f]{7,}$/);
   });
 });

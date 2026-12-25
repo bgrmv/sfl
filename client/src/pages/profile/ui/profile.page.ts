@@ -16,7 +16,12 @@ import { AvatarEditorComponent, type NewAvatar } from '@features/avatar-edit';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, fanGamesText, KIT } from '@shared/ui/kit';
+import {
+  FeatureService,
+  fanGamesText,
+  KIT,
+  pictureSource,
+} from '@shared/ui/kit';
 import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
 
@@ -149,10 +154,10 @@ import { ProfileService } from '../api/profile.service';
           </form>
           @for (i of p.identities; track i.provider) {
             <div class="k-row">
-              @if (i.picture) {
+              @if (pictureSource(i.picture, 32); as picture) {
                 <img
                   style="border-radius: var(--sfl-radius)"
-                  [src]="i.picture"
+                  [src]="picture.src"
                   alt=""
                   width="32"
                   height="32"
@@ -398,6 +403,7 @@ export class ProfilePageComponent {
 
   // ---- the own photo (S15.4)
   protected readonly initialsOf = initials;
+  protected readonly pictureSource = pictureSource;
   protected readonly savingPhoto = signal(false);
   private readonly photoEditor = viewChild(AvatarEditorComponent);
   protected readonly googlePhoto = computed(() =>

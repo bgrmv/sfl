@@ -1,8 +1,11 @@
 // Run by `pnpm check` (step client:releases) with `node --test`.
 // docs/releases/*.md -> the data of the Release notes page and its RSS feed (S10.51, ADR 0022).
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
+  latestSource,
+  loadReleases,
   parseChange,
   parseEarlyHistory,
   parseRelease,
@@ -27,15 +30,54 @@ describe('parseChange', () => {
       parseChange(
         '- **New** (Statistics) Two systems. [S10.1](../backlog/x/S10.1.md)',
       ),
-      { kind: 'New', area: 'Statistics', text: 'Two systems.', story: 'S10.1' },
+      {
+        kind: 'New',
+        area: 'Statistics',
+        text: 'Two systems.',
+        stories: [{ id: 'S10.1', path: 'x/S10.1.md' }],
+      },
     );
+  });
+  it('takes every story of the line out of the text, at the end and in brackets', () => {
+    const at = id => `[${id}](../backlog/E10-product-features/${id}.md)`;
+    const end = parseChange(
+      `- **New** (Admin) Tags. ${at('S10.1')}, ${at('S10.2')},`,
+    );
+    assert.equal(end.text, 'Tags.');
+    assert.deepEqual(
+      end.stories.map(s => s.id),
+      ['S10.1', 'S10.2'],
+    );
+    const brackets = parseChange(
+      `- **New** (Admin) Fields (${at('S10.1')}) and rows (${at('S10.2')}, ${at('S10.1')}).`,
+    );
+    assert.equal(brackets.text, 'Fields and rows.');
+    assert.deepEqual(
+      brackets.stories.map(s => s.id),
+      ['S10.1', 'S10.2'],
+    );
+  });
+  it('shows no marks of Markdown: the page prints plain text', () => {
+    const change = parseChange(
+      '- **Under the hood** Words: [NEW](../NEW.md), `split-x`, **bold**.',
+    );
+    assert.equal(change.text, 'Words: NEW, split-x, bold.');
+    assert.deepEqual(change.stories, []);
+  });
+  it('reads the area written as "**Admin**:" too, so the filter finds the line', () => {
+    const change = parseChange('- **Fixed** **Admin**: a game saves.');
+    assert.equal(change.area, 'Admin');
+    assert.equal(change.text, 'a game saves.');
+    const free = parseChange('- **Improved** **Tables**: wide.');
+    assert.equal(free.area, undefined);
+    assert.equal(free.text, 'Tables: wide.');
   });
   it('story is optional', () => {
     assert.deepEqual(parseChange('- **Fixed** (Admin) A game saves.'), {
       kind: 'Fixed',
       area: 'Admin',
       text: 'A game saves.',
-      story: undefined,
+      stories: [],
     });
   });
   it('"Under the hood" has no area', () => {
@@ -43,7 +85,7 @@ describe('parseChange', () => {
       kind: 'Under the hood',
       area: undefined,
       text: 'Angular 22.',
-      story: undefined,
+      stories: [],
     });
   });
   it('refuses an unknown kind or area: the filter of the page needs a closed list', () => {
@@ -62,7 +104,7 @@ describe('parseRelease', () => {
     assert.equal(release.date, '2026-12-05');
     assert.equal(release.title, 'First release');
     assert.equal(release.changes.length, 2);
-    assert.equal(release.changes[0].story, 'S10.1');
+    assert.equal(release.changes[0].stories[0].id, 'S10.1');
   });
   it('refuses a file whose version differs from its name', () => {
     assert.throws(() => parseRelease(RELEASE, '1.1.0.md'), /1\.1\.0/);
@@ -111,6 +153,37 @@ describe('releasesSource', () => {
     assert.match(source, /do not edit or commit/);
     assert.match(source, /export const RELEASES_DATA = \{/);
     assert.match(source, /"version": "1\.0\.0"/);
+  });
+});
+
+describe('latestSource', () => {
+  it('holds only the version and the date: every page of the site loads it', () => {
+    const source = latestSource([parseRelease(RELEASE, '1.0.0.md')]);
+    assert.match(source, /"version": "1\.0\.0"/);
+    assert.match(source, /"date": "2026-12-05"/);
+    assert.doesNotMatch(source, /First release|changes/);
+  });
+  it('is null when there is no release yet', () => {
+    assert.match(latestSource([]), /LATEST_RELEASE = null;/);
+  });
+});
+
+describe('docs/releases', () => {
+  const dir = new URL('../../docs/releases', import.meta.url).pathname;
+  const { releases, early } = loadReleases(dir);
+  const changes = [...releases, ...early].flatMap(r => r.changes);
+
+  it('links only stories that are in the backlog', () => {
+    const missing = changes
+      .flatMap(c => c.stories)
+      .filter(s => !existsSync(`${dir}/../backlog/${s.path}`));
+    assert.deepEqual(missing, []);
+  });
+  it('leaves no Markdown in the text of the page', () => {
+    assert.deepEqual(
+      changes.map(c => c.text).filter(t => /\]\(|\*\*/.test(t)),
+      [],
+    );
   });
 });
 
