@@ -10,6 +10,7 @@ import {
   bearer,
   confirmTwice,
   createPlayers,
+  gameDay,
   TEAM_RED,
   TEAM_WHITE,
 } from '../helpers/fixtures';
@@ -52,7 +53,7 @@ describe('API: the examples and the checks of the halves', () => {
     return {
       number: ++number,
       season,
-      playedAt: `${season - 1}-10-03T10:00:00.000Z`,
+      playedAt: gameDay(season, number),
       status: 'draft',
       teams: [TEAM_WHITE, TEAM_RED],
       kornatovskyLink: '',
