@@ -237,6 +237,8 @@ export const playerShape = z.object({
   photo: z.optional(z.string()),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
+  /** The first calendar year in the league; only for who keeps players (S10.184). */
+  startYear: z.optional(z.number()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
   /** The games the person of the player came to as a fan (S10.141); absent: none. */
@@ -387,6 +389,60 @@ export const playerProfileSchema = z.object({
   positional: z.nullable(systemProfileSchema),
 });
 
+/** `GET /stats/compare`: two players and a season as its end year, or `all` for the career. */
+export const playersCompareQuerySchema = z
+  .object({
+    a: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    b: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    season: playerProfileQuerySchema.shape.season,
+  })
+  .check(
+    z.refine(q => q.a.toLowerCase() !== q.b.toLowerCase(), {
+      path: ['b'],
+      error: 'Two different players are needed',
+    }),
+  );
+
+/** A game both players were in; `scoreA` is of the team of the first, `scoreB` of its rival. */
+export const meetingGameSchema = z.object({
+  id: z.string(),
+  season: z.number(),
+  number: z.number(),
+  playedAt: z.string(),
+  together: z.boolean(),
+  scoreA: z.number(),
+  scoreB: z.number(),
+});
+
+/** The games a player captained: with the first draft and with the second. */
+export const captainResultsSchema = z.object({
+  first: playerRecordSchema,
+  second: playerRecordSchema,
+  goalsFor: z.number(),
+  goalsAgainst: z.number(),
+});
+
+/** The records are from the side of the first player, by the score of the game. */
+export const systemComparisonSchema = z.object({
+  against: playerRecordSchema,
+  together: playerRecordSchema,
+  /** The last five, the newest first. */
+  last: z.array(meetingGameSchema),
+  captains: z.object({
+    meetings: playerRecordSchema,
+    last: z.array(meetingGameSchema),
+    a: captainResultsSchema,
+    b: captainResultsSchema,
+  }),
+});
+
+/** Two players in the published games of a season or the career (S10.59). */
+export const playersCompareSchema = z.object({
+  ancient: systemComparisonSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemComparisonSchema),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
@@ -413,6 +469,8 @@ export type PlayerEditForm = z.infer<typeof playerEditFormSchema>;
 
 /** The longest note of a player (S10.106). */
 export const PLAYER_NOTE_MAX = 500;
+/** The oldest games of the league are of 1980: nobody started earlier (S10.184). */
+export const PLAYER_START_YEAR_MIN = 1980;
 
 // ---- Media (photos, S10.19) --------------------------------------------------
 

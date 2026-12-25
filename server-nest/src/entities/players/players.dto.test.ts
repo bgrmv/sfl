@@ -66,6 +66,10 @@ describe('UpdatePlayerDTO: role and direction (S10.88)', () => {
       { position: 'GK', positionDetail: 'CENTER' },
     ],
     ['a direction without a role', { positionDetail: 'CENTER' }],
+    [
+      'a direction of a role taken away',
+      { position: null, positionDetail: 'CENTER' },
+    ],
     ['the old code FRWD', { position: 'FRWD' }],
   ])('rejects %s', (_name, body) => {
     expect(UpdatePlayerDTO.safeParse(body).success).toBe(false);

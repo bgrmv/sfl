@@ -6,7 +6,7 @@ import {
   type PlayerRecord,
   type PlayerStyleAxis,
 } from '@sfl/schemas';
-import type { IPlayerMetadata } from './metadata.js';
+import type { GameOutcome, IPlayerMetadata } from './metadata.js';
 import { outcomeOf, type RatingSystemKey } from './outcomes.js';
 import type { RangeGameInput } from './player-range-metadata.js';
 
@@ -23,16 +23,17 @@ const PAIRS_SHOWN = 3;
 type GameRow = RangeGameInput['metadata']['players'][string];
 
 /** Played a half for each team: neither side is his. */
-const isTransfer = (row: GameRow) => row.asFirstDraft && row.asSecondDraft;
+export const isTransfer = (row: GameRow) =>
+  row.asFirstDraft && row.asSecondDraft;
 
-const newRecord = (): PlayerRecord => ({ games: 0, won: 0, draws: 0, lost: 0 });
+export const newRecord = (): PlayerRecord => ({
+  games: 0,
+  won: 0,
+  draws: 0,
+  lost: 0,
+});
 
-function addOutcome(
-  record: PlayerRecord,
-  row: GameRow,
-  system: RatingSystemKey,
-) {
-  const outcome = outcomeOf(row, system);
+export function addOutcome(record: PlayerRecord, outcome: GameOutcome) {
   record.games += 1;
   if (outcome === 'W') record.won += 1;
   if (outcome === 'D') record.draws += 1;
@@ -67,7 +68,7 @@ export function playerPairs(
       const records =
         other.asFirstDraft === row.asFirstDraft ? together : against;
       const record = records.get(otherId) ?? newRecord();
-      addOutcome(record, row, system);
+      addOutcome(record, outcomeOf(row, system));
       records.set(otherId, record);
     }
   }
@@ -97,9 +98,10 @@ export function colorRecords(
   const records = { yellow: newRecord(), red: newRecord() };
   for (const { game, row } of ownGames(games, playerId, system)) {
     const color = game.colors?.[row.asFirstDraft ? 0 : 1];
-    if (color === EnumTeamColor.Red) addOutcome(records.red, row, system);
+    const outcome = outcomeOf(row, system);
+    if (color === EnumTeamColor.Red) addOutcome(records.red, outcome);
     if (color === EnumTeamColor.Yellow || color === EnumTeamColor.White)
-      addOutcome(records.yellow, row, system);
+      addOutcome(records.yellow, outcome);
   }
   return records;
 }

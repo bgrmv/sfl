@@ -710,7 +710,7 @@ export class SegmentedComponent {
     }
     .lead {
       color: var(--sfl-muted);
-      max-width: 70ch;
+      max-width: 35em;
       margin-top: 4px;
     }
   `,
@@ -785,7 +785,7 @@ export class PageHeadComponent {
     }
     p {
       margin: 0;
-      max-width: 44ch;
+      max-width: 22em;
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-sm);
     }

@@ -15,11 +15,13 @@ import {
 import {
   openApiRef,
   playerProfileQuerySchema,
+  playersCompareQuerySchema,
   playerSeasonGamesQuerySchema,
   statsRangeQuerySchema,
 } from '@sfl/schemas';
 import type {
   PlayerProfileQuery,
+  PlayersCompareQuery,
   PlayerSeasonGamesQuery,
   StatsRangeQuery,
 } from '@sfl/schemas';
@@ -92,6 +94,24 @@ export class StatsController {
     if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
     return await this.stats.playerProfile(
       id.toLowerCase(),
+      season === 'all' ? null : Number(season),
+    );
+  }
+
+  // Two players side by side: their games together, against each other and as captains (S10.59)
+  @Public()
+  @Get('compare')
+  @ApiQuery({ name: 'a', required: true, type: String })
+  @ApiQuery({ name: 'b', required: true, type: String })
+  @ApiQuery({ name: 'season', required: true, type: String, example: '2027' })
+  @ApiBadRequestResponse({ description: 'Invalid ids or season' })
+  @Answers('PlayersCompare')
+  async compare(
+    @Query(new ZodValidationPipe(playersCompareQuerySchema))
+    { a, b, season }: PlayersCompareQuery,
+  ) {
+    return await this.stats.compare(
+      [a.toLowerCase(), b.toLowerCase()],
       season === 'all' ? null : Number(season),
     );
   }
