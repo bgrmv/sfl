@@ -91,6 +91,10 @@ export function validateGameRules({
           `${playerName(playerId)} has a medal of MVP that another player has too`,
         );
         break;
+      // Asked for the vote only: the required items of the wizard say it (S10.157), and a game
+      // published without an MVP is not broken
+      case 'mvp-missing':
+        break;
       // The fans (S10.141): the server checks that a fan does not play, it knows the accounts
       case 'fan-twice':
         errors.set('fan-twice', GAME_RULE_MESSAGES['fan-twice']);

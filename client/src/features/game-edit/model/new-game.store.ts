@@ -30,6 +30,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { gameAuthor } from '@sfl/domain';
 import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
 import { EnumGameStatus, GamesStore, SeasonStore } from '@entities/game';
@@ -236,6 +237,20 @@ export const NewGameStore = signalStore(
             game: { ...state.game, events: events ?? undefined },
           }));
         },
+        /** Back to what the server sent last: the changes not saved yet are dropped (S10.158). */
+        discardChanges(): void {
+          const initial = store.initialValue();
+          if (!initial) return;
+          const game = cloneDeep(initial);
+          patchState(store, { game });
+          store.initTeamsEntity(game.teams);
+          store.initEntityStatistics(
+            matchStatisticsPlayerData({
+              players: store.playersEntities(),
+              statistics: game.statistics as TPlayerStatisticFinal[],
+            }),
+          );
+        },
         updateGameFields(game: Partial<TGameFinal>): void {
           patchState(store, state => ({
             game: { ...state.game, ...game },
@@ -360,7 +375,11 @@ export const NewGameStore = signalStore(
                     notify.success(
                       confirmed.status === EnumGameStatus.Published
                         ? 'Game published'
-                        : 'Confirmed: the game is on review',
+                        : (confirmed.confirmations ?? []).some(
+                              c => c.accountId === gameAuthor(confirmed),
+                            )
+                          ? 'Confirmed: the game is on review'
+                          : 'Sent back to the author',
                     );
                     games?.initGamesStore({ season: currentSeason() });
                   },

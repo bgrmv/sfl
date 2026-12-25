@@ -32,13 +32,13 @@
 | [positions.md](positions.md)                     | Позиция игрока: роль и направление (море / центр / дюна)                                          | частично            | 11                |
 | [halves.md](halves.md)                           | Таймы: участие, позиция по таймам, очки                                                           | в коде, не на проде | 4                 |
 | [migrations-ledger.md](migrations-ledger.md)     | Журнал миграций данных                                                                            | внедрено            | 3                 |
-| [games-on-review.md](games-on-review.md)         | Автор игры, стадия «На проверке» и раздел Games on review                                         | частично            | 14                |
+| [games-on-review.md](games-on-review.md)         | Автор игры, стадия «На проверке» и раздел Games on review                                         | частично            | 16                |
 | [football-terms.md](football-terms.md)           | Футбольная терминология полей и интерфейса                                                        | частично            | 2                 |
 | [sign-in.md](sign-in.md)                         | Вход только через Google, учётные записи                                                          | частично            | 11                |
 | [roles.md](roles.md)                             | Роли и их иерархия                                                                                | частично            | 2                 |
 | [permissions.md](permissions.md)                 | Лестница ролей, права и флаги по ролям                                                            | в работе            | 3                 |
 | [comments.md](comments.md)                       | Комментарии к матчам: автор и проверка                                                            | частично            | 3                 |
-| [game-report.md](game-report.md)                 | Отчёт о матче: обзор тура, чек-лист, MVP и медали, победный гол, подписи                          | частично            | 15                |
+| [game-report.md](game-report.md)                 | Отчёт о матче: обзор тура, чек-лист, MVP и медали, победный гол, подписи                          | частично            | 16                |
 | [player-profile.md](player-profile.md)           | Профиль футболиста в админке: Add player, карточка, заметка                                       | частично            | 10                |
 | [statistics.md](statistics.md)                   | Страница «Статистика»: сезон, карьера, период, обе системы                                        | в работе            | 4                 |
 | [captains-tournament.md](captains-tournament.md) | Турнир капитанов: календарь, таблица «каждый с каждым», подсказки пар, плей-офф, участники сезона | в коде, не на проде | 8                 |

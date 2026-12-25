@@ -1,3 +1,4 @@
+import { saturdaysOfSeason } from '@sfl/domain';
 import { TestApp } from './test-app';
 
 export const moderator = (t: TestApp) => `Bearer ${t.moderatorToken}`;
@@ -69,15 +70,32 @@ export const stat = (
   ...overrides,
 });
 
-/** A valid game body: white captain scores 2 with the leg, red captain 1. */
+/**
+ * The afternoon of a game: the Saturday its season and number stand for (S10.82). A number or a
+ * season that is wrong on purpose gets the first Saturday: the schema refuses it, not the date.
+ */
+export const gameDay = (season: number, number: number) => {
+  const saturdays = saturdaysOfSeason(Number(season));
+  const day = saturdays[number - 1] ?? saturdays[0];
+  return new Date(day.getTime() + 10 * 3_600_000).toISOString();
+};
+
+/**
+ * A valid game body: white captain scores 2 with the leg, red captain 1. The date follows
+ * from the season and the number unless it is given.
+ */
 export function gameBody(
   playerIds: [string, string],
   overrides: Record<string, unknown> = {},
 ) {
+  const { number = 1, season = 2024 } = overrides as {
+    number?: number;
+    season?: number;
+  };
   return {
-    number: 1,
-    season: 2024,
-    playedAt: '2024-09-01T10:00:00.000Z',
+    number,
+    season,
+    playedAt: overrides.playedAt ?? gameDay(season, number),
     status: 'published',
     teams: [TEAM_WHITE, TEAM_RED],
     kornatovskyLink: '',
@@ -102,6 +120,7 @@ export function gameBody(
 /**
  * From S26/27 each team has one goalkeeper in each half (P-10, S10.130): the red captain of
  * `gameBody` plays forward, so he keeps the goal here.
+ * And a game has an MVP (S10.157): the white captain.
  */
 export function withGoalkeepers<
   T extends { statistics: Record<string, unknown>[] },
@@ -109,7 +128,7 @@ export function withGoalkeepers<
   return {
     ...body,
     statistics: body.statistics.map((s, i) =>
-      i === 1 ? { ...s, position: 'GK' } : s,
+      i === 1 ? { ...s, position: 'GK' } : { ...s, isMVP: true },
     ),
   };
 }

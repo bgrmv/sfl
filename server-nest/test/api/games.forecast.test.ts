@@ -118,7 +118,6 @@ describe('API: the forecast of a published game', () => {
         gameBody(ids, {
           number: 3,
           season: 2027,
-          playedAt: '2027-01-16T10:00:00.000Z',
           halfTimeAfter: 1,
           events: gameOrder(ids),
         }),

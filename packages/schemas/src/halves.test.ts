@@ -139,6 +139,8 @@ describe('Halves: in the rules of a game', () => {
     playerId,
     teamId,
     isCaptain: playerId === 'a' || playerId === 'b',
+    // From S26/27 a published game needs an MVP (S10.157)
+    isMVP: playerId === 'a',
     halves,
     ...extra,
   });

@@ -81,6 +81,15 @@ function fixture() {
           createdByName: 'Othername',
           doneBy: OWNER,
           doneByName: 'Ownername',
+          doneReason: 'OtherNick told me',
+          replies: [
+            {
+              id: 'r1',
+              text: 'OtherNick did',
+              createdBy: OWNER,
+              createdByName: 'Ownername',
+            },
+          ],
         },
       ],
     },
@@ -239,8 +248,29 @@ describe('anonymize-dump.cjs SFL_SITE_ADMIN_EMAIL', () => {
         createdByName: '',
         doneBy: OWNER,
         doneByName: '',
+        doneReason: '',
+        replies: [{ id: 'r1', text: '', createdBy: OWNER, createdByName: '' }],
       },
     ]);
+    expect(log).toContain('leaks: 0');
+  });
+
+  it('keeps the versions of a game, without the fingerprints of the texts (S10.158)', () => {
+    const dir = fixture();
+    const file = join(dir, 'prod.games.json');
+    const games = JSON.parse(readFileSync(file, 'utf8'));
+    games[1].returnedBy = OTHER;
+    games[1].history = [
+      { n: 1, by: OTHER, content: { number: 3, marks: { staffNote: 'ab12' } } },
+    ];
+    games[1].historyVotes = [{ accountId: OWNER, n: 1 }];
+    writeFileSync(file, JSON.stringify(games));
+    const { games: out, log } = run(dir, {});
+    expect(out[1].returnedBy).toBe(OTHER);
+    expect(out[1].history).toEqual([
+      { n: 1, by: OTHER, content: { number: 3, marks: {} } },
+    ]);
+    expect(out[1].historyVotes).toEqual([{ accountId: OWNER, n: 1 }]);
     expect(log).toContain('leaks: 0');
   });
 

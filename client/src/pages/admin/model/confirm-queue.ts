@@ -1,14 +1,21 @@
-import { confirmationRefusal, gameAuthor, openTodos } from '@sfl/domain';
+import { confirmationRefusal, gameAuthor } from '@sfl/domain';
 import {
   gameRuleViolations,
   hasPositions,
   isHalvesSeason,
+  MVP_MEDALS_FROM_SEASON,
   transferPlayerIds,
 } from '@sfl/schemas';
 import { EnumGameStatus, type IGameDTO } from '@entities/game';
+import { countToCheck, toCheckText, type ToCheck } from './to-check';
 
-/** What the confirming person looks at: the rules of a published game (GLOSSARY, S3.13). */
-export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
+/**
+ * The required items of a saved game: the rules of a published game (GLOSSARY, S3.13), the same
+ * items as the section Required of the wizard counts (S10.157).
+ */
+export function requiredOf(
+  game: IGameDTO,
+): { id: string; text: string; ok: boolean }[] {
   const violations = gameRuleViolations({
     status: EnumGameStatus.Published,
     season: game.season,
@@ -19,17 +26,30 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
   });
   const broken = (rule: string) => violations.some(v => v.rule === rule);
   return [
-    { text: 'Both teams are in the game', ok: game.teams.length === 2 },
-    { text: 'Each team has exactly one captain', ok: !broken('captain') },
+    {
+      id: 'captains',
+      text: 'Each team has exactly one captain',
+      ok: game.teams.length === 2 && !broken('captain'),
+    },
+    {
+      id: 'squads',
+      text: 'Both teams have players',
+      ok:
+        game.teams.length === 2 &&
+        game.teams.every(t => game.statistics.some(s => s.teamId === t.id)),
+    },
     // Positions exist from S26/27 only (S10.127)
     ...(hasPositions(game.season)
       ? [
           {
+            id: 'positions',
             text: 'Every player has a position',
-            ok: !broken('P-03') && !broken('team'),
+            ok:
+              game.statistics.length > 0 && !broken('P-03') && !broken('team'),
           },
           // Two goalkeepers (P-10, S10.130)
           {
+            id: 'goalkeepers',
             text: 'One goalkeeper in each team, each half',
             ok: !broken('P-10'),
           },
@@ -40,10 +60,12 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
     ...(isHalvesSeason(game.season) || transferPlayerIds(game.statistics).size
       ? [
           {
+            id: 'order',
             text: 'The goal order is complete',
             ok: !broken('P-09'),
           },
           {
+            id: 'halves',
             text: 'The half-time is marked, every half has its players',
             ok: !violations.some(
               v =>
@@ -55,13 +77,28 @@ export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
           },
         ]
       : []),
-    { text: 'The game has players', ok: game.statistics.length > 0 },
-    // MVP is optional (S10.97): nobody may be MVP, so it is no check here
+    // From S26/27 (S10.157); before it nobody may be MVP (S10.97), so it is no check
+    ...(game.season >= MVP_MEDALS_FROM_SEASON
+      ? [{ id: 'mvp', text: 'An MVP is chosen', ok: !broken('mvp-missing') }]
+      : []),
+  ];
+}
+
+/** What keeps the game from the vote, counted as the wizard counts it (S10.157). */
+export function toCheckOf(game: IGameDTO): ToCheck {
+  return countToCheck(requiredOf(game).filter(c => !c.ok).length, game.todos);
+}
+
+/** What the confirming person looks at: the required items, then the open questions and comments. */
+export function checklistOf(game: IGameDTO): { text: string; ok: boolean }[] {
+  const asked = countToCheck(0, game.todos);
+  return [
+    ...requiredOf(game),
     {
-      text: openTodos(game.todos)
-        ? `The to-do list is done: ${openTodos(game.todos)} open`
-        : 'The to-do list is done',
-      ok: openTodos(game.todos) === 0,
+      text: asked.total
+        ? `Questions and comments are closed: ${toCheckText(asked)} open`
+        : 'Questions and comments are closed',
+      ok: !asked.total,
     },
   ];
 }

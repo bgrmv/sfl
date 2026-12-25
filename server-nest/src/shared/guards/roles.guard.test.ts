@@ -12,8 +12,8 @@ import { RolesGuard } from './roles.guard';
 const guard = (
   required: EnumRole[] | undefined,
   isPublic = false,
-  action?: string,
-  allows = false,
+  actions?: string[],
+  allows: boolean | string = false,
 ) =>
   new RolesGuard(
     {
@@ -23,10 +23,13 @@ const guard = (
           : key === ROLES_KEY
             ? required
             : key === CAN_KEY
-              ? action
+              ? actions
               : undefined,
     } as unknown as Reflector,
-    { allows: async () => allows } as unknown as PermissionsService,
+    {
+      allows: async (_roles: string[], key: string) =>
+        typeof allows === 'string' ? key === allows : allows,
+    } as unknown as PermissionsService,
   );
 
 const as = (roles?: string[]) =>
@@ -62,12 +65,26 @@ describe('RolesGuard: a higher role has the rights of a lower one (S8.24)', () =
 
   it('@Can asks the threshold of the action (S8.28)', async () => {
     expect(
-      await guard(undefined, false, 'games.edit', true).canActivate(
+      await guard(undefined, false, ['games.edit'], true).canActivate(
         as(['EDITOR']),
       ),
     ).toBe(true);
     await expect(
-      guard(undefined, false, 'games.edit', false).canActivate(as(['ADMIN'])),
+      guard(undefined, false, ['games.edit'], false).canActivate(as(['ADMIN'])),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('@Can with two actions lets in who has one of them (S10.158)', async () => {
+    const either = ['games.confirm', 'games.edit'];
+    expect(
+      await guard(undefined, false, either, 'games.edit').canActivate(
+        as(['EDITOR']),
+      ),
+    ).toBe(true);
+    await expect(
+      guard(undefined, false, either, 'users.manage').canActivate(
+        as(['EDITOR']),
+      ),
     ).rejects.toThrow(ForbiddenException);
   });
 });
