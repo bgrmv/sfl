@@ -244,14 +244,20 @@ describe('AdminLayoutComponent', () => {
     for (const svg of inGroup) expect(weight(svg)).toBeLessThan(regular);
   });
 
-  it('a moderator on prod has Games, Users and Comments, nothing for higher roles', () => {
+  it('a moderator on prod has Games, Users, Comments, Tags and Media, nothing for higher roles', () => {
     const prod = (key: string) =>
       (prodEnvironment.features as Record<string, boolean>)[key] === true;
     const el = setup(prod, [], ['MODERATOR']);
 
     expect(
       [...el.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
-    ).toEqual(['/admin/games', '/admin/users', '/admin/comments']);
+    ).toEqual([
+      '/admin/games',
+      '/admin/users',
+      '/admin/comments',
+      '/admin/tags',
+      '/admin/media',
+    ]);
   });
 
   it('a moderator with every flag on also has the Overview, Users, Comments, Tags and Media', () => {
