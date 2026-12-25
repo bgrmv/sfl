@@ -5,7 +5,7 @@ import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
 import { map, Observable } from 'rxjs';
 
-/** Who sees which feature (S8.29): the flags the owner moved. */
+/** Who sees which feature (S8.29): every flag of the site. */
 @Service()
 export class FeatureAudiencesService {
   private readonly http = inject(HttpService);
@@ -17,13 +17,9 @@ export class FeatureAudiencesService {
     );
   }
 
-  /** null gives the flag back to the release. */
-  set(
-    key: string,
-    audience: FeatureAudience | null,
-  ): Observable<FeatureAudienceRow> {
+  set(key: string, audience: FeatureAudience): Observable<FeatureAudienceRow> {
     return this.http
-      .patch<{ audience: FeatureAudience | null }, unknown>(`features/${key}`, {
+      .patch<{ audience: FeatureAudience }, unknown>(`features/${key}`, {
         audience,
       })
       .pipe(

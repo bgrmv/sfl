@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { FEATURE_AUDIENCES, type FeatureAudience } from '@sfl/schemas';
 
-/** The audience of one flag moved by the owner (S8.29): `FF_<NAME>` → who sees it. */
+/** The audience of one flag (S8.29, ADR 0038): `FF_<NAME>` → who sees it. */
 @Schema({ versionKey: false, collection: 'features', timestamps: true })
 export class FeatureFlag {
   @Prop({ type: String })

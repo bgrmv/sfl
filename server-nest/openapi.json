@@ -9791,7 +9791,6 @@
             "type": "string"
           },
           "audience": {
-            "nullable": true,
             "type": "string",
             "enum": [
               "NOBODY",
@@ -9810,7 +9809,6 @@
         "type": "object",
         "properties": {
           "audience": {
-            "nullable": true,
             "type": "string",
             "enum": [
               "NOBODY",
