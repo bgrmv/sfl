@@ -24,6 +24,12 @@ const game = (number: number, status: string) => ({
   metadata: { scoreFirstDraft: 3, scoreSecondDraft: 1, mvpListIds: [] },
 });
 
+const people = [
+  { id: 'p1', nickname: 'Otter' },
+  { id: 'p2', nickname: 'Wolf' },
+  { id: 'p3', nickname: 'Lynx' },
+];
+
 function render(
   games: unknown[],
   loading = false,
@@ -54,7 +60,7 @@ function render(
         { provide: PlayersService, useValue: {} },
         {
           provide: PlayersStore,
-          useValue: { loading: signal(false), playersEntities: signal([]) },
+          useValue: { loading: signal(false), playersEntities: signal(people) },
         },
       ],
     },
@@ -101,6 +107,44 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(rows[0]).toContain('Game 2');
     expect(rows[0]).toContain('Draft');
     expect(rows[1]).not.toContain('Draft');
+  });
+
+  it('each MVP stands next to their own medal, gold first (S10.165)', () => {
+    const el = render([
+      {
+        ...game(1, 'published'),
+        statistics: [
+          { playerId: 'p1', mvpPlace: 3 },
+          { playerId: 'p2', mvpPlace: 2 },
+          { playerId: 'p3', mvpPlace: 1 },
+        ],
+        metadata: {
+          scoreFirstDraft: 3,
+          scoreSecondDraft: 1,
+          mvpListIds: ['p1', 'p2', 'p3'],
+        },
+      },
+    ]);
+    const mvps = [...el.querySelectorAll('tbody .mvp')].map(m =>
+      m.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(mvps).toEqual(['Lynx Gold', 'Wolf Silver', 'Otter Bronze']);
+  });
+
+  it('the MVPs of an old game have no medals: names with commas', () => {
+    const el = render([
+      {
+        ...game(1, 'published'),
+        statistics: [{ playerId: 'p1' }, { playerId: 'p2' }],
+        metadata: {
+          scoreFirstDraft: 3,
+          scoreSecondDraft: 1,
+          mvpListIds: ['p1', 'p2'],
+        },
+      },
+    ]);
+    const cell = el.querySelector('tbody tr td:last-child');
+    expect(cell?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Otter, Wolf');
   });
 
   it('the filters do not offer the goals of a draft', () => {

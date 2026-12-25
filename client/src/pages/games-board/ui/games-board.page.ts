@@ -47,6 +47,11 @@ import { KIT } from '@shared/ui/kit';
       min-height: 40px;
       margin-top: var(--sfl-gap);
     }
+    /* A name and its medal stay together (S10.165) */
+    .mvp {
+      display: inline-block;
+      margin-right: 8px;
+    }
   `,
   providers: [GameService, GamesStore, PlayersService, PlayersStore],
   template: `
@@ -173,9 +178,15 @@ import { KIT } from '@shared/ui/kit';
                       <b class="k-num">{{ g.a }} : {{ g.b }}</b>
                     </td>
                     <td>
-                      {{ g.mvpText }}
-                      @for (m of g.medals; track m) {
-                        <sfl-badge tone="outline">{{ m }}</sfl-badge>
+                      @for (m of g.mvps; track $index; let last = $last) {
+                        <span class="mvp">
+                          {{ m.name + (m.medal || last ? '' : ',') }}
+                          @if (m.medal) {
+                            <sfl-badge tone="outline">{{ m.medal }}</sfl-badge>
+                          }
+                        </span>
+                      } @empty {
+                        –
                       }
                     </td>
                   </tr>
@@ -381,21 +392,24 @@ export class GamesBoardPageComponent {
 
   private readonly list = computed(() => {
     const names = this.nicks();
-    return this.published().map(g => ({
-      number: g.number,
-      season: g.season,
-      date: format(g.playedAt, 'd MMM yyyy'),
-      a: g.metadata?.scoreFirstDraft ?? 0,
-      b: g.metadata?.scoreSecondDraft ?? 0,
-      ts: g.playedAt.getTime(),
-      goals:
-        (g.metadata?.scoreFirstDraft ?? 0) +
-        (g.metadata?.scoreSecondDraft ?? 0),
-      mvp: mvpNames(g.metadata?.mvpListIds, names),
-      mvpText: mvpNames(g.metadata?.mvpListIds, names).join(', ') || '–',
-      medals: medalsOf(g),
-      draft: isUnpublished(g.status),
-    }));
+    return this.published().map(g => {
+      const mvps = mvpsOf(g, names);
+      return {
+        number: g.number,
+        season: g.season,
+        date: format(g.playedAt, 'd MMM yyyy'),
+        a: g.metadata?.scoreFirstDraft ?? 0,
+        b: g.metadata?.scoreSecondDraft ?? 0,
+        ts: g.playedAt.getTime(),
+        goals:
+          (g.metadata?.scoreFirstDraft ?? 0) +
+          (g.metadata?.scoreSecondDraft ?? 0),
+        mvps,
+        mvp: mvps.map(m => m.name),
+        medals: mvps.flatMap(m => m.medal ?? []),
+        draft: isUnpublished(g.status),
+      };
+    });
   });
   protected readonly rows = computed(() => this.tq().apply(this.list()));
 }
@@ -403,19 +417,24 @@ export class GamesBoardPageComponent {
 /** MVP medals are given from the season S26/27 (S10.101). */
 const MEDALS_SINCE = 2027;
 
-function mvpNames(ids: unknown, names: Map<string, string>): string[] {
-  return ((ids ?? []) as string[])
-    .map(id => names.get(id))
-    .filter((n): n is string => !!n);
-}
-
-/** The medals of the MVPs of a game, gold first. */
-function medalsOf(g: IGameDTO): string[] {
-  return (g.statistics ?? [])
-    .map(s => s.mvpPlace as MvpPlace | null | undefined)
-    .filter((p): p is MvpPlace => !!p)
-    .sort()
-    .map(p => MVP_MEDAL_NAMES[p]);
+/** The MVPs of a game, each with their own medal, gold first (S10.165). */
+function mvpsOf(g: IGameDTO, names: Map<string, string>) {
+  const places = new Map(
+    (g.statistics ?? []).map(s => [
+      s.playerId,
+      s.mvpPlace as MvpPlace | null | undefined,
+    ]),
+  );
+  return ((g.metadata?.mvpListIds ?? []) as string[])
+    .flatMap(id => {
+      const name = names.get(id);
+      return name ? [{ name, place: places.get(id) ?? null }] : [];
+    })
+    .sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
+    .map(({ name, place }) => ({
+      name,
+      medal: place ? MVP_MEDAL_NAMES[place] : null,
+    }));
 }
 
 /** A draft or a game on review (S10.142): the staff see both with the mark Draft. */
