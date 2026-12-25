@@ -529,10 +529,11 @@ flowchart LR
 |   ✅   | [S11.8](E11-dx-docs/S11.8.md)   | Подбор agent skills для аудитов и дизайна       |    P1     |   S    | [S11.5](E11-dx-docs/S11.5.md)                                                     |
 |   ✅   | [S11.9](E11-dx-docs/S11.9.md)   | Аудит кода: качество и ошибки                   |    P1     |   M    | [S11.8](E11-dx-docs/S11.8.md)                                                     |
 |   ✅   | [S11.10](E11-dx-docs/S11.10.md) | Аудит безопасности                              |    P1     |   M    | [S11.8](E11-dx-docs/S11.8.md)                                                     |
-|   ❌   | [S11.11](E11-dx-docs/S11.11.md) | Аудит доступности и UI на Angular Material      |    P2     |   M    | [S11.8](E11-dx-docs/S11.8.md), [S10.12](E10-product-features/S10.12.md)           |
+|   ✅   | [S11.11](E11-dx-docs/S11.11.md) | Аудит доступности и UI на Angular Material      |    P2     |   M    | [S11.8](E11-dx-docs/S11.8.md), [S10.12](E10-product-features/S10.12.md)           |
 |   ✅   | [S11.12](E11-dx-docs/S11.12.md) | EditorConfig и единые окончания строк           |    P1     |   S    | —                                                                                 |
 |   ✅   | [S11.13](E11-dx-docs/S11.13.md) | Удалить миграцию convert-players-user-to-uuid   |    P1     |   S    | [S8.9](E08-security-privacy/S8.9.md)                                              |
 |   ❌   | [S11.14](E11-dx-docs/S11.14.md) | Локальный клиент на прод-бэкенде, только чтение |    P1     |   S    | —                                                                                 |
+|   ❌   | [S11.15](E11-dx-docs/S11.15.md) | Фокус после действия и мелочи доступности       |    P2     |   S    | [S11.11](E11-dx-docs/S11.11.md)                                                   |
 
 ## Эпик 12 — Производительность и оптимизация
 

@@ -46,6 +46,9 @@ import {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      /* A short title («#») is 24px to hit too (WCAG 2.5.8) */
+      min-width: 24px;
+      min-height: 24px;
       font: inherit;
       letter-spacing: inherit;
       text-transform: inherit;

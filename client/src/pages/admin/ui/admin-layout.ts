@@ -370,6 +370,9 @@ const GROUP_ICONS: Record<string, string> = {
       color: var(--sfl-link);
       font-weight: 700;
     }
+    main:focus-visible {
+      outline: none;
+    }
     main {
       flex: 999 1 640px;
       min-width: 0;
@@ -558,6 +561,7 @@ const GROUP_ICONS: Record<string, string> = {
     </aside>
     <main
       #main
+      tabindex="-1"
       class="k-compact"
       [style.--sfl-main-left]="mainLeft() + 'px'"
     >

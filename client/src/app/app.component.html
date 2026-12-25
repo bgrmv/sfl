@@ -1,6 +1,7 @@
 <a
   class="skip"
   href="#main"
+  (click)="skip($event)"
 >
   Skip to content
 </a>
@@ -38,6 +39,7 @@
     }
 
     <button
+      #burger
       type="button"
       class="burger"
       sflBtn
@@ -53,6 +55,7 @@
       class="main-nav"
       [class.open]="menuOpen()"
       aria-label="Main"
+      (focusout)="leftMenu($event)"
     >
       @for (l of links(); track l.href) {
         <a
@@ -120,12 +123,16 @@
   </header>
 }
 
-<main
+<!-- The admin area has a main of its own, past its menu: a page has only one -->
+<div
+  class="content"
   [class.in-admin]="adminArea()"
+  [attr.role]="adminArea() ? null : 'main'"
   id="main"
+  tabindex="-1"
 >
   <router-outlet />
-</main>
+</div>
 
 @if (note.open()) {
   @defer {

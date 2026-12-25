@@ -3,11 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   Directive,
+  ElementRef,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
@@ -575,6 +577,13 @@ export class StatComponent {
   readonly accent = input(false);
 }
 
+const ARROWS: Readonly<Record<string, 1 | -1>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
 /** Segmented control (season, system, view); an option may have an icon before its words. */
 @Component({
   selector: 'sfl-segmented',
@@ -627,6 +636,10 @@ export class StatComponent {
     :host(.joined) button:focus-visible {
       outline-offset: -4px;
     }
+    /* The accent is lost on the light part, and the focus is nearly always there (S11.11) */
+    :host(.joined) button[aria-checked='true']:focus-visible {
+      outline-color: var(--sfl-bg);
+    }
   `,
   host: {
     role: 'radiogroup',
@@ -634,12 +647,15 @@ export class StatComponent {
     '[class.joined]': 'joined()',
   },
   template: `
-    @for (o of options(); track o) {
+    @for (o of options(); track o; let i = $index) {
       <button
+        #radio
         type="button"
         role="radio"
         [attr.aria-checked]="o === value()"
+        [attr.tabindex]="i === stop() ? 0 : -1"
         (click)="changed.emit(o)"
+        (keydown)="onKey($event, i)"
       >
         @if (icons()[o]; as icon) {
           <sfl-icon
@@ -661,6 +677,24 @@ export class SegmentedComponent {
   /** One frame, the chosen part is white: the views of one page, not a filter. */
   readonly joined = input(false);
   readonly changed = output<string>();
+
+  private readonly radios =
+    viewChildren<ElementRef<HTMLButtonElement>>('radio');
+  /** Tab stops once in the group: on the chosen option, on the first if none is chosen. */
+  protected readonly stop = computed(() =>
+    Math.max(0, this.options().indexOf(this.value())),
+  );
+
+  /** A radio group (WAI-ARIA APG): the arrows move the focus and the choice, round the ends. */
+  protected onKey(event: KeyboardEvent, i: number) {
+    const step = ARROWS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const options = this.options();
+    const next = (i + step + options.length) % options.length;
+    this.radios()[next].nativeElement.focus();
+    this.changed.emit(options[next]);
+  }
 }
 
 @Component({

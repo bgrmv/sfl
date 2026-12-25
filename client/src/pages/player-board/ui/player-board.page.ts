@@ -174,7 +174,7 @@ type SeasonLoad =
         </sfl-state>
       } @else {
         @let p = player()!;
-        <header
+        <div
           *sflFeature="'FF_PLAYER_HEADER'"
           class="k-row"
           style="gap: 20px"
@@ -224,7 +224,7 @@ type SeasonLoad =
           >
             ⇄ Compare with another player
           </a>
-        </header>
+        </div>
 
         <div class="k-row">
           <sfl-segmented

@@ -172,7 +172,8 @@ import { tournamentView } from '../model/tournament-view';
       );
     }
     .cb-lead.cb-clear {
-      color: var(--sfl-on-accent);
+      /* Dark in both themes: the light theme mixes the accent into a middle tone (S11.11) */
+      color: var(--sfl-on-fill);
     }
     .cb-matrix td.cb-trail {
       border: 2px solid var(--sfl-neg);

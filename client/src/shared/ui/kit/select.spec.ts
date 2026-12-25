@@ -351,4 +351,13 @@ describe('sfl-select, ARIA (S10.83)', () => {
     expect(heard).toBe(1);
     document.removeEventListener('keydown', listen);
   });
+
+  it('Tab does not stop on the scrolling list: it closes, and the focus would be lost (S11.11)', () => {
+    const { input, el, fixture } = setup();
+    input().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(el.querySelector('[role="listbox"]')!.getAttribute('tabindex')).toBe(
+      '-1',
+    );
+  });
 });
