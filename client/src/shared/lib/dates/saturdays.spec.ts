@@ -60,10 +60,10 @@ describe('countdown', () => {
 
   it('an empty block says when the next Saturday is (S10.167)', () => {
     expect(nextSaturdayText(new Date(2026, 11, 25))).toBe(
-      'The next Saturday is 26 Dec.',
+      'The next Saturday is 26 December 2026.',
     );
     expect(nextSaturdayText(new Date(2026, 11, 26))).toBe(
-      'The next Saturday is 26 Dec.',
+      'The next Saturday is 26 December 2026.',
     );
   });
 });

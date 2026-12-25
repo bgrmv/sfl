@@ -12,7 +12,9 @@ describe('latest release', () => {
   });
   it('writes the release line of the footer with the date of that release', () => {
     const latest = { version: '1.1.0', date: '2026-12-02' };
-    expect(releaseLine('1.1.0', latest)).toBe('Release 1.1.0 · 2 Dec 2026');
+    expect(releaseLine('1.1.0', latest)).toBe(
+      'Release 1.1.0 · 2 December 2026',
+    );
   });
   it('writes only the version for a build that has no notes yet', () => {
     const latest = { version: '1.1.0', date: '2026-12-02' };

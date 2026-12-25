@@ -92,7 +92,7 @@ describe('AdminUsersPageComponent (S10.96)', () => {
     expect(el.querySelector('tbody sfl-role-badge')?.textContent?.trim()).toBe(
       'Moderator',
     );
-    expect(el.textContent).toContain('1 Dec 2026');
+    expect(el.textContent).toContain('1 December 2026');
     expect(el.querySelector('tbody input[type=checkbox]')).toBeNull();
   });
 

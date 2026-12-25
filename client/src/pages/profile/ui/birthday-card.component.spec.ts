@@ -20,19 +20,32 @@ function setup(
   const fixture = TestBed.createComponent(BirthdayCardComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  const date = el.querySelector<HTMLInputElement>('#birthday-date')!;
+  const parts = [
+    '#birthday-date-year',
+    '#birthday-date-month',
+    '#birthday-date',
+  ].map(id => el.querySelector<HTMLInputElement | HTMLSelectElement>(id)!);
   const button = (text: string) =>
     [...el.querySelectorAll('button')].find(
       b => b.textContent?.trim() === text,
     )!;
   return {
     el,
-    date,
+    date: () => parts.map(p => p.value).join('-'),
     button,
     setBirthday,
     type: (value: string) => {
-      date.value = value;
-      date.dispatchEvent(new Event('input'));
+      const typed = value.split('-');
+      parts.forEach((part, i) => {
+        part.value = typed[i] ?? '';
+        part.dispatchEvent(
+          new Event(part instanceof HTMLSelectElement ? 'change' : 'input'),
+        );
+      });
+      fixture.detectChanges();
+    },
+    leave: () => {
+      parts[2].dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       fixture.detectChanges();
     },
     click: (text: string) => {
@@ -54,7 +67,7 @@ describe('Birthday in the profile (S10.180)', () => {
       birthDate: '1991-03-02',
       visibility: 'hidden',
     });
-    expect(date.value).toBe('1991-03-02');
+    expect(date()).toBe('1991-03-2');
     expect(chosen()).toBe('Hide');
     expect(el.textContent).toContain('Nobody is told');
   });
@@ -86,10 +99,20 @@ describe('Birthday in the profile (S10.180)', () => {
   });
 
   it('a date in the future is refused', () => {
-    const { el, type, button } = setup();
+    const { el, type, leave, button } = setup();
     type('2999-01-01');
+    leave();
     expect(button('Save').disabled).toBe(true);
-    expect(el.textContent).toContain('A date between 1900 and today');
+    expect(el.textContent).toContain('The whole date, between 1900 and today');
+  });
+
+  it('half a date is a mistake only once the field is left', () => {
+    const { el, type, leave, button } = setup();
+    type('-03-2');
+    expect(button('Save').disabled).toBe(true);
+    expect(el.textContent).not.toContain('The whole date');
+    leave();
+    expect(el.textContent).toContain('The whole date');
   });
 
   it('an emptied date is removed', () => {

@@ -7,7 +7,7 @@ import {
   input,
 } from '@angular/core';
 
-import { DatePipe, LowerCasePipe } from '@angular/common';
+import { LowerCasePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,6 +17,7 @@ import { IGameDTO } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { differenceInCalendarDays, isBefore } from 'date-fns';
 import { EnumGameStatus } from '@entities/game';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 @Component({
   selector: 'sfl-game-card',
@@ -25,7 +26,7 @@ import { EnumGameStatus } from '@entities/game';
     MatCardModule,
     MatButtonModule,
     MatTooltipModule,
-    DatePipe,
+    DateTextPipe,
     LowerCasePipe,
   ],
   templateUrl: './game-card.component.html',

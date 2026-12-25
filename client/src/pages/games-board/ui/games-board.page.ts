@@ -21,10 +21,9 @@ import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { boardQuery, parseBoardQuery } from '../model/board-query';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf } from '@shared/lib/season-label';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
-import { format } from 'date-fns';
 import {
   EnumGameStatus,
   GAMES_PORTION,
@@ -36,6 +35,7 @@ import {
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
+import { dayText } from '@shared/lib/dates';
 
 /**
  * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season, newest first,
@@ -48,6 +48,10 @@ import { KIT } from '@shared/ui/kit';
   imports: [RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* The day and the month stay on one line on a phone (S10.175) */
+    .date {
+      min-width: 124px;
+    }
     .feed-end {
       justify-content: center;
       min-height: 40px;
@@ -195,7 +199,7 @@ import { KIT } from '@shared/ui/kit';
                         <sfl-badge tone="outline">Draft</sfl-badge>
                       }
                     </td>
-                    <td class="k-muted">{{ g.date }}</td>
+                    <td class="k-muted date">{{ g.date }}</td>
                     <td class="r">
                       <b class="k-num">{{ g.a }} : {{ g.b }}</b>
                     </td>
@@ -440,7 +444,7 @@ export class GamesBoardPageComponent {
       return {
         number: g.number,
         season: g.season,
-        date: format(g.playedAt, 'd MMM yyyy'),
+        date: dayText(g.playedAt),
         a: g.metadata?.scoreFirstDraft ?? 0,
         b: g.metadata?.scoreSecondDraft ?? 0,
         ts: g.playedAt.getTime(),

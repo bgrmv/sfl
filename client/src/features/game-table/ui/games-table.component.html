@@ -88,7 +88,7 @@
       mat-cell
       *matCellDef="let element"
     >
-      {{ element.playedAt | date: 'fullDate' }}
+      {{ element.playedAt | sflDate: 'weekday' }}
     </td>
   </ng-container>
 

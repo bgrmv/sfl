@@ -54,13 +54,16 @@ describe('placeShifts (GLOSSARY: ranking, place shift since the previous game)',
     expect(shifts.get('Anna')).toBe(-1);
   });
 
-  it('a tie is broken by goals, then by name, as in the ranking', () => {
+  it('equal points share a place, more goals do not move it (S10.177)', () => {
     const shifts = placeShifts([
-      player('Boris', { 1: { points: 2, goals: 1 }, 2: { points: 0 } }),
-      player('Anna', { 1: { points: 2, goals: 1 }, 2: { points: 0 } }),
+      player('Anna', { 1: { points: 3, goals: 2 }, 2: { points: 0 } }),
+      player('Boris', { 1: { points: 2, goals: 1 }, 2: { points: 1 } }),
+      player('Clara', { 1: { points: 1 }, 2: { points: 0 } }),
     ]);
+    // before: 1, 2, 3; after: Anna and Boris have 3 points, both are first
     expect(shifts.get('Anna')).toBe(0);
-    expect(shifts.get('Boris')).toBe(0);
+    expect(shifts.get('Boris')).toBe(1);
+    expect(shifts.get('Clara')).toBe(0);
   });
 
   it('nothing to compare with one game or none', () => {

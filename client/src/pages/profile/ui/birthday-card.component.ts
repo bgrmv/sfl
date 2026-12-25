@@ -52,32 +52,23 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
         >
           <div class="k-field">
             <label for="birthday-date">Date of birth</label>
-            <input
-              #date
-              id="birthday-date"
-              class="k-input"
-              style="max-width:200px"
-              type="date"
-              min="1900-01-01"
-              autocomplete="bday"
-              [attr.max]="today"
-              [attr.aria-invalid]="!valid()"
-              aria-describedby="birthday-date-hint"
+            <sfl-date-input
+              inputId="birthday-date"
+              label="Date of birth"
+              describedBy="birthday-date-hint"
+              [invalid]="refused()"
               [value]="birthDate()"
-              (input)="
-                birthDate.set(
-                  date.validity.badInput ? 'unfinished' : date.value
-                )
-              "
+              (valueChange)="type($event)"
+              (committed)="left.set(true)"
             />
             <span
               id="birthday-date-hint"
               class="k-hint"
             >
-              @if (valid()) {
-                Leave it empty to remove the date.
+              @if (refused()) {
+                The whole date, between 1900 and today
               } @else {
-                A date between 1900 and today
+                Leave it empty to remove the date.
               }
             </span>
           </div>
@@ -137,10 +128,11 @@ export class BirthdayCardComponent {
 
   protected readonly choices = Object.keys(CHOICES);
   protected readonly whoSees = WHO_SEES;
-  protected readonly today = new Date().toISOString().slice(0, 10);
 
   protected readonly stored = signal<Birthday | null>(null);
   protected readonly birthDate = signal('');
+  /** The three parts are typed one by one: a half of a date is no mistake yet. */
+  protected readonly left = signal(false);
   protected readonly visibility = signal<BirthdayVisibility>('hidden');
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
@@ -156,6 +148,7 @@ export class BirthdayCardComponent {
   protected readonly valid = computed(
     () => birthdayInputSchema.safeParse(this.input()).success,
   );
+  protected readonly refused = computed(() => this.left() && !this.valid());
   protected readonly needsDate = computed(
     () => !this.birthDate() && this.visibility() !== 'hidden',
   );
@@ -170,6 +163,11 @@ export class BirthdayCardComponent {
 
   constructor() {
     this.take(this.api.birthday());
+  }
+
+  protected type(date: string) {
+    this.birthDate.set(date);
+    this.left.set(false);
   }
 
   protected pick(choice: string) {
@@ -189,7 +187,7 @@ export class BirthdayCardComponent {
       this.busy.set(false);
       if (!result.ok) return this.error.set(apiErrorMessage(result.error));
       this.stored.set(result.value);
-      this.birthDate.set(result.value.birthDate ?? '');
+      this.type(result.value.birthDate ?? '');
       this.visibility.set(result.value.visibility);
       this.saved.set(saving);
     });

@@ -1,4 +1,4 @@
-import { matchesPosition, type RankingRow } from '@entities/player';
+import { matchesPosition, withPlaces, type RankingRow } from '@entities/player';
 import { effectiveMin, effectiveRole, type StatsQuery } from './stats-query';
 
 /** Numbers of a row that per game divides by the games. */
@@ -31,8 +31,8 @@ function perGame(row: RankingRow): RankingRow {
 
 /**
  * The rows of the table (docs/specs/statistics.md): who counts (the threshold of games, the
- * activity, the captains, the role), per game, the place among them (points, then goals,
- * then name), then the search, which keeps the place: the places run 1…N without gaps.
+ * activity, the captains, the role), per game, the place among them (by points, equal points
+ * share it; goals, then name order the rows), then the search, which keeps the place.
  */
 export function statsRows(
   rows: readonly RankingRow[],
@@ -41,7 +41,7 @@ export function statsRows(
   const role = effectiveRole(q);
   const min = effectiveMin(q);
   const text = q.q.toLowerCase();
-  return rows
+  const counted = rows
     .filter(
       r =>
         r.days >= min &&
@@ -53,15 +53,14 @@ export function statsRows(
     .sort(
       (a, b) =>
         b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
-    )
-    .map((r, i) => ({ ...r, rank: i + 1 }))
-    .filter(
-      r =>
-        !text ||
-        r.name.toLowerCase().includes(text) ||
-        r.person.toLowerCase().includes(text) ||
-        String(r.no) === text,
     );
+  return withPlaces(counted).filter(
+    r =>
+      !text ||
+      r.name.toLowerCase().includes(text) ||
+      r.person.toLowerCase().includes(text) ||
+      String(r.no) === text,
+  );
 }
 
 /** The move of the place since the previous game: up is positive; `new`: no place before. */

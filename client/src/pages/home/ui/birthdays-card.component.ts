@@ -7,10 +7,10 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { format, parseISO } from 'date-fns';
 import type { MediaNames } from '@entities/media';
 import { PlayersService } from '@entities/player';
 import { toResult } from '@shared/api/to-result';
+import { weekdayText } from '@shared/lib/dates';
 import { FeatureService, KIT } from '@shared/ui/kit';
 
 /** Greetings on the day and a week before it, of the players who agreed (S10.180). */
@@ -115,7 +115,7 @@ export class BirthdaysCardComponent {
             {
               ...b,
               name: person.label,
-              date: format(parseISO(b.on), 'EEEE, d MMMM yyyy'),
+              date: weekdayText(b.on),
               when: b.inDays === 1 ? 'Tomorrow' : `In ${b.inDays} days`,
             },
           ]

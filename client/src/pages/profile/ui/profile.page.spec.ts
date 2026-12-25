@@ -180,7 +180,7 @@ describe('ProfilePageComponent (S10.90)', () => {
   it('lists the services with the date of the link', () => {
     const { el } = setup(profile());
 
-    expect(el.textContent).toContain('linked 1 Dec 2026');
+    expect(el.textContent).toContain('linked 1 December 2026');
     expect(el.textContent).toContain('cannot be disconnected');
   });
 

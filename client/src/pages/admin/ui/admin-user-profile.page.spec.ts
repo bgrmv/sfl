@@ -142,7 +142,7 @@ describe('the state of the account instead of deletion (S8.32)', () => {
     fixture.detectChanges();
     expect(service.setState).toHaveBeenCalledWith('u1', 'archived');
     expect(el.textContent).toContain('In the archive');
-    expect(el.textContent).toContain('25 Dec 2026');
+    expect(el.textContent).toContain('25 December 2026');
     expect(el.textContent).not.toContain('Can sign in');
     expect(button('Archive')).toBeUndefined();
 
