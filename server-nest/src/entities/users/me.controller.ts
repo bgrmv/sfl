@@ -6,11 +6,16 @@ import {
   Delete,
   Get,
   Patch,
+  Put,
   Req,
 } from '@nestjs/common';
 import { ApiBody, ApiTags } from '@nestjs/swagger';
-import { openApiRef, profileInputSchema } from '@sfl/schemas';
-import type { ProfileInput } from '@sfl/schemas';
+import {
+  birthdayInputSchema,
+  openApiRef,
+  profileInputSchema,
+} from '@sfl/schemas';
+import type { BirthdayInput, ProfileInput } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -52,6 +57,25 @@ export class MeController {
     @Body(new ZodValidationPipe(profileInputSchema)) input: ProfileInput,
   ) {
     return this.users.updateProfile((req as any).user._id, input);
+  }
+
+  /** The own birth date and who is told (S10.180): not in the profile, which the staff reads too. */
+  @Roles()
+  @Get('birthday')
+  @Answers('Birthday')
+  birthday(@Req() req: Request) {
+    return this.users.birthdayOf((req as any).user._id);
+  }
+
+  @Roles()
+  @Put('birthday')
+  @ApiBody({ schema: openApiRef('BirthdayInput') })
+  @Answers('Birthday')
+  setBirthday(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(birthdayInputSchema)) input: BirthdayInput,
+  ) {
+    return this.users.setBirthday((req as any).user._id, input);
   }
 
   /**

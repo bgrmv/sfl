@@ -29,10 +29,13 @@ import { KIT } from '@shared/ui/kit';
               the Google address you sign in with are seen only by the league
               administrator and are not sent to other visitors; only under a
               story of a game you wrote the first letter of the surname is shown
-              with your first name. A birth date and a country can be stored for
-              a future profile; nobody sees them yet, and you will choose who
-              may. The league keeps no passwords: you sign in with Google, and
-              of your Google account only its address and its id are stored.
+              with your first name. Your birth date is seen by you and by the
+              staff who keep the list of players; the site tells it to everyone
+              only if you choose so in your profile: the day and the month, or
+              your age too, a week before the day. A country can be stored;
+              nobody sees it. The league keeps no passwords: you sign in with
+              Google, and of your Google account only its address and its id are
+              stored.
             </li>
             <li>
               <b>Request for access.</b>

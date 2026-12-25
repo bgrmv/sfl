@@ -22,19 +22,21 @@ import {
   KIT,
   pictureSource,
 } from '@shared/ui/kit';
+import { BirthdayCardComponent } from './birthday-card.component';
 import { ClaimPlayerComponent } from './claim-player.component';
 import { ProfileService } from '../api/profile.service';
 
 /**
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
  * said (read-only, next to them), the linked player and the accounts of
- * services, from `GET /me`. DUMMY (FF_PROFILE_PAGE): preferences and the data
+ * services, from `GET /me`, the birthday of a player (S10.180). DUMMY (FF_PROFILE_PAGE): preferences and the data
  * export are S10.33; their buttons do nothing yet.
  */
 @Component({
   selector: 'sfl-profile-page',
   imports: [
     AvatarEditorComponent,
+    BirthdayCardComponent,
     DatePipe,
     RouterLink,
     ClaimPlayerComponent,
@@ -210,6 +212,9 @@ import { ProfileService } from '../api/profile.service';
             }
           }
         </sfl-card>
+        @if (p.player) {
+          <sfl-birthday-card *sflFeature="'FF_PROFILE_BIRTHDAY'" />
+        }
         <sfl-card
           *sflFeature="'FF_PROFILE_SIGN_IN'"
           flag="FF_PROFILE_SIGN_IN"
@@ -298,35 +303,6 @@ import { ProfileService } from '../api/profile.service';
             Latvian and Russian are planned; the choice is saved now so it
             applies when they appear.
           </span>
-        </div>
-        <div class="k-field">
-          <span class="k-label">Birthday</span>
-          <div class="k-row">
-            <input
-              class="k-input"
-              style="width:80px"
-              aria-label="Day"
-              value="19"
-            />
-            <select
-              class="k-select"
-              style="width:140px"
-              aria-label="Month"
-            >
-              <option>November</option>
-            </select>
-            <input
-              class="k-input"
-              style="width:100px"
-              aria-label="Year"
-              value="1994"
-            />
-          </div>
-          <sfl-segmented
-            label="Show"
-            [options]="['Show day and month', 'Show with age', 'Hide']"
-            value="Hide"
-          />
         </div>
         <button
           sflBtn

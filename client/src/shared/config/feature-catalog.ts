@@ -46,7 +46,9 @@ export const FEATURE_CATALOG = {
   FF_HOME_HOT: dummy('Records and streaks feed (domain)'),
   FF_HOME_FORM: live('Goals per game and wins by team from the games'),
   FF_HOME_ON_THIS_DAY: dummy('Games and photos of past years on this date'),
-  FF_HOME_BIRTHDAYS: dummy('Birthdays with the consent of the player (S10.44)'),
+  FF_HOME_BIRTHDAYS: live(
+    'GET /players/birthdays: with the consent of the player (S10.180)',
+  ),
   FF_HOME_MINI_CALENDAR: live(
     'Saturdays from the games; skipped weeks need S10.18',
   ),
@@ -158,6 +160,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_PROFILE_PLAYER: live('GET /me: the linked player (S10.90)'),
   FF_PROFILE_SIGN_IN: live('GET /me: accounts of services (S10.90)'),
+  FF_PROFILE_BIRTHDAY: live(
+    'GET/PUT /me/birthday: the own date and who is told (S10.180)',
+  ),
   FF_PROFILE_PAGE: dummy('Preferences and my data (S10.33)'),
   FF_RELEASES_PAGE: live('Release notes from docs/releases (S10.51)'),
   FF_RELEASES_NEXT: live(

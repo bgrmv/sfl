@@ -1,0 +1,119 @@
+import { TestBed } from '@angular/core/testing';
+import type { Birthday, BirthdayInput } from '@sfl/schemas';
+import { of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { ProfileService } from '../api/profile.service';
+import { BirthdayCardComponent } from './birthday-card.component';
+
+function setup(
+  stored: Birthday = { birthDate: null, visibility: 'hidden' },
+  setBirthday = vi.fn((input: BirthdayInput) => of<Birthday>(input)),
+) {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: ProfileService,
+        useValue: { birthday: () => of(stored), setBirthday },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(BirthdayCardComponent);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const date = el.querySelector<HTMLInputElement>('#birthday-date')!;
+  const button = (text: string) =>
+    [...el.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === text,
+    )!;
+  return {
+    el,
+    date,
+    button,
+    setBirthday,
+    type: (value: string) => {
+      date.value = value;
+      date.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    },
+    click: (text: string) => {
+      button(text).click();
+      fixture.detectChanges();
+    },
+    submit: () => {
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    },
+    chosen: () =>
+      el.querySelector('[aria-checked="true"]')?.textContent?.trim(),
+  };
+}
+
+describe('Birthday in the profile (S10.180)', () => {
+  it('a date an admin wrote down is shown to the person, hidden from the others', () => {
+    const { date, chosen, el } = setup({
+      birthDate: '1991-03-02',
+      visibility: 'hidden',
+    });
+    expect(date.value).toBe('1991-03-02');
+    expect(chosen()).toBe('Hide');
+    expect(el.textContent).toContain('Nobody is told');
+  });
+
+  it('says who sees what before saving, and saves only on Save', () => {
+    const { el, type, click, submit, button, setBirthday } = setup();
+    expect(button('Save').disabled).toBe(true);
+    type('1991-03-02');
+    click('Day and month');
+    expect(el.textContent).toContain('Your age and the year stay hidden');
+    click('With age');
+    expect(el.textContent).toContain('how old you turn');
+    expect(setBirthday).not.toHaveBeenCalled();
+
+    submit();
+    expect(setBirthday).toHaveBeenCalledWith({
+      birthDate: '1991-03-02',
+      visibility: 'age',
+    });
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Saved');
+    expect(button('Save').disabled).toBe(true);
+  });
+
+  it('nothing to show without a date', () => {
+    const { el, click, button } = setup();
+    click('Day and month');
+    expect(button('Save').disabled).toBe(true);
+    expect(el.textContent).toContain('Enter the date of birth');
+  });
+
+  it('a date in the future is refused', () => {
+    const { el, type, button } = setup();
+    type('2999-01-01');
+    expect(button('Save').disabled).toBe(true);
+    expect(el.textContent).toContain('A date between 1900 and today');
+  });
+
+  it('an emptied date is removed', () => {
+    const { type, submit, setBirthday } = setup({
+      birthDate: '1991-03-02',
+      visibility: 'hidden',
+    });
+    type('');
+    submit();
+    expect(setBirthday).toHaveBeenCalledWith({
+      birthDate: null,
+      visibility: 'hidden',
+    });
+  });
+
+  it('a failure is told and the choice stays to try again', () => {
+    const { el, click, submit, chosen, button } = setup(
+      { birthDate: '1991-03-02', visibility: 'hidden' },
+      vi.fn(() => throwError(() => new Error('no'))),
+    );
+    click('With age');
+    submit();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(chosen()).toBe('With age');
+    expect(button('Save').disabled).toBe(false);
+  });
+});

@@ -86,6 +86,7 @@ export const environment = {
     FF_PROFILE_ACCOUNT: true,
     FF_PROFILE_PLAYER: true,
     FF_PROFILE_SIGN_IN: true,
+    FF_PROFILE_BIRTHDAY: true,
     FF_PROFILE_PAGE: true,
     FF_RELEASES_PAGE: true,
     FF_RELEASES_NEXT: true,

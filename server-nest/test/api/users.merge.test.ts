@@ -219,6 +219,27 @@ describe('mergeUsers (S8.22)', () => {
     expect(String(player.user)).toBe(into);
   });
 
+  it('the consent to show the birthday goes only with the date it was given for (S10.180)', async () => {
+    const born = (day: string) => new Date(`${day}T00:00:00.000Z`);
+    const shown = { birthDate: born('1990-05-17'), birthdayVisibility: 'age' };
+    const merged = async (target: object) => {
+      const into = await makeUser({ name: 'Kept', ...target });
+      await merge(await makeUser({ name: 'Gone', ...shown }), into);
+      const { birthDate, birthdayVisibility } = await t
+        .model('User')
+        .findById(new Types.UUID(into))
+        .lean();
+      return { birthDate, birthdayVisibility };
+    };
+
+    expect(await merged({})).toEqual(shown);
+    // The date an admin wrote down stays, and nobody agreed to show it
+    expect(await merged({ birthDate: born('1990-05-18') })).toEqual({
+      birthDate: born('1990-05-18'),
+      birthdayVisibility: undefined,
+    });
+  });
+
   it('moves the comments and the decisions of the moderator, every step of the history kept (S10.92)', async () => {
     const into = await makeUser({ name: 'Kept' });
     const from = await makeUser({ name: 'Gone' });
