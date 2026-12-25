@@ -25,14 +25,14 @@ import { KIT } from '@shared/ui/kit';
             </li>
             <li>
               <b>Account.</b>
-              First name and picture are shown next to the nickname. Surname and
-              the Google address you sign in with are seen only by the league
-              administrator and are not sent to other visitors; only under a
-              story of a game you wrote the first letter of the surname is shown
-              with your first name. A birth date and a country can be stored for
-              a future profile; nobody sees them yet, and you will choose who
-              may. The league keeps no passwords: you sign in with Google, and
-              of your Google account only its address and its id are stored.
+              Everyone sees your first name, the first letter of your surname
+              and your picture next to the nickname. The whole surname is seen
+              only by people who are signed in. The Google address you sign in
+              with is seen only by the league administrator and is not sent to
+              other visitors. A birth date and a country can be stored for a
+              future profile; nobody sees them yet, and you will choose who may.
+              The league keeps no passwords: you sign in with Google, and of
+              your Google account only its address and its id are stored.
             </li>
             <li>
               <b>Request for access.</b>
@@ -52,9 +52,9 @@ import { KIT } from '@shared/ui/kit';
             <li>
               <b>Comments.</b>
               A comment on a game is written from your account. Visitors see it
-              with your nickname or first name after a moderator approves it. If
-              the account is deleted, the comment stays with the name "Former
-              user".
+              with your first name and the first letter of your surname after a
+              moderator approves it. If the account is deleted, the comment
+              stays with the name "Former user".
             </li>
             <li>
               <b>Sign-in.</b>

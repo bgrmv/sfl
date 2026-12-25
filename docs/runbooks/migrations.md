@@ -98,6 +98,15 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 3. `{"apply": true}`: `usersChanged` равно `toCopy`.
 4. Повторный `{"apply": true}` отвечает `toCopy: 0`.
 
+## Ник игрока убран (S10.95)
+
+Ник хранится только у человека, поле `players.nickname` новый код не читает. Запускать **после** выката S10.95 и проверки сайта: прежней версии поле нужно, после миграции откат на неё оставит игроков без ников.
+
+1. Бэкап прода (`pnpm db:backup-prod`).
+2. `POST /rest/migrations/drop-player-nickname`: `{}` — сухой прогон. `toDrop` — сколько карточек потеряют поле; `kept` — у человека ника нет, а у игрока есть: такие не трогаются, впишите ник человеку в карточке игрока и повторите; `withoutWholeName` — игроки без имени или фамилии (на сайте их зовут ником); `usersWithoutWholeName` — сколько таких людей всего; `namesakes` — однофамильцы, их различает номер.
+3. `{"apply": true}`: `playersChanged` равно `toDrop`.
+4. Повторный `{"apply": true}` отвечает `toDrop: 0`.
+
 ## Прогноз в старых играх (S10.148)
 
 Опубликованные игры без `metadata.forecast` получают прогноз по карьерам до каждой игры. Запускать после выката кода S10.148 и после `recalculate-games`, если он тоже нужен. Ничего, кроме этого поля, не меняется.
@@ -160,6 +169,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории)      | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                       | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |
 | `copy-nickname-to-user`        | однократная | [S10.155](../backlog/E10-product-features/S10.155.md) (ник — признак человека: `players.nickname` копируется в `users.nickname`, если у человека ника нет; свой и занятый остаются) | в `db:adapt`   | 25.12.2026, владелец                         |
+| `drop-player-nickname`         | однократная | [S10.95](../backlog/E10-product-features/S10.95.md) (`players.nickname` снимается; ник, которого нет у человека, остаётся в отчёте `kept`)                                          | в `db:adapt`   |                                              |
 | `forecast-backfill`            | однократная | [S10.148](../backlog/E10-product-features/S10.148.md) (опубликованные игры без `metadata.forecast` получают прогноз по карьерам до игры; готовый не перезаписывается)               | в `db:adapt`   |                                              |
 | `drop-player-captain-flag`     | однократная | [S10.135](../backlog/E10-product-features/S10.135.md) (ручной флаг `isCaptain` снимается с карточек `players`; капитаны матчей остаются)                                            | в `db:adapt`   | 25.12.2026, владелец                         |
 | `game-review-status`           | однократная | [S10.142](../backlog/E10-product-features/S10.142.md) (черновик с голосом создателя → `review`, прежние голоса других снимаются; ничего не публикует)                               | в `db:adapt`   | 25.12.2026, владелец                         |

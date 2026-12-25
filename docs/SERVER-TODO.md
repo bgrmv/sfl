@@ -68,6 +68,13 @@ globalThis.sfl = async (method, path, body) => {
   await sfl('POST', 'migrations/forecast-backfill', { apply: true });
   ```
 
+- [ ] `drop-player-nickname` — убрать старую копию ника у игроков. Сначала откройте на новой версии «Statistics» и любой матч: имена на месте. После этой команды нельзя откатиться на версию до S10.95. В ответе пришлите агенту числа `toDrop`, `usersWithoutWholeName` и сколько строк в `kept`, `withoutWholeName`, `namesakes` (сами имена не присылайте). S10.95
+
+  ```js
+  await sfl('POST', 'migrations/drop-player-nickname', {});
+  await sfl('POST', 'migrations/drop-player-nickname', { apply: true });
+  ```
+
 - [ ] Игры на проверке подтверждать **от старых к новым**: прогноз каждой игры считается по тем, что опубликованы раньше. S10.148
 
 - [ ] Ещё раз состояние: скопировать ответ и прислать агенту, он заполнит колонку prod в [таблице миграций](runbooks/migrations.md#состояние).
