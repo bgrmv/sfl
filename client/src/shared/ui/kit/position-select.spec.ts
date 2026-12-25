@@ -109,7 +109,21 @@ describe('sfl-position-select (S10.28)', () => {
   it('marks the error on the button: red border and text', () => {
     const { button, el } = setup('', true);
     expect(button().getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('No position');
+    expect(button().classList).toContain('bad');
+    const error = el.querySelector(
+      `#${button().getAttribute('aria-describedby')}`,
+    )!;
+    expect(error.textContent?.trim()).toBe('Choose a position');
+    // A table shows many of them at once: described by the control, not announced one by one
+    expect(error.getAttribute('role')).toBeNull();
+  });
+
+  it('marks the error on the large buttons of a phone too', () => {
+    const { el } = setup('', true);
+    expect(el.querySelector('.row')!.classList).toContain('bad');
+    expect(setup('GK').el.querySelector('.row')!.classList).not.toContain(
+      'bad',
+    );
   });
 
   it('has a row of large buttons for a phone, one per position', () => {

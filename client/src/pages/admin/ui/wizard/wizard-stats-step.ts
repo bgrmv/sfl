@@ -71,8 +71,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
             }
             without a position.
           </b>
-          Publishing needs a position for every player; the row is marked with a
-          dashed edge.
+          Publishing needs a position for every player; the empty ones are
+          marked in red.
         </span>
       </p>
     }
