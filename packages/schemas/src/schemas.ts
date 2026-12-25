@@ -306,6 +306,35 @@ export const statsRangeSchema = z.object({
   ),
 });
 
+/** `GET /stats/players/:id/games`: the season as its end year, `2027` is S26/27. */
+export const playerSeasonGamesQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^\d{4}$/, 'A season is its end year: 2027')),
+});
+
+/** The points of one game in one rating system and its outcome (GLOSSARY «Исход»). */
+const gamePointsSchema = z.object({
+  totalPoints: z.number(),
+  outcome: z.enum(['W', 'D', 'L', 'I', '?']),
+});
+
+/** The published games of a player in a season, by number (S10.163). */
+export const playerSeasonGamesSchema = z.object({
+  season: z.number(),
+  /** The last published game of the season, whoever played it; 0 without games. */
+  lastNumber: z.number(),
+  games: z.array(
+    z.object({
+      id: z.string(),
+      number: z.number(),
+      ancient: gamePointsSchema,
+      /** `null` before S26/27: the season has no positional system. */
+      positional: z.nullable(gamePointsSchema),
+    }),
+  ),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.

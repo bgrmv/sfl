@@ -5,7 +5,12 @@
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
 import { careerFormOf, type CareerForm } from '@sfl/domain';
-import { MVP_MEDAL_NAMES, MVP_PLACES, type MvpPlace } from '@sfl/schemas';
+import {
+  MVP_MEDAL_NAMES,
+  MVP_PLACES,
+  type MvpPlace,
+  type PlayerSeasonGamesDTO,
+} from '@sfl/schemas';
 
 export interface RatingView {
   plusMinus: number;
@@ -55,7 +60,6 @@ export interface MetadataView {
 }
 
 export interface PlayerMetadataView {
-  byGame?: Record<string, { totalPoints?: number; hasWon?: boolean }>;
   bySeason?: Record<string, MetadataView>;
   byCareer?: MetadataView;
   /** A period of `GET /stats/players` (S10.30). */
@@ -492,20 +496,28 @@ export interface PointsBar {
   label: string;
 }
 
-/** Points per game of a season from `byGame` (keys `season:number`), in game order. */
-export function pointsPerGame(p: PlayerLike, season: string): PointsBar[] {
-  return Object.entries(metadataOf(p).byGame ?? {})
-    .flatMap(([key, g]) => {
-      const [s, n] = key.split(':');
-      return s === season ? [{ n: Number(n), g }] : [];
-    })
-    .sort((a, b) => a.n - b.n)
-    .map(({ n, g }) => ({
-      v: Math.max(0, g.totalPoints ?? 0),
-      win: Boolean(g.hasWon),
-      label: String(n),
-    }));
-}
+type SeasonGames = PlayerSeasonGamesDTO['games'];
+
+const systemKey = (system: RatingSystem) =>
+  system === 'Positional' ? 'positional' : 'ancient';
+
+/** Points per game of a season in the chosen system, in game order (S10.163). */
+export const pointsPerGame = (
+  games: SeasonGames,
+  system: RatingSystem,
+): PointsBar[] =>
+  games.flatMap(g => {
+    const own = g[systemKey(system)];
+    return own
+      ? [
+          {
+            v: own.totalPoints,
+            win: own.outcome === 'W',
+            label: String(g.number),
+          },
+        ]
+      : [];
+  });
 
 /** Win rate of a captain (GLOSSARY «Счёт капитана»): the outcomes of the games he captained. */
 export function captainRecord(
@@ -526,19 +538,6 @@ export function captainRecord(
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
 }
 
-const gamesOfSeason = (p: PlayerLike, season: string) =>
-  Object.entries(metadataOf(p).byGame ?? {}).flatMap(([key, g]) => {
-    const [s, n] = key.split(':');
-    return s === season ? [{ n: Number(n), g }] : [];
-  });
-
-/** The highest game number anybody played in the season: Saturdays after it are still ahead. */
-export const lastPlayedGame = (
-  players: readonly PlayerLike[],
-  season: string,
-): number =>
-  Math.max(0, ...players.flatMap(p => gamesOfSeason(p, season).map(x => x.n)));
-
 export interface SaturdayCell {
   n: number;
   state: 'played' | 'missed' | 'future';
@@ -548,21 +547,22 @@ export interface SaturdayCell {
 
 /** One cell per Saturday of the season (board Player, "Saturdays of the season"). */
 export function seasonSaturdays(
-  p: PlayerLike,
-  season: string,
+  games: SeasonGames,
+  system: RatingSystem,
   totalWeeks: number,
   lastPlayed: number,
 ): SaturdayCell[] {
-  const byNumber = new Map(gamesOfSeason(p, season).map(x => [x.n, x.g]));
+  const byNumber = new Map(games.map(g => [g.number, g]));
   return Array.from({ length: totalWeeks }, (_, i) => {
     const n = i + 1;
     const g = byNumber.get(n);
     if (g) {
+      const own = g[systemKey(system)] ?? g.ancient;
       return {
         n,
         state: 'played' as const,
-        points: g.totalPoints ?? 0,
-        win: Boolean(g.hasWon),
+        points: own.totalPoints,
+        win: own.outcome === 'W',
       };
     }
     return {
