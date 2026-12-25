@@ -4759,6 +4759,57 @@
         "security": []
       }
     },
+    "/rest/stats/players/{id}/games": {
+      "get": {
+        "operationId": "StatsController_playerGames",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerSeasonGames"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
     "/rest/permissions": {
       "get": {
         "operationId": "PermissionsController_list",
@@ -7681,6 +7732,64 @@
           "positionalGames",
           "players"
         ],
+        "additionalProperties": false
+      },
+      "PlayerSeasonGames": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number"
+          },
+          "lastNumber": {
+            "type": "number"
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "number"
+                },
+                "ancient": {
+                  "type": "object",
+                  "properties": {
+                    "totalPoints": {
+                      "type": "number"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": ["W", "D", "L", "I", "?"]
+                    }
+                  },
+                  "required": ["totalPoints", "outcome"],
+                  "additionalProperties": false
+                },
+                "positional": {
+                  "nullable": true,
+                  "type": "object",
+                  "properties": {
+                    "totalPoints": {
+                      "type": "number"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": ["W", "D", "L", "I", "?"]
+                    }
+                  },
+                  "required": ["totalPoints", "outcome"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["id", "number", "ancient", "positional"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["season", "lastNumber", "games"],
         "additionalProperties": false
       },
       "GameInput": {
