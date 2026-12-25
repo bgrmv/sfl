@@ -490,7 +490,7 @@ export const CLOSED: Case[] = [
     name: 'PATCH /features/:key',
     method: 'patch',
     path: () => '/features/FF_PAGE_TAGS',
-    body: () => ({ audience: null }),
+    body: () => ({ enabled: false }),
   },
   {
     name: 'POST /migrations/keep-highest-role',
@@ -737,6 +737,19 @@ export const CLOSED: Case[] = [
     path: t => `/seasons/${t.openSeason}/closing/tasks/forecast/skip`,
   },
   { name: 'GET /me', method: 'get', path: () => '/me', anyRole: true },
+  {
+    name: 'GET /me/birthday',
+    anyRole: true,
+    method: 'get',
+    path: () => '/me/birthday',
+  },
+  {
+    name: 'PUT /me/birthday',
+    anyRole: true,
+    method: 'put',
+    path: () => '/me/birthday',
+    body: () => ({ birthDate: null, visibility: 'hidden' }),
+  },
   // "This is me" (S10.91)
   {
     name: 'POST /claims',
@@ -871,6 +884,7 @@ export const PUBLIC = [
   'GET /games/duel',
   'GET /players',
   'GET /players/:id',
+  'GET /players/birthdays',
   'GET /players/tournament/:season',
   'GET /users/top-fans',
   'GET /teams',

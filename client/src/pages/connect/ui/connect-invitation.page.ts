@@ -67,12 +67,14 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             <p>Your Google account is linked to your player.</p>
             <div class="k-row">
               <a
+                *sflPage="'/profile'"
                 sflBtn
                 routerLink="/profile"
               >
                 Open my profile
               </a>
               <a
+                *sflPage="'/players'"
                 sflBtn
                 variant="ghost"
                 routerLink="/players"

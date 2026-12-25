@@ -1,5 +1,4 @@
 import { rankOf } from '@sfl/domain';
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,6 +20,7 @@ import {
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { UsersAdminService } from '../api/users-admin.service';
 import { roleLabel, STATE_LABEL } from '../model/account-rights';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 const FILTERS = ['All', 'Staff', 'Blocked', 'Closed', 'No Google'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -32,7 +32,7 @@ type Filter = (typeof FILTERS)[number];
  */
 @Component({
   selector: 'sfl-admin-users-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   providers: [UsersAdminService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -123,7 +123,7 @@ type Filter = (typeof FILTERS)[number];
                     </td>
                     <td class="users-email">{{ r.email }}</td>
                     <td class="k-small">
-                      {{ r.createdAt | date: 'd MMM y' }}
+                      {{ r.createdAt | sflDate }}
                     </td>
                     <td>
                       <select
@@ -225,7 +225,7 @@ type Filter = (typeof FILTERS)[number];
                           [size]="32"
                         />
                         <div>
-                          <a [routerLink]="['/admin/users', u.id]">
+                          <a [routerLink]="['/admin/users', u.id] | sflPage">
                             <sfl-person-name
                               [name]="u.name ?? ''"
                               [nickname]="u.nickname ?? ''"
@@ -272,11 +272,7 @@ type Filter = (typeof FILTERS)[number];
                       </div>
                     </td>
                     <td class="k-small">
-                      {{
-                        u.lastSignInAt
-                          ? (u.lastSignInAt | date: 'd MMM y')
-                          : '—'
-                      }}
+                      {{ u.lastSignInAt ? (u.lastSignInAt | sflDate) : '—' }}
                     </td>
                   </tr>
                 }

@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { format } from 'date-fns';
 import { type Observable } from 'rxjs';
 import {
   confirmationRefusal,
@@ -23,6 +22,8 @@ import {
   MissingGamesStore,
   SeasonStore,
   scoreLine,
+  ScoreLineComponent,
+  scoreSides,
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
@@ -60,6 +61,7 @@ import {
 import { SeasonCloseBannerComponent } from './season-close-banner';
 import { closersOf, toCheckText } from '../model/to-check';
 import { OpenTodosComponent, type TodoClose } from './open-todos';
+import { dayText } from '@shared/lib/dates';
 
 /**
  * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
@@ -128,11 +130,16 @@ const MARKS: readonly GameMark[] = [
     NgTemplateOutlet,
     OpenTodosComponent,
     SeasonCloseBannerComponent,
+    ScoreLineComponent,
     ...KIT,
   ],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* The day and the month stay on one line on a phone (S10.175) */
+    .date {
+      min-width: 124px;
+    }
     .tools {
       display: flex;
       flex-wrap: wrap;
@@ -248,8 +255,8 @@ const MARKS: readonly GameMark[] = [
     }
     .slot.filled {
       border: 1px solid var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-weight: 700;
     }
     .pub-by {
@@ -402,8 +409,14 @@ const MARKS: readonly GameMark[] = [
                     [attr.aria-busy]="r.id && busy() === r.id ? 'true' : null"
                   >
                     <td>Game {{ r.number }}</td>
-                    <td class="k-muted">{{ r.date }}</td>
-                    <td>{{ r.score }}</td>
+                    <td class="k-muted date">{{ r.date }}</td>
+                    <td>
+                      @if (r.sides; as sides) {
+                        <sfl-score-line [of]="sides" />
+                      } @else {
+                        —
+                      }
+                    </td>
                     <td>
                       <sfl-ribbon-mark
                         [state]="r.mark"
@@ -448,6 +461,7 @@ const MARKS: readonly GameMark[] = [
                             </button>
                           }
                           <a
+                            *sflPage="['/games/details', r.season, r.number]"
                             sflBtn
                             size="sm"
                             variant="ghost"
@@ -615,7 +629,7 @@ const MARKS: readonly GameMark[] = [
           </section>
         }
         <div class="k-row k-between">
-          <b class="k-num">{{ g.score }}</b>
+          <b class="k-num"><sfl-score-line [of]="g.sides" /></b>
           <sfl-ribbon-mark [state]="i.mark" />
         </div>
         @if (g.draft) {
@@ -680,6 +694,7 @@ const MARKS: readonly GameMark[] = [
           }
           @if (g.status !== 'skipped') {
             <a
+              *sflPage="['/games/details', g.season, g.number]"
               sflBtn
               variant="ghost"
               [routerLink]="['/games/details', g.season, g.number]"
@@ -905,6 +920,7 @@ export class AdminGamesPageComponent {
           ts: i.game ? new Date(i.game.playedAt).getTime() : Date.parse(i.iso),
           date: this.dateOf(i.game?.playedAt ?? i.iso),
           score: i.game ? scoreLine(i.game, this.nickOf()) : '—',
+          sides: i.game ? scoreSides(i.game, this.nickOf()) : null,
           mark: i.mark,
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
@@ -961,13 +977,15 @@ export class AdminGamesPageComponent {
   protected readonly typed = signal('');
 
   protected dateOf(at: string | Date) {
-    return format(at, 'EEE d MMM');
+    return dayText(at);
   }
 
-  private readonly todosOn = this.features.isOn('FF_ADMIN_TODO');
+  private readonly todosOn = computed(() =>
+    this.features.isOn('FF_ADMIN_TODO'),
+  );
   /** The open questions and comments of a game that is not published yet. */
   private askedOf(g: IGameDTO) {
-    return this.todosOn && isOnReview(g) ? openTodos(g.todos) : 0;
+    return this.todosOn() && isOnReview(g) ? openTodos(g.todos) : 0;
   }
 
   protected closeTodo(gameId: string, { id, reason }: TodoClose) {
@@ -992,7 +1010,7 @@ export class AdminGamesPageComponent {
       statusLabel: STATUS_LABEL[g.status] ?? g.status,
       published: g.status === 'published',
       date: this.dateOf(g.playedAt),
-      score: scoreLine(g, this.nickOf()),
+      sides: scoreSides(g, this.nickOf()),
       confirmations: g.confirmations?.length ?? 0,
       mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
       slots: slotsOf(g, me),

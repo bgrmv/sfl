@@ -32,6 +32,7 @@ import { SeasonClosingState } from '../model/season-closing';
           next one.
         </span>
         <a
+          *sflPage="'/admin/season-close'"
           sflBtn
           size="sm"
           routerLink="/admin/season-close"
@@ -45,9 +46,12 @@ import { SeasonClosingState } from '../model/season-closing';
 })
 export class SeasonCloseBannerComponent {
   private readonly state = inject(SeasonClosingState);
-  private readonly allowed =
-    inject(FeatureService).isOn('FF_SEASON_CLOSE') &&
-    inject(AuthService).can('season.close');
+  private readonly features = inject(FeatureService);
+  private readonly auth = inject(AuthService);
+  private readonly allowed = computed(
+    () =>
+      this.features.isOn('FF_SEASON_CLOSE') && this.auth.can('season.close'),
+  );
   protected readonly label = seasonLabel;
 
   /** In the wizard: the game on the screen. */
@@ -67,13 +71,13 @@ export class SeasonCloseBannerComponent {
 
   protected readonly shown = computed(() => {
     const season = this.state.pending();
-    if (!this.allowed || !season) return null;
+    if (!this.allowed() || !season) return null;
     const game = this.game();
     return !game || (this.lastGame() && game.season === season) ? season : null;
   });
 
   constructor() {
-    if (!this.allowed) return;
+    if (!this.allowed()) return;
     effect(() => {
       if (this.lastGame()) untracked(() => this.state.refresh());
       else if (!this.game()) untracked(() => this.state.ensure());

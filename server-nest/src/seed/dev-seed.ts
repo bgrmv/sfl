@@ -676,6 +676,8 @@ export async function seedDev(
       birthDate: new Date(
         Date.UTC(1980 + (i % 22), (i * 5) % 12, 1 + (i % 27)),
       ),
+      // Three of four show the birthday, one of them with the age (S10.180)
+      birthdayVisibility: (['day', 'age', 'day', 'hidden'] as const)[i % 4],
       roles: [ROLE_IDS.USER],
       ...stamps,
     })),

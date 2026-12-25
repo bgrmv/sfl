@@ -203,7 +203,7 @@ describe('seasonResults', () => {
     positional: number | null = null,
   ) => ({ playerId, games: 3, goals, ancient, positional, mvp });
 
-  it('the best by points, then goals; equal in both share the place', () => {
+  it('the best by points: equal points share the place, the goals only order them (S10.177)', () => {
     const { players, leaders } = seasonResults([
       row('a', 5, 1),
       row('b', 9, 4),
@@ -211,7 +211,7 @@ describe('seasonResults', () => {
       row('d', 9, 2),
     ]);
     expect(players.map(p => p.playerId)).toEqual(['b', 'c', 'd', 'a']);
-    expect(leaders).toEqual({ ancient: ['b', 'c'], positional: [] });
+    expect(leaders).toEqual({ ancient: ['b', 'c', 'd'], positional: [] });
   });
 
   it('each system has its own best; a season without the new one has none', () => {

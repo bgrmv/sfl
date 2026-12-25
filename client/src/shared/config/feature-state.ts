@@ -13,8 +13,8 @@ const WAIT_MS = 3000;
 const NOTHING_MOVED: Features = { on: [], off: [] };
 
 /**
- * The flags in force (S8.29, ADR 0037): the values of the build and over them
- * what the owner moved for the role of the person (`GET /features`). The answer
+ * The flags in force (ADR 0038): what the database says for the role of the person
+ * (`GET /features`), and the values of the build until it answers. The answer
  * comes from `AuthService` at every change of the person.
  */
 @Service()

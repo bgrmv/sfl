@@ -33,15 +33,6 @@ interface Kept {
   place: NotePlace | null;
 }
 
-/** "14 Nov 2015": the day of the league is a UTC day. */
-export const dayLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-
 function read(): Kept | null {
   try {
     const kept = JSON.parse(sessionStorage.getItem(NOTE_KEY) ?? 'null');

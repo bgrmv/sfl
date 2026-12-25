@@ -9,18 +9,25 @@ import {
 import {
   accountActionRefusal,
   accountStateOf,
+  birthdaysAhead,
   hasAtLeast,
   maySignIn,
   rankOf,
   roleChangeRefusal,
 } from '@sfl/domain';
-import type { AccountAction, RoleChangeRefusal } from '@sfl/domain';
+import type {
+  AccountAction,
+  RoleChangeRefusal,
+  ShownBirthday,
+} from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
   AccountStateInput,
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
+  Birthday,
+  BirthdayInput,
   FanInput,
   Profile,
   Preferences,
@@ -378,6 +385,54 @@ export class UsersService {
     return this.profile(id);
   }
 
+  /** The own birthday (S10.180): the date an admin wrote down is seen here too. */
+  async birthdayOf(id: string): Promise<Birthday> {
+    const user = await this.userModel
+      .findById(new mongoose.Types.UUID(id), 'birthDate birthdayVisibility')
+      .lean()
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    return {
+      birthDate: user.birthDate?.toISOString().slice(0, 10) ?? null,
+      visibility: user.birthdayVisibility ?? 'hidden',
+    };
+  }
+
+  /** The person sets the date and who is told; without a date there is nothing to show. */
+  async setBirthday(
+    id: string,
+    { birthDate, visibility }: BirthdayInput,
+  ): Promise<Birthday> {
+    await this.patch(id, {
+      birthDate: birthDate ? new Date(`${birthDate}T00:00:00.000Z`) : null,
+      birthdayVisibility: birthDate ? visibility : null,
+    });
+    return this.birthdayOf(id);
+  }
+
+  /** The birthdays of the coming week (S10.180): who agreed and may sign in; `id` is the account. */
+  async birthdays(today = new Date()): Promise<ShownBirthday[]> {
+    const users = await this.userModel
+      .find(
+        {
+          birthdayVisibility: { $in: ['day', 'age'] },
+          birthDate: { $ne: null },
+        },
+        'birthDate birthdayVisibility blockedAt archivedAt deceasedAt',
+      )
+      .exec();
+    return birthdaysAhead(
+      users
+        .filter(user => maySignIn(user))
+        .map(user => ({
+          id: String(user._id),
+          birthDate: user.birthDate,
+          birthdayVisibility: user.birthdayVisibility,
+        })),
+      today,
+    );
+  }
+
   /** Changes only the preferences sent (S10.169); `null` gives one back to the site. */
   async updatePreferences(
     id: string,
@@ -722,6 +777,8 @@ export class UsersService {
       if (value === null) unset[key] = '';
       else set[key] = value;
     }
+    // The consent was for the date that goes (S10.180)
+    if (body.birthDate === null) unset.birthdayVisibility = '';
 
     const user = await this.userModel
       .findOneAndUpdate(
@@ -777,6 +834,7 @@ export class UsersService {
             $unset: {
               age: '',
               birthDate: '',
+              birthdayVisibility: '',
               country: '',
               email: '',
               identities: '',

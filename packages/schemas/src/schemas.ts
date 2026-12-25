@@ -1806,6 +1806,50 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+// ---- Birthdays (S10.180) -----------------------------------------------------------
+
+/** Who is told the birthday: nobody, or everybody the day and the month, or with the age. */
+export const BIRTHDAY_VISIBILITIES = ['hidden', 'day', 'age'] as const;
+export type BirthdayVisibility = (typeof BIRTHDAY_VISIBILITIES)[number];
+
+/** The own birthday, for the person alone: `PUT /me/birthday`. */
+export const birthdayInputSchema = z.object({
+  /** `1991-03-02`; `null` removes the date, and the choice with it. */
+  birthDate: z.nullable(
+    z.iso
+      .date()
+      .check(
+        z.refine(
+          day => day >= '1900-01-01' && Date.parse(day) <= Date.now(),
+          'A birth date between 1900 and today',
+        ),
+      ),
+  ),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type BirthdayInput = z.infer<typeof birthdayInputSchema>;
+
+/** The own birthday as stored; `hidden` until the person chooses. */
+export const birthdaySchema = z.object({
+  birthDate: z.nullable(z.string()),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type Birthday = z.infer<typeof birthdaySchema>;
+
+/**
+ * A birthday the site tells about, for everybody: only of who agreed, today or in a week at
+ * most. No year of birth; `turns` only of who shows the age.
+ */
+export const shownBirthdaySchema = z.object({
+  playerId: z.string(),
+  /** The day of the coming birthday, `2026-12-28`. */
+  on: z.string(),
+  inDays: z.int(),
+  turns: z.optional(z.int()),
+});
+export const shownBirthdaysSchema = z.array(shownBirthdaySchema);
+export type ShownBirthdayDTO = z.infer<typeof shownBirthdaySchema>;
+
 // ---- Own preferences (S10.169) ------------------------------------------------
 
 /** The season the pages open with: of today, the one opened last, the whole career. */
@@ -1817,6 +1861,8 @@ const preferenceFields = {
   view: z.enum(['table', 'cards']),
   values: z.enum(['total', 'game']),
   system: z.enum(['Ancient', 'Positional']),
+  /** `auto`: as the device has it (S10.50). */
+  theme: z.enum(['light', 'dark', 'auto']),
   /** The season opened last, by its end year: what `season: 'last'` means. */
   lastSeason: z.int().check(z.gte(2011), z.lte(2100)),
 };
@@ -1827,6 +1873,7 @@ export const preferencesSchema = z.object({
   view: z.optional(preferenceFields.view),
   values: z.optional(preferenceFields.values),
   system: z.optional(preferenceFields.system),
+  theme: z.optional(preferenceFields.theme),
   lastSeason: z.optional(preferenceFields.lastSeason),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
@@ -1837,6 +1884,7 @@ export const preferencesInputSchema = z.strictObject({
   view: z.optional(z.nullable(preferenceFields.view)),
   values: z.optional(z.nullable(preferenceFields.values)),
   system: z.optional(z.nullable(preferenceFields.system)),
+  theme: z.optional(z.nullable(preferenceFields.theme)),
   lastSeason: z.optional(z.nullable(preferenceFields.lastSeason)),
 });
 export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
@@ -2350,11 +2398,10 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
 
-// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+// ---- Feature flags by role (S8.29, ADR 0038) ----------------------------------
 
-/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+/** Who sees a feature that is on, from the admin down the ladder of roles to every visitor. */
 export const FEATURE_AUDIENCES = [
-  'NOBODY',
   'ADMIN',
   'EDITOR',
   'MODERATOR',
@@ -2366,14 +2413,14 @@ export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
 /** The flag of the page that turns the flags: hidden, it could not be brought back. */
 export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
 
-/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+/** `FF_<NAME>`; the server also asks for a flag of the catalog. */
 export const featureFlagSchema = z
   .string()
   .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
 
 /**
- * The flags the owner moved, for the person who asks: on and off. A flag that is
- * in neither list stays as the release has it.
+ * Every flag of the server for the person who asks: on and off. A flag that is in
+ * neither list (a client newer than the server) stays as the build has it.
  */
 export const featuresSchema = z.object({
   on: z.array(z.string()),
@@ -2381,15 +2428,27 @@ export const featuresSchema = z.object({
 });
 export type Features = z.infer<typeof featuresSchema>;
 
-/** The audience of one flag; null: the owner moved nothing, the release decides. */
+/** One flag as the admin sees it: the switch, who sees it when it is on, and since when it is so. */
 export const featureAudienceSchema = z.object({
   key: z.string(),
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+  enabled: z.boolean(),
+  audience: z.enum(FEATURE_AUDIENCES),
+  changedAt: z.nullable(z.string()),
 });
 export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
 export const featureAudiencesSchema = z.array(featureAudienceSchema);
 
-export const featureAudienceInputSchema = z.object({
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
-});
+/** The switch, the audience or both; what is not sent stays as it is. */
+export const featureAudienceInputSchema = z
+  .object({
+    enabled: z.optional(z.boolean()),
+    audience: z.optional(z.enum(FEATURE_AUDIENCES)),
+  })
+  .check(
+    z.refine(
+      ({ enabled, audience }) =>
+        enabled !== undefined || audience !== undefined,
+      'Send enabled or audience',
+    ),
+  );
 export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

@@ -365,7 +365,7 @@ export const METRICS: Record<MetricKey, MetricInfo> = {
     icon: '#',
     svg: 'podium',
     description:
-      'Place in the table by points of the chosen system; the arrow is the change since the previous game.',
+      'Place in the table by points of the chosen system, equal points share it; the arrow is the change since the previous game.',
     example: '▲2: two places up.',
     systems: 'per-system',
   },

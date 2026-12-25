@@ -21,7 +21,7 @@ import {
   PlayerChipComponent,
   RatingCardComponent,
 } from '@entities/player';
-import { nextSaturdayText } from '@shared/lib/saturdays';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -54,6 +54,7 @@ import { KIT } from '@shared/ui/kit';
         "
       >
         <a
+          *sflPage="'/compare'"
           sflBtn
           variant="ghost"
           routerLink="/compare"
@@ -91,6 +92,7 @@ import { KIT } from '@shared/ui/kit';
             }
             ·
             <a
+              *sflPage="'/compare/systems'"
               class="k-link"
               routerLink="/compare/systems"
             >

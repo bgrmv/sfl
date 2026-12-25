@@ -1,5 +1,5 @@
+import { DEV_FEATURES } from '@sfl/schemas';
 import { API_URL } from './api-url.generated';
-import { DEV_FEATURES } from './features.dev';
 
 export const environment = {
   name: 'dev' as const,

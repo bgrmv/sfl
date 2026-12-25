@@ -26,7 +26,7 @@ describe('noteFound (S10.40)', () => {
       '2015-12-19',
     );
     expect(found.map(f => f.text)).toEqual([
-      'Another date: 12 Dec 2015',
+      'Another date: 12 December 2015',
       '2 teams: Reds, Blues',
       'Score 5:4',
       '10 players',
@@ -37,7 +37,7 @@ describe('noteFound (S10.40)', () => {
       '1 name not in the list: Player Z',
     ]);
     expect(found.filter(f => f.warn).map(f => f.text)).toEqual([
-      'Another date: 12 Dec 2015',
+      'Another date: 12 December 2015',
       '1 name not in the list: Player Z',
     ]);
   });

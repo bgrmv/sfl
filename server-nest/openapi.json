@@ -1156,6 +1156,72 @@
         "tags": ["me"]
       }
     },
+    "/rest/me/birthday": {
+      "get": {
+        "operationId": "MeController_birthday",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Birthday"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      },
+      "put": {
+        "operationId": "MeController_setBirthday",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthdayInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Birthday"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
     "/rest/me/preferences": {
       "patch": {
         "operationId": "MeController_updatePreferences",
@@ -1732,6 +1798,39 @@
           }
         },
         "tags": ["players"]
+      }
+    },
+    "/rest/players/birthdays": {
+      "get": {
+        "operationId": "PlayersController_birthdays",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShownBirthday"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["players"],
+        "security": []
       }
     },
     "/rest/players/tournament/{season}": {
@@ -9829,39 +9928,32 @@
           "key": {
             "type": "string"
           },
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
+          },
+          "changedAt": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["key", "audience"],
+        "required": ["key", "enabled", "audience", "changedAt"],
         "additionalProperties": false
       },
       "FeatureAudienceInput": {
         "type": "object",
         "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
           }
-        },
-        "required": ["audience"]
+        }
       },
       "FanOption": {
         "type": "object",
@@ -11045,6 +11137,60 @@
         ],
         "additionalProperties": false
       },
+      "Birthday": {
+        "type": "object",
+        "properties": {
+          "birthDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["hidden", "day", "age"]
+          }
+        },
+        "required": ["birthDate", "visibility"],
+        "additionalProperties": false
+      },
+      "BirthdayInput": {
+        "type": "object",
+        "properties": {
+          "birthDate": {
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["hidden", "day", "age"]
+          }
+        },
+        "required": ["birthDate", "visibility"]
+      },
+      "ShownBirthday": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string"
+          },
+          "inDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["playerId", "on", "inDays"],
+        "additionalProperties": false
+      },
       "Preferences": {
         "type": "object",
         "properties": {
@@ -11063,6 +11209,10 @@
           "system": {
             "type": "string",
             "enum": ["Ancient", "Positional"]
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
           },
           "lastSeason": {
             "type": "integer",
@@ -11094,6 +11244,11 @@
             "nullable": true,
             "type": "string",
             "enum": ["Ancient", "Positional"]
+          },
+          "theme": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
           },
           "lastSeason": {
             "nullable": true,
@@ -11794,6 +11949,10 @@
               "system": {
                 "type": "string",
                 "enum": ["Ancient", "Positional"]
+              },
+              "theme": {
+                "type": "string",
+                "enum": ["light", "dark", "auto"]
               },
               "lastSeason": {
                 "type": "integer",

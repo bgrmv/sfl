@@ -1,5 +1,6 @@
 import { teamColorLabel } from '@entities/team';
 import { seasonLabel, seasonOf, weeksInSeason } from '@sfl/domain';
+import type { MvpPlace } from '@sfl/schemas';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,10 +8,9 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, timer } from 'rxjs';
-import { format } from 'date-fns';
+import { catchError, map, of, timer, switchMap } from 'rxjs';
 import {
   GameService,
   GamesStore,
@@ -31,28 +31,30 @@ import {
   seasonMetadata,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { BIRTHDAYS, COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
+import { COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
 import {
   countdown,
   monthCells,
   nextSaturday,
   nextSaturdayText,
-} from '@shared/lib/saturdays';
+} from '@shared/lib/dates/saturdays';
 import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { dayText, monthTitle, weekdayText } from '@shared/lib/dates';
+import { BirthdaysCardComponent } from './birthdays-card.component';
 
 /**
  * Home of the "Табло" design. Each block has a flag in `@shared/config/feature-flags` (`home.*`).
  * LIVE: next Saturday, last game, season numbers, top of the season, form, mini calendar,
- * captains, latest games, photos. DUMMY: captains of the day and RSVP, hot feed, memories, birthdays,
+ * captains, latest games, photos, birthdays. DUMMY: captains of the day and RSVP, hot feed, memories,
  * vote, player in focus, comments.
  */
 @Component({
   selector: 'sfl-home',
-  imports: [PhotoGridComponent, RouterLink, ...KIT],
+  imports: [BirthdaysCardComponent, PhotoGridComponent, RouterLink, ...KIT],
   providers: [
     MediaService,
     GameService,
@@ -84,7 +86,7 @@ export class HomeComponent {
 
   // ---- LIVE: next Saturday
   protected readonly nextDate = nextSaturday(this.today);
-  protected readonly nextLabel = format(this.nextDate, 'EEEE, d MMMM');
+  protected readonly nextLabel = weekdayText(this.nextDate);
   /** Ticks twice a minute: the flip board shows the time that is left right now. */
   private readonly now = toSignal(
     timer(0, 30_000).pipe(map(() => new Date())),
@@ -131,14 +133,18 @@ export class HomeComponent {
       g.teams.find(
         t => t.id === g.statistics.find(s => s.playerId === captain)?.teamId,
       )?.name ?? '';
-    const mvps = ((m.mvpListIds ?? []) as string[]).map(id => ({
-      id,
-      name: this.names().get(id) ?? 'Unknown',
-    }));
+    const mvps = ((m.mvpListIds ?? []) as string[])
+      .map(id => ({
+        id,
+        name: this.names().get(id) ?? 'Unknown',
+        place: (g.statistics.find(s => s.playerId === id)?.mvpPlace ??
+          null) as MvpPlace | null,
+      }))
+      .sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
     return {
       number: g.number,
       season: g.season,
-      date: format(g.playedAt, 'd MMM'),
+      date: dayText(g.playedAt),
       a: teamOf(m.captainFirstDraft),
       b: teamOf(m.captainSecondDraft),
       sa: m.scoreFirstDraft ?? 0,
@@ -157,7 +163,7 @@ export class HomeComponent {
       .map(g => ({
         number: g.number,
         season: g.season,
-        date: format(g.playedAt, 'd MMM yyyy'),
+        date: dayText(g.playedAt),
         a: g.metadata?.scoreFirstDraft ?? 0,
         b: g.metadata?.scoreSecondDraft ?? 0,
       })),
@@ -256,7 +262,7 @@ export class HomeComponent {
       this.today,
     ),
   );
-  protected readonly monthLabel = format(this.today, 'MMMM yyyy');
+  protected readonly monthLabel = monthTitle(this.today);
 
   protected readonly captains = computed(() => {
     const key = this.ranking().key;
@@ -303,24 +309,30 @@ export class HomeComponent {
       k: 'Record',
       who: 'Falcon',
       what: 'scored a hat-trick in game 46',
-      when: '14 Nov',
+      when: '14 November 2026',
       top: true,
     },
     {
       k: 'Rise',
       who: 'Lynx',
       what: 'went up 3 places in the table',
-      when: '7 Nov',
+      when: '7 November 2026',
       top: false,
     },
   ];
   protected readonly focus = PLAYERS[2];
+  private readonly features = inject(FeatureService);
+  private readonly mediaService = inject(MediaService);
   protected readonly photos = toSignal(
-    inject(FeatureService).isOn('FF_HOME_PHOTOS')
-      ? inject(MediaService)
-          .find({ kind: 'photo', limit: 6 })
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_HOME_PHOTOS'))).pipe(
+      switchMap(on =>
+        on
+          ? this.mediaService
+              .find({ kind: 'photo', limit: 6 })
+              .pipe(catchError(() => of([])))
+          : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly people = computed<MediaNames>(
@@ -332,7 +344,6 @@ export class HomeComponent {
       ),
   );
   protected readonly comments = COMMENTS;
-  protected readonly birthdays = BIRTHDAYS;
   protected readonly vote = VOTES[0];
   protected readonly tiles = [
     ['Rules', '/rules', 'The codex of the league'],

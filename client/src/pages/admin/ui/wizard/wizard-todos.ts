@@ -458,7 +458,7 @@ type SectionId = 'required' | GameTodoKind;
       </li>
     </ng-template>
 
-    @if (todosOn) {
+    @if (todosOn()) {
       <form
         class="new"
         (submit)="add($event)"
@@ -521,7 +521,10 @@ type SectionId = 'required' | GameTodoKind;
 export class WizardTodosComponent {
   protected readonly w = inject(WizardState);
   protected readonly t = inject(WizardTodos);
-  protected readonly todosOn = inject(FeatureService).isOn('FF_ADMIN_TODO');
+  private readonly features = inject(FeatureService);
+  protected readonly todosOn = computed(() =>
+    this.features.isOn('FF_ADMIN_TODO'),
+  );
   protected readonly max = GAME_TODO_MAX;
   protected readonly kinds = ['Question', 'Comment'] as const;
   /** A step was opened from Required: the toolbar closes the panel. */
@@ -578,7 +581,7 @@ export class WizardTodosComponent {
     ) => ({ id, name, open, items, empty, done: items.length - open });
     return [
       section('required', 'Required', left.required, []),
-      ...(this.todosOn
+      ...(this.todosOn()
         ? [
             section(
               'question',

@@ -4,10 +4,12 @@ import {
   playerSchema,
   playerSeasonGamesSchema,
   playersSchema,
+  shownBirthdaysSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
   type CropInput,
   type PlayerSeasonGamesDTO,
+  type ShownBirthdayDTO,
   type StatsRangeDTO,
   type TournamentEntrants,
 } from '@sfl/schemas';
@@ -80,6 +82,13 @@ export class PlayersService {
 
   removePhoto(id: string): Observable<{ photo: null }> {
     return this.#httpService.delete(`players/${id}/photo`);
+  }
+
+  /** The birthdays of the coming week, of the players who agreed (S10.180). */
+  birthdays(): Observable<ShownBirthdayDTO[]> {
+    return this.#httpService
+      .get<unknown>('players/birthdays')
+      .pipe(checkedResponse(shownBirthdaysSchema, 'GET players/birthdays'));
   }
 
   /** The entrants of the captains tournament of a season (S10.138). */

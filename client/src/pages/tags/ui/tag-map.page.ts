@@ -170,11 +170,16 @@ import { KIT } from '@shared/ui/kit';
                 <li>
                   <a
                     [class]="'chip s' + c.size"
-                    [routerLink]="['/tags', c.tag.slug]"
+                    [routerLink]="['/tags', c.tag.slug] | sflPage"
                     [attr.aria-label]="c.label"
                   >
                     <span>#{{ c.tag.label }}</span>
-                    <span class="n">{{ c.count }}</span>
+                    <span
+                      class="n"
+                      data-theme="dark"
+                    >
+                      {{ c.count }}
+                    </span>
                   </a>
                 </li>
               }

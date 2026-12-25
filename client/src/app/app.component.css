@@ -11,8 +11,8 @@
   left: 8px;
   top: 8px;
   z-index: 100;
-  background: var(--sfl-accent);
-  color: var(--sfl-on-accent);
+  background: var(--sfl-fill);
+  color: var(--sfl-on-fill);
   padding: 8px 12px;
 }
 .top {
@@ -33,8 +33,8 @@
   height: 40px;
   align-items: center;
   justify-content: center;
-  background: var(--sfl-accent);
-  color: var(--sfl-on-accent);
+  background: var(--sfl-fill);
+  color: var(--sfl-on-fill);
   border-radius: var(--sfl-radius);
   font: 700 18px var(--sfl-font-head);
 }
@@ -98,6 +98,9 @@
   outline: 2px solid var(--sfl-accent);
   outline-offset: 2px;
 }
+.nav-theme {
+  display: none;
+}
 /* The account menu is the last thing on the right, after the way into the admin */
 .side {
   order: 4;
@@ -135,36 +138,6 @@ main {
 main:not(.in-admin) {
   padding-right: var(--sfl-note-room, 0);
 }
-.foot {
-  margin-top: 40px;
-  border-top: 1px solid var(--sfl-border);
-  background: var(--sfl-surface);
-  padding: 32px 20px 16px;
-}
-.foot-grid {
-  max-width: var(--sfl-page);
-  margin: 0 auto;
-  display: grid;
-  gap: 24px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-.foot-logo {
-  font: 700 32px var(--sfl-font-head);
-  color: var(--sfl-accent);
-}
-.foot h3 {
-  margin-bottom: 8px;
-}
-.foot-bottom {
-  max-width: var(--sfl-page);
-  margin: 24px auto 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
-  border-top: 1px solid var(--sfl-border);
-  padding-top: 12px;
-}
 @media (max-width: 900px) {
   /* One row on a phone: the logo on the left, the rest together on the right (S10.165) */
   .top {
@@ -195,6 +168,13 @@ main:not(.in-admin) {
   .main-nav.open {
     display: flex;
   }
+  .nav-theme {
+    display: block;
+    padding: 8px 0;
+  }
+  sfl-theme-menu {
+    display: none;
+  }
   .side {
     order: 3;
     flex-wrap: nowrap;
@@ -205,44 +185,4 @@ main:not(.in-admin) {
     flex-basis: 100%;
     order: 4;
   }
-}
-
-.socials {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-.socials a {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--sfl-border);
-  border-radius: var(--sfl-radius);
-  font: 600 13px var(--sfl-font-head);
-  text-transform: uppercase;
-}
-.themes {
-  display: inline-flex;
-  border: 1px solid var(--sfl-border);
-  border-radius: var(--sfl-radius);
-  overflow: hidden;
-}
-.themes button {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  background: transparent;
-  color: var(--sfl-text);
-  font: 600 13px var(--sfl-font-body);
-  cursor: pointer;
-}
-.themes button[aria-checked='true'] {
-  background: var(--sfl-accent);
-  color: var(--sfl-on-accent);
-}
-.themes button[disabled] {
-  color: var(--sfl-muted);
-  cursor: not-allowed;
 }

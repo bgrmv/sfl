@@ -31,6 +31,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
       *sflFeature="'FF_ADMIN_NEW_PLAYER'"
     >
       <a
+        *sflPage="'/admin/players'"
         class="k-small"
         routerLink="/admin/players"
       >
@@ -55,6 +56,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
         (saved)="create($event)"
       >
         <a
+          *sflPage="'/admin/players'"
           sflBtn
           variant="ghost"
           routerLink="/admin/players"

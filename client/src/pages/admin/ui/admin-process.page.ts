@@ -25,7 +25,6 @@ import {
   ProcessQueueStore,
   SeasonStore,
 } from '@entities/game';
-import { dayLabel } from '@features/game-note';
 import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import {
@@ -38,6 +37,7 @@ import {
   saturdayOf,
   WeekTakenError,
 } from '../model/process-notes';
+import { dayText } from '@shared/lib/dates';
 
 const PORTION = 20;
 
@@ -143,7 +143,7 @@ type Week = QueueWeeks['weeks'][number];
       border-top: 1px solid var(--sfl-border);
     }
     .when {
-      flex: 0 0 130px;
+      flex: 0 0 170px;
     }
     .when b,
     .when span {
@@ -170,6 +170,7 @@ type Week = QueueWeeks['weeks'][number];
       >
         @if (canEdit() && store.summary()?.next; as next) {
           <a
+            *sflPage="['/admin/process', next.season, next.number]"
             sflBtn
             [routerLink]="['/admin/process', next.season, next.number]"
           >
@@ -367,6 +368,7 @@ type Week = QueueWeeks['weeks'][number];
                       </button>
                     }
                     <a
+                      *sflPage="['/admin/process', w.season, w.number]"
                       sflBtn
                       size="sm"
                       [variant]="w.note ? 'primary' : 'secondary'"
@@ -523,7 +525,7 @@ export class AdminProcessPageComponent {
     (this.weeks() ?? []).map(w => ({
       ...w,
       key: `${w.season}/${w.number}`,
-      day: dayLabel(saturdayOf(w)!),
+      day: dayText(saturdayOf(w)!),
       badge:
         w.state === 'waiting'
           ? w.note

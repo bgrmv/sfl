@@ -1,0 +1,4 @@
+# BuildKit asks the mirror of Google first and Docker Hub when the mirror has no such image.
+# The names in the Dockerfile stay plain, so Dependabot understands them (S13.13)
+[registry."docker.io"]
+  mirrors = ["mirror.gcr.io"]

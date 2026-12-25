@@ -6,19 +6,26 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { PageLinkPipe } from './feature';
 import { BadgeComponent } from './primitives';
+import { ShirtComponent } from './shirt';
 
 /** A goal of the feed, ready to show: the page counts it, the feed only draws it. */
 export interface GoalFeedRow {
   readonly n: number;
   /** The half of the goal when the half-time is known. */
   readonly half: 1 | 2 | null;
+  /** The team the goal counts for: 0 stands on the left, 1 on the right. */
+  readonly side: 0 | 1;
   /** The score after the goal. */
   readonly score: string;
   readonly team: string;
   readonly color: string;
   readonly author: string;
   readonly authorId: string;
+  readonly number: number | null;
+  /** The colour of the author's shirt: of the other team at an own goal. */
+  readonly shirt: string;
   readonly kind: string;
   readonly assists: readonly string[];
   /** `assist`, `assists`, or `with` for the participants of an own goal. */
@@ -38,56 +45,66 @@ export interface GoalFeedHalf {
 }
 
 /**
- * The goals of a game in the order they were scored (S10.150, the board `Game`): the score after
- * the goal, the team, the author and the kind, the assists, the points of the author. With the
- * half-time known the goals stand by halves, side by side where there is room.
+ * The goals of a game in the order they were scored (S10.150), one feed for both teams (S10.182,
+ * item 7 of the design review): the score after the goal in the middle on the colour of the team,
+ * the author on the side of his team with the kind, the assists and the points. The half-time,
+ * when it is known, cuts the feed.
  */
 @Component({
   selector: 'sfl-goal-feed',
-  imports: [BadgeComponent, NgTemplateOutlet, RouterLink],
+  imports: [
+    PageLinkPipe,
+    BadgeComponent,
+    NgTemplateOutlet,
+    RouterLink,
+    ShirtComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
       display: block;
     }
-    .halves {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-      gap: var(--sfl-gap) var(--sfl-gap-lg);
-    }
-    h3 {
-      display: flex;
-      justify-content: space-between;
+    ol {
+      list-style: none;
       margin: 0;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--sfl-muted);
-      font-size: var(--sfl-fs-sm);
+      padding: 0;
+    }
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 8px 0;
     }
     .score {
-      flex: 0 0 58px;
+      grid-area: 1 / 2;
+      padding: 4px 0;
+      border-radius: var(--sfl-radius);
+      background: var(--team);
+      color: var(--sfl-on-team-red);
       font: 700 22px var(--sfl-font-head);
       font-variant-numeric: tabular-nums;
+      text-align: center;
       white-space: nowrap;
     }
-    .team {
-      flex: 0 0 auto;
-      min-width: 128px;
-      display: inline-flex;
+    .goal {
+      grid-area: 1 / 3;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: var(--sfl-fs-xs);
-      font-weight: 700;
+      gap: 12px;
+      min-width: 0;
     }
-    .team::before {
-      content: '';
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--team);
+    .left .goal {
+      grid-area: 1 / 1;
+      flex-direction: row-reverse;
+      text-align: right;
     }
     .what {
-      flex: 1 1 180px;
       min-width: 0;
+      overflow-wrap: break-word;
+    }
+    .what > * {
+      display: block;
     }
     .author {
       font-weight: 700;
@@ -96,9 +113,16 @@ export interface GoalFeedHalf {
       font-weight: 700;
       color: var(--sfl-accent);
     }
+    .marks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .left .marks {
+      justify-content: flex-end;
+    }
     .delta {
-      min-width: 24px;
-      text-align: right;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: var(--sfl-pos);
@@ -109,26 +133,44 @@ export interface GoalFeedHalf {
     .delta.minus {
       color: var(--sfl-neg);
     }
-    /* A phone: the score, the team and the points, then who scored, then the marks */
+    h3 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 8px 0;
+      font-size: var(--sfl-fs-sm);
+      color: var(--sfl-muted);
+    }
+    h3::before,
+    h3::after {
+      content: '';
+      flex: 1;
+      border-top: 1px solid var(--sfl-border);
+    }
+    h3 b {
+      color: var(--sfl-text);
+    }
+    .empty {
+      display: block;
+      text-align: center;
+    }
     @media (max-width: 640px) {
-      .delta {
-        margin-left: auto;
+      li {
+        grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
+        gap: 10px;
       }
-      .what,
-      sfl-badge {
-        order: 1;
+      .score {
+        font-size: 18px;
       }
-      .what {
-        flex-basis: 100%;
+      sfl-shirt {
+        display: none;
       }
     }
   `,
   template: `
     @if (halves(); as hs) {
-      <div
-        class="halves"
-        data-halves
-      >
+      <div data-halves>
         @for (h of hs; track h.title; let i = $index) {
           <section [attr.aria-label]="h.title">
             <h3>
@@ -163,63 +205,76 @@ export interface GoalFeedHalf {
       let-label="label"
       let-empty="empty"
     >
-      <ol
-        class="k-list"
-        [attr.aria-label]="label"
-      >
+      <ol [attr.aria-label]="label">
         @for (g of asRows(goals); track g.n) {
-          <li>
-            <span class="score">{{ g.score }}</span>
-            &ngsp;
+          <li
+            [class.left]="g.side === 0"
+            [attr.data-side]="g.side"
+          >
             <span
-              class="team"
+              class="score"
+              data-theme="dark"
               [style.--team]="g.color"
             >
-              {{ g.team }}
+              {{ g.score }}
             </span>
-            &ngsp;
-            <span class="what">
-              <a
-                class="author"
-                [routerLink]="['/players', g.authorId]"
-              >
-                {{ g.author }}
-              </a>
-              <span class="k-small k-muted">
-                {{ g.kind }}
-                @if (g.assists.length) {
-                  · {{ g.assistLabel }} {{ g.assists.join(', ') }}
+            <span class="goal">
+              <sfl-shirt
+                [color]="g.shirt"
+                [number]="g.number"
+                [size]="40"
+              />
+              <span class="what">
+                <span>
+                  <span class="k-visually-hidden">{{ g.team }}</span>
+                  <a
+                    class="author"
+                    [routerLink]="['/players', g.authorId] | sflPage"
+                  >
+                    {{ g.author }}
+                  </a>
+                  &ngsp;
+                  <span
+                    class="delta k-small"
+                    title="Points of the author for the goal"
+                    [class.minus]="g.delta.startsWith('−')"
+                    [class.zero]="g.delta === '0'"
+                  >
+                    {{ g.delta }}
+                    <span class="k-visually-hidden">points for the author</span>
+                  </span>
+                </span>
+                <span class="k-small k-muted">
+                  {{ g.kind }}
+                  @if (g.assists.length) {
+                    · {{ g.assistLabel }} {{ g.assists.join(', ') }}
+                  }
+                  @if (g.assistDouble) {
+                    &ngsp;
+                    <span
+                      class="double"
+                      title="An assist before a header counts double"
+                      data-double
+                    >
+                      ×2
+                      <span class="k-visually-hidden">counts double</span>
+                    </span>
+                  }
+                </span>
+                @if (g.moments.length) {
+                  &ngsp;
+                  <span class="marks">
+                    @for (m of g.moments; track m) {
+                      <sfl-badge tone="outline">{{ m }}</sfl-badge>
+                      &ngsp;
+                    }
+                  </span>
                 }
               </span>
-              @if (g.assistDouble) {
-                &ngsp;
-                <span
-                  class="double k-small"
-                  title="An assist before a header counts double"
-                  data-double
-                >
-                  ×2
-                  <span class="k-visually-hidden">counts double</span>
-                </span>
-              }
-            </span>
-            @for (m of g.moments; track m) {
-              &ngsp;
-              <sfl-badge tone="accent">{{ m }}</sfl-badge>
-            }
-            &ngsp;
-            <span
-              class="delta"
-              title="Points of the author for the goal"
-              [class.minus]="g.delta.startsWith('−')"
-              [class.zero]="g.delta === '0'"
-            >
-              {{ g.delta }}
-              <span class="k-visually-hidden">points for the author</span>
             </span>
           </li>
         } @empty {
-          <li class="k-muted">{{ empty }}</li>
+          <li class="empty k-muted">{{ empty }}</li>
         }
       </ol>
     </ng-template>

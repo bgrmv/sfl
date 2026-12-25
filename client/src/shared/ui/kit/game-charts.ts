@@ -5,10 +5,12 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { TeamNameComponent } from './team-name';
 
 /** The names of two teams with their colours: the key of a chart of a game. */
 @Component({
   selector: 'sfl-team-key',
+  imports: [TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -18,7 +20,7 @@ import {
       margin-bottom: 10px;
       font-size: var(--sfl-fs-label);
     }
-    span::before {
+    .key::before {
       content: '';
       display: inline-block;
       width: 12px;
@@ -30,8 +32,18 @@ import {
     }
   `,
   template: `
-    <span [style.--team]="aColor()">{{ aName() }}</span>
-    <span [style.--team]="bColor()">{{ bName() }}</span>
+    <span
+      class="key"
+      [style.--team]="aColor()"
+    >
+      <sfl-team-name [name]="aName()" />
+    </span>
+    <span
+      class="key"
+      [style.--team]="bColor()"
+    >
+      <sfl-team-name [name]="bName()" />
+    </span>
   `,
 })
 export class TeamKeyComponent {
@@ -54,7 +66,8 @@ const HEIGHT = 160;
 /**
  * The course of the score (S10.150): a step line of each team, one step to the right a goal.
  * Minutes are not recorded, so the axis is the order of the goals. In a draw the lines lie on
- * each other: the first is wider, so both are seen.
+ * each other: the first is wider, so both are seen. Between the lines lies the colour of the team
+ * that leads (S10.182).
  */
 @Component({
   selector: 'sfl-score-steps',
@@ -87,6 +100,10 @@ const HEIGHT = 160;
       stroke: var(--team);
       stroke-width: 2;
       stroke-linejoin: round;
+    }
+    rect {
+      fill: var(--team);
+      opacity: 0.22;
     }
     path.under {
       stroke-width: 5;
@@ -160,6 +177,15 @@ const HEIGHT = 160;
             [attr.x2]="width"
             [attr.y1]="y(t)"
             [attr.y2]="y(t)"
+          />
+        }
+        @for (l of leads(); track $index) {
+          <rect
+            [style.--team]="l.color"
+            [attr.x]="l.x"
+            [attr.y]="l.y"
+            [attr.width]="l.width"
+            [attr.height]="l.height"
           />
         }
         <path
@@ -245,6 +271,21 @@ export class ScoreStepsComponent {
     const half = this.breakAfter();
     if (half !== null) scores.splice(half, 0, 'half-time');
     return `${this.aName()} against ${this.bName()}, the score after each goal: ${scores.join(', ')}`;
+  });
+
+  /** Who leads after each goal: the field between the two lines, till the next goal or the end. */
+  protected readonly leads = computed(() => {
+    const steps = this.steps();
+    const x = (n: number) => (this.percent(n) * WIDTH) / 100;
+    return steps
+      .map((s, i) => ({
+        color: s.a > s.b ? this.aColor() : this.bColor(),
+        x: x(i + 1),
+        y: this.y(Math.max(s.a, s.b)),
+        width: x(i + 2) - x(i + 1),
+        height: Math.abs(this.y(s.a) - this.y(s.b)),
+      }))
+      .filter(l => l.height > 0);
   });
 
   protected y(score: number) {

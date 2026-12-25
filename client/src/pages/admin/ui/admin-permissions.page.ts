@@ -12,18 +12,17 @@ import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
 import { PermissionsAdminService } from '../api/permissions-admin.service';
 import { roleLabel } from '../model/account-rights';
-import { AdminFeatureFlagsComponent } from './admin-feature-flags';
 
 /**
  * Roles and permissions (S8.28, ADR 0030): from which role each action is open.
  * A higher role has everything a lower one has, so an action has one threshold,
  * not a checkbox per role. A choice is saved at once; the row waits for the
  * server, and the log keeps who changed what. The actions of the admin are fixed.
- * The actions come in cards by area (S10.105). Under them who sees which feature (S8.29).
+ * The actions come in cards by area (S10.105).
  */
 @Component({
   selector: 'sfl-admin-permissions-page',
-  imports: [...KIT, AdminFeatureFlagsComponent],
+  imports: [...KIT],
   providers: [PermissionsAdminService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -136,7 +135,6 @@ import { AdminFeatureFlagsComponent } from './admin-feature-flags';
           }
         </div>
       }
-      <sfl-admin-feature-flags />
     </div>
   `,
 })
