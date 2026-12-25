@@ -1,5 +1,5 @@
 // S13.15: requests that come at the same time do not lose the data of a game.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   bearer,
@@ -10,6 +10,8 @@ import {
   moderator,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
+import { GamesService } from '../../src/entities/games/games.service';
+import { PlayerMetadataService } from '../../src/entities/statistics';
 
 describe('API: a game saved at the same time (S13.15)', () => {
   let t: TestApp;
@@ -89,6 +91,195 @@ describe('API: a game saved at the same time (S13.15)', () => {
       }
     },
   );
+
+  describe('a published game is never overwritten (S8.31)', () => {
+    /** The private check of `update` and `replace`, to stop between it and the write. */
+    type Check = { assertEditable: (...args: unknown[]) => Promise<unknown> };
+    const service = () => t.app.get(GamesService) as unknown as Check;
+    const onReview = async () => {
+      const id = await draft();
+      await confirm(id, bearer(t));
+      await lockGame(t, id);
+      return id;
+    };
+
+    it.each(['put', 'patch'] as const)(
+      'a save (%s) checked before the publication and written after it gets 409',
+      async method => {
+        const id = await onReview();
+        const check = service().assertEditable.bind(service());
+        let published: Record<string, unknown> | null = null;
+        const spy = vi
+          .spyOn(service(), 'assertEditable')
+          .mockImplementation(async (...args) => {
+            const game = await check(...args);
+            if (!published) {
+              expect((await confirm(id, moderator(t))).status).toBe(201);
+              published = await stored(id);
+            }
+            return game;
+          });
+
+        const saved = await save(method, id, 'late');
+
+        // The conflict runs the whole body again, the check too
+        expect(spy).toHaveBeenCalledTimes(2);
+        spy.mockRestore();
+        expect(saved.status).toBe(409);
+        expect(published).toMatchObject({ status: 'published' });
+        expect(await stored(id)).toEqual(published);
+      },
+    );
+
+    it.each(['put', 'patch'] as const)(
+      'the write itself (%s) refuses a published game when the check saw an old one',
+      async method => {
+        const id = await onReview();
+        const seen = await t.model('Game').findById(id).exec();
+        await confirm(id, moderator(t));
+        const published = await stored(id);
+        const spy = vi
+          .spyOn(service(), 'assertEditable')
+          .mockResolvedValue(seen);
+
+        const saved = await save(method, id, 'late');
+
+        spy.mockRestore();
+        expect(saved.status).toBe(409);
+        expect(await stored(id)).toEqual(published);
+      },
+    );
+
+    it.each(['put', 'patch'] as const)(
+      'the write itself (%s) refuses a version that is not the checked one',
+      async method => {
+        const id = await onReview();
+        const seen = await t.model('Game').findById(id).exec();
+        expect((await save('put', id, 'first')).status).toBe(200);
+        const first = await stored(id);
+        const spy = vi
+          .spyOn(service(), 'assertEditable')
+          .mockResolvedValue(seen);
+
+        const saved = await save(method, id, 'second');
+
+        spy.mockRestore();
+        expect(saved.status).toBe(409);
+        expect(await stored(id)).toEqual(first);
+      },
+    );
+
+    it.each(['put', 'patch'] as const)(
+      'a game saved before the versions (%s) is still editable',
+      async method => {
+        const id = await onReview();
+        await t
+          .model('Game')
+          .collection.updateOne(
+            { _id: (await stored(id))._id },
+            { $unset: { version: '' } },
+          );
+
+        expect((await save(method, id, 'old')).status).toBe(200);
+        expect((await stored(id)).kornatovskyNote).toBe('old');
+      },
+    );
+
+    it('a vote that does not publish keeps the lease, the publication ends it', async () => {
+      const id = await draft();
+      await lockGame(t, id);
+
+      await confirm(id, bearer(t));
+      expect((await stored(id)).lock).toMatchObject({ name: 'Admin' });
+
+      const published = await confirm(id, moderator(t));
+      expect(published.body.data.status).toBe('published');
+      expect((await stored(id)).lock).toBeNull();
+      expect((await save('put', id, 'late')).status).toBe(409);
+    });
+
+    it('a vote taken back keeps the lease of the one who edits', async () => {
+      const id = await onReview();
+
+      const res = await t
+        .api()
+        .delete(`/rest/games/${id}/confirm`)
+        .set(admin());
+
+      expect(res.status).toBe(200);
+      expect((await stored(id)).lock).toMatchObject({ name: 'Admin' });
+      expect((await save('put', id, 'goes on')).status).toBe(200);
+    });
+
+    it('a published game taken back twice at once leaves the statistics once', async () => {
+      const total = async () =>
+        (await t.model('Player').findById(ids[0]).lean()).metadata?.bySeason?.[
+          '2024'
+        ]?.totalGames ?? 0;
+      for (let round = 0; round < 4; round++) {
+        const id = await draft();
+        await confirm(id, bearer(t));
+        const before = await total();
+        await confirm(id, moderator(t));
+        expect(await total()).toBe(before + 1);
+
+        await Promise.all([
+          t
+            .api()
+            .delete(`/rest/games/${id}/confirm`)
+            .set('Authorization', moderator(t)),
+          t
+            .api()
+            .post(`/rest/games/${id}/revoke`)
+            .set(admin())
+            .send({ reason: 'The score was wrong' }),
+        ]);
+
+        expect((await stored(id)).status).not.toBe('published');
+        expect(await total()).toBe(before);
+      }
+    });
+
+    it('the statistics subtract the game as it was in the transaction, not before it', async () => {
+      const id = await onReview();
+      const check = service().assertEditable.bind(service());
+      const change = vi.spyOn(
+        t.app.get(PlayerMetadataService),
+        'applyGameChange',
+      );
+      let first = true;
+      const spy = vi
+        .spyOn(service(), 'assertEditable')
+        .mockImplementation(async (...args) => {
+          const game = await check(...args);
+          if (first) {
+            first = false;
+            // Published and taken back meanwhile: the save goes on with a new read
+            await confirm(id, moderator(t));
+            await t
+              .api()
+              .delete(`/rest/games/${id}/confirm`)
+              .set('Authorization', moderator(t));
+            await lockGame(t, id);
+            change.mockClear();
+          }
+          return game;
+        });
+
+      const saved = await save('put', id, 'after');
+
+      spy.mockRestore();
+      expect(saved.status).toBe(200);
+      const calls = change.mock.calls.map(([c]) => c.before?.status);
+      const sessions = change.mock.calls.map(([, session]) => session);
+      change.mockRestore();
+      expect(calls).toEqual(['review']);
+      expect(sessions[0]).toBeDefined();
+      expect(
+        await t.app.get(PlayerMetadataService).verifySeason(2024),
+      ).toMatchObject({ differences: [] });
+    });
+  });
 
   it('PUT keeps who created the game, when, and why it was revoked', async () => {
     const id = await draft({ Authorization: editor(t) });

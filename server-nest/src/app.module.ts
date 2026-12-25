@@ -11,11 +11,14 @@ import configuration from './config/configuration';
 import { AuditInterceptor } from './entities/audit/audit.interceptor';
 import { AuditModule } from './entities/audit/audit.module';
 import { AuthModule } from './entities/auth';
+import { AuthController } from './entities/auth/auth.controller';
+import { GoogleAuthController } from './entities/auth/google-auth.controller';
 import { BackupsModule } from './entities/backups/backups.module';
 import { ChartsModule } from './entities/charts/charts.module';
 import { StatsController } from './entities/stats/stats.controller';
 import { StatsModule } from './entities/stats/stats.module';
 import { GamesModule } from './entities/games/games.module';
+import { CommentsController } from './entities/comments/comments.controller';
 import { CommentsModule } from './entities/comments/comments.module';
 import { AvatarsModule } from './entities/avatars/avatars.module';
 import { ImagesModule } from './shared/images/images.module';
@@ -28,6 +31,7 @@ import { ServerLoadModule } from './entities/server-load/server-load.module';
 import { TagsModule } from './entities/tags/tags.module';
 import { TeamsModule } from './entities/teams/teams.module';
 import { User, UserSchema, UsersModule } from './entities/users';
+import { AccessRequestsController } from './entities/users/access-requests.controller';
 import { VersionModule } from './entities/version/version.module';
 import { UsersService } from './entities/users/users.service';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
@@ -90,20 +94,19 @@ import { FileLoggerService } from './shared/services/logger.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const isSignIn = (context: ExecutionContext) => {
-          const { method, path } = context.switchToHttp().getRequest();
-          return (
-            (method === 'GET' && path.endsWith('/auth/google/start')) ||
-            (method === 'POST' && path.endsWith('/auth/dev-sign-in')) ||
-            // A request for access writes an address of a stranger (S8.26)
-            (method === 'POST' && path.endsWith('/access-requests')) ||
-            // A registration makes a user (S8.20)
-            (method === 'POST' && path.endsWith('/auth/registration'))
-          );
-        };
+        // A route is known by its handler: one handler, one limit
+        const signIn = new Set<unknown>([
+          GoogleAuthController.prototype.start,
+          AuthController.prototype.devSignIn,
+          // A request for access writes an address of a stranger (S8.26)
+          AccessRequestsController.prototype.create,
+          // A registration makes a user (S8.20)
+          GoogleAuthController.prototype.register,
+        ]);
+        const isSignIn = (context: ExecutionContext) =>
+          signIn.has(context.getHandler());
         const isComment = (context: ExecutionContext) => {
-          const { method, path } = context.switchToHttp().getRequest();
-          return method === 'POST' && path.endsWith('/comments');
+          return context.getHandler() === CommentsController.prototype.create;
         };
 
         // The routes that send the statistics of every player (S13.8)

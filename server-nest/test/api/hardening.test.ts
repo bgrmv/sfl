@@ -55,6 +55,63 @@ describe('sign-in rate limit', () => {
   });
 });
 
+// S13.17: a limit belongs to the route, however its address is written
+describe('the strict limits count a route, not the text of its address', () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp({ SIGN_IN_LIMIT: '2', COMMENT_LIMIT: '2' });
+    t.app.getHttpAdapter().getInstance().set('trust proxy', true);
+  });
+  afterAll(() => t.close());
+
+  let address = 0;
+  it.each([
+    ['get', '/auth/google/start'],
+    ['post', '/auth/dev-sign-in'],
+    ['post', '/auth/registration'],
+    ['post', '/access-requests'],
+    ['post', '/comments'],
+  ] as const)('%s %s', async (method, path) => {
+    const ip = `10.13.17.${++address}`;
+    const statuses: number[] = [];
+    for (const form of [path, `${path}/`, path.toUpperCase(), `${path}/`]) {
+      const res = await t
+        .api()
+        [method](`/rest${form}`)
+        .set('X-Forwarded-For', ip);
+      statuses.push(res.status);
+    }
+
+    expect(statuses.slice(0, 2)).not.toContain(429);
+    expect(statuses.slice(2)).toEqual([429, 429]);
+  });
+
+  it('HEAD runs the same start of a sign-in, so it is limited too', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const res = await t
+        .api()
+        .head('/rest/auth/google/start')
+        .set('X-Forwarded-For', '10.13.18.1');
+      statuses.push(res.status);
+    }
+
+    expect(statuses[2]).toBe(429);
+  });
+
+  it('the neighbours of a limited route are not counted', async () => {
+    for (let i = 0; i < 4; i++) {
+      const res = await t
+        .api()
+        .get('/rest/comments/queue')
+        .set('X-Forwarded-For', '10.13.18.2')
+        .set('Authorization', `Bearer ${t.token}`);
+      expect(res.status).toBe(200);
+    }
+  });
+});
+
 describe('soft limit of the whole API', () => {
   let t: TestApp;
 

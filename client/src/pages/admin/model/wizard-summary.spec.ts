@@ -92,6 +92,15 @@ describe('orderChecks: what the goal order has to prove', () => {
     );
   });
 
+  it('one goal reads as one (S10.97)', () => {
+    const one = { goal: 1, head: 0, penalty: 0, own: 1, assist: 0 };
+    const texts = orderChecks({ totals: one, order: one, violations: [] }).map(
+      c => c.text,
+    );
+    expect(texts).toContain('The only goal is in the order');
+    expect(texts).toContain('The only own goal is in the order');
+  });
+
   it('a kind with fewer goals in the order is not distributed', () => {
     const checks = orderChecks({
       totals: { goal: 3, head: 0, penalty: 1, own: 0, assist: 2 },

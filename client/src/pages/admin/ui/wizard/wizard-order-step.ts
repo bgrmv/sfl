@@ -662,7 +662,7 @@ import { WizardState } from '../../model/wizard.state';
                       <span>{{ w.scoreText(i, true) }}</span>
                     </span>
                     <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
-                    @if (w.momentOf(i); as moment) {
+                    @for (moment of w.momentsOf(i); track moment) {
                       <span class="wz-moment">{{ moment }}</span>
                     }
                     <span class="wz-tools">
