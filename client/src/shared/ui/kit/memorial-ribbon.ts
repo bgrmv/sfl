@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   input,
+  computed,
 } from '@angular/core';
 import { FeatureService } from './feature';
 
@@ -42,7 +43,7 @@ const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
     }
   `,
   template: `
-    @if (on) {
+    @if (on()) {
       <span
         role="img"
         aria-label="In memory"
@@ -71,5 +72,8 @@ const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
 export class MemorialRibbonComponent {
   readonly size = input(16);
   protected readonly loop = LOOP;
-  protected readonly on = inject(FeatureService).isOn('FF_MEMORIAL_RIBBON');
+  private readonly features = inject(FeatureService);
+  protected readonly on = computed(() =>
+    this.features.isOn('FF_MEMORIAL_RIBBON'),
+  );
 }

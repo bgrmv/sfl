@@ -42,13 +42,13 @@
   }
 
   <p
-    *sflFeature="'FF_PAGE_CONNECT'"
+    *sflPage="'/connect'"
     class="k-muted k-small"
   >
     No access?
     <a
       class="k-link"
-      routerLink="/connect"
+      [routerLink]="'/connect' | sflPage"
     >
       Ask the league administrator
     </a>
