@@ -6,10 +6,14 @@ on:
       tag:
         required: true
         type: string
+      # What the job is called in the list, the tag when empty
+      label:
+        required: false
+        type: string
 
 jobs:
   deploy:
-    name: Deploy to production
+    name: Deploy ${{ inputs.label || inputs.tag }} to production
     runs-on: ubuntu-latest
     # GitHub Environment `production` has required reviewers: this is the confirmation
     environment: production
