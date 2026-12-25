@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -232,7 +236,7 @@ type SeasonLoad =
             label="Season"
             [options]="seasons()"
             [value]="season()"
-            (changed)="picked.set(seasonKeyOf($event))"
+            (changed)="pick(seasonKeyOf($event))"
           />
           <sfl-system-switch [season]="key()" />
         </div>
@@ -364,7 +368,7 @@ type SeasonLoad =
                         sflBtn
                         size="sm"
                         type="button"
-                        (click)="picked.set(last)"
+                        (click)="pick(last)"
                       >
                         Show {{ label(last) }}
                       </button>
@@ -429,7 +433,7 @@ type SeasonLoad =
                         sflBtn
                         size="sm"
                         type="button"
-                        (click)="picked.set(last)"
+                        (click)="pick(last)"
                       >
                         Show {{ label(last) }}
                       </button>
@@ -808,7 +812,15 @@ export class PlayerBoardPageComponent {
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
   protected readonly label = seasonLabel;
   /** The season an all-time view offers for what is drawn by season (S10.167). */
   protected readonly lastSeason = computed(

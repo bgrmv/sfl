@@ -12,6 +12,7 @@ import {
   POSITION_ROLES,
 } from '@sfl/schemas';
 import type { RatingSystem } from '@entities/player';
+import type { Preferences } from '@sfl/schemas';
 import type { Sort } from '@shared/lib/table-query';
 
 export type Scope = 'season' | 'career';
@@ -84,6 +85,45 @@ export function defaults(today: Date): StatsQuery {
   };
 }
 
+/**
+ * What an empty address means for this person (S10.169): the preferences and the chosen system
+ * over the defaults of the site.
+ */
+export function personalDefaults(
+  { season, lastSeason, values, view }: Preferences,
+  system: RatingSystem,
+  today: Date,
+): StatsQuery {
+  const d = defaults(today);
+  const last =
+    season === 'last' &&
+    lastSeason !== undefined &&
+    lastSeason >= FIRST_SEASON &&
+    lastSeason <= d.season
+      ? lastSeason
+      : d.season;
+  return withValues(
+    {
+      ...d,
+      scope: season === 'career' ? 'career' : 'season',
+      season: last,
+      system,
+      view: view ?? d.view,
+    },
+    values ?? d.values,
+  );
+}
+
+/** The parts of the address the preferences decide. */
+export const PERSONAL_PARAMS = [
+  'scope',
+  'season',
+  'system',
+  'values',
+  'min',
+  'view',
+] as const;
+
 /** `2027` ↔ `26-27`: the address shows both years, as the site does. */
 export const seasonParam = (season: number) =>
   `${String(season - 1).slice(-2)}-${String(season).slice(-2)}`;
@@ -124,14 +164,19 @@ const inScope = (r: Round | null, scope: Scope, season: number) =>
 export function parseQuery(
   params: Readonly<Record<string, string | undefined>>,
   today: Date,
+  base: StatsQuery = defaults(today),
 ): StatsQuery {
-  const d = defaults(today);
+  // An address that names its games is a link: the rest of them comes from the site, not from me
+  const named = ['scope', 'season', 'from', 'to'].some(key => params[key]);
+  const d = named ? defaults(today) : base;
   const season = parseSeason(params['season'], today) ?? d.season;
   // `period` was a mode of its own before the games became a filter: its links open the career
   const scope: Scope =
     params['scope'] === 'career' || params['scope'] === 'period'
       ? 'career'
-      : 'season';
+      : params['scope']
+        ? 'season'
+        : d.scope;
   let from = inScope(parseRound(params['from'], today), scope, season);
   let to = inScope(parseRound(params['to'], today), scope, season);
   if (from && to && compareRounds(from, to) > 0) [from, to] = [to, from];
@@ -142,35 +187,53 @@ export function parseQuery(
     season,
     from,
     to,
-    system: params['system'] === 'positional' ? 'Positional' : 'Ancient',
-    values: params['values'] === 'game' ? 'game' : 'total',
-    min: Number.isInteger(min) && min > 0 ? min : d.min,
+    system: params['system']
+      ? params['system'] === 'positional'
+        ? 'Positional'
+        : 'Ancient'
+      : base.system,
+    values: params['values']
+      ? params['values'] === 'game'
+        ? 'game'
+        : 'total'
+      : base.values,
+    // The minimum belongs to the numbers: named in the address, they come without mine
+    min:
+      Number.isInteger(min) && min > 0 ? min : params['values'] ? 0 : base.min,
     role: POSITIONS.includes(params['role'] ?? '') ? params['role']! : null,
     active: params['active'] !== '0',
     captains: params['captains'] === '1',
     drafts: params['drafts'] === '1',
     q: params['q']?.trim() ?? '',
     sort: sort ? { key: sort[2], dir: sort[1] ? 'desc' : 'asc' } : null,
-    view: params['view'] === 'cards' ? 'cards' : 'table',
+    view: params['view']
+      ? params['view'] === 'cards'
+        ? 'cards'
+        : 'table'
+      : base.view,
   };
 }
 
-/** The query params of the state; `null` for a default, so it leaves the address. */
+/**
+ * The query params of the state; `null` for a default, so it leaves the address. What `base`,
+ * the person's own defaults, moved is always written: the link says the same to another reader.
+ */
 export function toParams(
   q: StatsQuery,
   today: Date,
+  base: StatsQuery = defaults(today),
 ): Record<keyof StatsQuery, string | null> {
   const d = defaults(today);
+  const plain = (key: 'scope' | 'season' | 'system' | 'values' | 'view') =>
+    q[key] === d[key] && base[key] === d[key];
   return {
-    scope: q.scope === d.scope ? null : q.scope,
+    scope: plain('scope') ? null : q.scope,
     season:
-      q.scope === 'season' && q.season !== d.season
-        ? seasonParam(q.season)
-        : null,
+      q.scope === 'season' && !plain('season') ? seasonParam(q.season) : null,
     from: q.from ? roundParam(q.from) : null,
     to: q.to ? roundParam(q.to) : null,
-    system: q.system === 'Positional' ? 'positional' : null,
-    values: q.values === 'game' ? 'game' : null,
+    system: plain('system') ? null : q.system.toLowerCase(),
+    values: plain('values') ? null : q.values,
     min: effectiveMin(q) > 0 ? String(q.min) : null,
     role: q.role,
     active: q.active ? null : '0',
@@ -178,7 +241,7 @@ export function toParams(
     drafts: q.drafts ? '1' : null,
     q: q.q || null,
     sort: q.sort ? `${q.sort.dir === 'desc' ? '-' : ''}${q.sort.key}` : null,
-    view: q.view === 'cards' ? 'cards' : null,
+    view: plain('view') ? null : q.view,
   };
 }
 
