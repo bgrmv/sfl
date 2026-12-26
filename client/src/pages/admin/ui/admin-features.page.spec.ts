@@ -7,6 +7,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { FEATURE_KEYS } from '@shared/config/feature-catalog';
 import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { FEATURE_SECTIONS } from '../model/feature-tree';
 import { FeatureAudiencesService } from '../api/feature-audiences.service';
 import { AdminFeaturesPageComponent } from './admin-features.page';
 
@@ -53,7 +54,29 @@ function setup(
   const fixture = TestBed.createComponent(AdminFeaturesPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  const row = (key: string) => el.querySelector(`[data-flag="${key}"]`)!;
+  const click = (target: Element | null | undefined) => {
+    (target as HTMLElement).click();
+    fixture.detectChanges();
+  };
+  /** The line of a flag wherever it is: found by its name, with its details open. */
+  const row = (key: string) => {
+    const line = () => el.querySelector(`[data-flag="${key}"]`)!;
+    if (!line()) search(key);
+    const more = line().querySelector('[data-more]')!;
+    if (more.getAttribute('aria-expanded') === 'false') click(more);
+    return line();
+  };
+  /** Opens a section or a page of the tree by its title. */
+  const open = (title: string) =>
+    click(
+      [...el.querySelectorAll('h2 button, h3 button')].find(b =>
+        b.textContent?.trim().startsWith(title),
+      ),
+    );
+  const titles = (level: string) =>
+    [...el.querySelectorAll(`${level} button`)].map(b =>
+      b.childNodes[0].textContent?.trim(),
+    );
   const select = (key: string) =>
     row(key).querySelector<HTMLSelectElement>('select')!;
   const choose = (key: string, value: string) => {
@@ -71,8 +94,10 @@ function setup(
     [...el.querySelectorAll('[data-flag]')].map(r =>
       r.getAttribute('data-flag'),
     );
-  const show = (value: string) => {
-    const by = el.querySelector<HTMLSelectElement>('select[aria-label=Show]')!;
+  const pick = (label: string, value: string) => {
+    const by = el.querySelector<HTMLSelectElement>(
+      `select[aria-label="${label}"]`,
+    )!;
     by.value = value;
     by.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -91,7 +116,10 @@ function setup(
     toggle,
     turn,
     names,
-    show,
+    open,
+    titles,
+    click,
+    pick,
     search,
     fixture,
     reload,
@@ -99,25 +127,92 @@ function setup(
   };
 }
 
-describe('AdminFeaturesPageComponent (S8.29, S10.171)', () => {
-  it('lists every flag of the catalog once, each with its audience', () => {
-    const { el, select } = setup(undefined, [
-      flag('FF_PAGE_TAGS', { audience: 'MODERATOR' }),
-    ]);
+describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
+  it('opens as a short tree: sections, then pages, then their flags (S10.208)', () => {
+    const { el, names, open, titles } = setup();
+    expect(names()).toEqual([]);
+    expect(titles('h2')).toEqual(FEATURE_SECTIONS.map(s => s.title));
 
-    expect(el.querySelectorAll('[data-flag]').length).toBe(FEATURE_KEYS.length);
-    expect(select('FF_PAGE_TAGS').value).toBe('MODERATOR');
-    expect([...select('FF_PAGE_TAGS').options].map(o => o.value)).toEqual([
-      'ADMIN',
-      'EDITOR',
-      'MODERATOR',
-      'USER',
-      'EVERYONE',
+    open('People and statistics');
+    expect(titles('h3')).toContain("A player's page");
+    expect(names()).toEqual([]);
+
+    open("A player's page");
+    expect(names()[0]).toBe('FF_PAGE_PLAYER');
+    expect(names()).toContain('FF_PLAYER_CHARTS');
+    expect(names()).not.toContain('FF_PAGE_GAMES');
+    expect(el.textContent).toMatch(/\d+ of \d+ on/);
+
+    // One page in the section: no second step
+    open('Home');
+    expect(names()).toContain('FF_HOME_COMMENTS');
+  });
+
+  it('every flag of the catalog is in the tree once', () => {
+    const { el, names, click } = setup();
+    for (const level of ['h2', 'h3'])
+      el.querySelectorAll(`${level} button`).forEach(click);
+    expect(names().sort()).toEqual([...FEATURE_KEYS].sort());
+  });
+
+  it('another order is one list, each flag with its page', () => {
+    const { el, names, pick } = setup(undefined, [
+      flag('FF_PAGE_TAGS', { changedAt: '2999-01-01T00:00:00.000Z' }),
     ]);
+    pick('Sort', 'changed');
+    expect(names()[0]).toBe('FF_PAGE_TAGS');
+    expect(names().length).toBe(FEATURE_KEYS.length);
+    expect(el.querySelector('[data-page]')?.textContent).toBe('Tags');
+  });
+
+  it('a feature that does not exist: says so and shows the closest', () => {
+    const { el, names, search } = setup();
+    search('комментарии на странице профиля игрока');
+    expect(el.querySelector('[role=status]')?.textContent).toContain(
+      'no such feature yet',
+    );
+    expect(names()).toContain('FF_GAME_COMMENTS');
+  });
+
+  it('an open block of a closed page: nobody sees it', () => {
+    const { row, open, el } = setup(undefined, [
+      flag('FF_PAGE_PLAYER', { enabled: false }),
+    ]);
+    expect(row('FF_PLAYER_CHARTS').textContent).toContain('the page is off');
+    expect(row('FF_PAGE_PLAYER').textContent).not.toContain('nobody sees it');
+    el.querySelector<HTMLElement>('[data-reset]')!.click();
+    TestBed.tick();
+    open('People and statistics');
+    expect(el.textContent).toContain('page is off');
+  });
+
+  it('filters work together, and one button shows all again', () => {
+    const { el, names, pick, click } = setup(undefined, [
+      flag('FF_PAGE_TAGS', { enabled: false }),
+      flag('FF_GAME_MVP', { enabled: false }),
+    ]);
+    pick('On or off', 'off');
+    expect(names()).toEqual(['FF_GAME_MVP', 'FF_PAGE_TAGS']);
+    pick('Kind', 'page');
+    expect(names()).toEqual(['FF_PAGE_TAGS']);
+    click(el.querySelector('[data-reset]'));
+    expect(names()).toEqual([]);
+    expect(el.querySelectorAll('h2 button').length).toBe(
+      FEATURE_SECTIONS.length,
+    );
+  });
+
+  it('a filter with many flags keeps the tree and counts what is found', () => {
+    const { el, pick, titles } = setup();
+    pick('Kind', 'page');
+    expect(titles('h2')).not.toContain('Home');
+    expect(el.textContent).toMatch(/\d+ found/);
   });
 
   it('says what a flag is, where it hangs, and leads there', () => {
-    const { row } = setup();
+    const { row, select } = setup(undefined, [
+      flag('FF_COMPARE_SYSTEMS', { audience: 'MODERATOR' }),
+    ]);
 
     const compare = row('FF_COMPARE_SYSTEMS');
     expect(compare.querySelector('[data-where]')?.textContent).toContain(
@@ -126,8 +221,16 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171)', () => {
     expect(compare.querySelector('a')?.getAttribute('href')).toBe(
       '/compare/systems',
     );
-    expect(compare.textContent).toContain('FF_PAGE_COMPARE_SYSTEMS');
-    expect(row('FF_GAME_MVP').textContent).toContain('block');
+    expect(compare.textContent).toContain('Works only together with');
+    expect(compare.textContent).toContain('Moderator and higher');
+    expect(select('FF_COMPARE_SYSTEMS').value).toBe('MODERATOR');
+    expect([...select('FF_COMPARE_SYSTEMS').options].map(o => o.value)).toEqual(
+      ['ADMIN', 'EDITOR', 'MODERATOR', 'USER', 'EVERYONE'],
+    );
+    expect(row('FF_PAGE_GAME').textContent).toContain('whole page');
+    expect(row('FF_GAME_MVP').querySelector('code')?.textContent).toBe(
+      'FF_GAME_MVP',
+    );
     expect(row('FF_DESIGN_FLIP_BOARD').textContent).toContain('Not used');
     expect(row('FF_DESIGN_FLIP_BOARD').querySelector('a')).toBeNull();
   });
@@ -204,17 +307,19 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171)', () => {
   });
 
   it('shows what a guest or a role sees', () => {
-    const { names, show } = setup(undefined, [
+    const { names, pick } = setup(undefined, [
       flag('FF_PAGE_TAGS', { audience: 'MODERATOR' }),
       flag('FF_PAGE_GAMES', { enabled: false }),
     ]);
-    show('guest');
+    pick('Sort', 'name');
+    pick('Seen by', 'guest');
     expect(names()).not.toContain('FF_PAGE_TAGS');
     expect(names()).toContain('FF_PAGE_STATS');
-    show('moderator');
+    pick('Seen by', 'moderator');
     expect(names()).toContain('FF_PAGE_TAGS');
     expect(names()).not.toContain('FF_PAGE_GAMES');
-    show('off');
+    pick('Seen by', 'all');
+    pick('On or off', 'off');
     expect(names()).toEqual(['FF_PAGE_GAMES']);
   });
 
@@ -269,8 +374,8 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171)', () => {
     search('page tags');
     expect(names()).toContain('FF_PAGE_TAGS');
     expect(names()).not.toContain('FF_PAGE_GAMES');
-    search('the map of the tags');
-    expect(names()).toEqual(['FF_PAGE_TAGS']);
+    search('scoreboard');
+    expect(names()).toContain('FF_GAME_SCOREBOARD');
     search('zzz');
     expect(names()).toEqual([]);
     expect(el.textContent).toContain('No flag');

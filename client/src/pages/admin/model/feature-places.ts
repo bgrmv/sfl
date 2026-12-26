@@ -50,11 +50,11 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/stats',
   ),
   FF_MEMORIAL_RIBBON: element(
-    'Next to the name of a person who died, on every page',
+    'The black ribbon next to the name of a person who died, on every page',
     '/stats',
   ),
   FF_NOTIFICATIONS: page(
-    'Notifications, and the bell in the header and the admin menu',
+    'Notifications, the page and the bell in the header and the admin menu',
     '/notifications',
   ),
   FF_HOME_NEXT_GAME: block('Home, Next game', '/home'),
@@ -65,7 +65,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_HOME_FORM: block('Home, goals and wins of the teams', '/home'),
   FF_HOME_ON_THIS_DAY: block('Home, On this day', '/home'),
   FF_HOME_BIRTHDAYS: block(
-    'Home, Birthdays of the coming week, with the consent of the player',
+    'Home, Birthdays of the coming week; with the consent of the player',
     '/home',
   ),
   FF_HOME_MINI_CALENDAR: block('Home, the calendar of the month', '/home'),
@@ -148,11 +148,11 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_PLAYER_RIVALS: block('A player, rivals and allies', '/stats'),
   FF_PLAYER_CAPTAIN_TAB: block(
-    'A player, the tab Captain: the results',
+    'A player, the results on the tab Captain',
     '/stats',
   ),
   FF_PLAYER_CAPTAIN_H2_H: block(
-    'A player, the tab Captain: head to head',
+    'A player, head to head on the tab Captain',
     '/stats',
   ),
   FF_PLAYER_SEASONS: block('A player, the table of the seasons', '/stats'),
@@ -249,7 +249,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/admin',
   ),
   FF_ADMIN_DASHBOARD_FEED: block(
-    'Admin, Overview: comments and the log; needs FF_ADMIN_DASHBOARD',
+    'Admin, comments and the log on Overview; needs FF_ADMIN_DASHBOARD',
     '/admin',
   ),
   FF_ADMIN_CONFIRM: page(
@@ -257,11 +257,11 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/admin/games',
   ),
   FF_ADMIN_GAMES_QUEUE: block(
-    'Admin, Games, Table: need work, published, skipped; Revoke behind the three dots',
+    'Admin, the table of Games by what needs work; Revoke behind the three dots',
     '/admin/games',
   ),
   FF_ADMIN_MISSING: element(
-    'Admin, Games: the Saturdays without a game',
+    'Admin, the Saturdays without a game, on Games',
     '/admin/games',
   ),
   FF_ADMIN_PROCESS: page(
@@ -273,15 +273,15 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/admin/players',
   ),
   FF_ADMIN_TODO: element(
-    'Admin, To check: the wizard and Games',
+    'Admin, the notes To check: the wizard and Games',
     '/admin/games',
   ),
   FF_ADMIN_HISTORY: element(
-    'Admin, the wizard: Reviewer edits, the question before a change',
+    'The wizard, Reviewer edits and the question before a change',
     '/admin/games',
   ),
   FF_SEASON_CLOSE: page(
-    'Admin, Close season, and the reminder at the end of a season',
+    'Admin, Close season; the reminder at the end of a season',
     '/admin/season-close',
   ),
   FF_ADMIN_NEW_PLAYER: page(
@@ -300,7 +300,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_ADMIN_RELEASES: page('Admin, Releases', '/admin/releases'),
   FF_ADMIN_COMMENTS: page('Admin, Comments', '/admin/comments'),
   FF_ADMIN_SCHEDULE: page(
-    'Admin, Schedule, in the group Games of the menu',
+    'Admin, Schedule; in the group Games of the menu',
     '/admin/schedule',
   ),
   FF_ADMIN_TAGS: page(
@@ -338,7 +338,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/compare',
   ),
   FF_PAGE_COMPARE_SYSTEMS: page(
-    'Compare systems, opened from How points work',
+    'Compare systems, the page; opened from How points work',
     '/compare/systems',
   ),
   FF_PAGE_SEASONS: page('Seasons, the page and the menu item', '/seasons'),
@@ -348,14 +348,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/history',
   ),
   FF_PAGE_PRIVACY: page(
-    'Privacy, linked from the registration and the footer',
+    'Privacy, the page and the links from the registration and the footer',
     '/privacy',
   ),
   FF_PAGE_RELEASES: page(
     'Release notes, the page and the menu item',
     '/releases',
   ),
-  FF_PAGE_STATES: page('States, for the developer', '/states'),
+  FF_PAGE_STATES: page('States, the page; for the developer', '/states'),
   FF_PAGE_TAGS: page(
     'Tags, the page and the menu item; the tags of a game and a player',
     '/tags',
@@ -373,15 +373,24 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Statistics, the columns Strength; a paragraph in How points work',
     '/stats',
   ),
-  FF_PAGE_RULES: page('Rules, the tab Codex', '/rules'),
+  FF_PAGE_RULES: page('Codex, the page and the tab in Rules', '/rules'),
   FF_PAGE_VOTE: page('Vote, the page and the menu item', '/vote'),
   FF_PAGE_SUGGEST: page(
-    'Proposal or complaint, the button in Codex',
+    'Proposal or complaint, the page and the button in Codex',
     '/suggest',
   ),
-  FF_PAGE_SCORING: page('Rules, the tab How points work', '/scoring'),
-  FF_PAGE_SYMBOLS: page('Rules, the tab Symbols', '/rules/symbols'),
-  FF_PAGE_PROFILE: page('My profile, in the menu under the avatar', '/profile'),
+  FF_PAGE_SCORING: page(
+    'How points work, the page and the tab in Rules',
+    '/scoring',
+  ),
+  FF_PAGE_SYMBOLS: page(
+    'Symbols, the page and the tab in Rules',
+    '/rules/symbols',
+  ),
+  FF_PAGE_PROFILE: page(
+    'My profile, the page and the item under the avatar',
+    '/profile',
+  ),
   FF_PAGE_CONNECT: page(
     'Connect an account; the invitation links; a line on Sign in',
     '/connect',
