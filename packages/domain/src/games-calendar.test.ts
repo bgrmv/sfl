@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { calendarTexts } from './calendar-texts.js';
 import {
+  GAME_HOURS,
   gamesCalendar,
   gamesCalendarSeasons,
   nextCalendarGame,
@@ -123,5 +125,34 @@ describe('the next game to add to a calendar', () => {
     expect(
       nextCalendarGame(last, new Date('2027-11-22T10:00:00Z'), SITE)?.id,
     ).toBe('game-2028-1');
+  });
+});
+
+describe('the calendar in the language of the subscription (S10.206)', () => {
+  const at = (language?: string) =>
+    gamesCalendar(games, today, SITE, GAME_HOURS, calendarTexts(language));
+
+  it('Russian and Latvian: the same weeks, other words', () => {
+    expect(at('ru')[0]).toMatchObject({
+      id: 'game-2027-1',
+      title: 'SFL, матч 1, 10:8',
+      text: 'Сезон S26/27. Приходите к 09:00, матч начинается в 09:30. Время окончания примерное.',
+    });
+    expect(at('lv')[0].title).toBe('SFL 1. spēle, 10:8');
+    expect(at('ru')[2]).toMatchObject({
+      title: 'В эту субботу матча SFL нет',
+      // The reason is written by a person and stays as it is
+      text: 'Сезон S26/27. Storm',
+    });
+    expect(at('lv').map(e => e.id)).toEqual(at().map(e => e.id));
+    expect(
+      nextCalendarGame(games, today, SITE, GAME_HOURS, calendarTexts('lv'))
+        ?.title,
+    ).toMatch(/^SFL \d+\. spēle$/);
+  });
+
+  it('an unknown language is English', () => {
+    expect(at('de')).toEqual(events());
+    expect(at('toString')).toEqual(events());
   });
 });

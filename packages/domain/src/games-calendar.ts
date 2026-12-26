@@ -1,3 +1,4 @@
+import { calendarTexts, type CalendarTexts } from './calendar-texts.js';
 import { saturdaysOfSeason, seasonLabel, seasonOf } from './season-calendar.js';
 import { seasonSchedule } from './season-schedule.js';
 
@@ -81,22 +82,23 @@ function eventOf(
   game: CalendarGame | undefined,
   site: string,
   hours: GameHours | null,
+  t: CalendarTexts,
 ): CalendarEvent {
   const id = `game-${season}-${number}`;
-  const text = `Season ${seasonLabel(season)}`;
+  const text = t.season(seasonLabel(season));
   if (game?.status === 'skipped') {
     return {
       id,
       day,
-      title: 'No SFL game this Saturday',
+      title: t.noGame,
       text: game.reason ? `${text}. ${game.reason}` : text,
       kind: 'skipped',
     };
   }
-  const title = `SFL game ${number}`;
+  const title = t.game(number);
   const when = hours
     ? {
-        text: `${text}. Be there by ${hours.gather}, the game starts at ${hours.start}. The end is approximate.`,
+        text: `${text}. ${t.hours(hours.gather, hours.start)}`,
         place: hours.place,
         startsAt: momentOf(day, hours.gather, hours.timeZone),
         endsAt: momentOf(day, hours.approximateEnd, hours.timeZone),
@@ -122,6 +124,7 @@ export function gamesCalendar(
   today: Date,
   site: string,
   hours: GameHours | null = GAME_HOURS,
+  t: CalendarTexts = calendarTexts(),
 ): CalendarEvent[] {
   return gamesCalendarSeasons(today).flatMap(season =>
     saturdaysOfSeason(season).map((saturday, i) =>
@@ -132,6 +135,7 @@ export function gamesCalendar(
         find(games, season, i + 1),
         site,
         hours,
+        t,
       ),
     ),
   );
@@ -143,6 +147,7 @@ export function nextCalendarGame(
   today: Date,
   site: string,
   hours: GameHours | null = GAME_HOURS,
+  t: CalendarTexts = calendarTexts(),
 ): CalendarEvent | null {
   for (const season of gamesCalendarSeasons(today)) {
     const week = seasonSchedule(
@@ -153,7 +158,7 @@ export function nextCalendarGame(
       today,
     ).find(w => w.next);
     if (week)
-      return eventOf(season, week.number, week.day, undefined, site, hours);
+      return eventOf(season, week.number, week.day, undefined, site, hours, t);
   }
   return null;
 }

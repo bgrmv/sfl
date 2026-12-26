@@ -26,6 +26,7 @@ import { SeasonLockService } from '../seasons/season-lock.service';
 import { ImagesService } from 'src/shared/images/images.service';
 import { AccountActor, UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
+import { refusal } from 'src/shared/utils/refusal';
 import { playerNames, type PlayerNames } from './utils/player-names';
 
 /** An id kept as an ObjectId or a string, as text. */
@@ -62,7 +63,7 @@ export class PlayersService {
   async findById(id: string): Promise<ServerPlayer> {
     const player = await this.playerModel.findById(id).populate('user').exec();
     if (!player) {
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
 
     return player.toJSON();
@@ -142,7 +143,7 @@ export class PlayersService {
       .exec();
 
     if (!updated) {
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
 
     return updated;
@@ -199,10 +200,10 @@ export class PlayersService {
       .populate({ path: 'user', select: 'archivedAt deceasedAt' })
       .lean<{ user?: { archivedAt?: Date; deceasedAt?: Date } }>()
       .exec();
-    if (!player) throw new NotFoundException('Player is not found');
+    if (!player) throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     await this.seasonLock.assertOpen(season);
     if (player.user?.archivedAt || player.user?.deceasedAt) {
-      throw new ConflictException('The account of the player is closed');
+      throw new ConflictException(refusal('PLAYER_CLOSED'));
     }
     const entrants = await this.tournamentEntrants(season);
     const games = await this.gameModel
@@ -256,7 +257,8 @@ export class PlayersService {
     const done = await this.playerModel
       .updateOne({ _id: id }, { $pull: { tournamentSeasons: season } })
       .exec();
-    if (!done.matchedCount) throw new NotFoundException('Player is not found');
+    if (!done.matchedCount)
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     return this.tournamentEntrants(season);
   }
 
@@ -349,7 +351,7 @@ export class PlayersService {
    */
   async archive(id: string, actor: AccountActor): Promise<ServerPlayer> {
     const person = await this.personOf(id);
-    if (!person) throw new NotFoundException('Player is not found');
+    if (!person) throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     await this.usersService.archive(person.userId, actor);
     return this.findById(id);
   }
@@ -364,7 +366,7 @@ export class PlayersService {
   async anonymize(id: string, actor: AccountActor): Promise<ServerPlayer> {
     const player = await this.playerModel.findById(id).populate('user').exec();
     if (!player) {
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
 
     await this.usersService.anonymize(player.user.id.toString(), actor);

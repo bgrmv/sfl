@@ -66,6 +66,7 @@ import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
+import { refusal } from 'src/shared/utils/refusal';
 
 export class PlayerCreationDTO {
   @ApiProperty({ required: true, type: String })
@@ -277,7 +278,7 @@ export class PlayersController {
     // The user comes from the player, so the body cannot point to someone else
     const person = await this.playersService.personOf(id);
     if (!person) {
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
 
     // The nickname is of the person (S10.155)
