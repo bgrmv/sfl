@@ -36,6 +36,7 @@ import {
   GameNoteBarComponent,
   GameNoteStore,
 } from '@features/game-note';
+import { LanguageMenuComponent } from '@features/language-switch';
 import {
   ThemeMenuComponent,
   ThemeSwitchComponent,
@@ -97,6 +98,7 @@ interface NavLink {
     HeightVarDirective,
     FloatingNoteComponent,
     GameNoteBarComponent,
+    LanguageMenuComponent,
     ThemeMenuComponent,
     ThemeSwitchComponent,
     BetaWelcomeComponent,

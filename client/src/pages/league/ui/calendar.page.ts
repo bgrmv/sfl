@@ -105,7 +105,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
           <div class="k-row">
             <a
               sflBtn
-              [href]="links.webcal"
+              [href]="links().webcal"
             >
               Open in my calendar
             </a>
@@ -114,7 +114,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
               variant="ghost"
               target="_blank"
               rel="noopener noreferrer"
-              [href]="links.google"
+              [href]="links().google"
             >
               Google Calendar
             </a>
@@ -136,7 +136,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
                 Copied. Add it in your calendar as a calendar “from URL”.
               }
               @case ('no') {
-                Copy it by hand: {{ links.feed }}
+                Copy it by hand: {{ links().feed }}
               }
             }
           </p>
@@ -150,7 +150,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
               variant="ghost"
               size="sm"
               download
-              [href]="links.next"
+              [href]="links().next"
             >
               Add only the next game
             </a>
@@ -247,7 +247,7 @@ export class CalendarPageComponent {
   );
 
   protected readonly hours = GAME_HOURS;
-  protected readonly links = gamesCalendarLinks();
+  protected readonly links = computed(() => gamesCalendarLinks());
   protected readonly copied = signal<'yes' | 'no' | null>(null);
 
   constructor() {
@@ -256,7 +256,7 @@ export class CalendarPageComponent {
 
   protected async copy() {
     try {
-      await navigator.clipboard.writeText(this.links.feed);
+      await navigator.clipboard.writeText(this.links().feed);
       this.copied.set('yes');
     } catch {
       this.copied.set('no');

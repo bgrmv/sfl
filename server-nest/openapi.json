@@ -2900,7 +2900,18 @@
     "/rest/games/calendar.ics": {
       "get": {
         "operationId": "GamesController_calendarFeed",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "The language of the names, chosen at the subscription (S10.206); none or unknown is English",
+            "schema": {
+              "enum": ["en", "lv", "ru"],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason; 404 while guests do not see the Calendar page",
@@ -2930,7 +2941,18 @@
     "/rest/games/next.ics": {
       "get": {
         "operationId": "GamesController_nextGameFile",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "The language of the names, chosen at the subscription (S10.206); none or unknown is English",
+            "schema": {
+              "enum": ["en", "lv", "ru"],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The next game that is not skipped, one event of an iCalendar file; 404 when there is none or guests do not see the Calendar page",
@@ -12326,6 +12348,10 @@
             "type": "string",
             "enum": ["light", "dark", "auto"]
           },
+          "language": {
+            "type": "string",
+            "enum": ["en", "lv", "ru"]
+          },
           "lastSeason": {
             "type": "integer",
             "minimum": 2011,
@@ -12361,6 +12387,11 @@
             "nullable": true,
             "type": "string",
             "enum": ["light", "dark", "auto"]
+          },
+          "language": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["en", "lv", "ru"]
           },
           "lastSeason": {
             "nullable": true,
@@ -13114,6 +13145,10 @@
                 "type": "string",
                 "enum": ["light", "dark", "auto"]
               },
+              "language": {
+                "type": "string",
+                "enum": ["en", "lv", "ru"]
+              },
               "lastSeason": {
                 "type": "integer",
                 "minimum": 2011,
@@ -13186,6 +13221,39 @@
           "message": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT_BLOCKED",
+              "ACCOUNT_CLOSED",
+              "ADMIN_LEAVES",
+              "ALREADY_EXISTS",
+              "CALENDAR_CLOSED",
+              "CLAIM_DECIDED",
+              "CLAIM_NOT_FOUND",
+              "CLAIM_WAITING",
+              "COMMENT_NOT_FOUND",
+              "GAME_NOT_FOUND",
+              "GOOGLE_NO_PHOTO",
+              "GOOGLE_PHOTO_BROKEN",
+              "GOOGLE_SILENT",
+              "INVALID_ID",
+              "INVALID_SEASON",
+              "LINKED_TO_PLAYER",
+              "NO_GAME_AHEAD",
+              "NOTIFICATION_NOT_FOUND",
+              "PHOTO_DAMAGED",
+              "PHOTO_FORMAT",
+              "PHOTO_NOT_FOUND",
+              "PHOTO_REQUIRED",
+              "PHOTO_TOO_LARGE",
+              "PLAYER_CLOSED",
+              "PLAYER_NOT_FOUND",
+              "PLAYER_TAKEN",
+              "TAG_NOT_FOUND",
+              "USER_NOT_FOUND"
+            ]
+          },
           "issues": {
             "type": "array",
             "items": {
@@ -13196,6 +13264,21 @@
                 },
                 "message": {
                   "type": "string"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "too_short",
+                    "too_long",
+                    "email",
+                    "other"
+                  ]
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": ["path", "message"],
@@ -13238,6 +13321,39 @@
               "message": {
                 "type": "string"
               },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "ACCOUNT_BLOCKED",
+                  "ACCOUNT_CLOSED",
+                  "ADMIN_LEAVES",
+                  "ALREADY_EXISTS",
+                  "CALENDAR_CLOSED",
+                  "CLAIM_DECIDED",
+                  "CLAIM_NOT_FOUND",
+                  "CLAIM_WAITING",
+                  "COMMENT_NOT_FOUND",
+                  "GAME_NOT_FOUND",
+                  "GOOGLE_NO_PHOTO",
+                  "GOOGLE_PHOTO_BROKEN",
+                  "GOOGLE_SILENT",
+                  "INVALID_ID",
+                  "INVALID_SEASON",
+                  "LINKED_TO_PLAYER",
+                  "NO_GAME_AHEAD",
+                  "NOTIFICATION_NOT_FOUND",
+                  "PHOTO_DAMAGED",
+                  "PHOTO_FORMAT",
+                  "PHOTO_NOT_FOUND",
+                  "PHOTO_REQUIRED",
+                  "PHOTO_TOO_LARGE",
+                  "PLAYER_CLOSED",
+                  "PLAYER_NOT_FOUND",
+                  "PLAYER_TAKEN",
+                  "TAG_NOT_FOUND",
+                  "USER_NOT_FOUND"
+                ]
+              },
               "issues": {
                 "type": "array",
                 "items": {
@@ -13248,6 +13364,21 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "enum": [
+                        "required",
+                        "too_short",
+                        "too_long",
+                        "email",
+                        "other"
+                      ]
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": ["path", "message"],

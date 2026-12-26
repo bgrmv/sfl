@@ -14,6 +14,7 @@ import { ImagesService } from 'src/shared/images/images.service';
 import { MediaService } from '../media/media.service';
 import { Player } from '../players/players.schema';
 import { type IUser, User } from '../users/users.schema';
+import { refusal } from 'src/shared/utils/refusal';
 
 /**
  * Photos of people (S15.4). Two places, two owners: `player.photo` is set by who keeps players,
@@ -34,7 +35,7 @@ export class AvatarsService {
     crop?: CropInput,
   ) {
     if (!(await this.players.exists({ _id: playerId }))) {
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
     const content = from.mediaId
       ? await this.media.largest(from.mediaId)
@@ -58,7 +59,7 @@ export class AvatarsService {
       .exec();
     if (!before) {
       await this.images.removeAvatar(photo);
-      throw new NotFoundException('Player is not found');
+      throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
     await this.images.removeAvatar(before.photo);
   }
@@ -83,7 +84,7 @@ export class AvatarsService {
       i => i.provider === 'google',
     )?.picture;
     if (!picture) {
-      throw new BadRequestException('The Google account has no photo');
+      throw new BadRequestException(refusal('GOOGLE_NO_PHOTO'));
     }
     return this.setOwn(userId, await googlePicture(picture));
   }
@@ -96,7 +97,7 @@ export class AvatarsService {
       .exec();
     if (!before) {
       await this.images.removeAvatar(avatar);
-      throw new NotFoundException('User is not found');
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     }
     await this.images.removeAvatar(before.avatar);
     return { avatar };
@@ -107,11 +108,11 @@ export class AvatarsService {
       !/^[0-9a-f-]{36}$/.test(key) ||
       !(AVATAR_SIZES as readonly number[]).includes(size)
     ) {
-      throw new NotFoundException('The photo is not found');
+      throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     }
     const path = this.images.avatarPath(key, size);
     await access(path).catch(() => {
-      throw new NotFoundException('The photo is not found');
+      throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     });
     return createReadStream(path);
   }
@@ -119,7 +120,7 @@ export class AvatarsService {
 
 function required(content: Buffer | undefined): Buffer {
   if (!content?.length) {
-    throw new BadRequestException('A photo is required (field "file")');
+    throw new BadRequestException(refusal('PHOTO_REQUIRED'));
   }
   return content;
 }
@@ -131,7 +132,7 @@ async function googlePicture(address: string): Promise<Buffer> {
     url?.protocol !== 'https:' ||
     !url.hostname.endsWith('.googleusercontent.com')
   ) {
-    throw new BadRequestException('The Google account has no photo');
+    throw new BadRequestException(refusal('GOOGLE_NO_PHOTO'));
   }
   // `=s96-c` at the end is the size
   url.pathname = url.pathname.replace(/=s\d+(-c)?$/, '=s512-c');
@@ -142,15 +143,13 @@ async function googlePicture(address: string): Promise<Buffer> {
       redirect: 'error',
     });
   } catch {
-    throw new ServiceUnavailableException(
-      'Google does not answer, try again later',
-    );
+    throw new ServiceUnavailableException(refusal('GOOGLE_SILENT'));
   }
   if (
     !answer.ok ||
     Number(answer.headers.get('content-length') ?? 0) > MEDIA_MAX_BYTES
   ) {
-    throw new BadRequestException('The Google photo cannot be read');
+    throw new BadRequestException(refusal('GOOGLE_PHOTO_BROKEN'));
   }
   return Buffer.from(await answer.arrayBuffer());
 }

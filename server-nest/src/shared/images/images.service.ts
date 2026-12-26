@@ -8,6 +8,7 @@ import sharp from 'sharp';
 
 import { detectImageType } from './image-type';
 import { takenAtOf } from './taken-at';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** A photo of 48 MP passes, a "bomb" of a small file and a huge picture does not. */
 const MAX_PIXELS = 50_000_000;
@@ -148,9 +149,7 @@ export class ImagesService implements OnModuleInit {
   private async read(content: Buffer): Promise<Pixels> {
     // The bytes decide, not the name: sharp itself also reads SVG, which is a script
     if (!detectImageType(content)) {
-      throw new BadRequestException(
-        'Only JPEG, PNG and WebP photos are accepted. A photo of an iPhone (HEIC) must be saved as JPEG first',
-      );
+      throw new BadRequestException(refusal('PHOTO_FORMAT'));
     }
     try {
       const { data, info } = await sharp(content, {
@@ -170,9 +169,11 @@ export class ImagesService implements OnModuleInit {
       };
     } catch (error) {
       throw new BadRequestException(
-        /pixel limit/i.test(String(error))
-          ? 'The photo has too many pixels: up to 50 megapixels'
-          : 'The photo is damaged and cannot be read',
+        refusal(
+          /pixel limit/i.test(String(error))
+            ? 'PHOTO_TOO_LARGE'
+            : 'PHOTO_DAMAGED',
+        ),
       );
     }
   }

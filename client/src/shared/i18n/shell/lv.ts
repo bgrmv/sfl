@@ -80,6 +80,10 @@ export const LV: ShellTexts = {
     dark: 'Tumšs',
     auto: 'Automātisks',
   },
+  language: {
+    name: 'Valoda',
+    browser: 'Kā pārlūkā',
+  },
   account: {
     name: 'Konts',
     profile: 'Mans profils',
