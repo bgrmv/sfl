@@ -169,7 +169,7 @@ describe('AdminConnectPageComponent', () => {
     document.body.append(el);
     expect(el.querySelector('[role=option], [role=listbox]')).toBeNull();
 
-    choose('Lynx, Ivan Petrov');
+    choose('Ivan Petrov, Lynx');
     expect(document.activeElement).toBe(button('Change'));
 
     button('Change')!.click();

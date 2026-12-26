@@ -114,13 +114,6 @@ export const KNOWN_MIGRATIONS: readonly {
       'the nickname is of the person: players.nickname is copied to users.nickname when the user has none; an own one and a taken one stay',
   },
   {
-    name: 'drop-player-nickname',
-    kind: 'once',
-    story: 'S10.95',
-    description:
-      'players.nickname goes away: the nickname is of the person; one the person did not get stays and is reported',
-  },
-  {
     name: 'media-copies',
     kind: 'once',
     story: 'S15.3',
