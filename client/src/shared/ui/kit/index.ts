@@ -97,6 +97,7 @@ import { SeasonListComponent } from './season-list';
 import { DateInputComponent } from './date-input';
 import {
   FilterBarComponent,
+  ReadyFiltersComponent,
   SortHeaderComponent,
   SortSelectComponent,
 } from './table';
@@ -142,6 +143,7 @@ export const KIT = [
   MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,
+  ReadyFiltersComponent,
   SortSelectComponent,
   FlipDigitsComponent,
   SeasonRibbonComponent,

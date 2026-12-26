@@ -20,6 +20,7 @@ import { initials } from '../lib/player-stats';
   selector: 'sfl-player-chip',
   imports: [PageLinkPipe, AvatarComponent, MemorialRibbonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.wraps]': 'wraps()' },
   styles: `
     :host {
       display: inline-flex;
@@ -35,6 +36,11 @@ import { initials } from '../lib/player-stats';
     }
     .name {
       white-space: nowrap;
+    }
+    :host(.wraps) .name,
+    :host(.wraps) .sub {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     /* The number and the person: a line of their own under the name, as on the board */
     .sub {
@@ -88,6 +94,8 @@ export class PlayerChipComponent {
   readonly bold = input(false);
   /** Off when the picture stands in a cell of its own (S10.176). */
   readonly picture = input(true);
+  /** A long name takes a second line instead of the width of the page (S10.189). */
+  readonly wraps = input(false);
   /** The person has died: the ribbon next to the name (S8.32). */
   readonly deceased = input(false);
   /** The picture of the person or the Gravatar link; without one, the initials. */

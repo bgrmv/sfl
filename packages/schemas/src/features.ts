@@ -264,6 +264,9 @@ export const FEATURE_CATALOG = {
   FF_PAGE_STATS: live(
     'Statistics: season, career and a period, both systems (S10.30)',
   ),
+  FF_STATS_LEADERS: live(
+    'Statistics: one row of settings, the leaders and the short list (S10.189)',
+  ),
   FF_STATS_STRENGTH: live(
     'Strength of a player in STATS: the period and the career (S10.152)',
   ),
@@ -414,6 +417,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PAGE_TAGS: false,
   FF_PAGE_MEDIA: false,
   FF_PAGE_STATS: true,
+  FF_STATS_LEADERS: true,
   FF_STATS_STRENGTH: true,
   FF_PAGE_RULES: true,
   FF_PAGE_VOTE: false,
@@ -553,6 +557,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PAGE_TAGS: true,
   FF_PAGE_MEDIA: true,
   FF_PAGE_STATS: true,
+  FF_STATS_LEADERS: true,
   FF_STATS_STRENGTH: true,
   FF_PAGE_RULES: true,
   FF_PAGE_VOTE: false,

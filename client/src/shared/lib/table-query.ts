@@ -171,6 +171,19 @@ export class TableQuery {
   add(filter: Filter) {
     this.filters.update(list => [...list, filter]);
   }
+  /** One value of a field from a ready list, instead of the former one; `''` for any. */
+  pick(field: string, value: string) {
+    this.filters.update(list => [
+      ...list.filter(f => f.field !== field || f.op !== 'is'),
+      ...(value ? [{ field, op: 'is' as const, value }] : []),
+    ]);
+  }
+  /** What the ready list of the field shows. */
+  picked(field: string): string {
+    return (
+      this.filters().find(f => f.field === field && f.op === 'is')?.value ?? ''
+    );
+  }
   remove(index: number) {
     this.filters.update(list => list.filter((_, i) => i !== index));
   }

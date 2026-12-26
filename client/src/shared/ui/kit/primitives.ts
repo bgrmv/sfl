@@ -590,61 +590,50 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* One frame around all, the chosen part is white: one of several (S10.181, S10.189) */
     :host {
       display: inline-flex;
       flex-wrap: wrap;
-      gap: 4px;
-    }
-    button {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 32px;
-      padding: 0 12px;
-      border-radius: var(--sfl-radius);
-      border: 1px solid var(--sfl-border);
-      background: transparent;
-      color: var(--sfl-text);
-      font: 600 13px var(--sfl-font-body);
-      cursor: pointer;
-    }
-    button[aria-checked='true'] {
-      background: var(--sfl-fill);
-      color: var(--sfl-on-fill);
-      border-color: var(--sfl-accent);
-    }
-    /* One frame around all: the ways to look at the same thing (S10.181) */
-    :host(.joined) {
-      flex-wrap: nowrap;
-      gap: 0;
+      max-width: 100%;
       border: 1px solid var(--sfl-muted);
       border-radius: var(--sfl-radius);
       overflow: hidden;
     }
-    :host(.joined) button {
-      flex: 1;
+    button {
+      display: inline-flex;
+      flex: 1 0 auto;
+      align-items: center;
       justify-content: center;
-      min-height: 42px;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
       border: 0;
       border-radius: 0;
-      font-size: var(--sfl-fs-sm);
+      background: transparent;
+      color: var(--sfl-text);
+      font: 600 var(--sfl-fs-sm) var(--sfl-font-body);
+      cursor: pointer;
     }
-    :host(.joined) button[aria-checked='true'] {
+    button[aria-checked='true'] {
       background: var(--sfl-text);
       color: var(--sfl-bg);
     }
-    :host(.joined) button:focus-visible {
+    button:focus-visible {
       outline-offset: -4px;
     }
     /* The accent is lost on the light part, and the focus is nearly always there (S11.11) */
-    :host(.joined) button[aria-checked='true']:focus-visible {
+    button[aria-checked='true']:focus-visible {
       outline-color: var(--sfl-bg);
+    }
+    @media (pointer: coarse) {
+      button {
+        min-height: 42px;
+      }
     }
   `,
   host: {
     role: 'radiogroup',
     '[attr.aria-label]': 'label()',
-    '[class.joined]': 'joined()',
   },
   template: `
     @for (o of options(); track o; let i = $index) {
@@ -674,8 +663,6 @@ export class SegmentedComponent {
   readonly label = input('Options');
   /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
   readonly icons = input<Readonly<Record<string, string>>>({});
-  /** One frame, the chosen part is white: the views of one page, not a filter. */
-  readonly joined = input(false);
   readonly changed = output<string>();
 
   private readonly radios =
