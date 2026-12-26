@@ -43,3 +43,4 @@ export * from './note-hints.js';
 export * from './season-close.js';
 export * from './birthdays.js';
 export * from './season-schedule.js';
+export * from './games-calendar.js';

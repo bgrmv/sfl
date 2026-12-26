@@ -13,5 +13,6 @@ import { FeaturesService } from './features.service';
   ],
   controllers: [FeaturesController],
   providers: [FeaturesService],
+  exports: [FeaturesService],
 })
 export class FeaturesModule {}
