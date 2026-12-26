@@ -251,6 +251,7 @@ describe('API: games', () => {
         error: {
           status: 404,
           code: 'NOT_FOUND',
+          reason: 'GAME_NOT_FOUND',
           message: 'Game is not found',
         },
       });

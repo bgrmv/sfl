@@ -643,6 +643,7 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
         #radio
         type="button"
         role="radio"
+        [attr.lang]="langs()[o] ?? null"
         [attr.aria-checked]="o === value()"
         [attr.tabindex]="i === stop() ? 0 : -1"
         (click)="changed.emit(o)"
@@ -665,6 +666,8 @@ export class SegmentedComponent {
   readonly label = input('Options');
   /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
   readonly icons = input<Readonly<Record<string, string>>>({});
+  /** The language of an option that is not the one of the page: `{ Latviešu: 'lv' }`. */
+  readonly langs = input<Readonly<Record<string, string>>>({});
   readonly changed = output<string>();
 
   private readonly radios =

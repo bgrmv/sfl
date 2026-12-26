@@ -13,6 +13,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MESSAGE_TEXTS } from '@shared/i18n/messages';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
@@ -78,6 +79,6 @@ export class PlayerDetailsComponent implements OnInit {
   copy(id: string): void {
     this.clipboard.copy(id); // Copy the ID to the clipboard
 
-    this.notify.success('ID copied to clipboard!');
+    this.notify.success(MESSAGE_TEXTS().idCopied);
   }
 }

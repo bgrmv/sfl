@@ -16,6 +16,7 @@ import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
 import { FORMER_USER } from '../users/story-authors';
+import { refusal } from 'src/shared/utils/refusal';
 import { staffName, visitorName } from '../users/visitor-name';
 
 /** A list of comments is capped: the newest first. */
@@ -49,7 +50,7 @@ export class CommentsService {
 
   async create({ gameId, text }: CommentInput, authorId: string) {
     if (!(await this.isOpen(gameId))) {
-      throw new NotFoundException('The game is not found');
+      throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     }
     const author = await this.users
       .findById(uuid(authorId), { name: 1, surname: 1, nickname: 1 })
@@ -139,14 +140,14 @@ export class CommentsService {
       if (await this.model.exists({ _id: id })) {
         throw new ForbiddenException('Another person approves your comment');
       }
-      throw new NotFoundException('The comment is not found');
+      throw new NotFoundException(refusal('COMMENT_NOT_FOUND'));
     }
     return (await this.withNames([comment], staffName))[0];
   }
 
   async delete(id: string) {
     const comment = await this.model.findByIdAndDelete(id).exec();
-    if (!comment) throw new NotFoundException('The comment is not found');
+    if (!comment) throw new NotFoundException(refusal('COMMENT_NOT_FOUND'));
     return null;
   }
 

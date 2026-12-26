@@ -110,6 +110,7 @@
       </div>
 
       <sfl-game-note-bar />
+      <sfl-language-menu *sflFeature="'FF_SHELL_LANGUAGE'" />
       @if (userSignal()) {
         <sfl-notification-bell *sflFeature="'FF_NOTIFICATIONS'" />
         <!-- The theme of a signed-in person is in the account menu: the header is full -->

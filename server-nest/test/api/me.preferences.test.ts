@@ -57,6 +57,13 @@ describe('API: own preferences (S10.169)', () => {
     expect((await patch({ theme: null })).body.data).toEqual({});
   });
 
+  it('the language is one of the choices (S10.203)', async () => {
+    const res = await patch({ language: 'lv' });
+    expect(res.body.data).toEqual({ language: 'lv' });
+    expect((await session()).preferences).toEqual({ language: 'lv' });
+    expect((await patch({ language: null })).body.data).toEqual({});
+  });
+
   it('`null` gives the choice back to the site', async () => {
     await patch({ season: 'last', lastSeason: 2026, view: 'table' });
     const res = await patch({ season: null, lastSeason: null });
@@ -71,7 +78,8 @@ describe('API: own preferences (S10.169)', () => {
     [{ lastSeason: 1999 }],
     [{ lastSeason: 2026.5 }],
     [{ theme: 'blue' }],
-    [{ language: 'lv' }],
+    [{ language: 'de' }],
+    [{ font: 'big' }],
     [{ 'season.$ne': 'career' }],
   ])('400 for %j, nothing is written', async body => {
     expect((await patch(body)).status).toBe(400);
