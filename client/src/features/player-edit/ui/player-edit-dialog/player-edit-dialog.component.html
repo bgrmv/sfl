@@ -1,39 +1,49 @@
 <h2 mat-dialog-title>
   Edit player
-  <sup [style.color]="'#ccc'">{{ data.id }}</sup>
+  <sup>{{ data.id }}</sup>
 </h2>
 
 <mat-dialog-content>
   <form
+    id="player-edit-form"
     novalidate
     (submit)="$event.preventDefault(); onSubmit()"
   >
-    <mat-form-field>
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Nickname</mat-label>
       <input
         matInput
         type="text"
         [formField]="f.nickname"
       />
-      @for (e of f.nickname().errors(); track e) {
+      @for (e of f.nickname().errors(); track e.message) {
         <mat-error>{{ e.message }}</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field>
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Number</mat-label>
       <input
         matInput
         type="number"
         [formField]="f.number"
       />
-      @for (e of f.number().errors(); track e) {
+      @for (e of f.number().errors(); track e.message) {
         <mat-error>{{ e.message }}</mat-error>
       }
     </mat-form-field>
 
     <fieldset class="user-fieldset">
-      <mat-form-field>
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Google email</mat-label>
         <input
           matInput
@@ -48,12 +58,15 @@
             The player signs in with Google under it. Empty: no access.
           }
         </mat-hint>
-        @for (e of f.user.email().errors(); track e) {
+        @for (e of f.user.email().errors(); track e.message) {
           <mat-error>{{ e.message }}</mat-error>
         }
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Name</mat-label>
         <input
           matInput
@@ -62,7 +75,10 @@
         />
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Surname</mat-label>
         <input
           matInput
@@ -84,10 +100,10 @@
 
   <button
     color="primary"
-    type="button"
+    type="submit"
+    form="player-edit-form"
     mat-raised-button
     cdkFocusInitial
-    (click)="onSubmit()"
   >
     Ok
   </button>

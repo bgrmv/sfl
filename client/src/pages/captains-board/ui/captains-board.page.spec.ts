@@ -6,7 +6,7 @@ import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
-import { of } from 'rxjs';
+import { of, throwError, type Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaptainsBoardPageComponent } from './captains-board.page';
 
@@ -54,6 +54,8 @@ const game = (
 function render(
   roles: string[] | null,
   players = [captain('a', 'Wolf'), captain('b', 'Lynx')],
+  skipped: () => Observable<{ number: number }[]> = () => of([]),
+  view?: string,
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -68,6 +70,7 @@ function render(
         {
           provide: GameService,
           useValue: {
+            skipped,
             find: ({ season: s }: { season: number }) =>
               of(
                 s === season
@@ -95,7 +98,14 @@ function render(
   fixture.detectChanges();
   TestBed.tick();
   fixture.detectChanges();
-  return fixture.nativeElement as HTMLElement;
+  const page = fixture.nativeElement as HTMLElement;
+  if (view) {
+    [...page.querySelectorAll('button')]
+      .find(b => b.textContent?.trim() === view)!
+      .click();
+    fixture.detectChanges();
+  }
+  return page;
 }
 
 describe('CaptainsBoardPageComponent (S10.165)', () => {
@@ -134,5 +144,53 @@ describe('CaptainsBoardPageComponent (S10.165)', () => {
       'The next Saturday is 26 December 2026.',
     );
     expect(state?.querySelector('a[href="/games"]')).not.toBeNull();
+  });
+});
+
+describe('the view Calendar (S10.137)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const words = (el: Element | null | undefined) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('the games played with the result, then the forecast, marked as approximate', () => {
+    const page = render(null, undefined, undefined, 'Calendar');
+    expect(words(page.querySelector('[data-approximate]'))).toContain(
+      'Approximate, it changes every week.',
+    );
+    const played = [...page.querySelectorAll('tr[data-played]')];
+    expect(played.map(words)).toEqual(['1 Wolf Lynx 1:3', '2 Lynx Wolf 0:4']);
+    expect(played[0].querySelector('a')?.getAttribute('href')).toBe(
+      `/games/details/${season}/1`,
+    );
+    expect(played[0].querySelector('.won')?.textContent).toContain('Lynx');
+    expect(page.querySelectorAll('tr[data-ahead]')).toHaveLength(43);
+    // the ranking gives its place to the calendar
+    expect(page.querySelector('sfl-rating-card')).toBeNull();
+  });
+
+  it('a skipped week is named and takes a Saturday', () => {
+    const page = render(null, undefined, () => of([{ number: 3 }]), 'Calendar');
+    expect(words(page.querySelector('[data-skipped]'))).toBe(
+      'No game on 19 December 2026.',
+    );
+    expect(words(page.querySelector('[data-saturdays]'))).toContain(
+      'Saturdays left in the season: 49',
+    );
+  });
+
+  it('the list of skipped weeks did not load: nothing is said about Saturdays', () => {
+    const page = render(
+      null,
+      undefined,
+      () => throwError(() => new Error('down')),
+      'Calendar',
+    );
+    expect(page.querySelector('[data-saturdays]')).toBeNull();
+    expect(page.querySelectorAll('tr[data-ahead]')).toHaveLength(43);
   });
 });
