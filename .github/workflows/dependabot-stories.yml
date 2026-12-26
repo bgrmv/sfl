@@ -56,7 +56,13 @@ jobs:
         run: |
           number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           echo "number=$number" >> "$GITHUB_OUTPUT"
-          if [ -n "$number" ]; then git switch "$BRANCH"; else git switch -c "$BRANCH" --no-track; fi
+          if [ -n "$number" ]; then
+            git switch "$BRANCH"
+          else
+            # A branch without a pull request is written again: its story numbers are free
+            git update-ref -d "refs/remotes/origin/$BRANCH"
+            git switch -c "$BRANCH" --no-track
+          fi
       - run: node scripts/dependabot-stories.mjs "$RUNNER_TEMP/alerts.json"
       - env:
           PR: ${{ steps.pr.outputs.number }}

@@ -158,11 +158,12 @@ describe('API: the names of the players (S10.95)', () => {
   it('a user without rights gets nothing private, the staff the surname and the nickname', async () => {
     const card = async (who: 'user' | 'moderator') =>
       (await get(`/players/${ids[2]}`, who)).body.data.user;
-    expect(await card('user')).toEqual({ name: 'Oleg' });
+    expect(await card('user')).toEqual({ name: 'Oleg', initials: 'OZ' });
     expect(await card('moderator')).toEqual({
       name: 'Oleg',
       surname: 'Zaharov',
       nickname: 'Захаров',
+      initials: 'OZ',
     });
   });
 

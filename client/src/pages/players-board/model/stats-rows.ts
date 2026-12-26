@@ -81,5 +81,5 @@ export function placeTrends(
 }
 
 /** The rows of a table as the rule of the shift reads them. */
-export const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
+const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
   rows.map(r => ({ id: r.id, points: r.pts }));
