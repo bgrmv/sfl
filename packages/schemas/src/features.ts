@@ -148,11 +148,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_SEASONS_FAME: dummy('Wins by colour and records since 1980 (S10.4)'),
   FF_CALENDAR_PAGE: live(
-    'Saturdays are computed, played games from GamesStore; skipped weeks need S10.18',
+    'Played games from GamesStore, skipped weeks and the subscription from the server (S10.185)',
   ),
-  FF_CALENDAR_EVENTS: dummy(
-    'Birthdays (S10.44), ends of votes (S10.35), iCal (S10.36)',
-  ),
+  FF_CALENDAR_EVENTS: dummy('Birthdays (S10.44), ends of votes (S10.35)'),
   FF_RULES_PAGE: live(
     'Codex: the owner text of the rules for S26/27; history of changes later (S10.35)',
   ),

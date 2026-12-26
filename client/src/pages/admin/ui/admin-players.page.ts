@@ -16,7 +16,6 @@ import {
   PlayerChipComponent,
   PlayersService,
   PlayersStatsStore,
-  pictureOf,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
 import { toResult } from '@shared/api/to-result';
@@ -64,6 +63,9 @@ import {
       min-width: 0;
     }
     .ap-who a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       color: inherit;
       text-decoration: none;
     }
@@ -229,11 +231,20 @@ import {
                           <sfl-player-chip
                             [name]="p.nickname"
                             [deceased]="p.deceased"
-                            [src]="pictureOf(p)"
+                            [src]="p.picture"
+                            [letters]="p.letters"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
                           />
+                          @if (p.isNew) {
+                            <sfl-badge
+                              tone="outline"
+                              title="The first five games in the league"
+                            >
+                              New
+                            </sfl-badge>
+                          }
                         </a>
                         @if (p.person || p.note) {
                           <span
@@ -328,7 +339,6 @@ import {
   `,
 })
 export class AdminPlayersPageComponent {
-  protected readonly pictureOf = pictureOf;
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);
   protected readonly season = inject(SeasonStore).season;

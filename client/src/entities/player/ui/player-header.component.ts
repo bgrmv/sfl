@@ -77,11 +77,15 @@ export class PlayerHeaderComponent {
   readonly name = input.required<string>();
   readonly size = input<56 | 96>(56);
   readonly accent = input(false);
+  /** The letters of the person (`lettersOf`); without them, those of the shown name. */
+  readonly letters = input<string | null | undefined>(null);
   /** The picture of the player; without one, the initials. */
   readonly src = input<string | null>(null);
   readonly level = input<1 | 2>(2);
   /** The person has died: the ribbon next to the name (S8.32). */
   readonly deceased = input(false);
 
-  protected readonly ini = computed(() => initials(this.name()));
+  protected readonly ini = computed(
+    () => this.letters() || initials(this.name()),
+  );
 }

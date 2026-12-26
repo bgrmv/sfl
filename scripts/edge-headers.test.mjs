@@ -35,9 +35,9 @@ test('the player of the album may open', () => {
   assert.ok(policy['frame-src'].includes(origin));
 });
 
-test('the photos of Google and Gravatar may load', () => {
+test('the photos of Google may load, other sites are not asked for a picture', () => {
   assert.ok(policy['img-src'].includes('https://*.googleusercontent.com'));
-  assert.ok(policy['img-src'].includes('https://gravatar.com'));
+  assert.ok(!policy['img-src'].some(source => source.includes('gravatar')));
 });
 
 test('a hash of the build may have _ and -', () => {
