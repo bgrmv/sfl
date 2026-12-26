@@ -38,54 +38,58 @@
       </a>
     }
 
-    <button
-      #burger
-      type="button"
-      class="burger"
-      sflBtn
-      variant="ghost"
-      aria-label="Menu"
-      [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(!menuOpen())"
-    >
-      <sfl-icon name="menu" />
-    </button>
+    @if (isOn('FF_SHELL_MORE_MENU')) {
+      <sfl-site-menu [url]="url()" />
+    } @else {
+      <button
+        #burger
+        type="button"
+        class="burger"
+        sflBtn
+        variant="ghost"
+        aria-label="Menu"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        <sfl-icon name="menu" />
+      </button>
 
-    <nav
-      class="main-nav"
-      [class.open]="menuOpen()"
-      aria-label="Main"
-      (focusout)="leftMenu($event)"
-    >
-      @for (l of links(); track l.href) {
-        <a
-          [routerLink]="l.href | sflPage"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [class.active]="inSection(l)"
-          (click)="menuOpen.set(false)"
-        >
-          <sfl-icon
-            [name]="l.icon"
-            [size]="16"
-            weight="bold"
-          />
-          {{ l.name }}
-          @if (l.badge && releaseSeen.unseen()) {
-            <span
-              class="new"
-              role="img"
-              aria-label="new release"
-            ></span>
-          }
-        </a>
-      }
-      <!-- A phone has no room for one more button in the header -->
-      <sfl-theme-switch
-        *sflFeature="'FF_SHELL_THEME_SWITCH'"
-        class="nav-theme"
-      />
-    </nav>
+      <nav
+        class="main-nav"
+        [class.open]="menuOpen()"
+        aria-label="Main"
+        (focusout)="leftMenu($event)"
+      >
+        @for (l of links(); track l.href) {
+          <a
+            [routerLink]="l.href | sflPage"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [class.active]="inSection(l)"
+            (click)="menuOpen.set(false)"
+          >
+            <sfl-icon
+              [name]="l.icon"
+              [size]="16"
+              weight="bold"
+            />
+            {{ l.name }}
+            @if (l.badge && releaseSeen.unseen()) {
+              <span
+                class="new"
+                role="img"
+                aria-label="new release"
+              ></span>
+            }
+          </a>
+        }
+        <!-- A phone has no room for one more button in the header -->
+        <sfl-theme-switch
+          *sflFeature="'FF_SHELL_THEME_SWITCH'"
+          class="nav-theme"
+        />
+      </nav>
+    }
 
     <div class="side">
       <!-- DUMMY (FF_SHELL_SEARCH): the search does not query players and games yet -->

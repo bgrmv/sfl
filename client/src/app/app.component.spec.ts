@@ -33,12 +33,35 @@ function render(roles: string[] | null) {
 const setup = (roles: string[] | null) =>
   render(roles).nativeElement as HTMLElement;
 
+/** The menu before S10.191: what the site shows while its flag is off */
+async function renderOldMenu() {
+  const fixture = render(null);
+  TestBed.inject(FeatureState).follow(
+    of({ on: [], off: ['FF_SHELL_MORE_MENU'] }),
+    'guest',
+  );
+  await fixture.whenStable();
+  return fixture;
+}
+
 const adminLink = (roles: string[] | null) =>
   setup(roles).querySelector<HTMLAnchorElement>('header a.admin-link');
 
 describe('AppComponent: the main menu', () => {
-  it('every page of the main menu has a bold icon', () => {
-    const links = [...setup(null).querySelectorAll('.main-nav a')];
+  it('the flag swaps the new menu and the old one: there is always one', async () => {
+    const el = setup(null);
+    expect(el.querySelector('header sfl-site-menu nav')).not.toBeNull();
+    expect(el.querySelector('.main-nav, .burger')).toBeNull();
+
+    const old = (await renderOldMenu()).nativeElement as HTMLElement;
+    expect(old.querySelector('sfl-site-menu')).toBeNull();
+    expect(old.querySelector('header .main-nav')).not.toBeNull();
+    expect(old.querySelector('header .burger')).not.toBeNull();
+  });
+
+  it('every page of the old menu has a bold icon', async () => {
+    const el = (await renderOldMenu()).nativeElement as HTMLElement;
+    const links = [...el.querySelectorAll('.main-nav a')];
     expect(links.length).toBeGreaterThan(0);
     for (const a of links) {
       const svg = a.querySelector('sfl-icon svg');
@@ -50,7 +73,7 @@ describe('AppComponent: the main menu', () => {
 
 describe('AppComponent: the menu follows the flags of the person (S8.29)', () => {
   it('without a reload: a page switched off leaves the menu', async () => {
-    const fixture = render(null);
+    const fixture = await renderOldMenu();
     const hrefs = () =>
       [
         ...(fixture.nativeElement as HTMLElement).querySelectorAll(
@@ -61,7 +84,10 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
     expect(hrefs()).toContain('/stats');
 
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_PAGE_TAGS', 'FF_PAGE_STATS'] }),
+      of({
+        on: [],
+        off: ['FF_SHELL_MORE_MENU', 'FF_PAGE_TAGS', 'FF_PAGE_STATS'],
+      }),
       'guest',
     );
     await fixture.whenStable();
@@ -212,8 +238,8 @@ describe('AppComponent: from the keyboard (S11.11)', () => {
     el.remove();
   });
 
-  it('Escape closes the menu of a phone and the focus goes back to its button', () => {
-    const fixture = render(null);
+  it('Escape closes the menu of a phone and the focus goes back to its button', async () => {
+    const fixture = await renderOldMenu();
     const el = fixture.nativeElement as HTMLElement;
     const burger = el.querySelector<HTMLButtonElement>('.burger')!;
     // Not drawn on a wide screen, so the test page cannot give it the focus itself
@@ -228,8 +254,8 @@ describe('AppComponent: from the keyboard (S11.11)', () => {
     expect(focus).toHaveBeenCalled();
   });
 
-  it('the menu of a phone closes when the focus leaves it', () => {
-    const fixture = render(null);
+  it('the menu of a phone closes when the focus leaves it', async () => {
+    const fixture = await renderOldMenu();
     const el = fixture.nativeElement as HTMLElement;
     const burger = el.querySelector<HTMLButtonElement>('.burger')!;
     burger.click();
