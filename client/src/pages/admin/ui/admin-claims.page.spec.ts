@@ -18,6 +18,7 @@ const claim = (id: string, playerId = 'p1'): PlayerClaim => ({
   decidedAt: null,
   player: {
     id: playerId,
+    displayName: 'Ivan Petrov',
     nickname: 'Falcon',
     number: 7,
     name: 'Ivan',

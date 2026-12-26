@@ -169,7 +169,7 @@ describe('API: the fans of a game', () => {
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.data.fanIds).toEqual([watcher.userId, userId]);
     expect(res.body.data.fans).toEqual([
-      { userId: watcher.userId, name: watcher.nickname, playerId: watcher.id },
+      { userId: watcher.userId, name: 'Test S.', playerId: watcher.id },
       { userId, name: 'Ilze K.', playerId: null },
     ]);
     // The author of the story is a fan of this very game

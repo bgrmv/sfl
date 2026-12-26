@@ -92,7 +92,7 @@ function render(
             playersEntities: signal(
               ['a', 'b', 'c', 'x'].map(id => ({
                 id,
-                nickname: id.toUpperCase(),
+                displayName: id.toUpperCase(),
                 number: id === 'a' ? 65 : null,
                 ...(id === 'b' && { fanGames: { career: 3, seasons: {} } }),
                 user: id === 'b' ? { deceased: true } : {},
@@ -254,7 +254,7 @@ describe('GameBoardPageComponent: the board (S10.182)', () => {
     const shirts = [
       ...render(game()).querySelectorAll('sfl-scoreboard sfl-shirt'),
     ];
-    expect(shirts.map(s => squash(s.querySelector('text')))).toEqual([
+    expect(shirts.map(s => squash(s.querySelector('.number')))).toEqual([
       '65',
       undefined,
     ]);

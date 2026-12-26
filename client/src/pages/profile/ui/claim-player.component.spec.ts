@@ -16,6 +16,7 @@ const claim = (over: Partial<PlayerClaim> = {}): PlayerClaim => ({
   decidedAt: null,
   player: {
     id: 'p1',
+    displayName: 'Falcon',
     nickname: 'Falcon',
     number: 7,
     name: 'Ivan',
@@ -43,18 +44,18 @@ function setup(mine: PlayerClaim | null) {
           useValue: {
             find: () =>
               of([
-                { id: 'p1', nickname: 'Falcon', number: 7 },
-                { id: 'p2', nickname: 'Pike', number: 9 },
-                { id: 'p5', nickname: 'Falco', number: 5 },
+                { id: 'p1', displayName: 'Falcon', number: 7 },
+                { id: 'p2', displayName: 'Pike', number: 9 },
+                { id: 'p5', displayName: 'Falco', number: 5 },
                 {
                   id: 'p3',
-                  nickname: 'Old',
+                  displayName: 'Old',
                   number: 11,
                   user: { archived: true },
                 },
                 {
                   id: 'p4',
-                  nickname: 'Late',
+                  displayName: 'Late',
                   number: 12,
                   user: { deceased: true },
                 },

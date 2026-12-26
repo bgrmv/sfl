@@ -16,7 +16,7 @@ const view = (input: Partial<CalendarInput>) =>
     season: 2027,
     games: [],
     recentCaptains: ids,
-    players: ids.map(id => ({ id, nickname: id.toUpperCase() })),
+    players: ids.map(id => ({ id, displayName: id.toUpperCase() })),
     current: true,
     skipped: [],
     ...input,
@@ -62,7 +62,7 @@ describe('calendarView (S10.137)', () => {
 
   it('the pairs of the calendar of the organizer are marked', () => {
     const v = view({
-      calendar: [{ number: 1, first: 'E', second: 'F' }],
+      calendar: [{ number: 1, first: 'e', second: 'f' }],
     });
     expect([v.ahead[0].planned, v.ahead[1].planned]).toEqual([true, false]);
     expect([v.ahead[0].first, v.ahead[0].second].sort()).toEqual(['E', 'F']);

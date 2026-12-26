@@ -311,7 +311,16 @@ import { WizardState } from '../../model/wizard.state';
                   />
                   Captain · {{ w.period() }}
                 </div>
-                <div class="wz-cap-name">{{ cap.name }}</div>
+                @let who = w.person({ playerId: w.captainOf(c.team.id)! });
+                <div class="wz-cap-name">
+                  <sfl-person-name
+                    [name]="who.name"
+                    [nickname]="who.nickname"
+                    [surname]="who.surname"
+                  >
+                    {{ cap.name }}
+                  </sfl-person-name>
+                </div>
                 @if (cap.rec; as r) {
                   <div class="wz-cap-meta">
                     {{ r.games }} games as captain · {{ r.rate }}% won

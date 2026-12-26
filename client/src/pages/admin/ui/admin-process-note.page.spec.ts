@@ -35,7 +35,7 @@ async function setup(season = '2016', number = '3') {
         { provide: ProcessNotes, useValue: notes },
         {
           provide: PlayersService,
-          useValue: { find: () => of([{ id: 'a', nickname: 'Alpha' }]) },
+          useValue: { find: () => of([{ id: 'a', displayName: 'Alpha' }]) },
         },
       ],
     },

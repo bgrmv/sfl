@@ -153,7 +153,7 @@ export class UsersController {
     if (!UUID_PATTERN.test(id)) {
       throw new BadRequestException('Invalid user id');
     }
-    return this.usersService.profile(id);
+    return this.usersService.profile(id, 'wholeName');
   }
 
   /** ADMIN only (S10.93): the own fields of the person and the Google address. */

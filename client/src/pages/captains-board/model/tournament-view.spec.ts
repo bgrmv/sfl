@@ -19,10 +19,10 @@ const game = (
 });
 
 const players = [
-  { id: 'a', nickname: 'Falcon' },
-  { id: 'b', nickname: 'Wolf' },
-  { id: 'c', nickname: 'Lynx' },
-  { id: 'r', nickname: 'Raven' },
+  { id: 'a', displayName: 'Falcon', user: { nickname: 'Nick Falcon' } },
+  { id: 'b', displayName: 'Wolf', user: { nickname: 'Nick Wolf' } },
+  { id: 'c', displayName: 'Lynx', user: { nickname: 'Nick Lynx' } },
+  { id: 'r', displayName: 'Raven', user: { nickname: 'Nick Raven' } },
 ];
 
 describe('tournamentView (S10.136)', () => {
@@ -64,6 +64,22 @@ describe('tournamentView (S10.136)', () => {
     expect(v.pairs).toEqual([]);
   });
 
+  it('each pair that met is named once, the higher in the standings first (S10.190)', () => {
+    const v = tournamentView({
+      games,
+      recentCaptains: ['r'],
+      players,
+      current: true,
+    });
+    expect(v.met.map(m => `${m.a} ${m.text} ${m.b}`)).toEqual([
+      'Falcon 1–1–0 Wolf',
+      'Falcon 1–0–0 Lynx',
+    ]);
+    expect(v.met[0]).toMatchObject({ aId: 'a', bId: 'b', sub: '2 games' });
+    // The suggestions carry the ids: the page finds the number and the record by them
+    expect(v.pairs[0].firstId).toMatch(/^[abcr]$/);
+  });
+
   it('the bracket "if the regular stage ended today": the final of the two best', () => {
     const v = tournamentView({
       games,
@@ -87,10 +103,10 @@ describe('tournamentView (S10.136)', () => {
       players,
       current: true,
       calendar: [
-        { number: 1, first: 'Falcon', second: 'Wolf' },
-        { number: 2, first: 'Raven', second: 'Lynx' },
-        { number: 3, first: 'Ghost', second: 'Lynx' },
+        { number: 1, first: 'a', second: 'b' },
+        { number: 2, first: 'r', second: 'c' },
       ],
+      unknown: ['Ghost'],
     });
     expect(v.rows.map(r => r.name)).toContain('Raven');
     expect(v.pairs[0]).toMatchObject({ calendar: 2 });

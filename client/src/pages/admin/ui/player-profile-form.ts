@@ -299,8 +299,8 @@ const MESSAGES: Record<Field, Record<string, string>> = {
             </div>
           }
           <p class="k-hint">
-            The name, the surname and the birth date belong to the person and
-            are seen only by the staff.
+            Everyone sees the first name and the first letter of the last name.
+            The whole last name and the birth date are seen only by the staff.
           </p>
         </sfl-card>
       </div>

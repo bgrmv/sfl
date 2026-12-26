@@ -5,7 +5,7 @@ export interface PlayerBaseClient {
   id: string;
   number: number;
   avatar: string;
-  nickname: string;
+  displayName: string;
 }
 
 export interface PlayerStatsClient {

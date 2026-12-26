@@ -67,14 +67,20 @@ describe('checkedResponse', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    const players = [{ id: 'p1', nickname: 'Bomber', user: { name: 'Gerd' } }];
+    const players = [
+      {
+        id: 'p1',
+        displayName: 'Bomber',
+        user: { name: 'Gerd' },
+      },
+    ];
 
     const result = await firstValueFrom(
       of(players).pipe(checkedResponse(playersSchema, 'GET players')),
     );
 
     expect(result[0]).toMatchObject({
-      nickname: 'Bomber',
+      displayName: 'Bomber',
       user: { name: 'Gerd' },
     });
     expect(error).not.toHaveBeenCalled();

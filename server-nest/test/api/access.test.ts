@@ -2,12 +2,7 @@
 import { JwtService } from '@nestjs/jwt';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import {
-  CLOSED,
-  Method,
-  PUBLIC,
-  useMatrix,
-} from '../helpers/access-matrix';
+import { CLOSED, Method, PUBLIC, useMatrix } from '../helpers/access-matrix';
 import { bearer, isSuccess } from '../helpers/fixtures';
 import { ADMIN_EMAIL, TEST_ACCESS_SECRET, TestApp } from '../helpers/test-app';
 
@@ -62,7 +57,7 @@ describe('API: access matrix', () => {
       .api()
       .get(`/rest/games/${tg.gameId}`)
       .set('Authorization', bearer(t));
-    expect(player.body.data.nickname).not.toBe('hacked');
+    expect(player.body.data.user.nickname).not.toBe('hacked');
     expect(game.body.data).toMatchObject({ id: tg.gameId });
   });
 

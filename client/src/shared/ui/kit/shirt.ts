@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+} from '@angular/core';
 
 /**
  * A shirt in the colour of the team with the number of the player (S10.182, item 7 of the design
@@ -9,7 +14,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'sfl-shirt',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.aria-hidden]': "named() && number() ? null : 'true'" },
+  host: { '[attr.aria-hidden]': "label() ? null : 'true'" },
   styles: `
     :host {
       display: inline-flex;
@@ -27,6 +32,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       fill: var(--sfl-on-team-red);
       text-anchor: middle;
     }
+    .band {
+      fill: #fff;
+      stroke: #0d0c0a;
+      stroke-width: 1;
+    }
+    .band-letter {
+      font: 700 9px var(--sfl-font-body);
+      fill: #0d0c0a;
+    }
   `,
   template: `
     <svg
@@ -34,15 +48,33 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       viewBox="0 0 64 60"
       [attr.width]="size()"
       [attr.height]="(size() * 60) / 64"
-      [attr.role]="named() && number() ? 'img' : null"
-      [attr.aria-label]="named() && number() ? 'Number ' + number() : null"
+      [attr.role]="label() ? 'img' : null"
+      [attr.aria-label]="label()"
     >
       <path
         d="M22 2 C26 7 38 7 42 2 L52 5 L63 20 L53 28 L48 23 L48 59 L16 59 L16 23 L11 28 L1 20 L12 5 Z"
         [style.fill]="color()"
       />
+      @if (captain()) {
+        <polygon
+          class="band"
+          points="56.4,11 61,17.3 51.2,26.2 48,23 48,17.8"
+        />
+        <!-- On a small shirt the letter is a smudge: the white band says it alone -->
+        @if (size() >= 40) {
+          <text
+            class="band-letter"
+            x="54.6"
+            y="21.2"
+            transform="rotate(-39 54.6 18)"
+          >
+            C
+          </text>
+        }
+      }
       @if (number()) {
         <text
+          class="number"
           x="32"
           y="40"
         >
@@ -58,4 +90,11 @@ export class ShirtComponent {
   readonly number = input<number | null | undefined>(null);
   readonly size = input(40);
   readonly named = input(false);
+  /** The captain wears a white armband with a C on the sleeve (S10.190). */
+  readonly captain = input(false);
+  protected readonly label = computed(() =>
+    this.named() && this.number()
+      ? `Number ${this.number()}${this.captain() ? ', captain' : ''}`
+      : null,
+  );
 }

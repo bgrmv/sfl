@@ -20,7 +20,7 @@
 - Во входе матча (`POST`, `PUT`, `PATCH /games`) есть необязательное поле `fanIds: uuid[]` — id учётных записей. `PATCH` без него сохраняет прежних болельщиков, `[]` убирает всех.
 - В ответе матча:
   - `fanIds` и `fans[].userId` получает только персонал; посетителю уходит `fans: [{ name, playerId | null }]` ([S13.7](../backlog/E13-security-review/S13.7.md), `public-game.ts`).
-  - `fans: [{ userId, name, playerId | null }]`. Имя собирается при каждом ответе: ник игрока, иначе `storyAuthorName` («Ivo P. (nick)», фамилия целиком не показывается), для удалённой записи «Former user».
+  - `fans: [{ userId, name, playerId | null }]`. Имя собирается при каждом ответе: «Ivo P.» (`visitorName`, S10.95; фамилия целиком не показывается), для удалённой записи «Former user».
   - `storyAuthorFan`: автор истории — болельщик именно этого матча.
 - Правило `fan-twice` в `gameRuleViolations`: каждый болельщик указан один раз. Правило «игрок из составов не может быть болельщиком» проверяет сервер, потому что только он сопоставляет `Player.user` с составом.
 - `fanOptionSchema`: `{ userId, label, playerId, kind: 'player' | 'user' | 'fan', recent }`. `label` — полное имя: у игрока `Name "nick" Surname`, иначе имя и фамилия.

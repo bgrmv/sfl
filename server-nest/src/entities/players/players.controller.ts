@@ -46,11 +46,12 @@ import {
 import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
-import { newcomerMark, presentPlayer } from './utils/present-player';
-
-/** A valid token names the caller on the public routes too (S8.10). */
-const signedIn = (req: object): boolean =>
-  Boolean((req as { user?: unknown }).user);
+import { isSignedIn } from './utils/player-names';
+import {
+  newcomerMark,
+  presentPlayer,
+  type PlayerReader,
+} from './utils/present-player';
 
 /** The account of a player, whether the user is read with him or only referenced. */
 const userIdOf = (player: { user?: unknown }): string => {
@@ -60,7 +61,7 @@ const userIdOf = (player: { user?: unknown }): string => {
     ? String(user._id)
     : String(user);
 };
-import { Player } from './players.schema';
+import { Player, ServerPlayer } from './players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { PlayersService } from './players.service';
 import { Can } from '../../shared/decorators/can.decorator';
@@ -101,11 +102,19 @@ export class PlayersController {
     private readonly permissions: PermissionsService,
   ) {}
 
-  /** Who keeps players gets the full record: the edit and details screens need it (S8.28). */
-  private seesAll(req: object): Promise<boolean> {
-    return this.permissions.allows(
-      (req as { user?: { roles?: string[] } }).user?.roles ?? [],
-      'players.edit',
+  private async readerOf(req: object): Promise<PlayerReader> {
+    const roles = (req as { user?: { roles?: string[] } }).user?.roles ?? [];
+    // The edit and details screens need the full record (S8.28)
+    if (await this.permissions.allows(roles, 'players.edit')) return 'keeper';
+    if (await this.permissions.allows(roles, 'games.confirm')) return 'staff';
+    return isSignedIn(req) ? 'user' : 'guest';
+  }
+
+  /** The full record with the names, for who keeps players. */
+  private async shown(...players: ServerPlayer[]) {
+    const names = await this.playersService.names();
+    return players.map(p =>
+      presentPlayer(p, names.get(String(p.id)), 'keeper'),
     );
   }
 
@@ -133,7 +142,7 @@ export class PlayersController {
       .filter(Boolean);
     idsList.forEach(id => assertObjectId(id, 'ids'));
 
-    const admin = await this.seesAll(req);
+    const reader = await this.readerOf(req);
     const players = await this.playersService.find(
       {
         ids:
@@ -148,9 +157,10 @@ export class PlayersController {
     const tallies = await this.usersService.fanTallies(
       players.map(p => userIdOf(p)).filter(Boolean),
     );
+    const names = await this.playersService.names();
     return players.map(player => {
       const shown = {
-        ...presentPlayer(player, admin, undefined, signedIn(req)),
+        ...presentPlayer(player, names.get(String(player.id)), reader),
         ...(includeMetadata ? newcomerMark(player) : {}),
       };
       const fanGames = tallies.get(userIdOf(player));
@@ -170,15 +180,22 @@ export class PlayersController {
   @Get('tournament/:season')
   @ApiOkResponse({
     description:
-      'The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`',
+      'The entrants of the captains tournament of the season (S10.138) and the calendar of the organizer by the ids of the players; `unknown` only for the staff',
   })
   @ApiBadRequestResponse({ description: 'Invalid season' })
   @Answers('TournamentEntrants')
-  async tournamentEntrants(@Param('season') season: string) {
-    const year = seasonParam(season);
+  async tournamentEntrants(
+    @Req() req: Request,
+    @Param('season') season: string,
+  ) {
+    const reader = await this.readerOf(req);
+    const answer = await this.playersService.tournament(seasonParam(season));
+    // A name of the calendar may be a surname: only the staff reads it (S10.95)
+    if (reader === 'staff' || reader === 'keeper') return answer;
     return {
-      season: year,
-      playerIds: await this.playersService.tournamentEntrants(year),
+      season: answer.season,
+      playerIds: answer.playerIds,
+      calendar: answer.calendar,
     };
   }
 
@@ -198,10 +215,8 @@ export class PlayersController {
   ) {
     assertObjectId(id);
     const year = seasonParam(season);
-    return {
-      season: year,
-      playerIds: await this.playersService.joinTournament(id, year),
-    };
+    await this.playersService.joinTournament(id, year);
+    return await this.playersService.tournament(year);
   }
 
   @Can('tournament.entrants')
@@ -217,10 +232,8 @@ export class PlayersController {
   ) {
     assertObjectId(id);
     const year = seasonParam(season);
-    return {
-      season: year,
-      playerIds: await this.playersService.leaveTournament(id, year),
-    };
+    await this.playersService.leaveTournament(id, year);
+    return await this.playersService.tournament(year);
   }
 
   @ApiOkResponse({ type: Player })
@@ -231,15 +244,18 @@ export class PlayersController {
   async findById(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    const admin = await this.seesAll(req);
+    const reader = await this.readerOf(req);
     const player = await this.playersService.findById(id);
     // The card of the staff shows the birth date; nobody else gets it (S10.106)
+    const names = await this.playersService.names();
     return {
       ...presentPlayer(
         player,
-        admin,
-        admin ? await this.playersService.birthDayOf(id) : undefined,
-        signedIn(req),
+        names.get(id),
+        reader,
+        reader === 'keeper'
+          ? await this.playersService.birthDayOf(id)
+          : undefined,
       ),
       ...newcomerMark(player),
     };
@@ -255,7 +271,7 @@ export class PlayersController {
     @Req() req: Request,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(UpdatePlayerDTO))
-    { user: userBody, ...playerBody }: UpdatePlayerDTOOutput,
+    { user: userBody, nickname, ...playerBody }: UpdatePlayerDTOOutput,
   ) {
     assertObjectId(id);
 
@@ -265,20 +281,15 @@ export class PlayersController {
       throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     }
 
-    // The nickname is of the person (S10.155): until the player loses his, both
-    // carry it. The form sends it always: the one the player has is no change
-    const { nickname } = playerBody;
+    // The nickname is of the person (S10.155)
     await this.usersService.patchPerson(
       person.userId,
-      {
-        ...userBody,
-        ...(nickname && nickname !== person.nickname ? { nickname } : {}),
-      },
+      { ...userBody, ...(nickname ? { nickname } : {}) },
       actorOf(req),
     );
     const updatedPlayer = await this.playersService.patch(id, playerBody);
 
-    return updatedPlayer;
+    return (await this.shown(updatedPlayer))[0];
   }
 
   @Can('players.edit')
@@ -308,7 +319,7 @@ export class PlayersController {
       USER_ROLE_ID,
     ]);
 
-    return created;
+    return await this.shown(...created);
   }
 
   /** Into the archive (S8.32): the player and the account stay, the person leaves the lists. */
@@ -321,7 +332,8 @@ export class PlayersController {
   async delete(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.archive(id, actorOf(req));
+    const archived = await this.playersService.archive(id, actorOf(req));
+    return (await this.shown(archived))[0];
   }
 
   // The person leaves, the statistics stay (S8.4, docs/privacy.md). Admin only by default.
@@ -333,7 +345,8 @@ export class PlayersController {
   async anonymize(@Req() req: Request, @Param('id') id: string) {
     assertObjectId(id);
 
-    return await this.playersService.anonymize(id, actorOf(req));
+    const left = await this.playersService.anonymize(id, actorOf(req));
+    return (await this.shown(left))[0];
   }
 
   // Not public: the global AuthGuard requires a token (S0.1)
