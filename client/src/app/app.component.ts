@@ -61,6 +61,7 @@ import { BetaWelcomeComponent } from './beta-welcome';
 import { BetaWelcomeService } from './beta-welcome.service';
 import { FooterComponent } from './footer';
 import { PageFocusService } from './page-focus';
+import { SiteMenuComponent } from './site-menu';
 import { UserMenuComponent } from './user-menu';
 
 interface NavLink {
@@ -86,6 +87,7 @@ interface NavLink {
     RouterLink,
     RouterLinkActive,
     UserMenuComponent,
+    SiteMenuComponent,
     FooterComponent,
     NotificationBellComponent,
     ButtonDirective,
@@ -124,7 +126,7 @@ export class AppComponent {
   );
   /** Puts the chosen theme on the page, the admin included (S10.50) */
   protected readonly theme = inject(ThemeStore);
-  private readonly url = toSignal(
+  protected readonly url = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map(e => e.urlAfterRedirects),

@@ -2,6 +2,7 @@ import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
+  lettersOf,
   pictureOf,
   captainedIn,
   captainForm,
@@ -181,11 +182,11 @@ describe('rankingRows', () => {
       active: true,
       mainRole: 'DEF',
       mainSide: 'SEA',
-      user: { name: 'Anna', gravatar: 'https://gravatar.com/avatar/x' },
+      user: { name: 'Anna', avatar: 'avatars/x' },
     };
     expect(rankingRows([p], RANGE, 'Ancient')[0]).toMatchObject({
       days: 3,
-      avatar: 'https://gravatar.com/avatar/x',
+      avatar: 'avatars/x',
       role: 'DEF',
       side: 'SEA',
       active: true,
@@ -252,13 +253,11 @@ describe('rankingRows', () => {
     ]);
   });
 
-  it('a picture of the person wins over the Gravatar link', () => {
+  it('a picture of the person wins over the photo of the admin', () => {
     const p: PlayerLike = {
       ...player('a', 'Anna', meta()),
-      user: {
-        avatar: 'https://own',
-        gravatar: 'https://gravatar.com/avatar/x',
-      },
+      photo: 'avatars/admin',
+      user: { avatar: 'https://own' },
     };
     expect(rankingRows([p], '2026', 'Ancient')[0].avatar).toBe('https://own');
   });
@@ -577,21 +576,29 @@ describe('personParts: the name, the nickname and the surname of a tooltip (S10.
   });
 });
 
+describe('lettersOf: the letters without a picture (S13.10)', () => {
+  it.each([
+    [{ name: 'Ivan', initials: 'IP' }, 'IP'],
+    [{ name: 'Ivan' }, 'OW'],
+    [undefined, 'OW'],
+  ])('%j: %s', (user, letters) => {
+    expect(lettersOf({ nickname: 'Owl', user })).toBe(letters);
+  });
+});
+
 describe('pictureOf: one order for every screen (S15.4)', () => {
-  const player = (own: string, photo: string, gravatar: string) =>
-    ({ user: { avatar: own, gravatar }, photo }) as unknown as Parameters<
+  const player = (own: string, photo: string) =>
+    ({ user: { avatar: own }, photo }) as unknown as Parameters<
       typeof pictureOf
     >[0];
 
   it.each([
-    ['own', 'admin', 'gravatar', 'own'],
-    ['own', '', 'gravatar', 'own'],
-    ['', 'admin', 'gravatar', 'admin'],
-    ['', 'admin', '', 'admin'],
-    ['', '', 'gravatar', 'gravatar'],
-    ['', '', '', null],
-  ])('own %j, admin %j, gravatar %j: %j', (own, photo, gravatar, shown) => {
-    expect(pictureOf(player(own, photo, gravatar))).toBe(shown);
+    ['own', 'admin', 'own'],
+    ['own', '', 'own'],
+    ['', 'admin', 'admin'],
+    ['', '', null],
+  ])('own %j, admin %j: %j', (own, photo, shown) => {
+    expect(pictureOf(player(own, photo))).toBe(shown);
   });
 
   it('a player without an account shows the photo of the admin', () => {

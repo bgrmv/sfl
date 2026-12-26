@@ -93,7 +93,8 @@ describe('the profile of a player in the admin area (S10.106)', () => {
           nickname: 'Twin',
           number: 14,
           note: 'The tall one',
-          user: { name: 'Ivan', surname: 'Petrov' },
+          photo: 'avatars/admin',
+          user: { name: 'Ivan', surname: 'Petrov', initials: 'IP' },
           metadata: { bySeason: { '2027': season } },
         },
         { id: 'b', nickname: 'New', user: 'u2' },
@@ -108,6 +109,8 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       no: 14,
       person: 'Ivan Petrov',
       who: { name: 'Ivan', nickname: '', surname: 'Petrov' },
+      picture: 'avatars/admin',
+      letters: 'IP',
       deceased: false,
       archived: false,
       note: 'The tall one',
@@ -117,6 +120,13 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       mvp: 1,
       pts: 33,
     });
-    expect(rows[1]).toMatchObject({ person: '', games: 0, pts: 0, no: null });
+    expect(rows[1]).toMatchObject({
+      person: '',
+      picture: null,
+      letters: 'NE',
+      games: 0,
+      pts: 0,
+      no: null,
+    });
   });
 });
