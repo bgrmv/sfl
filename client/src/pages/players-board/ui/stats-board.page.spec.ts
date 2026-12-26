@@ -35,13 +35,13 @@ const season = (points: number, games = 3, goals = 1) => ({
 
 const player = (
   id: string,
-  nickname: string,
+  displayName: string,
   points: number,
   games = 3,
   before: number | null = null,
 ) => ({
   id,
-  nickname,
+  displayName,
   active: true,
   mainRole: null,
   metadata: {

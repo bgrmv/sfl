@@ -12,6 +12,7 @@ import { Model, Types } from 'mongoose';
 import { EnumGameStatus, Game } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { Player } from '../players/players.schema';
+import { playerNames, type PlayerNames } from '../players/utils/player-names';
 import { TransactionService } from '../statistics/transaction.service';
 import { namesOf, Tag } from './tag.schema';
 
@@ -75,8 +76,7 @@ export class TagsService {
         .exec(),
       this.players
         .find({ tagIds: tag._id })
-        .select('nickname number')
-        .sort({ nickname: 1 })
+        .select('number')
         .lean<any[]>()
         .exec(),
       this.media
@@ -93,6 +93,9 @@ export class TagsService {
     if (!games.length && !players.length && !shownMedia.length) {
       throw new NotFoundException('The tag is not found');
     }
+    const names = players.length
+      ? await playerNames(this.players)
+      : new Map<string, PlayerNames>();
     return {
       tag: {
         ...this.base(tag),
@@ -115,11 +118,13 @@ export class TagsService {
           }),
         ),
       })),
-      players: players.map(p => ({
-        id: String(p._id),
-        nickname: p.nickname,
-        ...(p.number ? { number: p.number } : {}),
-      })),
+      players: players
+        .map(p => ({
+          id: String(p._id),
+          displayName: names.get(String(p._id))?.displayName ?? '',
+          ...(p.number ? { number: p.number } : {}),
+        }))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       media: shownMedia.map(m => m.toJSON() as any),
     };
   }

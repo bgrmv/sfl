@@ -29,6 +29,7 @@ import {
   captainRecord,
   rankingRows,
   seasonMetadata,
+  callName,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
@@ -108,7 +109,7 @@ export class HomeComponent {
 
   protected readonly ribbon = computed(() =>
     seasonRibbon(this.games.gamesEntities(), this.season, this.today, id =>
-      this.names().get(id),
+      this.callNames().get(id),
     ),
   );
 
@@ -120,7 +121,12 @@ export class HomeComponent {
       .sort((a, b) => b.number - a.number),
   );
   private readonly names = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+    () =>
+      new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
+  );
+  /** The captains in "Team Gromov". */
+  private readonly callNames = computed(
+    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
   );
 
   protected readonly last = computed(() => {
@@ -278,7 +284,7 @@ export class HomeComponent {
               ? [
                   {
                     id: p.id,
-                    name: p.nickname,
+                    name: p.displayName,
                     rec: `${r.w}–${r.d}–${r.l}`,
                     rate: r.rate,
                   },
@@ -340,7 +346,7 @@ export class HomeComponent {
       new Map(
         this.players
           .playersEntities()
-          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
       ),
   );
   protected readonly comments = COMMENTS;

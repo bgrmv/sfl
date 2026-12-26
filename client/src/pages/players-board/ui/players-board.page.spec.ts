@@ -38,13 +38,13 @@ const numbers = (points: number, positional = points) => ({
 
 const person = (
   id: string,
-  nickname: string,
+  displayName: string,
   now: object,
   before: object | null = null,
   active = true,
 ) => ({
   id,
-  nickname,
+  displayName,
   active,
   mainRole: null,
   metadata: { byRange: now, byPrevious: before },
@@ -228,6 +228,26 @@ describe('PlayersBoardPageComponent', () => {
       await choose('Show everyone');
       expect(names()).toEqual(['Oldman']);
     });
+  });
+
+  it('shows no surname, whoever looks: neither in a hint nor as a nickname (S10.95)', async () => {
+    const forStaff = (id: string, nickname: string) => ({
+      ...person(id, `${id} P.`, numbers(10)),
+      wholeName: `${id} Petrov`,
+      user: { name: id, surname: 'Petrov', nickname },
+    });
+    const { el, choose } = await open([
+      forStaff('Ivan', 'Vanya'),
+      forStaff('Oleg', 'Петров'),
+    ]);
+
+    for (const look of ['Cards', 'Table']) {
+      await choose(look);
+      expect(el.textContent, look).toContain('Ivan P.');
+      expect(el.innerHTML, look).not.toMatch(/Petrov|Петров/);
+      expect(el.querySelector('sfl-person-name'), look).toBeNull();
+    }
+    expect(el.textContent).toContain('Vanya');
   });
 
   it('a search without a result offers to clear it (S10.167)', async () => {

@@ -114,8 +114,8 @@ import {
       <input
         class="k-input"
         style="max-width: 320px"
-        aria-label="Search by nickname, name or number"
-        placeholder="Search by nickname, name or number"
+        aria-label="Search by name, nickname or number"
+        placeholder="Search by name, nickname or number"
         [value]="q()"
         (input)="q.set($any($event.target).value)"
       />
@@ -153,7 +153,7 @@ import {
               <thead>
                 <tr>
                   <th
-                    sflSortKey="nickname"
+                    sflSortKey="name"
                     [query]="tq"
                   >
                     Player
@@ -229,7 +229,7 @@ import {
                       <div class="ap-who">
                         <a [routerLink]="['/admin/players', p.id] | sflPage">
                           <sfl-player-chip
-                            [name]="p.nickname"
+                            [name]="p.name"
                             [deceased]="p.deceased"
                             [src]="p.picture"
                             [letters]="p.letters"
@@ -246,7 +246,7 @@ import {
                             </sfl-badge>
                           }
                         </a>
-                        @if (p.person || p.note) {
+                        @if (p.nickname || p.note) {
                           <span
                             class="ap-sub"
                             [attr.title]="p.note || null"
@@ -255,9 +255,11 @@ import {
                               [name]="p.who.name"
                               [nickname]="p.who.nickname"
                               [surname]="p.who.surname"
-                            />
+                            >
+                              {{ p.nickname }}
+                            </sfl-person-name>
                             <span>
-                              {{ p.person && p.note ? '· ' : '' }}{{ p.note }}
+                              {{ p.nickname && p.note ? '· ' : '' }}{{ p.note }}
                             </span>
                           </span>
                         }
@@ -369,8 +371,8 @@ export class AdminPlayersPageComponent {
   protected readonly q = signal('');
   protected readonly tq = new TableQuery(
     [
-      { key: 'nickname', label: 'Player', type: 'text' },
-      { key: 'person', label: 'Name', type: 'text' },
+      { key: 'name', label: 'Player', type: 'text' },
+      { key: 'nickname', label: 'Nickname', type: 'text' },
       { key: 'no', label: 'Number', type: 'number' },
       { key: 'positionCode', label: 'Position', type: 'text' },
       { key: 'captained', label: 'Games as captain', type: 'number' },
@@ -413,8 +415,9 @@ export class AdminPlayersPageComponent {
       .filter(
         p =>
           !q ||
-          p.nickname.toLowerCase().includes(q) ||
-          p.person.toLowerCase().includes(q) ||
+          [p.name, p.nickname, `${p.who.name} ${p.who.surname}`].some(text =>
+            text.toLowerCase().includes(q),
+          ) ||
           String(p.no) === q,
       );
     return this.tq.apply(list);

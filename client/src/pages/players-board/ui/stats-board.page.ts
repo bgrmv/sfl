@@ -1063,15 +1063,9 @@ const WIDE = {
                         [number]="r.no"
                         [bold]="true"
                       >
-                        @if (r.person) {
+                        @if (r.nickname) {
                           {{ r.no ? ' · ' : '' }}
-                          <sfl-person-name
-                            [name]="r.who.name"
-                            [nickname]="r.who.nickname"
-                            [surname]="r.who.surname"
-                          >
-                            {{ r.person }}
-                          </sfl-person-name>
+                          {{ r.nickname }}
                         }
                       </sfl-player-chip>
                     </td>

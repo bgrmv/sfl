@@ -28,11 +28,11 @@ const season = (id: string, n: Numbers) => ({
 });
 
 const player = (
-  nickname: string,
+  displayName: string,
   seasons: Record<number, Numbers>,
 ): PlayerLike => ({
-  id: nickname,
-  nickname,
+  id: displayName,
+  displayName,
   metadata: {
     bySeason: Object.fromEntries(
       Object.entries(seasons).map(([key, n]) => [key, season(key, n)]),

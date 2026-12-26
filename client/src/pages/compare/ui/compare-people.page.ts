@@ -447,7 +447,7 @@ export class ComparePeoplePageComponent {
     return this.store
       .playersEntities()
       .filter(p => named.includes(p.id) && !shown.includes(p.id))
-      .map(p => p.nickname);
+      .map(p => p.displayName);
   });
 
   protected readonly attempt = signal(0);

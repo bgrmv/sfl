@@ -127,9 +127,9 @@ export class WizardTagsComponent {
         captains: this.w
           .rows()
           .filter(r => r.isCaptain)
-          .map(r => this.w.nick(r.playerId)),
+          .map(r => this.w.nameOf(r.playerId)),
         rows: this.w.rows().map(r => ({
-          name: this.w.nick(r.playerId),
+          name: this.w.nameOf(r.playerId),
           goals: r.goalsByFoot + r.goalsByHead + r.goalsByPenalty,
           byHead: r.goalsByHead,
           own: r.goalsByOwn ?? 0,

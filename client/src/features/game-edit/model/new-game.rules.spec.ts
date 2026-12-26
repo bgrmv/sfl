@@ -129,7 +129,10 @@ describe('isNewGameChanged', () => {
   it('ignores the id and the player data of a row', () => {
     expect(
       changed({}, [
-        stat('p1', 't1', { id: 'other', playerData: { nickname: 'x' } }),
+        stat('p1', 't1', {
+          id: 'other',
+          playerData: { displayName: 'x' },
+        }),
         stat('p2', 't2'),
       ]),
     ).toBe(false);
@@ -207,11 +210,13 @@ describe('matchStatisticsPlayerData', () => {
 
     const result = matchStatisticsPlayerData({
       statistics: rows,
-      players: [{ id: 'p1', nickname: 'Ann' }] as never,
+      players: [{ id: 'p1', displayName: 'Ann' }] as never,
     });
 
     expect(JSON.stringify(rows)).toBe(before);
-    expect(result[0].playerData).toMatchObject({ nickname: 'Ann' });
+    expect(result[0].playerData).toMatchObject({
+      displayName: 'Ann',
+    });
   });
 
   it('drops a row of an unknown player', () => {

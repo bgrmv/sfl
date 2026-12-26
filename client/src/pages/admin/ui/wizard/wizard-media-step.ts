@@ -119,12 +119,12 @@ import { WizardState } from '../../model/wizard.state';
                         size="sm"
                         type="button"
                         [disabled]="saving() === m.id"
-                        [attr.aria-label]="'Take ' + w.nick(id) + ' off'"
+                        [attr.aria-label]="'Take ' + w.nameOf(id) + ' off'"
                         (click)="
                           change(m, { playerIds: without(m.playerIds, id) })
                         "
                       >
-                        {{ w.nick(id) }} ×
+                        {{ w.nameOf(id) }} ×
                       </button>
                     }
                   </div>
@@ -174,7 +174,7 @@ export class WizardMediaStepComponent {
   private readonly squad = computed<SelectOption[]>(() =>
     this.w
       .rows()
-      .map(r => ({ id: r.playerId, label: this.w.nick(r.playerId) })),
+      .map(r => ({ id: r.playerId, label: this.w.nameOf(r.playerId) })),
   );
   protected readonly url = mediaUrl;
 

@@ -346,15 +346,9 @@ const ADDRESS = ['scope', 'season', 'active', 'view'] as const;
                         [number]="r.no"
                         [bold]="true"
                       />
-                      @if (r.person) {
+                      @if (r.nickname) {
                         <div class="k-muted k-small">
-                          <sfl-person-name
-                            [name]="r.who.name"
-                            [nickname]="r.who.nickname"
-                            [surname]="r.who.surname"
-                          >
-                            {{ r.person }}
-                          </sfl-person-name>
+                          {{ r.nickname }}
                         </div>
                       }
                     </td>

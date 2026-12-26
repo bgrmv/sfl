@@ -1848,7 +1848,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`",
+            "description": "The entrants of the captains tournament of the season (S10.138) and the calendar of the organizer by the ids of the players; `unknown` only for the staff",
             "content": {
               "application/json": {
                 "schema": {
@@ -7053,7 +7053,10 @@
           "id": {
             "type": "string"
           },
-          "nickname": {
+          "displayName": {
+            "type": "string"
+          },
+          "wholeName": {
             "type": "string"
           },
           "number": {
@@ -7146,7 +7149,7 @@
             "additionalProperties": {}
           }
         },
-        "required": ["id", "nickname", "user"],
+        "required": ["id", "displayName", "user"],
         "additionalProperties": {}
       },
       "PlayerCreationDTO": {
@@ -8571,11 +8574,11 @@
                 "id": {
                   "type": "string"
                 },
-                "nickname": {
+                "displayName": {
                   "type": "string"
                 }
               },
-              "required": ["id", "nickname"],
+              "required": ["id", "displayName"],
               "additionalProperties": {}
             }
           },
@@ -8833,7 +8836,10 @@
                 "id": {
                   "type": "string"
                 },
-                "nickname": {
+                "displayName": {
+                  "type": "string"
+                },
+                "wholeName": {
                   "type": "string"
                 },
                 "number": {
@@ -8939,7 +8945,7 @@
               },
               "required": [
                 "id",
-                "nickname",
+                "displayName",
                 "user",
                 "active",
                 "mainRole",
@@ -11628,17 +11634,14 @@
           "player": {
             "type": "object",
             "properties": {
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "surname": {
                 "type": "string"
               }
             },
-            "required": ["nickname", "name", "surname"],
+            "required": ["displayName", "nickname"],
             "additionalProperties": false
           },
           "expiresAt": {
@@ -11892,6 +11895,9 @@
               "id": {
                 "type": "string"
               },
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
                 "type": "string"
               },
@@ -11908,7 +11914,14 @@
                 "type": "string"
               }
             },
-            "required": ["id", "nickname", "number", "name", "surname"],
+            "required": [
+              "id",
+              "displayName",
+              "nickname",
+              "number",
+              "name",
+              "surname"
+            ],
             "additionalProperties": false
           },
           "claimant": {
@@ -12005,6 +12018,9 @@
               "id": {
                 "type": "string"
               },
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
                 "type": "string"
               },
@@ -12021,7 +12037,14 @@
                 "type": "string"
               }
             },
-            "required": ["id", "nickname", "number", "name", "surname"],
+            "required": [
+              "id",
+              "displayName",
+              "nickname",
+              "number",
+              "name",
+              "surname"
+            ],
             "additionalProperties": false
           },
           "claimant": {
@@ -12430,7 +12453,7 @@
               "id": {
                 "type": "string"
               },
-              "nickname": {
+              "displayName": {
                 "type": "string"
               },
               "number": {
@@ -12438,7 +12461,7 @@
                 "type": "number"
               }
             },
-            "required": ["id", "nickname", "number"],
+            "required": ["id", "displayName", "number"],
             "additionalProperties": false
           }
         },
@@ -12647,9 +12670,37 @@
             "items": {
               "type": "string"
             }
+          },
+          "calendar": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "first": {
+                  "type": "string"
+                },
+                "second": {
+                  "type": "string"
+                }
+              },
+              "required": ["number", "first", "second"],
+              "additionalProperties": false
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "required": ["season", "playerIds"],
+        "required": ["season", "playerIds", "calendar"],
         "additionalProperties": false
       },
       "AccountStateInput": {

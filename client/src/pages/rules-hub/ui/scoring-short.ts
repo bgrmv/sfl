@@ -391,8 +391,8 @@ export class ScoringShortComponent {
           players =>
             new Map<string, ExamplePerson>(
               players
-                .filter(p => !isDeceased(p) && p.nickname)
-                .map(p => [p.id, { name: p.nickname, number: p.number }]),
+                .filter(p => !isDeceased(p) && p.displayName)
+                .map(p => [p.id, { name: p.displayName, number: p.number }]),
             ),
         ),
       );

@@ -55,8 +55,11 @@ describe('API: POST /migrations/copy-nickname-to-user', () => {
   beforeAll(async () => {
     t = await createTestApp();
     players = await createPlayers(t, 6);
-    // As on prod before S10.155: the users of the players have no nickname
-    for (const p of players) await setUser(p.id, { $unset: { nickname: '' } });
+    // As on prod before S10.155: the nickname is at the player, the user has none
+    for (const p of players) {
+      await setUser(p.id, { $unset: { nickname: '' } });
+      await setPlayer(p.id, { nickname: p.nickname });
+    }
     // [0], [1] — to copy; [2] — the same, case aside; [3] — the own nickname differs
     await setUser(players[2].id, {
       $set: { nickname: players[2].nickname.toUpperCase() },

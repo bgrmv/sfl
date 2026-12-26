@@ -33,7 +33,7 @@ function setup(gameId: string | null, locked = false) {
     locked: signal(locked),
     mediaCount,
     rows: signal([{ playerId: 'p1' }, { playerId: 'p2' }]),
-    nick: (id: string) => ({ p1: 'Falcon', p2: 'Viper' })[id] ?? '',
+    nameOf: (id: string) => ({ p1: 'Falcon', p2: 'Viper' })[id] ?? '',
   };
   const media = {
     find: vi.fn(() => of([photo('a', { gameId, playerIds: ['p1'] })])),

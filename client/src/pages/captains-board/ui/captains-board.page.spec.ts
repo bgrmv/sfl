@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CAPTAINS_CALENDARS, seasonOf } from '@sfl/domain';
+import { seasonOf } from '@sfl/domain';
 import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
@@ -15,9 +15,9 @@ import { CaptainsBoardPageComponent } from './captains-board.page';
 /** The season with a calendar whose names no player here has. */
 const season = 2027;
 
-const captain = (id: string, nickname: string) => ({
+const captain = (id: string, displayName: string) => ({
   id,
-  nickname,
+  displayName,
   metadata: {
     bySeason: {
       [season]: {
@@ -91,7 +91,10 @@ function render(
         },
         {
           provide: PlayersService,
-          useValue: { tournamentEntrants: () => of({ playerIds: [] }) },
+          useValue: {
+            tournamentEntrants: () =>
+              of({ playerIds: [], calendar: [], unknown: ['Ghost'] }),
+          },
         },
         {
           provide: PlayersStatsStore,
@@ -127,7 +130,6 @@ describe('CaptainsBoardPageComponent (S10.165)', () => {
 
   it('the names the calendar does not know are shown to the staff only', () => {
     expect(seasonOf(new Date())).toBe(season);
-    expect(CAPTAINS_CALENDARS[season]?.length).toBeGreaterThan(0);
     const note = 'Names of the calendar that match no player';
     expect(render(null).textContent).not.toContain(note);
     expect(render(['USER']).textContent).not.toContain(note);

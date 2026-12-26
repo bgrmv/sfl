@@ -65,21 +65,6 @@ describe('API: the author of the story of a game', () => {
     expect(list.body.data[0].storyAuthor).toBe('Ivan P. (Ivo11)');
   });
 
-  it('the nickname of the linked player comes before the nickname of the account', async () => {
-    const linked = await person({
-      name: 'Ola',
-      surname: 'Berg',
-      nickname: 'own',
-    });
-    await t
-      .model('Player')
-      .updateOne({ _id: ids[0] }, { $set: { user: new Types.UUID(linked) } });
-    const { nickname } = await t.model('Player').findById(ids[0]).lean<any>();
-    const res = await post({ storyAuthorId: linked });
-    expect(res.body.data.storyAuthor).toBe(`Ola B. (${nickname})`);
-    await t.model('Player').updateOne({ _id: ids[0] }, { $unset: { user: 1 } });
-  });
-
   it('no author: an empty name; a deleted account: a former user', async () => {
     const none = await post({});
     expect(none.body.data.storyAuthorId).toBeNull();

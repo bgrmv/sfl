@@ -3,9 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { ClientSession, Model, Types } from 'mongoose';
+import { publicNickname } from '@sfl/domain';
 import type { InvitationList, InvitationListItem } from '@sfl/schemas';
 import { clientUrl } from 'src/shared/utils/client-url';
 import { Player } from '../players/players.schema';
+import { playerNames } from '../players/utils/player-names';
 import { User } from '../users';
 import { AccountActor, UsersService } from '../users/users.service';
 import { INVITATION_TTL_MS } from './auth.constants';
@@ -58,7 +60,7 @@ export class InvitationsService {
       .exec();
     const players = await this.players
       .find({ _id: { $in: invitations.map(i => i.playerId) } })
-      .populate('user', 'name surname')
+      .populate('user', 'name surname nickname')
       .lean()
       .exec();
     const byId = new Map(players.map(p => [String(p._id), p]));
@@ -67,7 +69,7 @@ export class InvitationsService {
     const items = invitations.map((i: any): InvitationListItem => {
       const player = byId.get(String(i.playerId));
       const user = player?.user as unknown as
-        { name?: string; surname?: string } | undefined;
+        { name?: string; surname?: string; nickname?: string } | undefined;
       const status =
         i.status === 'active' && i.expiresAt.getTime() <= now
           ? 'expired'
@@ -76,7 +78,7 @@ export class InvitationsService {
         id: String(i._id),
         player: {
           id: String(i.playerId),
-          nickname: player?.nickname ?? '',
+          nickname: user?.nickname ?? '',
           name: user?.name ?? '',
           surname: user?.surname ?? '',
         },
@@ -139,17 +141,23 @@ export class InvitationsService {
     if (!invitation) throw new NotFoundException();
     const player = await this.players
       .findById(invitation.playerId)
-      .populate('user', 'name surname')
+      .populate('user', 'name surname nickname')
       .lean()
       .exec();
     if (!player) throw new NotFoundException();
-    const user = player.user as unknown as { name?: string; surname?: string };
+    const user = player.user as unknown as {
+      name?: string;
+      surname?: string;
+      nickname?: string;
+    };
 
     return {
       player: {
-        nickname: player.nickname,
-        name: user?.name ?? '',
-        surname: user?.surname ?? '',
+        // Whoever has the link reads it, so no whole surname (S10.95)
+        displayName:
+          (await playerNames(this.players)).get(String(player._id))
+            ?.displayName ?? '',
+        nickname: publicNickname(user ?? {}),
       },
       expiresAt: invitation.expiresAt.toISOString(),
     };

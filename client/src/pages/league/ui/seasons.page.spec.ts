@@ -9,12 +9,12 @@ import { SeasonsPageComponent } from './seasons.page';
 /** `cards`: the look of S10.193; without it, the one before. */
 const open = (
   cards: boolean,
-  nicknames: string[],
+  names: string[],
   drafts: Observable<unknown> = of([]),
 ) => {
-  const players = nicknames.map(nickname => ({
-    id: nickname,
-    nickname,
+  const players = names.map(displayName => ({
+    id: displayName,
+    displayName,
     active: true,
     mainRole: null,
     metadata: {

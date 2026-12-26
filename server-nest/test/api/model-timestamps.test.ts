@@ -58,10 +58,7 @@ describe('Model: required game keys and creation dates (S3.33, audit data-model-
   });
 
   it('moves updatedAt but not createdAt on a change', async () => {
-    const player = await t
-      .model('Player')
-      .findOne({ nickname: 'Dated' })
-      .lean();
+    const player = await t.model('Player').findOne({ number: 31 }).lean();
     await new Promise(r => setTimeout(r, 15));
 
     await t.model('Player').updateOne({ _id: player._id }, { number: 32 });

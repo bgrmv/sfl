@@ -52,7 +52,7 @@ function render({
   page = false,
   games = (() => of([])) as (season: number) => Observable<unknown>,
   players = of([
-    { id: 'kris', nickname: 'Kris', number: 38 },
+    { id: 'kris', displayName: 'Kris', number: 38 },
   ]) as Observable<unknown>,
 } = {}) {
   localStorage.setItem(RATING_SYSTEM_KEY, system);

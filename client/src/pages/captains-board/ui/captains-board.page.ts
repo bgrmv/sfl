@@ -12,13 +12,9 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
-import {
-  CAPTAINS_CALENDARS,
-  leagueActivity,
-  seasonOf,
-  tournamentGames,
-} from '@sfl/domain';
+import { catchError, forkJoin, of } from 'rxjs';
+import type { TournamentEntrants } from '@sfl/schemas';
+import { leagueActivity, seasonOf, tournamentGames } from '@sfl/domain';
 import { GameService, type IGameDTO } from '@entities/game';
 import {
   gamesToActivity,
@@ -53,6 +49,8 @@ import { CaptainsBracketComponent } from './captains-bracket';
 import { CaptainsNextComponent } from './captains-next';
 import { CaptainsPairsComponent } from './captains-pairs';
 import { CaptainsWinsComponent } from './captains-wins';
+
+const NO_TOURNAMENT = { playerIds: [], calendar: [] };
 
 /**
  * Captains. LIVE (FF_CAPTAINS_RANKING): the captains of the league and their record as captain
@@ -1043,7 +1041,7 @@ export class CaptainsBoardPageComponent {
         return [
           {
             id: p.id,
-            name: p.nickname,
+            name: p.displayName,
             deceased: isDeceased(p),
             ini: lettersOf(p),
             avatar: pictureOf(p),
@@ -1091,7 +1089,7 @@ export class CaptainsBoardPageComponent {
     games: IGameDTO[];
     before: IGameDTO[];
     /** Who plays the tournament (S10.138); none marked: every captain. */
-    entrants: string[];
+    entrants: Omit<TournamentEntrants, 'season'>;
     /** The weeks without a game (S10.32); null: the list did not load. */
     skipped: SkippedWeek[] | null;
     failed?: boolean;
@@ -1111,8 +1109,9 @@ export class CaptainsBoardPageComponent {
       recentCaptains: recent,
       players: this.store.playersEntities(),
       current,
-      calendar: CAPTAINS_CALENDARS[s.season],
-      entrants: s.entrants,
+      calendar: s.entrants.calendar,
+      unknown: s.entrants.unknown,
+      entrants: s.entrants.playerIds,
     };
   });
   protected readonly tournament = computed(() => {
@@ -1146,10 +1145,9 @@ export class CaptainsBoardPageComponent {
       const sub = forkJoin([
         find(season),
         season === this.currentSeason ? find(season - 1) : of([]),
-        this.playersApi.tournamentEntrants(season).pipe(
-          map(e => e.playerIds),
-          catchError(() => of([] as string[])),
-        ),
+        this.playersApi
+          .tournamentEntrants(season)
+          .pipe(catchError(() => of(NO_TOURNAMENT))),
         this.gameApi.skipped(season).pipe(catchError(() => of(null))),
       ]).subscribe({
         next: ([games, before, entrants, skipped]) =>
@@ -1159,7 +1157,7 @@ export class CaptainsBoardPageComponent {
             season,
             games: [],
             before: [],
-            entrants: [],
+            entrants: NO_TOURNAMENT,
             skipped: null,
             failed: true,
           }),

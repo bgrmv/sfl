@@ -115,9 +115,7 @@ describe('API: the last admin and the photo of the person (S13.14)', () => {
       roles: [admin],
     });
     const me = await users().findOne({ email: ADMIN_EMAIL });
-    const player = await t
-      .model('Player')
-      .create({ nickname: 'only-admin', user: me!._id });
+    const player = await t.model('Player').create({ user: me!._id });
 
     const res = await send(
       'post',

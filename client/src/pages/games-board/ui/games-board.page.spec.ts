@@ -30,9 +30,9 @@ const game = (number: number, status: string) => ({
 });
 
 const people = [
-  { id: 'p1', nickname: 'Otter' },
-  { id: 'p2', nickname: 'Wolf' },
-  { id: 'p3', nickname: 'Lynx' },
+  { id: 'p1', displayName: 'Otter' },
+  { id: 'p2', displayName: 'Wolf' },
+  { id: 'p3', displayName: 'Lynx' },
 ];
 
 function render(
