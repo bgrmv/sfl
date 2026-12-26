@@ -43,6 +43,7 @@ import {
   PlayerChipComponent,
   PlayerHeaderComponent,
   isDeceased,
+  lettersOf,
   pictureOf,
 } from '@entities/player';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
@@ -205,6 +206,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             [name]="p.nickname"
             [deceased]="isDeceased(p)"
             [src]="pictureOf(p)"
+            [letters]="lettersOf(p)"
             [size]="96"
             [accent]="true"
             [level]="1"
@@ -594,6 +596,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                             [name]="r.player.nickname"
                             [playerId]="r.player.id"
                             [src]="pictureOf(r.player)"
+                            [letters]="lettersOf(r.player)"
                             [deceased]="isDeceased(r.player)"
                             [size]="28"
                           />
@@ -621,6 +624,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                             [name]="r.player.nickname"
                             [playerId]="r.player.id"
                             [src]="pictureOf(r.player)"
+                            [letters]="lettersOf(r.player)"
                             [deceased]="isDeceased(r.player)"
                             [size]="28"
                           />
@@ -913,6 +917,7 @@ export class PlayerBoardPageComponent {
       ),
   );
   protected readonly seasonKeyOf = seasonKeyOf;
+  protected readonly lettersOf = lettersOf;
   protected readonly pictureOf = pictureOf;
   protected readonly isDeceased = isDeceased;
   protected readonly loading = this.store.loading;

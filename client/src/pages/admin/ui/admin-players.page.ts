@@ -16,6 +16,7 @@ import {
   PlayerChipComponent,
   PlayersService,
   PlayersStatsStore,
+  lettersOf,
   pictureOf,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
@@ -230,6 +231,7 @@ import {
                             [name]="p.nickname"
                             [deceased]="p.deceased"
                             [src]="pictureOf(p)"
+                            [letters]="lettersOf(p)"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
@@ -328,6 +330,7 @@ import {
   `,
 })
 export class AdminPlayersPageComponent {
+  protected readonly lettersOf = lettersOf;
   protected readonly pictureOf = pictureOf;
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);

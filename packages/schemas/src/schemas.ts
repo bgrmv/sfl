@@ -171,8 +171,8 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 
 /**
  * The person behind a player. `id`, `email`, `surname` and `hasGoogle` are sent
- * to an ADMIN only; everybody else gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
- * the Google address the person signs in with (S8.19).
+ * to an ADMIN only; everybody else gets `name`, `nickname`, `initials` and
+ * `avatar` (S8.10, S10.155). The email is the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
   id: z.optional(z.string()),
@@ -183,8 +183,8 @@ export const playerUserShape = z.object({
   /** The nickname of the person, public like the name (S10.155). */
   nickname: z.optional(z.string()),
   avatar: z.optional(z.string()),
-  /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
-  gravatar: z.optional(z.string()),
+  /** `ИП`: the first letters of the name and the surname, shown without a picture (S13.10). */
+  initials: z.optional(z.string()),
   /** The person has died (S8.32): the ribbon next to the name; for everybody. Absent: no. */
   deceased: z.optional(z.boolean()),
   /** In the archive (S8.32): not offered in the lists of choice; for the signed-in only. */

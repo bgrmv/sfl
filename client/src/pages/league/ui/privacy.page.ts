@@ -55,17 +55,18 @@ const STORED = [
             </li>
             <li>
               <b>Account.</b>
-              First name and picture are shown next to the nickname. Surname and
-              the Google address you sign in with are seen only by the league
-              administrator and are not sent to other visitors; only under a
-              story of a game you wrote the first letter of the surname is shown
-              with your first name. Your birth date is seen by you and by the
-              staff who keep the list of players; the site tells it to everyone
-              only if you choose so in your profile: the day and the month, or
-              your age too, a week before the day. A country can be stored;
-              nobody sees it. The league keeps no passwords: you sign in with
-              Google, and of your Google account only its address and its id are
-              stored. How the pages open for you (the preferences of your
+              First name and picture are shown next to the nickname; without a
+              picture, the first letters of the name and the surname. Surname
+              and the Google address you sign in with are seen only by the
+              league administrator and are not sent to other visitors; only
+              under a story of a game you wrote the first letter of the surname
+              is shown with your first name. Your birth date is seen by you and
+              by the staff who keep the list of players; the site tells it to
+              everyone only if you choose so in your profile: the day and the
+              month, or your age too, a week before the day. A country can be
+              stored; nobody sees it. The league keeps no passwords: you sign in
+              with Google, and of your Google account only its address and its
+              id are stored. How the pages open for you (the preferences of your
               profile) is kept with the account and seen by you alone.
             </li>
             <li>
@@ -107,10 +108,9 @@ const STORED = [
             </li>
             <li>
               <b>Pictures from other sites.</b>
-              The picture of a player without a photo here may come from
-              Gravatar or Google. Your browser then asks that site for it, and
-              the site sees your network address, as with any picture on the
-              web.
+              The picture of a player who signs in with Google may come from
+              Google. Your browser then asks Google for it, and Google sees your
+              network address, as with any picture on the web.
             </li>
             <li>
               <b>Videos of YouTube.</b>

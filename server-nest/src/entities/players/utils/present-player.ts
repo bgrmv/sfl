@@ -1,29 +1,27 @@
-import { createHash } from 'node:crypto';
-
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
 /**
- * The picture of a person without one of their own (S10.30): Gravatar by the SHA-256 of the
- * trimmed lower-case email, as Gravatar asks; `d=404` lets the client fall back to initials.
- * The email itself never leaves the server.
+ * The first letters of the name and the surname, for a person without a picture (S13.10). Only the
+ * letters are public: the surname itself is not sent. Without one of the two there are none.
  */
-function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
-  const email = user.email?.trim().toLowerCase();
-  // Below the photo an admin chose: nobody chose the Gravatar here (S15.4)
-  if (user.avatar || photo || !email) return {};
-  const hash = createHash('sha256').update(email).digest('hex');
-  return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
+function initialsOf(user: { name?: string; surname?: string }) {
+  const letters = [user.name, user.surname].map(
+    part => [...(part?.trim() ?? '')][0],
+  );
+  return letters.every(Boolean)
+    ? { initials: letters.join('').toUpperCase() }
+    : {};
 }
 
 /** What anyone may see about the person behind a player (S8.10). */
-const publicUser = (user: any, photo?: string, signedIn = false) =>
+const publicUser = (user: any, signedIn = false) =>
   user && typeof user === 'object'
     ? {
         name: user.name,
         // The nickname is of the person and public (S10.155)
         nickname: user.nickname,
         avatar: user.avatar,
-        ...gravatarOf(user, photo),
+        ...initialsOf(user),
         // The ribbon is public; the archive only for the lists of the signed-in (S8.32)
         ...(user.deceased ? { deceased: true } : {}),
         ...(signedIn && user.archived ? { archived: true } : {}),
@@ -48,14 +46,14 @@ export function presentPlayer<T extends PlayerLike>(
     const rest = { ...json };
     delete rest.note;
     delete rest.startYear;
-    return { ...rest, user: publicUser(json.user, json.photo, signedIn) };
+    return { ...rest, user: publicUser(json.user, signedIn) };
   }
   if (!json.user || typeof json.user !== 'object') return json;
   return {
     ...json,
     user: {
       ...json.user,
-      ...gravatarOf(json.user, json.photo),
+      ...initialsOf(json.user),
       ...(birthDate ? { birthDate } : {}),
     },
   };
