@@ -27,10 +27,17 @@ const players = [
     user: { name: 'Ivan', surname: 'Petrov' },
     metadata: { bySeason: { '2027': season } },
   },
-  { id: 'b', nickname: 'Newbie', user: { name: 'Olga' }, metadata: {} },
+  {
+    id: 'b',
+    nickname: 'Newbie',
+    newcomer: true,
+    user: { name: 'Olga' },
+    metadata: {},
+  },
   {
     id: 'c',
     nickname: 'Gone',
+    newcomer: true,
     user: { name: 'Max', archived: true },
     metadata: {},
   },
@@ -92,6 +99,16 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     expect(cell('b', 'status')).toBe('Rare');
     expect(cell('b', 'account')).toBe('None');
     expect(cell('c', 'status')).toBe('In the archive');
+  });
+
+  it('New stands at a newcomer, not at a closed account (S10.46)', () => {
+    const { el } = setup();
+    const badge = (id: string) =>
+      el.querySelector(`tr[data-id="${id}"] .ap-who sfl-badge`)?.textContent;
+
+    expect(badge('b')?.trim()).toBe('New');
+    expect(badge('a')).toBeUndefined();
+    expect(badge('c')).toBeUndefined();
   });
 
   it('the views narrow the table and the number of players is said (S10.184)', () => {

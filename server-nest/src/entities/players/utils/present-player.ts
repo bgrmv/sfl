@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isNewcomer } from '@sfl/domain';
 
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
@@ -13,6 +14,17 @@ function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
   if (user.avatar || photo || !email) return {};
   const hash = createHash('sha256').update(email).digest('hex');
   return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
+}
+
+/**
+ * The mark «New» (S10.46), only on a player read with the statistics. Counted here because the
+ * first year in the league is for the staff alone; nobody else is told why a player is not new.
+ */
+export function newcomerMark(player: PlayerLike): { newcomer?: true } {
+  const games = Number(player.metadata?.byCareer?.totalGames ?? 0);
+  return isNewcomer({ games, startYear: player.startYear }, new Date())
+    ? { newcomer: true }
+    : {};
 }
 
 /** What anyone may see about the person behind a player (S8.10). */

@@ -35,7 +35,8 @@ import {
   REGISTRATION_TTL_MS,
 } from './auth.constants';
 import { GoogleAuthService } from './google-auth.service';
-import { clientUrl, InvitationsService } from './invitations.service';
+import { clientUrl } from 'src/shared/utils/client-url';
+import { InvitationsService } from './invitations.service';
 import { RegistrationService } from './registration.service';
 import { actorOf } from '../users/users.service';
 import { Can } from '../../shared/decorators/can.decorator';
