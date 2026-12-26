@@ -33,7 +33,9 @@ import {
   mvpMedals,
   seasonSaturdays,
   formOf,
+  formInjuredOf,
   numberCards,
+  outcomesOf,
   playedSeasons,
   pointsPerGame,
   rankingRows,
@@ -61,6 +63,11 @@ import {
   positionRows,
   radarAxes,
 } from '../model/profile-view';
+import { figuresOf, saturdayGames } from '../model/player-summary';
+import { type Fact, PlayerFactsComponent } from './player-facts';
+import { PlayerSaturdaysComponent } from './player-saturdays';
+import { PlayerTopComponent } from './player-top';
+import { type PlayerYear, PlayerYearsComponent } from './player-years';
 
 type Load<T> =
   { state: 'loading' } | { state: 'ok'; data: T | null } | { state: 'error' };
@@ -77,6 +84,10 @@ type ProfileLoad = Load<PlayerProfileDTO>;
   selector: 'sfl-player-board-page',
   imports: [
     NgTemplateOutlet,
+    PlayerFactsComponent,
+    PlayerSaturdaysComponent,
+    PlayerTopComponent,
+    PlayerYearsComponent,
     TagChipsComponent,
     PhotoGridComponent,
     PlayerChipComponent,
@@ -153,6 +164,31 @@ type ProfileLoad = Load<PlayerProfileDTO>;
     .sat li.future {
       border-style: dashed;
     }
+    /* The summary (S10.192) */
+    .season {
+      width: auto;
+      min-height: 38px;
+      padding-block: 4px;
+    }
+    .main,
+    .quiet {
+      display: grid;
+      gap: var(--sfl-gap);
+    }
+    .main:not(.long) {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
+    .quiet {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    }
+    .medal {
+      padding: 6px 0;
+    }
+    @media (max-width: 900px) {
+      .main:not(.long) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   `,
   template: `
     <div class="k-page k-page--loose">
@@ -195,97 +231,128 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         </sfl-state>
       } @else {
         @let p = player()!;
-        <div
-          *sflFeature="'FF_PLAYER_HEADER'"
-          class="k-row"
-          style="gap: 20px"
-        >
-          <sfl-player-header
-            class="k-grow"
+        @if (summaryOn()) {
+          <sfl-player-top
             [name]="p.nickname"
-            [deceased]="isDeceased(p)"
+            [number]="p.number"
             [src]="pictureOf(p)"
-            [size]="96"
-            [accent]="true"
-            [level]="1"
+            [deceased]="isDeceased(p)"
+            [captain]="isCaptain()"
+            [role]="role()"
+            [facts]="facts()"
+            [form]="form()"
+            [formInjured]="formInjured()"
+            [figures]="figures()"
           >
-            @if (p.number) {
-              <span>№ {{ p.number }}</span>
-            }
-            @if (isCaptain()) {
-              <sfl-badge tone="accent">Captain</sfl-badge>
-            }
             @if (fanGames()) {
               <sfl-fan-mark [text]="fanText(fanGames())" />
             }
-            <sfl-badge>
-              {{ career()?.totalGames ?? 0 }} days in the league
-            </sfl-badge>
-          </sfl-player-header>
-          <div class="k-row">
-            <sfl-stat
-              [label]="'Points · ' + season()"
-              [value]="points()"
-              [accent]="true"
-              metric="points"
-            />
-            @if (rank()) {
-              <sfl-stat
-                label="Rank"
-                [value]="'#' + rank()"
-                metric="place"
-              />
-            }
-          </div>
-          <a
-            *sflPage="'/compare'"
-            sflBtn
-            variant="ghost"
-            routerLink="/compare"
+          </sfl-player-top>
+        } @else {
+          <div
+            *sflFeature="'FF_PLAYER_HEADER'"
+            class="k-row"
+            style="gap: 20px"
           >
-            ⇄ Compare with another player
-          </a>
-        </div>
+            <sfl-player-header
+              class="k-grow"
+              [name]="p.nickname"
+              [deceased]="isDeceased(p)"
+              [src]="pictureOf(p)"
+              [size]="96"
+              [accent]="true"
+              [level]="1"
+            >
+              @if (p.number) {
+                <span>№ {{ p.number }}</span>
+              }
+              @if (isCaptain()) {
+                <sfl-badge tone="accent">Captain</sfl-badge>
+              }
+              @if (fanGames()) {
+                <sfl-fan-mark [text]="fanText(fanGames())" />
+              }
+              <sfl-badge>
+                {{ career()?.totalGames ?? 0 }} days in the league
+              </sfl-badge>
+            </sfl-player-header>
+            <div class="k-row">
+              <sfl-stat
+                [label]="'Points · ' + season()"
+                [value]="points()"
+                [accent]="true"
+                metric="points"
+              />
+              @if (rank()) {
+                <sfl-stat
+                  label="Rank"
+                  [value]="'#' + rank()"
+                  metric="place"
+                />
+              }
+            </div>
+            <a
+              *sflPage="'/compare'"
+              sflBtn
+              variant="ghost"
+              routerLink="/compare"
+            >
+              ⇄ Compare with another player
+            </a>
+          </div>
+        }
 
         <div class="k-row">
-          <sfl-segmented
-            label="Tab"
-            [options]="tabs()"
-            [value]="tab()"
-            (changed)="tab.set($event)"
-          />
-          <sfl-segmented
-            label="Season"
-            [options]="seasons()"
-            [value]="season()"
-            (changed)="pick(seasonKeyOf($event))"
-          />
+          @if (!summaryOn() || tabs().length > 1) {
+            <sfl-segmented
+              label="Tab"
+              [options]="tabs()"
+              [value]="tab()"
+              (changed)="tab.set($event)"
+            />
+          }
+          @if (summaryOn()) {
+            <select
+              class="k-select season"
+              aria-label="Season"
+              (change)="pick(seasonKeyOf($any($event.target).value))"
+            >
+              @for (s of seasons(); track s) {
+                <option
+                  [value]="s"
+                  [selected]="s === season()"
+                >
+                  {{ s }}
+                </option>
+              }
+            </select>
+          } @else {
+            <sfl-segmented
+              label="Season"
+              [options]="seasons()"
+              [value]="season()"
+              (changed)="pick(seasonKeyOf($event))"
+            />
+          }
           <sfl-system-switch [season]="key()" />
+          @if (summaryOn()) {
+            <a
+              *sflPage="'/compare'"
+              sflBtn
+              variant="ghost"
+              routerLink="/compare"
+            >
+              ⇄ Compare
+            </a>
+          }
         </div>
 
         @if (tab() === 'Player') {
           @if (tags().length) {
             <sfl-tag-chips [tags]="tags()" />
           }
-          @if (photos().length) {
-            <sfl-section
-              *sflFeature="'FF_PLAYER_MEDIA'"
-              flag="FF_PLAYER_MEDIA"
-              title="Photo and video"
-            >
-              <sfl-photo-grid
-                [photos]="photos()"
-                [people]="people()"
-              />
-              <a
-                *sflPage="'/media'"
-                class="k-link"
-                routerLink="/media"
-                [queryParams]="{ players: id() }"
-              >
-                All with this player
-              </a>
-            </sfl-section>
+          @if (!summaryOn()) {
+            <ng-container [ngTemplateOutlet]="media" />
           }
 
           @if (!meta()) {
@@ -305,6 +372,73 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 Games of the league
               </a>
             </sfl-state>
+          } @else if (summaryOn()) {
+            <div
+              class="main"
+              [class.long]="key() === 'all' || saturdayRows().length > 20"
+            >
+              @if (key() !== 'all') {
+                <sfl-card title="Saturday by Saturday">
+                  @if (gamesFailed()) {
+                    <sfl-state
+                      kind="error"
+                      title="The games did not load"
+                      text="The server did not answer. Try again in a minute."
+                    >
+                      <button
+                        sflBtn
+                        type="button"
+                        (click)="attempt.set(attempt() + 1)"
+                      >
+                        Try again
+                      </button>
+                    </sfl-state>
+                  } @else if (gamesLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else if (saturdayRows().length) {
+                    <sfl-player-saturdays
+                      [games]="saturdayRows()"
+                      [season]="key()"
+                    />
+                  } @else {
+                    <p class="k-muted k-small">No published games yet.</p>
+                  }
+                </sfl-card>
+              }
+              <sfl-card title="Season by season">
+                <sfl-player-years
+                  [years]="years()"
+                  [current]="key()"
+                  (chosen)="pick($event)"
+                />
+              </sfl-card>
+            </div>
+            <div class="quiet">
+              <sfl-card title="Goals and assists">
+                <sfl-player-facts [facts]="scored()" />
+              </sfl-card>
+              <sfl-card [title]="'The team with ' + p.nickname">
+                <sfl-player-facts [facts]="withTeam()" />
+              </sfl-card>
+              <sfl-card title="MVP">
+                @for (m of medals(); track m.place) {
+                  @if (m.count) {
+                    <div class="k-row medal">
+                      <sfl-mvp-medal
+                        [place]="m.place"
+                        [size]="32"
+                        [decorative]="true"
+                      />
+                      <span class="k-grow">{{ m.name }}</span>
+                      <b>{{ m.count }}</b>
+                    </div>
+                  }
+                }
+                <sfl-player-facts [facts]="mvpFacts()" />
+              </sfl-card>
+              <ng-container [ngTemplateOutlet]="teams" />
+              <ng-container [ngTemplateOutlet]="style" />
+            </div>
           } @else {
             <sfl-section
               *sflFeature="'FF_PLAYER_NUMBERS'"
@@ -472,27 +606,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                     </span>
                   </div>
                 </sfl-card>
-                <sfl-card
-                  *sflFeature="'FF_PLAYER_RADAR'"
-                  flag="FF_PLAYER_RADAR"
-                  [sub]="true"
-                  title="Style of play"
-                >
-                  @if (profileFailed()) {
-                    <ng-container [ngTemplateOutlet]="profileError" />
-                  } @else if (profileLoading()) {
-                    <sfl-state kind="loading" />
-                  } @else if (radar().length) {
-                    <sfl-radar [axes]="radar()" />
-                    <p class="k-hint">
-                      The edge is the best of the league, the dashed line is the
-                      league average. Per game; presence is the share of the
-                      league games.
-                    </p>
-                  } @else {
-                    <p class="k-muted k-small">No published games yet.</p>
-                  }
-                </sfl-card>
+                <ng-container [ngTemplateOutlet]="style" />
               </div>
             </sfl-section>
 
@@ -526,46 +640,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                     Games played in the team that picked first or second.
                   </p>
                 </sfl-card>
-                <sfl-card
-                  *sflFeature="'FF_PLAYER_TEAMS'"
-                  flag="FF_PLAYER_TEAMS"
-                  [sub]="true"
-                  title="Positions and teams"
-                >
-                  @if (profileFailed()) {
-                    <ng-container [ngTemplateOutlet]="profileError" />
-                  } @else if (profileLoading()) {
-                    <sfl-state kind="loading" />
-                  } @else {
-                    @for (p of positions(); track p.role) {
-                      <div class="k-row k-between">
-                        <span>{{ p.name }}</span>
-                        <b class="k-num">{{ p.pct }}%</b>
-                      </div>
-                    }
-                    @for (c of colors(); track c.name) {
-                      <div class="k-row k-between">
-                        <span>
-                          <span
-                            class="shirt"
-                            [style.background]="c.color"
-                          ></span>
-                          {{ c.name }}
-                        </span>
-                        <span>
-                          <span class="k-muted k-small">{{ c.rec }}</span>
-                          <b class="k-num">&ngsp;{{ c.pct }}%</b>
-                        </span>
-                      </div>
-                    }
-                    <p class="k-hint">
-                      @if (positions().length) {
-                        Position: share of the games started in it, from S26/27.
-                      }
-                      Team colour: wins–draws–losses and the win rate.
-                    </p>
-                  }
-                </sfl-card>
+                <ng-container [ngTemplateOutlet]="teams" />
               </div>
             </sfl-section>
           }
@@ -655,6 +730,10 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 </sfl-state>
               }
             </sfl-section>
+          }
+
+          @if (summaryOn()) {
+            <ng-container [ngTemplateOutlet]="media" />
           }
 
           <sfl-section
@@ -843,6 +922,92 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           </sfl-section>
         }
       }
+      <ng-template #media>
+        @if (photos().length) {
+          <sfl-section
+            *sflFeature="'FF_PLAYER_MEDIA'"
+            flag="FF_PLAYER_MEDIA"
+            title="Photo and video"
+          >
+            <sfl-photo-grid
+              [photos]="photos()"
+              [people]="people()"
+            />
+            <a
+              *sflPage="'/media'"
+              class="k-link"
+              routerLink="/media"
+              [queryParams]="{ players: id() }"
+            >
+              All with this player
+            </a>
+          </sfl-section>
+        }
+      </ng-template>
+      <ng-template #style>
+        <sfl-card
+          *sflFeature="'FF_PLAYER_RADAR'"
+          flag="FF_PLAYER_RADAR"
+          [sub]="!summaryOn()"
+          title="Style of play"
+        >
+          @if (profileFailed()) {
+            <ng-container [ngTemplateOutlet]="profileError" />
+          } @else if (profileLoading()) {
+            <sfl-state kind="loading" />
+          } @else if (radar().length) {
+            <sfl-radar [axes]="radar()" />
+            <p class="k-hint">
+              The edge is the best of the league, the dashed line is the league
+              average. Per game; presence is the share of the league games.
+            </p>
+          } @else {
+            <p class="k-muted k-small">No published games yet.</p>
+          }
+        </sfl-card>
+      </ng-template>
+      <ng-template #teams>
+        <sfl-card
+          *sflFeature="'FF_PLAYER_TEAMS'"
+          flag="FF_PLAYER_TEAMS"
+          [sub]="!summaryOn()"
+          title="Positions and teams"
+        >
+          @if (profileFailed()) {
+            <ng-container [ngTemplateOutlet]="profileError" />
+          } @else if (profileLoading()) {
+            <sfl-state kind="loading" />
+          } @else {
+            @for (p of positions(); track p.role) {
+              <div class="k-row k-between">
+                <span>{{ p.name }}</span>
+                <b class="k-num">{{ p.pct }}%</b>
+              </div>
+            }
+            @for (c of colors(); track c.name) {
+              <div class="k-row k-between">
+                <span>
+                  <span
+                    class="shirt"
+                    [style.background]="c.color"
+                  ></span>
+                  {{ c.name }}
+                </span>
+                <span>
+                  <span class="k-muted k-small">{{ c.rec }}</span>
+                  <b class="k-num">&ngsp;{{ c.pct }}%</b>
+                </span>
+              </div>
+            }
+            <p class="k-hint">
+              @if (positions().length) {
+                Position: share of the games started in it, from S26/27.
+              }
+              Team colour: wins–draws–losses and the win rate.
+            </p>
+          }
+        </sfl-card>
+      </ng-template>
       <ng-template #profileError>
         <sfl-state
           kind="error"
@@ -867,8 +1032,12 @@ export class PlayerBoardPageComponent {
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
   private readonly features = inject(FeatureService);
-  private readonly chartsOn = computed(() =>
-    this.features.isOn('FF_PLAYER_CHARTS'),
+  /** The look of S10.192: who he is and how he plays first, the rest quieter below. */
+  protected readonly summaryOn = computed(() =>
+    this.features.isOn('FF_PLAYER_SUMMARY'),
+  );
+  private readonly chartsOn = computed(
+    () => this.summaryOn() || this.features.isOn('FF_PLAYER_CHARTS'),
   );
   /** The captain tab opens only when a block of it is on. */
   private readonly captainTabOn = computed(
@@ -975,11 +1144,11 @@ export class PlayerBoardPageComponent {
     const p = this.player();
     return p ? seasonMetadata(p, 'all') : null;
   });
+  private readonly ranking = computed(() =>
+    rankingRows(this.store.playersEntities(), this.key(), this.system()),
+  );
   protected readonly rank = computed(
-    () =>
-      rankingRows(this.store.playersEntities(), this.key(), this.system()).find(
-        r => r.id === this.id(),
-      )?.rank ?? null,
+    () => this.ranking().find(r => r.id === this.id())?.rank ?? null,
   );
   protected readonly points = computed(() => {
     const m = this.meta();
@@ -1118,6 +1287,7 @@ export class PlayerBoardPageComponent {
   /** The blocks of how he plays share one request (S10.58). */
   private readonly profileOn = computed(
     () =>
+      this.summaryOn() ||
       this.features.isOn('FF_PLAYER_RIVALS') ||
       (this.chartsOn() &&
         (this.features.isOn('FF_PLAYER_RADAR') ||
@@ -1176,6 +1346,96 @@ export class PlayerBoardPageComponent {
   protected readonly allies = computed(() =>
     pairRows(this.profileSystem()?.allies ?? [], this.store.playersEntities()),
   );
+
+  protected readonly figures = computed(() => {
+    const m = this.meta();
+    return m ? figuresOf(m, this.system(), this.rank(), this.ranking()) : [];
+  });
+  protected readonly formInjured = computed(() => {
+    const m = this.meta();
+    return m ? formInjuredOf(m, this.system()) : [];
+  });
+  protected readonly role = computed(() =>
+    [this.isCaptain() ? 'Captain' : '', this.positions()[0]?.name ?? '']
+      .filter(Boolean)
+      .join(' · '),
+  );
+  protected readonly facts = computed(() => {
+    const p = this.player();
+    const games = this.career()?.totalGames ?? 0;
+    const seasons = p ? playedSeasons(p).length : 0;
+    return [
+      p?.number ? `№ ${p.number}` : '',
+      `${games} ${games === 1 ? 'game' : 'games'}` +
+        (seasons > 1 ? ` in ${seasons} seasons` : ''),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+  protected readonly saturdayRows = computed(() => {
+    const data = this.seasonData();
+    return data ? saturdayGames(data, this.system()) : [];
+  });
+  protected readonly years = computed<PlayerYear[]>(() =>
+    this.seasonRows()
+      .map(s => ({ ...s, key: String(s.year) }))
+      .reverse(),
+  );
+  protected readonly scored = computed<Fact[]>(() => {
+    const m = this.meta();
+    return m
+      ? [
+          { label: 'Goals by foot', value: m.totalGoalsByFoot },
+          {
+            label: 'Goals by head',
+            note: 'count double',
+            value: m.totalGoalsByHead,
+          },
+          { label: 'Penalties', value: m.totalGoalsByPenalty },
+          { label: 'Assists', value: m.totalAssists, metric: 'assists' },
+          { label: 'Own goals', value: m.totalGoalsByOwn, metric: 'ownGoals' },
+        ]
+      : [];
+  });
+  protected readonly withTeam = computed<Fact[]>(() => {
+    const m = this.meta();
+    if (!m) return [];
+    const r = ratingOf(m, this.system());
+    const o = outcomesOf(m, this.system());
+    return [
+      {
+        label: 'Goal difference',
+        value: signed(r.plusMinus),
+        metric: 'plusMinus',
+      },
+      {
+        label: 'Balance',
+        note: `${o.won} won, ${o.draws} drawn, ${o.lost} lost`,
+        value: signed(r.lastResult),
+        metric: 'balance',
+      },
+      { label: 'Best win streak', value: this.bestStreak() },
+      {
+        label: '1st and 2nd draft',
+        value: `${this.draft().first} / ${this.draft().second}`,
+      },
+    ];
+  });
+  protected readonly mvpFacts = computed<Fact[]>(() => [
+    {
+      label: this.key() === 'all' ? 'In the whole career' : 'In this season',
+      value: this.meta()?.totalMvp ?? 0,
+      metric: 'mvp',
+    },
+    ...(this.key() === 'all'
+      ? []
+      : [
+          {
+            label: 'In the whole career',
+            value: this.career()?.totalMvp ?? 0,
+          },
+        ]),
+  ]);
 
   protected load() {
     this.store.load();

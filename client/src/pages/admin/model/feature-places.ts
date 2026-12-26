@@ -126,6 +126,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/games',
   ),
   FF_PLAYERS_RANKING: page('Players, the content of the page', '/players'),
+  FF_PLAYER_SUMMARY: block(
+    'A player, the whole look: three numbers, every Saturday, the seasons; off: the header, numbers and charts of the former look',
+    '/stats',
+  ),
   FF_PLAYER_HEADER: block('A player, the header', '/stats'),
   FF_PLAYER_NUMBERS: block('A player, the numbers', '/stats'),
   FF_PLAYER_MEDIA: block('A player, photo and video', '/stats'),
