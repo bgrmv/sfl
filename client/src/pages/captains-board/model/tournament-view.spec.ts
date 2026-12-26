@@ -64,6 +64,22 @@ describe('tournamentView (S10.136)', () => {
     expect(v.pairs).toEqual([]);
   });
 
+  it('each pair that met is named once, the higher in the standings first (S10.190)', () => {
+    const v = tournamentView({
+      games,
+      recentCaptains: ['r'],
+      players,
+      current: true,
+    });
+    expect(v.met.map(m => `${m.a} ${m.text} ${m.b}`)).toEqual([
+      'Falcon 1–1–0 Wolf',
+      'Falcon 1–0–0 Lynx',
+    ]);
+    expect(v.met[0]).toMatchObject({ aId: 'a', bId: 'b', sub: '2 games' });
+    // The suggestions carry the ids: the page finds the number and the record by them
+    expect(v.pairs[0].firstId).toMatch(/^[abcr]$/);
+  });
+
   it('the bracket "if the regular stage ended today": the final of the two best', () => {
     const v = tournamentView({
       games,

@@ -148,7 +148,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/stats',
   ),
   FF_PLAYER_SEASONS: block('A player, the table of the seasons', '/stats'),
-  FF_CAPTAINS_RANKING: block('Captains, the ranking', '/captains'),
+  FF_CAPTAINS_DUEL: block(
+    'Captains, the whole look: the duel of the next Saturday, who wins more, each pair once',
+    '/captains',
+  ),
+  FF_CAPTAINS_RANKING: block(
+    'Captains, the ranking of the former look; FF_CAPTAINS_DUEL has its own',
+    '/captains',
+  ),
   FF_CAPTAINS_NEXT_DAY: block(
     'Captains, the next pairs; needs FF_CAPTAINS_TOURNAMENT',
     '/captains',
