@@ -241,6 +241,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Admin, Games; the button Confirm in the wizard',
     '/admin/games',
   ),
+  FF_ADMIN_GAMES_QUEUE: block(
+    'Admin, Games, Table: need work, published, skipped; Revoke behind the three dots',
+    '/admin/games',
+  ),
   FF_ADMIN_MISSING: element(
     'Admin, Games: the Saturdays without a game',
     '/admin/games',

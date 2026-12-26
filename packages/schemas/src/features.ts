@@ -208,6 +208,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_CONFIRM: live(
     'GameService: confirm, take back, revoke (S10.35); Confirm in the wizard (S10.142)',
   ),
+  FF_ADMIN_GAMES_QUEUE: live(
+    'The games of the season with what needs work first; off is the former table (S10.197)',
+  ),
   FF_ADMIN_MISSING: live(
     'GET /games/missing: past Saturdays without a game, badge and list',
   ),
@@ -392,6 +395,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_SIDEBAR_COLLAPSE: true,
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
+  FF_ADMIN_GAMES_QUEUE: true,
   FF_ADMIN_MISSING: true,
   FF_ADMIN_PROCESS: false,
   FF_ADMIN_PLAYERS: true,
@@ -535,6 +539,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_SIDEBAR_COLLAPSE: true,
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
+  FF_ADMIN_GAMES_QUEUE: true,
   FF_ADMIN_MISSING: true,
   FF_ADMIN_PROCESS: true,
   FF_ADMIN_PLAYERS: true,
