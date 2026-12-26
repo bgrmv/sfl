@@ -16,6 +16,7 @@ import {
   Put,
   Query,
   Req,
+  Res,
   StreamableFile,
   UsePipes,
 } from '@nestjs/common';
@@ -43,7 +44,7 @@ import {
   type GameTodoPatch,
   type GameTodoReplyInput,
 } from '@sfl/schemas';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -240,14 +241,16 @@ export class GamesController {
   // before ':id'
   @Public()
   @Get('calendar.ics')
-  @Header('Cache-Control', 'public, max-age=3600')
   @ApiOkResponse({
     description:
-      'Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason',
+      'Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason; 404 while guests do not see the Calendar page',
     content: icsContent,
   })
-  async calendarFeed() {
-    return new StreamableFile(Buffer.from(toIcs(await this.calendar.all())), {
+  async calendarFeed(@Res({ passthrough: true }) res: Response) {
+    const file = Buffer.from(toIcs(await this.calendar.all()));
+    // Not @Header: it would let a proxy keep the 404 of a closed feed for an hour too
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return new StreamableFile(file, {
       type: ICS,
       disposition: 'inline; filename="sfl-games.ics"',
     });
@@ -258,7 +261,7 @@ export class GamesController {
   @Header('Cache-Control', 'no-cache')
   @ApiOkResponse({
     description:
-      'The next game that is not skipped, one event of an iCalendar file; 404 when there is none',
+      'The next game that is not skipped, one event of an iCalendar file; 404 when there is none or guests do not see the Calendar page',
     content: icsContent,
   })
   async nextGameFile() {

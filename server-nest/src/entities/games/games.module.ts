@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { FileLoggerService } from 'src/shared/services/logger.service';
+import { FeaturesModule } from '../features/features.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SeasonsModule } from '../seasons/seasons.module';
 import { StatisticsModule } from '../statistics';
@@ -15,6 +16,7 @@ import { GamesService } from './games.service';
 @Module({
   imports: [
     ConfigModule,
+    FeaturesModule,
     NotificationsModule,
     StatisticsModule,
     SeasonsModule,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import {
@@ -7,10 +7,15 @@ import {
   nextCalendarGame,
   type CalendarGame,
 } from '@sfl/domain';
+import type { FeatureKey } from '@sfl/schemas';
 import { Model } from 'mongoose';
 import { clientUrl } from 'src/shared/utils/client-url';
 
+import { FeaturesService } from '../features/features.service';
 import { EnumGameStatus, Game, IGame } from './game.schema';
+
+/** The Calendar page is seen with both. */
+const PAGE_FLAGS: FeatureKey[] = ['FF_PAGE_CALENDAR', 'FF_CALENDAR_PAGE'];
 
 /** The games for the calendar of a person (S10.185): only published games and skipped weeks are read. */
 @Injectable()
@@ -18,6 +23,7 @@ export class GamesCalendarService {
   constructor(
     @InjectModel(Game.name) private readonly gameModel: Model<IGame>,
     private readonly config: ConfigService,
+    private readonly features: FeaturesService,
   ) {}
 
   async all(today = new Date()) {
@@ -36,7 +42,18 @@ export class GamesCalendarService {
     );
   }
 
+  /**
+   * The feed tells everybody where and when people meet, so the owner closes it with the page.
+   * A calendar app has no sign-in: only what a guest sees counts.
+   */
+  private async assertOpen() {
+    const { on } = await this.features.seenBy([]);
+    if (!PAGE_FLAGS.every(key => on.includes(key)))
+      throw new NotFoundException('The calendar of the games is closed');
+  }
+
   private async games(today: Date): Promise<CalendarGame[]> {
+    await this.assertOpen();
     const saved = await this.gameModel
       .find(
         {

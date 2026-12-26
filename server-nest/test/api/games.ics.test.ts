@@ -3,6 +3,7 @@ import { weeksInSeason } from '@sfl/domain';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
+  bearer,
   createPlayers,
   gameBody,
   gameDay,
@@ -17,6 +18,15 @@ describe('API: calendar of the games', () => {
   let names: string[];
   const feed = () => t.api().get('/rest/games/calendar.ics');
   const next = () => t.api().get('/rest/games/next.ics');
+  const flag = async (key: string, body: Record<string, unknown>) => {
+    const res = await t
+      .api()
+      .patch(`/rest/features/${key}`)
+      .set('Authorization', bearer(t))
+      .send(body);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+  };
+  const PAGE = ['FF_PAGE_CALENDAR', 'FF_CALENDAR_PAGE'];
   /** The lines of one event, long lines put together again. */
   const eventOf = (ics: string, uid: string) =>
     ics
@@ -49,6 +59,8 @@ describe('API: calendar of the games', () => {
       const res = await postGame(t, body);
       expect(res.status, JSON.stringify(res.body)).toBe(201);
     }
+    for (const key of PAGE)
+      await flag(key, { enabled: true, audience: 'EVERYONE' });
   });
   afterAll(async () => {
     vi.useRealTimers();
@@ -82,6 +94,30 @@ describe('API: calendar of the games', () => {
     expect(text).not.toContain(NOTE);
     for (const name of names) expect(text).not.toContain(name);
   });
+
+  it.each(PAGE)(
+    'is closed for everybody while guests do not see the page: %s',
+    async key => {
+      const closed = async () => {
+        for (const res of [
+          await feed(),
+          await next(),
+          await feed().set('Authorization', bearer(t)),
+        ]) {
+          expect(res.status).toBe(404);
+          expect(res.headers['cache-control'] ?? '').not.toContain('public');
+          expect(JSON.stringify(res.body)).not.toMatch(/Dubulti|09:00|VEVENT/);
+        }
+      };
+      await flag(key, { enabled: false });
+      await closed();
+      // A calendar app has no sign-in: a page on trial for the admin does not open the address
+      await flag(key, { enabled: true, audience: 'ADMIN' });
+      await closed();
+      await flag(key, { audience: 'EVERYONE' });
+      expect((await feed()).status).toBe(200);
+    },
+  );
 
   it('the next game is one event, the skipped week is jumped over', async () => {
     const day = (n: number) =>
