@@ -45,6 +45,7 @@ function setup(mine: PlayerClaim | null) {
               of([
                 { id: 'p1', nickname: 'Falcon', number: 7 },
                 { id: 'p2', nickname: 'Pike', number: 9 },
+                { id: 'p5', nickname: 'Falco', number: 5 },
                 {
                   id: 'p3',
                   nickname: 'Old',
@@ -122,5 +123,27 @@ describe('ClaimPlayerComponent (S10.91)', () => {
     );
     expect(el.textContent).toContain('Number 7 is another person');
     expect(el.querySelector('form')).toBeTruthy();
+  });
+
+  it('the players found are one radio group: one Tab stop, the arrows choose (S11.15)', () => {
+    const { fixture, el, type } = setup(null);
+    document.body.append(el);
+    type('#claim-search', 'falc');
+    const radios = () => [...el.querySelectorAll<HTMLElement>('[role=radio]')];
+    expect(radios()).toHaveLength(2);
+    expect(radios().map(r => r.tabIndex)).toEqual([0, -1]);
+
+    radios()[0].focus();
+    radios()[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios().map(r => r.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+    ]);
+    expect(radios().map(r => r.tabIndex)).toEqual([-1, 0]);
   });
 });

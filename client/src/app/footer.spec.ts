@@ -62,10 +62,8 @@ describe('FooterComponent (S10.174)', () => {
 
   it('shows the contacts and the socials the owner gave', () => {
     const { el } = render({
-      lines: [
-        { text: 'Some beach' },
-        { text: 'league@test.lv', href: 'mailto:league@test.lv' },
-      ],
+      email: { text: 'league@test.lv', href: 'mailto:league@test.lv' },
+      lines: [{ text: 'Some beach' }],
       socials: [{ name: 'Telegram', href: 'https://t.me/test' }],
     });
     expect(headings(el)).toContain('Contacts');
@@ -77,6 +75,17 @@ describe('FooterComponent (S10.174)', () => {
     )!;
     expect(social.textContent).toContain('Telegram');
     expect(social.rel).toContain('noopener');
+  });
+
+  it('keeps the place of the contacts with stubs that lead nowhere (S10.188)', () => {
+    const { el } = render();
+    const items = [...el.querySelectorAll('li')];
+    for (const stub of ['dummy email', 'dummy social']) {
+      const item = items.find(li => li.textContent!.trim() === stub);
+      expect(item, stub).toBeDefined();
+      expect(item!.querySelector('a'), stub).toBeNull();
+    }
+    expect(el.querySelector('a[href^="https://t.me/"]')).not.toBeNull();
   });
 
   it('has the switch of the theme, which leaves with its flag (S10.50)', async () => {

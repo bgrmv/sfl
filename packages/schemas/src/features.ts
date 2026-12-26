@@ -145,11 +145,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_SEASONS_FAME: dummy('Wins by colour and records since 1980 (S10.4)'),
   FF_CALENDAR_PAGE: live(
-    'Saturdays are computed, played games from GamesStore; skipped weeks need S10.18',
+    'Played games from GamesStore, skipped weeks and the subscription from the server (S10.185)',
   ),
-  FF_CALENDAR_EVENTS: dummy(
-    'Birthdays (S10.44), ends of votes (S10.35), iCal (S10.36)',
-  ),
+  FF_CALENDAR_EVENTS: dummy('Birthdays (S10.44), ends of votes (S10.35)'),
   FF_RULES_PAGE: live(
     'Codex: the owner text of the rules for S26/27; history of changes later (S10.35)',
   ),
@@ -179,6 +177,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_PROFILE_PAGE: dummy('My data: the export (S10.33)'),
   FF_RELEASES_PAGE: live('Release notes from docs/releases (S10.51)'),
+  FF_RELEASES_FOR_PEOPLE: live(
+    'What is new: news for people by day, the rest folded (S10.195); off: the list of every change',
+  ),
   FF_RELEASES_NEXT: live(
     'Plan from docs/releases/ROADMAP.md and the backlog (S10.51)',
   ),
@@ -374,6 +375,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,
@@ -514,6 +516,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,

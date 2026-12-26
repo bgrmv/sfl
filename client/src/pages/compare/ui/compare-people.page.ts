@@ -161,6 +161,7 @@ type Load =
                 @if (side.row; as r) {
                   <sfl-player-header
                     [name]="r.name"
+                    [letters]="r.ini"
                     [accent]="side.key === 'a'"
                   >
                     {{ r.no ? '№ ' + r.no : '' }}

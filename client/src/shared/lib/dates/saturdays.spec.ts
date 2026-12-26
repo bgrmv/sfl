@@ -38,6 +38,13 @@ describe('monthCells', () => {
     expect(kind(10)).toBeUndefined();
   });
 
+  it('a skipped week is not the next game (S10.185)', () => {
+    const skipped = [new Date(2026, 10, 21)];
+    const of = monthCells(2026, 10, [], today, skipped);
+    expect(of.find(c => c.d === 21)?.kind).toBe('skipped');
+    expect(of.find(c => c.d === 28)?.kind).toBe('next');
+  });
+
   it('marks today', () => {
     expect(cells.find(c => c.today)?.d).toBe(16);
   });

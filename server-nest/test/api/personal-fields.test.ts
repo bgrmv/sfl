@@ -100,7 +100,7 @@ describe('API: birth date and country of a user are stored and hidden (S3.33)', 
   });
 });
 
-describe('API: the picture of a person by the hash of the email (S10.30)', () => {
+describe('API: the picture of a person (S10.30, S13.10)', () => {
   let t: TestApp;
   let playerId: string;
 
@@ -124,13 +124,14 @@ describe('API: the picture of a person by the hash of the email (S10.30)', () =>
 
   afterAll(() => t.close());
 
-  it('a guest gets the Gravatar link of the player, never the email', async () => {
+  it('a guest gets the listed fields only (S13.10)', async () => {
     for (const res of [
       await t.api().get(`/rest/players/${playerId}`),
       await t.api().get('/rest/players'),
     ]) {
       const body = JSON.stringify(res.body);
-      expect(body).toContain('https://gravatar.com/avatar/');
+      expect(body).toContain('Pic');
+      expect(body).not.toContain('gravatar');
       expect(body).not.toContain('pic@sfl.test');
     }
   });
