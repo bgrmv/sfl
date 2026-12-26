@@ -33,7 +33,12 @@ import { PlayerChipComponent } from './player-chip.component';
     <sfl-player-chip
       id="pictured"
       name="Owl"
-      src="https://gravatar.com/avatar/x"
+      src="https://example.com/x.png"
+    />
+    <sfl-player-chip
+      id="lettered"
+      name="Owl"
+      letters="IP"
     />
     <sfl-player-chip
       id="gone"
@@ -87,7 +92,12 @@ describe('PlayerChipComponent', () => {
 
   it('shows the picture of the person when there is one (S10.30)', () => {
     const img = render().querySelector('#pictured img') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe('https://gravatar.com/avatar/x');
+    expect(img.getAttribute('src')).toBe('https://example.com/x.png');
+  });
+
+  it('without a picture shows the letters of the person, not of the nickname (S13.10)', () => {
+    const avatar = render().querySelector('#lettered sfl-avatar');
+    expect(avatar?.textContent?.trim()).toBe('IP');
   });
 
   it('gives no link while the player page is switched off (FF_PAGE_PLAYER)', () => {

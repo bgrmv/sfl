@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommentsService } from '@entities/comment';
 import type { CommentInQueueDTO } from '@sfl/schemas';
@@ -24,14 +25,19 @@ describe('AdminCommentsQueue', () => {
     delete: vi.fn(),
   };
   const snackBar = { open: vi.fn() };
+  let sure: boolean | undefined;
+  const dialog = { open: vi.fn(() => ({ afterClosed: () => of(sure) })) };
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const fn of [...Object.values(service), snackBar.open]) fn.mockReset();
+    dialog.open.mockClear();
+    sure = true;
     service.queue.mockReturnValue(of([comment('a'), comment('b')]));
     TestBed.configureTestingModule({
       providers: [
         { provide: CommentsService, useValue: service },
+        { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     });
@@ -78,6 +84,24 @@ describe('AdminCommentsQueue', () => {
     queue.remove(queue.queue()[1]);
 
     expect(queue.queue().map(c => c.id)).toEqual(['a']);
+  });
+
+  it('delete asks first; Cancel keeps the comment (S11.15)', () => {
+    sure = false;
+    const queue = TestBed.inject(AdminCommentsQueue);
+    queue.load();
+
+    queue.remove(queue.queue()[0]);
+
+    const [, config] = dialog.open.mock.calls[0] as unknown as [
+      unknown,
+      { data: Record<string, string>; role: string },
+    ];
+    expect(config.role).toBe('alertdialog');
+    expect(config.data['text']).toContain('Pike');
+    expect(config.data['confirmLabel']).toBe('Delete comment');
+    expect(service.delete).not.toHaveBeenCalled();
+    expect(queue.queue()).toHaveLength(2);
   });
 
   it('a failed load can be tried again', () => {
