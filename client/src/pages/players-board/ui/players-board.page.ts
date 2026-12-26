@@ -342,6 +342,7 @@ const ADDRESS = ['scope', 'season', 'active', 'view'] as const;
                         [name]="r.name"
                         [deceased]="r.deceased"
                         [src]="r.avatar"
+                        [letters]="r.ini"
                         [number]="r.no"
                         [bold]="true"
                       />
@@ -385,6 +386,7 @@ const ADDRESS = ['scope', 'season', 'active', 'view'] as const;
                 [rank]="r.rank"
                 [playerId]="r.id"
                 [name]="r.name"
+                [letters]="r.ini"
                 [value]="r.pts"
               >
                 <sfl-place-shift

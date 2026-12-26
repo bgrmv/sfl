@@ -90,8 +90,12 @@ export class PlayerChipComponent {
   readonly picture = input(true);
   /** The person has died: the ribbon next to the name (S8.32). */
   readonly deceased = input(false);
-  /** The picture of the person or the Gravatar link; without one, the initials. */
+  /** The letters of the person (`lettersOf`); without them, those of the shown name. */
+  readonly letters = input<string | null | undefined>(null);
+  /** The picture of the person; without one, the initials. */
   readonly src = input<string | null | undefined>(null);
 
-  protected readonly ini = computed(() => initials(this.name()));
+  protected readonly ini = computed(
+    () => this.letters() || initials(this.name()),
+  );
 }

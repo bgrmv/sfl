@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   type AbstractControl,
   FormControl,
@@ -221,28 +221,30 @@ const MESSAGES: Record<Field, Record<string, string>> = {
               </span>
             </div>
           </div>
-          <div class="k-field">
-            <label for="pf-note">Note</label>
-            <textarea
-              id="pf-note"
-              class="k-textarea"
-              [attr.maxlength]="noteMax"
-              [attr.aria-invalid]="!!shown().note"
-              [attr.aria-describedby]="'pf-note-hint'"
-              formControlName="note"
-            ></textarea>
-            <span
-              id="pf-note-hint"
-              class="k-hint"
-            >
-              @if (shown().note) {
-                <span class="pf-error">{{ shown().note }}</span>
-              } @else {
-                For the staff only: tells namesakes apart, for example "the tall
-                one, plays on the left".
-              }
-            </span>
-          </div>
+          @if (shows('note')) {
+            <div class="k-field">
+              <label for="pf-note">Note</label>
+              <textarea
+                id="pf-note"
+                class="k-textarea"
+                [attr.maxlength]="noteMax"
+                [attr.aria-invalid]="!!shown().note"
+                [attr.aria-describedby]="'pf-note-hint'"
+                formControlName="note"
+              ></textarea>
+              <span
+                id="pf-note-hint"
+                class="k-hint"
+              >
+                @if (shown().note) {
+                  <span class="pf-error">{{ shown().note }}</span>
+                } @else {
+                  For the staff only: tells namesakes apart, for example "the
+                  tall one, plays on the left".
+                }
+              </span>
+            </div>
+          }
         </sfl-card>
 
         <sfl-card title="Person">
@@ -274,32 +276,36 @@ const MESSAGES: Record<Field, Record<string, string>> = {
               <span class="pf-error">{{ shown().surname }}</span>
             }
           </div>
-          <div class="k-field">
-            <label for="pf-birth">Date of birth</label>
-            <sfl-date-input
-              inputId="pf-birth"
-              label="Date of birth"
-              describedBy="pf-birth-hint"
-              [invalid]="!!shown().birthDate"
-              formControlName="birthDate"
-            />
-            <span
-              id="pf-birth-hint"
-              class="k-hint"
-            >
-              @if (shown().birthDate) {
-                <span class="pf-error">{{ shown().birthDate }}</span>
-              } @else {
-                Optional, if known.
-              }
-            </span>
-          </div>
+          @if (shows('birthDate')) {
+            <div class="k-field">
+              <label for="pf-birth">Date of birth</label>
+              <sfl-date-input
+                inputId="pf-birth"
+                label="Date of birth"
+                describedBy="pf-birth-hint"
+                [invalid]="!!shown().birthDate"
+                formControlName="birthDate"
+              />
+              <span
+                id="pf-birth-hint"
+                class="k-hint"
+              >
+                @if (shown().birthDate) {
+                  <span class="pf-error">{{ shown().birthDate }}</span>
+                } @else {
+                  Optional, if known.
+                }
+              </span>
+            </div>
+          }
           <p class="k-hint">
             The name, the surname and the birth date belong to the person and
             are seen only by the staff.
           </p>
         </sfl-card>
       </div>
+
+      <ng-content select="[pf-before-actions]" />
 
       <div class="pf-actions">
         <button
@@ -309,6 +315,17 @@ const MESSAGES: Record<Field, Record<string, string>> = {
         >
           {{ busy() ? 'Saving…' : submitLabel() }}
         </button>
+        @if (againLabel()) {
+          <button
+            sflBtn
+            variant="secondary"
+            type="button"
+            [disabled]="busy() || !valid()"
+            (click)="send(true)"
+          >
+            {{ againLabel() }}
+          </button>
+        }
         <ng-content />
       </div>
     </form>
@@ -318,7 +335,14 @@ export class PlayerProfileFormComponent {
   readonly value = input.required<PlayerProfileFields>();
   readonly submitLabel = input('Save');
   readonly busy = input(false);
+  /** Only what a newcomer needs at once (S10.46): no note and no birth date, unless filled. */
+  readonly quick = input(false);
+  /** A second button that saves and asks for one more, none when empty (S10.46). */
+  readonly againLabel = input('');
   readonly saved = output<PlayerProfileFields>();
+  readonly savedForMore = output<PlayerProfileFields>();
+  /** Every keystroke: the page looks for the same person while he is typed. */
+  readonly edited = output<PlayerProfileFields>();
 
   protected readonly noteMax = PLAYER_NOTE_MAX;
   protected readonly form = new FormGroup({
@@ -364,7 +388,16 @@ export class PlayerProfileFormComponent {
     this.form.patchValue({ position: role, positionDetail: detail });
   }
 
+  /** A field with something in it is never hidden: it is sent, and it may be wrong. */
+  protected shows(field: 'note' | 'birthDate') {
+    this.events();
+    return !this.quick() || !!this.form.controls[field].value;
+  }
+
   constructor() {
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.edited.emit(this.form.getRawValue()));
     // A saved player fills the fields again, a new one starts empty
     effect(() => {
       this.form.reset({ ...this.value() });
@@ -389,10 +422,10 @@ export class PlayerProfileFormComponent {
     return out;
   }
 
-  protected send() {
+  protected send(more = false) {
     this.sent.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    this.saved.emit(this.form.getRawValue());
+    (more ? this.savedForMore : this.saved).emit(this.form.getRawValue());
   }
 }

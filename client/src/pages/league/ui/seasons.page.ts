@@ -106,6 +106,7 @@ import { KIT } from '@shared/ui/kit';
                       class="k-grow"
                       [playerId]="p.id"
                       [name]="p.name"
+                      [letters]="p.ini"
                       [deceased]="p.deceased"
                       [size]="40"
                     />
@@ -263,6 +264,7 @@ export class SeasonsPageComponent {
               t,
               id: r.id,
               name: r.name,
+              ini: r.ini,
               deceased: r.deceased,
               v: `${pick(r)} ${unit}`,
             },

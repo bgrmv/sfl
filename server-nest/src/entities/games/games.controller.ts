@@ -5,6 +5,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   HttpStatus,
   NotFoundException,
@@ -15,11 +16,14 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UsePipes,
 } from '@nestjs/common';
 import {
   ApiHeader,
   ApiBody,
+  ApiOkResponse,
   ApiParam,
   ApiQuery,
   ApiResponse,
@@ -40,7 +44,7 @@ import {
   type GameTodoPatch,
   type GameTodoReplyInput,
 } from '@sfl/schemas';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
@@ -51,10 +55,17 @@ import {
   GamesService,
   MAX_GAMES_LIMIT,
 } from './games.service';
+import { GamesCalendarService } from './games-calendar.service';
+import { toIcs } from './games-ics';
 import { publicGame } from './public-game';
 
 /** Weeks in one portion of the queue of old games. */
 const QUEUE_PORTION = 20;
+
+const ICS = 'text/calendar; charset=utf-8';
+const icsContent = {
+  'text/calendar': { schema: { type: 'string' as const } },
+};
 
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
@@ -73,6 +84,7 @@ export class GamesController {
   constructor(
     private readonly gamesService: GamesService,
     private readonly permissions: PermissionsService,
+    private readonly calendar: GamesCalendarService,
   ) {}
 
   /**
@@ -223,6 +235,42 @@ export class GamesController {
   @Answers(['SkippedWeek'])
   async skipped(@Query('season', ParseIntPipe) season: number) {
     return this.gamesService.skipped(season);
+  }
+
+  // The subscription of a calendar app (S10.185): it has no sign-in, so only what a visitor sees;
+  // before ':id'
+  @Public()
+  @Get('calendar.ics')
+  @ApiOkResponse({
+    description:
+      'Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason; 404 while guests do not see the Calendar page',
+    content: icsContent,
+  })
+  async calendarFeed(@Res({ passthrough: true }) res: Response) {
+    const file = Buffer.from(toIcs(await this.calendar.all()));
+    // Not @Header: it would let a proxy keep the 404 of a closed feed for an hour too
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return new StreamableFile(file, {
+      type: ICS,
+      disposition: 'inline; filename="sfl-games.ics"',
+    });
+  }
+
+  @Public()
+  @Get('next.ics')
+  @Header('Cache-Control', 'no-cache')
+  @ApiOkResponse({
+    description:
+      'The next game that is not skipped, one event of an iCalendar file; 404 when there is none or guests do not see the Calendar page',
+    content: icsContent,
+  })
+  async nextGameFile() {
+    const next = await this.calendar.next();
+    if (!next) throw new NotFoundException('There is no game ahead');
+    return new StreamableFile(Buffer.from(toIcs([next])), {
+      type: ICS,
+      disposition: 'attachment; filename="sfl-next-game.ics"',
+    });
   }
 
   // Saturdays in the past without a game (admin only by default); before ':id'
