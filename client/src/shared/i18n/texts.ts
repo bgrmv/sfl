@@ -11,6 +11,9 @@ export interface Texts<T> extends Signal<T> {
 
 const areas = new Set<Texts<unknown>>();
 
+/** The language on its way, until its texts are here; then `language()` says it. */
+let coming: Language | null = null;
+
 /**
  * The texts of one part of the site: English lies next to the code, the other languages are files
  * of their own and load when somebody reads in them. The type of the English object is the
@@ -48,11 +51,22 @@ export function defineTexts<T extends object>(
   const texts: Texts<T> = Object.assign(current, { load });
   areas.add(texts);
   // A part that comes with its page, after the language was chosen; English until it is here
-  load(language()).catch(() => undefined);
+  for (const next of new Set([language(), coming ?? 'en']))
+    load(next).catch(() => undefined);
   return texts;
 }
 
 /** The texts of a language for every part of the site that is on the page. */
 export async function loadTexts(next: Language): Promise<void> {
-  await Promise.all([...areas].map(area => area.load(next)));
+  coming = next;
+  try {
+    let known = 0;
+    // The first page may arrive meanwhile with texts of its own
+    while (known < areas.size) {
+      known = areas.size;
+      await Promise.all([...areas].map(area => area.load(next)));
+    }
+  } finally {
+    if (coming === next) coming = null;
+  }
 }
