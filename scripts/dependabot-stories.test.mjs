@@ -97,6 +97,16 @@ describe('planStories', () => {
     assert.match(plan.index, /Всего историй: 7, из них отменено: 1\./);
   });
 
+  it('writes the status the same way under a row with another icon', () => {
+    const paused = base.index.replace('|   ❌   | [S8.2]', '|   ⏸    | [S8.2]');
+    const plan = planStories({
+      ...base,
+      index: paused,
+      alerts: [alert(1, 'a', '1.0.0')],
+    });
+    assert.match(plan.index, /^\|   ❌   \| \[S8\.3\]/m);
+  });
+
   it('changes nothing on the second run', () => {
     const alerts = [alert(1, 'a', '1.0.0')];
     const state = apply(base, planStories({ ...base, alerts }));
@@ -172,6 +182,19 @@ describe('planStories', () => {
     );
   });
 
+  it('does not count the numbers of its own abandoned branch', () => {
+    const workflow = readFileSync(
+      fileURLToPath(
+        new URL('../.github/workflows/dependabot-stories.yml', import.meta.url),
+      ),
+      'utf8',
+    );
+    assert.match(
+      workflow,
+      /git update-ref -d "refs\/remotes\/origin\/\$BRANCH"/,
+    );
+  });
+
   it('understands the real index', () => {
     const real = readFileSync(
       fileURLToPath(new URL('../docs/backlog/README.md', import.meta.url)),
@@ -186,6 +209,7 @@ describe('planStories', () => {
     const lines = plan.index.split('\n');
     const at = lines.findIndex(l => l.includes('[S8.91]'));
     assert.match(lines[at - 1], /^\|[^|]+\| \[S8\.\d+\]/);
-    assert.equal(lines[at].length, lines[at - 1].length);
+    const same = lines.find(l => /^\|   ❌   \| \[S8\./.test(l));
+    assert.equal(lines[at].length, same.length);
   });
 });

@@ -7,6 +7,7 @@ import {
 import {
   isArchived,
   isDeceased,
+  isNew,
   seasonMetadata,
   type PlayerLike,
 } from '@entities/player';
@@ -38,6 +39,8 @@ export interface LeaguePlayerRow extends AdminPlayerRow {
   captained: number;
   /** Plays the captains tournament of the season (S10.138). */
   entrant: boolean;
+  /** His first five games (GLOSSARY «Новичок», S10.46). */
+  isNew: boolean;
   account: PlayerAccount;
   /** Empty while it is not known who played lately. */
   status: PlayerStatus;
@@ -78,6 +81,7 @@ export function leaguePlayers(
     captained:
       seasonMetadata(p, String(season))?.captainedGamesIds?.length ?? 0,
     entrant: !!p.tournamentSeasons?.includes(season),
+    isNew: isNew(p),
     account: accountOf(p),
     status: statusOf(p, active),
   }));

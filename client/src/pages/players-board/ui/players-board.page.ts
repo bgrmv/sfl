@@ -288,6 +288,7 @@ import { shiftRows } from '../model/stats-rows';
                         [name]="r.name"
                         [deceased]="r.deceased"
                         [src]="r.avatar"
+                        [letters]="r.ini"
                         [number]="r.no"
                         [bold]="true"
                       />
@@ -331,6 +332,7 @@ import { shiftRows } from '../model/stats-rows';
                 [rank]="r.rank"
                 [playerId]="r.id"
                 [name]="r.name"
+                [letters]="r.ini"
                 [value]="r.pts"
               >
                 <sfl-place-shift

@@ -1,8 +1,4 @@
-import { createHash } from 'node:crypto';
 import { presentPlayer } from './present-player';
-
-const hash = (email: string) =>
-  createHash('sha256').update(email).digest('hex');
 
 const player = (user: Record<string, unknown>) => ({
   id: 'p1',
@@ -11,35 +7,37 @@ const player = (user: Record<string, unknown>) => ({
   user: { id: 'u1', surname: 'Petrov', ...user },
 });
 
-describe('presentPlayer: the picture of a person by the hash of the email (S10.30)', () => {
-  it('a guest gets a Gravatar link made from the trimmed lower-case email, never the email', () => {
+describe('presentPlayer: the picture of a person (S13.10)', () => {
+  it('a guest gets the listed fields only', () => {
     const shown = presentPlayer(
-      player({ name: 'Ivan', email: ' Ivan@Example.com ' }),
+      player({ name: 'Ivan', email: 'ivan@example.com' }),
       false,
     );
-    expect(shown.user).toEqual({
-      name: 'Ivan',
-      gravatar: `https://gravatar.com/avatar/${hash('ivan@example.com')}?s=96&d=404`,
-    });
-    expect(JSON.stringify(shown)).not.toContain('example.com');
+    expect(shown.user).toEqual({ name: 'Ivan', initials: 'IP' });
   });
 
-  it('no link when the person has a picture already or no email', () => {
+  it('the picture the person has is shown', () => {
     expect(
-      presentPlayer(player({ avatar: 'https://pic', email: 'a@b.c' }), false)
+      presentPlayer(player({ avatar: 'avatars/key', email: 'a@b.c' }), false)
         .user,
-    ).toEqual({ avatar: 'https://pic' });
-    expect(presentPlayer(player({ name: 'Ivan' }), false).user).toEqual({
-      name: 'Ivan',
-    });
+    ).toEqual({ avatar: 'avatars/key' });
   });
 
-  it('who keeps players gets the link too, with the full record', () => {
+  it.each([
+    ['name and surname', { name: ' иван ', surname: 'петров' }, 'ИП'],
+    ['no surname', { name: 'Ivan', surname: '' }, undefined],
+    ['no name', { name: undefined, surname: 'Petrov' }, undefined],
+  ])('the letters shown without a picture: %s', (_case, user, letters) => {
+    for (const admin of [false, true])
+      expect(presentPlayer(player(user), admin).user.initials).toBe(letters);
+    expect(JSON.stringify(presentPlayer(player(user), false))).not.toMatch(
+      /petrov|петров/i,
+    );
+  });
+
+  it('who keeps players gets the record as it is stored', () => {
     const shown = presentPlayer(player({ email: 'a@b.c' }), true);
-    expect(shown.user).toMatchObject({
-      email: 'a@b.c',
-      gravatar: expect.stringContaining(hash('a@b.c')),
-    });
+    expect(shown.user).toEqual({ id: 'u1', surname: 'Petrov', email: 'a@b.c' });
   });
 });
 
@@ -47,6 +45,6 @@ describe('presentPlayer: the nickname of the person (S10.155)', () => {
   it('a guest gets the nickname of the user: it is public, like the nickname of a player', () => {
     expect(
       presentPlayer(player({ name: 'Ivan', nickname: 'Vanya' }), false).user,
-    ).toEqual({ name: 'Ivan', nickname: 'Vanya' });
+    ).toEqual({ name: 'Ivan', initials: 'IP', nickname: 'Vanya' });
   });
 });

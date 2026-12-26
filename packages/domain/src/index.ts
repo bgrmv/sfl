@@ -43,3 +43,6 @@ export * from './note-hints.js';
 export * from './season-close.js';
 export * from './birthdays.js';
 export * from './season-schedule.js';
+export * from './newcomer.js';
+export * from './similar-people.js';
+export * from './games-calendar.js';

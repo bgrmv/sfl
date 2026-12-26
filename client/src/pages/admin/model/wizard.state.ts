@@ -46,6 +46,7 @@ import {
   draftStatChips,
   gamesToActivity,
   initials,
+  lettersOf,
   pictureOf,
   careerForm,
   careerForms,
@@ -91,6 +92,7 @@ import {
   type LeagueActivity,
 } from '@sfl/domain';
 import { OP_LABEL } from '@shared/lib/table-query';
+import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import {
   ConfirmDialogComponent,
@@ -227,6 +229,7 @@ export class WizardState {
     ),
   );
   readonly lease = inject(GameLease);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly gameApi = inject(GameService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -588,6 +591,45 @@ export class WizardState {
   });
   /** Without any history nobody can be called rare: then everyone is shown. */
   private readonly hasHistory = computed(() => this.activity().active.size > 0);
+  /** «New» says who is new today, so an old game does not show it (S10.46). */
+  readonly showsNew = computed(() => {
+    const now = seasonOf(new Date());
+    return (this.game().season || now) >= now;
+  });
+  /** A player may be added to the league without leaving the draft (S10.46). */
+  readonly canAddPlayer = computed(
+    () =>
+      this.auth.can('players.edit') &&
+      this.features.isOn('FF_ADMIN_NEW_PLAYER'),
+  );
+  /** The nickname typed in the search goes into the window; not a number, not one of the league. */
+  readonly nicknameToAdd = computed(() => {
+    const typed = this.query().trim();
+    const known = this.players().some(
+      p => p.nickname.toLocaleLowerCase() === typed.toLocaleLowerCase(),
+    );
+    return /\p{L}/u.test(typed) && !known ? typed : '';
+  });
+  /** He has not played lately, so he is "rare": the draft shows him anyway, found by the search. */
+  offerAdded(nickname: string) {
+    this.entrantsApi
+      .find()
+      .pipe(toResult(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result.ok) {
+          this.notify.fail(
+            `${nickname} is in the league, but the list was not loaded: open the page again`,
+          );
+          return;
+        }
+        this.store.initEntityPlayers(result.value);
+        // The mark «New» comes with the statistics
+        this.stats.load();
+        this.playerFilters.set({ active: EVERYBODY });
+        this.pos.set([]);
+        this.query.set(nickname);
+      });
+  }
   readonly rareCount = computed(() =>
     this.hasHistory()
       ? this.free().filter(p => !this.activity().active.has(p.id)).length
@@ -625,6 +667,8 @@ export class WizardState {
     return draftPool(
       this.free().map(p => ({
         ...p,
+        newcomer: (byId.get(p.id) as { newcomer?: boolean } | undefined)
+          ?.newcomer,
         metadata:
           (byId.get(p.id) as { metadata?: unknown } | undefined)?.metadata ??
           (p as { metadata?: unknown }).metadata,
@@ -1223,6 +1267,7 @@ export class WizardState {
     this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
       const name = id ? this.nick(id) : '';
+      const player = this.players().find(p => p.id === id);
       // The card of a team is called by its colour: the captain is shown inside it
       const colour = teamColorLabel(team.color, place);
       // The first team of the game drafts first (GLOSSARY: Драфт)
@@ -1237,7 +1282,7 @@ export class WizardState {
         captain: {
           id,
           name,
-          ini: initials(name),
+          ini: player ? lettersOf(player) : initials(name),
           picture: this.pictureOf(id),
           rec: rec && rec.games > 0 ? rec : null,
         },
@@ -2184,6 +2229,8 @@ export class WizardState {
     const question = this.dialog.open(ConfirmDialogComponent, {
       data,
       role: 'alertdialog',
+      // What opened the wizard is gone, the fields are locked: the page itself (S11.15)
+      restoreFocus: '#main main',
     });
     this.busyQuestion = question;
     question.afterClosed().subscribe((back?: boolean) => {

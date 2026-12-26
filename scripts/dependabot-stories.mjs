@@ -119,11 +119,11 @@ function addRows(index, rows) {
     .split('|')
     .slice(1, -1)
     .map(c => c.length);
-  const [status, , , , size] = lines[last].split('|').slice(1, -1);
+  const [, , , , size] = lines[last].split('|').slice(1, -1);
   const pad = (text, i) => ` ${text} `.padEnd(widths[i]);
   const added = rows.map(
     ({ id, name, priority }) =>
-      `|${status.replace(/\S+/, '❌')}|${pad(`[${id}](${FOLDER}/${id}.md)`, 1)}|${pad(`Обновить пакет ${name}`, 2)}|${`    P${priority}`.padEnd(widths[3])}|${size.replace(/\S/, 'S')}|${pad('—', 5)}|`,
+      `|   ❌   |${pad(`[${id}](${FOLDER}/${id}.md)`, 1)}|${pad(`Обновить пакет ${name}`, 2)}|${`    P${priority}`.padEnd(widths[3])}|${size.replace(/\S/, 'S')}|${pad('—', 5)}|`,
   );
   lines.splice(last + 1, 0, ...added);
 

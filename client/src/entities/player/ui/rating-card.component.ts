@@ -44,6 +44,7 @@ import { PlayerChipComponent } from './player-chip.component';
           }
           <sfl-player-chip
             [name]="name()"
+            [letters]="letters()"
             [playerId]="playerId()"
             [bold]="true"
           />
@@ -59,5 +60,6 @@ export class RatingCardComponent {
   readonly name = input.required<string>();
   readonly value = input.required<string | number>();
   readonly playerId = input<string | null | undefined>(null);
+  readonly letters = input<string | null | undefined>(null);
   readonly rank = input<number | null>(null);
 }
