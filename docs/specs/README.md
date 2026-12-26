@@ -32,7 +32,7 @@
 | [positions.md](positions.md)                     | Позиция игрока: роль и направление (море / центр / дюна)                                            | частично            | 10                |
 | [halves.md](halves.md)                           | Таймы: участие, позиция по таймам, очки                                                             | в коде, не на проде | 4                 |
 | [migrations-ledger.md](migrations-ledger.md)     | Журнал миграций данных                                                                              | внедрено            | 3                 |
-| [games-on-review.md](games-on-review.md)         | Автор игры, стадия «На проверке» и раздел Games on review                                           | частично            | 16                |
+| [games-on-review.md](games-on-review.md)         | Автор игры, стадия «На проверке» и раздел Games on review                                           | частично            | 17                |
 | [football-terms.md](football-terms.md)           | Футбольная терминология полей и интерфейса                                                          | частично            | 2                 |
 | [sign-in.md](sign-in.md)                         | Вход только через Google, учётные записи                                                            | частично            | 11                |
 | [account-states.md](account-states.md)           | Состояния учётной записи: активна, заблокирована, в архиве, умер                                    | в коде, не на проде | 4                 |

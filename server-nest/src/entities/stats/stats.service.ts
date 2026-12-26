@@ -11,6 +11,7 @@ import {
   playerPairs,
   playerSeasonGames,
   rangePlayersMetadata,
+  seasonDrafts,
   startingRoles,
   styleOfPlay,
   withinRange,
@@ -25,6 +26,7 @@ import type {
   PlayerProfileDTO,
   PlayersCompareDTO,
   PlayerSeasonGamesDTO,
+  SeasonDrafts,
   StatsRangeQuery,
 } from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
@@ -177,6 +179,14 @@ export class StatsService {
       ancient: profile(whole, 'ancient'),
       positional: positional ? profile(positional, 'positional') : null,
     };
+  }
+
+  /** The results of the drafts in the published games of every season (S10.193). */
+  async seasons(): Promise<SeasonDrafts[]> {
+    const { games } = await this.publishedGames.get(() =>
+      this.readLeague([EnumGameStatus.Published]),
+    );
+    return seasonDrafts(games);
   }
 
   /** Two players in the same games of a season or, without one, of the career (S10.59). */
