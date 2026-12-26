@@ -9,6 +9,7 @@ import {
 } from '@shared/ui/kit';
 import {
   ALL_TIME,
+  isNew,
   ratingOf,
   seasonMetadata,
   signed,
@@ -42,6 +43,8 @@ export interface DraftRow {
   /** Points of the whole career in the chosen system: the order of a season with no games yet. */
   careerPoints: number;
   stats: DraftStats | null;
+  /** His first five games (GLOSSARY «Новичок», S10.46). */
+  isNew: boolean;
 }
 
 export interface DraftPoolConfig {
@@ -79,6 +82,7 @@ export function draftPool(
       position: pref,
       positionDetail: prefDetail,
       traits: playerTraits(p.id, activity),
+      isNew: isNew(p),
       games: rating ? m!.totalGames : 0,
       points: rating?.totalPoints ?? 0,
       careerPoints: career ? ratingOf(career, system).totalPoints : 0,

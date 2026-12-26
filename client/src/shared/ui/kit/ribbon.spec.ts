@@ -104,4 +104,10 @@ describe('sfl-season-ribbon', () => {
     expect(el.querySelector('.legend .sw.confirm svg')).not.toBeNull();
     expect(el.querySelector('.cell.played svg')).toBeNull();
   });
+
+  it('the months come right under the title of the page: h2, no skipped level (S11.15)', () => {
+    const { el } = setup();
+    expect(el.querySelector('.month h2')).not.toBeNull();
+    expect(el.querySelector('h3')).toBeNull();
+  });
 });

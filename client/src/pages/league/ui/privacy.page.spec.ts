@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { BROWSER_STORAGE } from '@shared/config/browser-storage';
+import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { PrivacyPageComponent } from './privacy.page';
 
 describe('PrivacyPageComponent', () => {
@@ -31,6 +32,30 @@ describe('PrivacyPageComponent', () => {
       expect(row).toContain(item.what);
       expect(row).toContain(item.until);
     }
+  });
+
+  it('says where to write: a stub is a text, a real address is a link (S10.188)', () => {
+    const contact = () => {
+      const fixture = TestBed.createComponent(PrivacyPageComponent);
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-contact]',
+      )!;
+    };
+    expect(contact().textContent).toContain('dummy email');
+    expect(contact().querySelector('a')).toBeNull();
+
+    TestBed.resetTestingModule();
+    TestBed.overrideProvider(LEAGUE_CONTACTS, {
+      useValue: {
+        email: { text: 'league@test.lv', href: 'mailto:league@test.lv' },
+        lines: [],
+        socials: [],
+      },
+    });
+    expect(contact().querySelector('a')?.getAttribute('href')).toBe(
+      'mailto:league@test.lv',
+    );
   });
 
   it('names the other sites the browser may ask', () => {

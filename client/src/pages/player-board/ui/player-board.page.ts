@@ -43,6 +43,7 @@ import {
   PlayerChipComponent,
   PlayerHeaderComponent,
   isDeceased,
+  isNew,
   lettersOf,
   pictureOf,
 } from '@entities/player';
@@ -216,6 +217,14 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             }
             @if (isCaptain()) {
               <sfl-badge tone="accent">Captain</sfl-badge>
+            }
+            @if (isNew(p)) {
+              <sfl-badge
+                tone="outline"
+                title="The first five games in the league"
+              >
+                New
+              </sfl-badge>
             }
             @if (fanGames()) {
               <sfl-fan-mark [text]="fanText(fanGames())" />
@@ -920,6 +929,7 @@ export class PlayerBoardPageComponent {
   protected readonly lettersOf = lettersOf;
   protected readonly pictureOf = pictureOf;
   protected readonly isDeceased = isDeceased;
+  protected readonly isNew = isNew;
   protected readonly loading = this.store.loading;
   protected readonly failed = computed(() => !!this.store.error());
   private readonly chosen = inject(RatingSystemStore).system;

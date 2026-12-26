@@ -239,6 +239,8 @@ export const playerShape = z.object({
   note: z.optional(z.string()),
   /** The first calendar year in the league; only for who keeps players (S10.184). */
   startYear: z.optional(z.number()),
+  /** Fewer than five games so far (GLOSSARY «Новичок»), in answers with the statistics (S10.46). */
+  newcomer: z.optional(z.boolean()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
   /** The games the person of the player came to as a fan (S10.141); absent: none. */

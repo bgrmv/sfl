@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BROWSER_STORAGE } from '@shared/config/browser-storage';
+import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { KIT } from '@shared/ui/kit';
 
 const PLACES = {
@@ -20,7 +21,7 @@ const STORED = [
 
 /**
  * What the site stores about people and how to leave (S8.4, docs/privacy.md).
- * The contact of the owner is a placeholder until the owner gives the text.
+ * The address to write to is the one of the footer: `shared/config/league-contacts.ts`.
  */
 @Component({
   selector: 'sfl-privacy-page',
@@ -164,9 +165,16 @@ const STORED = [
             played and their numbers stay, because other players' results depend
             on them. A photo can be deleted at once.
           </p>
-          <p class="k-muted">
-            Where to write: the contact address will appear here.
-          </p>
+          @if (email; as line) {
+            <p data-contact>
+              Where to write:
+              @if (line.href) {
+                <a [href]="line.href">{{ line.text }}</a>
+              } @else {
+                {{ line.text }}
+              }
+            </p>
+          }
         </div>
       </sfl-card>
     </div>
@@ -175,4 +183,5 @@ const STORED = [
 export class PrivacyPageComponent {
   protected readonly stored = STORED;
   protected readonly places = PLACES;
+  protected readonly email = inject(LEAGUE_CONTACTS).email;
 }

@@ -36,6 +36,6 @@
 
 ## Что остаётся сделать
 
-- Текст владельца: контакт для запросов и ответственное лицо.
+- Текст владельца: контакт для запросов и ответственное лицо. Сейчас на странице заглушка «dummy email» ([S10.188](backlog/E10-product-features/S10.188.md)), почту меняют в `client/src/shared/config/league-contacts.ts`.
 - Старые фото прода получают копии без EXIF после миграции `media-copies` ([runbook](runbooks/migrations.md)).
 - Первая копия каталога фото по [media-backup.md](runbooks/media-backup.md): её делает владелец.

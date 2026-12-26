@@ -1,3 +1,5 @@
+import { isNewcomer } from '@sfl/domain';
+
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
 /**
@@ -10,6 +12,17 @@ function initialsOf(user: { name?: string; surname?: string }) {
   );
   return letters.every(Boolean)
     ? { initials: letters.join('').toUpperCase() }
+    : {};
+}
+
+/**
+ * The mark «New» (S10.46), only on a player read with the statistics. Counted here because the
+ * first year in the league is for the staff alone; nobody else is told why a player is not new.
+ */
+export function newcomerMark(player: PlayerLike): { newcomer?: true } {
+  const games = Number(player.metadata?.byCareer?.totalGames ?? 0);
+  return isNewcomer({ games, startYear: player.startYear }, new Date())
+    ? { newcomer: true }
     : {};
 }
 

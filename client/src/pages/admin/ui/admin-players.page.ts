@@ -63,6 +63,9 @@ import {
       min-width: 0;
     }
     .ap-who a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       color: inherit;
       text-decoration: none;
     }
@@ -234,6 +237,14 @@ import {
                             [size]="28"
                             [bold]="true"
                           />
+                          @if (p.isNew) {
+                            <sfl-badge
+                              tone="outline"
+                              title="The first five games in the league"
+                            >
+                              New
+                            </sfl-badge>
+                          }
                         </a>
                         @if (p.person || p.note) {
                           <span
