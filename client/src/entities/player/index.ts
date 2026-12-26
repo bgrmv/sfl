@@ -16,6 +16,7 @@ export {
   type TPlayerFinal,
 } from './model/player';
 export * from './lib/player-stats';
+export { captainRows } from './lib/captain-rows';
 export { PlayersStatsStore } from './model/players-stats.store';
 export { careerForm, careerForms, periodForm } from './lib/forecast-input';
 export {

@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { BUILD_INFO } from '@shared/config/build-info';
 import { RULES_TABS } from '@shared/config/rules-section';
+import { SHELL_TEXTS, type ShellTexts } from '@shared/i18n/shell';
 import { ReleaseSeenService } from '@shared/lib/latest-release';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import {
@@ -22,97 +23,35 @@ import {
 } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 
+type PageHref = keyof ShellTexts['menu']['pages'];
+
 interface MainPage {
-  readonly name: string;
-  readonly href: string;
+  readonly href: PageHref;
   readonly icon: string;
   /** On a wide screen the logo leads home; five buttons is all a phone has room for */
   readonly only?: 'phone' | 'wide';
 }
 
-interface MorePage {
-  readonly name: string;
-  readonly href: string;
-  readonly about: string;
-  readonly phoneOnly?: boolean;
-}
-
 const MAIN: readonly MainPage[] = [
-  { name: 'Home', href: '/home', icon: 'home', only: 'phone' },
-  { name: 'Games', href: '/games', icon: 'ball' },
-  { name: 'Players', href: '/players', icon: 'players', only: 'wide' },
-  { name: 'Statistics', href: '/stats', icon: 'podium' },
-  { name: 'Captains', href: '/captains', icon: 'captain' },
+  { href: '/home', icon: 'home', only: 'phone' },
+  { href: '/games', icon: 'ball' },
+  { href: '/players', icon: 'players', only: 'wide' },
+  { href: '/stats', icon: 'podium' },
+  { href: '/captains', icon: 'captain' },
 ];
 
-const ABOUT_RULES: Readonly<Record<string, string>> = {
-  '/scoring': 'Both scoring systems',
-  '/rules': 'The rules of the game',
-  '/rules/symbols': 'Every icon and mark',
-};
-
+/** The names and the lines of the pages are in the texts: `menu.pages` and `menu.about` */
 const MORE: readonly {
-  readonly title: string;
-  readonly pages: readonly MorePage[];
+  readonly id: keyof ShellTexts['menu']['groups'];
+  readonly pages: readonly PageHref[];
 }[] = [
-  {
-    title: 'League',
-    pages: [
-      {
-        name: 'Players',
-        href: '/players',
-        about: 'Everyone who plays',
-        phoneOnly: true,
-      },
-      { name: 'Seasons', href: '/seasons', about: 'Winners and awards' },
-      { name: 'Calendar', href: '/calendar', about: 'Saturdays and dates' },
-      { name: 'History', href: '/history', about: 'How it all began' },
-    ],
-  },
-  {
-    title: 'Look closer',
-    pages: [
-      {
-        name: 'Compare players',
-        href: '/compare',
-        about: 'Two people side by side',
-      },
-      {
-        name: 'Photo and video',
-        href: '/media',
-        about: 'Albums of the games',
-      },
-      { name: 'Tags', href: '/tags', about: 'Games and photos by topic' },
-    ],
-  },
-  {
-    title: 'Rules',
-    pages: [
-      ...RULES_TABS.map(t => ({
-        name: t.label,
-        href: t.href,
-        about: ABOUT_RULES[t.href] ?? '',
-      })),
-      { name: 'Vote', href: '/vote', about: 'New rules, decided together' },
-    ],
-  },
-  {
-    title: 'The site',
-    pages: [
-      {
-        name: 'What is new',
-        href: '/releases',
-        about: `Release ${BUILD_INFO.version}`,
-      },
-      {
-        name: 'Suggest or complain',
-        href: '/suggest',
-        about: 'Also without a name',
-      },
-      { name: 'Privacy', href: '/privacy', about: 'What the site keeps' },
-    ],
-  },
+  { id: 'league', pages: ['/players', '/seasons', '/calendar', '/history'] },
+  { id: 'closer', pages: ['/compare', '/media', '/tags'] },
+  { id: 'rules', pages: [...RULES_TABS, '/vote'] },
+  { id: 'site', pages: ['/releases', '/suggest', '/privacy'] },
 ];
+/** It has a button of its own on a wide screen */
+const PHONE_ONLY: PageHref = '/players';
 
 /**
  * The main menu (S10.191): the main pages in the header, the rest in groups under «More». On a
@@ -319,7 +258,7 @@ const MORE: readonly {
     }
   `,
   template: `
-    <nav aria-label="Main">
+    <nav [attr.aria-label]="t().menu.main">
       <ul class="bar">
         @for (p of main(); track p.href) {
           <li
@@ -357,10 +296,12 @@ const MORE: readonly {
                 [name]="open() ? 'close' : 'menu'"
                 weight="bold"
               />
-              More
+              {{ t().menu.more }}
               @if (release.unseen() && hasReleases()) {
                 <span class="new"></span>
-                <span class="k-visually-hidden">, new release</span>
+                <span class="k-visually-hidden">
+                  , {{ t().menu.newRelease }}
+                </span>
               }
             </button>
           </li>
@@ -372,7 +313,7 @@ const MORE: readonly {
           class="panel"
         >
           <div class="groups">
-            @for (g of more(); track g.title) {
+            @for (g of more(); track g.id) {
               <section
                 [class.phone-only]="g.phoneOnly"
                 [attr.aria-label]="g.title"
@@ -391,7 +332,9 @@ const MORE: readonly {
                           {{ p.name }}
                           @if (p.href === '/releases' && release.unseen()) {
                             <span class="new"></span>
-                            <span class="k-visually-hidden">(new release)</span>
+                            <span class="k-visually-hidden">
+                              ({{ t().menu.newRelease }})
+                            </span>
                           }
                         </span>
                         <span class="about">{{ p.about }}</span>
@@ -412,6 +355,7 @@ const MORE: readonly {
   `,
 })
 export class SiteMenuComponent {
+  protected readonly t = SHELL_TEXTS;
   /** The address of the open page. */
   readonly url = input.required<string>();
 
@@ -428,14 +372,34 @@ export class SiteMenuComponent {
 
   /** The menu follows the flags of the person: a sign-in may open a page (S8.29) */
   protected readonly main = computed(() =>
-    MAIN.filter(p => isPageOn(this.features, p.href)),
+    MAIN.filter(p => isPageOn(this.features, p.href)).map(p => ({
+      ...p,
+      name: this.t().menu.pages[p.href],
+    })),
   );
-  protected readonly more = computed(() =>
-    MORE.map(g => {
-      const pages = g.pages.filter(p => isPageOn(this.features, p.href));
-      return { ...g, pages, phoneOnly: pages.every(p => p.phoneOnly) };
-    }).filter(g => g.pages.length),
-  );
+  protected readonly more = computed(() => {
+    const { pages: names, groups, about } = this.t().menu;
+    const line: Partial<Record<PageHref, string>> = {
+      ...about,
+      '/releases': this.t().release(BUILD_INFO.version),
+    };
+    return MORE.map(g => {
+      const pages = g.pages
+        .filter(href => isPageOn(this.features, href))
+        .map(href => ({
+          href,
+          name: names[href],
+          about: line[href],
+          phoneOnly: href === PHONE_ONLY,
+        }));
+      return {
+        id: g.id,
+        title: groups[g.id],
+        pages,
+        phoneOnly: pages.every(p => p.phoneOnly),
+      };
+    }).filter(g => g.pages.length);
+  });
   protected readonly hasReleases = computed(() =>
     isPageOn(this.features, '/releases'),
   );
@@ -445,7 +409,7 @@ export class SiteMenuComponent {
   protected readonly current = computed(() => {
     const path = this.path();
     return [...this.main(), ...this.more().flatMap(g => g.pages)]
-      .map(p => p.href)
+      .map((p): string => p.href)
       .filter(href => path === href || path.startsWith(`${href}/`))
       .reduce((a, b) => (b.length > a.length ? b : a), '');
   });

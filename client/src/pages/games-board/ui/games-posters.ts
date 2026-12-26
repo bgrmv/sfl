@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
-import type { GameCard, GameSide } from '../model/game-card';
-import { GameMvpsComponent } from './game-mvps';
+import {
+  GameMvpsComponent,
+  type GameCard,
+  type GameSide,
+} from '@entities/game';
 
 /**
  * The games as posters (S10.181): the colour is the team that won, a draw has both. The newest

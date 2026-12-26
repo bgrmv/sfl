@@ -27,6 +27,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'The theme: the header, the account menu, the menu on a phone, the footer, the profile',
     '/home',
   ),
+  FF_SHELL_LANGUAGE: element(
+    'The language of the site, by the browser: the header, the menu, the footer, the dates',
+    '/home',
+  ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
   FF_SHELL_MENU_MORE: block(
     'The menu of every page: the header, on a phone the bar at the bottom',
@@ -56,6 +60,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_NOTIFICATIONS: page(
     'Notifications, the page and the bell in the header and the admin menu',
     '/notifications',
+  ),
+  FF_HOME_LAYOUT: block(
+    'Home, the whole look: the last game, the captains of Saturday, the season, who leads; off: the former blocks by their own flags',
+    '/home',
   ),
   FF_HOME_NEXT_GAME: block('Home, Next game', '/home'),
   FF_HOME_LAST_GAME: block('Home, the last game', '/home'),
@@ -128,6 +136,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_GAME_COMMENTS: block(
     'A game, the comments; FF_ADMIN_COMMENTS checks them',
     '/games',
+  ),
+  FF_PLAYERS_PEOPLE: page(
+    'Players, people by position; off: the table and the cards of FF_PLAYERS_RANKING',
+    '/players',
   ),
   FF_PLAYERS_RANKING: page('Players, the content of the page', '/players'),
   FF_PLAYER_SUMMARY: block(

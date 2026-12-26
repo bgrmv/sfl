@@ -3,7 +3,7 @@
   href="#main"
   (click)="skip($event)"
 >
-  Skip to content
+  {{ t().skip }}
 </a>
 
 @if (!adminArea()) {
@@ -14,7 +14,7 @@
     <a
       routerLink="/home"
       class="logo"
-      aria-label="SFL, home"
+      [attr.aria-label]="t().home"
     >
       SFL
     </a>
@@ -23,7 +23,7 @@
       <a
         routerLink="/admin"
         class="admin-link"
-        aria-label="Admin dashboard"
+        [attr.aria-label]="t().admin"
       >
         <sfl-icon
           name="admin"
@@ -33,7 +33,7 @@
           class="admin-link__text"
           aria-hidden="true"
         >
-          Admin dashboard
+          {{ t().admin }}
         </span>
       </a>
     }
@@ -47,7 +47,7 @@
         class="burger"
         sflBtn
         variant="ghost"
-        aria-label="Menu"
+        [attr.aria-label]="t().menu.open"
         [attr.aria-expanded]="menuOpen()"
         (click)="menuOpen.set(!menuOpen())"
       >
@@ -57,7 +57,7 @@
       <nav
         class="main-nav"
         [class.open]="menuOpen()"
-        aria-label="Main"
+        [attr.aria-label]="t().menu.main"
         (focusout)="leftMenu($event)"
       >
         @for (l of links(); track l.href) {
@@ -78,7 +78,7 @@
               <span
                 class="new"
                 role="img"
-                aria-label="new release"
+                [attr.aria-label]="t().menu.newRelease"
               ></span>
             }
           </a>
@@ -104,8 +104,8 @@
         />
         <input
           type="search"
-          placeholder="Search player or game"
-          aria-label="Search player or game"
+          [placeholder]="t().search"
+          [attr.aria-label]="t().search"
         />
       </div>
 
@@ -119,7 +119,7 @@
           sflBtn
           routerLink="/sign-in"
         >
-          Sign in
+          {{ t().signIn }}
         </a>
         <sfl-theme-menu *sflFeature="'FF_SHELL_THEME_SWITCH'" />
       }

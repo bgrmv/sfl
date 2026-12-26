@@ -1,3 +1,4 @@
+import { byName } from '@shared/i18n';
 import { signal } from '@angular/core';
 
 export type SortDir = 'asc' | 'desc';
@@ -138,7 +139,7 @@ export function sortRows<T extends object>(
       const c =
         typeof a === 'number' && typeof b === 'number'
           ? a - b
-          : String(a).localeCompare(String(b), undefined, { numeric: true });
+          : byName(String(a), String(b));
       return c * sign || x.i - y.i;
     })
     .map(x => x.row);
