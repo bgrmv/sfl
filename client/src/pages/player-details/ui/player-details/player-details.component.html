@@ -46,7 +46,7 @@
         matInput
         type="text"
         readonly
-        [value]="$safeNavigationMigration(player()?.nickname) | nilToDash"
+        [value]="$safeNavigationMigration(player()?.displayName) | nilToDash"
       />
     </mat-form-field>
 
@@ -78,18 +78,6 @@
           type="text"
           readonly
           [value]="$safeNavigationMigration(player()?.user?.name) | nilToDash"
-        />
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Surname</mat-label>
-        <input
-          matInput
-          type="text"
-          readonly
-          [value]="
-            $safeNavigationMigration(player()?.user?.surname) | nilToDash
-          "
         />
       </mat-form-field>
     </div>

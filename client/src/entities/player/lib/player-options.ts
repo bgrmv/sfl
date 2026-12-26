@@ -1,4 +1,5 @@
 import {
+  adminCallName,
   isArchived,
   lettersOf,
   pictureOf,
@@ -26,7 +27,9 @@ export function gamesToActivity(games: readonly GameLike[]): ActivityGame[] {
 
 interface PlayerLike {
   id: string;
-  nickname: string;
+  displayName: string;
+  wholeName?: string;
+  user?: Person['user'];
 }
 
 export interface PlayerOptionsConfig {
@@ -69,13 +72,13 @@ export function offeredPlayers<T extends { id: string; user?: unknown }>(
   );
 }
 
-/** The name and the face of a player in an option: the photo, or the letters (S10.85). */
+/** The name and the face of a player in an option of the admin: the photo, or the letters (S10.85). */
 export function playerFace(
   p: PlayerLike,
 ): Pick<SelectOption, 'label' | 'avatar' | 'photo'> {
   const photo = pictureOf(p);
   return {
-    label: p.nickname,
+    label: adminCallName(p),
     avatar: lettersOf(p),
     ...(photo ? { photo } : null),
   };

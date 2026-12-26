@@ -4,23 +4,13 @@ import { Observable } from 'rxjs';
 
 export type TTopTotalPoints = {
   id: string;
-  nickname: string;
-  user: {
-    name?: string;
-    surname?: string;
-    email?: string;
-  };
+  displayName: string;
   totalPoints: number;
 };
 
 export type TTopAncientRatingSystem = {
   id: string;
-  nickname: string;
-  user: {
-    name?: string;
-    surname?: string;
-    email?: string;
-  };
+  displayName: string;
   ancientRatingSystem: {
     plusMinus: number;
     lastResult: number;

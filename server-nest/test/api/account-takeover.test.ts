@@ -369,15 +369,12 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
         expect(res.status).toBe(403);
       }
       expect(await stored(target.userId)).toEqual(before);
-      expect(
-        (await t.model('Player').findById(target.id).lean()).nickname,
-      ).not.toBe('other-nickname');
     });
 
     it('an editor saves the football fields of an admin when the person stays as he was', async () => {
       const target = await playerOf('ADMIN');
       const before = await stored(target.userId);
-      const { nickname } = await t.model('Player').findById(target.id).lean();
+      const nickname = before!.nickname;
 
       // The form sends the whole card
       const res = await send('patch', `/players/${target.id}`, {
@@ -399,23 +396,9 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
       expect(await stored(target.userId)).toEqual(before);
     });
 
-    it('the nickname the player already has is no change for an account that has none yet', async () => {
-      const target = await playerOf('ADMIN');
-      await change(target.userId, { $unset: { nickname: '' } });
-      const { nickname } = await t.model('Player').findById(target.id).lean();
-
-      const res = await send('patch', `/players/${target.id}`, {
-        nickname,
-        number: 78,
-      });
-
-      expect(res.status).toBe(200);
-    });
-
     it('nobody changes the own address through the own player', async () => {
       const me = await person('EDITOR');
       const player = await t.model('Player').create({
-        nickname: 'own-player',
         user: new Types.UUID(me.id),
       });
       const auth = `Bearer ${(await t.signIn(me.email)).accessToken}`;
@@ -483,9 +466,7 @@ describe('API: an account is not taken over through its player (S13.1)', () => {
         .findOne({ email: ADMIN_EMAIL })
         .lean();
       const adminId = String(admin._id);
-      const player = await t
-        .model('Player')
-        .create({ nickname: 'player-of-the-admin', user: admin._id });
+      const player = await t.model('Player').create({ user: admin._id });
       const path = `/players/${String(player._id)}`;
       // A blocked admin does not count: he cannot sign in
       await person('ADMIN', { blockedAt: new Date() });

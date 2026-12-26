@@ -30,6 +30,7 @@ import { Public } from 'src/shared/decorators/public.decorator';
 import type { Request } from 'express';
 import { PermissionsService } from '../permissions/permissions.service';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
+import { isSignedIn } from '../players/utils/player-names';
 import { StatsService } from './stats.service';
 
 @ApiTags('stats')
@@ -62,7 +63,7 @@ export class StatsController {
     const drafts =
       query.drafts === '1' &&
       (await this.permissions.allows(roles, 'games.confirm'));
-    return await this.stats.range(query, drafts);
+    return await this.stats.range(query, drafts, isSignedIn(req));
   }
 
   // The charts of the player page: published games only, as on the page itself (S10.163)
@@ -96,6 +97,14 @@ export class StatsController {
       id.toLowerCase(),
       season === 'all' ? null : Number(season),
     );
+  }
+
+  // Which draft wins more often, season by season: the page Seasons (S10.193)
+  @Public()
+  @Get('seasons')
+  @Answers(['SeasonDrafts'])
+  async seasons() {
+    return await this.stats.seasons();
   }
 
   // Two players side by side: their games together, against each other and as captains (S10.59)

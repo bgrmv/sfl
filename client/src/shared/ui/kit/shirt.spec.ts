@@ -32,6 +32,20 @@ describe('sfl-shirt (S10.182)', () => {
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('the captain wears an armband on the sleeve; small, without the letter (S10.190)', () => {
+    const el = render({ number: 9, named: true, captain: true, size: 56 });
+    expect(el.querySelector('.band')).not.toBeNull();
+    expect(el.querySelector('.band-letter')?.textContent?.trim()).toBe('C');
+    expect(el.querySelector('.number')?.textContent?.trim()).toBe('9');
+    expect(el.querySelector('svg')?.getAttribute('aria-label')).toBe(
+      'Number 9, captain',
+    );
+    const small = render({ number: 9, captain: true, size: 32 });
+    expect(small.querySelector('.band')).not.toBeNull();
+    expect(small.querySelector('.band-letter')).toBeNull();
+    expect(render({ number: 9 }).querySelector('.band')).toBeNull();
+  });
+
   it('keeps the colours of the dark theme on a light page (S10.50)', () => {
     expect(render({}).querySelector('svg')?.getAttribute('data-theme')).toBe(
       'dark',

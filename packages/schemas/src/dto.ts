@@ -14,6 +14,7 @@ import type {
   playerRecordSchema,
   playersCompareQuerySchema,
   playersCompareSchema,
+  seasonDraftsSchema,
   playerSeasonGamesQuerySchema,
   playerSeasonGamesSchema,
   playerStyleAxisSchema,
@@ -108,6 +109,7 @@ export type MeetingGame = z.infer<typeof meetingGameSchema>;
 export type CaptainResults = z.infer<typeof captainResultsSchema>;
 export type SystemComparison = z.infer<typeof systemComparisonSchema>;
 export type PlayersCompareDTO = z.infer<typeof playersCompareSchema>;
+export type SeasonDrafts = z.infer<typeof seasonDraftsSchema>;
 export type CommentInQueueDTO = z.infer<typeof commentInQueueSchema>;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 export type CommentStage = (typeof COMMENT_STAGES)[number];

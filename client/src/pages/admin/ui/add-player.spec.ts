@@ -14,8 +14,10 @@ import { QuickAddPlayerDialogComponent } from './quick-add-player-dialog';
 const league = [
   {
     id: 'kite',
-    nickname: 'Kite',
+    displayName: 'Nikita O.',
+    wholeName: 'Nikita Orlov',
     user: {
+      nickname: 'Kite',
       initials: 'NO',
       id: 'u1',
       name: 'Nikita',
@@ -25,14 +27,22 @@ const league = [
   },
   {
     id: 'falcon',
-    nickname: 'Falcon',
+    displayName: 'Ivan P.',
+    wholeName: 'Ivan Petrov',
     number: 7,
-    user: { id: 'u2', name: 'Ivan', surname: 'Petrov' },
+    user: { nickname: 'Falcon', id: 'u2', name: 'Ivan', surname: 'Petrov' },
   },
   {
     id: 'gone',
-    nickname: 'Rocket',
-    user: { id: 'u3', name: 'Max', surname: 'Berg', deceased: true },
+    displayName: 'Max B.',
+    wholeName: 'Max Berg',
+    user: {
+      nickname: 'Rocket',
+      id: 'u3',
+      name: 'Max',
+      surname: 'Berg',
+      deceased: true,
+    },
   },
 ];
 
@@ -42,7 +52,14 @@ function setup({
   find = () => of(league) as unknown,
 } = {}) {
   const create = vi.fn((body: { nickname: string }) =>
-    of([{ id: 'new', nickname: body.nickname, user: { id: 'u9' } }]),
+    of([
+      {
+        id: 'new',
+        displayName: 'Anna K.',
+        wholeName: 'Anna Kalna',
+        user: { id: 'u9', nickname: body.nickname },
+      },
+    ]),
   );
   const setState = vi.fn<(...args: unknown[]) => unknown>(() => of({}));
   const close = vi.fn();
@@ -160,7 +177,9 @@ describe('adding a player (S10.46)', () => {
     expect(row.querySelector('a')?.getAttribute('href')).toBe(
       '/admin/players/kite',
     );
-    expect(el.querySelector('[role=status]')?.textContent).toContain('Kite');
+    expect(el.querySelector('[role=status]')?.textContent).toContain(
+      'Nikita Orlov',
+    );
 
     type('pf-name', 'Иван');
     type('pf-surname', 'Петров');
@@ -173,7 +192,7 @@ describe('adding a player (S10.46)', () => {
     const { el, type, press, setState } = setup();
 
     type('pf-nickname', 'Kite');
-    press('Restore Kite from the archive');
+    press('Restore Nikita Orlov from the archive');
     expect(setState).toHaveBeenCalledWith('u1', 'active');
     expect(
       el.querySelector('[data-similar="kite"]')?.textContent,
@@ -198,7 +217,7 @@ describe('adding a player (S10.46)', () => {
     );
 
     type('pf-nickname', 'Kite');
-    press('Restore Kite from the archive');
+    press('Restore Nikita Orlov from the archive');
     expect(el.querySelector('[role=alert]')).not.toBeNull();
     expect(el.querySelector('[data-similar="kite"]')?.textContent).toContain(
       'in the archive',
@@ -234,7 +253,7 @@ describe('adding a player (S10.46)', () => {
   it('the window closes with the restored player, or with nothing', () => {
     const { press, close } = setup({ dialog: 'Kite' });
 
-    press('Restore Kite from the archive');
+    press('Restore Nikita Orlov from the archive');
     expect(close).toHaveBeenCalledWith('Kite');
     press('Cancel');
     expect(close).toHaveBeenLastCalledWith();

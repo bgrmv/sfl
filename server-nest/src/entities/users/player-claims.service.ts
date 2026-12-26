@@ -7,8 +7,10 @@ import {
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type { PlayerClaim as PlayerClaimDTO } from '@sfl/schemas';
+import { publicNickname } from '@sfl/domain';
 import mongoose, { Connection, Model, Types } from 'mongoose';
 
+import { playerNames } from '../players/utils/player-names';
 import { PlayerClaim } from './player-claim.schema';
 import { User } from './users.schema';
 import { AccountActor, UsersService } from './users.service';
@@ -19,7 +21,6 @@ const TAKEN = 'The player was linked to another account';
 type StoredClaim = PlayerClaim & { _id: Types.ObjectId };
 type PlayerRow = {
   _id: Types.ObjectId;
-  nickname?: string;
   number?: number;
   user?: unknown;
 };
@@ -220,7 +221,7 @@ export class PlayerClaimsService {
     const playerUsers = await this.users
       .find(
         { _id: { $in: players.map(p => p.user).filter(Boolean) as string[] } },
-        'name surname',
+        'name surname nickname',
       )
       .lean<UserRow[]>();
     const claimants = staff
@@ -228,6 +229,7 @@ export class PlayerClaimsService {
           .find({ _id: { $in: claims.map(c => uuid(c.userId)) } })
           .lean<UserRow[]>()
       : [];
+    const names = await playerNames(this.players);
     const byPlayer = new Map(players.map(p => [String(p._id), p]));
     const byUser = new Map(
       [...playerUsers, ...claimants].map(u => [String(u._id), u]),
@@ -247,7 +249,11 @@ export class PlayerClaimsService {
         decidedAt: c.decidedAt ? new Date(c.decidedAt).toISOString() : null,
         player: {
           id: String(c.playerId),
-          nickname: p?.nickname ?? '',
+          displayName:
+            names.get(String(c.playerId))?.[
+              staff ? 'wholeName' : 'displayName'
+            ] ?? '',
+          nickname: staff ? (pu?.nickname ?? '') : publicNickname(pu ?? {}),
           number: p?.number ?? null,
           name: pu?.name || null,
           surname: staff ? pu?.surname || null : null,

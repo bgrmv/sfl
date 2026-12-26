@@ -2,14 +2,13 @@ import {
   captainsRoundRobin,
   captainsTournament,
   playoffSize,
-  resolveCalendar,
   roundRobinCell,
   suggestCaptainPairs,
   tournamentGames,
   tournamentSetup,
-  type CalendarNames,
   type PlayoffMatch,
 } from '@sfl/domain';
+import type { TournamentEntrants } from '@sfl/schemas';
 import { isDeceased, pairReason } from '@entities/player';
 
 type GameLike = Parameters<typeof tournamentGames>[0][number];
@@ -19,13 +18,26 @@ export interface TournamentInput {
   games: readonly GameLike[];
   /** Captains of the last six months: in the pool of the season that goes on. */
   recentCaptains: Iterable<string>;
-  players: readonly { id: string; nickname: string; user?: unknown }[];
+  players: readonly { id: string; displayName: string; user?: unknown }[];
   /** The season goes on: the pool takes the recent captains, the next pairs are suggested. */
   current: boolean;
-  /** The calendar of the organizer for the season, by nicknames; none: the suggestions alone. */
-  calendar?: readonly CalendarNames[];
+  /** The calendar of the organizer by ids, from the server; none: the suggestions alone. */
+  calendar?: TournamentEntrants['calendar'];
+  /** Names of the calendar that match no player; the server tells them to the staff only. */
+  unknown?: readonly string[];
   /** Who plays the tournament this season (S10.138); none: every captain of the season. */
   entrants?: readonly string[];
+}
+
+/** Two captains and their games of the regular stage, each pair once (S10.190). */
+export interface MetPair {
+  aId: string;
+  bId: string;
+  a: string;
+  b: string;
+  text: string;
+  sub: string;
+  tone: CellTone;
 }
 
 export type CellTone = 'self' | 'none' | 'lead' | 'trail' | 'even';
@@ -45,21 +57,19 @@ export interface MatrixCell {
 export function setupOf({
   games,
   recentCaptains,
-  players,
   current,
-  calendar: names = [],
+  calendar: planned = [],
+  unknown = [],
   entrants = [],
 }: TournamentInput) {
-  const resolved = resolveCalendar(current ? names : [], players);
   return {
     ...tournamentSetup({
       games: tournamentGames(games),
       entrants,
       recentCaptains: current ? recentCaptains : [],
-      calendar: resolved.calendar,
+      calendar: current ? planned : [],
     }),
-    /** Names of the calendar that match no player: the calendar skips their games. */
-    unknown: resolved.unknown,
+    unknown: current ? unknown : [],
   };
 }
 
@@ -78,12 +88,12 @@ export function tournamentView(input: TournamentInput) {
   } = setupOf(input);
   const state = captainsTournament(played, pool, { regularGames });
   const table = captainsRoundRobin(played, pool, { regularGames });
-  const nicknames = new Map(players.map(p => [p.id, p.nickname]));
+  const shown = new Map(players.map(p => [p.id, p.displayName]));
   const gone = new Set(
     players.filter(p => isDeceased(p as never)).map(p => p.id),
   );
   const name = (id: string | null) =>
-    id ? (nicknames.get(id) ?? 'Unknown') : 'TBD';
+    id ? (shown.get(id) ?? 'Unknown') : 'TBD';
   // The rows go as the standings: the leader first, who never captained last
   const order = state.standings.map(s => s.id);
   const rows = order.map(a => ({
@@ -117,6 +127,24 @@ export function tournamentView(input: TournamentInput) {
       };
     }),
   }));
+  // Each pair once: the higher in the standings first
+  const met = rows.flatMap((r, i) =>
+    r.cells.flatMap((c, j): MetPair[] =>
+      j > i && c.tone !== 'none'
+        ? [
+            {
+              aId: r.id,
+              bId: rows[j].id,
+              a: r.name,
+              b: rows[j].name,
+              text: c.text,
+              sub: c.sub,
+              tone: c.tone,
+            },
+          ]
+        : [],
+    ),
+  );
   const side = (id: string | null, seed: number | null, m: PlayoffMatch) => ({
     name: name(id),
     seed,
@@ -134,6 +162,8 @@ export function tournamentView(input: TournamentInput) {
   const pairs = current
     ? suggestCaptainPairs(played, pool, [], { calendar, regularGames }).map(
         s => ({
+          firstId: s.first,
+          secondId: s.second,
           first: name(s.first),
           second: name(s.second),
           reason: pairReason(s),
@@ -150,6 +180,7 @@ export function tournamentView(input: TournamentInput) {
     closed: table.closed,
     total: table.total,
     rows,
+    met,
     bracket,
     champion: state.champion ? name(state.champion) : null,
     /** Entrants of the season: 0 when nobody is marked and every captain counts. */

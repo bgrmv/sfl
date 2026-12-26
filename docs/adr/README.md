@@ -68,4 +68,5 @@
 | [0037](0037-feature-audiences-over-release-defaults.md)           | Аудитория флага в базе поверх умолчания релиза                                    | принято, часть — ADR-0038       |
 | [0038](0038-every-feature-flag-lives-in-the-database.md)          | Все флаги функций живут в базе, меняет их только сайт                             | принято                         |
 | [0039](0039-no-consent-banner-while-storage-is-our-own.md)        | Баннера согласия нет, пока в браузере только своё и нужное                        | принято                         |
+| [0040](0040-surname-only-in-the-admin-area.md)                    | Фамилия видна только в админке, имя для показа собирает сервер                    | принято                         |
 | [0041](0041-own-typed-dictionaries-over-intl.md)                  | Перевод: свои словари поверх Intl, без библиотеки                                 | принято                         |

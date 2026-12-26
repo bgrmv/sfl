@@ -42,7 +42,7 @@ describe('API: POST /migrations/migrate-positions', () => {
     await t
       .model('Player')
       .collection.updateOne(
-        { nickname: { $exists: true } },
+        { user: { $exists: true } },
         { $set: { position: 'FRWD' } },
       );
     await t.model('Game').collection.insertOne({

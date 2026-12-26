@@ -20,6 +20,7 @@ import {
   type IPlayerDTO,
   lettersOf,
   pictureOf,
+  adminNameOf,
 } from '@entities/player';
 import { SeasonStore } from '@entities/game';
 import { TOURNAMENT_MAX_CAPTAINS } from '@sfl/domain';
@@ -115,9 +116,9 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
         @let p = player()!;
         <header class="pc-head">
           <div>
-            <h1 class="k-visually-hidden">{{ p.nickname }}</h1>
+            <h1 class="k-visually-hidden">{{ adminNameOf(p) }}</h1>
             <sfl-player-chip
-              [name]="p.nickname"
+              [name]="adminNameOf(p)"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
               [letters]="lettersOf(p)"
@@ -125,13 +126,15 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
               [size]="48"
               [bold]="true"
             />
-            @if (person()) {
+            @if (who().nickname; as nickname) {
               <p class="pc-person">
                 <sfl-person-name
                   [name]="who().name"
                   [nickname]="who().nickname"
                   [surname]="who().surname"
-                />
+                >
+                  {{ nickname }}
+                </sfl-person-name>
               </p>
             }
             <p
@@ -264,6 +267,7 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
   `,
 })
 export class AdminPlayerPageComponent {
+  protected readonly adminNameOf = adminNameOf;
   private readonly players = inject(PlayersService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -368,12 +372,10 @@ export class AdminPlayerPageComponent {
 
   protected readonly fields = computed(() => {
     const p = this.player();
-    return p ? profileOf(p) : profileOf({ nickname: '' });
+    return p ? profileOf(p) : profileOf({});
   });
   /** The person part by part: the nickname is of the person (S10.155). */
-  protected readonly who = computed(() =>
-    personParts(this.player() ?? { id: '', nickname: '' }),
-  );
+  protected readonly who = computed(() => personParts(this.player() ?? {}));
   protected readonly person = computed(() => {
     const f = this.fields();
     return [f.name, f.surname].filter(Boolean).join(' ');
@@ -438,7 +440,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Anonymize ${p.nickname}?`,
+        title: `Anonymize ${adminNameOf(p)}?`,
         text: 'The nickname, name, surname, picture, age and email are erased and the person cannot sign in any more. The games and the numbers stay. This cannot be undone.',
         confirmLabel: 'Anonymize',
       },
@@ -452,7 +454,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Archive ${p.nickname}?`,
+        title: `Archive ${adminNameOf(p)}?`,
         text: 'The person cannot sign in and is not offered in the lists of choice. The games and the numbers stay. An admin can bring the person back.',
         confirmLabel: 'Archive',
       },

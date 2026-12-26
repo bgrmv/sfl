@@ -410,10 +410,12 @@ describe('gameSchema (what the server sends)', () => {
 });
 
 describe('playerSchema (what the server sends)', () => {
+  const shown = { displayName: 'Gerd M.' };
+
   it('a public player has no email, surname and user id', () => {
     const parsed = playerSchema.parse({
       id: 'p1',
-      nickname: 'Bomber',
+      ...shown,
       user: { name: 'Gerd' },
     });
 
@@ -425,12 +427,10 @@ describe('playerSchema (what the server sends)', () => {
   it('an admin gets the whole user', () => {
     const user = { id: 'u1', email: 'a@sfl.test', name: 'A', surname: 'B' };
 
-    expect(playerSchema.parse({ id: 'p1', nickname: 'x', user }).user).toEqual(
-      user,
-    );
+    expect(playerSchema.parse({ id: 'p1', ...shown, user }).user).toEqual(user);
   });
 
-  it('rejects a player without a nickname', () => {
+  it('rejects a player without a name to show (S10.95)', () => {
     expect(playerSchema.safeParse({ id: 'p1', user: {} }).success).toBe(false);
   });
 });
@@ -742,6 +742,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'SeasonCloseReason',
       'SeasonClosing',
       'SeasonClosingOverview',
+      'SeasonDrafts',
       'ServerHistory',
       'ServerStatus',
       'SessionUser',
@@ -1104,7 +1105,7 @@ describe('the fans of a game (S10.141)', () => {
 
 describe('the games of a fan (S10.141)', () => {
   it('a player carries the count over the career and by season, or nothing', () => {
-    const base = { id: 'p1', nickname: 'Ace', user: {} };
+    const base = { id: 'p1', displayName: 'Ace', user: {} };
     const fanGames = { career: 3, seasons: { '2025': 1, '2026': 2 } };
     expect(playerSchema.parse({ ...base, fanGames }).fanGames).toEqual(
       fanGames,

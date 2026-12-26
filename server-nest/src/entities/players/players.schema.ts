@@ -16,7 +16,6 @@ import {
 
 export interface ServerPlayer {
   id: string;
-  nickname: string;
   status?: EnumPlayerStatus;
   number?: number;
   user: mongoose.Types.UUID;
@@ -40,7 +39,6 @@ export interface ClientPlayer {
   number: number;
   avatar: number;
 
-  nickname: string;
   name: string;
   surname: string;
 
@@ -88,13 +86,6 @@ const transform = (_doc, ret: Record<string, any>) => {
 export class Player implements ServerPlayer {
   @ApiProperty()
   id: string;
-
-  @ApiProperty()
-  @Prop({
-    type: String,
-    required: true,
-  })
-  nickname: string;
 
   @ApiProperty({ required: false })
   @Prop({

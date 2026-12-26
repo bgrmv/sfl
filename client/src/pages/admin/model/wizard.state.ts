@@ -59,6 +59,8 @@ import {
   PlayersService,
   PlayersStatsStore,
   seasonMetadata,
+  adminCallName,
+  adminNickname,
 } from '@entities/player';
 import {
   calculateGameMetadata,
@@ -75,8 +77,6 @@ import {
   playerPointsBreakdown,
   halfScores,
   leagueActivity,
-  CAPTAINS_CALENDARS,
-  resolveCalendar,
   suggestCaptainPairs,
   tournamentSetup,
   tournamentGames,
@@ -144,6 +144,7 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type TournamentEntrants,
 } from '@sfl/schemas';
 import {
   FeatureService,
@@ -606,7 +607,7 @@ export class WizardState {
   readonly nicknameToAdd = computed(() => {
     const typed = this.query().trim();
     const known = this.players().some(
-      p => p.nickname.toLocaleLowerCase() === typed.toLocaleLowerCase(),
+      p => adminNickname(p).toLocaleLowerCase() === typed.toLocaleLowerCase(),
     );
     return /\p{L}/u.test(typed) && !known ? typed : '';
   });
@@ -806,9 +807,9 @@ export class WizardState {
       ids.length > 2
         ? `${ids
             .slice(0, 2)
-            .map(id => this.nick(id))
+            .map(id => this.nameOf(id))
             .join(', ')} and ${ids.length - 2} more`
-        : ids.map(id => this.nick(id)).join(' and ');
+        : ids.map(id => this.nameOf(id)).join(' and ');
     const state = (ok: boolean, broken = false): CheckState =>
       broken ? 'error' : ok ? 'ok' : 'pending';
     const squads =
@@ -826,8 +827,10 @@ export class WizardState {
     );
     const mvpText = (id: string) => {
       const place = placeOf(id);
-      if (place) return `${MVP_MEDAL_NAMES[place]} ${this.nick(id)}`;
-      return this.medals() ? `${this.nick(id)}: no medal yet` : this.nick(id);
+      if (place) return `${MVP_MEDAL_NAMES[place]} ${this.nameOf(id)}`;
+      return this.medals()
+        ? `${this.nameOf(id)}: no medal yet`
+        : this.nameOf(id);
     };
     const keepers = this.goalkeeperProblems();
     // The missing order has its own item
@@ -979,7 +982,7 @@ export class WizardState {
               .slice(0, 2)
               .map(
                 v =>
-                  (v.playerId ? `${this.nick(v.playerId)}: ` : '') +
+                  (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
                   HALVES_RULE_MESSAGES[v.rule],
               )
               .join(' · ')
@@ -1266,7 +1269,7 @@ export class WizardState {
   readonly captainViews = computed(() =>
     this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
-      const name = id ? this.nick(id) : '';
+      const name = id ? this.nameOf(id) : '';
       const player = this.players().find(p => p.id === id);
       // The card of a team is called by its colour: the captain is shown inside it
       const colour = teamColorLabel(team.color, place);
@@ -1598,7 +1601,7 @@ export class WizardState {
   }
   captainName(teamId: string) {
     const id = this.captainOf(teamId);
-    return id ? `Captain ${this.nick(id)}` : '';
+    return id ? `Captain ${this.nameOf(id)}` : '';
   }
   /** The rare players stay in the list when they were asked for. */
   resetFilters() {
@@ -1793,17 +1796,21 @@ export class WizardState {
   /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
     const captain = this.captainOf(id);
-    if (captain && this.nick(captain)) return `Team ${this.nick(captain)}`;
+    if (captain && this.nameOf(captain)) return `Team ${this.nameOf(captain)}`;
     const at = this.teams().findIndex(t => t.id === id);
     return at < 0 ? '' : teamColorLabel(this.teams()[at].color, at);
   }
-  nick(playerId: string) {
-    return this.players().find(p => p.id === playerId)?.nickname ?? '';
+  nameOf(playerId: string) {
+    const player = this.players().find(p => p.id === playerId);
+    return player ? adminCallName(player) : '';
   }
   /** The person of a row for its tooltip (S10.154): the list of the players has the person, the row may not. */
-  person(row: TPlayerStatisticFinal) {
+  person(
+    row: Pick<TPlayerStatisticFinal, 'playerId'> &
+      Partial<Pick<TPlayerStatisticFinal, 'playerData'>>,
+  ) {
     return personParts(
-      this.players().find(p => p.id === row.playerId) ?? row.playerData,
+      this.players().find(p => p.id === row.playerId) ?? row.playerData ?? {},
     );
   }
   /** An assist before a goal by head is worth 2 (GLOSSARY: Передача). */
@@ -1875,18 +1882,16 @@ export class WizardState {
   );
   /** Captains who did not come this Saturday: left out of the suggestions. */
   readonly absentCaptains = signal<ReadonlySet<string>>(new Set());
-  /** Who plays the tournament of a season (S10.138), read once a season is picked. */
-  private readonly entrants = signal<{ season: number; ids: string[] } | null>(
-    null,
-  );
+  /** Who plays the tournament of a season (S10.138) and its calendar, read once a season is picked. */
+  private readonly entrants = signal<TournamentEntrants | null>(null);
   private readonly entrantsApi = inject(PlayersService);
   private readonly loadEntrants = effect(onCleanup => {
     const season = this.game().season;
     if (!this.tournamentOn() || !season) return;
     const sub = this.entrantsApi
       .tournamentEntrants(season)
-      .pipe(catchError(() => of({ season, playerIds: [] as string[] })))
-      .subscribe(e => this.entrants.set({ season, ids: e.playerIds }));
+      .pipe(catchError(() => of({ season, playerIds: [], calendar: [] })))
+      .subscribe(e => this.entrants.set(e));
     onCleanup(() => sub.unsubscribe());
   });
   /** The games of the season before this one, and the pool: the captains of them and the recent ones. */
@@ -1901,16 +1906,13 @@ export class WizardState {
       seen.add(key);
       return true;
     });
-    const { calendar } = resolveCalendar(
-      CAPTAINS_CALENDARS[season] ?? [],
-      this.players(),
-    );
-    const entrants = this.entrants();
+    const read = this.entrants();
+    const entrants = read?.season === season ? read : null;
     return tournamentSetup({
       games: tournamentGames(before),
-      entrants: entrants?.season === season ? entrants.ids : [],
+      entrants: entrants?.playerIds ?? [],
       recentCaptains: this.activity().recentCaptains,
-      calendar,
+      calendar: entrants?.calendar ?? [],
     });
   });
   /** The captains of the pool for the marks "did not come": who plays next in the calendar first. */
@@ -1918,7 +1920,7 @@ export class WizardState {
     this.tournament()
       .pool.map(id => ({
         id,
-        name: this.nick(id),
+        name: this.nameOf(id),
         absent: this.absentCaptains().has(id),
       }))
       .filter(c => c.name),
@@ -1931,8 +1933,8 @@ export class WizardState {
       regularGames,
     }).map(s => ({
       ...s,
-      firstName: this.nick(s.first),
-      secondName: this.nick(s.second),
+      firstName: this.nameOf(s.first),
+      secondName: this.nameOf(s.second),
       reason: pairReason(s),
     }));
   });

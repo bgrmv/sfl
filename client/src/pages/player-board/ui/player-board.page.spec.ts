@@ -31,6 +31,7 @@ function open(
   players: { id: string }[] = [],
   service: object = {},
   off: FeatureKey[] = [],
+  summary = false,
 ) {
   const load = vi.fn();
   TestBed.configureTestingModule({
@@ -42,7 +43,9 @@ function open(
         useValue: {
           ...FEATURES,
           ...Object.fromEntries(
-            off.map(flag => [flag, { ...FEATURES[flag], enabled: false }]),
+            [...off, ...(summary ? [] : (['FF_PLAYER_SUMMARY'] as const))].map(
+              flag => [flag, { ...FEATURES[flag], enabled: false }],
+            ),
           ),
         },
       },
@@ -144,7 +147,7 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
   };
   const player = {
     id: 'anna',
-    nickname: 'Anna',
+    displayName: 'Anna',
     metadata: { bySeason: { '2027': season }, byCareer: season },
   };
 
@@ -224,7 +227,7 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
   };
   const captain = {
     id: 'boris',
-    nickname: 'Boris',
+    displayName: 'Boris',
     metadata: {
       bySeason: {
         '2027': metadata(8, { positionalRatingSystem: positional }),
@@ -338,11 +341,11 @@ describe('PlayerBoardPageComponent: how the player plays (S10.58)', () => {
   const players = [
     {
       id: 'anna',
-      nickname: 'Anna',
+      displayName: 'Anna',
       metadata: { bySeason: { '2027': season }, byCareer: season },
     },
-    { id: 'wolf', nickname: 'Wolf' },
-    { id: 'lynx', nickname: 'Lynx' },
+    { id: 'wolf', displayName: 'Wolf' },
+    { id: 'lynx', displayName: 'Lynx' },
   ];
   const system = (won: number) => ({
     style: [
@@ -440,5 +443,136 @@ describe('PlayerBoardPageComponent: how the player plays (S10.58)', () => {
     );
     detect();
     expect(profile).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
+  const rating = {
+    plusMinus: 2,
+    lastResult: 0,
+    totalPoints: 4,
+    totalWonGames: 1,
+    gamesOutcomes: ['W', 'L'],
+  };
+  const metadata = {
+    totalGames: 2,
+    totalWonGames: 1,
+    totalDraws: 0,
+    totalLostGames: 1,
+    totalGoals: 3,
+    totalGoalsByFoot: 2,
+    totalGoalsByHead: 1,
+    totalGoalsByPenalty: 0,
+    totalGoalsByOwn: 0,
+    totalAssists: 1,
+    totalMvp: 0,
+    totalPlayedAsFirstDraft: 2,
+    totalPlayedAsSecondDraft: 0,
+    gamesIds: ['g1', 'g3'],
+    gamesResults: [1, -1],
+    gamesMaxWinStreak: 1,
+    captainedGamesIds: ['g1'],
+    ancientRatingSystem: rating,
+  };
+  const player = {
+    id: 'anna',
+    displayName: 'Anna',
+    number: 9,
+    newcomer: true,
+    metadata: {
+      bySeason: { '2026': metadata, '2027': metadata },
+      byCareer: { ...metadata, totalGames: 4 },
+    },
+  };
+  const games = {
+    season: 2027,
+    lastNumber: 12,
+    games: [
+      {
+        id: 'g1',
+        number: 1,
+        ancient: { totalPoints: 3, outcome: 'W' },
+        positional: null,
+      },
+      {
+        id: 'g3',
+        number: 3,
+        ancient: { totalPoints: 1, outcome: 'L' },
+        positional: null,
+      },
+    ],
+  };
+  const show = (off: FeatureKey[] = []) => {
+    const page = open(
+      null,
+      [player],
+      { seasonGames: () => of(games) },
+      off,
+      true,
+    );
+    page.detect();
+    return page;
+  };
+  const words = (el: Element | null) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('starts with the person and three numbers', () => {
+    const { el } = show();
+    const top = el.querySelector('sfl-player-top')!;
+    expect(top.querySelector('h1')?.textContent).toContain('Anna');
+    expect(top.querySelector('sfl-shirt')?.textContent).toContain('9');
+    expect(words(top)).toContain('№ 9 · 4 games in 2 seasons');
+    // The server marks a newcomer (S10.46)
+    expect(words(top.querySelector('sfl-badge'))).toBe('New');
+    expect([...top.querySelectorAll('.value')].map(x => x.textContent)).toEqual(
+      ['1st', '3 + 1', '50%'],
+    );
+    expect(el.querySelector('sfl-player-header')).toBeNull();
+  });
+
+  it('every game of the season leads to its page, the missed ones too', () => {
+    const { el } = show();
+    const links = [...el.querySelectorAll('.columns a')];
+    expect(links).toHaveLength(12);
+    expect(links[0].getAttribute('href')).toBe('/games/details/2027/1');
+    expect(links.slice(0, 3).map(a => a.getAttribute('aria-label'))).toEqual([
+      'Game 1: 3 points, won',
+      'Game 2: did not play',
+      'Game 3: 1 point, lost',
+    ]);
+  });
+
+  it('a phone gets the last ten games, the newest first, and the rest by a press', () => {
+    const { el, detect } = show();
+    const rows = () =>
+      [...el.querySelectorAll('.rows .n')].map(x => x.textContent);
+    expect(rows()).toHaveLength(10);
+    expect(rows()[0]).toBe('Game 12');
+    el.querySelector<HTMLButtonElement>('button.more')!.click();
+    detect();
+    expect(rows()).toHaveLength(12);
+    expect(el.querySelector('button.more')).toBeNull();
+  });
+
+  it('without the page of a game the games are not links', () => {
+    const { el } = show(['FF_PAGE_GAME']);
+    expect(el.querySelectorAll('.columns .cell')).toHaveLength(12);
+    expect(el.querySelector('.columns a[href]')).toBeNull();
+  });
+
+  it('a press on a season opens it; all time keeps only the seasons', () => {
+    const { el, detect } = show();
+    const pressed = () =>
+      words(el.querySelector('sfl-player-years [aria-pressed="true"] strong'));
+    expect(pressed()).toBe('S26/27');
+    el.querySelector<HTMLButtonElement>('sfl-player-years button')!.click();
+    detect();
+    expect(pressed()).toBe('S25/26');
+    const select = el.querySelector<HTMLSelectElement>('select.season')!;
+    select.value = 'All time';
+    select.dispatchEvent(new Event('change'));
+    detect();
+    expect(pressed()).toBeUndefined();
+    expect(el.querySelector('sfl-player-saturdays')).toBeNull();
   });
 });

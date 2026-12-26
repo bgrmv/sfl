@@ -5,6 +5,7 @@ export * from './charts';
 export * from './game-charts';
 export * from './goal-feed';
 export * from './icon';
+export * from './more-menu';
 export * from './table';
 export * from './flip';
 export * from './ribbon';
@@ -70,6 +71,7 @@ import {
 import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
 import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
+import { MoreMenuComponent } from './more-menu';
 import { FanMarkComponent } from './fan-mark';
 import { MvpMedalComponent } from './mvp-medal';
 import { ShirtComponent } from './shirt';
@@ -99,6 +101,7 @@ import { SeasonListComponent } from './season-list';
 import { DateInputComponent } from './date-input';
 import {
   FilterBarComponent,
+  ReadyFiltersComponent,
   SortHeaderComponent,
   SortSelectComponent,
 } from './table';
@@ -138,6 +141,7 @@ export const KIT = [
   GoalLegendComponent,
   MonthComponent,
   IconComponent,
+  MoreMenuComponent,
   FanMarkComponent,
   MvpMedalComponent,
   ShirtComponent,
@@ -145,6 +149,7 @@ export const KIT = [
   MemorialRibbonComponent,
   SortHeaderComponent,
   FilterBarComponent,
+  ReadyFiltersComponent,
   SortSelectComponent,
   FlipDigitsComponent,
   SeasonRibbonComponent,

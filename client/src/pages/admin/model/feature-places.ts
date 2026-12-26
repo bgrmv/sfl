@@ -133,7 +133,15 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'A game, the comments; FF_ADMIN_COMMENTS checks them',
     '/games',
   ),
+  FF_PLAYERS_PEOPLE: page(
+    'Players, people by position; off: the table and the cards of FF_PLAYERS_RANKING',
+    '/players',
+  ),
   FF_PLAYERS_RANKING: page('Players, the content of the page', '/players'),
+  FF_PLAYER_SUMMARY: block(
+    'A player, the whole look: three numbers, every Saturday, the seasons; off: the header, numbers and charts of the former look',
+    '/stats',
+  ),
   FF_PLAYER_HEADER: block('A player, the header', '/stats'),
   FF_PLAYER_NUMBERS: block('A player, the numbers', '/stats'),
   FF_PLAYER_MEDIA: block('A player, photo and video', '/stats'),
@@ -156,7 +164,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/stats',
   ),
   FF_PLAYER_SEASONS: block('A player, the table of the seasons', '/stats'),
-  FF_CAPTAINS_RANKING: block('Captains, the ranking', '/captains'),
+  FF_CAPTAINS_DUEL: block(
+    'Captains, the whole look: the duel of the next Saturday, who wins more, each pair once',
+    '/captains',
+  ),
+  FF_CAPTAINS_RANKING: block(
+    'Captains, the ranking of the former look; FF_CAPTAINS_DUEL has its own',
+    '/captains',
+  ),
   FF_CAPTAINS_NEXT_DAY: block(
     'Captains, the next pairs; needs FF_CAPTAINS_TOURNAMENT',
     '/captains',
@@ -170,10 +185,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/captains',
   ),
   FF_SEASONS_PAGE: block(
-    'Seasons, the top three, awards, comparison',
+    'Seasons, the look before the cards: top three, awards, comparison',
     '/seasons',
   ),
-  FF_SEASONS_FAME: block('Seasons, the hall of fame', '/seasons'),
+  FF_SEASONS_CARDS: block('Seasons, every season as a card', '/seasons'),
+  FF_SEASONS_FAME: block(
+    'Seasons, the hall of fame; hidden while FF_SEASONS_CARDS is on',
+    '/seasons',
+  ),
   FF_CALENDAR_PAGE: page('Calendar, the content of the page', '/calendar'),
   FF_CALENDAR_EVENTS: block('Calendar, the events of the month', '/calendar'),
   FF_RULES_PAGE: page('Codex, the content of the page', '/rules'),
@@ -183,6 +202,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/suggest',
   ),
   FF_SCORING_PAGE: page('How points work, the content of the page', '/scoring'),
+  FF_SCORING_SHORT: block(
+    'How points work, the short page; off: the long one in Russian',
+    '/scoring',
+  ),
   FF_COMPARE_SYSTEMS: page(
     'Compare systems, the content of the page',
     '/compare/systems',
@@ -190,6 +213,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_COMPARE_PEOPLE: page('Compare, the content of the page', '/compare'),
   FF_COMPARE_TOGETHER: block(
     'Compare, games together and against each other',
+    '/compare',
+  ),
+  FF_COMPARE_BARS: block(
+    'Compare, the board with shirts, the summary and the bars',
     '/compare',
   ),
   FF_MEDIA_PAGE: page('Photo and video, the content of the page', '/media'),
@@ -235,6 +262,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_ADMIN_CONFIRM: page(
     'Admin, Games; the button Confirm in the wizard',
+    '/admin/games',
+  ),
+  FF_ADMIN_GAMES_QUEUE: block(
+    'Admin, Games, Table: need work, published, skipped; Revoke behind the three dots',
     '/admin/games',
   ),
   FF_ADMIN_MISSING: element(
@@ -342,6 +373,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/media',
   ),
   FF_PAGE_STATS: page('Statistics, the page and the menu item', '/stats'),
+  FF_STATS_LEADERS: block(
+    'Statistics, the row of settings, the leaders and the short list',
+    '/stats',
+  ),
   FF_STATS_STRENGTH: element(
     'Statistics, the columns Strength; a paragraph in How points work',
     '/stats',

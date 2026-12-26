@@ -16,21 +16,21 @@ interface GameWithTeams {
 /**
  * The names of the teams of a game as the league says them (GLOSSARY: Команда, S10.97):
  * "Team <nickname of the captain>"; its colour ("Yellow", "Red") when it has no captain or the
- * nicknames are not loaded yet (owner 2026-12-19). The names BMW and HONDA stay in the data only.
+ * names are not loaded yet (owner 2026-12-19). The names BMW and HONDA stay in the data only.
  */
 export function teamLabels(
   game: GameWithTeams,
-  nickOf: (playerId: string) => string | undefined,
+  nameOf: (playerId: string) => string | undefined,
 ): Map<string, string> {
   return new Map(
     game.teams.map((team, place) => {
       const captain = game.statistics.find(
         s => s.teamId === team.id && s.isCaptain,
       );
-      const nick = captain && nickOf(captain.playerId);
+      const name = captain && nameOf(captain.playerId);
       return [
         team.id,
-        nick ? `Team ${nick}` : teamColorLabel(team.color, place),
+        name ? `Team ${name}` : teamColorLabel(team.color, place),
       ];
     }),
   );
@@ -48,9 +48,9 @@ export interface ScoreSides {
  */
 export function scoreSides(
   game: GameWithTeams,
-  nickOf: (playerId: string) => string | undefined,
+  nameOf: (playerId: string) => string | undefined,
 ): ScoreSides {
-  const labels = teamLabels(game, nickOf);
+  const labels = teamLabels(game, nameOf);
   const meta = game.metadata ?? {};
   const first =
     game.statistics.find(s => s.playerId === meta.captainFirstDraft)?.teamId ??
@@ -67,8 +67,8 @@ export function scoreSides(
 /** The same in one string, to sort by and for a screen reader. */
 export function scoreLine(
   game: GameWithTeams,
-  nickOf: (playerId: string) => string | undefined,
+  nameOf: (playerId: string) => string | undefined,
 ): string {
-  const { a, score, b } = scoreSides(game, nickOf);
+  const { a, score, b } = scoreSides(game, nameOf);
   return `${a} ${score} ${b}`;
 }
