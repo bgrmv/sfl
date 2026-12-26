@@ -125,6 +125,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'A game, the comments; FF_ADMIN_COMMENTS checks them',
     '/games',
   ),
+  FF_PLAYERS_PEOPLE: page(
+    'Players, people by position; off: the table and the cards of FF_PLAYERS_RANKING',
+    '/players',
+  ),
   FF_PLAYERS_RANKING: page('Players, the content of the page', '/players'),
   FF_PLAYER_SUMMARY: block(
     'A player, the whole look: three numbers, every Saturday, the seasons; off: the header, numbers and charts of the former look',

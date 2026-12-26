@@ -105,6 +105,9 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- players, captains
+  FF_PLAYERS_PEOPLE: live(
+    'The whole look of Players from GET /stats/players (S10.198)',
+  ),
   FF_PLAYERS_RANKING: live(
     'Ranking by season and system (PlayersStatsStore), the shift of the place from GET /stats/players (S10.57)',
   ),
@@ -342,6 +345,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: false,
   FF_GAME_COMMENTS: true,
+  FF_PLAYERS_PEOPLE: true,
   FF_PLAYERS_RANKING: false,
   FF_PLAYER_SUMMARY: true,
   FF_PLAYER_HEADER: true,
@@ -484,6 +488,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: true,
   FF_GAME_COMMENTS: true,
+  FF_PLAYERS_PEOPLE: true,
   FF_PLAYERS_RANKING: true,
   FF_PLAYER_SUMMARY: true,
   FF_PLAYER_HEADER: true,

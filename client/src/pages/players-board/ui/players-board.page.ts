@@ -1,51 +1,69 @@
 import {
-  PreferencesStore,
-  openingSeason,
-} from '@shared/store/preferences.store';
-import { steadyLoading } from '@shared/ui/kit';
-import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { placeShifts, type PlaceShift } from '@sfl/domain';
-import { catchError, of, startWith, switchMap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  PlayersService,
-  PlayersStatsStore,
-  allSeasons,
-  rankingRows,
-  seasonTotals,
-  signed,
-  PlayerChipComponent,
-  RatingCardComponent,
+  ALL_TIME,
   PlaceShiftComponent,
+  PlayerChipComponent,
+  PlayersService,
   PREVIOUS,
   RANGE,
+  rankingRows,
+  RatingCardComponent,
+  signed,
 } from '@entities/player';
+import { seasonLabel } from '@sfl/domain';
+import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
-import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import {
   RatingSystemStore,
   seasonHasSystems,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
-import { seasonRange } from '../model/stats-query';
-import { shiftRows } from '../model/stats-rows';
+import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  parseQuery,
+  personalDefaults,
+  seasonRange,
+  toParams,
+  type StatsQuery,
+} from '../model/stats-query';
+import { placeTrends, statsRows } from '../model/stats-rows';
+import { PEOPLE_POSITIONS, peopleSections } from '../model/people';
+import { PlayersPeopleComponent } from './players-people';
+
+type Load =
+  | { state: 'loading' }
+  | { state: 'ok'; data: StatsRangeDTO }
+  | { state: 'error' };
+
+/** The part of the address of Statistics this page has too. */
+const ADDRESS = ['scope', 'season', 'active', 'view'] as const;
+/** The look with people keeps its two filters there too (S10.198). */
+const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
 
 /**
- * Ranking of players (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata), the shift
- * of the place since the previous game from `GET /stats/players` (S10.57).
+ * Players of a season or of the whole career (S10.187), each name a link to the page of the player.
+ * One request, `GET /stats/players`: the numbers, the shift of the place (S10.57), the activity.
  */
 @Component({
   selector: 'sfl-players-board-page',
   imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    PlayersPeopleComponent,
     PlayerChipComponent,
     PlaceShiftComponent,
     RatingCardComponent,
@@ -53,25 +71,35 @@ import { shiftRows } from '../model/stats-rows';
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [PlayersService, PlayersStatsStore],
+  providers: [PlayersService],
   styles: `
     .place {
       white-space: nowrap;
+    }
+    .filters {
+      margin-bottom: 8px;
+    }
+    .filters select {
+      width: auto;
     }
   `,
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
         title="Players"
-        [lead]="
-          total() +
-          ' players · ' +
-          games() +
-          ' games in ' +
-          season() +
-          ' · only published games count'
-        "
+        [lead]="lead()"
       >
+        @if (peopleOn()) {
+          <a
+            *sflPage="'/stats'"
+            sflBtn
+            variant="ghost"
+            routerLink="/stats"
+            [queryParams]="statsParams()"
+          >
+            All numbers in Statistics
+          </a>
+        }
         <a
           *sflPage="'/compare'"
           sflBtn
@@ -82,94 +110,376 @@ import { shiftRows } from '../model/stats-rows';
         </a>
       </sfl-page-head>
 
-      <sfl-card
-        *sflFeature="'FF_PLAYERS_RANKING'"
-        flag="FF_PLAYERS_RANKING"
-      >
-        <div class="k-row">
-          <sfl-segmented
-            label="Season"
-            [options]="seasons()"
-            [value]="season()"
-            (changed)="pick($event)"
-          />
-          <span class="k-grow"></span>
-          <sfl-segmented
-            label="View"
-            [options]="views"
-            [value]="view()"
-            (changed)="pickedView.set($event)"
-          />
-        </div>
-        <div class="k-row">
-          <sfl-system-switch [season]="seasonKey()" />
-          <span class="k-small">
-            Scoring:
-            <b>{{ system() }}</b>
-            @if (!hasSystems()) {
-              · the only system before S26/27
-            }
-            ·
-            <a
-              *sflPage="'/compare/systems'"
-              class="k-link"
-              routerLink="/compare/systems"
+      @if (peopleOn()) {
+        <div class="k-row filters">
+          <ng-container [ngTemplateOutlet]="search" />
+          <ng-container [ngTemplateOutlet]="scope" />
+          <select
+            class="k-select position"
+            aria-label="Position"
+            (change)="set({ role: $any($event.target).value || null })"
+          >
+            <option
+              value=""
+              [selected]="!query().role"
             >
-              compare the systems
-            </a>
-          </span>
-        </div>
-        <div class="k-row">
+              Any position
+            </option>
+            @for (p of positions; track p.key) {
+              <option
+                [value]="p.key"
+                [selected]="p.key === query().role"
+              >
+                {{ p.name }}
+              </option>
+            }
+          </select>
           <label class="k-check">
             <input
               type="checkbox"
-              [(ngModel)]="activeOnly"
+              [checked]="query().captains"
+              (change)="set({ captains: $any($event.target).checked })"
             />
-            Active only
+            Captains
           </label>
-          <div class="k-field k-grow">
-            <label
-              class="k-visually-hidden"
-              for="q"
-            >
-              Search
-            </label>
-            <input
-              id="q"
-              class="k-input"
-              placeholder="Search by name or number"
-              [ngModel]="q()"
-              (ngModelChange)="q.set($event)"
+          <ng-container [ngTemplateOutlet]="active" />
+        </div>
+        @if (problem()) {
+          <ng-container [ngTemplateOutlet]="state" />
+        } @else {
+          <sfl-players-people
+            [sections]="sections()"
+            [all]="!!q().trim() || !!query().role || query().captains"
+          />
+          <p class="k-hint">
+            Who played more goes first. Form: the last five games by the score,
+            the newest on the right. The position is the usual one, without it
+            the one played most.
+          </p>
+        }
+      } @else {
+        <sfl-card
+          *sflFeature="'FF_PLAYERS_RANKING'"
+          flag="FF_PLAYERS_RANKING"
+        >
+          <div class="k-row">
+            <ng-container [ngTemplateOutlet]="scope" />
+            <span class="k-grow"></span>
+            <sfl-segmented
+              label="View"
+              [options]="views"
+              [value]="view()"
+              (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
             />
           </div>
-        </div>
+          <div class="k-row">
+            <sfl-system-switch [season]="seasonKey()" />
+            <span class="k-small">
+              Scoring:
+              <b>{{ system() }}</b>
+              @if (!hasSystems()) {
+                · the only system before S26/27
+              }
+              ·
+              <a
+                *sflPage="'/compare/systems'"
+                class="k-link"
+                routerLink="/compare/systems"
+              >
+                compare the systems
+              </a>
+            </span>
+          </div>
+          <div class="k-row">
+            <ng-container [ngTemplateOutlet]="active" />
+            <ng-container [ngTemplateOutlet]="search" />
+          </div>
 
-        @if (view() === 'Cards') {
-          <sfl-sort-select [query]="tq" />
+          @if (view() === 'Cards') {
+            <sfl-sort-select [query]="tq" />
+          }
+          <sfl-filter-bar [query]="tq" />
+
+          @if (problem()) {
+            <ng-container [ngTemplateOutlet]="state" />
+          } @else if (view() === 'Table') {
+            <div class="k-scroll">
+              <table class="k-table">
+                <caption class="k-visually-hidden">
+                  Player ranking, {{ system() }} rating system, {{ period() }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th
+                      sflSortKey="rank"
+                      [query]="tq"
+                    >
+                      #
+                      <sfl-metric-hint metric="place" />
+                    </th>
+                    <th
+                      sflSortKey="name"
+                      [query]="tq"
+                    >
+                      Player
+                    </th>
+                    <th
+                      sflSortKey="form"
+                      [query]="tq"
+                    >
+                      Form
+                      <sfl-metric-hint metric="form" />
+                    </th>
+                    <th
+                      sflSortKey="days"
+                      [query]="tq"
+                      class="r"
+                    >
+                      Days
+                      <sfl-metric-hint metric="games" />
+                    </th>
+                    <th
+                      sflSortKey="goals"
+                      [query]="tq"
+                      class="r"
+                    >
+                      Goals
+                      <sfl-metric-hint metric="goals" />
+                    </th>
+                    <th
+                      sflSortKey="assists"
+                      [query]="tq"
+                      class="r"
+                    >
+                      Assists
+                      <sfl-metric-hint metric="assists" />
+                    </th>
+                    <th
+                      sflSortKey="og"
+                      [query]="tq"
+                      class="r"
+                    >
+                      OG
+                      <sfl-metric-hint metric="ownGoals" />
+                    </th>
+                    <th
+                      sflSortKey="pm"
+                      [query]="tq"
+                      class="r"
+                    >
+                      +/−
+                      <sfl-metric-hint metric="plusMinus" />
+                    </th>
+                    <th
+                      sflSortKey="lr"
+                      [query]="tq"
+                      class="r"
+                    >
+                      Balance
+                      <sfl-metric-hint metric="balance" />
+                    </th>
+                    <th
+                      sflSortKey="mvp"
+                      [query]="tq"
+                      class="r"
+                    >
+                      MVP
+                      <sfl-metric-hint metric="mvp" />
+                    </th>
+                    <th
+                      sflSortKey="pts"
+                      [query]="tq"
+                      class="r"
+                    >
+                      Points
+                      <sfl-metric-hint metric="points" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of rows(); track r.id) {
+                    <tr>
+                      <td class="place">
+                        {{ r.rank }}
+                        <sfl-place-shift [shift]="shifts().get(r.id)" />
+                      </td>
+                      <td>
+                        <sfl-player-chip
+                          [playerId]="r.id"
+                          [name]="r.name"
+                          [deceased]="r.deceased"
+                          [src]="r.avatar"
+                          [number]="r.no"
+                          [bold]="true"
+                        />
+                        @if (r.nickname) {
+                          <div class="k-muted k-small">
+                            {{ r.nickname }}
+                          </div>
+                        }
+                      </td>
+                      <td>
+                        <sfl-form-dots
+                          [form]="r.form"
+                          [injured]="r.formInjured"
+                        />
+                      </td>
+                      <td class="r">{{ r.days }}</td>
+                      <td class="r">{{ r.goals }}</td>
+                      <td class="r">{{ r.assists }}</td>
+                      <td class="r">{{ r.og }}</td>
+                      <td class="r">{{ signed(r.pm) }}</td>
+                      <td class="r">{{ signed(r.lr) }}</td>
+                      <td class="r">{{ r.mvp }}</td>
+                      <td class="r">
+                        <b>{{ r.pts }}</b>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="k-grid">
+              @for (r of rows(); track r.id) {
+                <sfl-rating-card
+                  [rank]="r.rank"
+                  [playerId]="r.id"
+                  [name]="r.name"
+                  [value]="r.pts"
+                >
+                  <sfl-place-shift
+                    card-badge
+                    [shift]="shifts().get(r.id)"
+                  />
+                  <div class="k-muted k-small">
+                    {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
+                    {{ r.mvp }}
+                  </div>
+                  <sfl-form-dots
+                    [form]="r.form"
+                    [injured]="r.formInjured"
+                  />
+                  <div class="k-small">
+                    Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
+                    {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
+                  </div>
+                </sfl-rating-card>
+              }
+            </div>
+          }
+          <p class="k-hint">
+            The mark next to the place is its change since the previous game: ▲
+            up, ▼ down, – the same, NEW without a place before it. OG is own
+            goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
+            loss. Form: the last five outcomes, W win, D draw, L loss, ✚
+            injured. The place is counted among the players shown: with Active
+            only, among those who played in the last six months. Every number
+            follows the rating system chosen above the table; a season before
+            S26/27 has the ancient system only.
+          </p>
+          <div class="k-row k-between">
+            <span class="k-muted k-small">
+              Showing {{ rows().length }} of {{ total() }}
+            </span>
+          </div>
+        </sfl-card>
+      }
+
+      <ng-template #scope>
+        <sfl-segmented
+          label="Games"
+          [options]="scopeOptions"
+          [value]="query().scope === 'career' ? 'Career' : 'Season'"
+          (changed)="set({ scope: $event === 'Career' ? 'career' : 'season' })"
+        />
+        @if (query().scope === 'season') {
+          <label
+            class="k-visually-hidden"
+            for="players-season"
+          >
+            Season
+          </label>
+          <select
+            id="players-season"
+            class="k-select"
+            (change)="pickSeason(+$any($event.target).value)"
+          >
+            @for (s of seasons(); track s) {
+              <option
+                [value]="s"
+                [selected]="s === query().season"
+              >
+                {{ label(s) }}
+              </option>
+            }
+          </select>
         }
-        <sfl-filter-bar [query]="tq" />
-
-        @if (loading()) {
+      </ng-template>
+      <ng-template #active>
+        <label class="k-check">
+          <input
+            type="checkbox"
+            [checked]="query().active"
+            (change)="set({ active: $any($event.target).checked })"
+          />
+          Active only
+        </label>
+      </ng-template>
+      <ng-template #search>
+        <div class="k-field k-grow">
+          <label
+            class="k-visually-hidden"
+            for="q"
+          >
+            Search
+          </label>
+          <input
+            id="q"
+            class="k-input"
+            placeholder="Search by name or number"
+            [ngModel]="q()"
+            (ngModelChange)="q.set($event)"
+          />
+        </div>
+      </ng-template>
+      <ng-template #state>
+        @if (failed()) {
+          <sfl-state
+            kind="error"
+            title="Players are not available"
+            text="The server did not answer."
+          >
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="attempt.set(attempt() + 1)"
+            >
+              Try again
+            </button>
+          </sfl-state>
+        } @else if (loading()) {
           <sfl-state
             kind="loading"
             title="Loading players…"
             [rows]="8"
-            [columns]="view() === 'Table' ? skeletonColumns : []"
+            [columns]="!peopleOn() && view() === 'Table' ? skeletonColumns : []"
           />
-        } @else if (!rows().length) {
-          @if (q() || tq.filters().length) {
+        } @else if (nobody()) {
+          @if (ranking().length) {
             <sfl-state
               icon="search"
               title="No players match"
-              text="Nobody in this season fits the search and the filters."
+              text="Nobody fits the search and the filters."
             >
               <button
                 sflBtn
                 size="sm"
                 type="button"
-                (click)="q.set(''); tq.clear()"
+                (click)="showEveryone()"
               >
-                Clear search and filters
+                Show everyone
               </button>
             </sfl-state>
           } @else {
@@ -179,195 +489,31 @@ import { shiftRows } from '../model/stats-rows';
                 'The ranking appears here after the first published game. ' +
                 nextSaturday
               "
-            />
+            >
+              @if (query().scope === 'season') {
+                <button
+                  sflBtn
+                  size="sm"
+                  type="button"
+                  (click)="set({ scope: 'career' })"
+                >
+                  Show all time
+                </button>
+              }
+            </sfl-state>
           }
-        } @else if (view() === 'Table') {
-          <div class="k-scroll">
-            <table class="k-table">
-              <caption class="k-visually-hidden">
-                Player ranking, {{ system() }} rating system, season 2026
-              </caption>
-              <thead>
-                <tr>
-                  <th
-                    sflSortKey="rank"
-                    [query]="tq"
-                  >
-                    #
-                    <sfl-metric-hint metric="place" />
-                  </th>
-                  <th
-                    sflSortKey="name"
-                    [query]="tq"
-                  >
-                    Player
-                  </th>
-                  <th
-                    sflSortKey="form"
-                    [query]="tq"
-                  >
-                    Form
-                    <sfl-metric-hint metric="form" />
-                  </th>
-                  <th
-                    sflSortKey="days"
-                    [query]="tq"
-                    class="r"
-                  >
-                    Days
-                    <sfl-metric-hint metric="games" />
-                  </th>
-                  <th
-                    sflSortKey="goals"
-                    [query]="tq"
-                    class="r"
-                  >
-                    Goals
-                    <sfl-metric-hint metric="goals" />
-                  </th>
-                  <th
-                    sflSortKey="assists"
-                    [query]="tq"
-                    class="r"
-                  >
-                    Assists
-                    <sfl-metric-hint metric="assists" />
-                  </th>
-                  <th
-                    sflSortKey="og"
-                    [query]="tq"
-                    class="r"
-                  >
-                    OG
-                    <sfl-metric-hint metric="ownGoals" />
-                  </th>
-                  <th
-                    sflSortKey="pm"
-                    [query]="tq"
-                    class="r"
-                  >
-                    +/−
-                    <sfl-metric-hint metric="plusMinus" />
-                  </th>
-                  <th
-                    sflSortKey="lr"
-                    [query]="tq"
-                    class="r"
-                  >
-                    Balance
-                    <sfl-metric-hint metric="balance" />
-                  </th>
-                  <th
-                    sflSortKey="mvp"
-                    [query]="tq"
-                    class="r"
-                  >
-                    MVP
-                    <sfl-metric-hint metric="mvp" />
-                  </th>
-                  <th
-                    sflSortKey="pts"
-                    [query]="tq"
-                    class="r"
-                  >
-                    Points
-                    <sfl-metric-hint metric="points" />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of rows(); track r.id) {
-                  <tr>
-                    <td class="place">
-                      {{ r.rank }}
-                      <sfl-place-shift [shift]="shifts().get(r.id)" />
-                    </td>
-                    <td>
-                      <sfl-player-chip
-                        [playerId]="r.id"
-                        [name]="r.name"
-                        [deceased]="r.deceased"
-                        [src]="r.avatar"
-                        [number]="r.no"
-                        [bold]="true"
-                      />
-                      @if (r.nickname) {
-                        <div class="k-muted k-small">
-                          {{ r.nickname }}
-                        </div>
-                      }
-                    </td>
-                    <td>
-                      <sfl-form-dots
-                        [form]="r.form"
-                        [injured]="r.formInjured"
-                      />
-                    </td>
-                    <td class="r">{{ r.days }}</td>
-                    <td class="r">{{ r.goals }}</td>
-                    <td class="r">{{ r.assists }}</td>
-                    <td class="r">{{ r.og }}</td>
-                    <td class="r">{{ signed(r.pm) }}</td>
-                    <td class="r">{{ signed(r.lr) }}</td>
-                    <td class="r">{{ r.mvp }}</td>
-                    <td class="r">
-                      <b>{{ r.pts }}</b>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <div class="k-grid">
-            @for (r of rows(); track r.id) {
-              <sfl-rating-card
-                [rank]="r.rank"
-                [playerId]="r.id"
-                [name]="r.name"
-                [value]="r.pts"
-              >
-                <sfl-place-shift
-                  card-badge
-                  [shift]="shifts().get(r.id)"
-                />
-                <div class="k-muted k-small">
-                  {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
-                  {{ r.mvp }}
-                </div>
-                <sfl-form-dots
-                  [form]="r.form"
-                  [injured]="r.formInjured"
-                />
-                <div class="k-small">
-                  Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
-                  {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
-                </div>
-              </sfl-rating-card>
-            }
-          </div>
         }
-        <p class="k-hint">
-          The mark next to the place is its change since the previous game: ▲
-          up, ▼ down, – the same, NEW without a place before it. OG is own
-          goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
-          loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
-          Every number follows the rating system chosen above the table; a
-          season before S26/27 has the ancient system only.
-        </p>
-        <div class="k-row k-between">
-          <span class="k-muted k-small">
-            Showing {{ rows().length }} of {{ total() }}
-          </span>
-        </div>
-      </sfl-card>
+      </ng-template>
     </div>
   `,
 })
 export class PlayersBoardPageComponent {
-  private readonly store = inject(PlayersStatsStore);
   private readonly service = inject(PlayersService);
-  protected readonly loading = steadyLoading(this.store.loading);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(PreferencesStore);
+  private readonly chosen = inject(RatingSystemStore).system;
+  private readonly today = new Date();
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [
     '#:short',
@@ -383,71 +529,132 @@ export class PlayersBoardPageComponent {
     'Points:num',
   ];
   protected readonly views = ['Cards', 'Table'];
-  private readonly chosen = inject(RatingSystemStore).system;
-  private readonly preferences = inject(PreferencesStore);
-  protected readonly pickedView = signal<string | null>(null);
-  protected readonly view = computed(
-    () => this.pickedView() ?? this.preferences.view('Table'),
-  );
+  protected readonly scopeOptions = ['Season', 'Career'];
   protected readonly q = signal('');
-  protected readonly nextSaturday = nextSaturdayText(new Date());
-  protected activeOnly = true;
+  protected readonly nextSaturday = nextSaturdayText(this.today);
   protected readonly signed = signed;
+  protected readonly label = seasonLabel;
 
-  private readonly keys = computed(() => [
-    ...allSeasons(this.store.playersEntities()),
-    'all',
-  ]);
-  protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  private readonly picked = signal<string | null>(null);
-  protected readonly season = computed(() =>
-    seasonLabel(
-      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
-    ),
+  private readonly params = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly features = inject(FeatureService);
+  /** The look of S10.198: people by position; the numbers stay in Statistics. */
+  protected readonly peopleOn = computed(() =>
+    this.features.isOn('FF_PLAYERS_PEOPLE'),
   );
-  protected pick(label: string) {
-    this.picked.set(seasonKeyOf(label));
-    this.preferences.opened(seasonKeyOf(label));
+  private readonly keys = computed(
+    (): readonly (typeof PEOPLE_ADDRESS)[number][] =>
+      this.peopleOn() ? PEOPLE_ADDRESS : ADDRESS,
+  );
+  /** What an empty address means for this person (S10.169). */
+  private readonly own = computed(() =>
+    personalDefaults(this.preferences.current(), 'Ancient', this.today),
+  );
+  /** The season or the career, the activity and the view: the address keeps them (S10.187). */
+  protected readonly query = computed((): StatsQuery => {
+    const p = this.params();
+    return {
+      ...parseQuery(
+        Object.fromEntries(this.keys().map(k => [k, p.get(k) ?? undefined])),
+        this.today,
+        this.own(),
+      ),
+      // Sums only: the numbers per game belong to Statistics
+      values: 'total',
+      min: 0,
+    };
+  });
+  protected set(patch: Partial<StatsQuery>) {
+    const all = toParams({ ...this.query(), ...patch }, this.today, this.own());
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: Object.fromEntries(this.keys().map(k => [k, all[k]])),
+    });
   }
-  protected readonly seasonKey = computed(() => seasonKeyOf(this.season()));
+  protected pickSeason(season: number) {
+    this.set({ season });
+    this.preferences.opened(season);
+  }
+
+  protected readonly view = computed(() =>
+    this.query().view === 'cards' ? 'Cards' : 'Table',
+  );
+  protected readonly seasonKey = computed(() =>
+    this.query().scope === 'career' ? ALL_TIME : String(this.query().season),
+  );
+  protected readonly period = computed(() =>
+    this.query().scope === 'career'
+      ? 'all time'
+      : seasonLabel(this.query().season),
+  );
   /** Two systems from S26/27 only (S10.127): an older season is ancient. */
   protected readonly hasSystems = computed(() =>
     seasonHasSystems(this.seasonKey()),
   );
   protected readonly system = computed(() =>
-    systemOfSeason(this.chosen(), this.seasonKey()),
+    // People show no points: the outcomes by the score, which every game of every season has
+    this.peopleOn()
+      ? 'Ancient'
+      : systemOfSeason(this.chosen(), this.seasonKey()),
   );
 
-  private readonly ranking = computed(() =>
-    rankingRows(
-      this.store.playersEntities(),
-      seasonKeyOf(this.season()),
-      this.system(),
-    ),
-  );
-  /** The tables with and without the last game of the season; `null` while there is no answer. */
-  private readonly period = toSignal(
-    toObservable(this.seasonKey).pipe(
-      switchMap(season =>
+  /** Counts the tries of the reader after a failure. */
+  protected readonly attempt = signal(0);
+  private readonly asked = computed(() => ({
+    season: this.seasonKey(),
+    attempt: this.attempt(),
+  }));
+  private readonly load = toSignal(
+    toObservable(this.asked).pipe(
+      switchMap(({ season }) =>
         this.service.range(seasonRange(season)).pipe(
-          // The ranking stays without the marks
-          catchError(() => of(null)),
-          startWith(null),
+          map((data): Load => ({ state: 'ok', data })),
+          catchError(() => of<Load>({ state: 'error' })),
+          startWith<Load>({ state: 'loading' }),
         ),
       ),
     ),
-    { initialValue: null },
+    { initialValue: { state: 'loading' } as Load },
+  );
+  protected readonly loading = steadyLoading(
+    computed(() => this.load().state === 'loading'),
+  );
+  protected readonly failed = computed(() => this.load().state === 'error');
+  private readonly data = computed(() => {
+    const l = this.load();
+    return l.state === 'ok' ? l.data : null;
+  });
+  /** The seasons with games, the newest first; they stay while the next answer loads. */
+  private readonly played = linkedSignal<StatsRangeDTO | null, number[]>({
+    source: this.data,
+    computation: (data, previous) =>
+      data ? data.rounds.map(r => r.season) : (previous?.value ?? []),
+  });
+  protected readonly seasons = computed(() =>
+    [...new Set([...this.played(), this.query().season])].sort((a, b) => b - a),
+  );
+
+  protected readonly ranking = computed(() =>
+    rankingRows(this.data()?.players ?? [], RANGE, this.system()),
+  );
+  private readonly ranked = computed(() =>
+    statsRows(this.ranking(), this.query()),
   );
   protected readonly shifts = computed(() => {
-    const p = this.period();
-    if (!p) return new Map<string, PlaceShift>();
-    const table = (key: string) =>
-      shiftRows(rankingRows(p.players, key, this.system()));
-    return placeShifts(table(RANGE), p.previous ? table(PREVIOUS) : null);
+    const d = this.data();
+    const before = d?.previous
+      ? rankingRows(d.players, PREVIOUS, this.system())
+      : null;
+    return placeTrends(this.ranking(), before, this.query());
   });
-  protected readonly total = computed(
-    () => this.store.playersEntities().length,
-  );
+  protected readonly total = computed(() => this.ranked().length);
+  protected readonly lead = computed(() => {
+    const d = this.data();
+    return d
+      ? `${this.total()} players · ${d.games} games · ${this.period()} · only published games count`
+      : this.period();
+  });
   protected readonly tq = new TableQuery([
     { key: 'name', label: 'Player', type: 'text' },
     { key: 'no', label: 'Number', type: 'number' },
@@ -462,15 +669,47 @@ export class PlayersBoardPageComponent {
     { key: 'pts', label: 'Points', type: 'number' },
     { key: 'rank', label: 'Place', type: 'number' },
   ]);
-  protected readonly rows = computed(() => {
-    const q = this.q().trim().toLowerCase();
-    return this.tq.apply(
-      this.ranking().filter(
-        p => !q || p.name.toLowerCase().includes(q) || String(p.no) === q,
-      ),
-    );
-  });
-  protected readonly games = computed(
-    () => seasonTotals(this.store.playersEntities(), this.seasonKey()).games,
+  protected readonly rows = computed(() =>
+    this.tq.apply(
+      statsRows(this.ranking(), { ...this.query(), q: this.q().trim() }),
+    ),
   );
+  /** The people of the choice: the search and the filters, the position apart. */
+  private readonly people = computed(() =>
+    statsRows(this.ranking(), {
+      ...this.query(),
+      role: null,
+      q: this.q().trim(),
+    }),
+  );
+  protected readonly positions = PEOPLE_POSITIONS;
+  protected readonly sections = computed(() =>
+    peopleSections(
+      this.people(),
+      new Map(
+        (this.data()?.players ?? []).flatMap(p => {
+          const position = p['position'];
+          return typeof position === 'string' && position
+            ? [[p.id, position] as const]
+            : [];
+        }),
+      ),
+      this.query().role,
+    ),
+  );
+  protected readonly nobody = computed(() =>
+    this.peopleOn() ? !this.sections().length : !this.rows().length,
+  );
+  protected readonly problem = computed(
+    () => this.failed() || this.loading() || this.nobody(),
+  );
+  protected readonly statsParams = computed(() => {
+    const { scope, season } = toParams(this.query(), this.today, this.own());
+    return { scope, season };
+  });
+  protected showEveryone() {
+    this.q.set('');
+    this.tq.clear();
+    this.set({ active: false, role: null, captains: false });
+  }
 }
