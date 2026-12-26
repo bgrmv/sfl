@@ -166,10 +166,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/captains',
   ),
   FF_SEASONS_PAGE: block(
-    'Seasons, the top three, awards, comparison',
+    'Seasons, the look before the cards: top three, awards, comparison',
     '/seasons',
   ),
-  FF_SEASONS_FAME: block('Seasons, the hall of fame', '/seasons'),
+  FF_SEASONS_CARDS: block('Seasons, every season as a card', '/seasons'),
+  FF_SEASONS_FAME: block(
+    'Seasons, the hall of fame; hidden while FF_SEASONS_CARDS is on',
+    '/seasons',
+  ),
   FF_CALENDAR_PAGE: page('Calendar, the content of the page', '/calendar'),
   FF_CALENDAR_EVENTS: block('Calendar, the events of the month', '/calendar'),
   FF_RULES_PAGE: page('Codex, the content of the page', '/rules'),
@@ -186,6 +190,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_COMPARE_PEOPLE: page('Compare, the content of the page', '/compare'),
   FF_COMPARE_TOGETHER: block(
     'Compare, games together and against each other',
+    '/compare',
+  ),
+  FF_COMPARE_BARS: block(
+    'Compare, the board with shirts, the summary and the bars',
     '/compare',
   ),
   FF_MEDIA_PAGE: page('Photo and video, the content of the page', '/media'),

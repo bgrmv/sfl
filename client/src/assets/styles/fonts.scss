@@ -1,9 +1,9 @@
 // The fonts of the site, served by the app itself (S12.3). `unicode-range` is what lets the
 // browser take only the alphabets of the page: the files `@fontsource/*/latin-400.css` come
 // without it, and every page loaded all of them. The ranges are those of the package
-// (`unicode.json`), checked by scripts/fonts.test.mjs.
-@use 'sass:map';
-
+// (`unicode.json`), checked by scripts/fonts.test.mjs. `latvian` is our own cut of latin-ext
+// (scripts/latvian-fonts.mjs, S10.200): it comes last because the later of two ranges wins, so a
+// Latvian page takes 3 kB of a weight instead of 35, and other names still find latin-ext.
 $ranges: (
   'cyrillic': unquote('U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116'),
   'latin-ext': unquote(
@@ -11,6 +11,9 @@ $ranges: (
     ),
   'latin': unquote(
       'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD'
+    ),
+  'latvian': unquote(
+      'U+0100-0101, U+010C-010D, U+0112-0113, U+0122-0123, U+012A-012B, U+0136-0137, U+013B-013C, U+0145-0146, U+0160-0161, U+016A-016B, U+017D-017E'
     ),
 );
 $fonts: (
@@ -31,13 +34,17 @@ $fonts: (
   $name: to-lower-case($family);
   @each $weight in $weights {
     @each $subset, $range in $ranges {
+      $file: '#{$name}-#{$subset}-#{$weight}-normal.woff2';
+      $folder: '@fontsource/#{$name}/files';
+      @if $subset == 'latvian' {
+        $folder: '../fonts';
+      }
       @font-face {
         font-family: $family;
         font-style: normal;
         font-display: swap;
         font-weight: $weight;
-        src: url('@fontsource/#{$name}/files/#{$name}-#{$subset}-#{$weight}-normal.woff2')
-          format('woff2');
+        src: url('#{$folder}/#{$file}') format('woff2');
         unicode-range: $range;
       }
     }

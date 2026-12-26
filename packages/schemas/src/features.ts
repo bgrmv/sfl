@@ -146,6 +146,9 @@ export const FEATURE_CATALOG = {
   FF_SEASONS_PAGE: live(
     'Top three, awards, seasons compared from the metadata',
   ),
+  FF_SEASONS_CARDS: live(
+    'Every season as a card: the best, the games, which draft won more often (GET /stats/seasons, S10.193); off: one season and a table',
+  ),
   FF_SEASONS_FAME: dummy('Wins by colour and records since 1980 (S10.4)'),
   FF_CALENDAR_PAGE: live(
     'Played games from GamesStore, skipped weeks and the subscription from the server (S10.185)',
@@ -161,6 +164,9 @@ export const FEATURE_CATALOG = {
   FF_COMPARE_PEOPLE: live('Numbers and form from PlayersStatsStore'),
   FF_COMPARE_TOGETHER: live(
     'Meetings, games in one team and the captains from GET /stats/compare (S10.59)',
+  ),
+  FF_COMPARE_BARS: live(
+    'Board with shirts, a summary and paired bars; off: the table (S10.194)',
   ),
   FF_MEDIA_PAGE: live('MediaService: photos of the league (S10.23)'),
   FF_HISTORY_PAGE: dummy('History written by the owner (S10.24)'),
@@ -359,6 +365,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_CAPTAINS_MATRIX: true,
   FF_CAPTAINS_TOURNAMENT: true,
   FF_SEASONS_PAGE: false,
+  FF_SEASONS_CARDS: true,
   FF_SEASONS_FAME: false,
   FF_CALENDAR_PAGE: false,
   FF_CALENDAR_EVENTS: false,
@@ -369,6 +376,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: false,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: false,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -501,6 +509,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_CAPTAINS_MATRIX: true,
   FF_CAPTAINS_TOURNAMENT: true,
   FF_SEASONS_PAGE: false,
+  FF_SEASONS_CARDS: true,
   FF_SEASONS_FAME: false,
   FF_CALENDAR_PAGE: false,
   FF_CALENDAR_EVENTS: false,
@@ -511,6 +520,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: true,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: true,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
