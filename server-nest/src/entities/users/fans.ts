@@ -1,14 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import {
-  fanTallies,
-  rankFans,
-  storyAuthorName,
-  type FanTally,
-} from '@sfl/domain';
+import { fanTallies, rankFans, type FanTally } from '@sfl/domain';
 import type { FanInput, FanOption, GameFan, TopFan } from '@sfl/schemas';
 import { Connection, Types } from 'mongoose';
 
 import { CHOOSABLE, FORMER_USER } from './story-authors';
+import { visitorName } from './visitor-name';
 
 /** A fan of a published game this long ago is in the group Recent (GLOSSARY: Болельщик). */
 const RECENT_MONTHS = 6;
@@ -37,24 +33,18 @@ const uuids = (ids: readonly string[]) =>
 
 /** The players of the people, by the id of the account. Not `lean()`: a UUID reads as binary. */
 async function playersOf(connection: Connection, userIds: unknown[]) {
-  if (!userIds.length)
-    return new Map<string, { id: string; nickname: string }>();
+  if (!userIds.length) return new Map<string, string>();
   const players = await connection
     .model('Player')
-    .find({ user: { $in: userIds } }, 'nickname user')
+    .find({ user: { $in: userIds } }, 'user')
     .exec();
-  return new Map(
-    players.map((p: any) => [
-      String(p.user),
-      { id: String(p._id), nickname: p.nickname as string },
-    ]),
-  );
+  return new Map(players.map((p: any) => [String(p.user), String(p._id)]));
 }
 
 /**
  * The people of many games at once (S10.141): one read of the accounts and one of the players.
- * The public name is the nickname of the player, else "Anna O." (`storyAuthorName`): never the
- * whole surname. A deleted account is a former user.
+ * The public name is "Anna O." (`displayName`): never the whole surname; the page names a player
+ * by the list of players it has. A deleted account is a former user.
  */
 export async function peopleOf(
   connection: Connection,
@@ -73,17 +63,9 @@ export async function peopleOf(
   const people = new Map<string, FanPerson>();
   for (const u of users) {
     const id = String(u._id);
-    const player = players.get(id);
     people.set(id, {
-      name:
-        player?.nickname ||
-        storyAuthorName({
-          name: u.name,
-          surname: u.surname,
-          nickname: u.nickname,
-        }) ||
-        FORMER_USER,
-      playerId: player?.id ?? null,
+      name: visitorName(u),
+      playerId: players.get(id) ?? null,
       deceased: !!u.deceasedAt,
     });
   }
@@ -182,7 +164,7 @@ export async function assertFans(
         'A fan is a player, a signed-in user or a fan of the site, not blocked or archived',
       );
     }
-    if (player && playing.has(player.id)) {
+    if (player && playing.has(player)) {
       throw new BadRequestException(
         'A player of the squads is not a fan of the same game',
       );
@@ -249,13 +231,15 @@ export async function topFans(
 }
 
 /** The name in the wizard: whole, to tell people apart; `Ivan "Ace" Petrov` for a player. */
-const fullLabel = (person: PersonDoc, nickname?: string) => {
+const fullLabel = (person: PersonDoc, isPlayer: boolean) => {
+  const nickname = person.nickname?.trim() ?? '';
   const name = person.name?.trim() ?? '';
   const surname = person.surname?.trim() ?? '';
-  const parts = nickname
-    ? [name, `"${nickname}"`, surname]
-    : [name, surname || person.nickname?.trim() || ''];
-  return parts.filter(Boolean).join(' ') || nickname || FORMER_USER;
+  const parts =
+    isPlayer && nickname
+      ? [name, `"${nickname}"`, surname]
+      : [name, surname || nickname];
+  return parts.filter(Boolean).join(' ') || FORMER_USER;
 };
 
 /**
@@ -264,15 +248,9 @@ const fullLabel = (person: PersonDoc, nickname?: string) => {
  */
 export async function fanOptions(connection: Connection): Promise<FanOption[]> {
   const userRole = await userRoleId(connection);
-  const playerUsers = await connection
-    .model('Player')
-    .find({}, 'nickname user')
-    .exec();
+  const playerUsers = await connection.model('Player').find({}, 'user').exec();
   const players = new Map(
-    playerUsers.map((p: any) => [
-      String(p.user),
-      { id: String(p._id), nickname: p.nickname as string },
-    ]),
+    playerUsers.map((p: any) => [String(p.user), String(p._id)]),
   );
   const users = (await connection
     .model('User')
@@ -303,16 +281,16 @@ export async function fanOptions(connection: Connection): Promise<FanOption[]> {
   return users
     .map(u => {
       const id = String(u._id);
-      const player = players.get(id);
-      const kind: FanOption['kind'] = player
+      const playerId = players.get(id) ?? null;
+      const kind: FanOption['kind'] = playerId
         ? 'player'
         : userRole && (u.roles ?? []).some(r => String(r) === userRole)
           ? 'user'
           : 'fan';
       return {
         userId: id,
-        label: fullLabel(u, player?.nickname),
-        playerId: player?.id ?? null,
+        label: fullLabel(u, !!playerId),
+        playerId,
         kind,
         recent: recent.has(id),
       };

@@ -5,7 +5,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { canBeLinked, PlayersService } from '@entities/player';
+import {
+  canBeLinked,
+  PlayersService,
+  nicknameUnder,
+  withNumber,
+} from '@entities/player';
 import {
   matchPlayers,
   PlayerClaimsService,
@@ -18,7 +23,7 @@ import { KIT } from '@shared/ui/kit';
 
 /**
  * "This is me" in the profile (S10.91, ADR 0027): a person without a player
- * finds the own player by nickname or number and asks the staff to link it;
+ * finds the own player by name, nickname or number and asks the staff to link it;
  * a claim that waits can be cancelled, a refusal shows its reason.
  */
 @Component({
@@ -68,7 +73,7 @@ import { KIT } from '@shared/ui/kit';
       >
         <div class="k-field">
           <label for="claim-search">
-            Your player: nickname or shirt number
+            Your player: name, nickname or shirt number
           </label>
           <input
             id="claim-search"
@@ -79,25 +84,12 @@ import { KIT } from '@shared/ui/kit';
           />
         </div>
         @if (found().length) {
-          <div
-            class="k-row"
-            role="radiogroup"
-            aria-label="Players found"
-          >
-            @for (p of found(); track p.id) {
-              <button
-                sflBtn
-                size="sm"
-                type="button"
-                role="radio"
-                [variant]="chosen()?.id === p.id ? 'primary' : 'ghost'"
-                [attr.aria-checked]="chosen()?.id === p.id"
-                (click)="chosen.set(p)"
-              >
-                {{ label(p) }}
-              </button>
-            }
-          </div>
+          <sfl-segmented
+            label="Players found"
+            [options]="names()"
+            [value]="chosenName()"
+            (changed)="choose($event)"
+          />
         } @else if (query().trim()) {
           <p class="k-hint">No player found.</p>
         }
@@ -145,6 +137,13 @@ export class ClaimPlayerComponent {
   protected readonly found = computed(() =>
     matchPlayers(this.players(), this.query()),
   );
+  protected readonly names = computed(() =>
+    this.found().map(p => this.label(p)),
+  );
+  protected readonly chosenName = computed(() => {
+    const player = this.chosen();
+    return player ? this.label(player) : '';
+  });
 
   constructor() {
     this.claims
@@ -166,7 +165,8 @@ export class ClaimPlayerComponent {
             this.players.set(
               list.filter(canBeLinked).map(p => ({
                 id: p.id,
-                nickname: p.nickname,
+                displayName: p.displayName,
+                nickname: nicknameUnder(p),
                 number: p.number ?? null,
               })),
             ),
@@ -175,10 +175,10 @@ export class ClaimPlayerComponent {
       );
   }
 
-  protected label(p: { nickname: string; number?: number | null }): string {
-    return typeof p.number === 'number'
-      ? `${p.nickname} #${p.number}`
-      : p.nickname;
+  protected readonly label = withNumber;
+
+  protected choose(name: string) {
+    this.chosen.set(this.found().find(p => this.label(p) === name) ?? null);
   }
 
   protected send() {

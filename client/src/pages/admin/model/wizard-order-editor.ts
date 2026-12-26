@@ -93,7 +93,7 @@ export class WizardOrderEditor {
       .flatMap(e =>
         e.kind === 'own'
           ? []
-          : e.assistIds.map(id => ({ id, name: this.w.nick(id), goal: e.n })),
+          : e.assistIds.map(id => ({ id, name: this.w.nameOf(id), goal: e.n })),
       ),
   );
   readonly assistsTotal = computed(() => totalsOfRows(this.w.rows()).assist);
@@ -104,7 +104,7 @@ export class WizardOrderEditor {
       .rows()
       .map(r => ({
         id: r.playerId,
-        name: this.w.nick(r.playerId),
+        name: this.w.nameOf(r.playerId),
         left: free.get(`${r.teamId}|${r.playerId}`) ?? 0,
       }))
       .filter(p => p.left > 0);
@@ -214,10 +214,10 @@ export class WizardOrderEditor {
     const team = this.goalTeam();
     const kind = this.goalKind();
     const own = kind === 'own';
-    const people = this.goalAssists().map(id => this.w.nick(id));
+    const people = this.goalAssists().map(id => this.w.nameOf(id));
     const who = own
-      ? `Own goal by ${this.w.nick(author)} (${this.w.teamName(this.w.rivalOf(team))}) · counts for ${this.w.teamName(team)}`
-      : `${this.w.nick(author)} (${this.w.teamName(team)}) · ${this.w.kindLabel[kind].toLowerCase()}${kind === 'head' ? ' ×2' : ''}`;
+      ? `Own goal by ${this.w.nameOf(author)} (${this.w.teamName(this.w.rivalOf(team))}) · counts for ${this.w.teamName(team)}`
+      : `${this.w.nameOf(author)} (${this.w.teamName(team)}) · ${this.w.kindLabel[kind].toLowerCase()}${kind === 'head' ? ' ×2' : ''}`;
     const others = people.length
       ? ` · ${own ? 'involved' : 'assists'} ${people.join(', ')}`
       : own
@@ -251,7 +251,7 @@ export class WizardOrderEditor {
     return playerFace(
       this.w.players().find(p => p.id === playerId) ?? {
         id: playerId,
-        nickname: this.w.nick(playerId),
+        displayName: this.w.nameOf(playerId),
       },
     );
   }

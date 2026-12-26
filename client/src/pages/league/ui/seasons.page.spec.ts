@@ -5,10 +5,10 @@ import { of } from 'rxjs';
 import { expect, it } from 'vitest';
 import { SeasonsPageComponent } from './seasons.page';
 
-const open = (...nicknames: string[]) => {
-  const players = nicknames.map(nickname => ({
-    id: nickname,
-    nickname,
+const open = (...names: string[]) => {
+  const players = names.map(displayName => ({
+    id: displayName,
+    displayName,
     active: true,
     mainRole: null,
     metadata: {

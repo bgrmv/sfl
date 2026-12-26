@@ -35,11 +35,11 @@ describe('PlayersTableComponent', () => {
     const row = rowOf({
       id: 'a',
       number: TAG,
-      nickname: TAG,
-      user: { name: TAG, surname: TAG },
+      displayName: TAG,
+      user: { name: TAG, nickname: TAG },
     });
 
-    for (const column of ['number', 'name', 'surname', 'nickname']) {
+    for (const column of ['number', 'name', 'nickname']) {
       const cell = row.querySelector(`.mat-column-${column}`)!;
       expect(cell.textContent!.trim(), column).toBe(TAG);
     }
@@ -49,7 +49,7 @@ describe('PlayersTableComponent', () => {
   it('shows a dash for what is missing', () => {
     const row = rowOf({ id: 'a' });
 
-    for (const column of ['number', 'name', 'surname', 'nickname']) {
+    for (const column of ['number', 'name', 'nickname']) {
       const cell = row.querySelector(`.mat-column-${column}`)!;
       expect(cell.textContent!.trim(), column).toBe('—');
     }

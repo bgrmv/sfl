@@ -40,7 +40,7 @@ import {
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, callName } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { GamesCourseComponent } from './games-course';
@@ -358,7 +358,7 @@ export class GamesBoardPageComponent {
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   private readonly nicks = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
   );
   private readonly thisYear = seasonOf(new Date());
   protected readonly seasons = [

@@ -672,6 +672,7 @@ export async function seedDev(
       _id: uuid(100 + i),
       name: p.name,
       surname: p.surname,
+      nickname: p.nickname,
       country: ['LV', 'RU', 'GB', 'EE'][i % 4],
       birthDate: new Date(
         Date.UTC(1980 + (i % 22), (i * 5) % 12, 1 + (i % 27)),
@@ -708,7 +709,6 @@ export async function seedDev(
   await model('Player').insertMany(
     people.map((p, i) => ({
       _id: new Types.ObjectId(p.id),
-      nickname: p.nickname,
       number: ((i * 7) % 97) + 1,
       position: p.position,
       positionDetail: seedDetail(p.id, p.position),

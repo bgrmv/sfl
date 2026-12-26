@@ -32,6 +32,7 @@ export * from './metric-hint';
 export * from './stat-chips';
 export * from './system-switch';
 export * from './layout';
+export * from './keep-place';
 export * from './info-tip';
 export * from './name-tip';
 export * from './person-name';
@@ -40,6 +41,7 @@ export * from './fan-mark';
 export * from './memorial-ribbon';
 
 import { FeatureDirective, PageDirective, PageLinkPipe } from './feature';
+import { KeepPlaceDirective } from './keep-place';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
 import { NameTipComponent } from './name-tip';
@@ -109,6 +111,7 @@ export const KIT = [
   PageLinkPipe,
   ScrollEdgesDirective,
   HeightVarDirective,
+  KeepPlaceDirective,
   InfoTipComponent,
   PersonNameComponent,
   NameTipComponent,

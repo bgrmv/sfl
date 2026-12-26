@@ -1,12 +1,22 @@
 import {
   ChangeDetectionStrategy,
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   signal,
+  type Signal,
+  viewChild,
 } from '@angular/core';
-import { canBeLinked, PlayersService } from '@entities/player';
+import {
+  canBeLinked,
+  PlayersService,
+  adminNicknameUnder,
+  adminNameOf,
+} from '@entities/player';
 import type { InvitationDTO, InvitationListItem } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -20,10 +30,11 @@ type Filter = (typeof FILTERS)[number];
 
 interface PlayerOption {
   id: string;
+  displayName: string;
   nickname: string;
   name: string;
   surname: string;
-  /** "Nick, Name Surname": how the admin picks a person. */
+  /** "Name Surname, Nick": how the admin picks a person. */
   label: string;
 }
 
@@ -72,35 +83,33 @@ interface PlayerOption {
             <div class="k-row">
               <sfl-badge tone="accent">{{ player.label }}</sfl-badge>
               <button
+                #change
                 sflBtn
                 size="sm"
                 variant="ghost"
                 type="button"
-                (click)="selected.set('')"
+                (click)="pickAgain()"
               >
                 Change
               </button>
             </div>
           } @else {
             <input
+              #search
               id="player"
               class="k-input"
               type="search"
               autocomplete="off"
-              placeholder="Type a nickname, name or surname"
+              placeholder="Type a name, surname or nickname"
               [value]="query()"
               (input)="query.set($any($event.target).value)"
             />
             <ul
               class="k-list matches"
-              role="listbox"
               aria-label="Players without an account"
             >
               @for (p of matches(); track p.id) {
-                <li
-                  role="option"
-                  [attr.aria-selected]="false"
-                >
+                <li>
                   <button
                     sflBtn
                     variant="ghost"
@@ -225,7 +234,7 @@ interface PlayerOption {
             <tbody>
               @for (i of shown(); track i.id) {
                 <tr>
-                  <td>{{ i.player.nickname }}</td>
+                  <td>{{ nameOf(i.player) }}</td>
                   <td>{{ day(i.createdAt) }}</td>
                   <td>
                     <sfl-badge [tone]="tone(i)">{{ statusText(i) }}</sfl-badge>
@@ -271,6 +280,12 @@ interface PlayerOption {
 export class AdminConnectPageComponent {
   private readonly invitations = inject(InvitationsService);
   private readonly players = inject(PlayersService);
+
+  private readonly injector = inject(Injector);
+  private readonly search = viewChild<ElementRef<HTMLElement>>('search');
+  private readonly change = viewChild('change', {
+    read: ElementRef<HTMLElement>,
+  });
 
   protected readonly filters = FILTERS;
   protected readonly filter = signal<Filter>('All');
@@ -341,16 +356,19 @@ export class AdminConnectPageComponent {
               .user;
             const name = user?.name ?? '';
             const surname = user?.surname ?? '';
-            const full = [name, surname].filter(Boolean).join(' ');
+            const nickname = adminNicknameUnder(p);
             return {
               id: p.id,
-              nickname: p.nickname,
+              displayName: adminNameOf(p),
+              nickname,
               name,
               surname,
-              label: full ? `${p.nickname}, ${full}` : p.nickname,
+              label: nickname
+                ? `${adminNameOf(p)}, ${nickname}`
+                : adminNameOf(p),
             };
           })
-          .sort((a, b) => a.nickname.localeCompare(b.nickname)),
+          .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       ),
     );
     this.reload();
@@ -371,9 +389,28 @@ export class AdminConnectPageComponent {
       });
   }
 
+  protected nameOf(player: InvitationListItem['player']): string {
+    return (
+      [player.name, player.surname].filter(Boolean).join(' ') || player.nickname
+    );
+  }
+
   protected pick(player: PlayerOption) {
     this.selected.set(player.id);
     this.query.set('');
+    this.focusOn(this.change);
+  }
+
+  protected pickAgain() {
+    this.selected.set('');
+    this.focusOn(this.search);
+  }
+
+  /** The list and the chosen player take the place of each other: the focus goes along (S11.15). */
+  private focusOn(target: Signal<ElementRef<HTMLElement> | undefined>) {
+    afterNextRender(() => target()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected create() {

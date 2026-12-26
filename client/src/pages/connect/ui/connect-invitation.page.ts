@@ -40,14 +40,12 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
           <sfl-card title="Link your account">
             <p>
               <span class="k-eyebrow">This is your player</span>
-              <strong class="player">{{ nickname() }}</strong>
-              <span class="k-muted">
-                <sfl-person-name
-                  [name]="preview()?.player?.name ?? ''"
-                  [nickname]="nickname()"
-                  [surname]="preview()?.player?.surname ?? ''"
-                />
-              </span>
+              <strong class="player">
+                {{ preview()?.player?.displayName }}
+              </strong>
+              @if (nickname()) {
+                <span class="k-muted">{{ nickname() }}</span>
+              }
             </p>
             <a
               sflBtn
@@ -128,10 +126,6 @@ export class ConnectInvitationPageComponent {
   protected readonly nickname = computed(
     () => this.preview()?.player.nickname ?? '',
   );
-  protected readonly fullName = computed(() => {
-    const player = this.preview()?.player;
-    return [player?.name, player?.surname].filter(Boolean).join(' ');
-  });
   protected readonly startUrl = computed(() =>
     this.invitations.googleStartUrl(this.token),
   );

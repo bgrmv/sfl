@@ -53,7 +53,7 @@ export class AdminClaimsQueue {
             this.queue.update(list =>
               list.filter(c => c.player.id !== claim.player.id),
             );
-            this.notify.success(`Linked to ${claim.player.nickname}`);
+            this.notify.success(`Linked to ${claim.player.displayName}`);
           },
           err: error => this.notify.error(error),
         }),

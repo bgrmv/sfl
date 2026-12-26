@@ -92,7 +92,7 @@ function render(
             playersEntities: signal(
               ['a', 'b', 'c', 'x'].map(id => ({
                 id,
-                nickname: id.toUpperCase(),
+                displayName: id.toUpperCase(),
                 number: id === 'a' ? 65 : null,
                 ...(id === 'b' && { fanGames: { career: 3, seasons: {} } }),
                 user: id === 'b' ? { deceased: true } : {},

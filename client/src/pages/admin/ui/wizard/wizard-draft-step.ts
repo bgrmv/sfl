@@ -13,7 +13,7 @@ import {
   CdkDropList,
   type CdkDragDrop,
 } from '@angular/cdk/drag-drop';
-import { PLAYER_FILTERS } from '@entities/player';
+import { adminCallName, PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardTodoFlagComponent } from './wizard-todo-flag';
@@ -605,7 +605,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 </span>
               }
               <span class="wz-who">
-                <b>{{ p.nickname }}</b>
+                <b>{{ p.name }}</b>
                 <span class="wz-sub">
                   @if (p.games) {
                     <sfl-stat-chips [stats]="w.statChips(p)" />
@@ -623,7 +623,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   type="button"
                   [style.--team]="w.teamColor(team.id)"
                   [attr.aria-label]="
-                    'Add ' + p.nickname + ' to ' + w.teamName(team.id)
+                    'Add ' + p.name + ' to ' + w.teamName(team.id)
                   "
                   [attr.title]="'Add to ' + w.teamName(team.id)"
                   (click)="pickTo(p.id, team.id)"
@@ -699,7 +699,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       'Pick ' +
                       p.pick +
                       ': ' +
-                      r.playerData.nickname +
+                      adminCallName(r.playerData) +
                       '. Drag, or press arrow up or down to move'
                     "
                     [attr.title]="
@@ -720,7 +720,15 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     <span class="wz-cap-label">Captain</span>
                   }
                   <span>
-                    {{ r.playerData.nickname }}
+                    @let who = w.person(r);
+                    <sfl-person-name
+                      [name]="who.name"
+                      [nickname]="who.nickname"
+                      [surname]="who.surname"
+                      [focusable]="false"
+                    >
+                      {{ adminCallName(r.playerData) }}
+                    </sfl-person-name>
                     @if (r.isDual) {
                       <span class="wz-dual">transfer</span>
                     }
@@ -743,7 +751,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 }
                 <sfl-wizard-todo-flag
                   [playerId]="r.playerId"
-                  [name]="r.playerData.nickname"
+                  [name]="adminCallName(r.playerData)"
                 />
                 @if (!r.isCaptain && !r.isDual) {
                   <button
@@ -751,7 +759,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     type="button"
                     [attr.aria-label]="
                       'Add ' +
-                      r.playerData.nickname +
+                      adminCallName(r.playerData) +
                       ' to ' +
                       w.otherTeamName(team.id) +
                       ' too'
@@ -775,7 +783,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     type="button"
                     [attr.aria-label]="
                       'Remove ' +
-                      r.playerData.nickname +
+                      adminCallName(r.playerData) +
                       ' from ' +
                       w.teamName(team.id)
                     "
@@ -799,6 +807,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
   `,
 })
 export class WizardDraftStepComponent {
+  protected readonly adminCallName = adminCallName;
   protected readonly w = inject(WizardState);
   protected readonly filters = PLAYER_FILTERS;
   /** The toolbar of the step is fixed at the bottom: the picker opens above it. */

@@ -23,16 +23,20 @@ describe('the profile of a player in the admin area (S10.106)', () => {
   it('a saved player gives the fields: the person brings the name and the birth date', () => {
     expect(
       profileOf({
-        nickname: 'Twin',
         number: 14,
         note: 'The tall one',
         position: 'DEF',
         positionDetail: 'SEA',
         startYear: 2014,
-        user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
+        user: {
+          name: 'Ivan',
+          surname: 'Petrov',
+          nickname: 'Twin',
+          birthDate: '1991-03-02',
+        },
       }),
     ).toEqual({ ...fields, nickname: 'Twin', note: 'The tall one' });
-    expect(profileOf({ nickname: 'Alone' })).toEqual({
+    expect(profileOf({ user: { nickname: 'Alone' } })).toEqual({
       ...EMPTY_PROFILE,
       nickname: 'Alone',
     });
@@ -90,13 +94,14 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       [
         {
           id: 'a',
-          nickname: 'Twin',
+          displayName: 'Ivan Petrov',
           number: 14,
           note: 'The tall one',
-          user: { name: 'Ivan', surname: 'Petrov' },
+          photo: 'avatars/a',
+          user: { name: 'Ivan', surname: 'Petrov', nickname: 'Twin' },
           metadata: { bySeason: { '2027': season } },
         },
-        { id: 'b', nickname: 'New', user: 'u2' },
+        { id: 'b', displayName: 'New', user: 'u2' },
       ],
       2027,
       'Positional',
@@ -104,10 +109,11 @@ describe('the profile of a player in the admin area (S10.106)', () => {
 
     expect(rows[0]).toEqual({
       id: 'a',
+      name: 'Ivan Petrov',
       nickname: 'Twin',
+      picture: 'avatars/a',
       no: 14,
-      person: 'Ivan Petrov',
-      who: { name: 'Ivan', nickname: '', surname: 'Petrov' },
+      who: { name: 'Ivan', nickname: 'Twin', surname: 'Petrov' },
       deceased: false,
       archived: false,
       note: 'The tall one',
@@ -117,6 +123,11 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       mvp: 1,
       pts: 33,
     });
-    expect(rows[1]).toMatchObject({ person: '', games: 0, pts: 0, no: null });
+    expect(rows[1]).toMatchObject({
+      who: { name: '', nickname: '', surname: '' },
+      games: 0,
+      pts: 0,
+      no: null,
+    });
   });
 });

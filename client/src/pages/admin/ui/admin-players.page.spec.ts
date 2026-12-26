@@ -20,18 +20,26 @@ const range = vi.fn(() => of({ players: [{ id: 'a', active: true }] }));
 const players = [
   {
     id: 'a',
-    nickname: 'Twin',
+    displayName: 'Ivan P.',
+    wholeName: 'Ivan Petrov',
     position: 'DEF',
     number: 14,
     note: 'The tall one',
-    user: { name: 'Ivan', surname: 'Petrov' },
+    user: { name: 'Ivan', surname: 'Petrov', nickname: 'Twin' },
     metadata: { bySeason: { '2027': season } },
   },
-  { id: 'b', nickname: 'Newbie', user: { name: 'Olga' }, metadata: {} },
+  {
+    id: 'b',
+    displayName: 'Newbie',
+    wholeName: 'Newbie',
+    user: { name: 'Olga', nickname: 'Newbie' },
+    metadata: {},
+  },
   {
     id: 'c',
-    nickname: 'Gone',
-    user: { name: 'Max', archived: true },
+    displayName: 'Max G.',
+    wholeName: 'Max Gone',
+    user: { name: 'Max', surname: 'Gone', archived: true },
     metadata: {},
   },
 ];
@@ -61,12 +69,28 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     const { el } = setup();
 
     const row = el.querySelector('tr[data-id="a"]')!;
-    expect(row.textContent).toContain('Twin');
-    expect(row.textContent).toContain('Ivan Petrov · The tall one');
+    expect(row.textContent).toContain('Ivan Petrov');
+    expect(row.textContent).toMatch(/Twin\s+· The tall one/);
     const cells = [...row.querySelectorAll('td.r')].map(c =>
       c.textContent?.trim(),
     );
     expect(cells).toEqual(['6', '4', '3', '2', expect.any(String)]);
+  });
+
+  it('the nickname has the hint with the whole name (S10.95)', () => {
+    const { el, fixture } = setup();
+    const nickname = el.querySelector('tr[data-id="a"] sfl-person-name')!;
+    expect(nickname.textContent?.trim()).toBe('Twin');
+    expect(nickname.querySelector('.has-tip')).not.toBeNull();
+
+    nickname.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+    expect(
+      nickname
+        .querySelector('[role=tooltip]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Ivan «Twin» Petrov');
   });
 
   it('a player without games in the season has a dash, not zeros', () => {

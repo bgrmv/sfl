@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { publicNickname } from '@sfl/domain';
+
+import type { PlayerNames } from './player-names';
 
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
@@ -15,22 +18,35 @@ function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
   return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
 }
 
-/** What anyone may see about the person behind a player (S8.10). */
-const publicUser = (user: any, photo?: string, signedIn = false) =>
-  user && typeof user === 'object'
-    ? {
-        name: user.name,
-        // The nickname is of the person and public (S10.155)
-        nickname: user.nickname,
-        avatar: user.avatar,
-        ...gravatarOf(user, photo),
-        // The ribbon is public; the archive only for the lists of the signed-in (S8.32)
-        ...(user.deceased ? { deceased: true } : {}),
-        ...(signedIn && user.archived ? { archived: true } : {}),
-      }
-    : user;
+/** Who reads a player: each of the lower ones may read what the ones above may. */
+export type PlayerReader =
+  | 'guest'
+  | 'user'
+  /** Opens the admin area, where people are called by the whole name (S10.95). */
+  | 'staff'
+  /** Keeps players: the full record. */
+  | 'keeper';
+
+/** What a reader without the right to keep players sees of the person behind one (S8.10). */
+const shownUser = (user: any, reader: PlayerReader, photo?: string) => {
+  if (!user || typeof user !== 'object') return user;
+  const nickname =
+    reader === 'staff' ? user.nickname : publicNickname(user) || undefined;
+  return {
+    name: user.name,
+    ...(reader === 'staff' && user.surname ? { surname: user.surname } : {}),
+    // The nickname is of the person and public (S10.155), unless it says the hidden surname
+    ...(nickname ? { nickname } : {}),
+    avatar: user.avatar,
+    ...gravatarOf(user, photo),
+    // The ribbon is public; the archive only for the lists of the signed-in (S8.32)
+    ...(user.deceased ? { deceased: true } : {}),
+    ...(reader !== 'guest' && user.archived ? { archived: true } : {}),
+  };
+};
 
 /**
+ * `names`: of `playerNames`; the whole one goes to who opens the admin area only.
  * Public requests get no email, surname, user id, note or first year (the birth date and country are
  * stored but removed for everybody, S3.33); who keeps players gets the full record (the
  * edit and details screens need it). The card of one player adds the birth date for him
@@ -38,17 +54,24 @@ const publicUser = (user: any, photo?: string, signedIn = false) =>
  */
 export function presentPlayer<T extends PlayerLike>(
   player: T,
-  admin: boolean,
+  names: PlayerNames | undefined,
+  reader: PlayerReader,
   birthDate?: string,
-  signedIn = admin,
 ) {
-  const json = typeof player.toJSON === 'function' ? player.toJSON() : player;
+  const json = {
+    ...(typeof player.toJSON === 'function' ? player.toJSON() : player),
+    // `names` lacks a player only when he was made after they were read
+    displayName: names?.displayName ?? '',
+    ...(reader === 'staff' || reader === 'keeper'
+      ? { wholeName: names?.wholeName ?? '' }
+      : {}),
+  };
 
-  if (!admin) {
+  if (reader !== 'keeper') {
     const rest = { ...json };
     delete rest.note;
     delete rest.startYear;
-    return { ...rest, user: publicUser(json.user, json.photo, signedIn) };
+    return { ...rest, user: shownUser(json.user, reader, json.photo) };
   }
   if (!json.user || typeof json.user !== 'object') return json;
   return {

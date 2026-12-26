@@ -59,7 +59,7 @@ export function statsRows(
     r =>
       !text ||
       r.name.toLowerCase().includes(text) ||
-      r.person.toLowerCase().includes(text) ||
+      r.nickname.toLowerCase().includes(text) ||
       String(r.no) === text,
   );
 }

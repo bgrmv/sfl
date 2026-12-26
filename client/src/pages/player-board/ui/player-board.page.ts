@@ -197,7 +197,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         aria-label="Breadcrumb"
       >
         <a [routerLink]="'/stats' | sflPage">Players</a>
-        / {{ player()?.nickname ?? '…' }}
+        / {{ player()?.displayName ?? '…' }}
       </nav>
 
       @if (loading()) {
@@ -233,7 +233,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         @let p = player()!;
         @if (summaryOn()) {
           <sfl-player-top
-            [name]="p.nickname"
+            [name]="p.displayName"
             [number]="p.number"
             [src]="pictureOf(p)"
             [deceased]="isDeceased(p)"
@@ -256,7 +256,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           >
             <sfl-player-header
               class="k-grow"
-              [name]="p.nickname"
+              [name]="p.displayName"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
               [size]="96"
@@ -417,7 +417,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               <sfl-card title="Goals and assists">
                 <sfl-player-facts [facts]="scored()" />
               </sfl-card>
-              <sfl-card [title]="'The team with ' + p.nickname">
+              <sfl-card [title]="'The team with ' + p.displayName">
                 <sfl-player-facts [facts]="withTeam()" />
               </sfl-card>
               <sfl-card title="MVP">
@@ -666,7 +666,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                         <li>
                           <sfl-player-chip
                             class="k-grow"
-                            [name]="r.player.nickname"
+                            [name]="r.player.displayName"
                             [playerId]="r.player.id"
                             [src]="pictureOf(r.player)"
                             [deceased]="isDeceased(r.player)"
@@ -680,8 +680,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       }
                     </ul>
                     <p class="k-hint">
-                      Win rate of {{ p.nickname }} when this player was in the
-                      other team. At least 5 games.
+                      Win rate of {{ p.displayName }} when this player was in
+                      the other team. At least 5 games.
                     </p>
                   </sfl-card>
                   <sfl-card
@@ -693,7 +693,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                         <li>
                           <sfl-player-chip
                             class="k-grow"
-                            [name]="r.player.nickname"
+                            [name]="r.player.displayName"
                             [playerId]="r.player.id"
                             [src]="pictureOf(r.player)"
                             [deceased]="isDeceased(r.player)"
@@ -707,8 +707,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       }
                     </ul>
                     <p class="k-hint">
-                      Win rate of {{ p.nickname }} when this player was in the
-                      same team. At least 5 games.
+                      Win rate of {{ p.displayName }} when this player was in
+                      the same team. At least 5 games.
                     </p>
                   </sfl-card>
                 </div>
@@ -1078,7 +1078,7 @@ export class PlayerBoardPageComponent {
       new Map(
         this.store
           .playersEntities()
-          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
       ),
   );
   protected readonly seasonKeyOf = seasonKeyOf;

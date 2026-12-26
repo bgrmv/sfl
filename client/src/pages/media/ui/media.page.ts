@@ -337,9 +337,11 @@ export class MediaPageComponent {
       ? null
       : (this.folders().find(x => (x.season ?? 'unknown') === season) ?? null);
   });
-  private readonly nicknames = computed(
+  private readonly names = computed(
     () =>
-      new Map(this.playersStore.playersEntities().map(p => [p.id, p.nickname])),
+      new Map(
+        this.playersStore.playersEntities().map(p => [p.id, p.displayName]),
+      ),
   );
   private readonly mediaTags = computed(() =>
     (this.allTags() ?? [])
@@ -349,7 +351,7 @@ export class MediaPageComponent {
   protected readonly people = computed<MediaNames>(
     () =>
       new Map(
-        [...this.nicknames()].map(([id, label]) => [
+        [...this.names()].map(([id, label]) => [
           id,
           {
             label,
@@ -371,7 +373,7 @@ export class MediaPageComponent {
   protected readonly options = computed<SelectOption[]>(() => {
     const { players, tags } = this.f();
     return [
-      ...[...this.nicknames()]
+      ...[...this.names()]
         .filter(([id]) => !players.includes(id))
         .map(([id, label]) => ({
           id: `player:${id}`,
@@ -409,7 +411,7 @@ export class MediaPageComponent {
     return [
       ...players.map(id => ({
         id: `player:${id}`,
-        label: this.nicknames().get(id) ?? 'Player',
+        label: this.names().get(id) ?? 'Player',
         off: () => this.set({ players: players.filter(x => x !== id) }),
       })),
       ...tags.map(slug => ({
@@ -436,7 +438,7 @@ export class MediaPageComponent {
     const chosen = tags.flatMap(slug => this.tagId(slug) ?? []);
     return [
       ...alsoOn(this.photos(), 'playerIds', players).flatMap(id => {
-        const label = this.nicknames().get(id);
+        const label = this.names().get(id);
         return label ? [{ id: `player:${id}`, label }] : [];
       }),
       ...alsoOn(this.photos(), 'tagIds', chosen).flatMap(id => {

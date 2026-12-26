@@ -23,10 +23,7 @@ describe('data audit (S4.4)', () => {
         { _id: new Types.ObjectId(a.id) },
         { $set: { userId: 'old-field', position: 'striker?' } },
       );
-    await t.model('Player').collection.insertOne({
-      nickname: a.nickname.toUpperCase(),
-      metadata: {},
-    });
+    await t.model('Player').collection.insertOne({ number: 5, metadata: {} });
     await t.model('Comment').collection.insertOne({
       gameId: ghost,
       authorName: 'Secret Name',
@@ -39,7 +36,7 @@ describe('data audit (S4.4)', () => {
 
   it('profiles every collection with the share of each field', () => {
     expect(report.collections.players.count).toBeGreaterThanOrEqual(3);
-    expect(report.collections.players.fields.nickname.share).toBe(1);
+    expect(report.collections.players.fields.number.share).toBe(1);
   });
 
   it('finds a field the schema does not know (userId instead of user)', () => {
@@ -53,11 +50,10 @@ describe('data audit (S4.4)', () => {
     expect(broken).toMatchObject({ ref: 'Game', missing: 1 });
   });
 
-  it('finds a value outside an enum, a duplicate nickname and a player without a user', () => {
+  it('finds a value outside an enum and a player without a user', () => {
     expect(report.outsideEnum).toContainEqual(
       expect.objectContaining({ model: 'Player', path: 'position' }),
     );
-    expect(report.duplicates['players.nickname'].groups).toBe(1);
     expect(report.accounts.playersWithoutUser).toBe(1);
   });
 

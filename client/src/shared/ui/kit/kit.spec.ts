@@ -235,7 +235,7 @@ describe('sfl-state: loading, empty and error of a block', () => {
     const box = el.querySelector('#empty')!;
 
     expect(box.querySelector('sfl-icon')).not.toBeNull();
-    expect(box.querySelector('h3')?.textContent).toBe('No games yet');
+    expect(box.querySelector('h2')?.textContent).toBe('No games yet');
     expect(box.textContent).toContain('They appear once published.');
     expect(box.querySelector('button')?.textContent).toBe('Go');
   });
@@ -332,5 +332,48 @@ describe('views of a list: tabs with icons, the button colours, the states (S10.
         li.textContent?.replace(/\s+/g, ' ').trim(),
       ),
     ).toEqual(['4:1 Played', 'Your turn', 'No record']);
+  });
+});
+
+@Component({
+  imports: [...KIT],
+  template: `
+    <sfl-state
+      id="page"
+      title="Nothing here"
+    />
+    <sfl-card title="Links">
+      <sfl-state title="No links" />
+    </sfl-card>
+    <sfl-card title="Later">
+      @if (true) {
+        <sfl-state title="No games" />
+      }
+    </sfl-card>
+    <sfl-section title="Records">
+      <sfl-state title="No records" />
+    </sfl-section>
+  `,
+})
+class HeadingsHostComponent {}
+
+describe('sfl-state: its title follows the heading above it (S11.15)', () => {
+  it('h2 on a page, h3 under the title of a card or a section', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(HeadingsHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const levels = [...el.querySelectorAll('h2, h3')].map(
+      h => `${h.tagName} ${h.textContent?.trim()}`,
+    );
+    expect(levels).toEqual([
+      'H2 Nothing here',
+      'H2 Links',
+      'H3 No links',
+      'H2 Later',
+      'H3 No games',
+      'H2 Records',
+      'H3 No records',
+    ]);
   });
 });

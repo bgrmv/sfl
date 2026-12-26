@@ -55,7 +55,7 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
       playersEntities: signal([
         {
           id: 'p1',
-          nickname: 'Anna',
+          displayName: 'Anna',
           metadata: { bySeason: { '2026': season }, byCareer: season },
         },
       ]),
@@ -117,11 +117,30 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('shows no surname, whoever looks: neither in a hint nor as a nickname (S10.95)', () => {
+    const forStaff = (id: string, nickname: string) => ({
+      id,
+      displayName: `${id} P.`,
+      wholeName: `${id} Petrov`,
+      user: { name: id, surname: 'Petrov', nickname },
+      metadata: { bySeason: { '2026': season }, byCareer: season },
+    });
+    const { el } = render([
+      forStaff('Ivan', 'Vanya'),
+      forStaff('Oleg', 'Петров'),
+    ]);
+
+    expect(el.textContent).toContain('Ivan P.');
+    expect(el.textContent).toContain('Vanya');
+    expect(el.innerHTML).not.toMatch(/Petrov|Петров/);
+    expect(el.querySelector('sfl-person-name')).toBeNull();
+  });
+
   it('a search without a result offers to clear it (S10.167)', () => {
     const { fixture, el } = render([
       {
         id: 'p1',
-        nickname: 'Anna',
+        displayName: 'Anna',
         metadata: { bySeason: { '2026': season }, byCareer: season },
       },
     ]);
@@ -147,12 +166,12 @@ describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () =>
   describe('the shift of the place since the previous game (S10.57)', () => {
     const person = (
       id: string,
-      nickname: string,
+      displayName: string,
       now: object,
       before: object | null,
     ) => ({
       id,
-      nickname,
+      displayName,
       metadata: {
         bySeason: { '2027': now, '2026': season },
         byCareer: now,

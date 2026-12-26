@@ -1,8 +1,10 @@
+import { publicNickname } from './person-name.js';
+
 /** What the name of the author of a story is made of (GLOSSARY: Автор истории, S10.132). */
 export interface StoryAuthorPerson {
   name?: string | null;
   surname?: string | null;
-  /** The nickname of the linked player, else of the account. */
+  /** Left out when it says the surname (`publicNickname`). */
   nickname?: string | null;
 }
 
@@ -13,7 +15,7 @@ export interface StoryAuthorPerson {
 export function storyAuthorName(person: StoryAuthorPerson): string | undefined {
   const name = person.name?.trim() ?? '';
   const surname = person.surname?.trim() ?? '';
-  const nickname = person.nickname?.trim() ?? '';
+  const nickname = publicNickname(person);
   if (!name) return nickname || undefined;
   const initial = surname ? ` ${[...surname][0].toLocaleUpperCase()}.` : '';
   return `${name}${initial}${nickname ? ` (${nickname})` : ''}`;

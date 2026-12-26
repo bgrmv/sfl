@@ -144,8 +144,8 @@ function page(
           provide: PlayersStore,
           useValue: {
             playersEntities: signal([
-              { id: 'a', nickname: 'Ace' },
-              { id: 'b', nickname: 'Bob' },
+              { id: 'a', displayName: 'Ace' },
+              { id: 'b', displayName: 'Bob' },
             ]),
           },
         },

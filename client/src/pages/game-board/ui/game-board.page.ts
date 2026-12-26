@@ -27,7 +27,12 @@ import {
   MediaService,
   PhotoGridComponent,
 } from '@entities/media';
-import { isDeceased, PlayersService, PlayersStore } from '@entities/player';
+import {
+  callName,
+  isDeceased,
+  PlayersService,
+  PlayersStore,
+} from '@entities/player';
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
@@ -288,8 +293,8 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
             <sfl-system-switch [season]="season()" />
             <sfl-game-forecast
               [expected]="expected"
-              [aName]="'Team ' + d.a.name"
-              [bName]="'Team ' + d.b.name"
+              [aName]="d.a.team"
+              [bName]="d.b.team"
               [aColor]="d.a.color"
               [bColor]="d.b.color"
             />
@@ -915,11 +920,15 @@ export class GameBoardPageComponent {
       new Map(
         this.players
           .playersEntities()
-          .map(p => [p.id, { label: p.nickname, link: ['/players', p.id] }]),
+          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
       ),
   );
   private readonly names = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+    () =>
+      new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
+  );
+  private readonly callNames = computed(
+    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
   );
   private readonly deceased = computed(
     () =>
@@ -951,6 +960,7 @@ export class GameBoardPageComponent {
       this.system(),
       this.deceased(),
       this.numbers(),
+      this.callNames(),
     );
   });
 
@@ -990,7 +1000,9 @@ export class GameBoardPageComponent {
   );
   protected readonly duel = computed(() => {
     const answer = this.duelAnswer();
-    return answer ? duelView(answer, this.names(), this.system()) : null;
+    return answer
+      ? duelView(answer, this.names(), this.system(), this.callNames())
+      : null;
   });
   /** The announcement; a game with goals is already played, even on its own day. */
   protected readonly upcoming = computed(() => {

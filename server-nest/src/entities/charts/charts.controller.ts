@@ -10,25 +10,11 @@ import {
   ApiBadRequestResponse,
   ApiInternalServerErrorResponse,
   ApiOkResponse,
-  ApiProperty,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
 import { ChartsService } from './charts.service';
-
-export class DTO {
-  @ApiProperty({ required: true, type: String })
-  nickname: string;
-  number: number;
-
-  @ApiProperty({ required: true })
-  user: {
-    email?: string;
-    name?: string;
-    surname?: string;
-  };
-}
 
 /** The rating system a top is made by: the new one (total points) or the old one. */
 export enum TopPlayersSystem {
@@ -68,7 +54,10 @@ export class ChartsController {
       throw new BadRequestException(`limit is from 1 to ${MAX_TOP_PLAYERS}`);
     }
     return system === TopPlayersSystem.TotalPoints
-      ? await this.chartsService.topTotalPointsPlayers({ season, limit })
+      ? await this.chartsService.topTotalPointsPlayers({
+          season,
+          limit,
+        })
       : await this.chartsService.topAncientRatingSystemPlayers({
           season,
           limit,

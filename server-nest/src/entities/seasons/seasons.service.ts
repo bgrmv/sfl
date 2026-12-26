@@ -122,7 +122,7 @@ export class SeasonsService {
       .exec();
     const entrants = await this.players
       .find({ tournamentSeasons: season }, { _id: 1 })
-      .sort({ nickname: 1 })
+      .sort({ _id: 1 })
       .session(session)
       .lean()
       .exec();

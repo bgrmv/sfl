@@ -27,7 +27,7 @@ import {
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, adminCallName } from '@entities/player';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { TableQuery } from '@shared/lib/table-query';
@@ -791,10 +791,10 @@ export class AdminGamesPageComponent {
   private readonly features = inject(FeatureService);
   private readonly router = inject(Router);
   private readonly notify = injectNotifier();
-  /** Nicknames for "Team <captain>" (S10.97). */
+  /** Names of the captains for "Team <captain>" (S10.97). */
   private readonly nickOf = computed(() => {
     const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.nickname]),
+      this.players.playersEntities().map(p => [p.id, adminCallName(p)]),
     );
     return (id: string) => names.get(id);
   });

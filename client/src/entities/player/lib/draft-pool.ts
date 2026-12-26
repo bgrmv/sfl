@@ -9,6 +9,8 @@ import {
 } from '@shared/ui/kit';
 import {
   ALL_TIME,
+  adminCallName,
+  adminNameOf,
   ratingOf,
   seasonMetadata,
   signed,
@@ -28,7 +30,10 @@ export interface DraftStats {
 
 export interface DraftRow {
   id: string;
-  nickname: string;
+  /** How the league calls him, see `adminCallName`. */
+  name: string;
+  /** The name of the person, searched too. */
+  displayName: string;
   number: number | null;
   /** The position the player prefers (his profile), null when unknown. */
   position: string | null;
@@ -55,7 +60,7 @@ export interface DraftPoolConfig {
 }
 
 /**
- * Players for the draft: searched by nickname or number, narrowed by the chips "is / is not" and
+ * Players for the draft: searched by name, nickname or number, narrowed by the chips "is / is not" and
  * with the numbers of the season next to the name. Without any history nobody is rare, so
  * "Active" hides nobody.
  */
@@ -74,7 +79,8 @@ export function draftPool(
       (p as { positionDetail?: string | null }).positionDetail ?? null;
     return {
       id: p.id,
-      nickname: p.nickname,
+      name: adminCallName(p),
+      displayName: adminNameOf(p),
       number: p.number ?? null,
       position: pref,
       positionDetail: prefDetail,
@@ -99,14 +105,16 @@ export function draftPool(
         !q ||
         (byNumber
           ? String(r.number ?? '').startsWith(q)
-          : r.nickname.toLocaleLowerCase().includes(q)),
+          : [r.name, r.displayName].some(text =>
+              text.toLocaleLowerCase().includes(q),
+            )),
     )
     .sort((a, b) =>
       sort === 'points'
         ? b.points - a.points ||
           b.careerPoints - a.careerPoints ||
-          a.nickname.localeCompare(b.nickname)
-        : a.nickname.localeCompare(b.nickname),
+          a.name.localeCompare(b.name)
+        : a.name.localeCompare(b.name),
     );
 }
 

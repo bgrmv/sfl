@@ -44,7 +44,7 @@ const season = (points: number, captained: string[] = []) => ({
 });
 const player = (id: string, points: number, captained?: string[]) => ({
   id,
-  nickname: id.toUpperCase(),
+  displayName: id.toUpperCase(),
   metadata: {
     bySeason: { 2027: season(points, captained) },
     byCareer: season(points, captained),

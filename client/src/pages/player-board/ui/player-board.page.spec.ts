@@ -147,7 +147,7 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
   };
   const player = {
     id: 'anna',
-    nickname: 'Anna',
+    displayName: 'Anna',
     metadata: { bySeason: { '2027': season }, byCareer: season },
   };
 
@@ -227,7 +227,7 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
   };
   const captain = {
     id: 'boris',
-    nickname: 'Boris',
+    displayName: 'Boris',
     metadata: {
       bySeason: {
         '2027': metadata(8, { positionalRatingSystem: positional }),
@@ -335,11 +335,11 @@ describe('PlayerBoardPageComponent: how the player plays (S10.58)', () => {
   const players = [
     {
       id: 'anna',
-      nickname: 'Anna',
+      displayName: 'Anna',
       metadata: { bySeason: { '2027': season }, byCareer: season },
     },
-    { id: 'wolf', nickname: 'Wolf' },
-    { id: 'lynx', nickname: 'Lynx' },
+    { id: 'wolf', displayName: 'Wolf' },
+    { id: 'lynx', displayName: 'Lynx' },
   ];
   const system = (won: number) => ({
     style: [
@@ -470,7 +470,7 @@ describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
   };
   const player = {
     id: 'anna',
-    nickname: 'Anna',
+    displayName: 'Anna',
     number: 9,
     metadata: {
       bySeason: { '2026': metadata, '2027': metadata },

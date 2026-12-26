@@ -135,7 +135,7 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
     expect(res.status).toBe(400);
   });
 
-  it('the nickname goes to the person too: on creation and on a rename (S10.155)', async () => {
+  it('the nickname goes to the person, not to the player: on creation and on a rename (S10.155)', async () => {
     const userOf = async () => {
       const player = await t.model('Player').findById(playerId).lean();
       return t.model('User').findById(player.user).lean();
@@ -179,8 +179,7 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
       .set('Authorization', bearer(t))
       .send({ nickname: 'OTHER' });
     expect(rename.status).toBe(409);
-    const player = await t.model('Player').findById(playerId).lean();
-    expect(player.nickname).not.toBe('OTHER');
+    expect((await card()).body.data.user.nickname).not.toBe('OTHER');
   });
 
   describe('the usual position, the first year and the number (S10.184)', () => {
@@ -219,7 +218,7 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
       for (const key of ['number', 'position', 'positionDetail', 'startYear'])
         expect(player).not.toHaveProperty(key);
       // Nothing else went away with them
-      expect(player.nickname).toBeTruthy();
+      expect(player.user).toBeTruthy();
     });
 
     it('the first year is for who keeps players, in the card and in the list', async () => {

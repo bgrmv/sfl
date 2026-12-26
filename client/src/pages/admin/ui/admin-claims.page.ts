@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { PlayerClaim } from '@sfl/schemas';
+import { withNumber } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { AdminClaimsQueue } from '../model/claims-queue';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
@@ -69,17 +70,16 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 <div class="side">
                   <span class="k-label">Player</span>
                   <b>
-                    {{ c.player.nickname }}
-                    @if (c.player.number !== null) {
-                      #{{ c.player.number }}
-                    }
+                    {{ withNumber(c.player) }}
                   </b>
                   <span class="k-small k-muted">
                     <sfl-person-name
                       [name]="c.player.name ?? ''"
                       [nickname]="c.player.nickname"
                       [surname]="c.player.surname ?? ''"
-                    />
+                    >
+                      {{ c.player.nickname }}
+                    </sfl-person-name>
                   </span>
                 </div>
                 <div class="k-grow">
@@ -160,6 +160,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
   `,
 })
 export class AdminClaimsPageComponent {
+  protected readonly withNumber = withNumber;
   private readonly claims = inject(AdminClaimsQueue);
 
   protected readonly queue = this.claims.queue;

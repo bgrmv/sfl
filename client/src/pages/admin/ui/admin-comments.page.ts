@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
+  afterNextRender,
   Component,
+  ElementRef,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -39,6 +42,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
       />
       <sfl-card
         flag="FF_ADMIN_COMMENTS"
+        [sflKeepPlace]="queue()"
         [title]="'Waiting for review · ' + queue().length"
       >
         @if (loading()) {
@@ -51,7 +55,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
         } @else {
           <ul class="k-list">
             @for (c of queue(); track c.id) {
-              <li>
+              <li [attr.data-row]="c.id">
                 <div class="k-grow">
                   <b>{{ c.name }}</b>
                   @if (c.authorId && canOpenAccounts) {
@@ -102,7 +106,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
                     size="sm"
                     variant="ghost"
                     type="button"
-                    (click)="rejecting.set(null)"
+                    (click)="cancelReject(c)"
                   >
                     Cancel
                   </button>
@@ -120,6 +124,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
                     size="sm"
                     variant="ghost"
                     type="button"
+                    data-reject
                     (click)="startReject(c)"
                   >
                     Reject
@@ -161,6 +166,8 @@ export class AdminCommentsPageComponent {
   private readonly comments = inject(AdminCommentsQueue);
   /** The profile of the author opens for those who may open accounts (S10.96). */
   protected readonly canOpenAccounts = inject(AuthService).can('users.roles');
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly rejecting = signal<string | null>(null);
   protected readonly reason = signal('');
 
@@ -185,16 +192,34 @@ export class AdminCommentsPageComponent {
   protected startReject(comment: CommentInQueueDTO) {
     this.reason.set('');
     this.rejecting.set(comment.id);
+    this.focusIn(comment, 'input');
   }
 
-  /** The reason goes into the history of the comment (S10.92). */
+  protected cancelReject(comment: CommentInQueueDTO) {
+    this.rejecting.set(null);
+    this.focusIn(comment, '[data-reject]');
+  }
+
+  /** The pressed button is replaced: the focus goes on to what took its place (S11.15). */
+  private focusIn(comment: CommentInQueueDTO, selector: string) {
+    afterNextRender(
+      () =>
+        this.host
+          .querySelector<HTMLElement>(
+            `[data-row="${CSS.escape(comment.id)}"] ${selector}`,
+          )
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** The reason goes into the history of the comment (S10.92); it stays if the server refuses. */
   protected reject(comment: CommentInQueueDTO) {
     this.comments.verdict(
       comment,
       'rejected',
       this.reason().trim() || undefined,
     );
-    this.rejecting.set(null);
   }
 
   protected label(flag: CommentFlag): string {

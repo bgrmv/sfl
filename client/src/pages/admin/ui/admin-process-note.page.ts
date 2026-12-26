@@ -21,7 +21,7 @@ import {
 } from '@sfl/domain';
 import { STAFF_NOTE_MAX, type ApiError } from '@sfl/schemas';
 import { GamesStore, SeasonStore, type IGameDTO } from '@entities/game';
-import { PlayersService } from '@entities/player';
+import { PlayersService, adminNameOf, adminNickname } from '@entities/player';
 import { GameNoteStore } from '@features/game-note';
 import type { CanLeave } from '@shared/lib/can-leave';
 import { injectNotifier } from '@shared/store/inject-notifier';
@@ -292,8 +292,8 @@ export class AdminProcessNotePageComponent implements CanLeave {
       .subscribe(players =>
         this.league.set(
           players.map(p => [
-            p.nickname,
-            [p.user?.name, p.user?.surname].filter(Boolean).join(' '),
+            adminNickname(p),
+            adminNameOf(p),
             p.user?.surname ?? '',
           ]),
         ),
