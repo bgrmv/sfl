@@ -15,7 +15,13 @@ const league = [
   {
     id: 'kite',
     nickname: 'Kite',
-    user: { id: 'u1', name: 'Nikita', surname: 'Orlov', archived: true },
+    user: {
+      initials: 'NO',
+      id: 'u1',
+      name: 'Nikita',
+      surname: 'Orlov',
+      archived: true,
+    },
   },
   {
     id: 'falcon',
@@ -149,6 +155,7 @@ describe('adding a player (S10.46)', () => {
     expect(similar()).toEqual(['kite']);
     const row = el.querySelector('[data-similar="kite"]')!;
     expect(row.textContent).toContain('in the archive');
+    expect(row.querySelector('sfl-avatar')?.textContent?.trim()).toBe('NO');
     expect(row.textContent).toContain('similar nickname');
     expect(row.querySelector('a')?.getAttribute('href')).toBe(
       '/admin/players/kite',

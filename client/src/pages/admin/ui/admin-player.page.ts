@@ -18,7 +18,7 @@ import {
   personParts,
   PlayersService,
   type IPlayerDTO,
-  initials,
+  lettersOf,
   pictureOf,
 } from '@entities/player';
 import { SeasonStore } from '@entities/game';
@@ -120,6 +120,7 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
               [name]="p.nickname"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
+              [letters]="lettersOf(p)"
               [number]="p.number ?? null"
               [size]="48"
               [bold]="true"
@@ -185,7 +186,7 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
           title="Photo"
         >
           <sfl-avatar-editor
-            [text]="initialsOf(p.nickname)"
+            [text]="lettersOf(p)"
             [current]="p.photo ?? null"
             [removable]="!!p.photo"
             [busy]="savingPhoto()"
@@ -295,7 +296,7 @@ export class AdminPlayerPageComponent {
   // ---- the photo an admin sets (S15.4)
   protected readonly pictureOf = pictureOf;
   protected readonly isDeceased = isDeceased;
-  protected readonly initialsOf = initials;
+  protected readonly lettersOf = lettersOf;
   protected readonly savingPhoto = signal(false);
   private readonly photoEditor = viewChild(AvatarEditorComponent);
   protected readonly hasOwnPhoto = computed(() => {

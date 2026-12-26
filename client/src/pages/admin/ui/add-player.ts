@@ -133,6 +133,8 @@ export interface AddedPlayer {
                   <div class="ad-who">
                     <sfl-player-chip
                       [name]="p.nickname"
+                      [src]="p.picture"
+                      [letters]="p.letters"
                       [number]="p.number"
                       [deceased]="p.deceased"
                       [size]="28"

@@ -16,7 +16,6 @@ import {
   PlayerChipComponent,
   PlayersService,
   PlayersStatsStore,
-  pictureOf,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
 import { toResult } from '@shared/api/to-result';
@@ -232,7 +231,8 @@ import {
                           <sfl-player-chip
                             [name]="p.nickname"
                             [deceased]="p.deceased"
-                            [src]="pictureOf(p)"
+                            [src]="p.picture"
+                            [letters]="p.letters"
                             [number]="p.no"
                             [size]="28"
                             [bold]="true"
@@ -339,7 +339,6 @@ import {
   `,
 })
 export class AdminPlayersPageComponent {
-  protected readonly pictureOf = pictureOf;
   private readonly store = inject(PlayersStatsStore);
   private readonly router = inject(Router);
   protected readonly season = inject(SeasonStore).season;

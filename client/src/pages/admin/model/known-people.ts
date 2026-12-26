@@ -2,7 +2,9 @@ import type { KnownPerson } from '@sfl/domain';
 import {
   isArchived,
   isDeceased,
+  lettersOf,
   personParts,
+  pictureOf,
   type PlayerLike,
 } from '@entities/player';
 
@@ -11,6 +13,9 @@ export interface LeaguePerson extends KnownPerson {
   name: string;
   surname: string;
   number: number | null;
+  picture: string | null;
+  /** Shown without a picture (S13.10). */
+  letters: string;
   /** The account to bring back from the archive. */
   accountId: string | null;
   archived: boolean;
@@ -27,6 +32,8 @@ export const knownPeople = (players: readonly PlayerLike[]): LeaguePerson[] =>
       name,
       surname,
       number: p.number ?? null,
+      picture: pictureOf(p),
+      letters: lettersOf(p),
       accountId: (typeof user === 'object' ? user.id : user) ?? null,
       archived: isArchived(p),
       deceased: isDeceased(p),

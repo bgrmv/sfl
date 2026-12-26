@@ -61,9 +61,14 @@ describe('PrivacyPageComponent', () => {
   it('names the other sites the browser may ask', () => {
     const fixture = TestBed.createComponent(PrivacyPageComponent);
     fixture.detectChanges();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const text =
+      (fixture.nativeElement as HTMLElement).textContent?.replace(
+        /\s+/g,
+        ' ',
+      ) ?? '';
 
-    expect(text).toContain('Gravatar');
+    expect(text).toContain('may come from Google');
+    expect(text).not.toContain('Gravatar');
     expect(text).toContain('YouTube');
     expect(text).not.toContain('the only other request');
   });

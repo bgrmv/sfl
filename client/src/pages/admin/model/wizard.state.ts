@@ -46,6 +46,7 @@ import {
   draftStatChips,
   gamesToActivity,
   initials,
+  lettersOf,
   pictureOf,
   careerForm,
   careerForms,
@@ -1266,6 +1267,7 @@ export class WizardState {
     this.teams().map((team, place) => {
       const id = this.captainOf(team.id);
       const name = id ? this.nick(id) : '';
+      const player = this.players().find(p => p.id === id);
       // The card of a team is called by its colour: the captain is shown inside it
       const colour = teamColorLabel(team.color, place);
       // The first team of the game drafts first (GLOSSARY: Драфт)
@@ -1280,7 +1282,7 @@ export class WizardState {
         captain: {
           id,
           name,
-          ini: initials(name),
+          ini: player ? lettersOf(player) : initials(name),
           picture: this.pictureOf(id),
           rec: rec && rec.games > 0 ? rec : null,
         },

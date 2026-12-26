@@ -7097,7 +7097,7 @@
               "avatar": {
                 "type": "string"
               },
-              "gravatar": {
+              "initials": {
                 "type": "string"
               },
               "deceased": {
@@ -8877,7 +8877,7 @@
                     "avatar": {
                       "type": "string"
                     },
-                    "gravatar": {
+                    "initials": {
                       "type": "string"
                     },
                     "deceased": {

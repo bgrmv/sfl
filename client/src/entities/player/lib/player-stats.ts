@@ -91,7 +91,8 @@ export interface PlayerLike {
         /** The nickname of the person (S10.155). */
         nickname?: string;
         avatar?: string;
-        gravatar?: string;
+        /** The first letters of the name and the surname (S13.10). */
+        initials?: string;
         /** The states of the account (S8.32). */
         deceased?: boolean;
         archived?: boolean;
@@ -149,7 +150,7 @@ export interface RankingRow {
   formInjured: number[];
   /** Captained a game of the period (season, career or range), by the games themselves. */
   isCaptain: boolean;
-  /** The picture of the person, or the Gravatar link of the email; `null`: initials. */
+  /** The picture of the person; `null`: initials. */
   avatar: string | null;
   role: string | null;
   /** The side of the role: with it, the position code of the wizard filter (`DS`). */
@@ -272,6 +273,10 @@ export const initials = (name: string): string =>
     .slice(0, 2)
     .toUpperCase() || '?';
 
+/** Without a picture: the letters of the name and the surname, else of the nickname (S13.10). */
+export const lettersOf = (p: Pick<PlayerLike, 'nickname' | 'user'>): string =>
+  (typeof p.user === 'object' && p.user?.initials) || initials(p.nickname);
+
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
@@ -317,11 +322,11 @@ export function personParts(p: PlayerLike): PersonParts {
 
 /**
  * The one order of the pictures of a player (S15.4): the own photo of the person, the photo an admin
- * set, the Gravatar of the email (S10.30); without any of them, the initials.
+ * set; without them, the initials (S13.10).
  */
 export function pictureOf(p: PlayerLike): string | null {
   const user = typeof p.user === 'object' ? p.user : undefined;
-  return user?.avatar || p.photo || user?.gravatar || null;
+  return user?.avatar || p.photo || null;
 }
 
 /**
@@ -358,7 +363,7 @@ export function rankingRows(
           person: personOf(p),
           who: personParts(p),
           deceased: isDeceased(p),
-          ini: initials(p.nickname),
+          ini: lettersOf(p),
           no: p.number ?? null,
           days: m.totalGames,
           goals: m.totalGoals,
