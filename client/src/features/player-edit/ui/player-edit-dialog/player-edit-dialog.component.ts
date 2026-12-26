@@ -49,7 +49,7 @@ export class PlayerEditDialogComponent {
   protected readonly data: IPlayerDTO = inject(MAT_DIALOG_DATA);
 
   private readonly model = signal<PlayerEditForm>({
-    nickname: this.data.nickname ?? '',
+    nickname: this.data.user.nickname ?? '',
     number: this.data.number ?? 999,
     user: {
       email: this.data.user.email ?? '',

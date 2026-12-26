@@ -286,7 +286,7 @@ export class WizardHistoryComponent {
 
   private line(change: GameChangeDTO) {
     return changeLine(change, {
-      player: id => this.w.nick(id),
+      player: id => this.w.nameOf(id),
       team: id => this.w.teamName(id),
     });
   }

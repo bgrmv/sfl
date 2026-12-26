@@ -13,7 +13,7 @@ import {
   scoreSides,
   SeasonStore,
 } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, adminCallName } from '@entities/player';
 import { nextSaturday } from '@shared/lib/dates/saturdays';
 import { KIT } from '@shared/ui/kit';
 import { AuditService, type AuditEntry } from '../api/audit.service';
@@ -408,7 +408,7 @@ export class AdminDashboardPageComponent {
 
   protected readonly todo = computed(() => {
     const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.nickname]),
+      this.players.playersEntities().map(p => [p.id, adminCallName(p)]),
     );
     const rows = this.toPublish()
       .slice()

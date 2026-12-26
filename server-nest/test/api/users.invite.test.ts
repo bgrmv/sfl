@@ -129,7 +129,10 @@ describe('API: inviting a person and the card of an account (S10.93)', () => {
       expect(res.body.data).toMatchObject({
         id: userId,
         name: 'Test',
-        player: { id: player.id, nickname: player.nickname },
+        player: {
+          id: player.id,
+          displayName: expect.stringMatching(/^Test Secret/),
+        },
         identities: [{ provider: 'google', name: 'Google Name' }],
       });
       expect(JSON.stringify(res.body)).not.toContain('sub-');

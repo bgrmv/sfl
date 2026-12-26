@@ -70,3 +70,63 @@ export function filterByArea<
     }))
     .filter(item => item.changes.length > 0);
 }
+
+/** The changes of one release or stage, parted by who they are for (S10.195). */
+export interface ChangeDigest {
+  /** What a visitor or a player notices, corrections last; under a filter, the changes of the area. */
+  readonly people: readonly ReleaseChange[];
+  readonly organisers: readonly ReleaseChange[];
+  readonly technical: readonly ReleaseChange[];
+  /** Every story once: the numbers wait inside the fold. */
+  readonly stories: readonly ReleaseStory[];
+}
+
+export type ReleaseDigest = Omit<ReleaseNote, 'changes'> & ChangeDigest;
+
+export interface ReleaseDay {
+  readonly date: string;
+  readonly news: readonly ReleaseDigest[];
+  /** Releases of the day with nothing for a visitor. */
+  readonly quiet: readonly ReleaseDigest[];
+}
+
+/** A change without an area is for everybody: what only the staff sees is written as `Admin`. */
+export function digestOf<
+  T extends { readonly changes: readonly ReleaseChange[] },
+>(item: T, area: ReleaseArea | null): Omit<T, 'changes'> & ChangeDigest {
+  const { changes: all, ...rest } = item;
+  const changes = area ? all.filter(c => c.area === area) : all;
+  const technical = changes.filter(c => c.kind === 'Under the hood');
+  const seen = changes.filter(c => c.kind !== 'Under the hood');
+  const isStaff = (c: ReleaseChange) => !area && c.area === 'Admin';
+  return {
+    ...rest,
+    people: [
+      ...seen.filter(c => !isStaff(c) && c.kind !== 'Fixed'),
+      ...seen.filter(c => !isStaff(c) && c.kind === 'Fixed'),
+    ],
+    organisers: seen.filter(isStaff),
+    technical,
+    stories: [
+      ...new Map(changes.flatMap(c => c.stories).map(s => [s.id, s])).values(),
+    ],
+  };
+}
+
+/** Releases come newest first; dozens of them may share a day. */
+export function digestByDay(
+  releases: readonly ReleaseNote[],
+  area: ReleaseArea | null,
+): ReleaseDay[] {
+  const days = new Map<
+    string,
+    { news: ReleaseDigest[]; quiet: ReleaseDigest[] }
+  >();
+  for (const release of filterByArea(releases, area)) {
+    const digest = digestOf(release, area);
+    const day = days.get(release.date) ?? { news: [], quiet: [] };
+    (digest.people.length > 0 ? day.news : day.quiet).push(digest);
+    days.set(release.date, day);
+  }
+  return [...days].map(([date, day]) => ({ date, ...day }));
+}

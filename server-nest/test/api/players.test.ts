@@ -40,7 +40,10 @@ describe('API: players', () => {
 
     expect(isSuccess(res.status)).toBe(true);
     expect(res.body.data).toHaveLength(2);
-    expect(res.body.data[0]).toMatchObject({ nickname: 'Bomber', number: 9 });
+    expect(res.body.data[0]).toMatchObject({
+      user: { nickname: 'Bomber' },
+      number: 9,
+    });
     expect(res.body.data[0].user).toMatchObject({ email: 'bomber@sfl.test' });
   });
 
@@ -51,7 +54,7 @@ describe('API: players', () => {
     expect(byId.status).toBe(200);
     expect(byId.body.data).toMatchObject({
       id: player.id,
-      nickname: player.nickname,
+      displayName: expect.stringMatching(/^Test S\./),
     });
 
     const list = await t
@@ -91,7 +94,7 @@ describe('API: players', () => {
     expect(isSuccess(res.status)).toBe(true);
 
     const after = await t.api().get(`/rest/players/${player.id}`);
-    expect(after.body.data.nickname).toBe('Renamed');
+    expect(after.body.data.user.nickname).toBe('Renamed');
   });
 
   it('DELETE archives: the player and the user stay (S8.32)', async () => {
@@ -158,7 +161,7 @@ describe('API: players', () => {
       expect(after).not.toHaveProperty('isAdmin');
 
       const stored = await t.model('Player').findById(player.id).lean();
-      expect(stored.nickname).toBe('Whitelisted');
+      expect(after.nickname).toBe('Whitelisted');
       expect(JSON.stringify(stored.metadata ?? {})).not.toContain('hacked');
     });
 
@@ -275,12 +278,11 @@ describe('API: players', () => {
 
       expect(res.body.data.length).toBeGreaterThan(0);
       expect(res.body.data[0]).toMatchObject({
-        nickname: expect.any(String),
-        user: { name: 'Test' },
+        displayName: expect.stringMatching(/^Test S\./),
       });
     });
 
-    it('a public player keeps the nickname, number and the first name', async () => {
+    it('a public player keeps the number and the first name', async () => {
       const {
         body: { data: body },
       } = await t.api().get(`/rest/players/${playerId}`);
@@ -300,12 +302,13 @@ describe('API: players', () => {
       expect(res.body.data).toBeUndefined();
     });
 
-    it('a plain USER gets no personal data either', async () => {
+    it('a plain USER gets what a guest gets: no surname, no email, no id (S10.95)', async () => {
       const res = await t
         .api()
         .get(`/rest/players/${playerId}`)
         .set('Authorization', `Bearer ${t.userToken}`);
 
+      expect(res.body.data.user).toMatchObject({ name: 'Test' });
       expectNoPersonalData(res.body.data);
     });
 
@@ -507,13 +510,17 @@ describe('API: the entrants of the captains tournament (S10.138)', () => {
 
   it('a player joins and leaves a season; the list is public; joining twice changes nothing', async () => {
     const [a, b] = await createPlayers(t, 2);
-    expect(await entrants()).toEqual({ season: 2027, playerIds: [] });
+    expect(await entrants()).toEqual({
+      season: 2027,
+      playerIds: [],
+      calendar: [],
+    });
 
     const put = (id: string) =>
       t.api().put(`/rest/players/${id}/tournament/2027`).set(auth());
     expect((await put(a.id)).status).toBe(200);
     const twice = await put(a.id);
-    expect(twice.body.data).toEqual({ season: 2027, playerIds: [a.id] });
+    expect(twice.body.data).toMatchObject({ season: 2027, playerIds: [a.id] });
     await put(b.id);
     expect((await entrants()).playerIds.sort()).toEqual([a.id, b.id].sort());
     expect((await entrants(2026)).playerIds).toEqual([]);
@@ -525,7 +532,7 @@ describe('API: the entrants of the captains tournament (S10.138)', () => {
       .api()
       .delete(`/rest/players/${a.id}/tournament/2027`)
       .set(auth());
-    expect(left.body.data).toEqual({ season: 2027, playerIds: [b.id] });
+    expect(left.body.data).toMatchObject({ season: 2027, playerIds: [b.id] });
     await t.api().delete(`/rest/players/${b.id}/tournament/2027`).set(auth());
   });
 

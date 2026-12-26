@@ -56,13 +56,14 @@ const STORED = [
             </li>
             <li>
               <b>Account.</b>
-              First name and picture are shown next to the nickname; without a
-              picture, the first letters of the name and the surname. Surname
-              and the Google address you sign in with are seen only by the
-              league administrator and are not sent to other visitors; only
-              under a story of a game you wrote the first letter of the surname
-              is shown with your first name. Your birth date is seen by you and
-              by the staff who keep the list of players; the site tells it to
+              Everyone sees your first name, the first letter of your surname
+              and your picture next to the nickname; without a picture, the
+              first letters of the name and the surname. The whole surname is
+              seen only by the league staff in the admin area; a nickname that
+              is your surname is not shown to others either. The Google address
+              you sign in with is seen only by the league administrator and is
+              not sent to other visitors. Your birth date is seen by you and by
+              the staff who keep the list of players; the site tells it to
               everyone only if you choose so in your profile: the day and the
               month, or your age too, a week before the day. A country can be
               stored; nobody sees it. The league keeps no passwords: you sign in
@@ -88,9 +89,9 @@ const STORED = [
             <li>
               <b>Comments.</b>
               A comment on a game is written from your account. Visitors see it
-              with your nickname or first name after a moderator approves it. If
-              the account is deleted, the comment stays with the name "Former
-              user".
+              with your first name and the first letter of your surname after a
+              moderator approves it. If the account is deleted, the comment
+              stays with the name "Former user".
             </li>
             <li>
               <b>Sign-in.</b>

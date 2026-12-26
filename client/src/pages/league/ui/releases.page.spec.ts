@@ -6,7 +6,10 @@ import {
   type ReleaseChange,
   type ReleaseNote,
 } from '@shared/lib/release-notes';
-import { ReleasesPageComponent, RELEASES_SOURCE } from './releases.page';
+import { FeatureState } from '@shared/config/feature-state';
+import { of } from 'rxjs';
+import { RELEASES_SOURCE } from '../model/releases-source';
+import { ReleasesPageComponent } from './releases.page';
 
 const change = (area: ReleaseChange['area'], text: string): ReleaseChange => ({
   kind: 'New',
@@ -37,6 +40,10 @@ function render(next: typeof RELEASE_NOTES.next = []) {
       { provide: RELEASES_SOURCE, useValue: { releases, early, next } },
     ],
   });
+  TestBed.inject(FeatureState).follow(
+    of({ on: [], off: ['FF_RELEASES_FOR_PEOPLE'] }),
+    'me',
+  );
   const fixture = TestBed.createComponent(ReleasesPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -49,7 +56,7 @@ function render(next: typeof RELEASE_NOTES.next = []) {
   return { el, click, text: () => el.textContent ?? '' };
 }
 
-describe('ReleasesPageComponent', () => {
+describe('ReleasesPageComponent without FF_RELEASES_FOR_PEOPLE', () => {
   it('leads every change to its story in the repository', () => {
     const link = render().el.querySelector<HTMLAnchorElement>('li a');
     expect(link?.textContent?.trim()).toBe('S10.1');

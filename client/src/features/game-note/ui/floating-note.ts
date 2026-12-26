@@ -54,7 +54,7 @@ const EDGE = 48;
     .note.minimised {
       top: auto;
       right: auto;
-      bottom: var(--sfl-gap);
+      bottom: calc(var(--sfl-gap) + var(--sfl-shell-bottom, 0px));
       left: var(--sfl-gap);
       width: auto;
     }

@@ -267,11 +267,10 @@ describe('Google sign-in and linking (S8.13)', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.player).toEqual({
+        displayName: expect.stringMatching(/^Test S\./),
         nickname: player.nickname,
-        name: 'Test',
-        surname: 'Secret',
       });
-      expect(JSON.stringify(res.body)).not.toContain('@sfl.test');
+      expect(JSON.stringify(res.body)).not.toMatch(/@sfl\.test|Secret/);
     });
 
     it('answers the same for an unknown, expired, used and revoked link', async () => {

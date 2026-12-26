@@ -32,6 +32,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, isPageOn, KIT, steadyLoading } from '@shared/ui/kit';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
+  activeFilters,
   apiRange,
   effectiveRole,
   filterToPick,
@@ -58,6 +59,8 @@ import {
   type StatsQuery,
 } from '../model/stats-query';
 import { placeTrends, statsRows } from '../model/stats-rows';
+import { StatsLeadersComponent } from './stats-leaders';
+import { shareOf, StatsLinesComponent } from './stats-lines';
 import { strengths, withStrength } from '../model/stats-strength';
 
 type Load =
@@ -98,6 +101,8 @@ const WIDE = {
     PlaceShiftComponent,
     RatingCardComponent,
     RouterLink,
+    StatsLeadersComponent,
+    StatsLinesComponent,
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -313,7 +318,11 @@ const WIDE = {
     }
     .board-box {
       max-height: calc(
-        100dvh - var(--sfl-shell-top, 0px) - var(--sfl-stats-deck, 0px) - 16px
+        100dvh - var(--sfl-shell-top, 0px) - var(--sfl-shell-bottom, 0px) - var(
+            --sfl-stats-deck,
+            0px
+          ) -
+          16px
       );
       min-height: 320px;
       overflow: auto;
@@ -452,13 +461,107 @@ const WIDE = {
         padding-block: 0;
       }
       .board-box {
-        max-height: calc(100dvh - var(--sfl-shell-top, 0px) - 16px);
+        max-height: calc(
+          100dvh - var(--sfl-shell-top, 0px) - var(--sfl-shell-bottom, 0px) -
+            16px
+        );
       }
     }
     @media (max-width: 640px) {
       .board .player {
         min-width: 112px;
       }
+    }
+
+    /* One row of settings (S10.189): a list is a field, one of several is a frame */
+    .settings {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings .k-select {
+      width: auto;
+      min-height: 38px;
+      padding-block: 4px;
+    }
+    .more-filters {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      margin-left: auto;
+      padding: 0 14px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-text);
+      font: 600 var(--sfl-fs-sm) var(--sfl-font-body);
+      cursor: pointer;
+    }
+    .more-filters b {
+      min-width: 20px;
+      padding: 0 5px;
+      border-radius: var(--sfl-radius-pill);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
+      line-height: 20px;
+      text-align: center;
+    }
+    .filters[hidden] {
+      display: none;
+    }
+    p.zone {
+      margin: 0;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .chips button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--sfl-accent);
+      border-radius: var(--sfl-radius-pill);
+      background: transparent;
+      color: var(--sfl-text);
+      font: 600 var(--sfl-fs-xs) var(--sfl-font-body);
+      cursor: pointer;
+    }
+    .list-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px var(--sfl-gap);
+    }
+    .list-bar .search {
+      max-width: 420px;
+      margin-right: auto;
+    }
+    /* The points as a part of the points of the leader */
+    .board td.pts {
+      position: relative;
+    }
+    .board td.pts:has(.meter) {
+      min-width: 72px;
+    }
+    .meter {
+      position: absolute;
+      inset: auto 0 6px 8px;
+      height: 3px;
+      background: var(--sfl-chip);
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      background: var(--sfl-accent);
     }
 
     .more {
@@ -475,302 +578,248 @@ const WIDE = {
         title="Statistics"
         [lead]="lead()"
       >
-        <sfl-segmented
-          label="View"
-          [options]="viewOptions"
-          [icons]="viewIcons"
-          [value]="q().view === 'cards' ? 'Cards' : 'Table'"
-          (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
-        />
+        @if (!leadersOn()) {
+          <ng-container *ngTemplateOutlet="viewTpl" />
+        } @else if (rulesOn()) {
+          <ng-container *ngTemplateOutlet="rulesTpl" />
+        }
       </sfl-page-head>
 
-      @if (rulesOn()) {
-        <nav
-          class="rules-links"
-          aria-label="Rules"
-        >
-          <a
-            *sflPage="'/scoring'"
-            routerLink="/scoring"
-          >
-            How points work →
-          </a>
-          <a
-            *sflPage="'/rules'"
-            routerLink="/rules"
-          >
-            Codex →
-          </a>
-        </nav>
+      @if (rulesOn() && !leadersOn()) {
+        <ng-container *ngTemplateOutlet="rulesTpl" />
       }
 
       <div
         class="deck"
         sflHeightVar="--sfl-stats-deck"
       >
-        <section
-          class="filters"
-          aria-label="Filters"
-        >
-          <div class="zone">
-            <span
-              class="zone-title"
-              id="zone-system"
+        @if (leadersOn()) {
+          <section
+            class="settings"
+            aria-label="Settings"
+          >
+            <select
+              class="k-select"
+              aria-label="Season"
+              data-testid="stats-period"
+              (change)="pickPeriod($any($event.target).value)"
             >
-              System
-            </span>
-            <div
-              class="controls"
-              role="group"
-              aria-labelledby="zone-system"
-            >
-              @if (positional()) {
-                <sfl-segmented
-                  label="Scoring system"
-                  [options]="systemOptions"
-                  [value]="system()"
-                  (changed)="pickSystem($any($event))"
-                />
-              } @else {
-                <span class="fixed"><b>Ancient</b></span>
-              }
-              <span
-                class="rule"
-                data-testid="stats-rules"
+              <option
+                value="career"
+                [selected]="q().scope === 'career'"
               >
-                <sfl-info-tip [label]="'About the ' + system() + ' system'">
+                All time
+              </option>
+              @for (s of seasons; track s) {
+                <option
+                  [value]="s"
+                  [selected]="q().scope === 'season' && s === q().season"
+                >
+                  {{ label(s) }}
+                </option>
+              }
+            </select>
+            @if (positional()) {
+              <ng-container *ngTemplateOutlet="systemTpl" />
+            }
+            <ng-container *ngTemplateOutlet="numbersTpl" />
+            <button
+              class="more-filters"
+              type="button"
+              data-testid="stats-filters"
+              aria-controls="stats-filters"
+              [attr.aria-expanded]="open()"
+              (click)="open.set(!open())"
+            >
+              <sfl-icon
+                name="filter"
+                [size]="16"
+              />
+              Filters
+              @if (active().length; as n) {
+                <b>{{ n }}</b>
+              }
+            </button>
+          </section>
+          <section
+            id="stats-filters"
+            class="filters"
+            aria-label="Filters"
+            [hidden]="!open()"
+          >
+            @if (open()) {
+              <div class="zone">
+                <span
+                  class="zone-title"
+                  id="more-games"
+                >
+                  Games
+                </span>
+                <div
+                  class="controls"
+                  role="group"
+                  aria-labelledby="more-games"
+                >
+                  <ng-container *ngTemplateOutlet="rangeTpl" />
+                  <ng-container *ngTemplateOutlet="draftsTpl" />
+                  <ng-container *ngTemplateOutlet="minTpl" />
+                </div>
+              </div>
+              <div class="zone">
+                <span
+                  class="zone-title"
+                  id="more-players"
+                >
+                  Players
+                </span>
+                <div
+                  class="controls"
+                  role="group"
+                  aria-labelledby="more-players"
+                >
+                  <ng-container *ngTemplateOutlet="whoTpl" />
+                  <ng-container *ngTemplateOutlet="roleTpl" />
+                </div>
+              </div>
+              <p class="zone rule">
+                <span class="zone-title">Points</span>
+                <span>
                   {{ systemRule() }}
-                  @if (!positional()) {
-                    The positional system exists from S26/27.
-                  }
                   @if (mixed(); as m) {
                     Here it counts {{ m.positional }} of {{ m.games }} games,
                     those from S26/27.
                   }
-                </sfl-info-tip>
-              </span>
-            </div>
-          </div>
-
-          <div class="zone games">
-            <span
-              class="zone-title"
-              id="zone-games"
+                </span>
+              </p>
+            }
+          </section>
+          @if (active().length) {
+            <ul
+              class="chips"
+              aria-label="Active filters"
             >
-              Games
-            </span>
-            <div
-              class="controls"
-              role="group"
-              aria-labelledby="zone-games"
-            >
-              <sfl-segmented
-                label="Mode"
-                [options]="scopeOptions"
-                [value]="q().scope === 'career' ? 'Career' : 'Season'"
-                (changed)="go(withScope(q(), scopes[$event]))"
-              />
-              @if (q().scope === 'season') {
-                <label class="inline">
-                  Season
-                  <select
-                    class="k-select"
-                    (change)="go(withSeason(q(), +$any($event.target).value))"
-                  >
-                    @for (s of seasons; track s) {
-                      <option
-                        [value]="s"
-                        [selected]="s === q().season"
-                      >
-                        {{ label(s) }}
-                      </option>
-                    }
-                  </select>
-                </label>
-              }
-              @if (options().length) {
-                <label class="inline">
-                  From
-                  <select
-                    class="k-select"
-                    data-testid="stats-from"
-                    (change)="pickFrom($any($event.target).value)"
-                  >
-                    <option
-                      value=""
-                      [selected]="!q().from"
-                    >
-                      First game
-                    </option>
-                    <ng-container
-                      *ngTemplateOutlet="
-                        games;
-                        context: { $implicit: fromKey() }
-                      "
-                    />
-                  </select>
-                </label>
-                <label class="inline">
-                  to
-                  <select
-                    class="k-select"
-                    data-testid="stats-to"
-                    (change)="pickTo($any($event.target).value)"
-                  >
-                    <option
-                      value=""
-                      [selected]="!q().to"
-                    >
-                      Last game
-                    </option>
-                    <ng-container
-                      *ngTemplateOutlet="games; context: { $implicit: toKey() }"
-                    />
-                  </select>
-                </label>
-                @if (q().from || q().to) {
+              @for (f of active(); track f.key) {
+                <li>
                   <button
-                    sflBtn
-                    variant="ghost"
-                    size="sm"
                     type="button"
-                    (click)="set({ from: null, to: null })"
+                    [attr.aria-label]="'Remove filter: ' + f.label"
+                    (click)="set(f.off)"
                   >
-                    All games
+                    {{ f.label }}
+                    <span aria-hidden="true">×</span>
                   </button>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <section
+            class="filters"
+            aria-label="Filters"
+          >
+            <div class="zone">
+              <span
+                class="zone-title"
+                id="zone-system"
+              >
+                System
+              </span>
+              <div
+                class="controls"
+                role="group"
+                aria-labelledby="zone-system"
+              >
+                @if (positional()) {
+                  <ng-container *ngTemplateOutlet="systemTpl" />
+                } @else {
+                  <span class="fixed"><b>Ancient</b></span>
                 }
-              }
-              @if (canDrafts()) {
-                <label
-                  class="k-check"
-                  data-testid="drafts"
+                <span
+                  class="rule"
+                  data-testid="stats-rules"
                 >
-                  <input
-                    type="checkbox"
-                    [checked]="q().drafts"
-                    (change)="set({ drafts: $any($event.target).checked })"
-                  />
-                  Drafts
-                  <sfl-info-tip label="About drafts">
-                    Count the unpublished games too: a preview for the staff.
-                    The ranking of the league stays the published games.
+                  <sfl-info-tip [label]="'About the ' + system() + ' system'">
+                    {{ systemRule() }}
+                    @if (!positional()) {
+                      The positional system exists from S26/27.
+                    }
+                    @if (mixed(); as m) {
+                      Here it counts {{ m.positional }} of {{ m.games }} games,
+                      those from S26/27.
+                    }
                   </sfl-info-tip>
-                </label>
-              }
-              <span class="count">
+                </span>
+              </div>
+            </div>
+
+            <div class="zone games">
+              <span
+                class="zone-title"
+                id="zone-games"
+              >
+                Games
+              </span>
+              <div
+                class="controls"
+                role="group"
+                aria-labelledby="zone-games"
+              >
                 <sfl-segmented
-                  label="Numbers"
-                  [options]="valueOptions"
-                  [value]="q().values === 'game' ? 'Per game' : 'Total'"
-                  (changed)="
-                    go(
-                      withValues(q(), $event === 'Per game' ? 'game' : 'total')
-                    )
-                  "
+                  label="Mode"
+                  [options]="scopeOptions"
+                  [value]="q().scope === 'career' ? 'Career' : 'Season'"
+                  (changed)="go(withScope(q(), scopes[$event]))"
                 />
-                <sfl-info-tip label="About total and per game">
-                  Total: the sums of the chosen games. Per game: every number
-                  divided by the games played, the place by points per game.
-                </sfl-info-tip>
-                @if (q().values === 'game') {
+                @if (q().scope === 'season') {
                   <label class="inline">
-                    Min. games
-                    <input
-                      class="k-input min"
-                      type="number"
-                      min="0"
-                      inputmode="numeric"
-                      [value]="q().min"
-                      (change)="pickMin($any($event.target).value)"
-                    />
-                    <sfl-info-tip label="About min. games">
-                      {{ countHelp() }}
-                    </sfl-info-tip>
+                    Season
+                    <select
+                      class="k-select"
+                      (change)="go(withSeason(q(), +$any($event.target).value))"
+                    >
+                      @for (s of seasons; track s) {
+                        <option
+                          [value]="s"
+                          [selected]="s === q().season"
+                        >
+                          {{ label(s) }}
+                        </option>
+                      }
+                    </select>
                   </label>
                 }
-              </span>
-            </div>
-          </div>
-
-          <div class="zone">
-            <span
-              class="zone-title"
-              id="zone-players"
-            >
-              Players
-            </span>
-            <div
-              class="controls"
-              role="group"
-              aria-labelledby="zone-players"
-            >
-              <div class="search">
-                <label
-                  class="k-visually-hidden"
-                  for="stats-q"
-                >
-                  Search
-                </label>
-                <input
-                  id="stats-q"
-                  class="k-input"
-                  type="search"
-                  placeholder="Search by name or number"
-                  [value]="q().q"
-                  (input)="search($any($event.target).value)"
-                  (keydown.enter)="search($any($event.target).value, true)"
-                />
-              </div>
-              <label class="k-check">
-                <input
-                  type="checkbox"
-                  [checked]="q().active"
-                  (change)="set({ active: $any($event.target).checked })"
-                />
-                Active only
-              </label>
-              <label class="k-check">
-                <input
-                  type="checkbox"
-                  [checked]="q().captains"
-                  (change)="set({ captains: $any($event.target).checked })"
-                />
-                Captains
-                <sfl-info-tip label="About captains">
-                  Who captained at least one game of the period; with Drafts on,
-                  the drafts count too.
-                </sfl-info-tip>
-              </label>
-              @if (roleFilter()) {
-                <span
-                  class="position"
-                  role="group"
-                  aria-label="Main position"
-                >
-                  <button
-                    sflBtn
-                    size="sm"
-                    type="button"
-                    [variant]="q().role ? 'ghost' : 'primary'"
-                    [attr.aria-pressed]="!q().role"
-                    (click)="set({ role: null })"
-                  >
-                    All
-                  </button>
-                  <sfl-position-select
-                    label="Main position"
-                    [placeholder]="
-                      q().role === 'None' ? 'No position' : 'Position'
-                    "
-                    [value]="pick().role"
-                    [detail]="pick().detail"
-                    (picked)="set({ role: toFilter($event) })"
-                  />
+                <ng-container *ngTemplateOutlet="rangeTpl" />
+                <ng-container *ngTemplateOutlet="draftsTpl" />
+                <span class="count">
+                  <ng-container *ngTemplateOutlet="numbersTpl" />
+                  <sfl-info-tip label="About total and per game">
+                    Total: the sums of the chosen games. Per game: every number
+                    divided by the games played, the place by points per game.
+                  </sfl-info-tip>
+                  <ng-container *ngTemplateOutlet="minTpl" />
                 </span>
-              }
+              </div>
             </div>
-          </div>
-        </section>
+
+            <div class="zone">
+              <span
+                class="zone-title"
+                id="zone-players"
+              >
+                Players
+              </span>
+              <div
+                class="controls"
+                role="group"
+                aria-labelledby="zone-players"
+              >
+                <ng-container *ngTemplateOutlet="searchTpl" />
+                <ng-container *ngTemplateOutlet="whoTpl" />
+                <ng-container *ngTemplateOutlet="roleTpl" />
+              </div>
+            </div>
+          </section>
+        }
       </div>
 
       @if (draftGames(); as n) {
@@ -783,6 +832,17 @@ const WIDE = {
           Includes {{ n }} unpublished {{ n === 1 ? 'game' : 'games' }}: not the
           official ranking.
         </p>
+      }
+
+      @if (leadersOn() && !loading() && !failed() && ranked().length) {
+        <sfl-stats-leaders
+          [rows]="ranked()"
+          [trends]="trends()"
+        />
+        <div class="list-bar">
+          <ng-container *ngTemplateOutlet="searchTpl" />
+          <ng-container *ngTemplateOutlet="viewTpl" />
+        </div>
       }
 
       @if (failed()) {
@@ -1003,15 +1063,9 @@ const WIDE = {
                         [number]="r.no"
                         [bold]="true"
                       >
-                        @if (r.person) {
+                        @if (r.nickname) {
                           {{ r.no ? ' · ' : '' }}
-                          <sfl-person-name
-                            [name]="r.who.name"
-                            [nickname]="r.who.nickname"
-                            [surname]="r.who.surname"
-                          >
-                            {{ r.person }}
-                          </sfl-person-name>
+                          {{ r.nickname }}
                         }
                       </sfl-player-chip>
                     </td>
@@ -1045,7 +1099,19 @@ const WIDE = {
                     <td class="c">{{ signed(r.pm) }}</td>
                     <td class="c">{{ signed(r.lr) }}</td>
                     <td class="c">{{ r.mvp }}</td>
-                    <td class="pts">{{ r.pts }}</td>
+                    <td class="pts">
+                      {{ r.pts }}
+                      @if (leadersOn()) {
+                        <span
+                          class="meter"
+                          aria-hidden="true"
+                        >
+                          <i
+                            [style.width.%]="share(r.pts, ranked()[0].pts)"
+                          ></i>
+                        </span>
+                      }
+                    </td>
                     <td class="mark">
                       <sup>
                         <sfl-place-shift [shift]="trends().get(r.id)" />
@@ -1079,6 +1145,13 @@ const WIDE = {
             <span class="nudge">›</span>
           </span>
         </div>
+      } @else if (leadersOn()) {
+        <sfl-stats-lines
+          [rows]="shown()"
+          [most]="ranked()[0].pts"
+          [trends]="trends()"
+          [label]="caption()"
+        />
       } @else {
         <div class="k-grid">
           @for (r of shown(); track r.id) {
@@ -1136,6 +1209,218 @@ const WIDE = {
       </p>
     </div>
 
+    <ng-template #rangeTpl>
+      @if (options().length) {
+        <label class="inline">
+          From
+          <select
+            class="k-select"
+            data-testid="stats-from"
+            (change)="pickFrom($any($event.target).value)"
+          >
+            <option
+              value=""
+              [selected]="!q().from"
+            >
+              First game
+            </option>
+            <ng-container
+              *ngTemplateOutlet="games; context: { $implicit: fromKey() }"
+            />
+          </select>
+        </label>
+        <label class="inline">
+          to
+          <select
+            class="k-select"
+            data-testid="stats-to"
+            (change)="pickTo($any($event.target).value)"
+          >
+            <option
+              value=""
+              [selected]="!q().to"
+            >
+              Last game
+            </option>
+            <ng-container
+              *ngTemplateOutlet="games; context: { $implicit: toKey() }"
+            />
+          </select>
+        </label>
+        @if (q().from || q().to) {
+          <button
+            sflBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            (click)="set({ from: null, to: null })"
+          >
+            All games
+          </button>
+        }
+      }
+    </ng-template>
+
+    <ng-template #draftsTpl>
+      @if (canDrafts()) {
+        <label
+          class="k-check"
+          data-testid="drafts"
+        >
+          <input
+            type="checkbox"
+            [checked]="q().drafts"
+            (change)="set({ drafts: $any($event.target).checked })"
+          />
+          Drafts
+          <sfl-info-tip label="About drafts">
+            Count the unpublished games too: a preview for the staff. The
+            ranking of the league stays the published games.
+          </sfl-info-tip>
+        </label>
+      }
+    </ng-template>
+
+    <ng-template #minTpl>
+      @if (q().values === 'game') {
+        <label class="inline">
+          Min. games
+          <input
+            class="k-input min"
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [value]="q().min"
+            (change)="pickMin($any($event.target).value)"
+          />
+          <sfl-info-tip label="About min. games">
+            {{ countHelp() }}
+          </sfl-info-tip>
+        </label>
+      }
+    </ng-template>
+
+    <ng-template #roleTpl>
+      @if (roleFilter()) {
+        <span
+          class="position"
+          role="group"
+          aria-label="Main position"
+        >
+          <button
+            sflBtn
+            size="sm"
+            type="button"
+            [variant]="q().role ? 'ghost' : 'primary'"
+            [attr.aria-pressed]="!q().role"
+            (click)="set({ role: null })"
+          >
+            All
+          </button>
+          <sfl-position-select
+            label="Main position"
+            [placeholder]="q().role === 'None' ? 'No position' : 'Position'"
+            [value]="pick().role"
+            [detail]="pick().detail"
+            (picked)="set({ role: toFilter($event) })"
+          />
+        </span>
+      }
+    </ng-template>
+
+    <ng-template #searchTpl>
+      <div class="search">
+        <label
+          class="k-visually-hidden"
+          for="stats-q"
+        >
+          Search
+        </label>
+        <input
+          id="stats-q"
+          class="k-input"
+          type="search"
+          placeholder="Search by name or number"
+          [value]="q().q"
+          (input)="search($any($event.target).value)"
+          (keydown.enter)="search($any($event.target).value, true)"
+        />
+      </div>
+    </ng-template>
+
+    <ng-template #whoTpl>
+      <label class="k-check">
+        <input
+          type="checkbox"
+          [checked]="q().active"
+          (change)="set({ active: $any($event.target).checked })"
+        />
+        Active only
+      </label>
+      <label class="k-check">
+        <input
+          type="checkbox"
+          [checked]="q().captains"
+          (change)="set({ captains: $any($event.target).checked })"
+        />
+        Captains
+        <sfl-info-tip label="About captains">
+          Who captained at least one game of the period; with Drafts on, the
+          drafts count too.
+        </sfl-info-tip>
+      </label>
+    </ng-template>
+
+    <ng-template #numbersTpl>
+      <sfl-segmented
+        label="Numbers"
+        [options]="valueOptions"
+        [value]="q().values === 'game' ? 'Per game' : 'Total'"
+        (changed)="
+          go(withValues(q(), $event === 'Per game' ? 'game' : 'total'))
+        "
+      />
+    </ng-template>
+
+    <ng-template #viewTpl>
+      <sfl-segmented
+        label="View"
+        [options]="viewOptions"
+        [icons]="viewIcons"
+        [value]="q().view === 'cards' ? 'Cards' : 'Table'"
+        (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
+      />
+    </ng-template>
+
+    <ng-template #rulesTpl>
+      <nav
+        class="rules-links"
+        aria-label="Rules"
+      >
+        <a
+          *sflPage="'/scoring'"
+          routerLink="/scoring"
+        >
+          How points work →
+        </a>
+        <a
+          *sflPage="'/rules'"
+          routerLink="/rules"
+        >
+          Codex →
+        </a>
+      </nav>
+    </ng-template>
+
+    <ng-template #systemTpl>
+      <sfl-segmented
+        label="Scoring system"
+        [options]="systemOptions"
+        [value]="system()"
+        (changed)="pickSystem($any($event))"
+      />
+    </ng-template>
+
     <ng-template
       #games
       let-selected
@@ -1177,6 +1462,14 @@ export class StatsBoardPageComponent {
   /** Drafts are a preview for those who confirm games, as in the list of games. */
   protected readonly canDrafts = computed(() => this.auth.can('games.confirm'));
   private readonly today = new Date();
+  /** The narrow screen the page was opened on: the list fits it, the table scrolls sideways. */
+  private readonly phone = matchMedia('(max-width: 640px)').matches;
+  /** One row of settings, the leaders and the short list (S10.189); off: the former page. */
+  protected readonly leadersOn = computed(() =>
+    this.features.isOn('FF_STATS_LEADERS'),
+  );
+  protected readonly open = signal(false);
+  protected readonly share = shareOf;
 
   protected readonly signed = signed;
   /** Two digits, as the points per game; no strength: a dash. */
@@ -1246,6 +1539,7 @@ export class StatsBoardPageComponent {
       this.preferences.current(),
       this.ratingSystem.system(),
       this.today,
+      this.phone && this.leadersOn() ? 'cards' : 'table',
     ),
   );
   protected readonly q = computed(() => {
@@ -1262,6 +1556,10 @@ export class StatsBoardPageComponent {
   /** The position filter on the beach pitch of the wizard. */
   protected readonly pick = computed(() => filterToPick(this.q().role));
   protected readonly toFilter = pickToFilter;
+
+  protected readonly active = computed(() =>
+    activeFilters(this.q(), this.canDrafts()),
+  );
 
   private readonly range = computed(() =>
     JSON.stringify(apiRange(this.q(), this.canDrafts())),
@@ -1325,9 +1623,9 @@ export class StatsBoardPageComponent {
   private readonly ranking = computed(() =>
     rankingRows(this.data()?.players ?? [], RANGE, this.system()),
   );
-  /** How many players the filters leave, the search aside: the last place of the table. */
-  protected readonly ranked = computed(
-    () => statsRows(this.ranking(), { ...this.q(), q: '' }).length,
+  /** The players the filters leave, the search aside: the leaders and the last place. */
+  protected readonly ranked = computed(() =>
+    statsRows(this.ranking(), { ...this.q(), q: '' }),
   );
   /** The whole career without ends: the strength of the period is the career's. */
   protected readonly wholeCareer = computed(() => {
@@ -1421,7 +1719,9 @@ export class StatsBoardPageComponent {
   protected readonly lead = computed(() => {
     const d = this.data();
     const scope = this.describe();
-    return d ? `${this.ranked()} players · ${d.games} games · ${scope}` : scope;
+    return d
+      ? `${this.ranked().length} players · ${d.games} games · ${scope}`
+      : scope;
   });
   protected readonly caption = computed(
     () => `Player ranking, ${this.system()} system, ${this.describe()}`,
@@ -1477,6 +1777,16 @@ export class StatsBoardPageComponent {
 
   protected set(patch: Partial<StatsQuery>) {
     this.go({ ...this.q(), ...patch });
+  }
+
+  /** All time or a season, one list instead of a switch and a list. */
+  protected pickPeriod(value: string) {
+    const q = this.q();
+    this.go(
+      value === 'career'
+        ? withScope(q, 'career')
+        : withSeason(withScope(q, 'season'), Number(value)),
+    );
   }
 
   protected pickFrom(value: string) {

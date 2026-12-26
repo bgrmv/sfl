@@ -477,6 +477,7 @@ export class PitchComponent {
             <sfl-shirt
               [color]="color"
               [number]="aNumber()"
+              [captain]="true"
               [size]="72"
             />
           }
@@ -499,6 +500,7 @@ export class PitchComponent {
             <sfl-shirt
               [color]="color"
               [number]="bNumber()"
+              [captain]="true"
               [size]="72"
             />
           }

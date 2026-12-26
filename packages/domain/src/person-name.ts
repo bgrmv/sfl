@@ -1,0 +1,108 @@
+/** What the shown name of a person is made of (GLOSSARY: Показ имени, S10.95). */
+export interface NamedPerson {
+  id: string;
+  name?: string | null;
+  surname?: string | null;
+  nickname?: string | null;
+  /** The shirt number: tells namesakes apart. */
+  number?: number | null;
+}
+
+/** `whole`: the surname is shown, the admin area; `initial`: only its first letter, everywhere else. */
+export type NameView = 'whole' | 'initial';
+
+const clean = (text?: string | null) => text?.trim() ?? '';
+const initial = (text: string) => `${[...text][0].toLocaleUpperCase()}.`;
+const fold = (text: string) => text.toLocaleLowerCase();
+
+const LATIN: Record<string, string> = Object.fromEntries(
+  'а:a б:b в:v г:g д:d е:e ж:zh з:z и:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:c ч:ch ш:sh щ:sh ъ: ы:i ь: э:e ю:iu я:ia'
+    .split(' ')
+    .map(pair => pair.split(':')),
+);
+/**
+ * One rough spelling of a name for the ways it is written in Latvia: "Захаров", "Zakharov",
+ * "Zaharovs"; "Bērziņš" and "Berzins". Too much taken as the same only hides a nickname.
+ */
+const spelling = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[čšž]/g, letter => ({ č: 'ch', š: 'sh', ž: 'zh' })[letter]!)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[а-я]/g, letter => LATIN[letter] ?? letter)
+    .replace(/s(?:h?ch|c)/g, 'sh')
+    .replace(/kh/g, 'h')
+    .replace(/ts/g, 'c')
+    .replace(/[yj]/g, 'i')
+    .replace(/i(?=[aeou])/g, '')
+    .replace(/w/g, 'v')
+    .replace(/(\p{L})\1+/gu, '$1');
+/** The words of a name, without the Latvian ending of a man's surname. */
+const words = (text: string) =>
+  (spelling(text).match(/\p{L}+/gu) ?? []).map(word =>
+    word.length > 4 ? word.replace(/sh?$/, '') : word,
+  );
+
+/**
+ * The nickname to show where the surname is hidden: one that says the surname ("Petrov",
+ * "Петров 7") is hidden with it (the owner, 2026-12-25). Empty: nothing to show.
+ */
+export function publicNickname(
+  person: Pick<NamedPerson, 'nickname' | 'surname'>,
+): string {
+  const nickname = clean(person.nickname);
+  const surname = words(clean(person.surname)).join(' ');
+  return surname && ` ${words(nickname).join(' ')} `.includes(` ${surname} `)
+    ? ''
+    : nickname;
+}
+
+/**
+ * One person, namesakes aside: "Ivan Petrov" or "Ivan P.". Without a name or a surname the
+ * nickname says more than the part that is left; a person with nothing at all has left the league.
+ */
+export function displayName(person: NamedPerson, view: NameView): string {
+  const name = clean(person.name);
+  const surname = clean(person.surname);
+  if (name && surname) {
+    return `${name} ${view === 'whole' ? surname : initial(surname)}`;
+  }
+  const known =
+    view === 'whole'
+      ? clean(person.nickname) || name || surname
+      : publicNickname(person) || name;
+  if (known) return known;
+  const label = person.number ?? person.id.slice(-4);
+  return surname ? `Player ${label}` : `Former player ${label}`;
+}
+
+function repeated(texts: readonly string[]): Set<string> {
+  const seen = new Set<string>();
+  return new Set(
+    texts.map(fold).filter(text => seen.has(text) || !seen.add(text)),
+  );
+}
+
+/**
+ * The names of all people of a list by id: namesakes get the shirt number, "Ivan P. #7". Give it
+ * everybody who may stand side by side, not only the ones to show.
+ */
+export function displayNames(
+  people: readonly NamedPerson[],
+  view: NameView,
+): Map<string, string> {
+  const rows = people.map(person => ({
+    person,
+    shown: displayName(person, view),
+  }));
+  const same = repeated(rows.map(r => r.shown));
+  return new Map(
+    rows.map(({ person, shown }) => [
+      person.id,
+      same.has(fold(shown)) && person.number
+        ? `${shown} #${person.number}`
+        : shown,
+    ]),
+  );
+}

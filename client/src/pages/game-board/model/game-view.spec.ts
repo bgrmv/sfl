@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { scoreTimeline } from '@sfl/domain';
-import { contribution, gameFacts, gameView, goalKinds } from './game-view';
+import {
+  contribution,
+  duelView,
+  gameFacts,
+  gameView,
+  goalKinds,
+} from './game-view';
 
 const stat = (playerId: string, teamId: string, over = {}) => ({
   playerId,
@@ -343,7 +349,32 @@ describe('gameView: the feed of the goals and the MVP (S10.150)', () => {
 });
 
 describe('gameView: the fans of the game (S10.141)', () => {
-  it('a player is named by the nickname the page knows and links to his page, anyone else is text', () => {
+  it('the duel names the captains in full and their teams by the nickname', () => {
+    const v = duelView(
+      {
+        season: 2026,
+        number: 7,
+        playedAt: new Date(2026, 1, 7),
+        upcoming: true,
+        captains: [
+          { playerId: 'a', color: 'yellow' },
+          { playerId: 'x', color: 'red' },
+        ],
+        ancient: {},
+      } as unknown as Parameters<typeof duelView>[0],
+      new Map([
+        ['a', 'Anna O.'],
+        ['x', 'Xan P.'],
+      ]),
+      'Ancient',
+      new Map([['a', 'Rocket']]),
+    );
+
+    expect([v.a.name, v.a.team]).toEqual(['Anna O.', 'Team Rocket']);
+    expect([v.b.name, v.b.team]).toEqual(['Xan P.', 'Team Unknown']);
+  });
+
+  it('a player is named by the name the page knows and links to his page, anyone else is text', () => {
     const v = gameView(
       game({
         fans: [

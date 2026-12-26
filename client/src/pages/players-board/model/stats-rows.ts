@@ -59,7 +59,7 @@ export function statsRows(
     r =>
       !text ||
       r.name.toLowerCase().includes(text) ||
-      r.person.toLowerCase().includes(text) ||
+      r.nickname.toLowerCase().includes(text) ||
       String(r.no) === text,
   );
 }
@@ -81,5 +81,5 @@ export function placeTrends(
 }
 
 /** The rows of a table as the rule of the shift reads them. */
-export const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
+const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
   rows.map(r => ({ id: r.id, points: r.pts }));
