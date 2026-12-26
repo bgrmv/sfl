@@ -57,7 +57,12 @@ import {
   type GameMark,
   type GamesShow,
   type GamesView,
+  todayItem,
+  workSections,
+  type WorkSection,
 } from '../model/games-view';
+import { AdminGamesListComponent } from './admin-games-list';
+import { RevokeFormComponent } from './revoke-form';
 import { SeasonCloseBannerComponent } from './season-close-banner';
 import { closersOf, toCheckText } from '../model/to-check';
 import { OpenTodosComponent, type TodoClose } from './open-todos';
@@ -128,7 +133,9 @@ const MARKS: readonly GameMark[] = [
   imports: [
     RouterLink,
     NgTemplateOutlet,
+    AdminGamesListComponent,
     OpenTodosComponent,
+    RevokeFormComponent,
     SeasonCloseBannerComponent,
     ScoreLineComponent,
     ...KIT,
@@ -146,6 +153,9 @@ const MARKS: readonly GameMark[] = [
       align-items: center;
       justify-content: space-between;
       gap: var(--sfl-gap);
+    }
+    .show {
+      width: auto;
     }
     .cards {
       display: grid;
@@ -297,7 +307,23 @@ const MARKS: readonly GameMark[] = [
           [value]="viewLabel()"
           (changed)="pickView($event)"
         />
-        @if (current() !== 'calendar') {
+        @if (listed()) {
+          <select
+            class="k-select show"
+            data-show
+            aria-label="Show"
+            (change)="showKey($any($event.target).value)"
+          >
+            @for (o of showOptions(); track o.key) {
+              <option
+                [value]="o.key"
+                [selected]="o.key === filter()"
+              >
+                {{ o.label }} ({{ o.count }})
+              </option>
+            }
+          </select>
+        } @else if (current() !== 'calendar') {
           <sfl-segmented
             label="Show"
             [options]="showLabels()"
@@ -306,7 +332,7 @@ const MARKS: readonly GameMark[] = [
           />
         }
       </div>
-      @if (current() !== 'calendar') {
+      @if (current() !== 'calendar' && !listed()) {
         <div class="tools">
           <sfl-filter-bar [query]="query" />
           @if (current() === 'cards') {
@@ -344,6 +370,20 @@ const MARKS: readonly GameMark[] = [
           [cells]="cells()"
           [label]="'Saturdays of ' + seasonName(season())"
         />
+      } @else if (listed() && workItems().length) {
+        <sfl-admin-games-list
+          [items]="workItems()"
+          [season]="season()"
+          [nickOf]="nickOf()"
+          [busy]="busy()"
+          [only]="workParts()"
+          [allMissing]="filter() === 'missing'"
+          (confirmed)="confirm($event)"
+          (unconfirmed)="unconfirm($event)"
+          (revoked)="revoke($event.id, $event.reason)"
+          (todoClosed)="closeTodo($event.id, $event.close)"
+        />
+        <p class="k-hint">{{ publishing }}</p>
       } @else {
         <sfl-ribbon-legend
           [states]="marks()"
@@ -711,7 +751,13 @@ const MARKS: readonly GameMark[] = [
               {{ canEdit() ? 'Edit' : 'Check' }}
             </a>
           }
-          @if (g.published && isModerator()) {
+          @if (g.published && isModerator() && workFirst()) {
+            <sfl-more-menu
+              [label]="'More actions for game ' + g.number"
+              [items]="revokeItem"
+              (picked)="revoking.set(g.id)"
+            />
+          } @else if (g.published && isModerator()) {
             <button
               sflBtn
               variant="danger"
@@ -723,60 +769,12 @@ const MARKS: readonly GameMark[] = [
           }
         </div>
         @if (revoking() === g.id) {
-          <form
-            class="k-col"
-            (submit)="$event.preventDefault(); revoke(g.id)"
-          >
-            <p class="k-small">
-              The game goes back to a draft and leaves every rating; the
-              statistics of its players are recalculated. Photos and comments
-              stay.
-            </p>
-            <div class="k-field">
-              <label [attr.for]="'number-' + g.id">
-                Type the number of the game ({{ g.number }}) to confirm
-              </label>
-              <input
-                class="k-input"
-                inputmode="numeric"
-                [id]="'number-' + g.id"
-                [value]="typed()"
-                (input)="typed.set($any($event.target).value)"
-              />
-            </div>
-            <div class="k-field">
-              <label [attr.for]="'reason-' + g.id">Reason (required)</label>
-              <textarea
-                class="k-textarea"
-                [id]="'reason-' + g.id"
-                maxlength="500"
-                [value]="reason()"
-                (input)="reason.set($any($event.target).value)"
-              ></textarea>
-            </div>
-            <div class="k-row">
-              <button
-                sflBtn
-                variant="danger"
-                type="submit"
-                [disabled]="
-                  !!busy() ||
-                  reason().trim().length < 3 ||
-                  typed().trim() !== '' + g.number
-                "
-              >
-                Revoke
-              </button>
-              <button
-                sflBtn
-                variant="ghost"
-                type="button"
-                (click)="revoking.set(null)"
-              >
-                Keep it published
-              </button>
-            </div>
-          </form>
+          <sfl-revoke-form
+            [game]="i.game"
+            [busy]="!!busy()"
+            (revoked)="revoke(g.id, $event)"
+            (cancelled)="revoking.set(null)"
+          />
         }
       </sfl-card>
     </ng-template>
@@ -792,7 +790,7 @@ export class AdminGamesPageComponent {
   private readonly router = inject(Router);
   private readonly notify = injectNotifier();
   /** Names of the captains for "Team <captain>" (S10.97). */
-  private readonly nickOf = computed(() => {
+  protected readonly nickOf = computed(() => {
     const names = new Map(
       this.players.playersEntities().map(p => [p.id, adminCallName(p)]),
     );
@@ -803,7 +801,7 @@ export class AdminGamesPageComponent {
   readonly view = input<string | undefined>();
   readonly show = input<string | undefined>();
   protected readonly current = computed<GamesView>(() => viewOf(this.view()));
-  private readonly filter = computed<GamesShow>(() => {
+  protected readonly filter = computed<GamesShow>(() => {
     const show = showOf(this.show());
     return show === 'missing' && !this.canMissing() ? 'all' : show;
   });
@@ -824,9 +822,17 @@ export class AdminGamesPageComponent {
       this.auth.can('games.missing') && this.features.isOn('FF_ADMIN_MISSING'),
   );
 
-  protected readonly lead = computed(
-    () => `Every game of ${seasonLabel(this.season())}. ${PUBLISHING}`,
-  );
+  protected readonly publishing = PUBLISHING;
+  protected readonly lead = computed(() => {
+    const season = seasonLabel(this.season());
+    if (!this.listed()) return `Every game of ${season}. ${PUBLISHING}`;
+    if (this.loading()) return `Every game of ${season}`;
+    const count = (key: WorkSection) =>
+      workSections(this.itemsWithToday()).find(s => s.key === key)?.items
+        .length ?? 0;
+    const work = count('work');
+    return `${season}: ${work} ${work === 1 ? 'needs' : 'need'} work, ${count('published')} ${count('published') === 1 ? 'is' : 'are'} published`;
+  });
 
   /** The store keeps the old season until the new one comes: that is loading, not data. */
   private readonly ownSeason = computed(() =>
@@ -853,6 +859,35 @@ export class AdminGamesPageComponent {
     seasonItems(this.saved(), this.missingNumbers(), this.season(), this.me()),
   );
 
+  // ---- the list with what needs work first (S10.197); without its flag the former table
+  protected readonly workFirst = computed(() =>
+    this.features.isOn('FF_ADMIN_GAMES_QUEUE'),
+  );
+  protected readonly listed = computed(
+    () => this.workFirst() && this.current() === 'table',
+  );
+  /** With the Saturday of today, for those who may start its game. */
+  private readonly itemsWithToday = computed(() => {
+    const items = this.items();
+    const today = this.canEdit()
+      ? todayItem(this.saved(), this.season(), new Date())
+      : null;
+    return today && !items.some(i => i.number === today.number)
+      ? [...items, today]
+      : items;
+  });
+  protected readonly workItems = computed(() => {
+    const show = this.filter();
+    return show === 'all'
+      ? this.itemsWithToday()
+      : this.items().filter(i => shows(i, show, this.me()));
+  });
+  protected readonly workParts = computed((): WorkSection[] | null => {
+    const show = this.filter();
+    if (show === 'all') return null;
+    return show === 'published' ? ['published'] : ['work'];
+  });
+
   // ---- the view and the filter in the address
   protected readonly viewLabels = GAMES_VIEWS.map(v => v.label);
   protected readonly viewIcons = Object.fromEntries(
@@ -865,13 +900,11 @@ export class AdminGamesPageComponent {
     const key = GAMES_VIEWS.find(v => v.label === label)?.key;
     this.navigate({ view: key === 'table' ? null : key });
   }
-  private readonly showOptions = computed(() =>
-    GAMES_SHOWS.filter(s => s.key !== 'missing' || this.canMissing()).map(
-      s => ({
-        ...s,
-        text: `${s.label} ${this.items().filter(i => shows(i, s.key, this.me())).length}`,
-      }),
-    ),
+  protected readonly showOptions = computed(() =>
+    GAMES_SHOWS.filter(s => s.key !== 'missing' || this.canMissing()).map(s => {
+      const count = this.items().filter(i => shows(i, s.key, this.me())).length;
+      return { ...s, count, text: `${s.label} ${count}` };
+    }),
   );
   protected readonly showLabels = computed(() =>
     this.showOptions().map(s => s.text),
@@ -880,7 +913,9 @@ export class AdminGamesPageComponent {
     () => this.showOptions().find(s => s.key === this.filter())?.text ?? '',
   );
   protected pickShow(text: string) {
-    const key = this.showOptions().find(s => s.text === text)?.key;
+    this.showKey(this.showOptions().find(s => s.text === text)?.key);
+  }
+  protected showKey(key: string | undefined) {
     this.navigate({ show: key === 'all' ? null : key });
   }
   private navigate(queryParams: Record<string, string | null | undefined>) {
@@ -973,8 +1008,10 @@ export class AdminGamesPageComponent {
   /** The game whose open items are shown under its row of the table (S10.100). */
   protected readonly reading = signal<string | null>(null);
   protected readonly revoking = signal<string | null>(null);
-  protected readonly reason = signal('');
-  protected readonly typed = signal('');
+  /** Behind the three dots of a card, as in the list (S10.197). */
+  protected readonly revokeItem = [
+    { key: 'revoke', label: 'Revoke publication', danger: true },
+  ];
 
   protected dateOf(at: string | Date) {
     return dayText(at);
@@ -1041,15 +1078,9 @@ export class AdminGamesPageComponent {
     this.run(id, this.service.unconfirm(id), 'Confirmation taken back');
   }
 
-  protected revoke(id: string) {
-    this.run(
-      id,
-      this.service.revoke(id, this.reason().trim()),
-      'Publication revoked',
-    );
+  protected revoke(id: string, reason: string) {
+    this.run(id, this.service.revoke(id, reason), 'Publication revoked');
     this.revoking.set(null);
-    this.reason.set('');
-    this.typed.set('');
   }
 
   private run(id: string, request: Observable<unknown>, done: string) {

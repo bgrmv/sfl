@@ -372,6 +372,96 @@ export class FilterBarComponent {
   }
 }
 
+/**
+ * Ready lists for the fields with a choice (S10.189): `MVP: any`, one press instead of «field,
+ * condition, value». The numbers and «is not» are under «More filters», the bar as it was.
+ */
+@Component({
+  selector: 'sfl-ready-filters',
+  imports: [FilterBarComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: grid;
+      gap: 8px;
+    }
+    .k-select {
+      width: auto;
+      max-width: 100%;
+      min-height: 38px;
+      padding-block: 4px;
+    }
+    .k-select.on {
+      border-color: var(--sfl-accent);
+    }
+    /* A phone: two lists in a row, the table stays near */
+    @media (max-width: 640px) {
+      [role='group'] {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .k-select {
+        width: 100%;
+      }
+    }
+    summary {
+      width: fit-content;
+      padding: 6px 0;
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    sfl-filter-bar {
+      margin-top: 4px;
+    }
+  `,
+  template: `
+    <div
+      class="k-row"
+      role="group"
+      aria-label="Filters"
+    >
+      @for (f of lists(); track f.key) {
+        <select
+          class="k-select"
+          [class.on]="query().picked(f.key)"
+          [attr.aria-label]="f.label"
+          (change)="query().pick(f.key, $any($event.target).value)"
+        >
+          <option
+            value=""
+            [selected]="!query().picked(f.key)"
+          >
+            {{ f.label }}: any
+          </option>
+          @for (o of f.values; track o) {
+            <option
+              [value]="o"
+              [selected]="o === query().picked(f.key)"
+            >
+              {{ f.label }}: {{ o }}
+            </option>
+          }
+        </select>
+      }
+    </div>
+    <details>
+      <summary>More filters</summary>
+      <sfl-filter-bar [query]="query()" />
+    </details>
+  `,
+})
+export class ReadyFiltersComponent {
+  readonly query = input.required<TableQuery>();
+  protected readonly lists = computed(() =>
+    this.query()
+      .fields.filter(f => f.type === 'choice')
+      .map(f => ({ key: f.key, label: f.label, values: optionsOf(f) })),
+  );
+}
+
 /** Sort control for card views, where there are no column headers. */
 @Component({
   selector: 'sfl-sort-select',

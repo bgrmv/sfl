@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
+import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { MIN_LOADING_MS, PositionSelectComponent } from '@shared/ui/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DELAY_MS, StatsBoardPageComponent } from './stats-board.page';
@@ -69,7 +70,7 @@ const answer = (
   players,
 });
 
-describe('StatsBoardPageComponent (S10.30)', () => {
+describe('StatsBoardPageComponent (S10.30), the former look: FF_STATS_LEADERS is off', () => {
   let range: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -78,6 +79,13 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'stats', component: StatsBoardPageComponent }]),
+        {
+          provide: FEATURE_FLAGS,
+          useValue: {
+            ...FEATURES,
+            FF_STATS_LEADERS: { ...FEATURES.FF_STATS_LEADERS, enabled: false },
+          },
+        },
       ],
     });
     TestBed.overrideComponent(StatsBoardPageComponent, {
@@ -682,5 +690,142 @@ describe('StatsBoardPageComponent (S10.30)', () => {
         '/stats?scope=career&values=game&min=5&view=cards',
       );
     });
+  });
+});
+
+describe('StatsBoardPageComponent: one row of settings and the leaders (S10.189)', () => {
+  let range: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    range = vi
+      .fn()
+      .mockReturnValue(
+        of(
+          answer([
+            player('a', 'Anna', 5, 3, 1),
+            player('b', 'Bob', 10, 6, 4),
+            player('c', 'Cleo', 2, 3, 0),
+            player('d', 'Dan', 1, 3, 0),
+          ]),
+        ),
+      );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'stats', component: StatsBoardPageComponent }]),
+      ],
+    });
+    TestBed.overrideComponent(StatsBoardPageComponent, {
+      set: { providers: [{ provide: PlayersService, useValue: { range } }] },
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function open(url: string) {
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl(url);
+    await settle(h);
+    return { h, el: h.routeNativeElement! };
+  }
+  async function settle(h: RouterTestingHarness) {
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(MIN_LOADING_MS);
+    h.detectChanges();
+  }
+  const text = (el: Element | null | undefined) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+  it('the leaders stand above the table, the search does not change them', async () => {
+    const { el } = await open('/stats?q=dan');
+    const leaders = [
+      ...el.querySelectorAll('[aria-label="Leaders by points"] li'),
+    ];
+    expect(leaders.map(l => text(l.querySelector('.name')))).toEqual([
+      'Bob',
+      'Anna',
+      'Cleo',
+    ]);
+    expect(text(leaders[0].querySelector('.points'))).toBe('10 points');
+    expect(text(el.querySelector('[data-best="goals"]'))).toContain(
+      'and 3 more',
+    );
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('a search without a match keeps the field to correct it', async () => {
+    const { el } = await open('/stats?q=nobody');
+    expect(el.querySelector('#stats-q')).not.toBeNull();
+    expect(text(el.querySelector('sfl-state'))).toContain('No players match');
+  });
+
+  it('the season and all time are one list', async () => {
+    const { h, el } = await open('/stats?from=26-27.2');
+    const list = el.querySelector<HTMLSelectElement>(
+      '[data-testid="stats-period"]',
+    )!;
+    expect(text(list.selectedOptions[0])).toBe('S26/27');
+    list.value = 'career';
+    list.dispatchEvent(new Event('change'));
+    await settle(h);
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/stats?scope=career');
+    list.value = '2026';
+    list.dispatchEvent(new Event('change'));
+    await settle(h);
+    expect(router.url).toBe('/stats?season=25-26');
+  });
+
+  it('the rare filters wait under Filters; the ones that act show themselves and go by a cross', async () => {
+    const { h, el } = await open('/stats?from=26-27.2&active=0');
+    const more = el.querySelector<HTMLButtonElement>(
+      '[data-testid="stats-filters"]',
+    )!;
+    expect(text(more)).toBe('Filters 2');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[data-testid="stats-from"]')).toBeNull();
+    more.click();
+    h.detectChanges();
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('[data-testid="stats-from"]')).not.toBeNull();
+    const chips = () => [
+      ...el.querySelectorAll<HTMLButtonElement>(
+        '[aria-label="Active filters"] button',
+      ),
+    ];
+    expect(chips().map(c => c.getAttribute('aria-label'))).toEqual([
+      'Remove filter: From game 2',
+      'Remove filter: With inactive',
+    ]);
+    chips()[1].click();
+    await settle(h);
+    expect(TestBed.inject(Router).url).toBe('/stats?from=26-27.2');
+    expect(chips()).toHaveLength(1);
+  });
+
+  it('the points have a bar against the leader', async () => {
+    const { el } = await open('/stats');
+    const bars = [...el.querySelectorAll<HTMLElement>('td.pts .meter i')].map(
+      i => i.style.width,
+    );
+    expect(bars).toEqual(['100%', '50%', '20%', '10%']);
+  });
+
+  it('a phone opens the short list, the table stays one press away', async () => {
+    vi.stubGlobal('matchMedia', () =>
+      Object.assign(new EventTarget(), { matches: true }),
+    );
+    const { h, el } = await open('/stats');
+    expect(el.querySelector('table')).toBeNull();
+    expect(el.querySelectorAll('sfl-stats-lines li').length).toBe(4);
+    const table = [
+      ...el.querySelectorAll<HTMLButtonElement>('[aria-label="View"] button'),
+    ].find(b => text(b) === 'Table')!;
+    table.click();
+    await settle(h);
+    expect(el.querySelector('table')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toContain('view=table');
   });
 });

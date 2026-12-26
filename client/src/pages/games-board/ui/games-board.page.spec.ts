@@ -313,6 +313,26 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     ).not.toBeNull();
   });
 
+  it('ready lists: one press narrows the table by the result (S10.189)', () => {
+    const el = render([game(1, 'published'), game(2, 'published')]);
+    const labels = [
+      ...el.querySelectorAll('sfl-ready-filters [role="group"] select'),
+    ].map(x => x.getAttribute('aria-label'));
+    expect(labels.slice(0, 3)).toEqual(['Captain', 'Result', 'MVP']);
+    const result = el.querySelector<HTMLSelectElement>(
+      'sfl-ready-filters select[aria-label="Result"]',
+    )!;
+    const count = (value: string) => {
+      result.value = value;
+      result.dispatchEvent(new Event('change'));
+      el.fixture.detectChanges();
+      return el.querySelectorAll('tbody tr td:first-child').length;
+    };
+    const parts = ['draw', 'by one goal', 'by two or more'].map(count);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(2);
+    expect(count('')).toBe(2);
+  });
+
   it('an empty season says when games come and offers the season before (S10.167)', () => {
     const el = render([]);
     const state = () => el.querySelector('sfl-state')!;
