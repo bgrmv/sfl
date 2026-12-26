@@ -1,4 +1,5 @@
 import type { MetPair } from './tournament-view';
+import { CAPTAINS_NEXT_TEXTS } from '../i18n';
 
 /** A captain as the ranking of the page knows them: only the games they led. */
 export interface LedRecord {
@@ -54,6 +55,7 @@ export function nextDuel(
 ): NextDuel | null {
   const [pair, ...others] = pairs;
   if (!pair) return null;
+  const t = CAPTAINS_NEXT_TEXTS();
   const side = (id: string, name: string, draft: string): DuelSide => {
     const r = records.find(x => x.id === id);
     return {
@@ -73,8 +75,8 @@ export function nextDuel(
   const text = straight?.text ?? (back && turned(back.text));
   return {
     sides: [
-      side(pair.firstId, pair.first, '1st draft'),
-      side(pair.secondId, pair.second, '2nd draft'),
+      side(pair.firstId, pair.first, t.draft1),
+      side(pair.secondId, pair.second, t.draft2),
     ],
     meetings: text ?? '',
     reason: pair.reason,

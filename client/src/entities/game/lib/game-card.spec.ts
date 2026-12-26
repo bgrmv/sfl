@@ -81,7 +81,7 @@ describe('gameCard: a game for the views of the games page (S10.181)', () => {
       names,
     );
     expect(card.sides[0].scorers).toBe(
-      'Otter ×2 (1 header, 1 pen.), Lynx (header)',
+      'Otter ×2 (1\u00A0header, 1\u00A0pen.), Lynx (header)',
     );
     expect(card.sides[1].scorers).toBe('Lynx (own goal)');
   });

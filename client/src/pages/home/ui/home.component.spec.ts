@@ -10,6 +10,8 @@ import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeComponent } from './home.component';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 const SEASON = 2027;
 
@@ -148,6 +150,7 @@ describe('Home (S10.199)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-26T18:00:00Z'));
   });
+  afterEach(() => showLanguage('en'));
   afterEach(() => vi.useRealTimers());
 
   it('opens with the last game: teams, scorers and MVP', () => {
@@ -188,6 +191,47 @@ describe('Home (S10.199)', () => {
     expect(runs).not.toContain('Wolf');
     expect(textOf(card(page, 'Captains'))).toContain('100%');
   });
+
+  it.each([
+    [
+      'ru',
+      [
+        'Последний матч',
+        'Команда Otter',
+        'Серии побед',
+        '1 гол, 2 пер',
+        'Матч 2',
+      ],
+    ],
+    [
+      'lv',
+      [
+        'Pēdējā spēle',
+        'Komanda Otter',
+        'Uzvaru sērijas',
+        '1 vārti, 2 rez',
+        '2. spēle',
+      ],
+    ],
+  ] as const)(
+    'in %s nothing is left in English, and the switch needs no reload (S10.204)',
+    async (next, words) => {
+      const page = render();
+      await loadTexts(next);
+      showLanguage(next);
+      TestBed.tick();
+      // The blocks with made-up data are off for visitors and stay in English
+      for (const block of page.querySelectorAll('[data-dummy]')) block.remove();
+      const text = textOf(page);
+      for (const word of words) expect(text).toContain(word);
+      expect(text).not.toMatch(
+        /\b(game|goals?|assists?|wins?|won|team|captains?|season|open|saturday|the|of|loading|sign)\b/i,
+      );
+      expect(textOf(page.querySelector('sfl-form-dots'))).toBe(
+        next === 'ru' ? 'П П' : 'Z Z',
+      );
+    },
+  );
 
   it('a new season without games shows the last game of the season before', () => {
     const page = render({ games: [], before: [game(40, 2026)] });

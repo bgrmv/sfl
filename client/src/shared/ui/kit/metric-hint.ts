@@ -7,12 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import {
-  METRICS,
+  metricInfo,
   metricRule,
   type MetricKey,
 } from '@shared/config/metric-catalog';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { IconComponent } from './icon';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 let next = 0;
 
@@ -100,7 +101,7 @@ let next = 0;
   template: `
     <button
       type="button"
-      [attr.aria-label]="'About ' + info().name"
+      [attr.aria-label]="t().metric.about(info().name)"
       [attr.aria-describedby]="id"
       [attr.aria-expanded]="open()"
       (click)="toggle($event)"
@@ -137,15 +138,16 @@ let next = 0;
           {{ rule() }}
         </span>
       }
-      <span class="example">Example: {{ info().example }}</span>
+      <span class="example">{{ t().metric.example }} {{ info().example }}</span>
     </span>
   `,
 })
 export class MetricHintComponent {
   readonly metric = input.required<MetricKey>();
+  protected readonly t = KIT_TEXTS;
   private readonly system = inject(RatingSystemStore).system;
   protected readonly id = `sfl-metric-hint-${++next}`;
-  protected readonly info = computed(() => METRICS[this.metric()]);
+  protected readonly info = computed(() => metricInfo(this.metric()));
   protected readonly rule = computed(() =>
     metricRule(this.metric(), this.system()),
   );

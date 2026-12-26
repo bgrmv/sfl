@@ -1,25 +1,17 @@
 import type { PairSuggestion } from '@sfl/domain';
+import { PLAYER_TEXTS } from '../i18n';
 
 /** Why a pair is suggested (S10.136): the calendar, meetings, games together, the wait, the drafts. */
 export function pairReason(s: PairSuggestion): string {
-  if (s.final) return 'Play-off match';
-  const met =
-    s.meetings === 0
-      ? 'Not met yet'
-      : s.meetings === 1
-        ? 'Met once'
-        : `Met ${s.meetings} times`;
-  const wait =
-    s.waitingSince === null
-      ? 'a first game as captain'
-      : `waiting since game ${s.waitingSince}`;
-  const drafts = s.planned
-    ? 'drafts keep alternating to the end of the regular stage'
-    : s.rolesBroken
-      ? 'one of them repeats the last draft'
-      : '';
-  const calendar = s.calendar === null ? '' : `Calendar game ${s.calendar}`;
-  return [calendar, met, `${s.gamesTogether} games of the two`, wait, drafts]
+  const t = PLAYER_TEXTS().pair;
+  if (s.final) return t.playoff;
+  return [
+    s.calendar === null ? '' : t.calendar(s.calendar),
+    s.meetings ? t.met(s.meetings) : t.notMet,
+    t.games(s.gamesTogether),
+    s.waitingSince === null ? t.firstGame : t.waiting(s.waitingSince),
+    s.planned ? t.planned : s.rolesBroken ? t.repeats : '',
+  ]
     .filter(Boolean)
     .join(' · ');
 }

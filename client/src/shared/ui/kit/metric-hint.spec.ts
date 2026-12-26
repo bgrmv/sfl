@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { METRICS } from '@shared/config/metric-catalog';
+import { METRICS, metricInfo } from '@shared/config/metric-catalog';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { describe, expect, it } from 'vitest';
 import { ICON_NAMES } from './icon';
@@ -26,8 +26,8 @@ describe('MetricHintComponent (S10.109)', () => {
     const { button, tip } = render('balance');
     expect(button.getAttribute('aria-label')).toBe('About Balance');
     expect(button.getAttribute('aria-describedby')).toBe(tip.id);
-    expect(tip.textContent).toContain(METRICS.balance.description);
-    expect(tip.textContent).toContain(METRICS.balance.example);
+    expect(tip.textContent).toContain(metricInfo('balance').description);
+    expect(tip.textContent).toContain(metricInfo('balance').example);
     expect(tip.hidden).toBe(true);
   });
 
@@ -83,10 +83,10 @@ describe('MetricHintComponent (S10.109)', () => {
     store.choose('Ancient');
     const { el, fixture } = render('points');
     const rule = () => el.querySelector('[data-rule]')?.textContent?.trim();
-    expect(rule()).toBe(METRICS.points.bySystem!.Ancient);
+    expect(rule()).toBe(metricInfo('points').bySystem!.Ancient);
     store.choose('Positional');
     fixture.detectChanges();
-    expect(rule()).toBe(METRICS.points.bySystem!.Positional);
+    expect(rule()).toBe(metricInfo('points').bySystem!.Positional);
     // A metric alike in both systems has no rule of its own
     expect(render('goals').el.querySelector('[data-rule]')).toBeNull();
   });

@@ -86,6 +86,12 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/browser-storage.test.mjs',
   },
+  // No English is left in the parts of the site that are translated (S10.204)
+  {
+    id: 'client:languages',
+    cwd: 'client',
+    cmd: 'node --test scripts/untranslated.test.mjs',
+  },
   {
     id: 'release',
     cwd: '.',

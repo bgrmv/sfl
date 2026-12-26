@@ -6,6 +6,7 @@ import {
   computed,
 } from '@angular/core';
 import { FeatureService } from './feature';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
 
@@ -46,8 +47,8 @@ const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
     @if (on()) {
       <span
         role="img"
-        aria-label="In memory"
-        title="In memory"
+        [attr.aria-label]="t().inMemory"
+        [attr.title]="t().inMemory"
         data-memorial
       >
         <svg
@@ -71,6 +72,7 @@ const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
 })
 export class MemorialRibbonComponent {
   readonly size = input(16);
+  protected readonly t = KIT_TEXTS;
   protected readonly loop = LOOP;
   private readonly features = inject(FeatureService);
   protected readonly on = computed(() =>
