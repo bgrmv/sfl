@@ -11,6 +11,7 @@ import {
 import { PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
+import { FEATURE_FLAGS } from '@shared/config/feature-flags';
 import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -38,6 +39,9 @@ interface Options {
   show?: string;
   missing?: number[];
   loading?: boolean;
+  /** The list with "Need work" first (S10.197); off is the former table. */
+  work?: boolean;
+  season?: number;
 }
 
 function setup(games: unknown[], options: Options = {}) {
@@ -56,12 +60,24 @@ function setup(games: unknown[], options: Options = {}) {
   const missingStore = {
     loaded: signal(!options.loading),
     loading: signal(false),
-    seasons: signal([{ season: 2026, numbers: missing }]),
+    seasons: signal([{ season: options.season ?? 2026, numbers: missing }]),
   };
+  TestBed.resetTestingModule();
+  const flags = TestBed.inject(FEATURE_FLAGS);
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: FEATURE_FLAGS,
+        useValue: {
+          ...flags,
+          FF_ADMIN_GAMES_WORK: {
+            ...flags.FF_ADMIN_GAMES_WORK,
+            enabled: options.work ?? false,
+          },
+        },
+      },
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       { provide: AuthService, useValue: authStub(roles) },
       { provide: GameService, useValue: service },
@@ -76,7 +92,7 @@ function setup(games: unknown[], options: Options = {}) {
       ],
     },
   });
-  TestBed.inject(SeasonStore).select(2026);
+  TestBed.inject(SeasonStore).select(options.season ?? 2026);
   const fixture = TestBed.createComponent(AdminGamesPageComponent);
   // The router binds `view` and `show` from the query, as it does
   fixture.componentRef.setInput('view', view);
@@ -620,5 +636,259 @@ describe('the calendar', () => {
     expect(hrefs).toContain('/admin/wizard/2026/2');
     expect(hrefs).not.toContain('/admin/wizard/2026/1');
     expect(hrefs).toContain('/games/details/2026/1');
+  });
+});
+
+describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_WORK)', () => {
+  const review = (over: Record<string, unknown> = {}) =>
+    game({
+      status: 'review',
+      createdBy: 'ann',
+      confirmations: [{ accountId: 'ann', at: 'x', name: 'Anna' }],
+      ...over,
+    });
+  const work = (games: unknown[], options: Options = {}) => {
+    const page = setup(games, { work: true, ...options });
+    const text = (e: Element | null | undefined) =>
+      e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const sections = () =>
+      [...page.el.querySelectorAll('[data-section]')].map(s => [
+        s.getAttribute('data-section'),
+        [...s.querySelectorAll('[data-number]')].map(r =>
+          Number(r.getAttribute('data-number')),
+        ),
+      ]);
+    const row = (n: number) =>
+      page.el.querySelector<HTMLElement>(`[data-number="${n}"]`)!;
+    const main = (n: number) =>
+      row(n).querySelector<HTMLElement>('[data-main]');
+    const more = (n: number) => {
+      row(n).querySelector<HTMLElement>('sfl-more-menu button')!.click();
+      page.fixture.detectChanges();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    };
+    const labels = (items: HTMLElement[]) => items.map(text);
+    return { ...page, text, sections, row, main, more, labels };
+  };
+
+  it('need work, published, skipped; the newest first in each', () => {
+    const { sections, el } = work(
+      [
+        game({ id: 'a', number: 1, status: 'published' }),
+        game({ id: 'b', number: 2, status: 'published' }),
+        game({ id: 'c', number: 3, status: 'skipped' }),
+        game({ id: 'd', number: 4 }),
+        review({ id: 'e', number: 6 }),
+      ],
+      { missing: [5] },
+    );
+    expect(sections()).toEqual([
+      ['work', [6, 5, 4]],
+      ['published', [2, 1]],
+      ['skipped', [3]],
+    ]);
+    expect(
+      el.querySelector('h1')!.closest('sfl-page-head')!.textContent,
+    ).toContain('3 need work, 2 are published');
+  });
+
+  it('a row says what the game waits for and who confirmed it', () => {
+    const { row, text } = work([review({ number: 6 })]);
+    expect(text(row(6))).toContain('Your confirmation publishes it');
+    expect(text(row(6))).toContain('1 of 2');
+    expect(text(row(6))).toContain('Anna');
+  });
+
+  it('one main action in a row: confirm, finish, fill in, open', () => {
+    const { main, text, service } = work(
+      [
+        review({ id: 'e', number: 6, version: 4 }),
+        game({ id: 'n', number: 4, status: 'new', statistics: [] }),
+        game({
+          id: 'x',
+          number: 3,
+          statistics: [{ playerId: 'a', teamId: 't1' }],
+        }),
+        game({ id: 'w', number: 2, createdBy: 'ann' }),
+        game({ id: 'p', number: 1, status: 'published' }),
+      ],
+      { missing: [5] },
+    );
+    expect([6, 5, 4, 3, 2, 1].map(n => text(main(n)))).toEqual([
+      'Confirm',
+      'Fill in',
+      'Fill in',
+      'Finish',
+      'Review',
+      'Open',
+    ]);
+    expect(main(5)!.getAttribute('href')).toMatch(
+      /^\/admin\/wizard\?date=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(main(4)!.getAttribute('href')).toBe('/admin/wizard/2026/4');
+    expect(main(1)!.getAttribute('href')).toBe('/games/details/2026/1');
+    // A screen reader hears the game too
+    expect(main(6)!.getAttribute('aria-label')).toBe('Confirm game 6');
+    main(6)!.click();
+    expect(service.confirm).toHaveBeenCalledWith('e', 4);
+  });
+
+  it('revoke is behind the three dots, never a red button in a row', () => {
+    const { el, fixture, more, labels, service } = work([
+      game({ id: 'p', number: 1, status: 'published' }),
+    ]);
+    expect(el.querySelector('.k-btn--danger')).toBeNull();
+    const items = more(1);
+    expect(labels(items)).toEqual(['Edit', 'Revoke publication']);
+    items[1].click();
+    fixture.detectChanges();
+    const form = el.querySelector('sfl-revoke-form form')!;
+    const type = (selector: string, value: string) => {
+      const field = form.querySelector<HTMLInputElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    expect(submit.disabled).toBe(true);
+    type('textarea', ' Wrong score ');
+    type('input', '1');
+    expect(submit.disabled).toBe(false);
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(service.revoke).toHaveBeenCalledWith('p', 'Wrong score');
+  });
+
+  it('my confirmation is taken back in the menu', () => {
+    const { more, labels, service } = work([
+      game({
+        number: 7,
+        status: 'review',
+        createdBy: 'me',
+        confirmations: [mine],
+      }),
+    ]);
+    const items = more(7);
+    expect(labels(items)).toEqual(['Edit', 'Take my confirmation back']);
+    items[1].click();
+    expect(service.unconfirm).toHaveBeenCalledWith('g1');
+  });
+
+  it('a moderator checks and confirms, he fills nothing in', () => {
+    const { main, more, labels, text } = work(
+      [review({ number: 6 }), game({ id: 'n', number: 4, statistics: [] })],
+      { roles: ['MODERATOR'] },
+    );
+    expect(text(main(6))).toBe('Confirm');
+    expect(labels(more(6))).toEqual(['Review', 'Check']);
+    expect(text(main(4))).toBe('Check');
+  });
+
+  it('what is to check opens under the row: the checklist and the open items', () => {
+    const { fixture, row, el } = work([
+      game({
+        number: 7,
+        createdBy: 'me',
+        statistics: [
+          { playerId: 'a', teamId: 't1', isCaptain: true },
+          { playerId: 'b', teamId: 't2', isCaptain: false },
+        ],
+        todos: [
+          {
+            id: 'q1',
+            kind: 'question',
+            text: 'Who passed?',
+            createdBy: 'me',
+            createdAt: 'x',
+            doneAt: null,
+            replies: [],
+          },
+        ],
+      }),
+    ]);
+    const toggle = row(7).querySelector<HTMLElement>('[data-todos-toggle]')!;
+    expect(toggle.textContent).toContain('2 to check');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const details = el.querySelector(
+      `#${toggle.getAttribute('aria-controls')}`,
+    )!;
+    expect(details.textContent).toContain('Each team has exactly one captain');
+    expect(details.querySelector('[data-open-todo]')).not.toBeNull();
+  });
+
+  it('many weeks without a game do not bury the drafts: three, then a button', () => {
+    const { fixture, sections, button } = work([game({ number: 1 })], {
+      missing: [2, 3, 4, 5, 6],
+    });
+    expect(sections()[0]).toEqual(['work', [6, 5, 4, 1]]);
+    button('2 more weeks without a game')!.click();
+    fixture.detectChanges();
+    expect(sections()[0]).toEqual(['work', [6, 5, 4, 3, 2, 1]]);
+  });
+
+  it('the filter of the address still works and has its counts', () => {
+    const { sections, el } = work(
+      [
+        review({ number: 6 }),
+        game({ id: 'p', number: 1, status: 'published' }),
+      ],
+      { show: 'confirm' },
+    );
+    expect(sections()).toEqual([['work', [6]]]);
+    const show = el.querySelector<HTMLSelectElement>('select[data-show]')!;
+    expect(show.value).toBe('confirm');
+    expect([...show.options].map(o => o.text.trim())).toContain(
+      'Published (1)',
+    );
+  });
+
+  it('on a Saturday the game of today is the first thing to do', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 26, 8));
+    try {
+      const { sections, main, row, text } = work([game({ number: 13 })], {
+        season: 2027,
+        missing: [3],
+      });
+      expect(sections()[0]).toEqual(['work', [4, 13, 3]]);
+      expect(text(row(4))).toContain('Today: the game is not started');
+      expect(main(4)!.getAttribute('href')).toBe(
+        '/admin/wizard?date=2026-12-26',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the published games of one captain', () => {
+    const { fixture, el, sections } = work([
+      game({ id: 'p', number: 1, status: 'published' }),
+      game({
+        id: 'q',
+        number: 2,
+        status: 'published',
+        statistics: [{ playerId: 'z', teamId: 't1', isCaptain: true }],
+      }),
+    ]);
+    const captain = el.querySelector<HTMLSelectElement>(
+      'select[aria-label="Captain"]',
+    )!;
+    captain.value = 'z';
+    captain.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(sections()).toEqual([
+      ['work', []],
+      ['published', [2]],
+    ]);
+  });
+
+  it('a card has no red button either', () => {
+    const { el, button } = setup([game({ status: 'published' })], {
+      work: true,
+      view: 'cards',
+    });
+    expect(button('Revoke publication')).toBeUndefined();
+    expect(el.querySelector('sfl-card sfl-more-menu')).not.toBeNull();
   });
 });
