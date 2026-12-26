@@ -22,7 +22,7 @@ export const FEATURE_CATALOG = {
     'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
-  FF_SHELL_MORE_MENU: live(
+  FF_SHELL_MENU_MORE: live(
     'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
   ),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
@@ -299,7 +299,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
-  FF_SHELL_MORE_MENU: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,
@@ -439,7 +439,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
-  FF_SHELL_MORE_MENU: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,

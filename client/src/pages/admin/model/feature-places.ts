@@ -28,7 +28,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
-  FF_SHELL_MORE_MENU: block(
+  FF_SHELL_MENU_MORE: block(
     'The menu of every page: the header, on a phone the bar at the bottom',
     '/home',
   ),

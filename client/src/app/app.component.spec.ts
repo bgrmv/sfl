@@ -37,7 +37,7 @@ const setup = (roles: string[] | null) =>
 async function renderOldMenu() {
   const fixture = render(null);
   TestBed.inject(FeatureState).follow(
-    of({ on: [], off: ['FF_SHELL_MORE_MENU'] }),
+    of({ on: [], off: ['FF_SHELL_MENU_MORE'] }),
     'guest',
   );
   await fixture.whenStable();
@@ -86,7 +86,7 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
     TestBed.inject(FeatureState).follow(
       of({
         on: [],
-        off: ['FF_SHELL_MORE_MENU', 'FF_PAGE_TAGS', 'FF_PAGE_STATS'],
+        off: ['FF_SHELL_MENU_MORE', 'FF_PAGE_TAGS', 'FF_PAGE_STATS'],
       }),
       'guest',
     );
