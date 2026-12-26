@@ -121,9 +121,7 @@ globalThis.sfl = async (method, path, body) => {
 
 - [ ] Правило для ветки `main` в GitHub: слияние только через PR с зелёными `check` и `image` ([шаги](runbooks/deploy-github-mvps.md#ci-на-pr)). S2.1, S13.11
 
-- [ ] Разрешить роботу открывать PR с историями: [Settings → Actions → General](https://github.com/bgrmv/sfl/settings/actions), внизу «Workflow permissions», галочка «Allow GitHub Actions to create and approve pull requests», Save. Переключатель над ней не трогать. [S8.33](backlog/E08-security-privacy/S8.33.md)
-
-- [ ] Выключить письма Dependabot: [настройки уведомлений](https://github.com/settings/notifications) → «Dependabot alerts: New vulnerabilities» → убрать Email. Настройка действует на все ваши репозитории. Лучше после первого PR робота. [S8.33](backlog/E08-security-privacy/S8.33.md)
+- [ ] Выключить письма Dependabot: [настройки уведомлений](https://github.com/settings/notifications) → «Dependabot alerts: New vulnerabilities» → убрать Email. Настройка действует на все ваши репозитории. Робот уже работает, можно выключать. [S8.33](backlog/E08-security-privacy/S8.33.md)
 
 - [ ] На сервере `cut -d= -f1 /opt/edge/.env`: команда печатает только имена. Строк `SFL_STAGING_…` быть не должно, лишние удалить. Заодно видно, задан ли `ACME_EMAIL`. S7.15, S7.16
 
@@ -173,6 +171,7 @@ globalThis.sfl = async (method, path, body) => {
 
 Дата, что сделано, история. Новое сверху.
 
+- 26.12.2026 — роботу Dependabot разрешено открывать PR, первый PR открыт. S8.33
 - 25.12.2026 — миграция `forecast-backfill` применена: прогноз получили обе опубликованные игры, пропущенных нет. Невыполненных миграций нет. S10.148
 - 25.12.2026 — на проде 1.107.0: исправления безопасности S13.1, S13.2, S13.7 и S13.17 действуют, `/rest/health` отвечает `ok`, сайт работает после перезапуска. S13.1, S13.2, S13.7, S13.17, S9.2
 - 25.12.2026 — опубликованных матчей S26/27 без MVP: 0 из 2. S10.157
