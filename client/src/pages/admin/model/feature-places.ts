@@ -350,6 +350,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/media',
   ),
   FF_PAGE_STATS: page('Statistics, the page and the menu item', '/stats'),
+  FF_STATS_LEADERS: block(
+    'Statistics, the row of settings, the leaders and the short list',
+    '/stats',
+  ),
   FF_STATS_STRENGTH: element(
     'Statistics, the columns Strength; a paragraph in How points work',
     '/stats',
