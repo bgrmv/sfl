@@ -1,13 +1,15 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { PlayersService, PlayersStatsStore } from '@entities/player';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { PlayersService } from '@entities/player';
 import { METRICS } from '@shared/config/metric-catalog';
+import { PreferencesStore } from '@shared/store/preferences.store';
+import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayersBoardPageComponent } from './players-board.page';
 
-const season = {
+const numbers = (points: number, positional = points) => ({
   totalGames: 3,
   totalWonGames: 2,
   totalDraws: 0,
@@ -26,205 +28,270 @@ const season = {
   gamesResults: [1, -1, 1],
   gamesMaxWinStreak: 1,
   captainedGamesIds: [],
-  ancientRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: 10 },
-  positionalRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: 14 },
-};
-
-const range = vi.fn();
-const service = { provide: PlayersService, useValue: { range } };
-
-/** The numbers of the season with other points. */
-const withPoints = (points: number, positional = points) => ({
-  ...season,
-  ancientRatingSystem: { ...season.ancientRatingSystem, totalPoints: points },
+  ancientRatingSystem: { plusMinus: 3, lastResult: 1, totalPoints: points },
   positionalRatingSystem: {
-    ...season.positionalRatingSystem,
+    plusMinus: 3,
+    lastResult: 1,
     totalPoints: positional,
   },
 });
 
-beforeEach(() => {
-  range.mockReset();
-  range.mockReturnValue(of({ previous: null, players: [] }));
+const person = (
+  id: string,
+  nickname: string,
+  now: object,
+  before: object | null = null,
+  active = true,
+) => ({
+  id,
+  nickname,
+  active,
+  mainRole: null,
+  metadata: { byRange: now, byPrevious: before },
 });
 
-describe('PlayersBoardPageComponent: every metric is explained (S10.109)', () => {
-  it('every column of a metric has the hint of the catalog; LR is Balance', () => {
-    const store = {
-      loading: signal(false),
-      playersEntities: signal([
-        {
-          id: 'p1',
-          nickname: 'Anna',
-          metadata: { bySeason: { '2026': season }, byCareer: season },
-        },
-      ]),
-    };
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    // The page provides its own store: the test replaces it there
-    TestBed.overrideComponent(PlayersBoardPageComponent, {
-      set: {
-        providers: [service, { provide: PlayersStatsStore, useValue: store }],
-      },
-    });
-    const fixture = TestBed.createComponent(PlayersBoardPageComponent);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const heads = [...el.querySelectorAll('thead th[sflsortkey]')];
-    expect(heads.length).toBeGreaterThan(5);
-    for (const th of heads) {
-      const label = th.querySelector('button.sort')?.textContent?.trim() ?? '';
-      if (label === 'Player') continue;
-      expect(
-        th.querySelector('sfl-metric-hint'),
-        th.outerHTML.slice(0, 300),
-      ).not.toBeNull();
-    }
-    const names = heads
-      .map(th =>
-        th.querySelector('sfl-metric-hint button')?.getAttribute('aria-label'),
-      )
-      .filter(Boolean);
-    const known = Object.values(METRICS).map(m => `About ${m.name}`);
-    for (const n of names) expect(known).toContain(n);
-    expect(el.textContent).toContain('Balance');
-    expect(
-      heads.map(th => th.querySelector('button.sort')?.textContent?.trim()),
-    ).toContain('Balance');
-    expect(
-      heads.map(th => th.querySelector('button.sort')?.textContent?.trim()),
-    ).not.toContain('LR');
-  });
+const answer = (players: unknown[], previous: string | null = null) => ({
+  from: null,
+  to: null,
+  previous,
+  games: 9,
+  drafts: 0,
+  positionalGames: 9,
+  rounds: [
+    { season: 2025, number: 4, date: '2025-01-04T10:00:00Z' },
+    { season: 2027, number: 1, date: '2026-12-05T10:00:00Z' },
+    { season: 2027, number: 2, date: '2026-12-12T10:00:00Z' },
+  ],
+  players,
+});
 
-  function render(players: unknown[]) {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    TestBed.overrideComponent(PlayersBoardPageComponent, {
-      set: {
-        providers: [
-          service,
-          {
-            provide: PlayersStatsStore,
-            useValue: {
-              loading: signal(false),
-              playersEntities: signal(players),
-            },
-          },
-        ],
-      },
+describe('PlayersBoardPageComponent', () => {
+  const range = vi.fn();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-25T12:00:00Z') });
+    range.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'players', component: PlayersBoardPageComponent },
+          { path: 'players/:id', children: [] },
+        ]),
+      ],
     });
-    const fixture = TestBed.createComponent(PlayersBoardPageComponent);
-    fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement };
+    TestBed.overrideComponent(PlayersBoardPageComponent, {
+      set: { providers: [{ provide: PlayersService, useValue: { range } }] },
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** A quick answer keeps the skeleton its second (steadyLoading). */
+  async function settle(h: RouterTestingHarness) {
+    await vi.advanceTimersByTimeAsync(0);
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(MIN_LOADING_MS);
+    h.detectChanges();
   }
 
-  it('a search without a result offers to clear it (S10.167)', () => {
-    const { fixture, el } = render([
-      {
-        id: 'p1',
-        nickname: 'Anna',
-        metadata: { bySeason: { '2026': season }, byCareer: season },
+  async function open(players: unknown[], url = '/players', previous?: string) {
+    if (players.length || !range.getMockImplementation())
+      range.mockReturnValue(of(answer(players, previous ?? null)));
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl(url);
+    await settle(h);
+    const el = h.routeNativeElement!;
+    return {
+      h,
+      el,
+      choose: async (label: string) => {
+        [...el.querySelectorAll('button')]
+          .find(b => b.textContent?.trim() === label)!
+          .click();
+        await settle(h);
       },
-    ]);
-    const input = el.querySelector<HTMLInputElement>('#q')!;
-    input.value = 'nobody';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    const state = el.querySelector('sfl-state')!;
-    expect(state.textContent).toContain('No players match');
-    state.querySelector('button')!.click();
-    fixture.detectChanges();
-    expect(el.querySelector('sfl-state')).toBeNull();
-    expect(el.querySelector('table')?.textContent).toContain('Anna');
+      names: () =>
+        [...el.querySelectorAll('tbody sfl-player-chip .name')].map(c =>
+          c.textContent?.trim(),
+        ),
+      type: async (text: string) => {
+        const input = el.querySelector<HTMLInputElement>('#q')!;
+        input.value = text;
+        input.dispatchEvent(new Event('input'));
+        await settle(h);
+      },
+    };
+  }
+
+  const anna = person('a', 'Anna', numbers(10));
+
+  it('every column of a metric has the hint of the catalog; LR is Balance (S10.109)', async () => {
+    const { el } = await open([anna]);
+    const heads = [...el.querySelectorAll('thead th[sflsortkey]')];
+    expect(heads.length).toBeGreaterThan(5);
+    const labels = heads.map(th =>
+      th.querySelector('button.sort')?.textContent?.trim(),
+    );
+    const known = Object.values(METRICS).map(m => `About ${m.name}`);
+    heads.forEach((th, i) => {
+      if (labels[i] === 'Player') return;
+      const hint = th.querySelector('sfl-metric-hint button');
+      expect(known, labels[i]).toContain(hint?.getAttribute('aria-label'));
+    });
+    expect(labels).toContain('Balance');
+    expect(labels).not.toContain('LR');
   });
 
-  it('no games at all: what will be here and when (S10.167)', () => {
-    const { el } = render([]);
+  describe('a season or the whole career (S10.187)', () => {
+    it('opens with the season of today, and one request brings everything', async () => {
+      const { el } = await open([anna]);
+      expect(range).toHaveBeenCalledTimes(1);
+      expect(range).toHaveBeenCalledWith({ from: '2027-1', to: '2027-53' });
+      expect(el.textContent).toContain('1 players · 9 games · S26/27');
+    });
+
+    it('Career asks for every game, the choice stays in the address', async () => {
+      const { el, choose } = await open([anna]);
+      await choose('Career');
+      expect(range.mock.calls.at(-1)![0]).toEqual({});
+      expect(TestBed.inject(Router).url).toBe('/players?scope=career');
+      expect(el.querySelector('#players-season')).toBeNull();
+      expect(el.textContent).toContain('all time');
+      await choose('Season');
+      expect(TestBed.inject(Router).url).toBe('/players');
+    });
+
+    it('the list has only the seasons with games, a link opens one of them', async () => {
+      const { h, el } = await open([anna], '/players?season=24-25');
+      expect(range).toHaveBeenCalledWith({ from: '2025-1', to: '2025-53' });
+      const select = el.querySelector<HTMLSelectElement>('#players-season')!;
+      expect([...select.options].map(o => o.textContent?.trim())).toEqual([
+        'S26/27',
+        'S24/25',
+      ]);
+      expect(select.selectedOptions[0].textContent?.trim()).toBe('S24/25');
+      select.value = '2027';
+      select.dispatchEvent(new Event('change'));
+      await settle(h);
+      expect(range.mock.calls.at(-1)![0]).toEqual({
+        from: '2027-1',
+        to: '2027-53',
+      });
+    });
+
+    it('opens as the person asked in the preferences', async () => {
+      vi.spyOn(TestBed.inject(PreferencesStore), 'current').mockReturnValue({
+        season: 'career',
+        view: 'cards',
+        // The numbers per game are of the Statistics page only
+        values: 'game',
+      });
+      const { el } = await open([anna]);
+      expect(range).toHaveBeenLastCalledWith({});
+      expect(el.querySelector('sfl-rating-card .value')?.textContent).toBe(
+        '10',
+      );
+    });
+  });
+
+  it('the name of a player is a link to the page of the player (S10.187)', async () => {
+    const { el, choose } = await open([anna]);
+    const link = () => el.querySelector<HTMLAnchorElement>('sfl-player-chip a');
+    expect(link()?.getAttribute('href')).toBe('/players/a');
+    await choose('Cards');
+    expect(link()?.getAttribute('href')).toBe('/players/a');
+  });
+
+  describe('Active only (S10.187)', () => {
+    const people = [
+      person('o', 'Oldman', numbers(20), null, false),
+      person('a', 'Anna', numbers(10)),
+    ];
+    const box = (el: HTMLElement) =>
+      el.querySelector<HTMLInputElement>('.k-check input')!;
+
+    it('hides who has not played lately and counts the places among the rest', async () => {
+      const { h, el, names } = await open(people);
+      expect(box(el).checked).toBe(true);
+      expect(names()).toEqual(['Anna']);
+      expect(el.querySelector('tbody td.place')?.textContent?.trim()).toBe('1');
+      box(el).click();
+      await settle(h);
+      expect(names()).toEqual(['Oldman', 'Anna']);
+      expect(TestBed.inject(Router).url).toBe('/players?active=0');
+    });
+
+    it('a season of players who all left offers to show everyone', async () => {
+      const { choose, el, names } = await open([people[0]]);
+      expect(el.querySelector('sfl-state')?.textContent).toContain(
+        'No players match',
+      );
+      await choose('Show everyone');
+      expect(names()).toEqual(['Oldman']);
+    });
+  });
+
+  it('a search without a result offers to clear it (S10.167)', async () => {
+    const { el, type, choose, names } = await open([anna]);
+    await type('nobody');
+    expect(el.querySelector('sfl-state')?.textContent).toContain(
+      'No players match',
+    );
+    await choose('Show everyone');
+    expect(names()).toEqual(['Anna']);
+  });
+
+  it('no games at all: what will be here and when (S10.167)', async () => {
+    const { el } = await open([]);
     const state = el.querySelector('sfl-state');
     expect(state?.textContent).toContain('No players yet');
     expect(state?.textContent).toContain('The next Saturday is');
   });
 
+  it('a failed answer says so and asks again', async () => {
+    range.mockReturnValue(throwError(() => new Error('down')));
+    const { el, choose, names } = await open([]);
+    expect(el.querySelector('sfl-state')?.textContent).toContain(
+      'Players are not available',
+    );
+    range.mockReturnValue(of(answer([anna])));
+    await choose('Try again');
+    expect(names()).toEqual(['Anna']);
+  });
+
   describe('the shift of the place since the previous game (S10.57)', () => {
-    const person = (
-      id: string,
-      nickname: string,
-      now: object,
-      before: object | null,
-    ) => ({
-      id,
-      nickname,
-      metadata: {
-        bySeason: { '2027': now, '2026': season },
-        byCareer: now,
-        byRange: now,
-        byPrevious: before,
-      },
-    });
     // Ancient: Boris passed Anna. Positional: nobody moved. Cleo came to the last game only
     const people = [
-      person('a', 'Anna', withPoints(10, 12), withPoints(9, 11)),
-      person('b', 'Boris', withPoints(11, 5), withPoints(6, 4)),
-      person('c', 'Cleo', withPoints(1, 1), null),
+      person('a', 'Anna', numbers(10, 12), numbers(9, 11)),
+      person('b', 'Boris', numbers(11, 5), numbers(6, 4)),
+      person('c', 'Cleo', numbers(1, 1)),
     ];
     const marks = (el: HTMLElement) =>
-      [...el.querySelectorAll('tbody tr')].map(tr => [
-        tr.querySelector('sfl-player-chip')?.textContent?.trim(),
-        tr.querySelector('td sfl-place-shift')?.textContent?.trim(),
-      ]);
-    const choose = (el: HTMLElement, label: string) =>
-      [...el.querySelectorAll('button')]
-        .find(b => b.textContent?.trim() === label)!
-        .click();
+      [...el.querySelectorAll('td sfl-place-shift')].map(m =>
+        m.textContent?.trim(),
+      );
 
-    it('every row has the arrow and the number of the chosen system', () => {
-      range.mockReturnValue(of({ previous: '2027-4', players: people }));
-      const { fixture, el } = render(people);
-      choose(el, 'Ancient');
-      fixture.detectChanges();
-      expect(marks(el).map(m => m[1])).toEqual(['▲1', '▼1', 'NEW']);
-      choose(el, 'Positional');
-      fixture.detectChanges();
-      expect(marks(el).map(m => m[1])).toEqual(['–', '–', 'NEW']);
+    it('every row has the arrow and the number of the chosen system', async () => {
+      const { el, choose } = await open(people, '/players', '2027-4');
+      await choose('Ancient');
+      expect(marks(el)).toEqual(['▲1', '▼1', 'NEW']);
+      await choose('Positional');
+      expect(marks(el)).toEqual(['–', '–', 'NEW']);
     });
 
-    it('the search and the cards keep the shift', () => {
-      range.mockReturnValue(of({ previous: '2027-4', players: people }));
-      const { fixture, el } = render(people);
-      choose(el, 'Ancient');
-      const input = el.querySelector<HTMLInputElement>('#q')!;
-      input.value = 'boris';
-      input.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-      expect(marks(el).map(m => m[1])).toEqual(['▲1']);
-      choose(el, 'Cards');
-      fixture.detectChanges();
+    it('the search and the cards keep the shift', async () => {
+      const { el, choose, type } = await open(people, '/players', '2027-4');
+      await choose('Ancient');
+      await type('boris');
+      expect(marks(el)).toEqual(['▲1']);
+      await choose('Cards');
       expect(
         el.querySelector('sfl-rating-card sfl-place-shift')?.textContent,
       ).toContain('▲1');
     });
 
-    it('the season is asked whole, all time without ends', () => {
-      const { fixture, el } = render(people);
-      expect(range.mock.calls.at(-1)![0]).toEqual({
-        from: '2027-1',
-        to: '2027-53',
-      });
-      choose(el, 'All time');
-      fixture.detectChanges();
-      expect(range.mock.calls.at(-1)![0]).toEqual({});
-    });
-
-    it('one game in the season: no marks', () => {
-      range.mockReturnValue(of({ previous: null, players: people }));
-      const { el } = render(people);
-      expect(marks(el).every(m => m[1] === '')).toBe(true);
-    });
-
-    it('the table stays when the shifts are not available', () => {
-      range.mockReturnValue(throwError(() => new Error('down')));
-      const { el } = render(people);
-      expect(marks(el).length).toBe(3);
-      expect(marks(el).every(m => m[1] === '')).toBe(true);
+    it('one game in the season: no marks', async () => {
+      const { el } = await open(people);
+      expect(marks(el)).toEqual(['', '', '']);
     });
   });
 });
