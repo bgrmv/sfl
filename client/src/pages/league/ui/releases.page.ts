@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  InjectionToken,
   computed,
   inject,
   signal,
@@ -12,19 +11,14 @@ import { ReleaseSeenService } from '@shared/lib/latest-release';
 import {
   filterByArea,
   RELEASE_AREAS,
-  RELEASE_NOTES,
   storyUrl,
   type ReleaseArea,
   type ReleaseKind,
-  type ReleaseNotes,
 } from '@shared/lib/release-notes';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import { dayText, monthText } from '@shared/lib/dates';
-
-export const RELEASES_SOURCE = new InjectionToken<ReleaseNotes>(
-  'notes of the releases',
-  { providedIn: 'root', factory: () => RELEASE_NOTES },
-);
+import { RELEASES_SOURCE } from '../model/releases-source';
+import { ReleasesDigestComponent } from './releases-digest';
 
 const PAGE_SIZE = 10;
 const PLANS_SHOWN = 5;
@@ -39,7 +33,7 @@ const KIND_TONES = {
 /** Releases, the early history and the plan are built from docs/releases (S10.51, ADR 0022). */
 @Component({
   selector: 'sfl-releases-page',
-  imports: [...KIT, NgTemplateOutlet],
+  imports: [...KIT, NgTemplateOutlet, ReleasesDigestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .board {
@@ -110,146 +104,153 @@ const KIND_TONES = {
     }
   `,
   template: `
-    <div class="k-page">
-      <sfl-page-head
-        title="Release notes"
-        lead="What we finished and when. Newest first."
-      >
-        <a
-          sflBtn
-          variant="ghost"
-          href="/assets/releases.xml"
+    @if (features.isOn('FF_RELEASES_FOR_PEOPLE')) {
+      <sfl-releases-digest />
+    } @else {
+      <div class="k-page">
+        <sfl-page-head
+          title="Release notes"
+          lead="What we finished and when. Newest first."
         >
-          RSS feed
-        </a>
-      </sfl-page-head>
+          <a
+            sflBtn
+            variant="ghost"
+            href="/assets/releases.xml"
+          >
+            RSS feed
+          </a>
+        </sfl-page-head>
 
-      <div
-        class="k-row"
-        role="group"
-        aria-label="Filter by area"
-      >
-        <button
-          sflBtn
-          type="button"
-          [variant]="area() === null ? 'primary' : 'ghost'"
-          [attr.aria-pressed]="area() === null"
-          (click)="pick(null)"
+        <div
+          class="k-row"
+          role="group"
+          aria-label="Filter by area"
         >
-          All
-        </button>
-        @for (a of areas; track a) {
           <button
             sflBtn
             type="button"
-            [variant]="area() === a ? 'primary' : 'ghost'"
-            [attr.aria-pressed]="area() === a"
-            (click)="pick(a)"
+            [variant]="area() === null ? 'primary' : 'ghost'"
+            [attr.aria-pressed]="area() === null"
+            (click)="pick(null)"
           >
-            {{ a }}
+            All
           </button>
-        }
-      </div>
-
-      <div class="board">
-        <div class="stack">
-          @for (r of shown(); track r.version) {
-            @let current = r.version === currentVersion;
-            <sfl-card
-              [class.current]="current"
-              [attr.data-current]="current ? '' : null"
-              [tone]="current ? 'score' : 'default'"
-            >
-              <div class="k-row">
-                @if (current) {
-                  <sfl-badge tone="accent">Current release</sfl-badge>
-                }
-                <h2 class="k-head version">{{ r.version }}</h2>
-                <span class="k-muted k-small">{{ date(r.date) }}</span>
-              </div>
-              <b>{{ r.title }}</b>
-              <ng-container
-                *ngTemplateOutlet="changes; context: { $implicit: r.changes }"
-              />
-            </sfl-card>
-          }
-
-          @if (hasOlder()) {
+          @for (a of areas; track a) {
             <button
-              class="older"
               sflBtn
               type="button"
-              variant="ghost"
-              (click)="limit.set(limit() + pageSize)"
+              [variant]="area() === a ? 'primary' : 'ghost'"
+              [attr.aria-pressed]="area() === a"
+              (click)="pick(a)"
             >
-              Older releases
+              {{ a }}
             </button>
-          } @else if (early().length > 0) {
-            <sfl-card title="Early history">
-              <p class="k-small k-muted">
-                What was done before the first release.
-              </p>
-              @for (s of early(); track s.date) {
-                <h3 class="k-head">{{ s.title }}</h3>
-                <span class="k-muted k-small">{{ stageDate(s.date) }}</span>
-                @if (s.lead) {
-                  <p>{{ s.lead }}</p>
-                }
-                <ng-container
-                  *ngTemplateOutlet="changes; context: { $implicit: s.changes }"
-                />
-              }
-            </sfl-card>
-          } @else if (shown().length === 0) {
-            <p class="k-muted">No changes in this area yet.</p>
           }
         </div>
 
-        <div class="stack">
-          @if (next.length > 0) {
-            <sfl-card
-              *sflFeature="'FF_RELEASES_NEXT'"
-              title="What is next"
-            >
-              <ul class="k-list">
-                @for (n of next; track n.title) {
-                  <li>
-                    <div class="k-row k-between k-grow">
-                      <b>{{ n.title }}</b>
-                      <sfl-badge
-                        [tone]="
-                          n.status === 'in progress' ? 'outline' : 'default'
-                        "
-                      >
-                        {{ n.status }}
-                      </sfl-badge>
-                    </div>
-                    <p class="lead k-muted k-small">{{ n.lead }}</p>
-                  </li>
-                }
-              </ul>
-              <p class="k-small k-muted">
-                Order follows the priorities of the league: statistics first.
-              </p>
-            </sfl-card>
-          }
+        <div class="board">
+          <div class="stack">
+            @for (r of shown(); track r.version) {
+              @let current = r.version === currentVersion;
+              <sfl-card
+                [class.current]="current"
+                [attr.data-current]="current ? '' : null"
+                [tone]="current ? 'score' : 'default'"
+              >
+                <div class="k-row">
+                  @if (current) {
+                    <sfl-badge tone="accent">Current release</sfl-badge>
+                  }
+                  <h2 class="k-head version">{{ r.version }}</h2>
+                  <span class="k-muted k-small">{{ date(r.date) }}</span>
+                </div>
+                <b>{{ r.title }}</b>
+                <ng-container
+                  *ngTemplateOutlet="changes; context: { $implicit: r.changes }"
+                />
+              </sfl-card>
+            }
 
-          <sfl-card title="This build">
-            <dl class="build k-small">
-              <dt class="k-muted">Release</dt>
-              <dd>{{ build.version }}</dd>
-              <dt class="k-muted">Built</dt>
-              <dd>{{ builtAt }}</dd>
-              <!-- The image is built without .git: there the commit is not known -->
-              @if (build.commit !== 'unknown') {
-                <dt class="k-muted">Commit</dt>
-                <dd>{{ build.commit }}</dd>
-              }
-            </dl>
-          </sfl-card>
+            @if (hasOlder()) {
+              <button
+                class="older"
+                sflBtn
+                type="button"
+                variant="ghost"
+                (click)="limit.set(limit() + pageSize)"
+              >
+                Older releases
+              </button>
+            } @else if (early().length > 0) {
+              <sfl-card title="Early history">
+                <p class="k-small k-muted">
+                  What was done before the first release.
+                </p>
+                @for (s of early(); track s.date) {
+                  <h3 class="k-head">{{ s.title }}</h3>
+                  <span class="k-muted k-small">{{ stageDate(s.date) }}</span>
+                  @if (s.lead) {
+                    <p>{{ s.lead }}</p>
+                  }
+                  <ng-container
+                    *ngTemplateOutlet="
+                      changes;
+                      context: { $implicit: s.changes }
+                    "
+                  />
+                }
+              </sfl-card>
+            } @else if (shown().length === 0) {
+              <p class="k-muted">No changes in this area yet.</p>
+            }
+          </div>
+
+          <div class="stack">
+            @if (next.length > 0) {
+              <sfl-card
+                *sflFeature="'FF_RELEASES_NEXT'"
+                title="What is next"
+              >
+                <ul class="k-list">
+                  @for (n of next; track n.title) {
+                    <li>
+                      <div class="k-row k-between k-grow">
+                        <b>{{ n.title }}</b>
+                        <sfl-badge
+                          [tone]="
+                            n.status === 'in progress' ? 'outline' : 'default'
+                          "
+                        >
+                          {{ n.status }}
+                        </sfl-badge>
+                      </div>
+                      <p class="lead k-muted k-small">{{ n.lead }}</p>
+                    </li>
+                  }
+                </ul>
+                <p class="k-small k-muted">
+                  Order follows the priorities of the league: statistics first.
+                </p>
+              </sfl-card>
+            }
+
+            <sfl-card title="This build">
+              <dl class="build k-small">
+                <dt class="k-muted">Release</dt>
+                <dd>{{ build.version }}</dd>
+                <dt class="k-muted">Built</dt>
+                <dd>{{ builtAt }}</dd>
+                <!-- The image is built without .git: there the commit is not known -->
+                @if (build.commit !== 'unknown') {
+                  <dt class="k-muted">Commit</dt>
+                  <dd>{{ build.commit }}</dd>
+                }
+              </dl>
+            </sfl-card>
+          </div>
         </div>
       </div>
-    </div>
+    }
 
     <ng-template
       #changes
@@ -287,6 +288,7 @@ const KIND_TONES = {
 })
 export class ReleasesPageComponent {
   private readonly notes = inject(RELEASES_SOURCE);
+  protected readonly features = inject(FeatureService);
 
   protected readonly areas = RELEASE_AREAS;
   protected readonly tones: Record<string, (typeof KIND_TONES)[ReleaseKind]> =
