@@ -153,7 +153,6 @@ import { GamesSeasonComponent } from './games-season';
           @if (views()) {
             <sfl-segmented
               label="How to show the games"
-              [joined]="true"
               [options]="viewNames"
               [value]="viewName()"
               (changed)="choose($event)"
@@ -191,7 +190,7 @@ import { GamesSeasonComponent } from './games-season';
           </ul>
         }
         @if (shown() === 'table') {
-          <sfl-filter-bar [query]="tq()" />
+          <sfl-ready-filters [query]="tq()" />
         }
         @if (loading() || (shown() === 'season' && wholeLoading())) {
           <sfl-state
@@ -530,6 +529,18 @@ export class GamesBoardPageComponent {
     { key: 'number', label: 'Game', type: 'number' },
     { key: 'goals', label: 'Total goals', type: 'number' },
     {
+      key: 'captain',
+      label: 'Captain',
+      type: 'choice',
+      options: () => this.captainOptions(),
+    },
+    {
+      key: 'result',
+      label: 'Result',
+      type: 'choice',
+      options: Object.values(RESULTS),
+    },
+    {
       key: 'mvp',
       label: 'MVP',
       type: 'choice',
@@ -585,9 +596,10 @@ export class GamesBoardPageComponent {
   }
 
   private readonly mvpOptions = computed(() =>
-    [...new Set(this.list().flatMap(g => g.mvp))].sort((a, b) =>
-      a.localeCompare(b),
-    ),
+    namesOf(this.list().flatMap(g => g.mvp)),
+  );
+  private readonly captainOptions = computed(() =>
+    namesOf(this.list().flatMap(g => g.captain)),
   );
 
   private readonly list = computed(() =>
@@ -599,6 +611,8 @@ export class GamesBoardPageComponent {
       b: g.score[1],
       ts: g.ts,
       goals: g.score[0] + g.score[1],
+      captain: g.sides.map(side => side.name),
+      result: resultOf(g.score),
       mvps: g.mvps,
       mvp: g.mvps.map(m => m.name),
       medals: g.mvps.flatMap(m => (m.place ? MVP_MEDAL_NAMES[m.place] : [])),
@@ -607,6 +621,19 @@ export class GamesBoardPageComponent {
   );
   protected readonly rows = computed(() => this.tq().apply(this.list()));
 }
+
+const namesOf = (names: readonly string[]) =>
+  [...new Set(names)].sort((a, b) => a.localeCompare(b));
+
+/** How close the game was, for the ready filter (S10.189). */
+const RESULTS = {
+  draw: 'draw',
+  one: 'by one goal',
+  more: 'by two or more',
+} as const;
+
+const resultOf = ([a, b]: readonly [number, number]) =>
+  a === b ? RESULTS.draw : Math.abs(a - b) === 1 ? RESULTS.one : RESULTS.more;
 
 /** MVP medals are given from the season S26/27 (S10.101). */
 const MEDALS_SINCE = 2027;

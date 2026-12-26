@@ -4,7 +4,7 @@
  * choose the games, the games decide whether the positional system exists, the system
  * gives the numbers.
  */
-import { FIRST_SEASON, seasonOf } from '@sfl/domain';
+import { FIRST_SEASON, seasonLabel, seasonOf } from '@sfl/domain';
 import {
   hasPositionalSystem,
   positionCode,
@@ -94,6 +94,8 @@ export function personalDefaults(
   { season, lastSeason, values, view }: Preferences,
   system: RatingSystem,
   today: Date,
+  /** What the site opens for who chose no view: a phone gets the list (S10.189). */
+  siteView: View = 'table',
 ): StatsQuery {
   const d = defaults(today);
   const last =
@@ -109,7 +111,7 @@ export function personalDefaults(
       scope: season === 'career' ? 'career' : 'season',
       season: last,
       system,
-      view: view ?? d.view,
+      view: view ?? siteView,
     },
     values ?? d.values,
   );
@@ -392,4 +394,52 @@ export function filterToPick(filter: string | null): {
   return code
     ? { role: code.role, detail: code.code }
     : { role: filter, detail: '' };
+}
+
+export interface ActiveFilter {
+  key: keyof StatsQuery;
+  label: string;
+  /** What takes the filter off. */
+  off: Partial<StatsQuery>;
+}
+
+/**
+ * The filters that change the plain table of a season, for the buttons with a cross (S10.189).
+ * One that does not act (a role in Ancient, the drafts of a guest) is not named.
+ */
+export function activeFilters(
+  q: StatsQuery,
+  canDrafts = false,
+): ActiveFilter[] {
+  const game = (r: Round) =>
+    `${q.scope === 'career' ? `${seasonLabel(r.season)} ` : ''}game ${r.number}`;
+  const role = effectiveRole(q);
+  const min = effectiveMin(q);
+  const list: (ActiveFilter | false | null)[] = [
+    q.from && {
+      key: 'from',
+      label: `From ${game(q.from)}`,
+      off: { from: null },
+    },
+    q.to && { key: 'to', label: `To ${game(q.to)}`, off: { to: null } },
+    canDrafts &&
+      q.drafts && { key: 'drafts', label: 'Drafts', off: { drafts: false } },
+    min > 0 && { key: 'min', label: `${min}+ games`, off: { min: 0 } },
+    !q.active && {
+      key: 'active',
+      label: 'With inactive',
+      off: { active: true },
+    },
+    q.captains && {
+      key: 'captains',
+      label: 'Captains',
+      off: { captains: false },
+    },
+    role !== null && {
+      key: 'role',
+      label: role === 'None' ? 'No position' : `Position ${role}`,
+      off: { role: null },
+    },
+  ];
+  return list.filter(f => !!f);
 }

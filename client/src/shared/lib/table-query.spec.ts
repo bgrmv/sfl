@@ -147,3 +147,25 @@ describe('a field with choices (S10.102)', () => {
     expect(OPS.choice).toEqual(['is', 'isNot']);
   });
 });
+
+describe('TableQuery.pick: a value from a ready list (S10.189)', () => {
+  it('replaces the former value of the field, leaves the other filters; empty means any', () => {
+    const q = new TableQuery([
+      { key: 'mvp', label: 'MVP', type: 'choice', options: ['Ann', 'Bob'] },
+      { key: 'goals', label: 'Goals', type: 'number' },
+    ]);
+    q.add({ field: 'goals', op: 'gte', value: '3' });
+    q.add({ field: 'mvp', op: 'isNot', value: 'Bob' });
+    q.pick('mvp', 'Ann');
+    q.pick('mvp', 'Bob');
+    expect(q.picked('mvp')).toBe('Bob');
+    expect(q.filters().map(f => `${f.field} ${f.op} ${f.value}`)).toEqual([
+      'goals gte 3',
+      'mvp isNot Bob',
+      'mvp is Bob',
+    ]);
+    q.pick('mvp', '');
+    expect(q.picked('mvp')).toBe('');
+    expect(q.filters()).toHaveLength(2);
+  });
+});

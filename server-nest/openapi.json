@@ -5844,6 +5844,39 @@
         "security": []
       }
     },
+    "/rest/stats/seasons": {
+      "get": {
+        "operationId": "StatsController_seasons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonDrafts"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
     "/rest/stats/compare": {
       "get": {
         "operationId": "StatsController_compare",
@@ -9718,6 +9751,25 @@
           }
         },
         "required": ["ancient", "positional"],
+        "additionalProperties": false
+      },
+      "SeasonDrafts": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "number"
+          },
+          "first": {
+            "type": "number"
+          },
+          "draws": {
+            "type": "number"
+          },
+          "second": {
+            "type": "number"
+          }
+        },
+        "required": ["season", "first", "draws", "second"],
         "additionalProperties": false
       },
       "PlayerSeasonGames": {
