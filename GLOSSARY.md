@@ -337,3 +337,172 @@ _Avoid_: папка, категория
 
 **Аватар** (Avatar):
 Квадратное фото человека рядом с именем. Показывается первое, что есть: своё фото учётной записи, фото от администратора, две буквы: имя и фамилия; нет имени или фамилии — первые две буквы ника.
+
+## Названия на трёх языках
+
+Слова, которые видит посетитель на английском, русском и латышском ([S10.201](docs/backlog/E10-product-features/S10.201.md)). Переводы интерфейса берут термин отсюда; нового термина здесь нет — сначала добавь его сюда. Через запятую — полная форма и короткая, для колонки или плитки. Смысл терминов — в разделе «Language» выше.
+
+**Не переводится:** имена и ники, SFL, BMW и HONDA, MVP, «S26/27», коды позиций (`GK`, `DS`, `MH`), теги, тексты, которые пишут люди (комментарии, истории матчей), заметки о версиях.
+
+**Обращение:** по-русски «вы», по-латышски «jūs», оба со строчной буквы. Кнопки — действие без обращения: «Сохранить», «Saglabāt».
+
+**Числа по-латышски:** форм три. Ноль и 10–20, 30, 40…: «0 spēļu», «11 spēļu»; 1, 21, 31, кроме 11: «1 spēle», «21 spēle»; остальные: «2 spēles». У «vārti» есть только множественное число: «0 vārtu», «1 vārti», «2 vārti».
+
+**Длинные слова:** на плитке телефона позиция показана кодом, полное название — в подсказке.
+
+### Сезон и матч
+
+| English                   | Русский                  | Latviešu                           | Заметка                                              |
+| ------------------------- | ------------------------ | ---------------------------------- | ---------------------------------------------------- |
+| Season                    | Сезон                    | Sezona                             | Подпись «S26/27» на всех языках одна                 |
+| Career                    | Карьера                  | Karjera                            | Всё время игрока в лиге                              |
+| Game                      | Матч                     | Spēle                              | «12 матчей», «12 spēļu»; исключение — «Очки за игру» |
+| Game 5                    | Матч 5                   | 5. spēle                           | По-латышски порядковое число впереди, с точкой       |
+| Team                      | Команда                  | Komanda                            |                                                      |
+| Yellow / Red / White team | Жёлтые / Красные / Белые | Dzeltenie / Sarkanie / Baltie      | BMW и HONDA не переводятся                           |
+| Half, 1st half, 2nd half  | Тайм, 1-й тайм, 2-й тайм | Puslaiks, 1. puslaiks, 2. puslaiks |                                                      |
+| Half-time                 | Перерыв                  | Pārtraukums                        | Не «puslaiks»: это сам тайм                          |
+| Score                     | Счёт                     | Rezultāts                          |                                                      |
+| Schedule                  | Расписание               | Spēļu grafiks                      |                                                      |
+| Calendar                  | Календарь                | Kalendārs                          |                                                      |
+| Round review              | Обзор тура               | Kārtas apskats                     |                                                      |
+| Regular stage             | Регулярный этап          | Regulārais posms                   |                                                      |
+| Play-off                  | Плей-офф                 | Izslēgšanas spēles                 |                                                      |
+| Captains tournament       | Турнир капитанов         | Kapteiņu turnīrs                   |                                                      |
+
+### Статусы матча
+
+| English        | Русский       | Latviešu        | Заметка                             |
+| -------------- | ------------- | --------------- | ----------------------------------- |
+| Next           | Ближайший     | Nākamā          |                                     |
+| No game yet    | Матча ещё нет | Spēles vēl nav  |                                     |
+| No record      | Нет записи    | Nav ieraksta    |                                     |
+| Draft (status) | Черновик      | Melnraksts      | Другое слово, чем у выбора составов |
+| On review      | На проверке   | Tiek pārbaudīta |                                     |
+| Published      | Опубликован   | Publicēta       |                                     |
+| Skipped        | Пропущен      | Izlaista        |                                     |
+
+### Исходы
+
+| English           | Русский                | Latviešu                  | Заметка                                                                             |
+| ----------------- | ---------------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| Win, W            | Победа, В              | Uzvara, U                 |                                                                                     |
+| Draw, D           | Ничья, Н               | Neizšķirts, N             |                                                                                     |
+| Loss, L           | Поражение, П           | Zaudējums, Z              |                                                                                     |
+| Injured, ✚        | Травма, ✚              | Trauma, ✚                 |                                                                                     |
+| Outcome           | Исход                  | Iznākums                  |                                                                                     |
+| Record, W · D · L | Исходы, В · Н · П      | Iznākumi, U · N · Z       |                                                                                     |
+| Win rate, Win %   | Процент побед, % побед | Uzvaru procents, Uzvaru % |                                                                                     |
+| Form              | Форма                  | Forma                     |                                                                                     |
+| Streak            | Серия                  | Sērija                    | Серия побед — uzvaru sērija                                                         |
+| Comeback          | Камбэк                 | Atspēlēšanās              | Подсказка обязательно говорит, что команда победила: слово значит и «сравняли счёт» |
+| Biggest win       | Самая крупная победа   | Lielākā uzvara            |                                                                                     |
+| Highest score     | Самый высокий счёт     | Rezultatīvākā spēle       |                                                                                     |
+| Lead change       | Смена лидера           | Līdera maiņa              |                                                                                     |
+
+### Люди
+
+| English          | Русский           | Latviešu                   | Заметка                                                      |
+| ---------------- | ----------------- | -------------------------- | ------------------------------------------------------------ |
+| Player           | Игрок             | Spēlētājs                  |                                                              |
+| Captain          | Капитан           | Kapteinis                  |                                                              |
+| Fan              | Болельщик         | Līdzjutējs                 |                                                              |
+| Transfer player  | Переходящий игрок | Komandu mainījis spēlētājs | Коротко, на значке: «Перешёл», «Mainīja komandu»             |
+| New (newcomer)   | Новичок           | Jaunpienācējs              | На маленьком значке «Jauniņais»; не «Jauns»: это и «молодой» |
+| Active           | Активный          | Aktīvs                     |                                                              |
+| Inactive         | Неактивный        | Neaktīvs                   |                                                              |
+| Injured (status) | Травмирован       | Savainots                  |                                                              |
+| Retired          | Завершил карьеру  | Beidzis karjeru            |                                                              |
+| Former player    | Бывший игрок      | Bijušais spēlētājs         |                                                              |
+
+### Драфт
+
+| English                   | Русский                    | Latviešu                      | Заметка                    |
+| ------------------------- | -------------------------- | ----------------------------- | -------------------------- |
+| Draft                     | Драфт                      | Drafts                        |                            |
+| First draft, Second draft | Первый драфт, Второй драфт | Pirmais drafts, Otrais drafts |                            |
+| Pick 3                    | Выбор 3                    | 3. numurs draftā              | В тесном месте «3. izvēle» |
+| Lineup                    | Состав                     | Sastāvs                       |                            |
+
+### Голы и передачи
+
+| English            | Русский              | Latviešu                                     | Заметка                                                                 |
+| ------------------ | -------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
+| Goal, Goals        | Гол, Голы            | Vārti                                        | Только множественное число: «1 vārti», «3 vārti»                        |
+| Goal by foot, Foot | Гол ногой, Ногой     | Vārti ar kāju, Ar kāju                       |                                                                         |
+| Header, Headers    | Гол головой, Головой | Vārti ar galvu, Ar galvu                     |                                                                         |
+| Penalty, Pen       | Пенальти, Пен.       | Pendele, Pend.                               |                                                                         |
+| Assist, Assists    | Передача, Передачи   | Rezultatīva piespēle, Rezultatīvas piespēles | В узкой колонке «Rez. piespēles»; одно «piespēles» — это любые передачи |
+| Own goal, OG       | Автогол, АГ          | Autogols, AG                                 |                                                                         |
+| First goal         | Первый гол           | Pirmie vārti                                 |                                                                         |
+| Winning goal       | Победный гол         | Uzvaras vārti                                |                                                                         |
+| Goals in a row     | Голы подряд          | Vārti pēc kārtas                             |                                                                         |
+
+### Очки и рейтинг
+
+| English                          | Русский                             | Latviešu                                 | Заметка                                                  |
+| -------------------------------- | ----------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Points, Pts                      | Очки                                | Punkti                                   |                                                          |
+| Points per game, Pts / game      | Очки за игру                        | Punkti spēlē                             | В подсказке «vidēji spēlē»: в среднем за матч            |
+| Ancient                          | Старая система                      | Vecā sistēma                             |                                                          |
+| Positional                       | Новая система                       | Jaunā sistēma                            |                                                          |
+| Plus-minus, +/−                  | Плюс-минус, +/−                     | Plus/mīnus, +/−                          |                                                          |
+| Balance                          | Баланс                              | Bilance                                  | Только этот показатель                                   |
+| Place, #                         | Место                               | Vieta                                    |                                                          |
+| Games played, Days               | Сыграно матчей, Матчи               | Aizvadītās spēles, Spēles                | «Days» не переводим дословно                             |
+| MVP                              | MVP                                 | MVP                                      | Подсказка: лучший игрок матча, spēles labākais spēlētājs |
+| MVP medals: gold, silver, bronze | Медали MVP: золото, серебро, бронза | MVP medaļas: zelts, sudrabs, bronza      |                                                          |
+| Forecast                         | Прогноз                             | Prognoze                                 |                                                          |
+| Strength                         | Сила                                | Spēks                                    |                                                          |
+| Captain record                   | Счёт капитана                       | Kapteiņa iznākumi                        | Победы, ничьи, поражения капитана, не счёт матча         |
+| Captains duel                    | Дуэль капитанов                     | Kapteiņu duelis                          |                                                          |
+| Together, Against each other     | Вместе, Друг против друга           | Kopā, Viens pret otru                    |                                                          |
+| Toughest opponents, Best allies  | Тяжёлые соперники, Лучшие союзники  | Grūtākie pretinieki, Labākie sabiedrotie |                                                          |
+| Style of play                    | Стиль игры                          | Spēles stils                             |                                                          |
+
+### Позиции
+
+| English              | Русский                  | Latviešu              | Заметка                                                     |
+| -------------------- | ------------------------ | --------------------- | ----------------------------------------------------------- |
+| Position             | Позиция                  | Pozīcija              | Коды `GK`, `DS`, `MH` на всех языках одни                   |
+| Goalkeeper           | Вратарь                  | Vārtsargs             |                                                             |
+| Defender             | Защитник                 | Aizsargs              |                                                             |
+| Midfielder           | Полузащитник             | Pussargs              |                                                             |
+| Forward              | Нападающий               | Uzbrucējs             |                                                             |
+| Sea, Dune, Center    | Море, Дюна, Центр        | Jūra, Kāpas, Centrs   | Стороны поля на пляже                                       |
+| Hold, Attack         | Опорный, Атакующий       | Balsts, Uzbrukums     | Так только отдельно от роли; с ролью — полные названия ниже |
+| Sea defender         | Морской защитник         | Jūras puses aizsargs  |                                                             |
+| Centre-back          | Центральный защитник     | Centra aizsargs       |                                                             |
+| Dune defender        | Дюнный защитник          | Kāpu puses aizsargs   |                                                             |
+| Sea midfielder       | Морской полузащитник     | Jūras puses pussargs  |                                                             |
+| Holding midfielder   | Опорный полузащитник     | Balsta pussargs       |                                                             |
+| Central midfielder   | Центральный полузащитник | Centra pussargs       |                                                             |
+| Attacking midfielder | Атакующий полузащитник   | Uzbrūkošais pussargs  |                                                             |
+| Dune midfielder      | Дюнный полузащитник      | Kāpu puses pussargs   |                                                             |
+| Sea forward          | Морской нападающий       | Jūras puses uzbrucējs |                                                             |
+| Centre-forward       | Центральный нападающий   | Centra uzbrucējs      |                                                             |
+| Dune forward         | Дюнный нападающий        | Kāpu puses uzbrucējs  |                                                             |
+
+### Страницы сайта
+
+| English           | Русский            | Latviešu           | Заметка                    |
+| ----------------- | ------------------ | ------------------ | -------------------------- |
+| Home              | Главная            | Sākums             |                            |
+| Games             | Матчи              | Spēles             |                            |
+| Players           | Игроки             | Spēlētāji          |                            |
+| Statistics        | Статистика         | Statistika         |                            |
+| Captains          | Капитаны           | Kapteiņi           |                            |
+| Compare           | Сравнение          | Salīdzinājums      |                            |
+| Seasons           | Сезоны             | Sezonas            |                            |
+| History           | История            | Vēsture            |                            |
+| Rules, Codex      | Правила, Кодекс    | Noteikumi, Kodekss |                            |
+| How points work   | Как считаются очки | Kā skaita punktus  |                            |
+| Symbols           | Обозначения        | Apzīmējumi         |                            |
+| Tags              | Теги               | Tagi               | Сами теги не переводятся   |
+| Photo and video   | Фото и видео       | Foto un video      |                            |
+| Vote              | Голосование        | Balsojums          |                            |
+| Release notes     | Что нового         | Kas jauns          | Сами заметки на английском |
+| Notifications     | Уведомления        | Paziņojumi         |                            |
+| Profile           | Профиль            | Profils            |                            |
+| Privacy           | Конфиденциальность | Privātums          |                            |
+| Sign in, Sign out | Войти, Выйти       | Pieslēgties, Iziet |                            |
