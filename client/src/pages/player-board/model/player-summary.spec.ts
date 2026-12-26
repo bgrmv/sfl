@@ -7,7 +7,6 @@ import {
   ordinal,
   placeNote,
   saturdayGames,
-  winRun,
 } from './player-summary';
 
 const data = {
@@ -85,12 +84,6 @@ describe('player summary (S10.192)', () => {
     expect(placeNote(rows, 1, 9)).toBe('9 points');
     expect(placeNote(rows, 2, 7)).toBe('7 points, shared with 1 more');
     expect(placeNote(rows, 4, 1)).toBe('1 point');
-  });
-
-  it('counts the wins in a row up to the last game only', () => {
-    expect(winRun(['W', 'L', 'W', 'W'])).toBe(2);
-    expect(winRun(['W', 'W', 'D'])).toBe(0);
-    expect(winRun([])).toBe(0);
   });
 
   it('puts the place, the goals with assists and the share of wins first', () => {

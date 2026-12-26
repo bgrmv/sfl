@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
-import type { GameCard } from '../model/game-card';
+import type { GameCard } from '../lib/game-card';
 
 /** The MVPs of a game, each with their own medal, gold first (S10.165, S10.178). */
 @Component({

@@ -1,184 +1,197 @@
 <div class="k-page k-page--wide k-compact">
   <h1 class="k-visually-hidden">SFL, amateur football league</h1>
-  <div class="k-grid-hero">
-    <sfl-card
-      *sflFeature="'FF_HOME_NEXT_GAME'"
-      flag="FF_HOME_NEXT_GAME"
-      tone="score"
-      title="Next game · every Saturday"
-    >
-      <!-- DUMMY (FF_HOME_NEXT_GAME): the date and countdown are real; captains of the day, head to head and RSVP are made up -->
-      <div class="score-title">{{ nextLabel }}</div>
-      <div
-        class="count"
-        role="timer"
-        [attr.aria-label]="counterLabel()"
+  @if (layoutOn()) {
+    <sfl-home-layout
+      [games]="games.gamesEntities()"
+      [players]="players.playersEntities()"
+      [season]="season"
+      [today]="today"
+      [loading]="games.loading()"
+      [failed]="!!games.error()"
+    />
+  } @else {
+    <div class="k-grid-hero">
+      <sfl-card
+        *sflFeature="'FF_HOME_NEXT_GAME'"
+        flag="FF_HOME_NEXT_GAME"
+        tone="score"
+        title="Next game · every Saturday"
       >
-        @for (c of counter(); track c.l) {
-          <div data-theme="dark">
-            <sfl-flip-digits
-              [value]="c.v"
-              [size]="32"
-              aria-hidden="true"
-            />
-            <span>{{ c.l }}</span>
-          </div>
-        }
-      </div>
-      <div class="k-row">
-        <sfl-avatar text="FA" />
-        <b class="k-head">Falcon (C)</b>
-        <span class="k-muted">VS</span>
-        <sfl-avatar text="WO" />
-        <b class="k-head">Wolf (C)</b>
-        <span class="k-muted k-small">Head to head 4–1–3</span>
-      </div>
-      <div class="k-row">
-        <button
-          sflBtn
-          type="button"
+        <!-- DUMMY (FF_HOME_NEXT_GAME): the date and countdown are real; captains of the day, head to head and RSVP are made up -->
+        <div class="score-title">{{ nextLabel }}</div>
+        <div
+          class="count"
+          role="timer"
+          [attr.aria-label]="counterLabel()"
         >
-          I am coming · 14 going
-        </button>
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-        >
-          Add to calendar
-        </button>
-      </div>
-    </sfl-card>
-
-    <sfl-card
-      *sflFeature="'FF_HOME_LAST_GAME'"
-      flag="FF_HOME_LAST_GAME"
-      [title]="
-        last()
-          ? 'Last game · ' + last()!.date + ' · Game ' + last()!.number
-          : 'Last game'
-      "
-      [link]="
-        last()
-          ? '/games/details/' + last()!.season + '/' + last()!.number
-          : null
-      "
-      linkLabel="Open game"
-    >
-      @if (loading()) {
-        <sfl-state kind="loading" />
-      } @else if (last(); as g) {
-        <div class="k-row k-between">
-          <b class="k-head">{{ g.a }}</b>
-          <sfl-flip-digits
-            [value]="g.sa + ':' + g.sb"
-            [label]="g.a + ' ' + g.sa + ' to ' + g.sb + ' ' + g.b"
-            [size]="48"
-          />
-          <b class="k-head">{{ g.b }}</b>
-        </div>
-        <div class="k-row">
-          <span class="k-eyebrow">MVP</span>
-          @for (m of g.mvps; track m.id) {
-            <a
-              class="k-link"
-              [routerLink]="['/players', m.id] | sflPage"
-            >
-              {{ m.name }}
-            </a>
-            @if (m.place) {
-              <sfl-mvp-medal [place]="m.place" />
-            }
+          @for (c of counter(); track c.l) {
+            <div data-theme="dark">
+              <sfl-flip-digits
+                [value]="c.v"
+                [size]="32"
+                aria-hidden="true"
+              />
+              <span>{{ c.l }}</span>
+            </div>
           }
         </div>
-        @if (g.story) {
-          <p class="k-muted k-small">
-            {{ g.story }}
-            <a
-              class="k-link"
-              [routerLink]="['/games/details', g.season, g.number] | sflPage"
-            >
-              Read the story
-            </a>
-          </p>
-        }
         <div class="k-row">
-          <sfl-badge>{{ g.heads }} head goals</sfl-badge>
-          <sfl-badge>{{ g.assists }} assists</sfl-badge>
-          <sfl-badge>{{ g.og }} own goals</sfl-badge>
+          <sfl-avatar text="FA" />
+          <b class="k-head">Falcon (C)</b>
+          <span class="k-muted">VS</span>
+          <sfl-avatar text="WO" />
+          <b class="k-head">Wolf (C)</b>
+          <span class="k-muted k-small">Head to head 4–1–3</span>
         </div>
-      } @else {
-        <sfl-state
-          title="No published games yet"
-          [text]="
-            'The last result will be here after the first game. ' +
-            nextSaturdayText
-          "
-        />
+        <div class="k-row">
+          <button
+            sflBtn
+            type="button"
+          >
+            I am coming · 14 going
+          </button>
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+          >
+            Add to calendar
+          </button>
+        </div>
+      </sfl-card>
+
+      <sfl-card
+        *sflFeature="'FF_HOME_LAST_GAME'"
+        flag="FF_HOME_LAST_GAME"
+        [title]="
+          last()
+            ? 'Last game · ' + last()!.date + ' · Game ' + last()!.number
+            : 'Last game'
+        "
+        [link]="
+          last()
+            ? '/games/details/' + last()!.season + '/' + last()!.number
+            : null
+        "
+        linkLabel="Open game"
+      >
+        @if (loading()) {
+          <sfl-state kind="loading" />
+        } @else if (last(); as g) {
+          <div class="k-row k-between">
+            <b class="k-head">{{ g.a }}</b>
+            <sfl-flip-digits
+              [value]="g.sa + ':' + g.sb"
+              [label]="g.a + ' ' + g.sa + ' to ' + g.sb + ' ' + g.b"
+              [size]="48"
+            />
+            <b class="k-head">{{ g.b }}</b>
+          </div>
+          <div class="k-row">
+            <span class="k-eyebrow">MVP</span>
+            @for (m of g.mvps; track m.id) {
+              <a
+                class="k-link"
+                [routerLink]="['/players', m.id] | sflPage"
+              >
+                {{ m.name }}
+              </a>
+              @if (m.place) {
+                <sfl-mvp-medal [place]="m.place" />
+              }
+            }
+          </div>
+          @if (g.story) {
+            <p class="k-muted k-small">
+              {{ g.story }}
+              <a
+                class="k-link"
+                [routerLink]="['/games/details', g.season, g.number] | sflPage"
+              >
+                Read the story
+              </a>
+            </p>
+          }
+          <div class="k-row">
+            <sfl-badge>{{ g.heads }} head goals</sfl-badge>
+            <sfl-badge>{{ g.assists }} assists</sfl-badge>
+            <sfl-badge>{{ g.og }} own goals</sfl-badge>
+          </div>
+        } @else {
+          <sfl-state
+            title="No published games yet"
+            [text]="
+              'The last result will be here after the first game. ' +
+              nextSaturdayText
+            "
+          />
+        }
+      </sfl-card>
+    </div>
+
+    <div
+      *sflFeature="'FF_HOME_KPIS'"
+      class="k-grid-kpi"
+    >
+      @for (k of kpis(); track k.l) {
+        <div class="kpi">
+          <span class="k-eyebrow">{{ k.l }}</span>
+          <b class="k-num">{{ k.v }}</b>
+          <span class="k-muted k-small">{{ k.s }}</span>
+          <sfl-sparkline
+            [values]="k.spark"
+            [label]="k.l + ' trend'"
+          />
+        </div>
       }
-    </sfl-card>
-  </div>
+    </div>
 
-  <div
-    *sflFeature="'FF_HOME_KPIS'"
-    class="k-grid-kpi"
-  >
-    @for (k of kpis(); track k.l) {
-      <div class="kpi">
-        <span class="k-eyebrow">{{ k.l }}</span>
-        <b class="k-num">{{ k.v }}</b>
-        <span class="k-muted k-small">{{ k.s }}</span>
-        <sfl-sparkline
-          [values]="k.spark"
-          [label]="k.l + ' trend'"
-        />
-      </div>
-    }
-  </div>
-
-  <sfl-section
-    *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
-    flag="FF_DESIGN_SEASON_RIBBON"
-    [title]="'Saturdays of ' + seasonName"
-    link="/games"
-    linkLabel="All games"
-  >
-    <sfl-season-ribbon
-      [cells]="ribbon()"
-      [label]="'Saturdays of ' + seasonName"
-    />
-  </sfl-section>
+    <sfl-section
+      *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
+      flag="FF_DESIGN_SEASON_RIBBON"
+      [title]="'Saturdays of ' + seasonName"
+      link="/games"
+      linkLabel="All games"
+    >
+      <sfl-season-ribbon
+        [cells]="ribbon()"
+        [label]="'Saturdays of ' + seasonName"
+      />
+    </sfl-section>
+  }
 
   <div class="k-grid">
-    <sfl-card
-      *sflFeature="'FF_HOME_TOP_SEASON'"
-      flag="FF_HOME_TOP_SEASON"
-      title="Top of the season"
-      link="/players"
-      linkLabel="Full table"
-    >
-      @if (ranking().key; as key) {
-        <sfl-system-switch [season]="key" />
-      }
-      <ul class="k-list">
-        @for (p of top(); track p.id) {
-          <li>
-            <span class="rank k-num">{{ p.rank }}</span>
-            <a
-              class="k-grow"
-              [routerLink]="['/players', p.id] | sflPage"
-            >
-              {{ p.name }}
-            </a>
-            <b class="k-num">{{ p.pts }}</b>
-          </li>
-        } @empty {
-          <li class="k-muted">
-            The best players appear here after the first published game.
-          </li>
+    @if (!layoutOn()) {
+      <sfl-card
+        *sflFeature="'FF_HOME_TOP_SEASON'"
+        flag="FF_HOME_TOP_SEASON"
+        title="Top of the season"
+        link="/players"
+        linkLabel="Full table"
+      >
+        @if (ranking().key; as key) {
+          <sfl-system-switch [season]="key" />
         }
-      </ul>
-    </sfl-card>
+        <ul class="k-list">
+          @for (p of top(); track p.id) {
+            <li>
+              <span class="rank k-num">{{ p.rank }}</span>
+              <a
+                class="k-grow"
+                [routerLink]="['/players', p.id] | sflPage"
+              >
+                {{ p.name }}
+              </a>
+              <b class="k-num">{{ p.pts }}</b>
+            </li>
+          } @empty {
+            <li class="k-muted">
+              The best players appear here after the first published game.
+            </li>
+          }
+        </ul>
+      </sfl-card>
+    }
 
     <!-- DUMMY (FF_HOME_HOT): records feed is made up -->
     <sfl-card
@@ -207,32 +220,34 @@
       </ul>
     </sfl-card>
 
-    <sfl-card
-      *sflFeature="'FF_HOME_FORM'"
-      flag="FF_HOME_FORM"
-      title="Form of the season"
-      link="/seasons"
-      linkLabel="Details"
-    >
-      @if (formBars().length) {
-        <sfl-bars
-          [bars]="formBars()"
-          [height]="90"
-          label="Goals per game, last 12 games"
-        />
-        <sfl-split-bar
-          [a]="wins().a[1]"
-          [b]="wins().b[1]"
-          [aLabel]="wins().a[0]"
-          [bLabel]="wins().b[0]"
-        />
-      } @else {
-        <sfl-state
-          title="No games yet"
-          text="Goals of every game of the season appear here after the first published one."
-        />
-      }
-    </sfl-card>
+    @if (!layoutOn()) {
+      <sfl-card
+        *sflFeature="'FF_HOME_FORM'"
+        flag="FF_HOME_FORM"
+        title="Form of the season"
+        link="/seasons"
+        linkLabel="Details"
+      >
+        @if (formBars().length) {
+          <sfl-bars
+            [bars]="formBars()"
+            [height]="90"
+            label="Goals per game, last 12 games"
+          />
+          <sfl-split-bar
+            [a]="wins().a[1]"
+            [b]="wins().b[1]"
+            [aLabel]="wins().a[0]"
+            [bLabel]="wins().b[0]"
+          />
+        } @else {
+          <sfl-state
+            title="No games yet"
+            text="Goals of every game of the season appear here after the first published one."
+          />
+        }
+      </sfl-card>
+    }
 
     <!-- DUMMY (FF_HOME_ON_THIS_DAY): memories of past years are made up -->
     <sfl-card
@@ -261,23 +276,25 @@
       [signedIn]="signedIn()"
     />
 
-    <sfl-card
-      *sflFeature="'FF_HOME_MINI_CALENDAR'"
-      flag="FF_HOME_MINI_CALENDAR"
-      [title]="monthLabel"
-      link="/calendar"
-      linkLabel="Full calendar"
-    >
-      <sfl-month
-        [cells]="month()"
-        [label]="monthLabel + ': played, next and planned Saturdays'"
-      />
-      <div class="k-row k-small k-muted">
-        <span>Played</span>
-        <span>Next game</span>
-        <span>Planned</span>
-      </div>
-    </sfl-card>
+    @if (!layoutOn()) {
+      <sfl-card
+        *sflFeature="'FF_HOME_MINI_CALENDAR'"
+        flag="FF_HOME_MINI_CALENDAR"
+        [title]="monthLabel"
+        link="/calendar"
+        linkLabel="Full calendar"
+      >
+        <sfl-month
+          [cells]="month()"
+          [label]="monthLabel + ': played, next and planned Saturdays'"
+        />
+        <div class="k-row k-small k-muted">
+          <span>Played</span>
+          <span>Next game</span>
+          <span>Planned</span>
+        </div>
+      </sfl-card>
+    }
 
     <!-- DUMMY (FF_HOME_VOTE): open votes are made up -->
     <sfl-card
@@ -323,34 +340,36 @@
       </div>
     </sfl-card>
 
-    <sfl-card
-      *sflFeature="'FF_HOME_CAPTAINS'"
-      flag="FF_HOME_CAPTAINS"
-      title="Captains"
-      link="/captains"
-      linkLabel="All captains"
-    >
-      <ul class="k-list">
-        @for (c of captains(); track c.id; let i = $index) {
-          <li>
-            <span class="rank">{{ i + 1 }}</span>
-            <a
-              class="k-grow"
-              [routerLink]="['/players', c.id] | sflPage"
-            >
-              {{ c.name }}
-            </a>
-            <span class="k-muted k-small">{{ c.rec }}</span>
-            <b class="k-num">{{ c.rate }}%</b>
-          </li>
-        } @empty {
-          <li class="k-muted">
-            Captains appear here after the first published game of the season.
-          </li>
-        }
-      </ul>
-      <p class="k-hint">Win rate as captain, season</p>
-    </sfl-card>
+    @if (!layoutOn()) {
+      <sfl-card
+        *sflFeature="'FF_HOME_CAPTAINS'"
+        flag="FF_HOME_CAPTAINS"
+        title="Captains"
+        link="/captains"
+        linkLabel="All captains"
+      >
+        <ul class="k-list">
+          @for (c of captains(); track c.id; let i = $index) {
+            <li>
+              <span class="rank">{{ i + 1 }}</span>
+              <a
+                class="k-grow"
+                [routerLink]="['/players', c.id] | sflPage"
+              >
+                {{ c.name }}
+              </a>
+              <span class="k-muted k-small">{{ c.rec }}</span>
+              <b class="k-num">{{ c.rate }}%</b>
+            </li>
+          } @empty {
+            <li class="k-muted">
+              Captains appear here after the first published game of the season.
+            </li>
+          }
+        </ul>
+        <p class="k-hint">Win rate as captain, season</p>
+      </sfl-card>
+    }
 
     <!-- DUMMY (FF_HOME_PLAYER_FOCUS): player of the week is made up -->
     <sfl-card
@@ -437,32 +456,34 @@
       </ul>
     </sfl-card>
 
-    <sfl-card
-      *sflFeature="'FF_HOME_LATEST_GAMES'"
-      flag="FF_HOME_LATEST_GAMES"
-      title="Latest games"
-      link="/games"
-      linkLabel="All games"
-    >
-      <ul class="k-list">
-        @for (g of latestGames(); track g.number) {
-          <li>
-            <a
-              class="k-link"
-              [routerLink]="['/games/details', g.season, g.number] | sflPage"
-            >
-              Game {{ g.number }}
-            </a>
-            <span class="k-grow k-head">
-              <b class="k-num">{{ g.a }} : {{ g.b }}</b>
-            </span>
-            <span class="k-muted k-small">{{ g.date }}</span>
-          </li>
-        } @empty {
-          <li class="k-muted">No published games yet.</li>
-        }
-      </ul>
-    </sfl-card>
+    @if (!layoutOn()) {
+      <sfl-card
+        *sflFeature="'FF_HOME_LATEST_GAMES'"
+        flag="FF_HOME_LATEST_GAMES"
+        title="Latest games"
+        link="/games"
+        linkLabel="All games"
+      >
+        <ul class="k-list">
+          @for (g of latestGames(); track g.number) {
+            <li>
+              <a
+                class="k-link"
+                [routerLink]="['/games/details', g.season, g.number] | sflPage"
+              >
+                Game {{ g.number }}
+              </a>
+              <span class="k-grow k-head">
+                <b class="k-num">{{ g.a }} : {{ g.b }}</b>
+              </span>
+              <span class="k-muted k-small">{{ g.date }}</span>
+            </li>
+          } @empty {
+            <li class="k-muted">No published games yet.</li>
+          }
+        </ul>
+      </sfl-card>
+    }
   </div>
 
   <section

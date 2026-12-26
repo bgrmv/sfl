@@ -4,7 +4,10 @@ import { teamColorVar } from '@entities/team';
 import { KIT } from '@shared/ui/kit';
 import type { NextDuel } from '../model/next-duel';
 
-/** The two captains of the next Saturday face to face, on the black board of the league (S10.190). */
+/**
+ * The two captains of the next Saturday face to face, on the black board of the league (S10.190).
+ * Captains and Home (S10.199) show it; an element with `more` stands at the end of the title.
+ */
 @Component({
   selector: 'sfl-captains-next',
   imports: [RouterLink, ...KIT],
@@ -147,6 +150,7 @@ import type { NextDuel } from '../model/next-duel';
     <header>
       <h2>{{ title() }}</h2>
       <span class="k-small k-muted">{{ stage() }}</span>
+      <ng-content select="[more]" />
     </header>
     <ng-content />
     @if (duel(); as d) {
