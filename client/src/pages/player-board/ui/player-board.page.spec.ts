@@ -301,9 +301,15 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
   it('a player without games: what will be here, when, and where to go (S10.167)', () => {
     const newcomer = {
       ...captain,
+      newcomer: true,
       metadata: { bySeason: {}, byCareer: undefined },
     };
     const { el } = open(null, [newcomer], service);
+    expect(
+      [...el.querySelectorAll('sfl-player-header sfl-badge')].map(b =>
+        b.textContent?.trim(),
+      ),
+    ).toContain('New');
     const state = [...el.querySelectorAll('sfl-state')].find(s =>
       s.textContent?.includes('No games yet'),
     );

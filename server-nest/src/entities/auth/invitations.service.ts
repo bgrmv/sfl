@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { ClientSession, Model, Types } from 'mongoose';
 import type { InvitationList, InvitationListItem } from '@sfl/schemas';
+import { clientUrl } from 'src/shared/utils/client-url';
 import { Player } from '../players/players.schema';
 import { User } from '../users';
 import { AccountActor, UsersService } from '../users/users.service';
@@ -12,13 +13,6 @@ import { Invitation } from './invitation.schema';
 
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
-
-/** The address of the client app, as CORS knows it: the port is dropped when it is the default one. */
-export function clientUrl(config: ConfigService): string {
-  const host = config.getOrThrow<string>('CLIENT_HOSTNAME');
-  const port = Number(config.get('CLIENT_PORT'));
-  return port && port !== 80 && port !== 443 ? `${host}:${port}` : host;
-}
 
 /** One-time links that connect an account to a player (S8.13, ADR 0021). */
 @Injectable()

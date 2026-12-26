@@ -28,6 +28,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
+  FF_SHELL_MENU_MORE: block(
+    'The menu of every page: the header, on a phone the bar at the bottom',
+    '/home',
+  ),
   FF_SHELL_RELEASE_LINK: element(
     "Footer, the link What's new; needs FF_SHELL_FOOTER",
     '/home',
@@ -203,6 +207,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_PROFILE_PAGE: block('My profile, preferences and my data', '/profile'),
   FF_RELEASES_PAGE: page('Release notes, the content of the page', '/releases'),
+  FF_RELEASES_FOR_PEOPLE: block(
+    'Release notes, the look What is new: news for people first, by day',
+    '/releases',
+  ),
   FF_RELEASES_NEXT: block('Release notes, What is next', '/releases'),
   FF_STATES_PAGE: page(
     'States, the content of the page; for the developer',

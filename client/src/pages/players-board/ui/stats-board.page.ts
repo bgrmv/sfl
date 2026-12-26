@@ -313,7 +313,11 @@ const WIDE = {
     }
     .board-box {
       max-height: calc(
-        100dvh - var(--sfl-shell-top, 0px) - var(--sfl-stats-deck, 0px) - 16px
+        100dvh - var(--sfl-shell-top, 0px) - var(--sfl-shell-bottom, 0px) - var(
+            --sfl-stats-deck,
+            0px
+          ) -
+          16px
       );
       min-height: 320px;
       overflow: auto;
@@ -452,7 +456,10 @@ const WIDE = {
         padding-block: 0;
       }
       .board-box {
-        max-height: calc(100dvh - var(--sfl-shell-top, 0px) - 16px);
+        max-height: calc(
+          100dvh - var(--sfl-shell-top, 0px) - var(--sfl-shell-bottom, 0px) -
+            16px
+        );
       }
     }
     @media (max-width: 640px) {
@@ -1086,6 +1093,7 @@ const WIDE = {
               [rank]="r.rank"
               [playerId]="r.id"
               [name]="r.name"
+              [letters]="r.ini"
               [value]="r.pts"
             >
               <div class="k-muted k-small">
