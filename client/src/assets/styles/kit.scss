@@ -22,6 +22,18 @@ html {
   scroll-padding-top: calc(
     max(var(--sfl-shell-top, 0px), var(--sfl-wizard-top, 0px)) + 8px
   );
+  scroll-padding-bottom: var(--sfl-shell-bottom, 0px);
+}
+
+// The menu of a phone is a bar at the bottom of the screen (S10.191): what sticks there or fills
+// the screen leaves its height free
+@media (max-width: 900px) {
+  html:has(sfl-site-menu) {
+    --sfl-shell-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  .mat-mdc-snack-bar-container {
+    margin-bottom: calc(8px + var(--sfl-shell-bottom, 0px));
+  }
 }
 
 a {
