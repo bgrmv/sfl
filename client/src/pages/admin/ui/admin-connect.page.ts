@@ -1,10 +1,15 @@
 import {
   ChangeDetectionStrategy,
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   signal,
+  type Signal,
+  viewChild,
 } from '@angular/core';
 import {
   canBeLinked,
@@ -78,17 +83,19 @@ interface PlayerOption {
             <div class="k-row">
               <sfl-badge tone="accent">{{ player.label }}</sfl-badge>
               <button
+                #change
                 sflBtn
                 size="sm"
                 variant="ghost"
                 type="button"
-                (click)="selected.set('')"
+                (click)="pickAgain()"
               >
                 Change
               </button>
             </div>
           } @else {
             <input
+              #search
               id="player"
               class="k-input"
               type="search"
@@ -99,14 +106,10 @@ interface PlayerOption {
             />
             <ul
               class="k-list matches"
-              role="listbox"
               aria-label="Players without an account"
             >
               @for (p of matches(); track p.id) {
-                <li
-                  role="option"
-                  [attr.aria-selected]="false"
-                >
+                <li>
                   <button
                     sflBtn
                     variant="ghost"
@@ -278,6 +281,12 @@ export class AdminConnectPageComponent {
   private readonly invitations = inject(InvitationsService);
   private readonly players = inject(PlayersService);
 
+  private readonly injector = inject(Injector);
+  private readonly search = viewChild<ElementRef<HTMLElement>>('search');
+  private readonly change = viewChild('change', {
+    read: ElementRef<HTMLElement>,
+  });
+
   protected readonly filters = FILTERS;
   protected readonly filter = signal<Filter>('All');
   protected readonly loading = signal(true);
@@ -389,6 +398,19 @@ export class AdminConnectPageComponent {
   protected pick(player: PlayerOption) {
     this.selected.set(player.id);
     this.query.set('');
+    this.focusOn(this.change);
+  }
+
+  protected pickAgain() {
+    this.selected.set('');
+    this.focusOn(this.search);
+  }
+
+  /** The list and the chosen player take the place of each other: the focus goes along (S11.15). */
+  private focusOn(target: Signal<ElementRef<HTMLElement> | undefined>) {
+    afterNextRender(() => target()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected create() {

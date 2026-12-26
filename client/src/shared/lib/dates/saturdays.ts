@@ -21,23 +21,26 @@ export const nextSaturdayText = (today: Date): string =>
 
 export interface MonthCell {
   d: number | null;
-  kind?: 'played' | 'next' | 'planned';
+  kind?: 'played' | 'next' | 'planned' | 'skipped';
   today?: boolean;
 }
 
 /**
  * Cells of a month grid, Monday first. Saturdays are `played` (a game exists),
- * `next` (the next Saturday), or `planned` (a later Saturday).
+ * `skipped` (a week without a game), `next` (the next Saturday with one), or `planned` (a later one).
  */
 export function monthCells(
   year: number,
   month: number,
   played: readonly Date[],
   today: Date,
+  skipped: readonly Date[] = [],
 ): MonthCell[] {
   const first = startOfMonth(new Date(year, month, 1));
   const lead = (getDay(first) + 6) % 7;
-  const next = nextSaturday(today);
+  const isSkipped = (day: Date) => skipped.some(s => isSameDay(s, day));
+  let next = nextSaturday(today);
+  while (isSkipped(next)) next = addDays(next, 7);
   const cells: MonthCell[] = Array.from({ length: lead }, () => ({ d: null }));
   for (let day = 1; day <= getDaysInMonth(first); day++) {
     const date = new Date(year, month, day);
@@ -46,11 +49,13 @@ export function monthCells(
       ? undefined
       : played.some(p => isSameDay(p, date))
         ? ('played' as const)
-        : isSameDay(date, next)
-          ? ('next' as const)
-          : date > today
-            ? ('planned' as const)
-            : undefined;
+        : isSkipped(date)
+          ? ('skipped' as const)
+          : isSameDay(date, next)
+            ? ('next' as const)
+            : date > today
+              ? ('planned' as const)
+              : undefined;
     cells.push({ d: day, kind, today: isSameDay(date, today) });
   }
   while (cells.length % 7) {

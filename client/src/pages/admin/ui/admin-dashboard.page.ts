@@ -274,7 +274,10 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
         class="cols"
         *sflFeature="'FF_ADMIN_DASHBOARD_FEED'"
       >
-        <section style="flex: 3 1 360px">
+        <section
+          style="flex: 3 1 360px"
+          [sflKeepPlace]="queue()"
+        >
           <h2>Comments to review · {{ queue().length }}</h2>
           @if (!queue().length) {
             <sfl-state
@@ -284,7 +287,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
           } @else {
             <ul class="cards">
               @for (c of firstComments(); track c.id) {
-                <li>
+                <li data-row>
                   <div class="k-row k-between k-small k-muted">
                     <strong style="color: var(--sfl-text)">{{ c.name }}</strong>
                     <span>{{ when(c.createdAt) }}</span>

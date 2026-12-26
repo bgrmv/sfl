@@ -84,7 +84,7 @@ function setup(invitations: Partial<Record<string, unknown>> = {}) {
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const options = () =>
-    [...el.querySelectorAll('[role=option]')].map(o => o.textContent?.trim());
+    [...el.querySelectorAll('ul button')].map(o => o.textContent?.trim());
   const type = (text: string) => {
     const input = el.querySelector('input[type=search]') as HTMLInputElement;
     input.value = text;
@@ -93,7 +93,7 @@ function setup(invitations: Partial<Record<string, unknown>> = {}) {
   };
   const choose = (label: string) => {
     const option = [
-      ...el.querySelectorAll<HTMLButtonElement>('[role=option] button'),
+      ...el.querySelectorAll<HTMLButtonElement>('ul button'),
     ].find(b => b.textContent?.trim() === label)!;
     option.click();
     fixture.detectChanges();
@@ -162,5 +162,18 @@ describe('AdminConnectPageComponent', () => {
     const rows = el.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Anna Ivanova');
+  });
+
+  it('the players are a plain list of buttons; the choice and "Change" keep the focus (S11.15)', () => {
+    const { el, choose, button, fixture } = setup();
+    document.body.append(el);
+    expect(el.querySelector('[role=option], [role=listbox]')).toBeNull();
+
+    choose('Lynx, Ivan Petrov');
+    expect(document.activeElement).toBe(button('Change'));
+
+    button('Change')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(el.querySelector('#player'));
   });
 });
