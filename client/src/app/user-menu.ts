@@ -10,6 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import { FeatureDirective, PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
@@ -125,7 +126,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
         class="user-menu__trigger"
         aria-controls="user-menu-panel"
         [attr.aria-expanded]="open()"
-        [attr.aria-label]="'Account: ' + fullName()"
+        [attr.aria-label]="t().account.name + ': ' + fullName()"
         (click)="toggle()"
       >
         <sfl-avatar
@@ -168,7 +169,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               (click)="close()"
             >
               <sfl-icon name="user" />
-              My profile
+              {{ t().account.profile }}
             </a>
             <button
               sflBtn
@@ -177,7 +178,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               (click)="signOut()"
             >
               <sfl-icon name="arrowRight" />
-              Sign out
+              {{ t().account.signOut }}
             </button>
           </div>
         </div>
@@ -186,6 +187,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
   `,
 })
 export class UserMenuComponent {
+  protected readonly t = SHELL_TEXTS;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -198,7 +200,7 @@ export class UserMenuComponent {
   protected readonly fullName = computed(() => {
     const u = this.user();
     const name = [u?.name, u?.surname].filter(Boolean).join(' ');
-    return name || u?.email || 'Account';
+    return name || u?.email || this.t().account.name;
   });
 
   protected readonly initials = computed(() => {

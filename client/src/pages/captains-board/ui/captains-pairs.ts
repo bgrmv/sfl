@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
-import type { MatrixCell, MetPair } from '../model/tournament-view';
+import type { MatrixCell, MetPair } from '@features/captains-next';
 
 interface Row {
   id: string;

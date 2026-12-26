@@ -15,6 +15,7 @@ import { Player } from '../players/players.schema';
 import { playerNames, type PlayerNames } from '../players/utils/player-names';
 import { TransactionService } from '../statistics/transaction.service';
 import { namesOf, Tag } from './tag.schema';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** What carries tags. */
 export type Tagged = 'games' | 'players' | 'media';
@@ -65,7 +66,7 @@ export class TagsService {
       .findOne({ names: tagSlug(name) })
       .lean<StoredTag>()
       .exec();
-    if (!tag) throw new NotFoundException('The tag is not found');
+    if (!tag) throw new NotFoundException(refusal('TAG_NOT_FOUND'));
 
     const [games, players, media] = await Promise.all([
       this.games
@@ -91,7 +92,7 @@ export class TagsService {
 
     // A tag of drafts only: its very name may tell what is not published yet
     if (!games.length && !players.length && !shownMedia.length) {
-      throw new NotFoundException('The tag is not found');
+      throw new NotFoundException(refusal('TAG_NOT_FOUND'));
     }
     const names = players.length
       ? await playerNames(this.players)
@@ -285,7 +286,7 @@ export class TagsService {
 
   private async stored(id: string): Promise<StoredTag> {
     const tag = await this.model.findById(id).lean<StoredTag>().exec();
-    if (!tag) throw new NotFoundException('The tag is not found');
+    if (!tag) throw new NotFoundException(refusal('TAG_NOT_FOUND'));
     return tag;
   }
 

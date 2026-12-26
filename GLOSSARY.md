@@ -509,3 +509,9 @@ _Avoid_: папка, категория
 | Profile           | Профиль            | Profils            |                            |
 | Privacy           | Конфиденциальность | Privātums          |                            |
 | Sign in, Sign out | Войти, Выйти       | Pieslēgties, Iziet |                            |
+| Suggest           | Предложить         | Ierosināt          |                            |
+| Complain          | Пожаловаться       | Sūdzēties          |                            |
+| Release 1.2.0     | Версия 1.2.0       | Versija 1.2.0      |                            |
+| Theme             | Тема               | Motīvs             | Светлая, тёмная, авто      |
+| Admin dashboard   | Админка            | Administrēšana     |                            |
+| Account           | Учётная запись     | Konts              |                            |

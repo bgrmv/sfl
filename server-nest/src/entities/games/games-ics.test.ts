@@ -11,7 +11,7 @@ const event = {
 };
 const now = new Date('2026-12-25T10:20:30Z');
 const lines = (...events: Parameters<typeof toIcs>[0]) =>
-  toIcs(events, now).split('\r\n');
+  toIcs(events, 'SFL games', now).split('\r\n');
 
 describe('iCalendar (RFC 5545) of the games', () => {
   it('a game is a whole day that does not make the person busy', () => {
@@ -62,7 +62,7 @@ describe('iCalendar (RFC 5545) of the games', () => {
 
   it('folds a line at 75 bytes and does not cut a letter in two', () => {
     const text = 'Поле закрыто ⚽ '.repeat(12).trim();
-    const out = toIcs([{ ...event, text }], now);
+    const out = toIcs([{ ...event, text }], 'SFL games', now);
     for (const line of out.split('\r\n'))
       expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
     expect(out).not.toContain('\uFFFD');

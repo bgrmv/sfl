@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, Service } from '@angular/core';
+import { MESSAGE_TEXTS } from '@shared/i18n/messages';
 import { injectNotifier } from '@shared/store/inject-notifier';
 
 /** One notification per burst: a broken template fails on every change detection. */
@@ -23,8 +24,6 @@ export class GlobalErrorHandler implements ErrorHandler {
     const now = Date.now();
     if (now - this.#lastShown < QUIET_MS) return;
     this.#lastShown = now;
-    this.#notify.notice(
-      'Something went wrong. Reload the page if it persists.',
-    );
+    this.#notify.notice(MESSAGE_TEXTS().broken);
   }
 }

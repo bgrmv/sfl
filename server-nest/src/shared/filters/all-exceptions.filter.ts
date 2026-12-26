@@ -9,13 +9,15 @@ import {
 import {
   apiErrorCodeFor,
   err,
+  ERROR_REASONS,
   type ApiError,
   type ApiIssue,
+  type ErrorReason,
 } from '@sfl/schemas';
 import type { Response } from 'express';
 
 /**
- * One error format for the whole API: `{ ok: false, error: { status, code, message, issues? } }`
+ * One error format for the whole API: `{ ok: false, error: { status, code, message, reason?, issues? } }`
  * (`Result` of `@sfl/schemas`, serialized). Database errors get a proper status instead
  * of a 500, and a real 500 never shows its internals to the client.
  */
@@ -41,10 +43,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const response = exception.getResponse();
-      const { message, issues } =
-        typeof response === 'string'
-          ? { message: response, issues: undefined }
-          : (response as { message?: string | string[]; issues?: ApiIssue[] });
+      const { message, issues, reason } = (
+        typeof response === 'string' ? { message: response } : response
+      ) as {
+        message?: string | string[];
+        issues?: ApiIssue[];
+        reason?: ErrorReason;
+      };
 
       return {
         status,
@@ -52,6 +57,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message: Array.isArray(message)
           ? message.join('; ')
           : (message ?? exception.message),
+        ...(reason ? { reason } : null),
         ...(issues?.length ? { issues } : null),
       };
     }
@@ -84,7 +90,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     // MongoDB: unique index violation
     if (error?.code === 11000) {
-      return this.error(HttpStatus.CONFLICT, 'The record already exists');
+      return {
+        ...this.error(HttpStatus.CONFLICT, ERROR_REASONS.ALREADY_EXISTS),
+        reason: 'ALREADY_EXISTS',
+      };
     }
 
     return this.error(

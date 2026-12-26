@@ -7,12 +7,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { ThemeStore } from '@shared/store/theme.store';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ThemeSwitchComponent } from './theme-switch';
-
-const NAMES = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
 
 /**
  * The theme in the header: a button with the three choices behind it. A disclosure (WAI-ARIA
@@ -93,9 +92,10 @@ export class ThemeMenuComponent {
     viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   protected readonly open = signal(false);
-  protected readonly label = computed(
-    () => `Theme: ${NAMES[this.theme.choice()]}`,
-  );
+  protected readonly label = computed(() => {
+    const words = SHELL_TEXTS().theme;
+    return `${words.name}: ${words[this.theme.choice()]}`;
+  });
 
   protected close() {
     if (!this.open()) return;

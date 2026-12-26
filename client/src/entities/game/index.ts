@@ -15,6 +15,14 @@ export { ProcessQueueStore } from './model/process-queue.store';
 export { SeasonStore, WORKING_SEASON_KEY } from './model/season.store';
 export { CaptainsDuelComponent } from './ui/captains-duel';
 export { GameForecastComponent } from './ui/game-forecast';
+export {
+  gameCard,
+  isUnpublished,
+  type CourseGoal,
+  type GameCard,
+  type GameSide,
+} from './lib/game-card';
+export { GameMvpsComponent } from './ui/game-mvps';
 export { seasonRibbon } from './lib/season-ribbon';
 export { ScoreLineComponent } from './ui/score-line';
 export { scoreLine, scoreSides, teamLabels } from './lib/team-label';

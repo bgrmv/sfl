@@ -74,12 +74,7 @@ export class SignInComponent {
 
 /** What the person on the page needs to read; the details stay in the console. */
 function signInErrorMessage(error: ApiError): string {
-  switch (error.code) {
-    case 'NOT_FOUND':
-      return 'Dev sign-in works only on a local server.';
-    case 'TOO_MANY_REQUESTS':
-      return 'Too many attempts. Try again in a minute.';
-    default:
-      return apiErrorMessage(error);
-  }
+  return error.code === 'NOT_FOUND'
+    ? 'Dev sign-in works only on a local server.'
+    : apiErrorMessage(error);
 }

@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Router } from '@angular/router';
 import { AccessTokenStore } from '@shared/auth/access-token.store';
+import { MESSAGE_TEXTS } from '@shared/i18n/messages';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { catchError, throwError } from 'rxjs';
 
@@ -67,7 +68,7 @@ export const httpErrorInterceptor: HttpInterceptorFn = (request, next) => {
           !router.url.startsWith('/sign-in') &&
           once.first('401')
         ) {
-          notify.notice('Your session has expired. Sign in again.');
+          notify.notice(MESSAGE_TEXTS().sessionExpired);
           void router.navigate(['/sign-in'], {
             queryParams: { returnUrl: router.url },
           });

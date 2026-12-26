@@ -63,6 +63,7 @@ function eventLines(event: CalendarEvent, stamp: string): string[] {
 /** The events as an iCalendar file (RFC 5545), with the name and the pace of a subscription (RFC 7986). */
 export function toIcs(
   events: readonly CalendarEvent[],
+  name: string,
   now = new Date(),
 ): string {
   // The day, not the moment: the file changes only when the games do
@@ -72,8 +73,8 @@ export function toIcs(
     'VERSION:2.0',
     'PRODID:-//SFL//Games//EN',
     'CALSCALE:GREGORIAN',
-    'NAME:SFL games',
-    'X-WR-CALNAME:SFL games',
+    `NAME:${escapeText(name)}`,
+    `X-WR-CALNAME:${escapeText(name)}`,
     'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
     'X-PUBLISHED-TTL:PT12H',
     ...events.flatMap(event => eventLines(event, stamp)),

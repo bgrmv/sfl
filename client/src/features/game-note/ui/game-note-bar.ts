@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { GameNoteStore } from '../model/game-note.store';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { dayText } from '@shared/lib/dates';
 
 /** "Processing: game of 14 November 2015" and the button of its note, in the header (S10.40). */
@@ -63,17 +64,17 @@ import { dayText } from '@shared/lib/dates';
       <div
         class="bar"
         role="group"
-        aria-label="The game being processed"
+        [attr.aria-label]="t().group"
       >
         <span class="what">
           <a [routerLink]="['/admin/wizard', g.season, g.number]">
-            Processing: game of {{ day() }}
+            {{ t().game(day()) }}
           </a>
           <button
             type="button"
             class="stop"
-            aria-label="Stop processing"
-            title="Stop processing: the note stays with the game"
+            [attr.aria-label]="t().stop"
+            [title]="t().stopHint"
             (click)="store.stop()"
           >
             <sfl-icon
@@ -95,13 +96,14 @@ import { dayText } from '@shared/lib/dates';
             name="notepad"
             [size]="16"
           />
-          Note
+          {{ t().note }}
         </button>
       </div>
     }
   `,
 })
 export class GameNoteBarComponent {
+  protected readonly t = computed(() => SHELL_TEXTS().note);
   protected readonly store = inject(GameNoteStore);
   protected readonly day = computed(() => dayText(this.store.game()!.day));
   protected readonly shown = computed(

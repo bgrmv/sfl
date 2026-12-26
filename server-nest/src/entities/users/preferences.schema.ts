@@ -19,6 +19,9 @@ export class UserPreferences {
   @Prop({ type: String })
   theme?: string;
 
+  @Prop({ type: String })
+  language?: string;
+
   @Prop({ type: Number })
   lastSeason?: number;
 }
@@ -29,7 +32,17 @@ export const UserPreferencesSchema =
 /** The stored preferences as the API shows them: only what is chosen. */
 export const preferencesOf = (stored?: UserPreferences): Preferences =>
   Object.fromEntries(
-    (['season', 'view', 'values', 'system', 'theme', 'lastSeason'] as const)
+    (
+      [
+        'season',
+        'view',
+        'values',
+        'system',
+        'theme',
+        'language',
+        'lastSeason',
+      ] as const
+    )
       .filter(key => stored?.[key] != null)
       .map(key => [key, stored[key]]),
   );

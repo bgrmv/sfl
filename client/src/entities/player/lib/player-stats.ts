@@ -3,6 +3,7 @@
  * The numbers are calculated by the server (@sfl/domain); here nothing is recalculated,
  * only picked, ordered and formatted.
  */
+import { byName } from '@shared/i18n';
 import { type MetricKey } from '@shared/config/metric-catalog';
 import {
   careerFormOf,
@@ -253,6 +254,12 @@ export function outcomesOf(m: MetadataView, system: RatingSystem) {
   };
 }
 
+/** Wins in a row that still go on. */
+export function winRun(outcomes: readonly string[]): number {
+  const other = [...outcomes].reverse().findIndex(o => o !== 'W');
+  return other === -1 ? outcomes.length : other;
+}
+
 /** The form (GLOSSARY «Форма»): the outcomes of the last `n` games, the newest on the right. */
 export const formOf = (m: MetadataView, system: RatingSystem, n = 5): string =>
   outcomesOf(m, system).outcomes.slice(-n).join('');
@@ -444,8 +451,7 @@ export function rankingRows(
       ];
     })
     .sort(
-      (a, b) =>
-        b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
+      (a, b) => b.pts - a.pts || b.goals - a.goals || byName(a.name, b.name),
     );
   return withPlaces(rows);
 }

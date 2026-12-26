@@ -32,6 +32,7 @@ import {
 
 import { PermissionsService } from '../permissions/permissions.service';
 import { Notification } from './notification.schema';
+import { refusal } from 'src/shared/utils/refusal';
 
 export const NOTIFICATIONS_LIMIT = 30;
 export const NOTIFICATIONS_MAX = 100;
@@ -284,7 +285,7 @@ export class NotificationsService {
       $and: [await this.visible(reader), { _id: new Types.ObjectId(id) }],
     };
     if (!(await this.model.exists(own))) {
-      throw new NotFoundException('The notification is not found');
+      throw new NotFoundException(refusal('NOTIFICATION_NOT_FOUND'));
     }
     // Read once: the days before it goes away are counted from the first time
     await this.model

@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
-import type { GameCard } from '../model/game-card';
+import type { GameCard } from '@entities/game';
 
 /**
  * The narrowest chart of a phone and of a wide screen, px, and the width of a letter there: they

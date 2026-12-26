@@ -1,0 +1,163 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GameMvpsComponent, type GameCard } from '@entities/game';
+import { KIT } from '@shared/ui/kit';
+
+/** The last game on the black board of the league (S10.199): the score, who scored, the MVPs. */
+@Component({
+  selector: 'sfl-home-last-game',
+  imports: [GameMvpsComponent, RouterLink, ...KIT],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-theme': 'dark' },
+  styles: `
+    :host {
+      display: grid;
+      gap: 20px;
+      padding: 24px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-bg);
+      color: var(--sfl-text);
+    }
+    header,
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+    header sfl-badge,
+    footer a {
+      margin-left: auto;
+    }
+    h2 {
+      margin: 0;
+      font: 700 var(--sfl-fs-label) var(--sfl-font-body);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sfl-muted);
+    }
+    .game {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px 28px;
+    }
+    .side {
+      display: grid;
+      gap: 6px;
+    }
+    .side:last-child {
+      text-align: right;
+      justify-items: end;
+    }
+    .team {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font: 600 clamp(18px, 2.6vw, 30px) / 1.15 var(--sfl-font-head);
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .side:last-child .team {
+      flex-direction: row-reverse;
+    }
+    .dot {
+      flex: none;
+      width: 0.4em;
+      height: 0.4em;
+      border-radius: 50%;
+    }
+    .scorers {
+      font-size: var(--sfl-fs-sm);
+      color: var(--sfl-muted);
+    }
+    /* A phone: the score over the two teams */
+    @media (max-width: 720px) {
+      :host {
+        padding: 16px;
+        gap: 16px;
+      }
+      .game {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 14px;
+      }
+      sfl-flip-digits {
+        grid-area: 1 / 1 / 2 / 3;
+        justify-self: center;
+      }
+    }
+  `,
+  template: `
+    <header>
+      <h2>Last game</h2>
+      @if (game(); as g) {
+        <span class="k-small k-muted">Game {{ g.number }} · {{ g.date }}</span>
+        @if (g.note) {
+          <sfl-badge tone="outline">{{ g.note }}</sfl-badge>
+        }
+      }
+    </header>
+    @if (game(); as g) {
+      <div class="game">
+        @for (s of g.sides; track $index; let second = $last) {
+          @if (second) {
+            <sfl-flip-digits
+              [value]="g.score.join(':')"
+              [label]="
+                g.sides[0].label +
+                ' ' +
+                g.score.join(' to ') +
+                ' ' +
+                g.sides[1].label
+              "
+              [size]="64"
+            />
+          }
+          <div class="side">
+            <span class="team">
+              <span
+                class="dot"
+                [style.background]="s.color"
+              ></span>
+              <sfl-team-name [name]="s.label" />
+            </span>
+            <span class="scorers">{{ s.scorers || 'No goals' }}</span>
+          </div>
+        }
+      </div>
+      <footer>
+        <sfl-game-mvps [mvps]="g.mvps" />
+        <a
+          *sflPage="g.link"
+          sflBtn
+          [routerLink]="g.link"
+        >
+          Open the game
+        </a>
+      </footer>
+    } @else if (failed()) {
+      <sfl-state
+        kind="error"
+        title="The games did not load"
+        text="Open the page again a little later."
+      />
+    } @else if (loading()) {
+      <sfl-state
+        kind="loading"
+        title="Loading the last game…"
+      />
+    } @else {
+      <sfl-state
+        title="No published games yet"
+        text="The score, the goals and the MVPs of the last game will be here."
+      />
+    }
+  `,
+})
+export class HomeLastGameComponent {
+  readonly game = input<GameCard | null>(null);
+  readonly loading = input(false);
+  readonly failed = input(false);
+}

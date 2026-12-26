@@ -21,6 +21,9 @@ export const FEATURE_CATALOG = {
   FF_SHELL_THEME_SWITCH: live(
     'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
+  FF_SHELL_LANGUAGE: live(
+    'Russian and Latvian beside English (S10.202); off: everybody reads English',
+  ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
   FF_SHELL_MENU_MORE: live(
     'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
@@ -40,6 +43,9 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- home
+  FF_HOME_LAYOUT: live(
+    'The whole look: last game, captains of Saturday, season, leaders (S10.199)',
+  ),
   FF_HOME_NEXT_GAME: dummy(
     'Date and countdown are real; captains of the day, head to head, RSVP are not',
   ),
@@ -108,8 +114,14 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- players, captains
+  FF_PLAYERS_PEOPLE: live(
+    'The whole look of Players from GET /stats/players (S10.198)',
+  ),
   FF_PLAYERS_RANKING: live(
     'Ranking by season and system (PlayersStatsStore), the shift of the place from GET /stats/players (S10.57)',
+  ),
+  FF_PLAYER_SUMMARY: live(
+    'The whole look of a player from the metadata, GET /stats/players/:id/games and /profile (S10.192)',
   ),
   FF_PLAYER_HEADER: live('PlayersStatsStore'),
   FF_PLAYER_NUMBERS: live('PlayersStatsStore'),
@@ -317,6 +329,7 @@ export const FEATURE_KEYS = Object.keys(FEATURE_CATALOG) as FeatureKey[];
 export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
+  FF_SHELL_LANGUAGE: false,
   FF_SHELL_FOOTER: true,
   FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
@@ -324,6 +337,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
   FF_DESIGN_PERSON_NAME_TIP: true,
+  FF_HOME_LAYOUT: true,
   FF_HOME_NEXT_GAME: false,
   FF_HOME_LAST_GAME: false,
   FF_HOME_KPIS: false,
@@ -358,7 +372,9 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: false,
   FF_GAME_COMMENTS: true,
+  FF_PLAYERS_PEOPLE: true,
   FF_PLAYERS_RANKING: false,
+  FF_PLAYER_SUMMARY: true,
   FF_PLAYER_HEADER: true,
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: false,
@@ -464,6 +480,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
 export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
+  FF_SHELL_LANGUAGE: false,
   FF_SHELL_FOOTER: true,
   FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
@@ -471,6 +488,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
   FF_DESIGN_PERSON_NAME_TIP: true,
+  FF_HOME_LAYOUT: true,
   FF_HOME_NEXT_GAME: false,
   FF_HOME_LAST_GAME: false,
   FF_HOME_KPIS: false,
@@ -505,7 +523,9 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_GAME_STORY: true,
   FF_GAME_MEDIA: true,
   FF_GAME_COMMENTS: true,
+  FF_PLAYERS_PEOPLE: true,
   FF_PLAYERS_RANKING: true,
+  FF_PLAYER_SUMMARY: true,
   FF_PLAYER_HEADER: true,
   FF_PLAYER_NUMBERS: true,
   FF_PLAYER_MEDIA: true,

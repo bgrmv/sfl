@@ -82,6 +82,7 @@ import {
   IPlayerGameResultMetadata,
 } from './game.schema';
 import { contentOf, recordOf, versionOf } from './game-history';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** The lease of a game lasts this long and is renewed by the pulse of the editor (ADR 0015). */
 export const LOCK_TTL_MS = 2 * 60 * 1000;
@@ -539,7 +540,7 @@ export class GamesService {
       .findOne({ _id, deletedAt: null })
       .session(session)
       .exec();
-    if (!stored) throw new NotFoundException('Game is not found');
+    if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     // Neither a change of a closed season nor a move into one (S10.140)
     for (const season of new Set([stored.season, game.season ?? stored.season]))
       await this.seasonLock.assertOpen(season, session);
@@ -636,7 +637,7 @@ export class GamesService {
     const stored = await this.gameModel
       .findOne({ _id, deletedAt: null })
       .exec();
-    if (!stored) throw new NotFoundException('Game is not found');
+    if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     if (stored.status === EnumGameStatus.Published) {
       throw new ConflictException(
         'Revoke the published game before changing it',
@@ -849,7 +850,7 @@ export class GamesService {
       .select('todos')
       .lean()
       .exec();
-    if (!game) throw new NotFoundException('Game is not found');
+    if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     if ((game.todos ?? []).length >= MAX_TODOS) {
       throw new ConflictException(
         `The to-do list holds up to ${MAX_TODOS} items`,
@@ -1004,7 +1005,7 @@ export class GamesService {
       const game = await this.gameModel
         .findOne({ _id, deletedAt: null })
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       return game;
     }
     return await this.transactions.run(async session => {
@@ -1015,7 +1016,7 @@ export class GamesService {
           session,
         })
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       const news = newsOf(game);
       if (news) await this.notifications.tell(_id, news, session);
       return game;
@@ -1034,24 +1035,24 @@ export class GamesService {
         .findOne({ _id, deletedAt: null })
         .session(session)
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       await this.seasonLock.assertOpen(game.season, session);
       this.assertSeen(game, ifMatch);
-      const refusal = confirmationRefusal(game, accountId);
-      if (refusal === 'status') {
+      const refused = confirmationRefusal(game, accountId);
+      if (refused === 'status') {
         throw new ConflictException(
           'Only a draft or a game on review is confirmed',
         );
       }
-      if (refusal === 'twice') {
+      if (refused === 'twice') {
         throw new ConflictException('You have already confirmed this game');
       }
-      if (refusal === 'todos') {
+      if (refused === 'todos') {
         throw new ConflictException(
           `Close the open items of the to-do list first: ${openTodos(game.todos)} open`,
         );
       }
-      if (refusal === 'author-first') {
+      if (refused === 'author-first') {
         throw new ConflictException(
           'The creator of the game confirms it first and sends it to review',
         );
@@ -1138,7 +1139,7 @@ export class GamesService {
         .findOne({ _id, deletedAt: null })
         .session(session)
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       await this.seasonLock.assertOpen(game.season, session);
       if (!(game.confirmations ?? []).some(c => c.accountId === accountId)) {
         throw new NotFoundException('You have not confirmed this game');
@@ -1183,7 +1184,7 @@ export class GamesService {
         .findOne({ _id, deletedAt: null })
         .session(session)
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       await this.seasonLock.assertOpen(game.season, session);
       if (game.status !== EnumGameStatus.Published) {
         throw new ConflictException('Only a published game is revoked');
@@ -1244,7 +1245,7 @@ export class GamesService {
         { returnDocument: 'after' },
       )
       .exec();
-    if (!restored) throw new NotFoundException('Game is not found');
+    if (!restored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     this.publishedGames.clear();
     return restored;
   }
@@ -1367,7 +1368,7 @@ export class GamesService {
       .select('history historyVotes')
       .lean()
       .exec();
-    if (!game) throw new NotFoundException('Game is not found');
+    if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     const versions = (game.history ?? []).map(versionOf);
     // The names are made for the answer: a renamed person is shown by the new name
     const people = await this.userModel

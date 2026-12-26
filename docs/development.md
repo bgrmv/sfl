@@ -199,6 +199,20 @@ pnpm dev:client:prod-data https://<адрес прода>
 
 - **Почему не CORS и не IP.** Чтобы открыть прод для localhost, пришлось бы ослабить refresh-куку до `SameSite=None` для всех пользователей. Это слабее защищает от CSRF (OWASP) и ничего не даёт взамен. IP здесь не помогает: браузер сверяет origin страницы, а не адрес сервера.
 
+## Тексты на трёх языках
+
+Каждый текст, который видит посетитель, пишется сразу по-английски, по-латышски и по-русски ([S10.202](backlog/E10-product-features/S10.202.md), [ADR 0041](adr/0041-own-typed-dictionaries-over-intl.md)).
+
+1. Термин возьмите из [GLOSSARY.md](../GLOSSARY.md), раздел «Названия на трёх языках». Нет его там — сначала добавьте туда.
+2. Тексты лежат рядом с кодом, на каждую страницу или часть своя папка из `en.ts` (исходный), `lv.ts`, `ru.ts` и `index.ts` с `defineTexts`. Образец — `client/src/shared/i18n/shell`.
+3. В компоненте `protected readonly t = SHELL_TEXTS;`, в шаблоне `{{ t().menu.more }}`. Не читайте `t()` в поле класса и в константе: текст застрянет на языке, который был при создании; нужен `computed`.
+4. Фраза с числом или именем — функция целиком, не склейка из кусков: `unread: count => …` и `plural('ru', count, { one, few, many, other })`.
+5. Даты — `sflDate` и `@shared/lib/dates`, числа — `numberText`, проценты — `percentText`, сортировка имён — `byName`.
+6. В тесте страницы проверьте словари: `expect(textProblems(EN, LV)).toEqual([])`. Пропущенный и лишний ключ не даст собрать сайт.
+7. Новый `title` маршрута добавьте в `titles` словаря `shell`: это проверяет `page-title.spec.ts`.
+
+Не переводятся имена, ники, SFL, BMW, HONDA, MVP, теги и тексты, которые пишут люди. Админка переводится последней ([S10.207](backlog/E10-product-features/S10.207.md)).
+
 ## Pre-commit хуки
 
 `pnpm install` в корне ставит husky (скрипт `prepare`, в dev-container это делает post-create). Хук [.husky/pre-commit](../.husky/pre-commit) запускает `lint-staged` ([lint-staged.config.mjs](../lint-staged.config.mjs)) только по staged-файлам и `gitleaks` по staged-изменениям:
