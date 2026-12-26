@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
   PlayersService,
@@ -21,22 +22,37 @@ import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
+import { catchError, of, switchMap } from 'rxjs';
+import { seasonCards } from '../model/season-cards';
+import { SeasonCardComponent } from './season-card';
 
 /**
- * Seasons. LIVE (FF_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
+ * Seasons. FF_SEASONS_CARDS: every season as a card (S10.193). With the flag off, the look before:
+ * LIVE (FF_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
  * from PlayersStatsStore. DUMMY: yellow against red and the hall of fame (`FF_SEASONS_FAME`).
  */
 @Component({
   selector: 'sfl-seasons-page',
-  imports: [PlayerChipComponent, RouterLink, ...KIT],
+  imports: [PlayerChipComponent, RouterLink, SeasonCardComponent, ...KIT],
   providers: [PlayersService, PlayersStatsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .cards {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    }
+  `,
   template: `
     <div class="k-page">
       <sfl-page-head
         title="Seasons"
-        lead="Results, awards and the hall of fame. Only published games count."
+        [lead]="
+          cardsOn()
+            ? 'Every season at a glance: who led it and how it was played.'
+            : 'Results, awards and the hall of fame. Only published games count.'
+        "
       />
       @if (loading()) {
         <sfl-state kind="loading" />
@@ -57,6 +73,13 @@ import { KIT } from '@shared/ui/kit';
             Games of the league
           </a>
         </sfl-state>
+      } @else if (cardsOn()) {
+        <sfl-system-switch [season]="years()[0]" />
+        <div class="cards">
+          @for (card of cards(); track card.key) {
+            <sfl-season-card [card]="card" />
+          }
+        </div>
       } @else {
         <sfl-segmented
           label="Season"
@@ -192,41 +215,69 @@ import { KIT } from '@shared/ui/kit';
         </ng-container>
       }
 
-      <sfl-card
-        *sflFeature="'FF_SEASONS_FAME'"
-        flag="FF_SEASONS_FAME"
-        title="Yellow against Red and the hall of fame"
-      >
-        <!-- DUMMY (FF_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
-        <sfl-split-bar
-          [a]="5"
-          [b]="5"
-        />
-        <p class="k-small k-muted">
-          The colour is only a bib: the captains decide who wears which.
-        </p>
-        <div class="k-grid-sm">
-          @for (n of fame; track n.l) {
-            <sfl-stat
-              [label]="n.l"
-              [value]="n.v"
-              [sub]="n.s"
-            />
-          }
-        </div>
-        <p class="k-hint">
-          Records over all seasons since 1980: facts of the early years are
-          added by the owner; the numbers here are made up.
-        </p>
-      </sfl-card>
+      @if (!cardsOn()) {
+        <sfl-card
+          *sflFeature="'FF_SEASONS_FAME'"
+          flag="FF_SEASONS_FAME"
+          title="Yellow against Red and the hall of fame"
+        >
+          <!-- DUMMY (FF_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
+          <sfl-split-bar
+            [a]="5"
+            [b]="5"
+          />
+          <p class="k-small k-muted">
+            The colour is only a bib: the captains decide who wears which.
+          </p>
+          <div class="k-grid-sm">
+            @for (n of fame; track n.l) {
+              <sfl-stat
+                [label]="n.l"
+                [value]="n.v"
+                [sub]="n.s"
+              />
+            }
+          </div>
+          <p class="k-hint">
+            Records over all seasons since 1980: facts of the early years are
+            added by the owner; the numbers here are made up.
+          </p>
+        </sfl-card>
+      }
     </div>
   `,
 })
 export class SeasonsPageComponent {
   protected readonly nextSaturday = nextSaturdayText(new Date());
   private readonly store = inject(PlayersStatsStore);
-  protected readonly loading = this.store.loading;
+  private readonly service = inject(PlayersService);
+  private readonly features = inject(FeatureService);
   private readonly chosen = inject(RatingSystemStore).system;
+  protected readonly cardsOn = computed(() =>
+    this.features.isOn('FF_SEASONS_CARDS'),
+  );
+  /** `null`: on its way. Without the answer the cards only lose the bar of the drafts. */
+  private readonly drafts = toSignal(
+    toObservable(this.cardsOn).pipe(
+      switchMap(on =>
+        on
+          ? this.service.seasonDrafts().pipe(catchError(() => of([])))
+          : of([]),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly loading = computed(
+    () => this.store.loading() || (this.cardsOn() && !this.drafts()),
+  );
+  protected readonly cards = computed(() =>
+    seasonCards(
+      this.store.playersEntities(),
+      this.drafts() ?? [],
+      this.chosen(),
+      new Date(),
+    ),
+  );
   /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
   protected readonly system = computed(() =>
     systemOfSeason(this.chosen(), this.key()),

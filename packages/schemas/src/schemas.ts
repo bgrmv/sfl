@@ -443,6 +443,16 @@ export const playersCompareSchema = z.object({
   positional: z.nullable(systemComparisonSchema),
 });
 
+/** `GET /stats/seasons`: the published games of a season by the draft that won (S10.193). */
+export const seasonDraftsSchema = z.object({
+  /** The end year of the season. */
+  season: z.number(),
+  first: z.number(),
+  draws: z.number(),
+  second: z.number(),
+});
+export const seasonsDraftsSchema = z.array(seasonDraftsSchema);
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
