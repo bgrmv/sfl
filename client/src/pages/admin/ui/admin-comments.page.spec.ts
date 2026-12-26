@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommentsService } from '@entities/comment';
 import type { CommentInQueueDTO } from '@sfl/schemas';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminCommentsPageComponent } from './admin-comments.page';
 
@@ -27,11 +28,13 @@ function setup(queue: CommentInQueueDTO[], roles: string[] = ['MODERATOR']) {
     moderate: vi.fn((id: string) => of({ ...comment(id), status: 'approved' })),
     delete: vi.fn(() => of(null)),
   };
+  const dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: AuthService, useValue: authStub(roles) },
+      { provide: MatDialog, useValue: dialog },
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
       { provide: CommentsService, useValue: service },
     ],
@@ -39,11 +42,19 @@ function setup(queue: CommentInQueueDTO[], roles: string[] = ['MODERATOR']) {
   const fixture = TestBed.createComponent(AdminCommentsPageComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
+  document.body.append(el);
   const button = (row: number, label: string) =>
     [...el.querySelectorAll('li')[row].querySelectorAll('button')].find(b =>
       b.textContent?.includes(label),
     ) as HTMLButtonElement;
-  return { fixture, el, service, button };
+  /** A press from the keyboard: the button has the focus. */
+  const press = (row: number, label: string) => {
+    const target = button(row, label);
+    target.focus();
+    target.click();
+    fixture.detectChanges();
+  };
+  return { fixture, el, service, button, dialog, press };
 }
 
 describe('AdminCommentsPageComponent', () => {
@@ -128,5 +139,53 @@ describe('AdminCommentsPageComponent', () => {
 
     expect(service.delete).toHaveBeenCalledWith('a');
     expect(el.querySelectorAll('li')).toHaveLength(0);
+  });
+
+  describe('the focus stays at the place of the work (S11.15)', () => {
+    const active = () => document.activeElement;
+
+    it('goes to the next comment after Approve and Delete, to the heading of an empty queue', () => {
+      const { el, press } = setup([comment('a'), comment('b', 'Second')]);
+
+      press(0, 'Approve');
+      expect(active()).toBe(el.querySelector('li'));
+      expect(active()?.textContent).toContain('Second');
+
+      press(0, 'Delete');
+      expect(active()).toBe(el.querySelector('h2'));
+      expect(active()?.textContent).toContain('Waiting for review · 0');
+    });
+
+    it('Reject opens the reason with the focus in it, Cancel goes back to Reject', () => {
+      const { el, press, button } = setup([comment('a'), comment('b')]);
+
+      press(1, 'Reject');
+      expect(active()).toBe(el.querySelector('li input'));
+
+      press(1, 'Cancel');
+      expect(active()).toBe(button(1, 'Reject'));
+
+      press(0, 'Reject');
+      press(0, 'Reject comment');
+      expect(el.querySelectorAll('li')).toHaveLength(1);
+      expect(active()).toBe(el.querySelector('li'));
+    });
+
+    it('a rejection the server refused keeps the reason and the focus', () => {
+      const { el, press, button, service, fixture } = setup([comment('a')]);
+      service.moderate.mockReturnValue(throwError(() => new Error('no')));
+
+      press(0, 'Reject');
+      const why = el.querySelector<HTMLInputElement>('li input')!;
+      why.value = 'Spam';
+      why.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      press(0, 'Reject comment');
+
+      expect(el.querySelector<HTMLInputElement>('li input')?.value).toBe(
+        'Spam',
+      );
+      expect(active()).toBe(button(0, 'Reject comment'));
+    });
   });
 });
