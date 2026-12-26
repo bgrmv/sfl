@@ -1,47 +1,57 @@
 import {
-  PreferencesStore,
-  openingSeason,
-} from '@shared/store/preferences.store';
-import { steadyLoading } from '@shared/ui/kit';
-import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { placeShifts, type PlaceShift } from '@sfl/domain';
-import { catchError, of, startWith, switchMap } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
-  PlayersService,
-  PlayersStatsStore,
-  allSeasons,
-  rankingRows,
-  seasonTotals,
-  signed,
-  PlayerChipComponent,
-  RatingCardComponent,
+  ALL_TIME,
   PlaceShiftComponent,
+  PlayerChipComponent,
+  PlayersService,
   PREVIOUS,
   RANGE,
+  rankingRows,
+  RatingCardComponent,
+  signed,
 } from '@entities/player';
+import { seasonLabel } from '@sfl/domain';
+import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
-import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import {
   RatingSystemStore,
   seasonHasSystems,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
-import { KIT } from '@shared/ui/kit';
-import { seasonRange } from '../model/stats-query';
-import { shiftRows } from '../model/stats-rows';
+import { KIT, steadyLoading } from '@shared/ui/kit';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  parseQuery,
+  personalDefaults,
+  seasonRange,
+  toParams,
+  type StatsQuery,
+} from '../model/stats-query';
+import { placeTrends, statsRows } from '../model/stats-rows';
+
+type Load =
+  | { state: 'loading' }
+  | { state: 'ok'; data: StatsRangeDTO }
+  | { state: 'error' };
+
+/** The part of the address of Statistics this page has too. */
+const ADDRESS = ['scope', 'season', 'active', 'view'] as const;
 
 /**
- * Ranking of players (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata), the shift
- * of the place since the previous game from `GET /stats/players` (S10.57).
+ * Players of a season or of the whole career (S10.187), each name a link to the page of the player.
+ * One request, `GET /stats/players`: the numbers, the shift of the place (S10.57), the activity.
  */
 @Component({
   selector: 'sfl-players-board-page',
@@ -53,7 +63,7 @@ import { shiftRows } from '../model/stats-rows';
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [PlayersService, PlayersStatsStore],
+  providers: [PlayersService],
   styles: `
     .place {
       white-space: nowrap;
@@ -63,14 +73,7 @@ import { shiftRows } from '../model/stats-rows';
     <div class="k-page k-page--tight">
       <sfl-page-head
         title="Players"
-        [lead]="
-          total() +
-          ' players · ' +
-          games() +
-          ' games in ' +
-          season() +
-          ' · only published games count'
-        "
+        [lead]="lead()"
       >
         <a
           *sflPage="'/compare'"
@@ -88,17 +91,41 @@ import { shiftRows } from '../model/stats-rows';
       >
         <div class="k-row">
           <sfl-segmented
-            label="Season"
-            [options]="seasons()"
-            [value]="season()"
-            (changed)="pick($event)"
+            label="Games"
+            [options]="scopeOptions"
+            [value]="query().scope === 'career' ? 'Career' : 'Season'"
+            (changed)="
+              set({ scope: $event === 'Career' ? 'career' : 'season' })
+            "
           />
+          @if (query().scope === 'season') {
+            <label
+              class="k-visually-hidden"
+              for="players-season"
+            >
+              Season
+            </label>
+            <select
+              id="players-season"
+              class="k-select"
+              (change)="pickSeason(+$any($event.target).value)"
+            >
+              @for (s of seasons(); track s) {
+                <option
+                  [value]="s"
+                  [selected]="s === query().season"
+                >
+                  {{ label(s) }}
+                </option>
+              }
+            </select>
+          }
           <span class="k-grow"></span>
           <sfl-segmented
             label="View"
             [options]="views"
             [value]="view()"
-            (changed)="pickedView.set($event)"
+            (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
           />
         </div>
         <div class="k-row">
@@ -123,7 +150,8 @@ import { shiftRows } from '../model/stats-rows';
           <label class="k-check">
             <input
               type="checkbox"
-              [(ngModel)]="activeOnly"
+              [checked]="query().active"
+              (change)="set({ active: $any($event.target).checked })"
             />
             Active only
           </label>
@@ -149,7 +177,22 @@ import { shiftRows } from '../model/stats-rows';
         }
         <sfl-filter-bar [query]="tq" />
 
-        @if (loading()) {
+        @if (failed()) {
+          <sfl-state
+            kind="error"
+            title="Players are not available"
+            text="The server did not answer."
+          >
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="attempt.set(attempt() + 1)"
+            >
+              Try again
+            </button>
+          </sfl-state>
+        } @else if (loading()) {
           <sfl-state
             kind="loading"
             title="Loading players…"
@@ -157,19 +200,19 @@ import { shiftRows } from '../model/stats-rows';
             [columns]="view() === 'Table' ? skeletonColumns : []"
           />
         } @else if (!rows().length) {
-          @if (q() || tq.filters().length) {
+          @if (ranking().length) {
             <sfl-state
               icon="search"
               title="No players match"
-              text="Nobody in this season fits the search and the filters."
+              text="Nobody fits the search and the filters."
             >
               <button
                 sflBtn
                 size="sm"
                 type="button"
-                (click)="q.set(''); tq.clear()"
+                (click)="showEveryone()"
               >
-                Clear search and filters
+                Show everyone
               </button>
             </sfl-state>
           } @else {
@@ -179,13 +222,24 @@ import { shiftRows } from '../model/stats-rows';
                 'The ranking appears here after the first published game. ' +
                 nextSaturday
               "
-            />
+            >
+              @if (query().scope === 'season') {
+                <button
+                  sflBtn
+                  size="sm"
+                  type="button"
+                  (click)="set({ scope: 'career' })"
+                >
+                  Show all time
+                </button>
+              }
+            </sfl-state>
           }
         } @else if (view() === 'Table') {
           <div class="k-scroll">
             <table class="k-table">
               <caption class="k-visually-hidden">
-                Player ranking, {{ system() }} rating system, season 2026
+                Player ranking, {{ system() }} rating system, {{ period() }}
               </caption>
               <thead>
                 <tr>
@@ -288,6 +342,7 @@ import { shiftRows } from '../model/stats-rows';
                         [name]="r.name"
                         [deceased]="r.deceased"
                         [src]="r.avatar"
+                        [letters]="r.ini"
                         [number]="r.no"
                         [bold]="true"
                       />
@@ -331,6 +386,7 @@ import { shiftRows } from '../model/stats-rows';
                 [rank]="r.rank"
                 [playerId]="r.id"
                 [name]="r.name"
+                [letters]="r.ini"
                 [value]="r.pts"
               >
                 <sfl-place-shift
@@ -358,8 +414,10 @@ import { shiftRows } from '../model/stats-rows';
           up, ▼ down, – the same, NEW without a place before it. OG is own
           goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
           loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
-          Every number follows the rating system chosen above the table; a
-          season before S26/27 has the ancient system only.
+          The place is counted among the players shown: with Active only, among
+          those who played in the last six months. Every number follows the
+          rating system chosen above the table; a season before S26/27 has the
+          ancient system only.
         </p>
         <div class="k-row k-between">
           <span class="k-muted k-small">
@@ -371,9 +429,12 @@ import { shiftRows } from '../model/stats-rows';
   `,
 })
 export class PlayersBoardPageComponent {
-  private readonly store = inject(PlayersStatsStore);
   private readonly service = inject(PlayersService);
-  protected readonly loading = steadyLoading(this.store.loading);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(PreferencesStore);
+  private readonly chosen = inject(RatingSystemStore).system;
+  private readonly today = new Date();
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [
     '#:short',
@@ -389,33 +450,56 @@ export class PlayersBoardPageComponent {
     'Points:num',
   ];
   protected readonly views = ['Cards', 'Table'];
-  private readonly chosen = inject(RatingSystemStore).system;
-  private readonly preferences = inject(PreferencesStore);
-  protected readonly pickedView = signal<string | null>(null);
-  protected readonly view = computed(
-    () => this.pickedView() ?? this.preferences.view('Table'),
-  );
+  protected readonly scopeOptions = ['Season', 'Career'];
   protected readonly q = signal('');
-  protected readonly nextSaturday = nextSaturdayText(new Date());
-  protected activeOnly = true;
+  protected readonly nextSaturday = nextSaturdayText(this.today);
   protected readonly signed = signed;
+  protected readonly label = seasonLabel;
 
-  private readonly keys = computed(() => [
-    ...allSeasons(this.store.playersEntities()),
-    'all',
-  ]);
-  protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  private readonly picked = signal<string | null>(null);
-  protected readonly season = computed(() =>
-    seasonLabel(
-      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
-    ),
+  private readonly params = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  /** What an empty address means for this person (S10.169). */
+  private readonly own = computed(() =>
+    personalDefaults(this.preferences.current(), 'Ancient', this.today),
   );
-  protected pick(label: string) {
-    this.picked.set(seasonKeyOf(label));
-    this.preferences.opened(seasonKeyOf(label));
+  /** The season or the career, the activity and the view: the address keeps them (S10.187). */
+  protected readonly query = computed((): StatsQuery => {
+    const p = this.params();
+    return {
+      ...parseQuery(
+        Object.fromEntries(ADDRESS.map(k => [k, p.get(k) ?? undefined])),
+        this.today,
+        this.own(),
+      ),
+      // Sums only: the numbers per game belong to Statistics
+      values: 'total',
+      min: 0,
+    };
+  });
+  protected set(patch: Partial<StatsQuery>) {
+    const all = toParams({ ...this.query(), ...patch }, this.today, this.own());
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: Object.fromEntries(ADDRESS.map(k => [k, all[k]])),
+    });
   }
-  protected readonly seasonKey = computed(() => seasonKeyOf(this.season()));
+  protected pickSeason(season: number) {
+    this.set({ season });
+    this.preferences.opened(season);
+  }
+
+  protected readonly view = computed(() =>
+    this.query().view === 'cards' ? 'Cards' : 'Table',
+  );
+  protected readonly seasonKey = computed(() =>
+    this.query().scope === 'career' ? ALL_TIME : String(this.query().season),
+  );
+  protected readonly period = computed(() =>
+    this.query().scope === 'career'
+      ? 'all time'
+      : seasonLabel(this.query().season),
+  );
   /** Two systems from S26/27 only (S10.127): an older season is ancient. */
   protected readonly hasSystems = computed(() =>
     seasonHasSystems(this.seasonKey()),
@@ -424,36 +508,62 @@ export class PlayersBoardPageComponent {
     systemOfSeason(this.chosen(), this.seasonKey()),
   );
 
-  private readonly ranking = computed(() =>
-    rankingRows(
-      this.store.playersEntities(),
-      seasonKeyOf(this.season()),
-      this.system(),
-    ),
-  );
-  /** The tables with and without the last game of the season; `null` while there is no answer. */
-  private readonly period = toSignal(
-    toObservable(this.seasonKey).pipe(
-      switchMap(season =>
+  /** Counts the tries of the reader after a failure. */
+  protected readonly attempt = signal(0);
+  private readonly asked = computed(() => ({
+    season: this.seasonKey(),
+    attempt: this.attempt(),
+  }));
+  private readonly load = toSignal(
+    toObservable(this.asked).pipe(
+      switchMap(({ season }) =>
         this.service.range(seasonRange(season)).pipe(
-          // The ranking stays without the marks
-          catchError(() => of(null)),
-          startWith(null),
+          map((data): Load => ({ state: 'ok', data })),
+          catchError(() => of<Load>({ state: 'error' })),
+          startWith<Load>({ state: 'loading' }),
         ),
       ),
     ),
-    { initialValue: null },
+    { initialValue: { state: 'loading' } as Load },
+  );
+  protected readonly loading = steadyLoading(
+    computed(() => this.load().state === 'loading'),
+  );
+  protected readonly failed = computed(() => this.load().state === 'error');
+  private readonly data = computed(() => {
+    const l = this.load();
+    return l.state === 'ok' ? l.data : null;
+  });
+  /** The seasons with games, the newest first; they stay while the next answer loads. */
+  private readonly played = linkedSignal<StatsRangeDTO | null, number[]>({
+    source: this.data,
+    computation: (data, previous) =>
+      data ? data.rounds.map(r => r.season) : (previous?.value ?? []),
+  });
+  protected readonly seasons = computed(() =>
+    [...new Set([...this.played(), this.query().season])].sort((a, b) => b - a),
+  );
+
+  protected readonly ranking = computed(() =>
+    rankingRows(this.data()?.players ?? [], RANGE, this.system()),
+  );
+  private readonly ranked = computed(() =>
+    statsRows(this.ranking(), this.query()),
   );
   protected readonly shifts = computed(() => {
-    const p = this.period();
-    if (!p) return new Map<string, PlaceShift>();
-    const table = (key: string) =>
-      shiftRows(rankingRows(p.players, key, this.system()));
-    return placeShifts(table(RANGE), p.previous ? table(PREVIOUS) : null);
+    const d = this.data();
+    const before = d?.previous
+      ? rankingRows(d.players, PREVIOUS, this.system())
+      : null;
+    return placeTrends(this.ranking(), before, this.query());
   });
-  protected readonly total = computed(
-    () => this.store.playersEntities().length,
-  );
+  protected readonly total = computed(() => this.ranked().length);
+  protected readonly lead = computed(() => {
+    const d = this.data();
+    return d
+      ? `${this.total()} players · ${d.games} games · ${this.period()} · only published games count`
+      : this.period();
+  });
   protected readonly tq = new TableQuery([
     { key: 'name', label: 'Player', type: 'text' },
     { key: 'no', label: 'Number', type: 'number' },
@@ -468,15 +578,14 @@ export class PlayersBoardPageComponent {
     { key: 'pts', label: 'Points', type: 'number' },
     { key: 'rank', label: 'Place', type: 'number' },
   ]);
-  protected readonly rows = computed(() => {
-    const q = this.q().trim().toLowerCase();
-    return this.tq.apply(
-      this.ranking().filter(
-        p => !q || p.name.toLowerCase().includes(q) || String(p.no) === q,
-      ),
-    );
-  });
-  protected readonly games = computed(
-    () => seasonTotals(this.store.playersEntities(), this.seasonKey()).games,
+  protected readonly rows = computed(() =>
+    this.tq.apply(
+      statsRows(this.ranking(), { ...this.query(), q: this.q().trim() }),
+    ),
   );
+  protected showEveryone() {
+    this.q.set('');
+    this.tq.clear();
+    this.set({ active: false });
+  }
 }

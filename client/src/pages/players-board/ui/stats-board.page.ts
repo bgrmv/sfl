@@ -1093,6 +1093,7 @@ const WIDE = {
               [rank]="r.rank"
               [playerId]="r.id"
               [name]="r.name"
+              [letters]="r.ini"
               [value]="r.pts"
             >
               <div class="k-muted k-small">

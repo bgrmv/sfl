@@ -1,8 +1,14 @@
 import { inject, Service, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { CommentsService } from '@entities/comment';
 import type { CommentInQueueDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
+import {
+  ConfirmDialogComponent,
+  type ConfirmDialogData,
+} from '@shared/ui/confirm-dialog/confirm-dialog.component';
+import { filter, switchMap } from 'rxjs';
 
 /**
  * The comments that wait for a verdict, shared by the sidebar (the count), the
@@ -13,6 +19,7 @@ import { injectNotifier } from '@shared/store/inject-notifier';
 export class AdminCommentsQueue {
   private readonly service = inject(CommentsService);
   private readonly notify = injectNotifier();
+  private readonly dialog = inject(MatDialog);
 
   readonly queue = signal<CommentInQueueDTO[]>([]);
   readonly loading = signal(true);
@@ -58,10 +65,23 @@ export class AdminCommentsQueue {
       );
   }
 
+  /** Asks first: the server deletes the comment for good (S11.15). */
   remove(comment: CommentInQueueDTO) {
-    this.service
-      .delete(comment.id)
-      .pipe(toResult())
+    const data: ConfirmDialogData = {
+      title: 'Delete the comment?',
+      text: `The comment of ${comment.name} is deleted for good. To keep it off the site and in the history, reject it instead.`,
+      confirmLabel: 'Delete comment',
+    };
+    this.dialog
+      .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+        ConfirmDialogComponent,
+        { data, role: 'alertdialog' },
+      )
+      .afterClosed()
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.service.delete(comment.id).pipe(toResult())),
+      )
       .subscribe(result =>
         result.match({
           ok: () => {
