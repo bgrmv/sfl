@@ -57,6 +57,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Notifications, and the bell in the header and the admin menu',
     '/notifications',
   ),
+  FF_HOME_LAYOUT: block(
+    'Home, the whole look: the last game, the captains of Saturday, the season, who leads; off: the former blocks by their own flags',
+    '/home',
+  ),
   FF_HOME_NEXT_GAME: block('Home, Next game', '/home'),
   FF_HOME_LAST_GAME: block('Home, the last game', '/home'),
   FF_HOME_KPIS: block('Home, the numbers of the season', '/home'),

@@ -2,6 +2,7 @@ import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   outcomesOf,
   ratingOf,
+  winRun,
   type MetadataView,
   type RatingSystem,
 } from '@entities/player';
@@ -67,12 +68,6 @@ export function placeNote(
     `${points} ${points === 1 ? 'point' : 'points'}` +
     (others > 0 ? `, shared with ${others} more` : '')
   );
-}
-
-/** Wins in a row that still go on. */
-export function winRun(outcomes: readonly string[]): number {
-  const other = [...outcomes].reverse().findIndex(o => o !== 'W');
-  return other === -1 ? outcomes.length : other;
 }
 
 export interface Figure {

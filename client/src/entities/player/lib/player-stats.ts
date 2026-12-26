@@ -253,6 +253,12 @@ export function outcomesOf(m: MetadataView, system: RatingSystem) {
   };
 }
 
+/** Wins in a row that still go on. */
+export function winRun(outcomes: readonly string[]): number {
+  const other = [...outcomes].reverse().findIndex(o => o !== 'W');
+  return other === -1 ? outcomes.length : other;
+}
+
 /** The form (GLOSSARY «Форма»): the outcomes of the last `n` games, the newest on the right. */
 export const formOf = (m: MetadataView, system: RatingSystem, n = 5): string =>
   outcomesOf(m, system).outcomes.slice(-n).join('');
