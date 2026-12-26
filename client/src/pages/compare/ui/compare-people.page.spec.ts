@@ -14,7 +14,7 @@ import {
 } from '@shared/config/feature-flags';
 import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
 import type { SystemComparison } from '@sfl/schemas';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComparePeoplePageComponent } from './compare-people.page';
 
@@ -97,6 +97,12 @@ const ANSWER = {
   positional: { ...COMPARISON, against: record(1, 1, 0, 0) },
 };
 
+const COMPARE_FLAGS = [
+  'FF_COMPARE_PEOPLE',
+  'FF_COMPARE_TOGETHER',
+  'FF_COMPARE_BARS',
+] as const;
+
 type Compare = PlayersService['compare'];
 
 async function open(
@@ -117,7 +123,7 @@ async function open(
         useValue: {
           ...FEATURES,
           ...Object.fromEntries(
-            (['FF_COMPARE_PEOPLE', 'FF_COMPARE_TOGETHER'] as const).map(f => [
+            COMPARE_FLAGS.map(f => [
               f,
               { ...FEATURES[f], enabled: !off.includes(f) },
             ]),
@@ -271,8 +277,8 @@ describe('ComparePeoplePageComponent: two captains (S10.59)', () => {
     ]);
     expect(names()).toEqual(['LYNX', 'WOLF']);
     const rows = [...el.querySelectorAll('table tr')].map(text);
-    expect(rows[0]).toContain('1 Games as captain 2');
-    expect(rows[1]).toContain('100% Win rate');
+    expect(rows[1]).toBe('1 Games as captain 2, better');
+    expect(rows[2]).toContain('100%, better Win rate');
     expect(tiles('against')).toEqual(['2', '1', '1', '0']);
     expect(el.querySelector('[data-record="together"]')).toBeNull();
     expect(el.querySelector('[data-last]')).toBeNull();
@@ -287,5 +293,63 @@ describe('ComparePeoplePageComponent: two captains (S10.59)', () => {
       players: [PLAYERS[0], PLAYERS[1]],
     });
     expect(text(el)).toContain('Two captains are needed');
+  });
+});
+
+describe('ComparePeoplePageComponent: the board and the bars (S10.194)', () => {
+  const rows = (el: HTMLElement) =>
+    [...el.querySelectorAll('tbody tr')].map(text);
+
+  it('shows both people with their form and the outcome in words', async () => {
+    const { el } = await open('/compare?a=anna&b=wolf');
+    const board = el.querySelector('sfl-compare-board')!;
+    expect([...board.querySelectorAll('h2')].map(text)).toEqual([
+      'ANNA',
+      'WOLF',
+    ]);
+    expect(board.querySelectorAll('sfl-form-dots')).toHaveLength(2);
+    expect(text(board.querySelector('[data-summary]'))).toBe(
+      'ANNA leads by 2 points, level on goals. ANNA has 2 games, WOLF has 2 games: too early to judge.',
+    );
+  });
+
+  it('bars are on one scale; the better number and equal numbers are words', async () => {
+    const { el } = await open('/compare?a=anna&b=wolf');
+    expect(rows(el)[0]).toMatch(/^9, better Points .*7$/);
+    expect(
+      [...el.querySelectorAll<HTMLElement>('tbody tr:first-child .bar')].map(
+        b => b.style.width,
+      ),
+    ).toEqual(['100%', '78%']);
+    expect(rows(el)[1]).toContain('level');
+    expect(text(el.querySelector('[data-record="against"]'))).toMatch(
+      /ANNA wins.*WOLF wins/,
+    );
+    expect(el.querySelectorAll('tbody th[scope="row"]')).toHaveLength(7);
+  });
+
+  it('captains: no summary until the answer comes, then the win rate and the meetings', async () => {
+    const answer = new Subject<typeof ANSWER>();
+    const { el, settle } = await open('/compare?mode=captains', {
+      compare: vi.fn<Compare>(() => answer),
+    });
+    expect(el.querySelector('[data-summary]')).toBeNull();
+    answer.next(ANSWER);
+    await settle();
+    expect(text(el.querySelector('[data-summary]'))).toContain(
+      'WOLF wins more often as captain: 100% against 50%. WOLF leads 1–0',
+    );
+  });
+
+  it('with the flag off the page is as before', async () => {
+    const { el, press, query } = await open('/compare?a=anna&b=wolf', {
+      off: ['FF_COMPARE_BARS'],
+    });
+    expect(el.querySelector('sfl-compare-board, sfl-compare-bars')).toBeNull();
+    expect(el.querySelectorAll('sfl-player-header')).toHaveLength(2);
+    expect(rows(el)[0]).toMatch(/^9 Points .*7$/);
+    expect(text(el)).toContain('The leader of each row is in accent');
+    await press('Swap');
+    expect(query()).toMatchObject({ a: 'wolf', b: 'anna' });
   });
 });

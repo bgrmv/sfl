@@ -22,6 +22,9 @@ export const FEATURE_CATALOG = {
     'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
+  FF_SHELL_MENU_MORE: live(
+    'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
+  ),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
   FF_SHELL_BETA_WELCOME: live(
     'The window of the first visit: the site is a beta, the pages that are on (S10.173)',
@@ -146,13 +149,14 @@ export const FEATURE_CATALOG = {
   FF_SEASONS_PAGE: live(
     'Top three, awards, seasons compared from the metadata',
   ),
+  FF_SEASONS_CARDS: live(
+    'Every season as a card: the best, the games, which draft won more often (GET /stats/seasons, S10.193); off: one season and a table',
+  ),
   FF_SEASONS_FAME: dummy('Wins by colour and records since 1980 (S10.4)'),
   FF_CALENDAR_PAGE: live(
-    'Saturdays are computed, played games from GamesStore; skipped weeks need S10.18',
+    'Played games from GamesStore, skipped weeks and the subscription from the server (S10.185)',
   ),
-  FF_CALENDAR_EVENTS: dummy(
-    'Birthdays (S10.44), ends of votes (S10.35), iCal (S10.36)',
-  ),
+  FF_CALENDAR_EVENTS: dummy('Birthdays (S10.44), ends of votes (S10.35)'),
   FF_RULES_PAGE: live(
     'Codex: the owner text of the rules for S26/27; history of changes later (S10.35)',
   ),
@@ -163,6 +167,9 @@ export const FEATURE_CATALOG = {
   FF_COMPARE_PEOPLE: live('Numbers and form from PlayersStatsStore'),
   FF_COMPARE_TOGETHER: live(
     'Meetings, games in one team and the captains from GET /stats/compare (S10.59)',
+  ),
+  FF_COMPARE_BARS: live(
+    'Board with shirts, a summary and paired bars; off: the table (S10.194)',
   ),
   FF_MEDIA_PAGE: live('MediaService: photos of the league (S10.23)'),
   FF_HISTORY_PAGE: dummy('History written by the owner (S10.24)'),
@@ -179,6 +186,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_PROFILE_PAGE: dummy('My data: the export (S10.33)'),
   FF_RELEASES_PAGE: live('Release notes from docs/releases (S10.51)'),
+  FF_RELEASES_FOR_PEOPLE: live(
+    'What is new: news for people by day, the rest folded (S10.195); off: the list of every change',
+  ),
   FF_RELEASES_NEXT: live(
     'Plan from docs/releases/ROADMAP.md and the backlog (S10.51)',
   ),
@@ -200,6 +210,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_ADMIN_CONFIRM: live(
     'GameService: confirm, take back, revoke (S10.35); Confirm in the wizard (S10.142)',
+  ),
+  FF_ADMIN_GAMES_QUEUE: live(
+    'The games of the season with what needs work first; off is the former table (S10.197)',
   ),
   FF_ADMIN_MISSING: live(
     'GET /games/missing: past Saturdays without a game, badge and list',
@@ -302,6 +315,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,
@@ -358,6 +372,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_CAPTAINS_MATRIX: true,
   FF_CAPTAINS_TOURNAMENT: true,
   FF_SEASONS_PAGE: false,
+  FF_SEASONS_CARDS: true,
   FF_SEASONS_FAME: false,
   FF_CALENDAR_PAGE: false,
   FF_CALENDAR_EVENTS: false,
@@ -368,6 +383,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: false,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: false,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -377,6 +393,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,
@@ -385,6 +402,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_SIDEBAR_COLLAPSE: true,
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
+  FF_ADMIN_GAMES_QUEUE: true,
   FF_ADMIN_MISSING: true,
   FF_ADMIN_PROCESS: false,
   FF_ADMIN_PLAYERS: true,
@@ -443,6 +461,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,
@@ -499,6 +518,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_CAPTAINS_MATRIX: true,
   FF_CAPTAINS_TOURNAMENT: true,
   FF_SEASONS_PAGE: false,
+  FF_SEASONS_CARDS: true,
   FF_SEASONS_FAME: false,
   FF_CALENDAR_PAGE: false,
   FF_CALENDAR_EVENTS: false,
@@ -509,6 +529,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: true,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: true,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -518,6 +539,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,
@@ -526,6 +548,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_SIDEBAR_COLLAPSE: true,
   FF_ADMIN_DASHBOARD_FEED: false,
   FF_ADMIN_CONFIRM: true,
+  FF_ADMIN_GAMES_QUEUE: true,
   FF_ADMIN_MISSING: true,
   FF_ADMIN_PROCESS: true,
   FF_ADMIN_PLAYERS: true,

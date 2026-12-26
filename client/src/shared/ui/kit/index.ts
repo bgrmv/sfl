@@ -5,6 +5,7 @@ export * from './charts';
 export * from './game-charts';
 export * from './goal-feed';
 export * from './icon';
+export * from './more-menu';
 export * from './table';
 export * from './flip';
 export * from './ribbon';
@@ -32,6 +33,7 @@ export * from './metric-hint';
 export * from './stat-chips';
 export * from './system-switch';
 export * from './layout';
+export * from './keep-place';
 export * from './info-tip';
 export * from './name-tip';
 export * from './person-name';
@@ -40,6 +42,7 @@ export * from './fan-mark';
 export * from './memorial-ribbon';
 
 import { FeatureDirective, PageDirective, PageLinkPipe } from './feature';
+import { KeepPlaceDirective } from './keep-place';
 import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
 import { NameTipComponent } from './name-tip';
@@ -68,6 +71,7 @@ import {
 import { PairedBarsComponent, ScoreStepsComponent } from './game-charts';
 import { GoalFeedComponent, GoalLegendComponent } from './goal-feed';
 import { IconComponent } from './icon';
+import { MoreMenuComponent } from './more-menu';
 import { FanMarkComponent } from './fan-mark';
 import { MvpMedalComponent } from './mvp-medal';
 import { ShirtComponent } from './shirt';
@@ -109,6 +113,7 @@ export const KIT = [
   PageLinkPipe,
   ScrollEdgesDirective,
   HeightVarDirective,
+  KeepPlaceDirective,
   InfoTipComponent,
   PersonNameComponent,
   NameTipComponent,
@@ -136,6 +141,7 @@ export const KIT = [
   GoalLegendComponent,
   MonthComponent,
   IconComponent,
+  MoreMenuComponent,
   FanMarkComponent,
   MvpMedalComponent,
   ShirtComponent,

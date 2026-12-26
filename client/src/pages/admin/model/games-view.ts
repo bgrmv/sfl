@@ -1,4 +1,4 @@
-import { saturdaysOfSeason } from '@sfl/domain';
+import { gameWeek, isGameDay, saturdaysOfSeason, seasonOf } from '@sfl/domain';
 import type { IGameDTO } from '@entities/game';
 import type { RibbonState } from '@shared/ui/kit';
 import {
@@ -65,6 +65,8 @@ export interface GameItem {
   readonly iso: string;
   readonly game?: IGameDTO;
   readonly mark: GameMark;
+  /** The Saturday of today: its game is still to be started (S10.197). */
+  readonly today?: boolean;
 }
 
 /** The saved games of the season and its missing Saturdays, by number. */
@@ -111,4 +113,60 @@ export function shows(
     case 'confirm':
       return !!g && isToConfirm(g, me);
   }
+}
+
+/** The Saturday of today while its game is not saved: the first thing to do (S10.197). */
+export function todayItem(
+  games: readonly IGameDTO[],
+  season: number,
+  now: Date,
+): GameItem | null {
+  // The day of the person's calendar as the UTC day the league counts in
+  const day = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+  );
+  if (!isGameDay(day) || seasonOf(day) !== season) return null;
+  const number = gameWeek(day);
+  if (games.some(g => isSaved(g) && g.number === number)) return null;
+  return {
+    number,
+    iso: day.toISOString().slice(0, 10),
+    mark: 'missed',
+    today: true,
+  };
+}
+
+const SECTIONS = [
+  { key: 'work', title: 'Need work' },
+  { key: 'published', title: 'Published' },
+  { key: 'skipped', title: 'Skipped weeks' },
+] as const;
+export type WorkSection = (typeof SECTIONS)[number]['key'];
+
+const sectionOf = ({ game }: GameItem): WorkSection =>
+  game?.status === 'published' || game?.status === 'skipped'
+    ? game.status
+    : 'work';
+
+/** The games by what they need: work first, even when there is none (S10.197). */
+export function workSections(
+  items: readonly GameItem[],
+): { key: WorkSection; title: string; items: GameItem[] }[] {
+  return SECTIONS.map(s => ({
+    ...s,
+    items: items.filter(i => sectionOf(i) === s.key),
+  })).filter(s => s.key === 'work' || s.items.length);
+}
+
+/** The games of a captain and of a player; an empty id asks for nobody. */
+export function gamesOf(
+  items: readonly GameItem[],
+  { captain, player }: { captain: string; player: string },
+): GameItem[] {
+  const has = (i: GameItem, id: string, asCaptain: boolean) =>
+    !id ||
+    !!i.game?.statistics.some(
+      s => s.playerId === id && (!asCaptain || s.isCaptain),
+    );
+  return items.filter(i => has(i, captain, true) && has(i, player, false));
 }

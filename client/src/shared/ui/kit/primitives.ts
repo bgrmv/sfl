@@ -763,10 +763,12 @@ export class PageHeadComponent {
       background: color-mix(in srgb, var(--tone) 14%, transparent);
       box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 6%, transparent);
     }
-    h3 {
+    .title {
       margin: 0;
       font-family: var(--sfl-font-head);
       font-size: var(--sfl-fs-h3);
+      font-weight: 700;
+      line-height: 1.3;
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
@@ -1037,7 +1039,11 @@ export class PageHeadComponent {
             [size]="26"
           />
         </span>
-        <h3>{{ title() }}</h3>
+        @if (inBlock) {
+          <h3 class="title">{{ title() }}</h3>
+        } @else {
+          <h2 class="title">{{ title() }}</h2>
+        }
         @if (text()) {
           <p>{{ text() }}</p>
         }
@@ -1047,6 +1053,11 @@ export class PageHeadComponent {
   `,
 })
 export class StateComponent {
+  /** Under the title of a card or a section it is one level lower: no level is skipped (S11.15). */
+  protected readonly inBlock = !!(
+    inject(CardComponent, { optional: true }) ??
+    inject(SectionComponent, { optional: true })
+  );
   readonly kind = input<'loading' | 'empty' | 'error'>('empty');
   readonly title = input('');
   readonly text = input('');

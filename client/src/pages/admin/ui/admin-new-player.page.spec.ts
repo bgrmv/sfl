@@ -5,11 +5,15 @@ import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminNewPlayerPageComponent } from './admin-new-player.page';
 
+const find = vi.fn<() => unknown>(() => of([]));
+
 function setup(create = vi.fn(() => of([{ id: 'p1' }]))) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   TestBed.overrideComponent(AdminNewPlayerPageComponent, {
-    set: { providers: [{ provide: PlayersService, useValue: { create } }] },
+    set: {
+      providers: [{ provide: PlayersService, useValue: { create, find } }],
+    },
   });
   const navigate = vi
     .spyOn(TestBed.inject(Router), 'navigate')

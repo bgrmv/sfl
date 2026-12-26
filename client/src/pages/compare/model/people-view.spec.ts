@@ -1,6 +1,7 @@
 import type { RankingRow } from '@entities/player';
 import { describe, expect, it } from 'vitest';
 import {
+  barsOf,
   captainFormOf,
   captainRows,
   meetingRows,
@@ -134,5 +135,26 @@ describe('the comparison of two people (S10.59)', () => {
       'In one team, lost',
       'In one team, draw',
     ]);
+  });
+});
+
+describe('the bars of a row (S10.194)', () => {
+  it('one scale for both sides, a full scale for a share', () => {
+    expect(barsOf({ a: 2, b: 1 }).map(b => b.width)).toEqual([100, 50]);
+    expect(barsOf({ a: 50, b: 25, full: 100 }).map(b => b.width)).toEqual([
+      50, 25,
+    ]);
+  });
+
+  it('a number below zero keeps its size and is marked', () => {
+    expect(barsOf({ a: -2, b: 5 })).toEqual([
+      { width: 40, below: true },
+      { width: 100, below: false },
+    ]);
+  });
+
+  it('zero and nothing have no bar', () => {
+    expect(barsOf({ a: 0, b: 0 }).map(b => b.width)).toEqual([0, 0]);
+    expect(barsOf({ a: null, b: 3 }).map(b => b.width)).toEqual([0, 100]);
   });
 });

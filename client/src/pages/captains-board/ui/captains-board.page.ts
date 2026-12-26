@@ -28,7 +28,7 @@ import {
   captainForm,
   captainRecord,
   captainSides,
-  initials,
+  lettersOf,
   pictureOf,
   seasonMetadata,
   signed,
@@ -593,6 +593,7 @@ import { CaptainsWinsComponent } from './captains-wins';
                     <sfl-rating-card
                       [playerId]="r.id"
                       [name]="r.name"
+                      [letters]="r.ini"
                       [value]="r.rate + '%'"
                     >
                       <sfl-badge
@@ -1044,7 +1045,7 @@ export class CaptainsBoardPageComponent {
             id: p.id,
             name: p.nickname,
             deceased: isDeceased(p),
-            ini: initials(p.nickname),
+            ini: lettersOf(p),
             avatar: pictureOf(p),
             no: p.number ?? null,
             ...rec,
