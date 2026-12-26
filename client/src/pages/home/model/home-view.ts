@@ -12,6 +12,9 @@ import {
   type RatingSystem,
 } from '@entities/player';
 import type { RibbonCell } from '@shared/ui/kit';
+import { byName } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { HOME_TEXTS } from '../i18n';
 
 /** The last game and the four before it, the newest first; drafts are not on Home. */
 export function lastGames(
@@ -51,21 +54,12 @@ export function winRuns(
         ? [{ id: p.id, name: p.displayName, no: p.number ?? null, wins }]
         : [];
     })
-    .sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name))
+    .sort((a, b) => b.wins - a.wins || byName(a.name, b.name))
     .slice(0, count);
 }
 
 export type StripMark =
   'yellow' | 'red' | 'draw' | 'waiting' | 'skipped' | 'next' | 'rest';
-
-const LEGEND: Record<Exclude<StripMark, 'rest'>, string> = {
-  yellow: 'Yellow won',
-  red: 'Red won',
-  draw: 'Draws',
-  waiting: 'Not published',
-  skipped: 'No game',
-  next: 'Next Saturday',
-};
 
 function markOf(cell: RibbonCell): StripMark {
   switch (cell.state) {
@@ -91,21 +85,23 @@ export interface SeasonStrip {
 
 /** The season in one line (S10.199): a mark per Saturday, the colour is the team that won. */
 export function seasonStrip(ribbon: readonly RibbonCell[]): SeasonStrip {
+  const { marks } = HOME_TEXTS().season;
+  const { game } = LEAGUE_TEXTS();
   const cells = ribbon.map(c => ({
     number: c.number,
     mark: markOf(c),
-    title: [`Game ${c.number}`, c.date, c.score].filter(Boolean).join(' · '),
+    title: [game(c.number), c.date, c.score].filter(Boolean).join(' · '),
   }));
   const count = (mark: StripMark) => cells.filter(c => c.mark === mark).length;
   return {
     played: ribbon.filter(c => c.state === 'played').length,
     total: ribbon.length,
     cells,
-    legend: (Object.keys(LEGEND) as (keyof typeof LEGEND)[])
+    legend: (Object.keys(marks) as (keyof typeof marks)[])
       .filter(mark => count(mark))
       .map(mark => ({
         mark,
-        text: mark === 'next' ? LEGEND[mark] : `${LEGEND[mark]} ${count(mark)}`,
+        text: mark === 'next' ? marks[mark] : `${marks[mark]} ${count(mark)}`,
       })),
   };
 }

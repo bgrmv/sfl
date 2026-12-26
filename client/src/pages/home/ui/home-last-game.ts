@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
 import { KIT } from '@shared/ui/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { HOME_TEXTS } from '../i18n';
 
 /** The last game on the black board of the league (S10.199): the score, who scored, the MVPs. */
 @Component({
@@ -91,9 +93,11 @@ import { KIT } from '@shared/ui/kit';
   `,
   template: `
     <header>
-      <h2>Last game</h2>
+      <h2>{{ t().last.title }}</h2>
       @if (game(); as g) {
-        <span class="k-small k-muted">Game {{ g.number }} · {{ g.date }}</span>
+        <span class="k-small k-muted">
+          {{ league().game(g.number) }} · {{ g.date }}
+        </span>
         @if (g.note) {
           <sfl-badge tone="outline">{{ g.note }}</sfl-badge>
         }
@@ -106,11 +110,12 @@ import { KIT } from '@shared/ui/kit';
             <sfl-flip-digits
               [value]="g.score.join(':')"
               [label]="
-                g.sides[0].label +
-                ' ' +
-                g.score.join(' to ') +
-                ' ' +
-                g.sides[1].label
+                t().last.score(
+                  g.sides[0].label,
+                  g.score[0],
+                  g.score[1],
+                  g.sides[1].label
+                )
               "
               [size]="64"
             />
@@ -123,7 +128,7 @@ import { KIT } from '@shared/ui/kit';
               ></span>
               <sfl-team-name [name]="s.label" />
             </span>
-            <span class="scorers">{{ s.scorers || 'No goals' }}</span>
+            <span class="scorers">{{ s.scorers || t().last.noGoals }}</span>
           </div>
         }
       </div>
@@ -134,24 +139,24 @@ import { KIT } from '@shared/ui/kit';
           sflBtn
           [routerLink]="g.link"
         >
-          Open the game
+          {{ t().last.open }}
         </a>
       </footer>
     } @else if (failed()) {
       <sfl-state
         kind="error"
-        title="The games did not load"
-        text="Open the page again a little later."
+        [title]="t().last.failed"
+        [text]="t().last.later"
       />
     } @else if (loading()) {
       <sfl-state
         kind="loading"
-        title="Loading the last game…"
+        [title]="t().last.loading"
       />
     } @else {
       <sfl-state
-        title="No published games yet"
-        text="The score, the goals and the MVPs of the last game will be here."
+        [title]="t().last.empty"
+        [text]="t().last.emptyText"
       />
     }
   `,
@@ -160,4 +165,6 @@ export class HomeLastGameComponent {
   readonly game = input<GameCard | null>(null);
   readonly loading = input(false);
   readonly failed = input(false);
+  protected readonly t = HOME_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
 }

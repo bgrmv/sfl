@@ -4,6 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 /**
  * A shirt in the colour of the team with the number of the player (S10.182, item 7 of the design
@@ -92,9 +93,10 @@ export class ShirtComponent {
   readonly named = input(false);
   /** The captain wears a white armband with a C on the sleeve (S10.190). */
   readonly captain = input(false);
-  protected readonly label = computed(() =>
-    this.named() && this.number()
-      ? `Number ${this.number()}${this.captain() ? ', captain' : ''}`
-      : null,
-  );
+  protected readonly label = computed(() => {
+    const number = this.number();
+    if (!this.named() || !number) return null;
+    const t = KIT_TEXTS();
+    return this.captain() ? t.shirtCaptain(number) : t.shirt(number);
+  });
 }

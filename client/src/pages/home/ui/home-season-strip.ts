@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { SeasonStrip } from '../model/home-view';
+import { HOME_TEXTS } from '../i18n';
 
 /** Every Saturday of the season in one line, two on a phone (S10.199). The legend says it in words. */
 @Component({
@@ -90,7 +91,7 @@ import type { SeasonStrip } from '../model/home-view';
         ></i>
       }
     </div>
-    <ul aria-label="The Saturdays of the season">
+    <ul [attr.aria-label]="t().season.label">
       @for (l of strip().legend; track l.mark) {
         <li>
           <i
@@ -105,4 +106,5 @@ import type { SeasonStrip } from '../model/home-view';
 })
 export class HomeSeasonStripComponent {
   readonly strip = input.required<SeasonStrip>();
+  protected readonly t = HOME_TEXTS;
 }

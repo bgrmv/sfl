@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import {
-  METRICS,
+  metricInfo,
   metricRule,
   type MetricKey,
 } from '@shared/config/metric-catalog';
@@ -22,6 +22,7 @@ import {
   optionsOf,
   type FilterOp,
 } from '@shared/lib/table-query';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 /**
  * Sortable column header: `<th sflSortKey="goals" [query]="q" class="r">Goals</th>`.
@@ -141,7 +142,7 @@ import {
           @if (rule(); as r) {
             <span>{{ r }}</span>
           }
-          <span class="example">Example: {{ m.example }}</span>
+          <span class="example">{{ t().metric.example }} {{ m.example }}</span>
         </span>
       }
     </span>
@@ -151,11 +152,12 @@ export class SortHeaderComponent {
   /** The metric of the column: its words show on hover or focus, no icon beside the name. */
   readonly metric = input<MetricKey | null>(null);
   private readonly system = inject(RatingSystemStore).system;
+  protected readonly t = KIT_TEXTS;
   protected readonly tipId = `sfl-sort-tip-${++nextTip}`;
   protected readonly tip = signal(false);
   protected readonly info = computed(() => {
     const key = this.metric();
-    return key ? METRICS[key] : null;
+    return key ? metricInfo(key) : null;
   });
   protected readonly rule = computed(() => {
     const key = this.metric();

@@ -5,8 +5,12 @@ import { isLanguage, pickLanguage, type Language } from '@shared/i18n';
 import { showLanguage } from '@shared/i18n/language';
 import { loadTexts } from '@shared/i18n/texts';
 import { PreferencesStore } from './preferences.store';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ResolveEnd, Router } from '@angular/router';
 
 export const LANGUAGE_KEY = 'sfl.language';
+
+const isAdmin = (url: string) => /^\/admin([/?#]|$)/.test(url);
 
 function stored(): Language | null {
   try {
@@ -34,14 +38,27 @@ export class LanguageStore {
       this.preferences.current().language ?? this.inBrowser(),
   );
 
+  /** The admin area is in English until S10.207: shared words and dates must not mix with it. */
+  private readonly inAdmin = signal(
+    isAdmin(this.document.location?.pathname ?? ''),
+  );
+
   /** What the person asked for, or their browser. */
   readonly wanted = computed((): Language =>
-    this.flags().FF_SHELL_LANGUAGE.enabled
+    this.flags().FF_SHELL_LANGUAGE.enabled && !this.inAdmin()
       ? pickLanguage(this.choice(), navigator.languages ?? [])
       : 'en',
   );
 
   constructor() {
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe(event => {
+        if (!(event instanceof ResolveEnd)) return;
+        this.inAdmin.set(isAdmin(event.urlAfterRedirects));
+        // Before the page is made: what it reads once is in the right language too
+        void this.apply(this.wanted());
+      });
     effect(() => void this.apply(this.wanted()));
     // The choice of the account stays in this browser after the sign-out, as the theme does
     effect(() => {

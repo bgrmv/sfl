@@ -18,6 +18,8 @@ import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
 import { TeamNameComponent } from './team-name';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 /**
  * `<button sflBtn variant="ghost" size="sm">`. Primary (accent) is the main action, secondary
@@ -447,11 +449,11 @@ export class AvatarComponent {
         [class]="(c === '?' ? 'U' : c) + (hurt($index, c) ? ' hurt' : '')"
         [attr.title]="
           hurt($index, c)
-            ? TITLE[c] + ' · injured in a half'
-            : (TITLE[c] ?? null)
+            ? title(c) + ' · ' + t().form.hurt
+            : (title(c) ?? null)
         "
       >
-        {{ c === 'I' ? '✚' : c }}
+        {{ c === 'I' ? '✚' : (outcome(c)?.letter ?? c) }}
       </span>
     }
   `,
@@ -465,24 +467,28 @@ export class FormDotsComponent {
   protected hurt(index: number, letter: string): boolean {
     return letter !== 'I' && this.injured().includes(index);
   }
-  protected readonly TITLE: Record<string, string> = {
-    W: 'Won',
-    D: 'Draw',
-    L: 'Lost',
-    I: 'Injured: no half finished',
-    '?': 'Unknown: the halves of the transfer are not entered',
-  };
-  protected readonly label = computed(
-    () =>
-      'Form: ' +
-      this.letters()
-        .map(
-          (c, i) =>
-            (this.TITLE[c]?.split(':')[0] ?? c) +
-            (this.hurt(i, c) ? ' (injured)' : ''),
-        )
-        .join(', '),
-  );
+  protected readonly t = KIT_TEXTS;
+  protected outcome(letter: string) {
+    const { outcomes } = LEAGUE_TEXTS();
+    return letter in outcomes
+      ? outcomes[letter as keyof typeof outcomes]
+      : undefined;
+  }
+  protected title(letter: string): string | undefined {
+    const { form } = this.t();
+    if (letter === 'I') return `${form.injured}: ${form.noHalf}`;
+    if (letter === '?') return `${form.unknown}: ${form.noHalves}`;
+    return this.outcome(letter)?.name;
+  }
+  protected readonly label = computed(() => {
+    const { form } = this.t();
+    const said = this.letters().map(
+      (c, i) =>
+        (this.title(c)?.split(':')[0] ?? c) +
+        (this.hurt(i, c) ? ` (${form.injured.toLowerCase()})` : ''),
+    );
+    return `${form.label} ${said.join(', ')}`;
+  });
 }
 
 /** Number card with an "i" tooltip (title attribute: keyboard and touch friendly via details). */
@@ -635,7 +641,7 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
   `,
   host: {
     role: 'radiogroup',
-    '[attr.aria-label]': 'label()',
+    '[attr.aria-label]': 'label() || t().options',
   },
   template: `
     @for (o of options(); track o; let i = $index) {
@@ -655,7 +661,7 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
             [size]="16"
           />
         }
-        {{ o }}
+        {{ labels()[o] ?? o }}
       </button>
     }
   `,
@@ -663,7 +669,11 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
 export class SegmentedComponent {
   readonly options = input.required<readonly string[]>();
   readonly value = input.required<string>();
-  readonly label = input('Options');
+  /** Empty: "Options" in the language of the page. */
+  readonly label = input('');
+  /** What an option says when its value stays the same in every language. */
+  readonly labels = input<Readonly<Record<string, string>>>({});
+  protected readonly t = KIT_TEXTS;
   /** The icon of an option, by its words: `{ Table: 'view-table' }`. */
   readonly icons = input<Readonly<Record<string, string>>>({});
   /** The language of an option that is not the one of the page: `{ Latviešu: 'lv' }`. */
@@ -958,7 +968,7 @@ export class PageHeadComponent {
             }
           </tbody>
         </table>
-        <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
+        <span class="k-visually-hidden">{{ title() || t().loading }}</span>
       </div>
     } @else if (kind() === 'loading' && layout() !== 'list') {
       <div
@@ -999,7 +1009,7 @@ export class PageHeadComponent {
             }
           }
         </div>
-        <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
+        <span class="k-visually-hidden">{{ title() || t().loading }}</span>
       </div>
     } @else if (kind() === 'loading') {
       <div
@@ -1026,7 +1036,7 @@ export class PageHeadComponent {
             <div class="sk sk-end"></div>
           </div>
         }
-        <span class="k-visually-hidden">{{ title() || 'Loading…' }}</span>
+        <span class="k-visually-hidden">{{ title() || t().loading }}</span>
       </div>
     } @else {
       <div
@@ -1056,6 +1066,7 @@ export class PageHeadComponent {
   `,
 })
 export class StateComponent {
+  protected readonly t = KIT_TEXTS;
   /** Under the title of a card or a section it is one level lower: no level is skipped (S11.15). */
   protected readonly inBlock = !!(
     inject(CardComponent, { optional: true }) ??
@@ -1161,8 +1172,8 @@ export class StateComponent {
 export class SplitBarComponent {
   readonly a = input.required<number>();
   readonly b = input.required<number>();
-  readonly aLabel = input('Yellow');
-  readonly bLabel = input('Red');
+  readonly aLabel = input.required<string>();
+  readonly bLabel = input.required<string>();
   readonly unit = input('');
   /** The colours of the teams, when the first one is not the yellow. */
   readonly aColor = input<string | null>(null);

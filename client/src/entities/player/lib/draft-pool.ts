@@ -1,7 +1,11 @@
 import { byName } from '@shared/i18n';
 import { positionCode } from '@sfl/schemas';
 import type { LeagueActivity } from '@sfl/domain';
-import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
+import {
+  METRICS,
+  metricInfo,
+  type MetricKey,
+} from '@shared/config/metric-catalog';
 import {
   filterByTraits,
   NO_POSITION,
@@ -185,7 +189,7 @@ export function draftStatChips(
   const chip = (key: MetricKey, value: string): StatChip => ({
     icon: METRICS[key].svg ?? METRICS[key].icon,
     value,
-    label: METRICS[key].name,
+    label: metricInfo(key).name,
   });
   return [
     chip('games', String(row.games)),

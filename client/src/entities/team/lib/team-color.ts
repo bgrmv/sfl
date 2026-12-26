@@ -1,4 +1,5 @@
 import { EnumTeamColor } from '../model/team-color';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 /**
  * The colour of a team on the screen comes from the team itself, not from its place:
@@ -20,10 +21,10 @@ export function teamColorVar(
  * The team on the screen is its colour: "Yellow", "Red" (owner 2026-12-19). More colours may
  * come and may mean something; the names BMW and HONDA stay only in the data.
  */
-const COLOR_LABELS: Record<string, string> = {
-  [EnumTeamColor.Yellow]: 'Yellow',
-  [EnumTeamColor.White]: 'Yellow',
-  [EnumTeamColor.Red]: 'Red',
+const COLOR_WORDS: Record<string, 'yellow' | 'red'> = {
+  [EnumTeamColor.Yellow]: 'yellow',
+  [EnumTeamColor.White]: 'yellow',
+  [EnumTeamColor.Red]: 'red',
 };
 
 /** "Yellow" or "Red" of a team; without a colour, by its place: the first yellow. */
@@ -31,5 +32,7 @@ export function teamColorLabel(
   color: string | null | undefined,
   place = 0,
 ): string {
-  return (color && COLOR_LABELS[color]) ?? (place === 0 ? 'Yellow' : 'Red');
+  const word =
+    (color && COLOR_WORDS[color]) || (place === 0 ? 'yellow' : 'red');
+  return LEAGUE_TEXTS().colors[word];
 }

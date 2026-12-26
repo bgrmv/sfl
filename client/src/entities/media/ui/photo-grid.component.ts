@@ -11,6 +11,7 @@ import {
   MediaViewerComponent,
   NO_NAMES,
 } from './media-viewer.component';
+import { MEDIA_TEXTS } from '../i18n';
 
 /**
  * Photos and videos of a game, a player, a tag or the album: the picture with its caption, a click
@@ -77,7 +78,7 @@ import {
           <figure>
             <button
               type="button"
-              [attr.aria-label]="'Open ' + title(photo)"
+              [attr.aria-label]="t().open(title(photo))"
               (click)="opened.set(i)"
             >
               <img
@@ -91,7 +92,7 @@ import {
                 [alt]="title(photo)"
               />
               @if (photo.kind === 'video') {
-                <span class="video">▶ Video</span>
+                <span class="video">▶ {{ t().video }}</span>
               }
             </button>
             @if (photo.caption) {
@@ -110,13 +111,14 @@ import {
         />
       }
     } @else {
-      <p class="k-muted">{{ empty() }}</p>
+      <p class="k-muted">{{ empty() || t().empty }}</p>
     }
   `,
 })
 export class PhotoGridComponent {
   readonly photos = input.required<readonly MediaDTO[]>();
-  readonly empty = input('No photos yet.');
+  /** Instead of "No photos yet." */
+  readonly empty = input('');
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
   /** The id of the photo to open at once: a link to one photo. */
@@ -128,11 +130,15 @@ export class PhotoGridComponent {
     return at >= 0 ? at : null;
   });
 
+  protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
   protected readonly box = mediaBox;
 
   protected title(photo: MediaDTO) {
-    return photo.caption || (photo.kind === 'video' ? 'Video' : 'Photo');
+    return (
+      photo.caption ||
+      (photo.kind === 'video' ? this.t().video : this.t().photo)
+    );
   }
 }

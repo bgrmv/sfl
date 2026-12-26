@@ -14,10 +14,9 @@ const BARE = /^(bad request|unauthorized|forbidden( resource)?|not found)$/i;
 
 /**
  * The English of the server is the English of the site: there the message goes as it is. The
- * admin area is in English until S10.207, and its errors have no keys.
+ * admin area is in English until S10.207 (`LanguageStore`), and its errors have no keys.
  */
-const isEnglish = () =>
-  language() === 'en' || /^\/admin(\/|$)/.test(location.pathname);
+const isEnglish = () => language() === 'en';
 
 const pick = (texts: Record<string, string>, key?: string) =>
   key !== undefined && Object.hasOwn(texts, key) ? texts[key] : undefined;
