@@ -37,6 +37,9 @@ export const FEATURE_CATALOG = {
   ),
 
   // ---- home
+  FF_HOME_LAYOUT: live(
+    'The whole look: last game, captains of Saturday, season, leaders (S10.199)',
+  ),
   FF_HOME_NEXT_GAME: dummy(
     'Date and countdown are real; captains of the day, head to head, RSVP are not',
   ),
@@ -311,6 +314,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
   FF_DESIGN_PERSON_NAME_TIP: true,
+  FF_HOME_LAYOUT: true,
   FF_HOME_NEXT_GAME: false,
   FF_HOME_LAST_GAME: false,
   FF_HOME_KPIS: false,
@@ -454,6 +458,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_DESIGN_FLIP_BOARD: false,
   FF_DESIGN_SEASON_RIBBON: false,
   FF_DESIGN_PERSON_NAME_TIP: true,
+  FF_HOME_LAYOUT: true,
   FF_HOME_NEXT_GAME: false,
   FF_HOME_LAST_GAME: false,
   FF_HOME_KPIS: false,

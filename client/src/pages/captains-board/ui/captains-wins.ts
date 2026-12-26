@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { PlayerChipComponent, signed } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
-import type { LedRecord } from '../model/next-duel';
+import type { LedRecord } from '@features/captains-next';
 
 export interface CaptainRow extends LedRecord {
   name: string;

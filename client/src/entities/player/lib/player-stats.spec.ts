@@ -28,6 +28,7 @@ import {
   PREVIOUS,
   rankingRows,
   signed,
+  winRun,
   type MetadataView,
   type PlayerLike,
 } from './player-stats';
@@ -665,5 +666,13 @@ describe('pictureOf: one order for every screen (S15.4)', () => {
       typeof pictureOf
     >[0];
     expect(pictureOf(p)).toBe('admin');
+  });
+});
+
+describe('winRun: the wins in a row that still go on (S10.192)', () => {
+  it('counts the wins in a row up to the last game only', () => {
+    expect(winRun(['W', 'L', 'W', 'W'])).toBe(2);
+    expect(winRun(['W', 'W', 'D'])).toBe(0);
+    expect(winRun([])).toBe(0);
   });
 });
