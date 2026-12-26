@@ -376,9 +376,10 @@ export class PlayersService {
       .updateOne(
         { _id: id },
         {
-          // A tag may tell who the person was (S14.7)
-          $unset: { tagIds: 1, photo: 1 },
+          // A tag may tell who the person was (S14.7); `nickname` is left in old records only (S10.95)
+          $unset: { tagIds: 1, photo: 1, nickname: 1 },
         },
+        { strict: false },
       )
       .exec();
     await this.images.removeAvatar(player.photo);

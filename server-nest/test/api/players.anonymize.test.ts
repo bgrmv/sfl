@@ -64,6 +64,17 @@ describe('API: anonymize a player (S8.4)', () => {
     expect(stored.avatar ?? '').toBe('');
   });
 
+  it('the old copy of the nickname in the player goes too (S10.95)', async () => {
+    const player = await createPlayer('old');
+    const players = t.model('Player').collection;
+    const _id = new Types.ObjectId(player.id);
+    await players.updateOne({ _id }, { $set: { nickname: 'Hawk old' } });
+
+    await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
+
+    expect(await players.findOne({ _id })).not.toHaveProperty('nickname');
+  });
+
   it('the Google account and the email are gone: nobody signs in as the user (S8.19)', async () => {
     const player = await createPlayer('a2');
     await t.model('User').updateOne(
