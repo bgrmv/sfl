@@ -33,6 +33,7 @@ import { EnumGameStatus, Game } from '../games/game.schema';
 import type { MediaQuery } from './media.query';
 import { Media } from './media.schema';
 import { youtubePicture } from './youtube';
+import { refusal } from 'src/shared/utils/refusal';
 
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
@@ -70,7 +71,7 @@ export class MediaService {
 
   async upload(content: Buffer | undefined, input: MediaInput) {
     if (!content?.length) {
-      throw new BadRequestException('A photo is required (field "file")');
+      throw new BadRequestException(refusal('PHOTO_REQUIRED'));
     }
     const hash = createHash('sha256').update(content).digest('hex');
     return this.add(content, hash, { kind: 'photo', source: 'upload' }, input);
@@ -166,7 +167,7 @@ export class MediaService {
         .select('season')
         .lean()
         .exec();
-      if (!game) throw new NotFoundException('Game is not found');
+      if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
       set.gameId = oid(input.gameId);
       set.season = game.season;
     }
@@ -350,7 +351,7 @@ export class MediaService {
     const open =
       media && (this.keyFits(id, key) || (await this.isPublic(media)));
     if (!open || !media.variants?.length) {
-      throw new NotFoundException('The photo is not found');
+      throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     }
     const copy =
       media.variants.find(v => v.size >= size) ?? media.variants.at(-1)!;
@@ -421,7 +422,7 @@ export class MediaService {
     const media = await this.model
       .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .exec();
-    if (!media) throw new NotFoundException('The photo is not found');
+    if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     return this.forStaff(media);
   }
 
@@ -455,13 +456,13 @@ export class MediaService {
   async largest(id: string): Promise<Buffer> {
     const media = await this.model.findById(id).lean<StoredMedia>().exec();
     const copy = media?.variants?.at(-1);
-    if (!copy) throw new NotFoundException('The photo is not found');
+    if (!copy) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     return readFile(this.images.copyPath(baseOf(media!.file), copy.size));
   }
 
   async delete(id: string) {
     const media = await this.model.findByIdAndDelete(id).exec();
-    if (!media) throw new NotFoundException('The photo is not found');
+    if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     await unlink(join(this.images.dir, media.file)).catch(() => undefined);
     await this.images.removePhoto(baseOf(media.file));
     return null;

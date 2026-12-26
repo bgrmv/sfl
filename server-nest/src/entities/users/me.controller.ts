@@ -26,6 +26,7 @@ import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { PermissionsService } from '../permissions/permissions.service';
 import { actorOf, UsersService } from './users.service';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** The own account of the signed-in person (S10.90): only ever the caller's own. */
 @ApiTags('me')
@@ -107,9 +108,7 @@ export class MeController {
   async leave(@Req() req: Request) {
     const user = (req as any).user;
     if ((user.roles ?? []).includes('ADMIN')) {
-      throw new BadRequestException(
-        'An administrator cannot delete the own account: pass the role on first',
-      );
+      throw new BadRequestException(refusal('ADMIN_LEAVES'));
     }
     await this.users.anonymize(String(user._id), actorOf(req));
     return { deleted: true };

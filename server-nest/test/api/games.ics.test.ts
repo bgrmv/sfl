@@ -86,6 +86,19 @@ describe('API: calendar of the games', () => {
     expect(skipped).toContain('Pitch\\, closed');
   });
 
+  it('speaks the language of the link; an unknown one is English as before', async () => {
+    const ru = await feed().query({ lang: 'ru' });
+    expect(ru.text).toContain('X-WR-CALNAME:Матчи SFL\r\n');
+    expect(eventOf(ru.text, 'game-2024-3')).toContain(
+      'SUMMARY:SFL\\, матч 3\\, 2:1\r\n',
+    );
+    const lv = await next().query({ lang: 'lv' });
+    expect(lv.text).toMatch(/SUMMARY:SFL \d+\. spēle\r\n/);
+    const plain = await feed();
+    expect((await feed().query({ lang: 'xx' })).text).toBe(plain.text);
+    expect((await feed().query('lang=ru&lang=lv')).text).toBe(plain.text);
+  });
+
   it('a draft looks like a week without a game, and no person is named', async () => {
     const { text } = await feed();
     const strip = (uid: string) =>

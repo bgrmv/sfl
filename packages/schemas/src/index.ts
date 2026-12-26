@@ -4,6 +4,7 @@ export * from './positions.js';
 export * from './halves.js';
 export * from './schemas.js';
 export * from './features.js';
+export * from './error-reasons.js';
 export * from './api-response.js';
 export * from './result.js';
 export * from './openapi.js';

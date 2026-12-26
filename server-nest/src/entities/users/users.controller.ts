@@ -42,6 +42,7 @@ import { PlayerClaimsService } from './player-claims.service';
 import { actorOf, UsersService } from './users.service';
 import { Can } from '../../shared/decorators/can.decorator';
 import { Public } from '../../shared/decorators/public.decorator';
+import { refusal } from 'src/shared/utils/refusal';
 
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -204,7 +205,7 @@ export class UsersController {
     }
 
     if (!(await this.usersService.detachGoogle(id, actorOf(req)))) {
-      throw new NotFoundException('User is not found');
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     }
   }
 

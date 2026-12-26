@@ -5,32 +5,13 @@ import {
   type NotificationFolder,
   type NotificationKind,
 } from '@sfl/schemas';
-
-/** The names of the folders (GLOSSARY: Уведомление). */
-export const FOLDER_NAMES: Record<NotificationFolder, string> = {
-  waiting: 'Waiting for me',
-  questions: 'Questions',
-  changes: 'Changes',
-  published: 'Published',
-};
+import { NOTIFICATION_TEXTS } from '../i18n';
 
 export const FOLDER_ICONS: Record<NotificationFolder, string> = {
   waiting: 'hourglass',
   questions: 'comment',
   changes: 'pencil',
   published: 'check',
-};
-
-const TEXTS: Record<NotificationKind, (game: string) => string> = {
-  confirm: game => `${game} waits for your confirmation`,
-  returned: game => `${game} came back to you with changes`,
-  question: game => `${game} has a question or a comment for you`,
-  reply: game => `${game}: an answer under your item`,
-  closed: game => `${game}: your item was closed`,
-  changed: game => `${game} changed`,
-  'vote-lost': game => `${game} changed, your vote was taken back`,
-  published: game => `${game} is published`,
-  revoked: game => `${game} is no longer published`,
 };
 
 /** Where in the wizard the news is: a step, a part of "To check". */
@@ -66,14 +47,13 @@ export function notificationLine(
   gamePageOn = true,
 ): NotificationLine {
   const { season, number } = n.game;
+  const t = NOTIFICATION_TEXTS();
   const game = [String(season), String(number)];
   return {
-    text: TEXTS[n.kind](`Game ${number}`),
+    text: t.kinds[n.kind](number),
     details: [
       seasonLabel(season),
-      ...(n.count > 1
-        ? [`${n.count} times`, `last by ${n.by}`]
-        : [`by ${n.by}`]),
+      ...(n.count > 1 ? [t.times(n.count), t.lastBy(n.by)] : [t.by(n.by)]),
     ].join(' · '),
     icon: FOLDER_ICONS[NOTIFICATION_KIND_FOLDERS[n.kind]],
     ...(n.kind === 'published'

@@ -31,6 +31,7 @@ import type { Request } from 'express';
 import { PermissionsService } from '../permissions/permissions.service';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { StatsService } from './stats.service';
+import { refusal } from 'src/shared/utils/refusal';
 
 @ApiTags('stats')
 @Controller('stats')
@@ -76,7 +77,8 @@ export class StatsController {
     @Query(new ZodValidationPipe(playerSeasonGamesQuerySchema))
     { season }: PlayerSeasonGamesQuery,
   ) {
-    if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
+    if (!/^[\da-f]{24}$/i.test(id))
+      throw new BadRequestException(refusal('INVALID_ID'));
     return await this.stats.playerSeason(id.toLowerCase(), Number(season));
   }
 
@@ -91,7 +93,8 @@ export class StatsController {
     @Query(new ZodValidationPipe(playerProfileQuerySchema))
     { season }: PlayerProfileQuery,
   ) {
-    if (!/^[\da-f]{24}$/i.test(id)) throw new BadRequestException('Invalid id');
+    if (!/^[\da-f]{24}$/i.test(id))
+      throw new BadRequestException(refusal('INVALID_ID'));
     return await this.stats.playerProfile(
       id.toLowerCase(),
       season === 'all' ? null : Number(season),

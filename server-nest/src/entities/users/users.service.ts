@@ -45,6 +45,7 @@ import { mergeUsers } from './merge-users';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
 import { createFan, fanOptions, fanTalliesOf, topFans } from './fans';
+import { refusal } from 'src/shared/utils/refusal';
 
 const ROLE_REFUSALS: Record<RoleChangeRefusal, string> = {
   unknown: 'Unknown role',
@@ -149,7 +150,7 @@ export class UsersService {
       .populate<{ roles: Role[] }>('roles')
       .lean()
       .exec();
-    if (!user) throw new NotFoundException('User is not found');
+    if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     const player: any = await this.connection
       .model('Player')
       .findOne({ user: userId }, 'nickname number')
@@ -213,15 +214,15 @@ export class UsersService {
    */
   async guardAccount(id: string, actor: AccountActor, action: AccountAction) {
     const target = await this.accountWithRoles(id);
-    const refusal = accountActionRefusal({
+    const refused = accountActionRefusal({
       actor: actor.roles,
       target: (target.roles ?? []).map(role => role.name),
       action,
       self: String(actor.id) === String(id),
     });
-    if (refusal === 'self')
+    if (refused === 'self')
       throw new BadRequestException(SELF_REFUSALS[action]);
-    if (refusal) throw new ForbiddenException(NOT_BELOW);
+    if (refused) throw new ForbiddenException(NOT_BELOW);
     return target;
   }
 
@@ -232,13 +233,13 @@ export class UsersService {
    */
   async requireBelow(id: string, actor: AccountActor): Promise<void> {
     const target = await this.accountWithRoles(id);
-    const refusal = accountActionRefusal({
+    const refused = accountActionRefusal({
       actor: actor.roles,
       target: (target.roles ?? []).map(role => role.name),
       action: 'edit',
       self: false,
     });
-    if (refusal) throw new ForbiddenException(NOT_BELOW);
+    if (refused) throw new ForbiddenException(NOT_BELOW);
   }
 
   /**
@@ -326,7 +327,7 @@ export class UsersService {
       .populate<{ roles: Role[] }>('roles')
       .lean()
       .exec();
-    if (!target) throw new NotFoundException('User is not found');
+    if (!target) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return target;
   }
 
@@ -381,7 +382,8 @@ export class UsersService {
         { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       )
       .exec();
-    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    if (!res.matchedCount)
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return this.profile(id);
   }
 
@@ -391,7 +393,7 @@ export class UsersService {
       .findById(new mongoose.Types.UUID(id), 'birthDate birthdayVisibility')
       .lean()
       .exec();
-    if (!user) throw new NotFoundException('User is not found');
+    if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return {
       birthDate: user.birthDate?.toISOString().slice(0, 10) ?? null,
       visibility: user.birthdayVisibility ?? 'hidden',
@@ -455,7 +457,7 @@ export class UsersService {
         { returnDocument: 'after' },
       )
       .exec();
-    if (!user) throw new NotFoundException('User is not found');
+    if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return preferencesOf(user.preferences);
   }
 
@@ -467,13 +469,13 @@ export class UsersService {
     input: UserInviteInput,
     actor: { roles: string[] },
   ): Promise<AdminUser> {
-    const refusal = roleChangeRefusal({
+    const refused = roleChangeRefusal({
       actor: actor.roles,
       target: [],
       next: [input.role],
       self: false,
     });
-    if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
+    if (refused) throw new BadRequestException(ROLE_REFUSALS[refused]);
 
     const roles = await this.findRoles([input.role]);
     const user = await this.createUser({
@@ -574,7 +576,7 @@ export class UsersService {
     const actorId = actor.id;
     const userId = new mongoose.Types.UUID(id);
     const user = await this.userModel.findById(userId).lean().exec();
-    if (!user) throw new NotFoundException('User is not found');
+    if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
 
     await this.keepingAnAdmin(userId, async session => {
       await this.userModel
@@ -608,7 +610,8 @@ export class UsersService {
         { $unset: { blockedAt: '', blockedBy: '', blockReason: '' } },
       )
       .exec();
-    if (!res.matchedCount) throw new NotFoundException('User is not found');
+    if (!res.matchedCount)
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return this.adminRow(id);
   }
 
@@ -695,17 +698,17 @@ export class UsersService {
       .populate<{ roles: Role[] }>('roles')
       .lean()
       .exec();
-    if (!user) throw new NotFoundException('User is not found');
+    if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
 
     const next = [...new Set(names)];
     const current = (user.roles as unknown as Role[]).map(role => role.name);
-    const refusal = roleChangeRefusal({
+    const refused = roleChangeRefusal({
       actor: actor.roles,
       target: current,
       next,
       self: String(actor.id) === String(id),
     });
-    if (refusal) throw new BadRequestException(ROLE_REFUSALS[refusal]);
+    if (refused) throw new BadRequestException(ROLE_REFUSALS[refused]);
 
     // The address may have been set by a lower person: whoever signs in with it
     // gets the account, so it is checked before the role, not after (S13.1)
@@ -792,7 +795,7 @@ export class UsersService {
       .exec();
 
     if (!user) {
-      throw new NotFoundException('User is not found');
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     }
 
     return user;

@@ -3,6 +3,7 @@ import type { MatSnackBarConfig } from '@angular/material/snack-bar';
 import type { ApiError } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { isGlobalApiError } from '@shared/api/global-error';
+import { MESSAGE_TEXTS } from '@shared/i18n/messages';
 
 export interface Notifier {
   /** A short confirmation of a user action ("Player saved"). */
@@ -70,16 +71,16 @@ export function injectNotifier(): Notifier {
       const message = apiErrorMessage(error);
       console.error(error);
       if (!isGlobalApiError(error)) {
-        open(message, 'Close', ERROR);
+        open(message, MESSAGE_TEXTS().close, ERROR);
       }
       return message;
     },
     fail: message => {
       console.error(message);
-      open(message, 'Close', ERROR);
+      open(message, MESSAGE_TEXTS().close, ERROR);
     },
     notice: message => {
-      open(message, 'Close', { duration: 10000 });
+      open(message, MESSAGE_TEXTS().close, { duration: 10000 });
     },
   };
 }

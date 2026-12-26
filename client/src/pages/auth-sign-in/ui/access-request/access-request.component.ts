@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { accessRequestInputSchema } from '@sfl/schemas';
-import { apiErrorMessage } from '@shared/api/api-error-message';
+import { apiErrorMessage, formIssueText } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { ButtonDirective } from '@shared/ui/kit';
 import { AccessRequestService } from '../../api/access-request.service';
@@ -148,9 +148,7 @@ export class AccessRequestComponent {
       email: this.email(),
     });
     if (!parsed.success) {
-      return this.error.set(
-        parsed.error.issues[0]?.message ?? 'Check the form',
-      );
+      return this.error.set(formIssueText(parsed.error.issues[0]));
     }
     this.sending.set(true);
     this.error.set('');
@@ -160,11 +158,7 @@ export class AccessRequestComponent {
       .subscribe(result => {
         this.sending.set(false);
         if (!result.ok) {
-          return this.error.set(
-            result.error.code === 'TOO_MANY_REQUESTS'
-              ? 'Too many attempts. Try again later.'
-              : apiErrorMessage(result.error),
-          );
+          return this.error.set(apiErrorMessage(result.error));
         }
         this.sentTo.set(parsed.data.email);
         this.sent.set(true);

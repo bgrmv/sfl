@@ -23,6 +23,7 @@ import {
   SESSION_MAX_SECONDS,
 } from './auth.constants';
 import { Session } from './session.schema';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** The ids of users are UUIDs: a string has to be cast before a query. */
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
@@ -87,7 +88,7 @@ export class AuthService {
   public async devSignInUser(userId?: string): Promise<string> {
     if (userId) {
       const user = await this.userModel.findById(uuid(userId), '_id').exec();
-      if (!user) throw new NotFoundException('User is not found');
+      if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
       return String(user._id);
     }
     const admin = await this.roleModel.findOne({ name: 'ADMIN' }).lean().exec();
@@ -105,12 +106,12 @@ export class AuthService {
   public async startSession(userId: string) {
     // Every way in ends here: Google, a link, the development sign-in (S8.21)
     const account = await this.accountOf(userId);
-    if (!account) throw new NotFoundException('User is not found');
+    if (!account) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     if (account.state !== 'active') {
       throw new ForbiddenException(
-        account.state === 'blocked'
-          ? 'The account is blocked'
-          : 'The account is closed',
+        refusal(
+          account.state === 'blocked' ? 'ACCOUNT_BLOCKED' : 'ACCOUNT_CLOSED',
+        ),
       );
     }
     const { claims } = account;

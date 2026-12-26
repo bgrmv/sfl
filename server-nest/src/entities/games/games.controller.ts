@@ -44,6 +44,7 @@ import {
   type GameTodoPatch,
   type GameTodoReplyInput,
 } from '@sfl/schemas';
+import { CALENDAR_LANGUAGES, calendarTexts } from '@sfl/domain';
 import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
@@ -58,6 +59,7 @@ import {
 import { GamesCalendarService } from './games-calendar.service';
 import { toIcs } from './games-ics';
 import { publicGame } from './public-game';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** Weeks in one portion of the queue of old games. */
 const QUEUE_PORTION = 20;
@@ -66,6 +68,15 @@ const ICS = 'text/calendar; charset=utf-8';
 const icsContent = {
   'text/calendar': { schema: { type: 'string' as const } },
 };
+
+const CalendarLanguageQuery = () =>
+  ApiQuery({
+    name: 'lang',
+    enum: CALENDAR_LANGUAGES,
+    required: false,
+    description:
+      'The language of the names, chosen at the subscription (S10.206); none or unknown is English',
+  });
 
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
@@ -241,13 +252,18 @@ export class GamesController {
   // before ':id'
   @Public()
   @Get('calendar.ics')
+  @CalendarLanguageQuery()
   @ApiOkResponse({
     description:
       'Every Saturday of the season as an iCalendar file (RFC 5545): played with the score, ahead, skipped with the public reason; 404 while guests do not see the Calendar page',
     content: icsContent,
   })
-  async calendarFeed(@Res({ passthrough: true }) res: Response) {
-    const file = Buffer.from(toIcs(await this.calendar.all()));
+  async calendarFeed(
+    @Res({ passthrough: true }) res: Response,
+    @Query('lang') lang?: string,
+  ) {
+    const texts = calendarTexts(lang);
+    const file = Buffer.from(toIcs(await this.calendar.all(texts), texts.name));
     // Not @Header: it would let a proxy keep the 404 of a closed feed for an hour too
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return new StreamableFile(file, {
@@ -258,16 +274,18 @@ export class GamesController {
 
   @Public()
   @Get('next.ics')
+  @CalendarLanguageQuery()
   @Header('Cache-Control', 'no-cache')
   @ApiOkResponse({
     description:
       'The next game that is not skipped, one event of an iCalendar file; 404 when there is none or guests do not see the Calendar page',
     content: icsContent,
   })
-  async nextGameFile() {
-    const next = await this.calendar.next();
-    if (!next) throw new NotFoundException('There is no game ahead');
-    return new StreamableFile(Buffer.from(toIcs([next])), {
+  async nextGameFile(@Query('lang') lang?: string) {
+    const texts = calendarTexts(lang);
+    const next = await this.calendar.next(texts);
+    if (!next) throw new NotFoundException(refusal('NO_GAME_AHEAD'));
+    return new StreamableFile(Buffer.from(toIcs([next], texts.name)), {
       type: ICS,
       disposition: 'attachment; filename="sfl-next-game.ics"',
     });
@@ -363,7 +381,7 @@ export class GamesController {
     const game = await this.gamesService.findById(id);
     // A deleted game and, for the public, a draft do not exist
     if (!game || (!privileged && game.status !== EnumGameStatus.Published)) {
-      throw new NotFoundException('Game is not found');
+      throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     }
     return this.shown(game, privileged);
   }

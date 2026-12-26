@@ -22,9 +22,10 @@ function unusedParameters(en: unknown, other: unknown, at: string): string[] {
   type Say = (...args: unknown[]) => string;
   // Numbers, because a count is formatted and a name is only put into the text
   const values = Array.from({ length: (en as Say).length }, (_, i) => 101 + i);
-  const said = (other as Say)(...values);
+  // A text that is only its parameter gives the number itself
+  const said = String((other as Say)(...values));
   return values
-    .filter(value => (en as Say)(...values).includes(String(value)))
+    .filter(value => String((en as Say)(...values)).includes(String(value)))
     .filter(value => !said.includes(String(value)))
     .map(value => `${at}: parameter ${value - 100} is not used`);
 }

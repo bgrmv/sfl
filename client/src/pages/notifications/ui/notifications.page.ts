@@ -22,7 +22,8 @@ import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { forkJoin, type Subscription } from 'rxjs';
-import { FOLDER_NAMES, notificationLine } from '../model/notification-line';
+import { NOTIFICATION_TEXTS } from '../i18n';
+import { notificationLine } from '../model/notification-line';
 import { dateTimeText } from '@shared/lib/dates';
 
 /**
@@ -152,10 +153,10 @@ import { dateTimeText } from '@shared/lib/dates';
   template: `
     <div class="k-page k-page--narrow k-compact">
       <sfl-page-head
-        title="Notifications"
-        lead="What other people did with the games you fill and check. One line for a game: something new moves it up."
+        [title]="t().title"
+        [lead]="t().lead"
       />
-      <nav aria-label="Folders">
+      <nav [attr.aria-label]="t().foldersLabel">
         <ul class="folders">
           @for (f of folders(); track f.id) {
             <li>
@@ -174,7 +175,9 @@ import { dateTimeText } from '@shared/lib/dates';
                   >
                     {{ f.unread > 99 ? '99+' : f.unread }}
                   </span>
-                  <span class="k-visually-hidden">, {{ f.unread }} unread</span>
+                  <span class="k-visually-hidden">
+                    , {{ t().unreadCount(f.unread) }}
+                  </span>
                 }
               </a>
             </li>
@@ -190,7 +193,7 @@ import { dateTimeText } from '@shared/lib/dates';
             data-new
             (click)="load()"
           >
-            Show new
+            {{ t().showNew }}
           </button>
         }
         <button
@@ -201,7 +204,7 @@ import { dateTimeText } from '@shared/lib/dates';
           [disabled]="!unreadHere() || state() !== 'ready'"
           (click)="readAll()"
         >
-          Mark all as read
+          {{ t().readAll }}
         </button>
       </div>
 
@@ -212,14 +215,14 @@ import { dateTimeText } from '@shared/lib/dates';
         @case ('error') {
           <sfl-state
             kind="error"
-            title="The notifications did not load"
+            [title]="t().failed"
           >
             <button
               sflBtn
               type="button"
               (click)="load()"
             >
-              Try again
+              {{ t().tryAgain }}
             </button>
           </sfl-state>
         }
@@ -244,7 +247,7 @@ import { dateTimeText } from '@shared/lib/dates';
                     />
                     <span class="text">
                       @if (!l.read) {
-                        <span class="k-visually-hidden">Unread:</span>
+                        <span class="k-visually-hidden">{{ t().unread }}:</span>
                       }
                       {{ l.text }}
                     </span>
@@ -272,12 +275,12 @@ import { dateTimeText } from '@shared/lib/dates';
                 [disabled]="more()"
                 (click)="loadMore()"
               >
-                Show more
+                {{ t().showMore }}
               </button>
             }
           } @else {
             <sfl-state
-              [title]="folder() ? 'Nothing here' : 'No notifications yet'"
+              [title]="folder() ? t().nothingHere : t().nothingYet"
               [text]="empty()"
             />
           }
@@ -287,6 +290,7 @@ import { dateTimeText } from '@shared/lib/dates';
   `,
 })
 export class NotificationsPageComponent {
+  protected readonly t = NOTIFICATION_TEXTS;
   private readonly api = inject(NotificationsService);
   private readonly counts = inject(NotificationCountsStore);
   private readonly notify = injectNotifier();
@@ -335,20 +339,9 @@ export class NotificationsPageComponent {
     })),
   );
 
-  protected readonly empty = computed(() => {
-    switch (this.folder()) {
-      case 'waiting':
-        return 'No game waits for your confirmation.';
-      case 'questions':
-        return 'Questions to your games and answers to yours appear here.';
-      case 'changes':
-        return 'Changes of your games and of the games you voted for appear here.';
-      case 'published':
-        return 'Your games appear here when they are published or taken back.';
-      default:
-        return 'They appear when somebody checks, changes or publishes your games.';
-    }
-  });
+  protected readonly empty = computed(
+    () => this.t().empty[this.folder() ?? 'all'],
+  );
 
   constructor() {
     effect(() => {
@@ -362,7 +355,7 @@ export class NotificationsPageComponent {
   }
 
   private nameOf(id: NotificationFolder | null) {
-    return id ? FOLDER_NAMES[id] : 'All';
+    return this.t().folders[id ?? 'all'];
   }
 
   private unreadOf(id: NotificationFolder | null) {
