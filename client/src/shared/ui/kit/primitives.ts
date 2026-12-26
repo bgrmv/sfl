@@ -594,6 +594,8 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
     :host {
       display: inline-flex;
       flex-wrap: wrap;
+      /* As wide as its words, also in a column that stretches its blocks */
+      width: fit-content;
       max-width: 100%;
       border: 1px solid var(--sfl-muted);
       border-radius: var(--sfl-radius);
