@@ -8,7 +8,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { registrationInputSchema } from '@sfl/schemas';
 import type { RegistrationStatus } from '@sfl/schemas';
-import { apiErrorMessage } from '@shared/api/api-error-message';
+import { apiErrorMessage, formIssueText } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
@@ -192,7 +192,7 @@ export class RegisterFormComponent {
       consent: this.consent(),
     });
     if (!parsed.success) {
-      this.error.set(parsed.error.issues[0]?.message ?? 'Check the form');
+      this.error.set(formIssueText(parsed.error.issues[0]));
       return;
     }
     this.sending.set(true);

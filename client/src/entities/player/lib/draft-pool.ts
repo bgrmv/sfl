@@ -1,3 +1,4 @@
+import { byName } from '@shared/i18n';
 import { positionCode } from '@sfl/schemas';
 import type { LeagueActivity } from '@sfl/domain';
 import { METRICS, type MetricKey } from '@shared/config/metric-catalog';
@@ -117,8 +118,8 @@ export function draftPool(
       sort === 'points'
         ? b.points - a.points ||
           b.careerPoints - a.careerPoints ||
-          a.name.localeCompare(b.name)
-        : a.name.localeCompare(b.name),
+          byName(a.name, b.name)
+        : byName(a.name, b.name),
     );
 }
 

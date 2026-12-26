@@ -1,9 +1,5 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
-
-export interface ValidationIssue {
-  path: string;
-  message: string;
-}
+import { toApiIssue, type ZodIssueLike } from '@sfl/schemas';
 
 /** What a zod schema offers: classic and mini schemas both fit. */
 export interface SchemaParser {
@@ -11,14 +7,14 @@ export interface SchemaParser {
     | { success: true; data: unknown }
     | {
         success: false;
-        error: { issues: { path: PropertyKey[]; message: string }[] };
+        error: { issues: ZodIssueLike[] };
       };
 }
 
 /**
  * Validates a request part with a zod schema and returns the parsed value
  * (with the transforms of the schema applied). An invalid value answers 400 with
- * `issues: [{ path, message }]`.
+ * `issues: [{ path, message, rule, limit? }]`.
  */
 @Injectable()
 export class ZodValidationPipe implements PipeTransform {
@@ -32,10 +28,7 @@ export class ZodValidationPipe implements PipeTransform {
 
     // Without strictNullChecks TypeScript does not narrow by `success`
     const { error } = result as Extract<typeof result, { success: false }>;
-    const issues: ValidationIssue[] = error.issues.map(issue => ({
-      path: issue.path.map(String).join('.'),
-      message: issue.message,
-    }));
+    const issues = error.issues.map(toApiIssue);
 
     throw new BadRequestException({
       statusCode: 400,

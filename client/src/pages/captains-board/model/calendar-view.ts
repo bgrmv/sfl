@@ -7,7 +7,7 @@ import {
   saturdaysOfSeason,
 } from '@sfl/domain';
 import { dayText, utcDay } from '@shared/lib/dates';
-import { setupOf, type TournamentInput } from './tournament-view';
+import { setupOf, type TournamentInput } from '@features/captains-next';
 
 export interface CalendarInput extends TournamentInput {
   season: number;

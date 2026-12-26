@@ -11,8 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { mvpTally, seasonRecords } from '@sfl/domain';
 import { KIT } from '@shared/ui/kit';
-import type { GameCard } from '../model/game-card';
-import { GameMvpsComponent } from './game-mvps';
+import { GameMvpsComponent, type GameCard } from '@entities/game';
 
 /** The height of the whole drawing without the score line, px; a goal takes its share of it. */
 const PLOT = 300;

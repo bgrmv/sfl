@@ -1,4 +1,4 @@
-import type { IGameDTO } from '@entities/game';
+import type { IGameDTO } from '../model/game';
 import { describe, expect, it } from 'vitest';
 import { gameCard } from './game-card';
 

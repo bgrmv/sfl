@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { refusal } from '../utils/refusal';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 function run(exception: unknown) {
@@ -36,6 +37,21 @@ describe('AllExceptionsFilter', () => {
         },
       },
     });
+  });
+
+  it('tells the reason of an error a visitor meets (S10.206)', () => {
+    expect(
+      run(new NotFoundException(refusal('PLAYER_NOT_FOUND'))).body,
+    ).toEqual({
+      ok: false,
+      error: {
+        status: 404,
+        code: 'NOT_FOUND',
+        reason: 'PLAYER_NOT_FOUND',
+        message: 'Player is not found',
+      },
+    });
+    expect(run({ code: 11000 }).body.error.reason).toBe('ALREADY_EXISTS');
   });
 
   it('keeps extra fields such as validation issues', () => {

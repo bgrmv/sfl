@@ -21,16 +21,19 @@ import {
   PlayersService,
   PlayersStatsStore,
   allSeasons,
-  captainForm,
-  captainRecord,
+  captainRows,
   captainSides,
   lettersOf,
   pictureOf,
-  seasonMetadata,
   signed,
   RatingCardComponent,
   isDeceased,
 } from '@entities/player';
+import {
+  CaptainsNextComponent,
+  nextDuel,
+  tournamentView,
+} from '@features/captains-next';
 import type { SkippedWeek } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { dayText } from '@shared/lib/dates';
@@ -43,10 +46,7 @@ import {
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { calendarView, type CalendarInput } from '../model/calendar-view';
-import { nextDuel } from '../model/next-duel';
-import { tournamentView } from '../model/tournament-view';
 import { CaptainsBracketComponent } from './captains-bracket';
-import { CaptainsNextComponent } from './captains-next';
 import { CaptainsPairsComponent } from './captains-pairs';
 import { CaptainsWinsComponent } from './captains-wins';
 
@@ -1027,43 +1027,24 @@ export class CaptainsBoardPageComponent {
       ? tournamentGames(s.games)
       : null;
   });
-  protected readonly all = computed(() =>
-    this.store
-      .captains()
-      .flatMap(p => {
-        const m = seasonMetadata(p, this.key());
-        const rec = m ? captainRecord(m, this.system()) : null;
-        const games = this.ledGames();
-        const sides = games && captainSides(games, p.id);
-        if (!m || !rec || rec.games === 0) {
-          return [];
-        }
-        return [
-          {
-            id: p.id,
-            name: p.displayName,
-            deceased: isDeceased(p),
-            ini: lettersOf(p),
-            avatar: pictureOf(p),
-            no: p.number ?? null,
-            ...rec,
-            ...captainForm(m, this.system()),
-            // By the games of the season; all time has none here
-            first: sides?.first ?? null,
-            second: sides?.second ?? null,
-            pm: sides?.plusMinus ?? null,
-          },
-        ];
-      })
-      // fewer than 5 games go after the rest
-      .sort(
-        (a, b) =>
-          Number(b.games >= 5) - Number(a.games >= 5) ||
-          b.rate - a.rate ||
-          b.games - a.games,
-      )
-      .map((r, i) => ({ ...r, rank: i + 1 })),
-  );
+  protected readonly all = computed(() => {
+    const games = this.ledGames();
+    return captainRows(this.store.captains(), this.key(), this.system()).map(
+      ({ player, ...row }) => {
+        const sides = games && captainSides(games, row.id);
+        return {
+          ...row,
+          deceased: isDeceased(player),
+          ini: lettersOf(player),
+          avatar: pictureOf(player),
+          // By the games of the season; all time has none here
+          first: sides?.first ?? null,
+          second: sides?.second ?? null,
+          pm: sides?.plusMinus ?? null,
+        };
+      },
+    );
+  });
 
   protected readonly rows = computed(() => this.tq.apply(this.all()));
 

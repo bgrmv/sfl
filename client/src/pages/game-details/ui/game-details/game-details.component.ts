@@ -19,6 +19,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MESSAGE_TEXTS } from '@shared/i18n/messages';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -120,7 +121,7 @@ export class GameDetailsComponent {
     { initialValue: {} as Record<string, IPlayerDTO> },
   );
 
-  copy(target: string, message = 'Copied to clipboard'): void {
+  copy(target: string, message = MESSAGE_TEXTS().copied): void {
     this.clipboard.copy(target); // Copy the ID to the clipboard
 
     this.notify.success(message);

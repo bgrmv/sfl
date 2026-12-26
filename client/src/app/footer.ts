@@ -9,6 +9,7 @@ import { ThemeSwitchComponent } from '@features/theme-switch';
 import { BUILD_INFO } from '@shared/config/build-info';
 import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { RULES_TABS } from '@shared/config/rules-section';
+import { SHELL_TEXTS, type ShellTexts } from '@shared/i18n/shell';
 import { LATEST, releaseLine } from '@shared/lib/latest-release';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import {
@@ -20,31 +21,24 @@ import {
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 
-interface FooterLink {
-  readonly label: string;
-  readonly href: string;
-}
+type PageHref = keyof ShellTexts['menu']['pages'];
 
-const LEAGUE: readonly FooterLink[] = [
-  { label: 'Games', href: '/games' },
-  { label: 'Players', href: '/players' },
-  { label: 'Statistics', href: '/stats' },
-  { label: 'Captains', href: '/captains' },
-  { label: 'Seasons', href: '/seasons' },
-  { label: 'Calendar', href: '/calendar' },
-  { label: 'History', href: '/history' },
-  { label: 'Tags', href: '/tags' },
-  { label: 'Photo and video', href: '/media' },
+const LEAGUE: readonly PageHref[] = [
+  '/games',
+  '/players',
+  '/stats',
+  '/captains',
+  '/seasons',
+  '/calendar',
+  '/history',
+  '/tags',
+  '/media',
 ];
-
-const RULES: readonly FooterLink[] = [
+const RULES: readonly PageHref[] = [
   ...RULES_TABS,
-  { label: 'Vote', href: '/vote' },
-  {
-    label: 'Suggest or complain anonymously',
-    href: '/suggest',
-  },
-  { label: 'Privacy', href: '/privacy' },
+  '/vote',
+  '/suggest',
+  '/privacy',
 ];
 
 /**
@@ -159,10 +153,9 @@ const RULES: readonly FooterLink[] = [
           aria-labelledby="footer-origin"
         >
           <div class="origin__text">
-            <h2 id="footer-origin">We honour our traditions</h2>
+            <h2 id="footer-origin">{{ t().footer.originTitle }}</h2>
             <p class="k-muted">
-              Read the original articles and game reviews, published since 2010,
-              on the first site of the league.
+              {{ t().footer.originText }}
             </p>
           </div>
           <a
@@ -176,21 +169,20 @@ const RULES: readonly FooterLink[] = [
               name="arrowRight"
               [size]="16"
             />
-            <span class="k-visually-hidden">(opens in a new tab)</span>
+            <span class="k-visually-hidden">{{ t().footer.newTab }}</span>
           </a>
         </section>
 
         <div class="grid">
           <div class="about">
             <div class="logo">SFL</div>
-            <strong>Amateur football league</strong>
+            <strong>{{ t().footer.league }}</strong>
             <p class="k-muted k-small">
-              A game every Saturday, in any weather. Results, ratings and the
-              history of the league.
+              {{ t().footer.about }}
             </p>
           </div>
-          @for (group of menu(); track group.title) {
-            <nav [attr.aria-label]="'Footer: ' + group.title">
+          @for (group of menu(); track group.id) {
+            <nav [attr.aria-label]="t().footer.label(group.title)">
               <h2>{{ group.title }}</h2>
               <ul>
                 @for (l of group.links; track l.href) {
@@ -203,7 +195,7 @@ const RULES: readonly FooterLink[] = [
           }
           @if (lines.length) {
             <div>
-              <h2>Contacts</h2>
+              <h2>{{ t().footer.contacts }}</h2>
               <ul>
                 @for (line of lines; track line.text) {
                   <li>
@@ -219,7 +211,7 @@ const RULES: readonly FooterLink[] = [
           }
           @if (contacts.socials.length) {
             <div>
-              <h2>Follow us</h2>
+              <h2>{{ t().footer.follow }}</h2>
               <ul>
                 @for (s of contacts.socials; track s.name) {
                   <li>
@@ -231,7 +223,7 @@ const RULES: readonly FooterLink[] = [
                       >
                         {{ s.name }}
                         <span class="k-visually-hidden">
-                          (opens in a new tab)
+                          {{ t().footer.newTab }}
                         </span>
                       </a>
                     } @else {
@@ -250,7 +242,7 @@ const RULES: readonly FooterLink[] = [
             *sflFeature="'FF_SHELL_RELEASE_LINK'"
             [routerLink]="'/releases' | sflPage"
           >
-            {{ releaseLine }} · What’s new
+            {{ releaseLine() }} · {{ t().footer.news }}
           </a>
           <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
         </div>
@@ -259,25 +251,32 @@ const RULES: readonly FooterLink[] = [
   `,
 })
 export class FooterComponent {
+  protected readonly t = SHELL_TEXTS;
   private readonly features = inject(FeatureService);
   protected readonly contacts = inject(LEAGUE_CONTACTS);
   protected readonly lines = [
     ...(this.contacts.email ? [this.contacts.email] : []),
     ...this.contacts.lines,
   ];
-  protected readonly releaseLine = releaseLine(BUILD_INFO.version, LATEST);
+  protected readonly releaseLine = computed(() =>
+    releaseLine(BUILD_INFO.version, LATEST),
+  );
   protected readonly year = new Date().getFullYear();
 
   /** The footer repeats the state of the flags: a link of a switched off page is not there */
-  protected readonly menu = computed(() =>
-    [
-      { title: 'League', links: LEAGUE },
-      { title: 'Rules', links: RULES },
+  protected readonly menu = computed(() => {
+    const { groups, pages } = this.t().menu;
+    const labels = { ...pages, '/suggest': this.t().footer.suggest };
+    return [
+      { id: 'league', title: groups.league, hrefs: LEAGUE },
+      { id: 'rules', title: groups.rules, hrefs: RULES },
     ]
-      .map(g => ({
+      .map(({ hrefs, ...g }) => ({
         ...g,
-        links: g.links.filter(l => isPageOn(this.features, l.href)),
+        links: hrefs
+          .filter(href => isPageOn(this.features, href))
+          .map(href => ({ href, label: labels[href] })),
       }))
-      .filter(g => g.links.length),
-  );
+      .filter(g => g.links.length);
+  });
 }

@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageLinkPipe, TeamNameComponent } from '@shared/ui/kit';
-import type { GameCard } from '../model/game-card';
+import { GameMvpsComponent, type GameCard } from '@entities/game';
 import { CourseChartComponent } from './course-chart';
-import { GameMvpsComponent } from './game-mvps';
 
 /** How each game went, goal by goal (S10.181): the newest one large, with the names. */
 @Component({

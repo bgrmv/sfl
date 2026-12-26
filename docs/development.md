@@ -150,7 +150,7 @@ node .devcontainer/db-restore.cjs _dumps/prod-<date>-anonymized --drop
 
 Sign in with "Dev sign-in" (the first ADMIN of the copy) or by the id of any account; nobody has an email or a password. The script prints counts, never values, and checks that no personal value of the input is left in the output (exit code 2 if one is). The result stays in `_dumps/` (ignored by git): look at it yourself before you decide to share it.
 
-The same set feeds the golden-master test of the statistics ([S2.2](backlog/E02-tests-ci/S2.2.md)): `cd server-nest && pnpm exec vitest run test/golden`. It calculates the metadata of every game and player again with the real code, writes the differences from the stored values to `golden-report.json` and compares the result with `golden-baseline.json` (both next to the dump; the baseline is created on the first run, delete it to accept a deliberate change of the rules). Without the dump the test is skipped. The path is `SFL_GOLDEN_DIR`.
+The same set feeds the golden-master test of the statistics ([S2.2](backlog/E02-tests-ci/S2.2.md)): `cd server-nest && pnpm exec vitest run test/golden`. It calculates the metadata of every game and player again with the real code, writes the differences from the stored values to `golden-report.json` and compares the result with `golden-baseline.json` (both next to the dump; the baseline is created on the first run, delete it to accept a deliberate change of the rules). It takes the newest `_dumps/prod-*-anonymized`, or the folder of `SFL_GOLDEN_DIR`. The first run on a new copy only writes the baseline. Without a copy the test is skipped and prints `the statistics are NOT checked` ([S2.11](backlog/E02-tests-ci/S2.11.md)).
 
 ### Without the dev-container
 
@@ -198,6 +198,20 @@ pnpm dev:client:prod-data https://<адрес прода>
   Кука живёт сутки и меняется при каждом обновлении. Вкладка прода после переноса, скорее всего, выйдет из сессии. Значение куки — это ваш вход: никому его не передавайте.
 
 - **Почему не CORS и не IP.** Чтобы открыть прод для localhost, пришлось бы ослабить refresh-куку до `SameSite=None` для всех пользователей. Это слабее защищает от CSRF (OWASP) и ничего не даёт взамен. IP здесь не помогает: браузер сверяет origin страницы, а не адрес сервера.
+
+## Тексты на трёх языках
+
+Каждый текст, который видит посетитель, пишется сразу по-английски, по-латышски и по-русски ([S10.202](backlog/E10-product-features/S10.202.md), [ADR 0041](adr/0041-own-typed-dictionaries-over-intl.md)).
+
+1. Термин возьмите из [GLOSSARY.md](../GLOSSARY.md), раздел «Названия на трёх языках». Нет его там — сначала добавьте туда.
+2. Тексты лежат рядом с кодом, на каждую страницу или часть своя папка из `en.ts` (исходный), `lv.ts`, `ru.ts` и `index.ts` с `defineTexts`. Образец — `client/src/shared/i18n/shell`.
+3. В компоненте `protected readonly t = SHELL_TEXTS;`, в шаблоне `{{ t().menu.more }}`. Не читайте `t()` в поле класса и в константе: текст застрянет на языке, который был при создании; нужен `computed`.
+4. Фраза с числом или именем — функция целиком, не склейка из кусков: `unread: count => …` и `plural('ru', count, { one, few, many, other })`.
+5. Даты — `sflDate` и `@shared/lib/dates`, числа — `numberText`, проценты — `percentText`, сортировка имён — `byName`.
+6. В тесте страницы проверьте словари: `expect(textProblems(EN, LV)).toEqual([])`. Пропущенный и лишний ключ не даст собрать сайт.
+7. Новый `title` маршрута добавьте в `titles` словаря `shell`: это проверяет `page-title.spec.ts`.
+
+Не переводятся имена, ники, SFL, BMW, HONDA, MVP, теги и тексты, которые пишут люди. Админка переводится последней ([S10.207](backlog/E10-product-features/S10.207.md)).
 
 ## Pre-commit хуки
 

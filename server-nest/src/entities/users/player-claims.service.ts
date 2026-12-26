@@ -14,6 +14,7 @@ import { playerNames } from '../players/utils/player-names';
 import { PlayerClaim } from './player-claim.schema';
 import { User } from './users.schema';
 import { AccountActor, UsersService } from './users.service';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** Why the other pending claims on a player end when one is approved. */
 const TAKEN = 'The player was linked to another account';
@@ -66,11 +67,11 @@ export class PlayerClaimsService {
     input: { playerId: string; message?: string },
   ): Promise<PlayerClaimDTO> {
     if (await this.players.exists({ user: uuid(userId) })) {
-      throw new BadRequestException('You are already linked to a player');
+      throw new BadRequestException(refusal('LINKED_TO_PLAYER'));
     }
     await this.claimable(input.playerId);
     if (await this.claims.exists({ userId, status: 'pending' })) {
-      throw new ConflictException('You already have a claim waiting');
+      throw new ConflictException(refusal('CLAIM_WAITING'));
     }
     const created = await this.claims.create({
       userId,
@@ -97,7 +98,7 @@ export class PlayerClaimsService {
         { returnDocument: 'after' },
       )
       .lean<StoredClaim>();
-    if (!claim) throw new NotFoundException('The claim is not found');
+    if (!claim) throw new NotFoundException(refusal('CLAIM_NOT_FOUND'));
     return (await this.present([claim]))[0];
   }
 
@@ -149,7 +150,7 @@ export class PlayerClaimsService {
     actor: AccountActor,
   ): Promise<string> {
     if (!(await this.users.exists({ _id: uuid(userId) }))) {
-      throw new NotFoundException('The user is not found');
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
     }
     if (await this.players.exists({ user: uuid(userId) })) {
       throw new BadRequestException('The person is already linked to a player');
@@ -165,24 +166,24 @@ export class PlayerClaimsService {
   /** A player whose account has no sign-in yet: only such a player can be claimed. */
   private async claimable(playerId: string): Promise<PlayerRow> {
     const player = await this.players.findById(playerId).lean<PlayerRow>();
-    if (!player?.user) throw new NotFoundException('The player is not found');
+    if (!player?.user) throw new NotFoundException(refusal('PLAYER_NOT_FOUND'));
     const owner = await this.users
       .findById(player.user, 'identities archivedAt deceasedAt')
       .lean<UserRow>();
     if (owner?.identities?.length) {
-      throw new ConflictException('The player already has an account');
+      throw new ConflictException(refusal('PLAYER_TAKEN'));
     }
     if (owner?.archivedAt || owner?.deceasedAt) {
-      throw new ConflictException('The account of the player is closed');
+      throw new ConflictException(refusal('PLAYER_CLOSED'));
     }
     return player;
   }
 
   private async pending(id: string): Promise<StoredClaim> {
     const claim = await this.claims.findById(id).lean<StoredClaim>();
-    if (!claim) throw new NotFoundException('The claim is not found');
+    if (!claim) throw new NotFoundException(refusal('CLAIM_NOT_FOUND'));
     if (claim.status !== 'pending') {
-      throw new ConflictException('The claim is already decided');
+      throw new ConflictException(refusal('CLAIM_DECIDED'));
     }
     return claim;
   }
@@ -207,7 +208,7 @@ export class PlayerClaimsService {
         { returnDocument: 'after' },
       )
       .lean<StoredClaim>();
-    if (!claim) throw new ConflictException('The claim is already decided');
+    if (!claim) throw new ConflictException(refusal('CLAIM_DECIDED'));
     return (await this.present([claim], true))[0];
   }
 

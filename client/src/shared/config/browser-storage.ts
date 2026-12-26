@@ -50,6 +50,15 @@ export const BROWSER_STORAGE: readonly StoredItem[] = [
     until: CLEARED,
   },
   {
+    key: 'sfl.language',
+    place: 'localStorage',
+    kind: 'preference',
+    who: 'everyone',
+    what: 'The language you chose for the site.',
+    until:
+      'until you choose the language of the browser or clear the data of the site',
+  },
+  {
     key: 'sfl.ratingSystem',
     place: 'localStorage',
     kind: 'preference',

@@ -1,3 +1,5 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { showLanguage } from '@shared/i18n/language';
 import {
   dateTimeText,
   dayText,
@@ -42,5 +44,29 @@ describe('dates as text: the day in digits, the month in words, the year in digi
     expect(dayText(undefined)).toBe('');
     expect(dayText('no date')).toBe('');
     expect(dateTimeText('')).toBe('');
+  });
+});
+
+describe('dates in the language of the page (S10.202)', () => {
+  const at = new Date(2026, 11, 25, 9, 7);
+  afterEach(() => showLanguage('en'));
+
+  it('Russian: the month in the genitive beside the day, no «г.»', () => {
+    showLanguage('ru');
+    expect(dayText(at)).toBe('25 декабря 2026');
+    expect(weekdayText(at)).toBe('Пятница, 25 декабря 2026');
+    expect(dateTimeText(at)).toBe('25 декабря 2026, 09:07');
+    expect(monthTitle(at)).toBe('Декабрь 2026');
+    expect(monthName(4)).toBe('Май');
+  });
+
+  it('Latvian: the year first', () => {
+    showLanguage('lv');
+    expect(dayText(at)).toBe('2026. gada 25. decembris');
+    expect(weekdayText(at)).toBe('Piektdiena, 2026. gada 25. decembris');
+    expect(dateTimeText(at)).toBe('2026. gada 25. decembris, 09:07');
+    expect(monthTitle(at)).toBe('2026. gada decembris');
+    expect(monthName(4)).toBe('Maijs');
+    expect(dayText(null)).toBe('');
   });
 });

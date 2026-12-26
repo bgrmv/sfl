@@ -2,10 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import {
+  GAME_HOURS,
   gamesCalendar,
   gamesCalendarSeasons,
   nextCalendarGame,
   type CalendarGame,
+  type CalendarTexts,
 } from '@sfl/domain';
 import type { FeatureKey } from '@sfl/schemas';
 import { Model } from 'mongoose';
@@ -13,6 +15,7 @@ import { clientUrl } from 'src/shared/utils/client-url';
 
 import { FeaturesService } from '../features/features.service';
 import { EnumGameStatus, Game, IGame } from './game.schema';
+import { refusal } from 'src/shared/utils/refusal';
 
 /** The Calendar page is seen with both. */
 const PAGE_FLAGS: FeatureKey[] = ['FF_PAGE_CALENDAR', 'FF_CALENDAR_PAGE'];
@@ -26,19 +29,23 @@ export class GamesCalendarService {
     private readonly features: FeaturesService,
   ) {}
 
-  async all(today = new Date()) {
+  async all(texts: CalendarTexts, today = new Date()) {
     return gamesCalendar(
       await this.games(today),
       today,
       clientUrl(this.config),
+      GAME_HOURS,
+      texts,
     );
   }
 
-  async next(today = new Date()) {
+  async next(texts: CalendarTexts, today = new Date()) {
     return nextCalendarGame(
       await this.games(today),
       today,
       clientUrl(this.config),
+      GAME_HOURS,
+      texts,
     );
   }
 
@@ -49,7 +56,7 @@ export class GamesCalendarService {
   private async assertOpen() {
     const { on } = await this.features.seenBy([]);
     if (!PAGE_FLAGS.every(key => on.includes(key)))
-      throw new NotFoundException('The calendar of the games is closed');
+      throw new NotFoundException(refusal('CALENDAR_CLOSED'));
   }
 
   private async games(today: Date): Promise<CalendarGame[]> {
