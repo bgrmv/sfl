@@ -410,7 +410,7 @@ describe('gameSchema (what the server sends)', () => {
 });
 
 describe('playerSchema (what the server sends)', () => {
-  const shown = { displayName: 'Gerd M.', shortName: 'Gerd M.' };
+  const shown = { displayName: 'Gerd M.' };
 
   it('a public player has no email, surname and user id', () => {
     const parsed = playerSchema.parse({
@@ -500,6 +500,17 @@ describe('gameRuleViolations (the rules the client form uses too)', () => {
     });
 
     expect(check(g)).toEqual([]);
+  });
+
+  it('a new game without statistics is only a note: it needs no captains (S10.40)', () => {
+    const empty = { statistics: [], status: EnumGameStatus.New };
+    expect(messagesOf(gameInputSchema, game(empty))).toEqual([]);
+    expect(
+      messagesOf(
+        gameInputSchema,
+        game({ ...empty, status: EnumGameStatus.Draft }),
+      ),
+    ).toContain(GAME_RULE_MESSAGES.captain);
   });
 
   it('a skipped game needs no captains, no positions and no statistics', () => {
@@ -673,6 +684,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'AccountStateInput',
       'AdminUser',
       'ApiError',
+      'Birthday',
+      'BirthdayInput',
       'Comment',
       'CommentInQueue',
       'CommentInput',
@@ -715,9 +728,15 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'PlayerClaimDecision',
       'PlayerClaimInput',
       'PlayerClaimReject',
+      'PlayerProfile',
       'PlayerSeasonGames',
+      'PlayersCompare',
+      'Preferences',
+      'PreferencesInput',
+      'ProcessQueue',
       'Profile',
       'ProfileInput',
+      'QueueWeeks',
       'RegistrationInput',
       'RegistrationStatus',
       'SeasonCloseReason',
@@ -726,6 +745,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'ServerHistory',
       'ServerStatus',
       'SessionUser',
+      'ShownBirthday',
+      'SkippedWeek',
       'StatsRange',
       'StoryAuthorOption',
       'Tag',
@@ -1083,7 +1104,7 @@ describe('the fans of a game (S10.141)', () => {
 
 describe('the games of a fan (S10.141)', () => {
   it('a player carries the count over the career and by season, or nothing', () => {
-    const base = { id: 'p1', displayName: 'Ace', shortName: 'Ace', user: {} };
+    const base = { id: 'p1', displayName: 'Ace', user: {} };
     const fanGames = { career: 3, seasons: { '2025': 1, '2026': 2 } };
     expect(playerSchema.parse({ ...base, fanGames }).fanGames).toEqual(
       fanGames,

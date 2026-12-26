@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Game, IGame } from '../games/game.schema';
 import { Player } from '../players';
-import { nameView, playerNames } from '../players/utils/player-names';
+import { playerNames } from '../players/utils/player-names';
 
 @Injectable()
 export class ChartsService {
@@ -15,8 +15,8 @@ export class ChartsService {
     private gameModel: Model<IGame>,
   ) {}
 
-  private async named<T extends { id: unknown }>(top: T[], signedIn: boolean) {
-    const names = await playerNames(this.playerModel, nameView(signedIn));
+  private async named<T extends { id: unknown }>(top: T[]) {
+    const names = await playerNames(this.playerModel);
     return top.map(row => ({
       ...row,
       displayName: names.get(String(row.id))?.displayName ?? '',
@@ -26,11 +26,9 @@ export class ChartsService {
   async topTotalPointsPlayers({
     season,
     limit = 20,
-    signedIn = false,
   }: {
     season: number;
     limit: number;
-    signedIn?: boolean;
   }): Promise<
     {
       id: string;
@@ -79,17 +77,15 @@ export class ChartsService {
         { maxTimeMS: 60000, allowDiskUse: true },
       )
       .exec();
-    return await this.named(top, signedIn);
+    return await this.named(top);
   }
 
   async topAncientRatingSystemPlayers({
     season,
     limit = 20,
-    signedIn = false,
   }: {
     season: number;
     limit: number;
-    signedIn?: boolean;
   }): Promise<
     {
       id: string;
@@ -140,6 +136,6 @@ export class ChartsService {
         { maxTimeMS: 60000, allowDiskUse: true },
       )
       .exec();
-    return await this.named(top, signedIn);
+    return await this.named(top);
   }
 }

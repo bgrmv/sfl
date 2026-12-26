@@ -11,7 +11,6 @@ const player = (
 ) => ({
   id,
   displayName: id,
-  shortName: id,
   metadata: career && {
     byCareer: {
       totalGames: career.games,
@@ -79,7 +78,6 @@ describe('the career of a player for the forecast (S10.147)', () => {
     const p = {
       id: 'a',
       displayName: 'a',
-      shortName: 'a',
       metadata: {
         bySeason: {
           2026: {

@@ -68,6 +68,14 @@ describe('seasonRibbon', () => {
     });
   });
 
+  it('the colour of a cell is the colour of the team, not its place (S10.181)', () => {
+    const g = game(5, EnumGameStatus.Published, 4, 1, 't1');
+    g.teams[0].color = 'RED' as never;
+    g.teams[1].color = 'YELLOW' as never;
+    const won = seasonRibbon([g], 2026, today).find(c => c.number === 5);
+    expect(won).toMatchObject({ side: 1 });
+  });
+
   it('marks a draw with a sign, not with colour', () => {
     expect(cell(6)).toMatchObject({ state: 'played', score: '2:2', mark: '=' });
   });
@@ -75,6 +83,12 @@ describe('seasonRibbon', () => {
   it('a draft is not a result: no score, but it links to the game', () => {
     expect(cell(4)).toMatchObject({ state: 'draft', score: null });
     expect(cell(4).link).toBe('/games/details/2026/4');
+  });
+
+  it('a visitor, who gets no game of a skipped week, sees it marked too (S10.32)', () => {
+    const own = seasonRibbon([], 2026, today, undefined, [2]);
+    expect(own[1].state).toBe('skipped');
+    expect(own[0].state).toBe('missed');
   });
 
   it('a skipped week is marked, has no score and no link', () => {

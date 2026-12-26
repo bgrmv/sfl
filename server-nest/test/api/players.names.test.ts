@@ -1,4 +1,4 @@
-// S10.95: a person is called by the name and the surname; who reads decides how much of it
+// S10.95: a person is called by the name and the surname; the surname is for the admin area only
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bearer, gameBody, isSuccess, postGame } from '../helpers/fixtures';
@@ -7,19 +7,24 @@ import { createTestApp, TestApp } from '../helpers/test-app';
 interface Shown {
   id: string;
   displayName: string;
-  shortName: string;
+  wholeName?: string;
 }
 
 describe('API: the names of the players (S10.95)', () => {
   let t: TestApp;
   let ids: string[];
+  const shared = { gameId: '' };
 
   const readers = () => ({
     guest: {},
     user: { Authorization: `Bearer ${t.userToken}` },
+    moderator: { Authorization: `Bearer ${t.moderatorToken}` },
     admin: { Authorization: bearer(t) },
   });
-  const get = async (path: string, who: 'guest' | 'user' | 'admin') => {
+  const get = async (
+    path: string,
+    who: 'guest' | 'user' | 'moderator' | 'admin',
+  ) => {
     const res = await t.api().get(`/rest${path}`).set(readers()[who]);
     expect(res.status, path).toBe(200);
     return res;
@@ -36,7 +41,7 @@ describe('API: the names of the players (S10.95)', () => {
         players: [
           ['Vanya', 7, 'Ivan', 'Zvezdin'],
           ['Vano', 10, 'Ivan', 'Zvezdin'],
-          ['Olezha', 11, 'Oleg', 'Zaharov'],
+          ['Захаров', 11, 'Oleg', 'Zaharov'],
         ].map(([nickname, number, name, surname]) => ({
           nickname,
           number,
@@ -46,10 +51,16 @@ describe('API: the names of the players (S10.95)', () => {
     expect(isSuccess(res.status)).toBe(true);
     ids = res.body.data.map((p: Shown) => p.id);
     const game = await postGame(t, {
-      ...gameBody([ids[0], ids[2]], { season: 2025 }),
+      ...gameBody([ids[0], ids[2]], { season: 2027 }),
       tagIds: undefined,
     });
     expect(isSuccess(game.status)).toBe(true);
+    const stored = await t.model('Game').findOne({ season: 2027 });
+    shared.gameId = String(stored!._id);
+    // A visitor reads the published games only
+    await t
+      .model('Game')
+      .updateOne({ _id: stored!._id }, { $set: { status: 'published' } });
     const tagged = await t
       .api()
       .put(`/rest/players/${ids[0]}/tags`)
@@ -59,21 +70,22 @@ describe('API: the names of the players (S10.95)', () => {
   });
   afterAll(() => t.close());
 
-  it('a guest reads "Ivan Z.", the signed-in the whole name, namesakes with the number', async () => {
-    const guest = byId((await get('/players', 'guest')).body.data);
-    expect(guest.map(p => p.displayName)).toEqual([
-      'Ivan Z. #7',
-      'Ivan Z. #10',
-      'Oleg Z.',
-    ]);
-    for (const who of ['user', 'admin'] as const) {
+  it('everybody reads "Ivan Z.", namesakes with the number; the staff gets the whole name beside it', async () => {
+    const short = ['Ivan Z. #7', 'Ivan Z. #10', 'Oleg Z.'];
+    for (const who of ['guest', 'user', 'moderator', 'admin'] as const) {
       const rows = byId((await get('/players', who)).body.data);
-      expect(rows.map(p => p.displayName)).toEqual([
-        'Ivan Zvezdin #7',
-        'Ivan Zvezdin #10',
-        'Oleg Zaharov',
-      ]);
-      expect(rows[2].shortName).toBe('O. Zaharov');
+      expect(
+        rows.map(p => p.displayName),
+        who,
+      ).toEqual(short);
+      expect(
+        rows.map(p => p.wholeName),
+        who,
+      ).toEqual(
+        who === 'guest' || who === 'user'
+          ? [undefined, undefined, undefined]
+          : ['Ivan Zvezdin #7', 'Ivan Zvezdin #10', 'Oleg Zaharov'],
+      );
     }
   });
 
@@ -84,33 +96,73 @@ describe('API: the names of the players (S10.95)', () => {
     expect(card.body.data.displayName).toBe('Ivan Z. #7');
   });
 
-  it('no public answer gives a guest the whole surname', async () => {
-    const season = 'season=2025';
-    const paths = [
-      '/players',
-      `/players/${ids[0]}`,
-      '/stats/players',
-      `/charts/top-players?system=total-points&${season}`,
-      `/charts/top-players?system=ancient&${season}`,
-      '/tags/fast',
-      '/games',
-    ];
-    for (const path of paths) {
-      const { text } = await get(path, 'guest');
-      expect(text, path).not.toMatch(/Zvezdin|Zaharov/);
-    }
-    // The same places call the signed-in reader's players by the whole name
-    for (const path of paths.slice(0, 6)) {
-      expect((await get(path, 'user')).text, path).toMatch(/Zvezdin/);
+  it.each(['guest', 'user'] as const)(
+    'no answer gives a %s a surname, nor a nickname that says it',
+    async who => {
+      const { gameId } = shared;
+      const paths = [
+        '/players',
+        '/players?includeMetadata=true',
+        `/players/${ids[0]}`,
+        `/players/${ids[2]}`,
+        '/players/birthdays',
+        '/players/tournament/2027',
+        '/stats/players',
+        `/stats/players/${ids[0]}/games?season=2027`,
+        `/stats/players/${ids[0]}/profile?season=2027`,
+        `/stats/compare?a=${ids[0]}&b=${ids[2]}&season=2027`,
+        `/charts/top-players?system=total-points&season=2027`,
+        `/charts/top-players?system=ancient&season=2027`,
+        '/tags/fast',
+        '/games',
+        `/games/${gameId}`,
+        '/games/skipped?season=2027',
+        '/users/top-fans',
+        '/media',
+        `/comments?gameId=${gameId}`,
+      ];
+      for (const path of paths) {
+        const res = await t.api().get(`/rest${path}`).set(readers()[who]);
+        expect(res.status, `${path} ${res.text}`).toBe(200);
+        expect(res.text, path).not.toMatch(/Zvezdin|Zaharov|Захаров/i);
+      }
+    },
+  );
+
+  it('the calendar of the captains is answered by ids, its names only to the staff', async () => {
+    await t
+      .model('User')
+      .updateOne({ name: 'Oleg' }, { $set: { nickname: 'Мамыкин' } });
+    await t
+      .model('User')
+      .updateOne({ nickname: 'Vanya' }, { $set: { nickname: 'Богдан' } });
+    try {
+      const path = '/players/tournament/2027';
+      const guest = (await get(path, 'guest')).body.data;
+      expect(guest.calendar).toEqual([
+        { number: 1, first: ids[2], second: ids[0] },
+      ]);
+      expect(guest).not.toHaveProperty('unknown');
+      const staff = (await get(path, 'moderator')).body.data;
+      expect(staff.unknown).toContain('Алик');
+    } finally {
+      await t
+        .model('User')
+        .updateOne({ name: 'Oleg' }, { $set: { nickname: 'Захаров' } });
+      await t
+        .model('User')
+        .updateOne({ nickname: 'Богдан' }, { $set: { nickname: 'Vanya' } });
     }
   });
 
-  it('a user without rights gets the surname and nothing else that is private', async () => {
-    const { user } = (await get(`/players/${ids[2]}`, 'user')).body.data;
-    expect(user).toEqual({
+  it('a user without rights gets nothing private, the staff the surname and the nickname', async () => {
+    const card = async (who: 'user' | 'moderator') =>
+      (await get(`/players/${ids[2]}`, who)).body.data.user;
+    expect(await card('user')).toEqual({ name: 'Oleg' });
+    expect(await card('moderator')).toEqual({
       name: 'Oleg',
       surname: 'Zaharov',
-      nickname: 'Olezha',
+      nickname: 'Захаров',
     });
   });
 
@@ -121,9 +173,8 @@ describe('API: the names of the players (S10.95)', () => {
       .set('Authorization', bearer(t))
       .send({ user: { name: 'Igor' } });
     expect(res.body.data).toMatchObject({
-      displayName: 'Igor Zvezdin',
-      // "I. Zvezdin" is Ivan too
-      shortName: 'Igor Zvezdin',
+      displayName: 'Igor Z.',
+      wholeName: 'Igor Zvezdin',
     });
   });
 

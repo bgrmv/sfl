@@ -1,70 +1,74 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeShifts, type ShiftPlayer } from './place-shift.js';
+import { placeShifts, type ShiftRow } from './place-shift.js';
 
-const player = (
-  id: string,
-  games: Record<number, { points: number; goals?: number }>,
-): ShiftPlayer => ({
-  id,
-  name: id,
-  games: Object.fromEntries(
-    Object.entries(games).map(([n, g]) => [n, { points: g.points, goals: g.goals ?? 0 }]),
-  ),
-});
+const table = (points: Record<string, number>): ShiftRow[] =>
+  Object.entries(points).map(([id, value]) => ({ id, points: value }));
 
-describe('placeShifts (GLOSSARY: ranking, place shift since the previous game)', () => {
-  it('a positive shift when the player rose after the last game', () => {
-    const shifts = placeShifts([
-      player('Anna', { 1: { points: 5 }, 2: { points: 0 } }),
-      player('Boris', { 1: { points: 3 }, 2: { points: 1 } }),
-      player('Clara', { 1: { points: 1 }, 2: { points: 6 } }),
-    ]);
-    // before game 2: Anna 5, Boris 3, Clara 1. After: Clara 7, Anna 5, Boris 4.
-    expect(shifts.get('Clara')).toBe(2);
-    expect(shifts.get('Anna')).toBe(-1);
-    expect(shifts.get('Boris')).toBe(-1);
+describe('placeShifts (GLOSSARY «Тренд места»: the table now against the table without the last game)', () => {
+  it('positive for who rose, negative for who fell', () => {
+    const shifts = placeShifts(
+      table({ Anna: 5, Boris: 4, Clara: 7 }),
+      table({ Anna: 5, Boris: 3, Clara: 1 }),
+    );
+    expect(Object.fromEntries(shifts)).toEqual({
+      Clara: 2,
+      Anna: -1,
+      Boris: -1,
+    });
   });
 
   it('zero when the place did not change', () => {
-    const shifts = placeShifts([
-      player('Anna', { 1: { points: 5 }, 2: { points: 1 } }),
-      player('Boris', { 1: { points: 1 }, 2: { points: 1 } }),
-    ]);
-    expect(shifts.get('Anna')).toBe(0);
-    expect(shifts.get('Boris')).toBe(0);
+    const shifts = placeShifts(
+      table({ Anna: 6, Boris: 2 }),
+      table({ Anna: 5, Boris: 1 }),
+    );
+    expect(Object.fromEntries(shifts)).toEqual({ Anna: 0, Boris: 0 });
   });
 
-  it('no shift for a player who has no place before the last game', () => {
-    const shifts = placeShifts([
-      player('Anna', { 1: { points: 5 }, 2: { points: 1 } }),
-      player('Newbie', { 2: { points: 9 } }),
-    ]);
-    expect(shifts.has('Newbie')).toBe(false);
-    // Anna was first, the newcomer with 9 points took her place
-    expect(shifts.get('Anna')).toBe(-1);
+  it('new for a player without a place before; he still pushes the others down', () => {
+    const shifts = placeShifts(
+      table({ Anna: 6, Newbie: 9 }),
+      table({ Anna: 5 }),
+    );
+    expect(Object.fromEntries(shifts)).toEqual({ Newbie: 'new', Anna: -1 });
   });
 
-  it('a player who skipped the last game keeps the shift caused by the others', () => {
-    const shifts = placeShifts([
-      player('Anna', { 1: { points: 5 } }),
-      player('Boris', { 1: { points: 3 }, 2: { points: 4 } }),
-    ]);
-    expect(shifts.get('Boris')).toBe(1);
-    expect(shifts.get('Anna')).toBe(-1);
+  it('a player who skipped the last game still moves because of the others', () => {
+    const shifts = placeShifts(
+      table({ Anna: 5, Boris: 7 }),
+      table({ Anna: 5, Boris: 3 }),
+    );
+    expect(Object.fromEntries(shifts)).toEqual({ Boris: 1, Anna: -1 });
   });
 
-  it('a tie is broken by goals, then by name, as in the ranking', () => {
-    const shifts = placeShifts([
-      player('Boris', { 1: { points: 2, goals: 1 }, 2: { points: 0 } }),
-      player('Anna', { 1: { points: 2, goals: 1 }, 2: { points: 0 } }),
-    ]);
-    expect(shifts.get('Anna')).toBe(0);
-    expect(shifts.get('Boris')).toBe(0);
+  it('equal points share a place, now and before (S10.177)', () => {
+    expect(
+      Object.fromEntries(
+        placeShifts(
+          table({ Anna: 3, Boris: 3, Clara: 1 }),
+          table({ Anna: 3, Boris: 2, Clara: 1 }),
+        ),
+      ),
+    ).toEqual({ Anna: 0, Boris: 1, Clara: 0 });
+    // Both were first; the one who scored nothing is now second
+    expect(
+      Object.fromEntries(
+        placeShifts(table({ Anna: 3, Boris: 5 }), table({ Anna: 3, Boris: 3 })),
+      ),
+    ).toEqual({ Boris: 0, Anna: -1 });
   });
 
-  it('nothing to compare with one game or none', () => {
-    expect(placeShifts([player('Anna', { 1: { points: 5 } })]).size).toBe(0);
-    expect(placeShifts([]).size).toBe(0);
+  it('who is out of the table now has no shift', () => {
+    expect(
+      placeShifts(table({ Anna: 3 }), table({ Anna: 3, Boris: 5 })).has(
+        'Boris',
+      ),
+    ).toBe(false);
+  });
+
+  it('nothing to compare with before the second game', () => {
+    expect(placeShifts(table({ Anna: 5 }), null).size).toBe(0);
+    expect(placeShifts([], null).size).toBe(0);
   });
 });

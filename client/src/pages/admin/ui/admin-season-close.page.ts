@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +11,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { SeasonStore } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, adminNameOf } from '@entities/player';
 import {
   lastEndedSeason,
   lastSaturdayOfSeason,
@@ -26,6 +25,7 @@ import {
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { KIT } from '@shared/ui/kit';
 import { SeasonClosingState } from '../model/season-closing';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 type Task = SeasonClosing['tasks'][number];
 
@@ -51,7 +51,7 @@ const FIRST_GAMES = 8;
  */
 @Component({
   selector: 'sfl-admin-season-close-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   providers: [PlayersService, PlayersStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -83,8 +83,8 @@ const FIRST_GAMES = 8;
     }
     .task[data-state='done'] .mark {
       border-color: var(--sfl-accent);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .body {
       display: flex;
@@ -178,7 +178,7 @@ const FIRST_GAMES = 8;
             data-closed
           >
             <span>
-              Closed {{ closed.at | date: 'd MMM y, HH:mm' }} by {{ closed.by }}
+              Closed {{ closed.at | sflDate: 'time' }} by {{ closed.by }}
             </span>
             <button
               sflBtn
@@ -194,7 +194,7 @@ const FIRST_GAMES = 8;
         } @else if (!c.ended) {
           <p class="k-callout">
             The season goes on until
-            {{ lastDay(c.season) | date: 'EEE d MMM y' : 'UTC' }}. The list can
+            {{ lastDay(c.season) | sflDate: 'weekday' : 'UTC' }}. The list can
             be done after its last game.
           </p>
         }
@@ -245,7 +245,7 @@ const FIRST_GAMES = 8;
                       @for (g of firstGames(); track g.number) {
                         <li>
                           <a
-                            [routerLink]="g.link"
+                            [routerLink]="g.link | sflPage"
                             [queryParams]="g.query"
                           >
                             Game {{ g.number }}
@@ -265,7 +265,7 @@ const FIRST_GAMES = 8;
                     <p class="k-small k-muted">
                       {{ t.by }}
                       @if (t.at) {
-                        · {{ t.at | date: 'd MMM y, HH:mm' }}
+                        · {{ t.at | sflDate: 'time' }}
                       }
                       @if (t.reason) {
                         · {{ t.reason }}
@@ -414,7 +414,7 @@ const FIRST_GAMES = 8;
             <ol class="journal k-small">
               @for (l of c.log; track l.at) {
                 <li>
-                  {{ l.at | date: 'd MMM y, HH:mm' }} ·
+                  {{ l.at | sflDate: 'time' }} ·
                   {{ l.action === 'closed' ? 'closed' : 'opened again' }} by
                   {{ l.by }}
                   @if (l.reason) {
@@ -497,7 +497,7 @@ export class AdminSeasonClosePageComponent {
 
   private readonly names = computed(
     () =>
-      new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
+      new Map(this.players.playersEntities().map(p => [p.id, adminNameOf(p)])),
   );
 
   constructor() {

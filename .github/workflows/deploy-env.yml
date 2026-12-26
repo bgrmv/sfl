@@ -10,6 +10,14 @@ on:
       label:
         required: false
         type: string
+      rollback:
+        required: false
+        type: boolean
+        default: false
+      # The commit of the compose file and the routes, the head of main when empty
+      ref:
+        required: false
+        type: string
 
 jobs:
   deploy:
@@ -26,6 +34,16 @@ jobs:
       DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      # A newer merge has started its own deploy: this one stops before it touches the server.
+      # A rollback is the choice of the owner, nothing stops it (S10.183)
+      - name: Stop if a newer deploy is there
+        if: ${{ !inputs.rollback }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-queue.mjs guard
 
       - name: Prepare ssh
         run: |
@@ -42,10 +60,14 @@ jobs:
           scp deploy/caddy/sfl.caddy vps:/opt/edge/sites/sfl.caddy
           scp infra/edge/docker-compose.yml infra/edge/Caddyfile vps:/opt/edge/
 
+      # The new settings are tried in a container beside the running one: when they do not
+      # work, the job stops here and the site stays up (S13.13)
       - name: Reload edge proxy if the routes are valid
         run: |
-          ssh vps 'cd /opt/edge && docker compose up -d && \
-            docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile && \
+          ssh vps 'cd /opt/edge && \
+            { docker network inspect sfl-prod-proxy >/dev/null 2>&1 || docker network create sfl-prod-proxy; } && \
+            docker compose run --rm -T --no-deps caddy caddy validate --config /etc/caddy/Caddyfile && \
+            docker compose up -d --wait --wait-timeout 60 && \
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile'
 
       - name: Pull and start (waits for the healthcheck)

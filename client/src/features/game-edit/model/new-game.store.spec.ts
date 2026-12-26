@@ -76,6 +76,16 @@ describe('NewGameStore', () => {
     expect(store.mode()).toBe(EnumGameMode.Create);
   });
 
+  it('a save keeps the public reason of a skipped week (S10.32)', () => {
+    gameService.create.mockReturnValue(of({ season: 2026, number: 3 }));
+    const store = TestBed.inject(NewGameStore);
+    store.updateGameFields({ skipReason: 'Pitch is closed' });
+    store.saveGame();
+    expect(gameService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ skipReason: 'Pitch is closed' }),
+    );
+  });
+
   it('a second save while the first runs sends one request (8)', () => {
     const answer = new Subject<unknown>();
     gameService.create.mockReturnValue(answer);
@@ -240,6 +250,14 @@ describe('NewGameStore', () => {
 
     expect(store.errors().size).toBeGreaterThan(0);
     expect(store.errors().has('statistics:teamA:atleastOne')).toBe(true);
+  });
+
+  it('a saved new game that is only a note has no errors: its note can be saved (S10.40)', () => {
+    const store = TestBed.inject(NewGameStore);
+    store.updateGameFields({ id: 'g1' });
+    expect(store.errors().size).toBe(0);
+    store.updateGameFields({ status: 'draft' as never });
+    expect(store.errors().size).toBeGreaterThan(0);
   });
 
   it('the order of the goals places the totals: it does not change them and is sent only when complete (S10.27)', () => {

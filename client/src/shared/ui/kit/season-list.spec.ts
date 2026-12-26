@@ -24,8 +24,8 @@ describe('sfl-season-list (S10.82)', () => {
 
   it('shows the dates of the season and the number of games', () => {
     const s26 = setup().options()[1].textContent!;
-    expect(s26).toContain('6 Dec 2025');
-    expect(s26).toContain('28 Nov 2026');
+    expect(s26).toContain('6 December 2025');
+    expect(s26).toContain('28 November 2026');
     expect(s26).toContain('52 games');
   });
 

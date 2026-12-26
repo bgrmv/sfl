@@ -16,6 +16,8 @@ import { differenceText, duelRows } from '../lib/duel-rows';
   selector: 'sfl-captains-duel',
   imports: [...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The board is dark in the light theme too (S10.50)
+  host: { 'data-theme': 'dark' },
   styles: `
     :host {
       display: flex;
@@ -38,6 +40,12 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }
+    /* A name of two long words fits its half of a phone */
+    @media (max-width: 520px) {
+      .vs {
+        font-size: var(--sfl-fs-h3);
+      }
+    }
     .vs .a {
       text-align: right;
     }
@@ -47,8 +55,8 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       justify-content: center;
       width: 48px;
       height: 48px;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     table {
       width: 100%;

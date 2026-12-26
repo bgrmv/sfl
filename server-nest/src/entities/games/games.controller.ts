@@ -25,12 +25,13 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { hasAtLeast } from '@sfl/domain';
+import { hasAtLeast, type QueueShow } from '@sfl/domain';
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
 import {
   gameRevokeSchema,
+  QUEUE_SHOWS,
   gameTodoInputSchema,
   gameTodoPatchSchema,
   gameTodoReplyInputSchema,
@@ -51,6 +52,9 @@ import {
   MAX_GAMES_LIMIT,
 } from './games.service';
 import { publicGame } from './public-game';
+
+/** Weeks in one portion of the queue of old games. */
+const QUEUE_PORTION = 20;
 
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
@@ -207,6 +211,20 @@ export class GamesController {
     return { duel: await this.gamesService.duel(season, number) };
   }
 
+  // The weeks without a game and why; the same answer for everybody (S10.32); before ':id'
+  @Public()
+  @Get('skipped')
+  @ApiQuery({ name: 'season', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The skipped weeks of the season with the public reason, the oldest first',
+  })
+  @Answers(['SkippedWeek'])
+  async skipped(@Query('season', ParseIntPipe) season: number) {
+    return this.gamesService.skipped(season);
+  }
+
   // Saturdays in the past without a game (admin only by default); before ':id'
   @Can('games.missing')
   @Get('missing')
@@ -218,6 +236,58 @@ export class GamesController {
   @Answers('MissingGames')
   async missing() {
     return this.gamesService.missing();
+  }
+
+  // The queue of old games (S10.40); the notes in it are private; before ':id'
+  @Can('games.missing')
+  @Get('queue')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'How many past Saturdays wait, are in work and are done, by season, and the next one to process',
+  })
+  @Answers('ProcessQueue')
+  async queue() {
+    return this.gamesService.queueSummary();
+  }
+
+  @Can('games.missing')
+  @Get('queue/weeks')
+  @ApiQuery({ name: 'show', enum: QUEUE_SHOWS, required: false })
+  @ApiQuery({ name: 'season', type: Number, required: false })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: `1 to ${MAX_GAMES_LIMIT}, ${QUEUE_PORTION} by default`,
+  })
+  @ApiQuery({ name: 'offset', type: Number, required: false })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'A portion of the queue, the newest week first, with the beginning of each note',
+  })
+  @Answers('QueueWeeks')
+  async queueWeeks(
+    @Query('show') show: string = 'waiting',
+    @Query('season', new ParseIntPipe({ optional: true })) season?: number,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit = QUEUE_PORTION,
+    @Query('offset', new ParseIntPipe({ optional: true })) offset = 0,
+  ) {
+    if (!(QUEUE_SHOWS as readonly string[]).includes(show)) {
+      throw new BadRequestException(`show is one of ${QUEUE_SHOWS.join(', ')}`);
+    }
+    if (limit < 1 || limit > MAX_GAMES_LIMIT || offset < 0) {
+      throw new BadRequestException(
+        `limit is from 1 to ${MAX_GAMES_LIMIT}, offset is not negative`,
+      );
+    }
+    return this.gamesService.queueWeeks({
+      show: show as QueueShow,
+      season,
+      limit,
+      offset,
+    });
   }
 
   // The games deleted before S10.156, there is no way to delete one now; before ':id'

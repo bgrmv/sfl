@@ -7,9 +7,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { format } from 'date-fns';
 import { BUILD_INFO } from '@shared/config/build-info';
-import { ReleaseSeenService, releaseDate } from '@shared/lib/latest-release';
+import { ReleaseSeenService } from '@shared/lib/latest-release';
 import {
   filterByArea,
   RELEASE_AREAS,
@@ -20,6 +19,7 @@ import {
   type ReleaseNotes,
 } from '@shared/lib/release-notes';
 import { KIT } from '@shared/ui/kit';
+import { dayText, monthText } from '@shared/lib/dates';
 
 export const RELEASES_SOURCE = new InjectionToken<ReleaseNotes>(
   'notes of the releases',
@@ -191,7 +191,7 @@ const KIND_TONES = {
               </p>
               @for (s of early(); track s.date) {
                 <h3 class="k-head">{{ s.title }}</h3>
-                <span class="k-muted k-small">{{ s.date }}</span>
+                <span class="k-muted k-small">{{ stageDate(s.date) }}</span>
                 @if (s.lead) {
                   <p>{{ s.lead }}</p>
                 }
@@ -292,15 +292,13 @@ export class ReleasesPageComponent {
   protected readonly tones: Record<string, (typeof KIND_TONES)[ReleaseKind]> =
     KIND_TONES;
   protected readonly url = storyUrl;
-  protected readonly date = releaseDate;
+  protected readonly date = dayText;
+  protected readonly stageDate = monthText;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly currentVersion = this.notes.releases[0]?.version;
   protected readonly next = this.notes.next.slice(0, PLANS_SHOWN);
   protected readonly build = BUILD_INFO;
-  protected readonly builtAt = format(
-    new Date(BUILD_INFO.builtAt),
-    'd MMM yyyy',
-  );
+  protected readonly builtAt = dayText(BUILD_INFO.builtAt);
 
   protected readonly area = signal<ReleaseArea | null>(null);
   protected readonly limit = signal(PAGE_SIZE);

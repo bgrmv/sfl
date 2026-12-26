@@ -9,6 +9,7 @@ import type { CommentFlag, CommentInQueueDTO } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { dateTimeText } from '@shared/lib/dates';
 
 /** What the automatic stage marks, as the moderator reads it (S10.92). */
 export const FLAG_LABELS: Record<CommentFlag, string> = {
@@ -56,7 +57,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
                   @if (c.authorId && canOpenAccounts) {
                     <a
                       class="k-small"
-                      [routerLink]="['/admin/users', c.authorId]"
+                      [routerLink]="['/admin/users', c.authorId] | sflPage"
                     >
                       account
                     </a>
@@ -171,9 +172,7 @@ export class AdminCommentsPageComponent {
   }
 
   protected when(comment: CommentInQueueDTO): string {
-    return comment.createdAt
-      ? ` · ${new Date(comment.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-      : '';
+    return comment.createdAt ? ` · ${dateTimeText(comment.createdAt)}` : '';
   }
 
   protected verdict(

@@ -67,27 +67,7 @@
             "allowedCommonJsDependencies": ["highcharts"],
             "assets": ["src/favicon.ico", "src/assets"],
             "styles": [
-              "@fontsource/inter/latin-400.css",
-              "@fontsource/inter/latin-ext-400.css",
-              "@fontsource/inter/cyrillic-400.css",
-              "@fontsource/inter/latin-500.css",
-              "@fontsource/inter/latin-ext-500.css",
-              "@fontsource/inter/cyrillic-500.css",
-              "@fontsource/inter/latin-600.css",
-              "@fontsource/inter/latin-ext-600.css",
-              "@fontsource/inter/cyrillic-600.css",
-              "@fontsource/inter/latin-700.css",
-              "@fontsource/inter/latin-ext-700.css",
-              "@fontsource/inter/cyrillic-700.css",
-              "@fontsource/oswald/latin-500.css",
-              "@fontsource/oswald/latin-ext-500.css",
-              "@fontsource/oswald/cyrillic-500.css",
-              "@fontsource/oswald/latin-600.css",
-              "@fontsource/oswald/latin-ext-600.css",
-              "@fontsource/oswald/cyrillic-600.css",
-              "@fontsource/oswald/latin-700.css",
-              "@fontsource/oswald/latin-ext-700.css",
-              "@fontsource/oswald/cyrillic-700.css",
+              "src/assets/styles/fonts.scss",
               "@fontsource/material-icons/latin-400.css",
               "src/assets/styles/main.scss"
             ],
@@ -101,7 +81,7 @@
             "production": {
               "optimization": {
                 "scripts": true,
-                "styles": false,
+                "styles": { "minify": true, "inlineCritical": false },
                 "fonts": true
               },
               "sourceMap": false,
@@ -114,8 +94,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "700kb",
-                  "maximumError": "900kb"
+                  "maximumWarning": "650kb",
+                  "maximumError": "750kb"
                 },
                 {
                   "type": "anyComponentStyle",

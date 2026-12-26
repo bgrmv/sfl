@@ -5,7 +5,7 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { callName } from '@entities/player';
+import { adminCallName } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardScoreCheckComponent } from './wizard-score-check';
@@ -67,7 +67,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         />
         <span>
           <b>
-            {{ callName(w.withoutPosition()[0].playerData) }}
+            {{ adminCallName(w.withoutPosition()[0].playerData) }}
             @if (w.withoutPosition().length > 1) {
               and {{ w.withoutPosition().length - 1 }} more
             }
@@ -104,7 +104,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
   `,
 })
 export class WizardStatsStepComponent {
-  protected readonly callName = callName;
+  protected readonly adminCallName = adminCallName;
   protected readonly w = inject(WizardState);
 
   constructor() {

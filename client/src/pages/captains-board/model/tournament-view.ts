@@ -2,15 +2,14 @@ import {
   captainsRoundRobin,
   captainsTournament,
   playoffSize,
-  resolveCalendar,
   roundRobinCell,
   suggestCaptainPairs,
   tournamentGames,
   tournamentSetup,
-  type CalendarNames,
   type PlayoffMatch,
 } from '@sfl/domain';
-import { isDeceased, pairReason, nicknameOf } from '@entities/player';
+import type { TournamentEntrants } from '@sfl/schemas';
+import { isDeceased, pairReason } from '@entities/player';
 
 type GameLike = Parameters<typeof tournamentGames>[0][number];
 
@@ -22,8 +21,10 @@ export interface TournamentInput {
   players: readonly { id: string; displayName: string; user?: unknown }[];
   /** The season goes on: the pool takes the recent captains, the next pairs are suggested. */
   current: boolean;
-  /** The calendar of the organizer for the season, by nicknames; none: the suggestions alone. */
-  calendar?: readonly CalendarNames[];
+  /** The calendar of the organizer by ids, from the server; none: the suggestions alone. */
+  calendar?: TournamentEntrants['calendar'];
+  /** Names of the calendar that match no player; the server tells them to the staff only. */
+  unknown?: readonly string[];
   /** Who plays the tournament this season (S10.138); none: every captain of the season. */
   entrants?: readonly string[];
 }
@@ -41,29 +42,39 @@ export interface MatrixCell {
   tone: CellTone;
 }
 
+/** What the tournament of the season counts; the calendar only of the season that goes on. */
+export function setupOf({
+  games,
+  recentCaptains,
+  current,
+  calendar: planned = [],
+  unknown = [],
+  entrants = [],
+}: TournamentInput) {
+  return {
+    ...tournamentSetup({
+      games: tournamentGames(games),
+      entrants,
+      recentCaptains: current ? recentCaptains : [],
+      calendar: current ? planned : [],
+    }),
+    unknown: current ? unknown : [],
+  };
+}
+
 /**
  * The captains tournament of a season for the page Captains (S10.136): the table "everyone
  * against everyone" of the regular stage, the next pairs (the calendar first) and the play-off.
  */
-export function tournamentView({
-  games,
-  recentCaptains,
-  players,
-  current,
-  calendar: names = [],
-  entrants = [],
-}: TournamentInput) {
-  const resolved = resolveCalendar(
-    names,
-    players.map(p => ({ id: p.id, nickname: nicknameOf(p as never) })),
-  );
-  const setup = tournamentSetup({
-    games: tournamentGames(games),
-    entrants,
-    recentCaptains: current ? recentCaptains : [],
-    calendar: current ? resolved.calendar : [],
-  });
-  const { games: played, pool, regularGames, calendar } = setup;
+export function tournamentView(input: TournamentInput) {
+  const { players, current, entrants = [] } = input;
+  const {
+    games: played,
+    pool,
+    regularGames,
+    calendar,
+    unknown,
+  } = setupOf(input);
   const state = captainsTournament(played, pool, { regularGames });
   const table = captainsRoundRobin(played, pool, { regularGames });
   const shown = new Map(players.map(p => [p.id, p.displayName]));
@@ -146,6 +157,6 @@ export function tournamentView({
     playoffSize: playoffSize(entrants.length || pool.length),
     pairs,
     /** Names of the calendar that match no player: the calendar skips their games. */
-    unknown: current ? resolved.unknown : [],
+    unknown,
   };
 }

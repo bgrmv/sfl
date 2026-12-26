@@ -73,7 +73,12 @@ function setup(
       providers: [
         {
           provide: ProfileService,
-          useValue: { get: () => of(value), update, leave: extra.leave },
+          useValue: {
+            get: () => of(value),
+            update,
+            leave: extra.leave,
+            birthday: () => of({ birthDate: null, visibility: 'hidden' }),
+          },
         },
       ],
     },
@@ -105,13 +110,19 @@ function setup(
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
-  it('the made up preferences and data export are shown only with FF_PROFILE_PAGE', () => {
+  it('the made up data export is shown only with FF_PROFILE_PAGE', () => {
     const text = (preferences: boolean) =>
       setup(profile(), vi.fn(), { preferences }).el.textContent;
     expect(text(true)).toContain('Download my data');
     expect(text(false)).not.toContain('Download my data');
-    expect(text(false)).not.toContain('Preferences');
     expect(text(false)).toContain('Delete my account');
+  });
+
+  it('the birthday is for who has a player: the site greets players (S10.180)', () => {
+    const card = (value: Profile) =>
+      setup(value).el.querySelector('sfl-birthday-card');
+    expect(card(profile())).not.toBeNull();
+    expect(card(profile({ player: null }))).toBeNull();
   });
 
   it('a fan sees the scarf with the games he came to, apart from the role (S10.141)', () => {
@@ -145,7 +156,7 @@ describe('ProfilePageComponent (S10.90)', () => {
     expect(el.textContent).toContain('From Google');
     expect(el.textContent).toContain('Ivan G.');
     // Google data is text, never a field to edit
-    expect(el.querySelectorAll('form input').length).toBe(3);
+    expect(el.querySelector('form')!.querySelectorAll('input').length).toBe(3);
   });
 
   it('marks the linked player with a link to the page', () => {
@@ -169,7 +180,7 @@ describe('ProfilePageComponent (S10.90)', () => {
   it('lists the services with the date of the link', () => {
     const { el } = setup(profile());
 
-    expect(el.textContent).toContain('linked 1 Dec 2026');
+    expect(el.textContent).toContain('linked 1 December 2026');
     expect(el.textContent).toContain('cannot be disconnected');
   });
 

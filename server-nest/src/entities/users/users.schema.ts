@@ -3,7 +3,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Types } from 'mongoose';
 import { ObjectId } from 'src/constants';
 import { Role } from '../roles/roles.schema';
+import { BIRTHDAY_VISIBILITIES, type BirthdayVisibility } from '@sfl/schemas';
 import { Identity, IdentitySchema } from './identity.schema';
+import { UserPreferences, UserPreferencesSchema } from './preferences.schema';
 
 export interface IUser {
   id?: string;
@@ -11,10 +13,12 @@ export interface IUser {
   surname: string;
   avatar: string;
   birthDate?: Date | null;
+  birthdayVisibility?: BirthdayVisibility | null;
   country?: string | null;
   email?: string | null;
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
+  preferences?: UserPreferences;
   blockedAt?: Date;
   archivedAt?: Date;
   deceasedAt?: Date;
@@ -34,11 +38,14 @@ const transform = (_doc, ret: Record<string, any>) => {
     (i: { provider: string }) => i.provider === 'google',
   );
   delete ret.identities;
+  delete ret.preferences; // of the person alone, told with the session (S10.169)
   delete ret.googleSub; // the field before S8.19, until the migration runs
   delete ret.createdAt;
   delete ret.updatedAt;
-  // Stored for the profile (S10.33, S10.44), shown to nobody until the visibility settings exist (S8.4)
+  // Told only by `GET /me/birthday` and, with the consent, `GET /players/birthdays` (S10.180)
   delete ret.birthDate;
+  delete ret.birthdayVisibility;
+  // Stored for the profile, shown to nobody yet (S10.33, S8.4)
   delete ret.country;
   // For admins only, through the list of accounts (S8.21)
   delete ret.blockedAt;
@@ -97,6 +104,10 @@ export class User implements IUser {
   @Prop({ type: Date })
   birthDate?: Date | null;
 
+  /** The own choice of the person, nobody else sets it (S10.180); none is no consent. */
+  @Prop({ type: String, enum: BIRTHDAY_VISIBILITIES })
+  birthdayVisibility?: BirthdayVisibility | null;
+
   /** ISO 3166-1 alpha-2, e.g. `LV`. */
   @Prop({ type: String, match: /^[A-Z]{2}$/ })
   country?: string | null;
@@ -125,6 +136,10 @@ export class User implements IUser {
    */
   @Prop({ type: [IdentitySchema], default: undefined })
   identities?: Identity[];
+
+  /** How the pages open for the person (S10.169). */
+  @Prop({ type: UserPreferencesSchema, default: undefined })
+  preferences?: UserPreferences;
 
   /**
    * Set while an admin keeps the account out (S8.21, ADR 0027): no sign-in,

@@ -24,7 +24,6 @@ const player = (
 ) => ({
   id,
   displayName,
-  shortName: displayName,
   metadata: m ? { bySeason: { '2026': m } } : undefined,
 });
 

@@ -38,6 +38,17 @@ const STEPS = [
     cwd: '.',
     cmd: 'pnpm --filter "./packages/*" run test',
   },
+  // *:test and packages:coverage also fail when the coverage falls below coverage-thresholds.json (S2.7)
+  {
+    id: 'packages:coverage',
+    cwd: 'server-nest',
+    cmd: 'pnpm run test:coverage:domain',
+  },
+  {
+    id: 'coverage',
+    cwd: '.',
+    cmd: 'node --test scripts/coverage-summary.test.mjs',
+  },
   {
     id: 'client:lint',
     cwd: 'client',
@@ -58,13 +69,48 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/contrast.test.mjs',
   },
-  { id: 'release', cwd: '.', cmd: 'node --test scripts/release.test.mjs' },
+  {
+    id: 'client:theme-boot',
+    cwd: 'client',
+    cmd: 'node --test scripts/theme-boot.test.mjs',
+  },
+  // A font face without its range is loaded by every page (S12.3)
+  {
+    id: 'client:fonts',
+    cwd: 'client',
+    cmd: 'node --test scripts/fonts.test.mjs',
+  },
+  // Every key and cookie is on the list the visitor reads (S8.16); the build is checked below
+  {
+    id: 'client:storage',
+    cwd: 'client',
+    cmd: 'node --test scripts/browser-storage.test.mjs',
+  },
+  {
+    id: 'release',
+    cwd: '.',
+    cmd: 'node --test scripts/release.test.mjs scripts/deploy-name.test.mjs scripts/deploy-queue.test.mjs',
+  },
   {
     id: 'pull-prod',
     cwd: '.',
     cmd: 'node --test scripts/pull-prod.test.mjs scripts/prod-access.test.mjs scripts/child-errors.test.mjs',
   },
-  { id: 'edge', cwd: '.', cmd: 'node --test scripts/edge-headers.test.mjs' },
+  {
+    id: 'dependabot',
+    cwd: '.',
+    cmd: 'node --test scripts/dependabot-stories.test.mjs',
+  },
+  {
+    id: 'edge',
+    cwd: '.',
+    cmd: 'node --test scripts/edge-headers.test.mjs scripts/container-logs.test.mjs',
+  },
+  {
+    id: 'containers',
+    cwd: '.',
+    cmd: 'node --test scripts/containers.test.mjs',
+  },
   {
     id: 'client:build-info',
     cwd: 'client',
@@ -89,17 +135,24 @@ const STEPS = [
   {
     id: 'client:test',
     cwd: 'client',
-    cmd: 'node scripts/set-env.mjs && pnpm exec ng test --watch=false',
+    cmd: 'pnpm run test:coverage',
   },
   { id: 'client:build', cwd: 'client', cmd: 'pnpm build:prod' },
+  // What the libraries bring: keys and other sites in the files of the build (S8.16)
+  {
+    id: 'client:storage-build',
+    cwd: 'client',
+    cmd: 'node scripts/browser-storage.mjs',
+  },
   { id: 'server:lint', cwd: 'server-nest', cmd: 'pnpm lint:check' },
   {
     id: 'server:types',
     cwd: 'server-nest',
     cmd: 'pnpm exec tsc --noEmit -p tsconfig.json',
   },
-  { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run' },
+  { id: 'server:test', cwd: 'server-nest', cmd: 'pnpm vitest run --coverage' },
   { id: 'server:build', cwd: 'server-nest', cmd: 'pnpm build' },
+  { id: 'audit:root', cwd: '.', cmd: 'pnpm audit --audit-level high' },
   { id: 'audit:client', cwd: 'client', cmd: 'pnpm audit --audit-level high' },
   {
     id: 'audit:server',
@@ -115,6 +168,11 @@ const STEPS = [
     id: 'audit:domain',
     cwd: 'packages/domain',
     cmd: 'pnpm audit --audit-level high',
+  },
+  {
+    id: 'secrets:test',
+    cwd: '.',
+    cmd: 'node --test scripts/secrets.test.mjs',
   },
   {
     id: 'secrets:tree',

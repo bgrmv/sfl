@@ -362,6 +362,10 @@ export async function mergeUsers(
             f => isEmpty(target[f]) && !isEmpty(source[f]),
           ).map(f => [f, source[f]]),
         );
+        // The consent goes only with the date it was given for (S10.180)
+        if (filled.birthDate && source.birthdayVisibility) {
+          filled.birthdayVisibility = source.birthdayVisibility;
+        }
         await connection
           .model('User')
           .updateOne(

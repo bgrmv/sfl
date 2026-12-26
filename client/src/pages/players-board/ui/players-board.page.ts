@@ -1,3 +1,7 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
 import {
   ChangeDetectionStrategy,
@@ -6,16 +10,24 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { placeShifts, type PlaceShift } from '@sfl/domain';
+import { catchError, of, startWith, switchMap } from 'rxjs';
 import {
   PlayersService,
   PlayersStatsStore,
   allSeasons,
   rankingRows,
+  seasonTotals,
   signed,
   PlayerChipComponent,
   RatingCardComponent,
+  PlaceShiftComponent,
+  PREVIOUS,
+  RANGE,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -24,16 +36,29 @@ import {
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import { KIT } from '@shared/ui/kit';
+import { seasonRange } from '../model/stats-query';
+import { shiftRows } from '../model/stats-rows';
 
 /**
- * Ranking of players. LIVE (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata).
- * Still dummy here: the arrow of the place (change since the previous game) needs the ranking history.
+ * Ranking of players (FF_PLAYERS_RANKING): PlayersStatsStore (players with metadata), the shift
+ * of the place since the previous game from `GET /stats/players` (S10.57).
  */
 @Component({
   selector: 'sfl-players-board-page',
-  imports: [PlayerChipComponent, RatingCardComponent, FormsModule, ...KIT],
+  imports: [
+    PlayerChipComponent,
+    PlaceShiftComponent,
+    RatingCardComponent,
+    FormsModule,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PlayersService, PlayersStatsStore],
+  styles: `
+    .place {
+      white-space: nowrap;
+    }
+  `,
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
@@ -48,6 +73,7 @@ import { KIT } from '@shared/ui/kit';
         "
       >
         <a
+          *sflPage="'/compare'"
           sflBtn
           variant="ghost"
           routerLink="/compare"
@@ -72,7 +98,7 @@ import { KIT } from '@shared/ui/kit';
             label="View"
             [options]="views"
             [value]="view()"
-            (changed)="view.set($event)"
+            (changed)="pickedView.set($event)"
           />
         </div>
         <div class="k-row">
@@ -85,6 +111,7 @@ import { KIT } from '@shared/ui/kit';
             }
             ·
             <a
+              *sflPage="'/compare/systems'"
               class="k-link"
               routerLink="/compare/systems"
             >
@@ -130,10 +157,30 @@ import { KIT } from '@shared/ui/kit';
             [columns]="view() === 'Table' ? skeletonColumns : []"
           />
         } @else if (!rows().length) {
-          <sfl-state
-            title="No players"
-            text="Nobody has published games in this season or matches the search."
-          />
+          @if (q() || tq.filters().length) {
+            <sfl-state
+              icon="search"
+              title="No players match"
+              text="Nobody in this season fits the search and the filters."
+            >
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                (click)="q.set(''); tq.clear()"
+              >
+                Clear search and filters
+              </button>
+            </sfl-state>
+          } @else {
+            <sfl-state
+              title="No players yet"
+              [text]="
+                'The ranking appears here after the first published game. ' +
+                nextSaturday
+              "
+            />
+          }
         } @else if (view() === 'Table') {
           <div class="k-scroll">
             <table class="k-table">
@@ -231,8 +278,9 @@ import { KIT } from '@shared/ui/kit';
               <tbody>
                 @for (r of rows(); track r.id) {
                   <tr>
-                    <td>
+                    <td class="place">
                       {{ r.rank }}
+                      <sfl-place-shift [shift]="shifts().get(r.id)" />
                     </td>
                     <td>
                       <sfl-player-chip
@@ -245,13 +293,7 @@ import { KIT } from '@shared/ui/kit';
                       />
                       @if (r.nickname) {
                         <div class="k-muted k-small">
-                          <sfl-person-name
-                            [name]="r.who.name"
-                            [nickname]="r.who.nickname"
-                            [surname]="r.who.surname"
-                          >
-                            {{ r.nickname }}
-                          </sfl-person-name>
+                          {{ r.nickname }}
                         </div>
                       }
                     </td>
@@ -285,6 +327,10 @@ import { KIT } from '@shared/ui/kit';
                 [name]="r.name"
                 [value]="r.pts"
               >
+                <sfl-place-shift
+                  card-badge
+                  [shift]="shifts().get(r.id)"
+                />
                 <div class="k-muted k-small">
                   {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
                   {{ r.mvp }}
@@ -302,7 +348,8 @@ import { KIT } from '@shared/ui/kit';
           </div>
         }
         <p class="k-hint">
-          Arrow next to the place: change since the previous game. OG is own
+          The mark next to the place is its change since the previous game: ▲
+          up, ▼ down, – the same, NEW without a place before it. OG is own
           goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
           loss. Form: the last five outcomes, W win, D draw, L loss, ✚ injured.
           Every number follows the rating system chosen above the table; a
@@ -319,6 +366,7 @@ import { KIT } from '@shared/ui/kit';
 })
 export class PlayersBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
+  private readonly service = inject(PlayersService);
   protected readonly loading = steadyLoading(this.store.loading);
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [
@@ -336,8 +384,13 @@ export class PlayersBoardPageComponent {
   ];
   protected readonly views = ['Cards', 'Table'];
   private readonly chosen = inject(RatingSystemStore).system;
-  protected readonly view = signal('Table');
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly pickedView = signal<string | null>(null);
+  protected readonly view = computed(
+    () => this.pickedView() ?? this.preferences.view('Table'),
+  );
   protected readonly q = signal('');
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected activeOnly = true;
   protected readonly signed = signed;
 
@@ -348,10 +401,13 @@ export class PlayersBoardPageComponent {
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
   private readonly picked = signal<string | null>(null);
   protected readonly season = computed(() =>
-    seasonLabel(this.picked() ?? this.keys()[0]),
+    seasonLabel(
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+    ),
   );
   protected pick(label: string) {
     this.picked.set(seasonKeyOf(label));
+    this.preferences.opened(seasonKeyOf(label));
   }
   protected readonly seasonKey = computed(() => seasonKeyOf(this.season()));
   /** Two systems from S26/27 only (S10.127): an older season is ancient. */
@@ -369,6 +425,26 @@ export class PlayersBoardPageComponent {
       this.system(),
     ),
   );
+  /** The tables with and without the last game of the season; `null` while there is no answer. */
+  private readonly period = toSignal(
+    toObservable(this.seasonKey).pipe(
+      switchMap(season =>
+        this.service.range(seasonRange(season)).pipe(
+          // The ranking stays without the marks
+          catchError(() => of(null)),
+          startWith(null),
+        ),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly shifts = computed(() => {
+    const p = this.period();
+    if (!p) return new Map<string, PlaceShift>();
+    const table = (key: string) =>
+      shiftRows(rankingRows(p.players, key, this.system()));
+    return placeShifts(table(RANGE), p.previous ? table(PREVIOUS) : null);
+  });
   protected readonly total = computed(
     () => this.store.playersEntities().length,
   );
@@ -394,7 +470,7 @@ export class PlayersBoardPageComponent {
       ),
     );
   });
-  protected readonly games = computed(() =>
-    Math.max(0, ...this.ranking().map(r => r.days)),
+  protected readonly games = computed(
+    () => seasonTotals(this.store.playersEntities(), this.seasonKey()).games,
   );
 }

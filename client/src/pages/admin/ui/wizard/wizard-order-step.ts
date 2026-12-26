@@ -160,7 +160,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
     .wz-head p {
       flex: 1 1 360px;
       margin: 0;
-      max-width: 72ch;
+      max-width: 36em;
       color: var(--sfl-muted);
     }
     .wz-layout {
@@ -171,6 +171,12 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
     }
     @media (max-width: 1099px) {
       .wz-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    /* The floating note takes its 336px of the page (S10.40) */
+    @media (max-width: 1435px) {
+      :host-context([data-note-docked]) .wz-layout {
         grid-template-columns: minmax(0, 1fr);
       }
     }
@@ -353,8 +359,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       width: 22px;
       height: 22px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-xs);
     }
     .wz-team-pick {
@@ -485,8 +491,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       gap: 6px;
       padding: 4px 10px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-sm);
     }
     .wz-left-n {
@@ -658,7 +664,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       <span aria-hidden="true">→</span>
                       <span>{{ w.scoreText(i, true) }}</span>
                     </span>
-                    <span class="wz-chip">{{ w.teamName(e.teamId) }}</span>
+                    <span class="wz-chip">
+                      <sfl-team-name [name]="w.teamName(e.teamId)" />
+                    </span>
                     @for (moment of w.momentsOf(i); track moment) {
                       <span class="wz-moment">{{ moment }}</span>
                     }
@@ -811,9 +819,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       ×{{ g.left }}
                     }
                     <small>
-                      {{ w.teamName(g.teamId) }} · +{{
-                        g.kind === 'head' ? 2 : 1
-                      }}
+                      <sfl-team-name [name]="w.teamName(g.teamId)" />
+                      · +{{ g.kind === 'head' ? 2 : 1 }}
                       on the score
                     </small>
                   </span>
@@ -951,11 +958,11 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 name="crest"
                 [size]="18"
               />
-              {{
-                ed.goalTeam()
-                  ? w.teamName(ed.goalTeam())
-                  : 'Known from the scorer'
-              }}
+              @if (ed.goalTeam()) {
+                <sfl-team-name [name]="w.teamName(ed.goalTeam())" />
+              } @else {
+                Known from the scorer
+              }
             </p>
             <span class="k-hint">
               The scorer plays in one team of the draft: the team whose score

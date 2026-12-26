@@ -17,16 +17,19 @@ import {
   PREVIOUS,
   RANGE,
   RatingCardComponent,
+  PlaceShiftComponent,
   rankingRows,
   signed,
   type RatingSystem,
 } from '@entities/player';
 import type { StatsRangeDTO } from '@sfl/schemas';
-import { seasonLabel } from '@sfl/domain';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
+import { seasonLabel, type PlaceShift } from '@sfl/domain';
 import { TableQuery, type Sort } from '@shared/lib/table-query';
+import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { AuthService } from '@shared/auth/auth.service';
-import { FeatureService, KIT, steadyLoading } from '@shared/ui/kit';
+import { FeatureService, isPageOn, KIT, steadyLoading } from '@shared/ui/kit';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
   apiRange,
@@ -37,6 +40,8 @@ import {
   effectiveSystem,
   hasPositionalScope,
   parseQuery,
+  PERSONAL_PARAMS,
+  personalDefaults,
   roundGroups,
   roundKey,
   roundLabel,
@@ -52,7 +57,7 @@ import {
   type Scope,
   type StatsQuery,
 } from '../model/stats-query';
-import { placeTrends, statsRows, type Trend } from '../model/stats-rows';
+import { placeTrends, statsRows } from '../model/stats-rows';
 import { strengths, withStrength } from '../model/stats-strength';
 
 type Load =
@@ -69,6 +74,17 @@ export const SEARCH_DELAY_MS = 300;
 const sameSort = (a: Sort | null, b: Sort | null) =>
   a?.key === b?.key && a?.dir === b?.dir;
 
+/** The table with nobody left out. */
+const WIDE = {
+  from: null,
+  to: null,
+  min: 0,
+  role: null,
+  active: false,
+  captains: false,
+  q: '',
+} as const;
+
 /**
  * Statistics (S10.30, docs/specs/statistics.md, board «Players»): the ranking of a season or
  * the career, narrowed to the games «from … to …», in the old or the positional system.
@@ -79,6 +95,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
   imports: [
     NgTemplateOutlet,
     PlayerChipComponent,
+    PlaceShiftComponent,
     RatingCardComponent,
     RouterLink,
     ...KIT,
@@ -196,33 +213,49 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       align-items: center;
       gap: 8px var(--sfl-gap);
     }
-    /* The captain: a yellow strip with a bold C along the right edge of the player cell */
-    .board td.player.captain {
-      padding-right: 28px;
-    }
     .position {
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
+    /* The captain: a yellow strip with a bold C along the right edge of the pinned columns */
     .cap {
       position: absolute;
       top: 0;
       bottom: 0;
-      right: 0;
+      left: 0;
       width: 16px;
       display: grid;
       place-items: center;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 800 var(--sfl-fs-label) / 1 var(--sfl-font-body);
       pointer-events: none;
     }
-    .pts sup {
-      margin-left: 3px;
-      font-family: var(--sfl-font-body);
-      vertical-align: super;
+    /*
+     * The points and the mark of the trend are two columns under one title: the points end and the
+     * marks start on one line in every row, however wide the mark is (S10.176)
+     */
+    .board td.pts {
+      padding-right: 0;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .board td.mark {
+      position: relative;
+      min-width: 24px;
+      padding-left: 4px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .mark sup {
+      position: static;
+      vertical-align: middle;
       line-height: 0;
+    }
+    .mark sfl-place-shift {
+      position: relative;
+      top: -8px;
     }
 
     /* The table: the place and the points read first, every number in the middle of its column */
@@ -234,8 +267,10 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       padding-block: 10px;
     }
     .board .player {
-      min-width: 220px;
+      min-width: 160px;
+      padding-left: 0;
       text-align: left;
+      white-space: nowrap;
     }
     .rank {
       font: 700 18px var(--sfl-font-head);
@@ -249,27 +284,12 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
     .board tbody tr.first td {
       background: color-mix(in srgb, var(--sfl-accent) 7%, transparent);
     }
-    .trend {
-      font-size: var(--sfl-fs-xs);
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .trend.up {
-      color: var(--sfl-pos);
-    }
-    .trend.down {
-      color: var(--sfl-neg);
-    }
-    .trend.same {
-      color: var(--sfl-muted);
-    }
-    .trend.new {
-      padding: 1px 6px;
-      border: 1px solid var(--sfl-border);
-      border-radius: var(--sfl-radius-pill);
-      color: var(--sfl-muted);
-      font-size: var(--sfl-fs-label);
-      letter-spacing: 0.06em;
+    /* NEW lies over the corner of the points and takes no width of the column (owner 2026-12-25) */
+    .mark sfl-place-shift.new {
+      position: absolute;
+      top: 4px;
+      left: -2px;
+      line-height: 1.2;
     }
     /* The deck: the filters and the rules stay under the header of the site while the table scrolls */
     .deck {
@@ -285,7 +305,8 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
 
     /*
      * The table fits the screen under the deck: its own scrollbars are always in sight, the
-     * header row and the columns of the place and the player stay while it scrolls.
+     * header row and the columns of the place, the picture and the captain stay while it
+     * scrolls. The name goes under the picture, so the numbers get its width (S10.176).
      */
     .board-wrap {
       position: relative;
@@ -297,6 +318,8 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       min-height: 320px;
       overflow: auto;
       overscroll-behavior-x: contain;
+      /* A link reached by the keyboard stops beside the pinned cells, not under them */
+      scroll-padding: 72px 0 0 140px;
     }
     .board-box:focus-visible {
       outline: 2px solid var(--sfl-accent);
@@ -345,8 +368,19 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       width: 56px;
       min-width: 56px;
     }
-    .board .pin-player {
+    .board .pin-photo {
       left: 56px;
+      box-sizing: border-box;
+      width: 64px;
+      min-width: 64px;
+      padding-inline: 12px 16px;
+    }
+    .board .pin-cap {
+      left: 120px;
+      box-sizing: border-box;
+      width: 20px;
+      min-width: 20px;
+      padding: 0;
       box-shadow: inset -1px 0 0 var(--sfl-border);
     }
     .board tbody tr:hover .pin {
@@ -372,16 +406,16 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       align-items: center;
       justify-content: flex-end;
       border-radius: 0 var(--sfl-radius) var(--sfl-radius) 0;
-      background: linear-gradient(to left, rgb(0 0 0 / 0.55), transparent);
+      background: linear-gradient(to left, var(--sfl-shade), transparent);
     }
     .board-box.edge-right ~ .shade-right {
       opacity: 1;
     }
-    /* Scrolled: the pinned player casts a shadow over the numbers going under it */
-    .board-box.edge-left .pin-player {
+    /* Scrolled: the pinned columns cast a shadow over the numbers going under it */
+    .board-box.edge-left .pin-cap {
       box-shadow:
         inset -1px 0 0 var(--sfl-border),
-        10px 0 12px -8px rgb(0 0 0 / 0.6);
+        10px 0 12px -8px var(--sfl-shade);
     }
     .nudge {
       display: grid;
@@ -390,8 +424,8 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       height: 24px;
       margin-right: 6px;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font: 700 var(--sfl-fs-body) var(--sfl-font-body);
       line-height: 1;
     }
@@ -422,9 +456,8 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
       }
     }
     @media (max-width: 640px) {
-      .board .pin-player {
-        left: 56px;
-        min-width: 168px;
+      .board .player {
+        min-width: 112px;
       }
     }
 
@@ -451,17 +484,23 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
         />
       </sfl-page-head>
 
-      @if (scoringLink || codexLink) {
+      @if (rulesOn()) {
         <nav
           class="rules-links"
           aria-label="Rules"
         >
-          @if (scoringLink) {
-            <a routerLink="/scoring">How points work →</a>
-          }
-          @if (codexLink) {
-            <a routerLink="/rules">Codex →</a>
-          }
+          <a
+            *sflPage="'/scoring'"
+            routerLink="/scoring"
+          >
+            How points work →
+          </a>
+          <a
+            *sflPage="'/rules'"
+            routerLink="/rules"
+          >
+            Codex →
+          </a>
         </nav>
       }
 
@@ -490,7 +529,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   label="Scoring system"
                   [options]="systemOptions"
                   [value]="system()"
-                  (changed)="set({ system: $any($event) })"
+                  (changed)="pickSystem($any($event))"
                 />
               } @else {
                 <span class="fixed"><b>Ancient</b></span>
@@ -760,15 +799,47 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
           [columns]="q().view === 'table' ? skeletonColumns : []"
         />
       } @else if (!rows().length) {
-        <sfl-state
-          title="No players"
-          text="Nobody has published games in these games or matches the filters."
-        />
+        @if (narrowed()) {
+          <sfl-state
+            icon="search"
+            title="No players match"
+            text="Nobody fits these games and filters."
+          >
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="set(WIDE)"
+            >
+              Show everyone
+            </button>
+          </sfl-state>
+        } @else {
+          <sfl-state
+            title="No players yet"
+            [text]="
+              'The table appears here after the first published game. ' +
+              nextSaturday
+            "
+          >
+            @if (q().scope === 'season') {
+              <button
+                sflBtn
+                size="sm"
+                type="button"
+                (click)="set({ scope: 'career' })"
+              >
+                Show all time
+              </button>
+            }
+          </sfl-state>
+        }
       } @else if (q().view === 'table') {
         <div class="board-wrap">
           <div
             class="k-scroll board-box"
             sflScrollEdges
+            #edges="sflScrollEdges"
             tabindex="0"
             role="region"
             [attr.aria-label]="caption()"
@@ -784,7 +855,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                     [query]="tq"
                     rowspan="2"
                     class="c pin pin-rank"
-                    title="Place: by the points of the chosen system, then the goals"
+                    title="Place: by the points of the chosen system, equal points share it"
                   >
                     <sfl-icon
                       name="podium"
@@ -793,12 +864,24 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                     <span class="k-visually-hidden">Place</span>
                   </th>
                   <th
+                    rowspan="2"
+                    class="pin pin-photo"
+                  >
+                    <span class="k-visually-hidden">Picture</span>
+                  </th>
+                  <th
                     sflSortKey="name"
                     [query]="tq"
                     rowspan="2"
-                    class="player pin pin-player"
+                    class="player"
                   >
                     Player
+                  </th>
+                  <th
+                    rowspan="2"
+                    class="pin pin-cap"
+                  >
+                    <span class="k-visually-hidden">Captain</span>
                   </th>
                   <th
                     class="c"
@@ -828,12 +911,13 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                       [query]="tq"
                       [metric]="c.hint"
                       rowspan="2"
+                      [attr.colspan]="c.key === 'pts' ? 2 : null"
                       class="c"
                     >
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     <th
                       scope="colgroup"
                       class="c group"
@@ -857,7 +941,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                       {{ c.label }}
                     </th>
                   }
-                  @if (strengthOn) {
+                  @if (strengthOn()) {
                     @if (!wholeCareer()) {
                       <th
                         sflSortKey="str"
@@ -898,30 +982,34 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                     [class.top]="r.rank <= 3"
                   >
                     <td class="c rank pin pin-rank">{{ r.rank }}</td>
-                    <td
-                      class="player pin pin-player"
-                      [class.captain]="r.isCaptain"
-                    >
+                    <td class="pin pin-photo">
+                      <sfl-name-tip
+                        [text]="r.no ? r.name + ' · № ' + r.no : r.name"
+                        [off]="!edges.left()"
+                      >
+                        <sfl-avatar
+                          [text]="r.ini"
+                          [size]="36"
+                          [src]="r.avatar"
+                        />
+                      </sfl-name-tip>
+                    </td>
+                    <td class="player">
                       <sfl-player-chip
+                        [picture]="false"
                         [playerId]="r.id"
                         [name]="r.name"
                         [deceased]="r.deceased"
                         [number]="r.no"
-                        [src]="r.avatar"
                         [bold]="true"
-                        [size]="36"
                       >
                         @if (r.nickname) {
                           {{ r.no ? ' · ' : '' }}
-                          <sfl-person-name
-                            [name]="r.who.name"
-                            [nickname]="r.who.nickname"
-                            [surname]="r.who.surname"
-                          >
-                            {{ r.nickname }}
-                          </sfl-person-name>
+                          {{ r.nickname }}
                         }
                       </sfl-player-chip>
+                    </td>
+                    <td class="pin pin-cap">
                       @if (r.isCaptain) {
                         <span
                           class="cap"
@@ -929,7 +1017,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                         >
                           C
                         </span>
-                        <span class="k-visually-hidden">, captain</span>
+                        <span class="k-visually-hidden">Captain</span>
                       }
                     </td>
                     <td class="c">
@@ -951,18 +1039,13 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                     <td class="c">{{ signed(r.pm) }}</td>
                     <td class="c">{{ signed(r.lr) }}</td>
                     <td class="c">{{ r.mvp }}</td>
-                    <td class="c pts">
-                      {{ r.pts }}
+                    <td class="pts">{{ r.pts }}</td>
+                    <td class="mark">
                       <sup>
-                        <ng-container
-                          *ngTemplateOutlet="
-                            trendMark;
-                            context: { $implicit: trends().get(r.id) }
-                          "
-                        />
+                        <sfl-place-shift [shift]="trends().get(r.id)" />
                       </sup>
                     </td>
-                    @if (strengthOn) {
+                    @if (strengthOn()) {
                       @if (!wholeCareer()) {
                         <td
                           class="c"
@@ -1005,12 +1088,7 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
                   · {{ r.role }}
                 }
                 ·
-                <ng-container
-                  *ngTemplateOutlet="
-                    trendMark;
-                    context: { $implicit: trends().get(r.id) }
-                  "
-                />
+                <sfl-place-shift [shift]="trends().get(r.id)" />
               </div>
               <sfl-form-dots
                 [form]="r.form"
@@ -1046,8 +1124,8 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
         Only published games count. The small mark at the points is the move of
         the place since the previous game: ▲ up, ▼ down, NEW without a place
         before it. Form: the last five outcomes, W win, D draw, L loss, ✚
-        injured. The place follows the points, then the goals; the search and
-        the filters keep it.
+        injured. The place follows the points: equal points share a place, and
+        the next one counts everybody above (1, 2, 2, 4). The search keeps it.
       </p>
     </div>
 
@@ -1079,36 +1157,6 @@ const sameSort = (a: Sort | null, b: Sort | null) =>
         }
       }
     </ng-template>
-
-    <ng-template
-      #trendMark
-      let-t
-    >
-      @if (t === 'new') {
-        <span class="trend new">NEW</span>
-      } @else if (t > 0) {
-        <span
-          class="trend up"
-          [attr.aria-label]="'Up ' + t"
-        >
-          ▲{{ t }}
-        </span>
-      } @else if (t < 0) {
-        <span
-          class="trend down"
-          [attr.aria-label]="'Down ' + -t"
-        >
-          ▼{{ -t }}
-        </span>
-      } @else if (t === 0) {
-        <span
-          class="trend same"
-          aria-label="Same place"
-        >
-          –
-        </span>
-      }
-    </ng-template>
   `,
 })
 export class StatsBoardPageComponent {
@@ -1116,6 +1164,7 @@ export class StatsBoardPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PlayersService);
   private readonly ratingSystem = inject(RatingSystemStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly features = inject(FeatureService);
   private readonly auth = inject(AuthService);
   /** Drafts are a preview for those who confirm games, as in the list of games. */
@@ -1140,9 +1189,12 @@ export class StatsBoardPageComponent {
   protected readonly viewIcons = { Table: 'view-table', Cards: 'view-cards' };
   protected readonly systemOptions: RatingSystem[] = ['Ancient', 'Positional'];
   protected readonly valueOptions = ['Total', 'Per game'];
-  protected readonly scoringLink = this.features.isOn('FF_PAGE_SCORING');
-  protected readonly codexLink = this.features.isOn('FF_PAGE_RULES');
-  protected readonly strengthOn = this.features.isOn('FF_STATS_STRENGTH');
+  protected readonly rulesOn = computed(() =>
+    ['/scoring', '/rules'].some(page => isPageOn(this.features, page)),
+  );
+  protected readonly strengthOn = computed(() =>
+    this.features.isOn('FF_STATS_STRENGTH'),
+  );
   protected readonly skeletonColumns = [
     '#:short',
     'Player:person',
@@ -1181,11 +1233,20 @@ export class StatsBoardPageComponent {
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
+  /** What an empty address means for this person (S10.169). */
+  private readonly own = computed(() =>
+    personalDefaults(
+      this.preferences.current(),
+      this.ratingSystem.system(),
+      this.today,
+    ),
+  );
   protected readonly q = computed(() => {
     const p = this.params();
     return parseQuery(
       Object.fromEntries(p.keys.map(k => [k, p.get(k) ?? undefined])),
       this.today,
+      this.own(),
     );
   });
   protected readonly positional = computed(() => hasPositionalScope(this.q()));
@@ -1270,7 +1331,7 @@ export class StatsBoardPageComponent {
   private readonly careerLoad = toSignal(
     toObservable(
       computed(() =>
-        this.strengthOn && !this.wholeCareer()
+        this.strengthOn() && !this.wholeCareer()
           ? JSON.stringify(
               apiRange(
                 { ...this.q(), scope: 'career', from: null, to: null },
@@ -1292,16 +1353,26 @@ export class StatsBoardPageComponent {
     { initialValue: null },
   );
   private readonly periodStrength = computed(() =>
-    this.strengthOn && !this.wholeCareer() ? strengths(this.ranking()) : null,
+    this.strengthOn() && !this.wholeCareer() ? strengths(this.ranking()) : null,
   );
   private readonly careerStrength = computed(() => {
-    if (!this.strengthOn) return null;
+    if (!this.strengthOn()) return null;
     if (this.wholeCareer()) return strengths(this.ranking());
     const players = this.careerLoad();
     return players
       ? strengths(rankingRows(players, RANGE, this.system()))
       : null;
   });
+  /** What makes an empty table: a choice to undo, or no games yet (S10.167). */
+  protected readonly WIDE = WIDE;
+  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly narrowed = computed(() => {
+    const q = this.q();
+    return (Object.keys(WIDE) as (keyof typeof WIDE)[]).some(
+      key => q[key] !== WIDE[key],
+    );
+  });
+
   protected readonly rows = computed(() =>
     this.tq.apply(
       withStrength(
@@ -1311,7 +1382,7 @@ export class StatsBoardPageComponent {
       ),
     ),
   );
-  protected readonly trends = computed((): Map<string, Trend> => {
+  protected readonly trends = computed((): Map<string, PlaceShift> => {
     const d = this.data();
     const before = d?.previous
       ? rankingRows(d.players, PREVIOUS, this.system())
@@ -1368,18 +1439,33 @@ export class StatsBoardPageComponent {
         if (!sameSort(sort, this.q().sort)) this.go({ ...this.q(), sort });
       });
     });
-    // Another choice starts from the first page; the system is the same on other pages
+    // Another choice starts from the first page
     effect(() => {
       this.q();
       untracked(() => this.limit.set(PAGE));
     });
+    // What my preferences opened is written to the address, so a copied link says it too
     effect(() => {
-      const system = this.system();
-      untracked(() => {
-        if (this.positional() && this.ratingSystem.system() !== system)
-          this.ratingSystem.choose(system);
-      });
+      const params = this.params();
+      const all = toParams(this.q(), this.today, this.own());
+      const missing = PERSONAL_PARAMS.filter(k => all[k] && !params.has(k));
+      if (!missing.length) return;
+      untracked(
+        () =>
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: Object.fromEntries(missing.map(k => [k, all[k]])),
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          }),
+      );
     });
+  }
+
+  /** The system is the same on the other pages; a link that names one changes no choice. */
+  protected pickSystem(system: RatingSystem) {
+    this.set({ system });
+    this.ratingSystem.choose(system);
   }
 
   protected set(patch: Partial<StatsQuery>) {
@@ -1422,8 +1508,10 @@ export class StatsBoardPageComponent {
     const role = effectiveRole(next);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: toParams({ ...next, role }, this.today),
+      queryParams: toParams({ ...next, role }, this.today, this.own()),
     });
+    if (next.scope === 'season' && next.season !== this.q().season)
+      this.preferences.opened(next.season);
   }
 
   private describe(): string {

@@ -8,9 +8,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
-import { FeatureService } from '@shared/ui/kit/feature';
+import { FeatureDirective, PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
 import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
@@ -18,22 +19,26 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 /**
  * The account of the signed-in person in the header: the avatar (the own photo
  * or what Google said, else the initials) opens a panel with the name, the
- * address, the role and Sign out. A disclosure (WAI-ARIA APG): Escape and a
- * click outside close it, the focus goes back to the avatar.
+ * address, the role and Sign out. A disclosure (WAI-ARIA APG): Escape closes it and
+ * the focus goes back to the avatar; a click outside or the focus that leaves closes it.
  */
 @Component({
   selector: 'sfl-user-menu',
   imports: [
+    FeatureDirective,
+    PageDirective,
     RouterLink,
     AvatarComponent,
     ButtonDirective,
     IconComponent,
     RoleBadgeComponent,
+    ThemeSwitchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'outside($event)',
     '(keydown.escape)': 'close(true)',
+    '(focusout)': 'left($event)',
   },
   styles: `
     :host {
@@ -153,18 +158,18 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               <sfl-role-badge [roles]="u.roles" />
             </div>
           </div>
+          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
           <div class="user-menu__actions">
-            @if (features.isOn('FF_PAGE_PROFILE')) {
-              <a
-                sflBtn
-                variant="ghost"
-                routerLink="/profile"
-                (click)="close()"
-              >
-                <sfl-icon name="user" />
-                My profile
-              </a>
-            }
+            <a
+              *sflPage="'/profile'"
+              sflBtn
+              variant="ghost"
+              routerLink="/profile"
+              (click)="close()"
+            >
+              <sfl-icon name="user" />
+              My profile
+            </a>
             <button
               sflBtn
               variant="ghost"
@@ -184,7 +189,6 @@ export class UserMenuComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
-  protected readonly features = inject(FeatureService);
   private readonly trigger =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
@@ -224,6 +228,11 @@ export class UserMenuComponent {
     if (!this.open()) return;
     this.open.set(false);
     if (focus) this.trigger()?.nativeElement.focus();
+  }
+
+  protected left(event: FocusEvent) {
+    const to = event.relatedTarget as Node | null;
+    if (to && !this.host.nativeElement.contains(to)) this.close();
   }
 
   protected outside(event: Event) {

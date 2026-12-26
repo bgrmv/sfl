@@ -4,7 +4,14 @@
  * only picked, ordered and formatted.
  */
 import { type MetricKey } from '@shared/config/metric-catalog';
-import { careerFormOf, type CareerForm } from '@sfl/domain';
+import {
+  careerFormOf,
+  getMaxRepeatedCountHelper,
+  type CareerForm,
+  type TournamentGame,
+  publicNickname,
+  sharedPlaces,
+} from '@sfl/domain';
 import {
   MVP_MEDAL_NAMES,
   MVP_PLACES,
@@ -72,12 +79,13 @@ export interface PlayerLike {
   id: string;
   /** The names the server made for the reader (S10.95). */
   displayName: string;
-  shortName?: string;
+  /** With the surname, for the admin area; the server gives it to the staff only. */
+  wholeName?: string;
   number?: number;
   /** The photo an admin set (S15.4). */
   photo?: string;
   metadata?: unknown;
-  /** The person: a guest gets the name, the signed-in the surname too (S10.95). */
+  /** The person: everybody gets the name, only the staff the surname (S10.95). */
   user?:
     | {
         name?: string;
@@ -120,8 +128,6 @@ export interface RankingRow {
   name: string;
   /** The nickname under the name; empty when he has none or is shown by it (S10.95). */
   nickname: string;
-  /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
-  who: PersonParts;
   /** The person has died: the ribbon (S8.32). */
   deceased: boolean;
   ini: string;
@@ -283,34 +289,54 @@ export const isArchived = (p: WithState): boolean =>
 export const canBeLinked = (p: WithState): boolean =>
   !isArchived(p) && !isDeceased(p);
 
-/** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
-export function personOf(p: PlayerLike): string {
-  const user = typeof p.user === 'object' ? p.user : undefined;
-  return [user?.name, user?.surname]
-    .map(x => x?.trim())
-    .filter(Boolean)
-    .join(' ');
-}
+type Named = Pick<PlayerLike, 'user' | 'displayName' | 'wholeName'>;
 
-/** The nickname of the person behind a player, empty when he has none. */
-export function nicknameOf(p: Pick<PlayerLike, 'user'>): string {
-  return (typeof p.user === 'object' && p.user.nickname?.trim()) || '';
+const userOf = (p: Pick<PlayerLike, 'user'>) =>
+  typeof p.user === 'object' ? p.user : undefined;
+
+/**
+ * The nickname for the pages of everybody: one that says the hidden surname is hidden with it
+ * (the owner, 2026-12-25). The staff receives the surname, so the client hides it itself.
+ */
+export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
+  return publicNickname(userOf(p) ?? {});
 }
 
 /**
- * How the league calls a player where a name stands for a team or a row of the wizard, "Team
- * Gromov" (the owner, 2026-12-18 and 2026-12-22): the nickname, else the short name.
+ * How the league calls a player where a name stands for a team, "Team Vanya" (the owner,
+ * 2026-12-18 and 2026-12-22): the nickname, else "Team Ivan P.". In the admin: `adminCallName`.
  */
-export function callName(
-  p: Pick<PlayerLike, 'user' | 'displayName' | 'shortName'>,
-): string {
-  return nicknameOf(p) || p.shortName || p.displayName;
+export function callName(p: Pick<PlayerLike, 'user' | 'displayName'>): string {
+  return shownNickname(p) || p.displayName;
 }
 
 /** The nickname as a line under the name: not said twice when it is the name shown (S10.95). */
 export function nicknameUnder(p: PlayerLike): string {
-  const nickname = nicknameOf(p);
+  const nickname = shownNickname(p);
   return nickname === p.displayName ? '' : nickname;
+}
+
+/** "Ivan Petrov": the name in the admin area, the only place that shows a surname (S10.95). */
+export function adminNameOf(
+  p: Pick<PlayerLike, 'displayName' | 'wholeName'>,
+): string {
+  return p.wholeName || p.displayName;
+}
+
+/** The nickname as the person wrote it, for the admin area only; empty when he has none. */
+export function adminNickname(p: Pick<PlayerLike, 'user'>): string {
+  return userOf(p)?.nickname?.trim() ?? '';
+}
+
+/** `callName` of the admin area: the nickname as it is, else the whole name. */
+export function adminCallName(p: Named): string {
+  return adminNickname(p) || adminNameOf(p);
+}
+
+/** `nicknameUnder` of the admin area. */
+export function adminNicknameUnder(p: Named): string {
+  const nickname = adminNickname(p);
+  return nickname === adminNameOf(p) ? '' : nickname;
 }
 
 /** "Ivan P. #7"; a namesake has the number in the name already (S10.95). */
@@ -325,11 +351,11 @@ export function withNumber(p: {
 }
 
 /**
- * The three parts of `sfl-person-name` (S10.154): trimmed, an absent part is empty. The
- * nickname is of the person (`user.nickname`, S10.155), not of the player.
+ * The three parts of `sfl-person-name` (S10.154), for the admin area only: the hint says the
+ * surname. The nickname is of the person (`user.nickname`, S10.155), not of the player.
  */
-export function personParts(p: PlayerLike): PersonParts {
-  const user = typeof p.user === 'object' ? p.user : undefined;
+export function personParts(p: Pick<PlayerLike, 'user'>): PersonParts {
+  const user = userOf(p);
   return {
     name: user?.name?.trim() ?? '',
     nickname: user?.nickname?.trim() ?? '',
@@ -346,13 +372,27 @@ export function pictureOf(p: PlayerLike): string | null {
   return user?.avatar || p.photo || user?.gravatar || null;
 }
 
-/** Players who played the season, by points; a tie goes to more goals, then to the name. */
+/**
+ * The place of every row, sorted by points before: equal points share it (GLOSSARY «Место»,
+ * S10.177).
+ */
+export function withPlaces<T extends { pts: number }>(
+  rows: readonly T[],
+): (T & { rank: number })[] {
+  const places = sharedPlaces(rows.map(r => r.pts));
+  return rows.map((row, i) => ({ ...row, rank: places[i] }));
+}
+
+/**
+ * Players who played the season, by points. Equal points share a place; among them more goals,
+ * then the name go first.
+ */
 export function rankingRows(
   players: readonly PlayerLike[],
   season: SeasonKey,
   system: RatingSystem,
 ): RankingRow[] {
-  return players
+  const rows = players
     .flatMap(p => {
       const m = seasonMetadata(p, season);
       if (!m || m.totalGames === 0 || !hasSystem(m, system)) {
@@ -364,7 +404,6 @@ export function rankingRows(
           id: p.id,
           name: p.displayName,
           nickname: nicknameUnder(p),
-          who: personParts(p),
           deceased: isDeceased(p),
           ini: initials(p.displayName),
           no: p.number ?? null,
@@ -394,8 +433,8 @@ export function rankingRows(
     .sort(
       (a, b) =>
         b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
-    )
-    .map((row, i) => ({ ...row, rank: i + 1 }));
+    );
+  return withPlaces(rows);
 }
 
 /** Seasons in which the player has statistics, newest first. */
@@ -573,23 +612,80 @@ export const pointsPerGame = (
       : [];
   });
 
+/** The places in the outcomes of the system of the games he captained. */
+function captainedPlaces(m: MetadataView, system: RatingSystem) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  // In a career the positional system has outcomes of its own games only, the last ones
+  const before = m.gamesIds.length - outcomes.length;
+  return m.captainedGamesIds
+    .map(id => m.gamesIds.indexOf(id) - before)
+    .filter(i => i >= 0);
+}
+
 /** Win rate of a captain (GLOSSARY «Счёт капитана»): the outcomes of the games he captained. */
 export function captainRecord(
   m: MetadataView,
   system: RatingSystem = 'Ancient',
 ) {
   const outcomes = outcomesOf(m, system).outcomes;
-  // In a career the positional system has outcomes of its own games only, the last ones
-  const before = m.gamesIds.length - outcomes.length;
-  const results = m.captainedGamesIds
-    .map(id => m.gamesIds.indexOf(id) - before)
-    .filter(i => i >= 0)
-    .map(i => outcomes[i]);
+  const results = captainedPlaces(m, system).map(i => outcomes[i]);
   const w = results.filter(r => r === 'W').length;
   const d = results.filter(r => r === 'D').length;
   const l = results.filter(r => r === 'L').length;
   const games = results.length;
   return { games, w, d, l, rate: games ? Math.round((w / games) * 100) : 0 };
+}
+
+/** The form and the best win streak of a captain: only the games he captained (S10.165). */
+export function captainForm(m: MetadataView, system: RatingSystem, n = 5) {
+  const outcomes = outcomesOf(m, system).outcomes;
+  const places = captainedPlaces(m, system);
+  const last = places.slice(-n);
+  const injured =
+    system === 'Positional' ? (ratingOf(m, system).gamesInjured ?? []) : [];
+  return {
+    form: last.map(i => outcomes[i]).join(''),
+    formInjured: last.flatMap((p, i) => (injured.includes(p) ? [i] : [])),
+    streak: getMaxRepeatedCountHelper(
+      places.map(i => (outcomes[i] === 'W' ? 1 : 0)),
+      1,
+    ),
+  };
+}
+
+/** The games a captain led, by the side of the draft, and the goal difference of his team. */
+export function captainSides(games: readonly TournamentGame[], id: string) {
+  const first = games.filter(g => g.first === id);
+  const second = games.filter(g => g.second === id);
+  const diff = (list: readonly TournamentGame[]) =>
+    list.reduce((a, g) => a + g.scoreFirst - g.scoreSecond, 0);
+  return {
+    first: first.length,
+    second: second.length,
+    plusMinus: diff(first) - diff(second),
+  };
+}
+
+/**
+ * The games, goals and players of a season. A game is counted once, however many played it
+ * (S10.165); an own goal is a goal of the game too, as in its score.
+ */
+export function seasonTotals(
+  players: readonly PlayerLike[],
+  season: SeasonKey,
+) {
+  const played = players.flatMap(p => {
+    const m = seasonMetadata(p, season);
+    return m?.totalGames ? [m] : [];
+  });
+  return {
+    games: new Set(played.flatMap(m => m.gamesIds ?? [])).size,
+    goals: played.reduce(
+      (a, m) => a + (m.totalGoals ?? 0) + (m.totalGoalsByOwn ?? 0),
+      0,
+    ),
+    players: played.length,
+  };
 }
 
 export interface SaturdayCell {

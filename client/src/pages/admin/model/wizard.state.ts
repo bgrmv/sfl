@@ -15,7 +15,6 @@ import {
 } from '@angular/core/rxjs-interop';
 import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { format } from 'date-fns';
 import {
   catchError,
   debounceTime,
@@ -37,6 +36,7 @@ import {
   type GameStageMine,
   type TPlayerStatisticFinal,
 } from '@entities/game';
+import { GameNoteStore } from '@features/game-note';
 import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
@@ -58,8 +58,7 @@ import {
   PlayersService,
   PlayersStatsStore,
   seasonMetadata,
-  callName,
-  nicknameOf,
+  adminCallName,
 } from '@entities/player';
 import {
   calculateGameMetadata,
@@ -76,8 +75,6 @@ import {
   playerPointsBreakdown,
   halfScores,
   leagueActivity,
-  CAPTAINS_CALENDARS,
-  resolveCalendar,
   suggestCaptainPairs,
   tournamentSetup,
   tournamentGames,
@@ -144,6 +141,7 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type TournamentEntrants,
 } from '@sfl/schemas';
 import {
   FeatureService,
@@ -162,6 +160,7 @@ import { goalsToPlace, orderComplete } from './goal-pool';
 import { defaultHalfTime } from './goal-sequence';
 import { closersOf, countToCheck, toCheckText } from './to-check';
 import { WizardTodos } from './wizard-todos';
+import { dayText, timeText } from '@shared/lib/dates';
 
 export const WIZARD_STEPS = [
   'Game',
@@ -348,6 +347,31 @@ export class WizardState {
       },
     });
   }
+  /** The floating note (S10.40): the same text beside every page, not only in the wizard. */
+  private readonly floating = inject(GameNoteStore);
+  private readonly noteOfGame = computed(() => {
+    const { id, season, number, staffNote, kornatovskyNote } = this.game();
+    const day = this.pickedDay();
+    return id && season && number && day
+      ? {
+          season,
+          number,
+          day: day.toISOString().slice(0, 10),
+          note: staffNote ?? '',
+          review: kornatovskyNote ?? '',
+        }
+      : null;
+  });
+  readonly canFloatNote = computed(
+    () =>
+      this.canEdit &&
+      this.features.isOn('FF_ADMIN_PROCESS') &&
+      !!this.noteOfGame(),
+  );
+  floatNote() {
+    const note = this.noteOfGame();
+    if (note) this.floating.start(note);
+  }
   /** `?step=` is read once, when the game is loaded. */
   private stepAsked = false;
   private readonly auth = inject(AuthService);
@@ -357,9 +381,13 @@ export class WizardState {
     leagueActivity([], new Date()),
   );
 
-  private readonly mediaOn = inject(FeatureService).isOn('FF_WIZARD_MEDIA');
+  private readonly features = inject(FeatureService);
+  // The steps are fixed while the wizard is open: a flag that moves would shift the step under the hands
+  // eslint-disable-next-line no-restricted-syntax
+  private readonly mediaOn = this.features.isOn('FF_WIZARD_MEDIA');
   /** The tags live on the step of the story: its name tells it (S14.3). */
-  private readonly tagsOn = inject(FeatureService).isOn('FF_WIZARD_TAGS');
+  // eslint-disable-next-line no-restricted-syntax
+  private readonly tagsOn = this.features.isOn('FF_WIZARD_TAGS');
   /** The step Media (S15.8) stands before the review; without its flag there is none. */
   readonly steps: readonly WizardStep[] = WIZARD_STEPS.filter(
     step => step !== 'Media' || this.mediaOn,
@@ -856,7 +884,7 @@ export class WizardState {
           step: 3,
         },
       );
-    if (this.scoreCheckOn || this.scoreWritten()) {
+    if (this.scoreCheckOn() || this.scoreWritten()) {
       const differ = this.scoreMismatches();
       out.push({
         id: 'score',
@@ -977,8 +1005,8 @@ export class WizardState {
     }
   });
   // ---- the final score written down against the table (GLOSSARY: Сверка счёта, S10.85)
-  private readonly scoreCheckOn = inject(FeatureService).isOn(
-    'FF_WIZARD_SCORE_CHECK',
+  private readonly scoreCheckOn = computed(() =>
+    this.features.isOn('FF_WIZARD_SCORE_CHECK'),
   );
   private readonly scoreWritten = computed(
     () => this.game().finalScore?.some(n => n !== null) ?? false,
@@ -1259,6 +1287,11 @@ export class WizardState {
         .subscribe(list =>
           this.knownGames.update(known => [...known, ...list]),
         );
+    });
+    // The floating note shows the text as it is now
+    effect(() => {
+      const note = this.noteOfGame();
+      if (note) untracked(() => this.floating.refresh(note));
     });
     // A new game opens in the working season: this week in the season of today, else its
     // first Saturday. A day asked in the address (Missing games) makes its season the working one.
@@ -1573,10 +1606,12 @@ export class WizardState {
     this.go(this.steps.length - 1);
   }
 
-  private readonly confirmOn = inject(FeatureService).isOn('FF_ADMIN_CONFIRM');
+  private readonly confirmOn = computed(() =>
+    this.features.isOn('FF_ADMIN_CONFIRM'),
+  );
   /** Who may vote on games (ADR 0030); the others do not see the button. */
   readonly canVote = computed(
-    () => this.confirmOn && this.auth.can('games.confirm'),
+    () => this.confirmOn() && this.auth.can('games.confirm'),
   );
 
   /**
@@ -1652,7 +1687,7 @@ export class WizardState {
     this.sendsBack() ? 'Send back to the author' : 'Confirm',
   );
 
-  readonly historyOn = inject(FeatureService).isOn('FF_ADMIN_HISTORY');
+  readonly historyOn = computed(() => this.features.isOn('FF_ADMIN_HISTORY'));
   /** Somebody else created the game and it is on review: a change returns it to him (S13.6). */
   private readonly othersOnReview = computed(() => {
     const g = this.game();
@@ -1668,7 +1703,7 @@ export class WizardState {
   private editQuestion: MatDialogRef<ConfirmDialogComponent> | null = null;
   private readonly waitsForConsent = computed(
     () =>
-      this.historyOn &&
+      this.historyOn() &&
       this.othersOnReview() &&
       this.store.hasChanges() &&
       !this.editAgreed(),
@@ -1721,12 +1756,15 @@ export class WizardState {
   }
   nameOf(playerId: string) {
     const player = this.players().find(p => p.id === playerId);
-    return player ? callName(player) : '';
+    return player ? adminCallName(player) : '';
   }
   /** The person of a row for its tooltip (S10.154): the list of the players has the person, the row may not. */
-  person(row: TPlayerStatisticFinal) {
+  person(
+    row: Pick<TPlayerStatisticFinal, 'playerId'> &
+      Partial<Pick<TPlayerStatisticFinal, 'playerData'>>,
+  ) {
     return personParts(
-      this.players().find(p => p.id === row.playerId) ?? row.playerData,
+      this.players().find(p => p.id === row.playerId) ?? row.playerData ?? {},
     );
   }
   /** An assist before a goal by head is worth 2 (GLOSSARY: Передача). */
@@ -1793,21 +1831,21 @@ export class WizardState {
   >([]);
 
   // ---- the captains tournament (S10.136): pairs suggested from the games of the season
-  readonly tournamentOn = inject(FeatureService).isOn('FF_CAPTAINS_TOURNAMENT');
+  readonly tournamentOn = computed(() =>
+    this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
+  );
   /** Captains who did not come this Saturday: left out of the suggestions. */
   readonly absentCaptains = signal<ReadonlySet<string>>(new Set());
-  /** Who plays the tournament of a season (S10.138), read once a season is picked. */
-  private readonly entrants = signal<{ season: number; ids: string[] } | null>(
-    null,
-  );
+  /** Who plays the tournament of a season (S10.138) and its calendar, read once a season is picked. */
+  private readonly entrants = signal<TournamentEntrants | null>(null);
   private readonly entrantsApi = inject(PlayersService);
   private readonly loadEntrants = effect(onCleanup => {
     const season = this.game().season;
-    if (!this.tournamentOn || !season) return;
+    if (!this.tournamentOn() || !season) return;
     const sub = this.entrantsApi
       .tournamentEntrants(season)
-      .pipe(catchError(() => of({ season, playerIds: [] as string[] })))
-      .subscribe(e => this.entrants.set({ season, ids: e.playerIds }));
+      .pipe(catchError(() => of({ season, playerIds: [], calendar: [] })))
+      .subscribe(e => this.entrants.set(e));
     onCleanup(() => sub.unsubscribe());
   });
   /** The games of the season before this one, and the pool: the captains of them and the recent ones. */
@@ -1822,16 +1860,13 @@ export class WizardState {
       seen.add(key);
       return true;
     });
-    const { calendar } = resolveCalendar(
-      CAPTAINS_CALENDARS[season] ?? [],
-      this.players().map(p => ({ id: p.id, nickname: nicknameOf(p) })),
-    );
-    const entrants = this.entrants();
+    const read = this.entrants();
+    const entrants = read?.season === season ? read : null;
     return tournamentSetup({
       games: tournamentGames(before),
-      entrants: entrants?.season === season ? entrants.ids : [],
+      entrants: entrants?.playerIds ?? [],
       recentCaptains: this.activity().recentCaptains,
-      calendar,
+      calendar: entrants?.calendar ?? [],
     });
   });
   /** The captains of the pool for the marks "did not come": who plays next in the calendar first. */
@@ -1845,7 +1880,7 @@ export class WizardState {
       .filter(c => c.name),
   );
   readonly pairSuggestions = computed(() => {
-    if (!this.tournamentOn) return [];
+    if (!this.tournamentOn()) return [];
     const { games, pool, calendar, regularGames } = this.tournament();
     return suggestCaptainPairs(games, pool, this.absentCaptains(), {
       calendar,
@@ -1910,13 +1945,7 @@ export class WizardState {
   });
   readonly seasonName = seasonLabel;
   readonly dayText = computed(() => {
-    const day = this.pickedDay();
-    return day
-      ? format(
-          new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
-          'd MMM',
-        )
-      : '—';
+    return this.pickedDay() ? dayText(this.game().playedAt) : '—';
   });
   readonly weeks = computed(() =>
     this.game().season ? weeksInSeason(this.game().season) : 52,
@@ -2140,7 +2169,7 @@ export class WizardState {
       return 'This game is published. Revoke the publication on the Games page to change it';
     const until = this.lease.until();
     return `${this.lease.owner() ?? 'Someone'} is editing this game${
-      until ? ` until ${format(until, 'HH:mm')}` : ''
+      until ? ` until ${timeText(until)}` : ''
     }`;
   });
 

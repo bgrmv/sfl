@@ -47,21 +47,18 @@ function setup(mine: PlayerClaim | null) {
                 {
                   id: 'p1',
                   displayName: 'Falcon',
-                  shortName: 'Falcon',
                   number: 7,
                 },
-                { id: 'p2', displayName: 'Pike', shortName: 'Pike', number: 9 },
+                { id: 'p2', displayName: 'Pike', number: 9 },
                 {
                   id: 'p3',
                   displayName: 'Old',
-                  shortName: 'Old',
                   number: 11,
                   user: { archived: true },
                 },
                 {
                   id: 'p4',
                   displayName: 'Late',
-                  shortName: 'Late',
                   number: 12,
                   user: { deceased: true },
                 },

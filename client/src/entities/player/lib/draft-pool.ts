@@ -9,7 +9,8 @@ import {
 } from '@shared/ui/kit';
 import {
   ALL_TIME,
-  callName,
+  adminCallName,
+  adminNameOf,
   ratingOf,
   seasonMetadata,
   signed,
@@ -29,7 +30,7 @@ export interface DraftStats {
 
 export interface DraftRow {
   id: string;
-  /** How the league calls him, see `callName`. */
+  /** How the league calls him, see `adminCallName`. */
   name: string;
   /** The name of the person, searched too. */
   displayName: string;
@@ -78,8 +79,8 @@ export function draftPool(
       (p as { positionDetail?: string | null }).positionDetail ?? null;
     return {
       id: p.id,
-      name: callName(p),
-      displayName: p.displayName,
+      name: adminCallName(p),
+      displayName: adminNameOf(p),
       number: p.number ?? null,
       position: pref,
       positionDetail: prefDetail,

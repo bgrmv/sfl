@@ -1,13 +1,19 @@
 import { inject, Service } from '@angular/core';
 import { IPlayerDTO, TPlayerFinal } from '../model/player';
 import {
+  playerProfileSchema,
   playerSchema,
   playerSeasonGamesSchema,
+  playersCompareSchema,
   playersSchema,
+  shownBirthdaysSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
   type CropInput,
+  type PlayerProfileDTO,
+  type PlayersCompareDTO,
   type PlayerSeasonGamesDTO,
+  type ShownBirthdayDTO,
   type StatsRangeDTO,
   type TournamentEntrants,
 } from '@sfl/schemas';
@@ -66,6 +72,28 @@ export class PlayersService {
       );
   }
 
+  /** The radar, the positions and colours, the opponents and allies: a season or `all` (S10.58). */
+  profile(id: string, season: string): Observable<PlayerProfileDTO> {
+    return this.#httpService
+      .get<unknown, { season: string }>(`stats/players/${id}/profile`, {
+        season,
+      })
+      .pipe(
+        checkedResponse(playerProfileSchema, 'GET stats/players/:id/profile'),
+      );
+  }
+
+  /** Two players side by side: together, against each other, as captains (S10.59). */
+  compare(a: string, b: string, season: string): Observable<PlayersCompareDTO> {
+    return this.#httpService
+      .get<unknown, { a: string; b: string; season: string }>('stats/compare', {
+        a,
+        b,
+        season,
+      })
+      .pipe(checkedResponse(playersCompareSchema, 'GET stats/compare'));
+  }
+
   /** The photo of a player for who has none in the account (S15.4). */
   setPhoto(
     id: string,
@@ -80,6 +108,13 @@ export class PlayersService {
 
   removePhoto(id: string): Observable<{ photo: null }> {
     return this.#httpService.delete(`players/${id}/photo`);
+  }
+
+  /** The birthdays of the coming week, of the players who agreed (S10.180). */
+  birthdays(): Observable<ShownBirthdayDTO[]> {
+    return this.#httpService
+      .get<unknown>('players/birthdays')
+      .pipe(checkedResponse(shownBirthdaysSchema, 'GET players/birthdays'));
   }
 
   /** The entrants of the captains tournament of a season (S10.138). */

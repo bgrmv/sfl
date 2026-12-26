@@ -111,4 +111,21 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
     const field = el.querySelector('mat-form-field')!;
     expect(field.classList.contains('mat-form-field-invalid')).toBe(true);
   });
+
+  it('Ok is the submit button of the form, so Enter in a field sends it (S3.16)', () => {
+    const { el, input } = setup();
+    const button = el.querySelector<HTMLButtonElement>(
+      'mat-dialog-actions [color=primary]',
+    )!;
+
+    expect(button.type).toBe('submit');
+    expect(button.form).not.toBeNull();
+    expect(button.form).toBe(input('Nickname').form);
+  });
+
+  it('every field has the look that keeps its label visible (S3.16)', () => {
+    const { el } = setup();
+    for (const field of el.querySelectorAll('mat-form-field'))
+      expect(field.classList).toContain('mat-form-field-appearance-outline');
+  });
 });

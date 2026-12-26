@@ -17,7 +17,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FILE="gitleaks_${VERSION}_linux_${ARCH}.tar.gz"
-curl -fsSL -o "$TMP/$FILE" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${FILE}"
+curl -fsSL --retry 3 -o "$TMP/$FILE" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${FILE}"
 echo "$SHA  $TMP/$FILE" | sha256sum -c -
 tar -xzf "$TMP/$FILE" -C "$TMP" gitleaks
 sudo install -m 0755 "$TMP/gitleaks" /usr/local/bin/gitleaks

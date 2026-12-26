@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,8 @@ import { TagsService } from '@entities/tag';
 import { seasonLabel } from '@sfl/domain';
 import type { MediaDTO, TagPageDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
-import { FeatureService, KIT } from '@shared/ui/kit';
+import { KIT } from '@shared/ui/kit';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /** The rows of a group before "Show all". */
 const FIRST = 12;
@@ -23,7 +23,7 @@ const FIRST = 12;
 /** Everything with one tag (S14.5, board TagPage): the games, the players, the photos. */
 @Component({
   selector: 'sfl-tag-page',
-  imports: [DatePipe, PhotoGridComponent, RouterLink, ...KIT],
+  imports: [DateTextPipe, PhotoGridComponent, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     h1 {
@@ -49,7 +49,7 @@ const FIRST = 12;
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/tags">Tags</a>
+        <a [routerLink]="'/tags' | sflPage">Tags</a>
         / {{ page()?.tag?.label ?? slug() }}
       </nav>
 
@@ -63,6 +63,7 @@ const FIRST = 12;
             text="It may have been renamed, or nothing with it is published yet."
           >
             <a
+              *sflPage="'/tags'"
               class="k-link"
               routerLink="/tags"
             >
@@ -101,15 +102,15 @@ const FIRST = 12;
               @for (g of games(); track g.id) {
                 <li>
                   <span class="k-grow">
-                    @if (gamePages) {
-                      <a [routerLink]="['/games/details', g.season, g.number]">
-                        {{ season(g.season) }} · Game {{ g.number }}
-                      </a>
-                    } @else {
+                    <a
+                      [routerLink]="
+                        ['/games/details', g.season, g.number] | sflPage
+                      "
+                    >
                       {{ season(g.season) }} · Game {{ g.number }}
-                    }
+                    </a>
                     <span class="k-muted k-small">
-                      {{ g.playedAt | date: 'd MMM y' : 'UTC' }}
+                      {{ g.playedAt | sflDate: 'day' : 'UTC' }}
                     </span>
                   </span>
                   <span>
@@ -141,11 +142,9 @@ const FIRST = 12;
             <ul class="players">
               @for (x of p.players; track x.id) {
                 <li>
-                  @if (playerPages) {
-                    <a [routerLink]="['/players', x.id]">{{ x.displayName }}</a>
-                  } @else {
+                  <a [routerLink]="['/players', x.id] | sflPage">
                     {{ x.displayName }}
-                  }
+                  </a>
                 </li>
               }
             </ul>
@@ -174,11 +173,8 @@ const FIRST = 12;
 export class TagPageComponent {
   private readonly api = inject(TagsService);
   private readonly router = inject(Router);
-  private readonly features = inject(FeatureService);
   readonly slug = input('');
 
-  protected readonly gamePages = this.features.isOn('FF_PAGE_GAMES');
-  protected readonly playerPages = this.features.isOn('FF_PAGE_PLAYER');
   protected readonly season = seasonLabel;
   protected readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>(
     'loading',

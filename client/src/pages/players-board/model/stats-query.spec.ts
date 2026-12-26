@@ -6,6 +6,7 @@ import {
   hasPositionalScope,
   filterToPick,
   parseQuery,
+  personalDefaults,
   pickToFilter,
   toParams,
   roundGroups,
@@ -268,7 +269,7 @@ describe('drafts: a preview for those who confirm games', () => {
         date: '2027-03-06T10:00:00Z',
         draft: true,
       }),
-    ).toBe('Game 12 · 6 Mar · draft');
+    ).toBe('Game 12 · 6 March 2027 · draft');
   });
 });
 
@@ -276,7 +277,7 @@ describe('the pickers name the games', () => {
   it('a game is its number and its date, the value its season and week', () => {
     expect(
       roundLabel({ season: 2027, number: 5, date: '2027-01-02T10:00:00Z' }),
-    ).toBe('Game 5 · 2 Jan');
+    ).toBe('Game 5 · 2 January 2027');
     expect(roundKey({ season: 2027, number: 5 })).toBe('2027-5');
   });
 
@@ -316,5 +317,86 @@ describe('the beach pitch of the wizard as the position filter', () => {
     expect(filterToPick('DS')).toEqual({ role: 'DEF', detail: 'SEA' });
     expect(filterToPick('FWD')).toEqual({ role: 'FWD', detail: '' });
     expect(filterToPick(null)).toEqual({ role: '', detail: '' });
+  });
+});
+
+describe('the preferences of the person (S10.169)', () => {
+  const mine = (preferences: Parameters<typeof personalDefaults>[0]) =>
+    personalDefaults(preferences, 'Ancient', TODAY);
+  /** The state written to the address and read back by me and by a reader without preferences. */
+  const roundTrip = (q: StatsQuery, own: StatsQuery) => {
+    const params = Object.fromEntries(
+      Object.entries(toParams(q, TODAY, own)).map(([k, v]) => [
+        k,
+        v ?? undefined,
+      ]),
+    );
+    return {
+      me: parseQuery(params, TODAY, own),
+      other: parseQuery(params, TODAY),
+    };
+  };
+
+  it('nothing chosen: the defaults of the site', () => {
+    expect(mine({})).toEqual(base());
+  });
+
+  it('an empty address opens as the person chose', () => {
+    const own = mine({ season: 'career', view: 'cards', values: 'game' });
+    expect(parseQuery({}, TODAY, own)).toMatchObject({
+      scope: 'career',
+      view: 'cards',
+      values: 'game',
+      min: 5,
+    });
+    expect(
+      parseQuery({}, TODAY, mine({ season: 'last', lastSeason: 2025 })),
+    ).toMatchObject({ scope: 'season', season: 2025 });
+  });
+
+  it('a last season out of range is the season of today', () => {
+    for (const lastSeason of [undefined, 1999, 2028])
+      expect(mine({ season: 'last', lastSeason }).season).toBe(2027);
+  });
+
+  it('the address wins: a link to a season is not turned into my career', () => {
+    const own = mine({ season: 'career' });
+    expect(parseQuery({ season: '24-25' }, TODAY, own)).toMatchObject({
+      scope: 'season',
+      season: 2025,
+    });
+    expect(
+      parseQuery(
+        { scope: 'season' },
+        TODAY,
+        mine({ season: 'last', lastSeason: 2025 }),
+      ).season,
+    ).toBe(2027);
+  });
+
+  it('every state is told to me and to another reader the same, whatever my defaults are', () => {
+    const owns = [
+      mine({}),
+      mine({ season: 'career', view: 'cards', values: 'game' }),
+      personalDefaults(
+        { season: 'last', lastSeason: 2025 },
+        'Positional',
+        TODAY,
+      ),
+    ];
+    for (const own of owns)
+      for (const scope of ['season', 'career'] as const)
+        for (const season of [2027, 2025])
+          for (const system of ['Ancient', 'Positional'] as const)
+            for (const values of ['total', 'game'] as const)
+              for (const view of ['table', 'cards'] as const) {
+                const q = base({ scope, season, system, values, view });
+                const { me, other } = roundTrip(q, own);
+                // The career has no season of its own
+                const expected =
+                  scope === 'career' ? { ...q, season: 2027 } : q;
+                expect(me).toEqual(expected);
+                expect(other).toEqual(expected);
+              }
   });
 });

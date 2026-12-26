@@ -68,9 +68,9 @@ import { RulesTabsComponent } from './rules-tabs';
     /* The contents stay in view while the codex scrolls; below the sticky header of the site */
     .toc-card {
       position: sticky;
-      top: 80px;
+      top: calc(var(--sfl-shell-top, 64px) + 16px);
       align-self: start;
-      max-height: calc(100vh - 96px);
+      max-height: calc(100vh - var(--sfl-shell-top, 64px) - 32px);
       overflow-y: auto;
     }
     @media (max-width: 860px) {
@@ -78,9 +78,6 @@ import { RulesTabsComponent } from './rules-tabs';
         position: static;
         max-height: none;
       }
-    }
-    [data-section] {
-      scroll-margin-top: 80px;
     }
     .toc {
       padding: 2px 0;
@@ -111,6 +108,7 @@ import { RulesTabsComponent } from './rules-tabs';
         [lead]="meta.league + ' · ' + meta.name + ' · ' + meta.edition"
       >
         <a
+          *sflPage="'/suggest'"
           sflBtn
           routerLink="/suggest"
         >
@@ -177,6 +175,7 @@ import { RulesTabsComponent } from './rules-tabs';
                 <a
                   class="k-link more k-small"
                   [routerLink]="s.more.href"
+                  *sflPage="s.more.href"
                 >
                   {{ s.more.label }} →
                 </a>

@@ -8,18 +8,55 @@ export interface NamedPerson {
   number?: number | null;
 }
 
-/** `whole`: the surname is shown; `initial`: only its first letter, for a visitor. */
+/** `whole`: the surname is shown, the admin area; `initial`: only its first letter, everywhere else. */
 export type NameView = 'whole' | 'initial';
-
-export interface ShownName {
-  displayName: string;
-  /** For a tight place: "I. Petrov". */
-  shortName: string;
-}
 
 const clean = (text?: string | null) => text?.trim() ?? '';
 const initial = (text: string) => `${[...text][0].toLocaleUpperCase()}.`;
 const fold = (text: string) => text.toLocaleLowerCase();
+
+const LATIN: Record<string, string> = Object.fromEntries(
+  'а:a б:b в:v г:g д:d е:e ж:zh з:z и:i к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:c ч:ch ш:sh щ:sh ъ: ы:i ь: э:e ю:iu я:ia'
+    .split(' ')
+    .map(pair => pair.split(':')),
+);
+/**
+ * One rough spelling of a name for the ways it is written in Latvia: "Захаров", "Zakharov",
+ * "Zaharovs"; "Bērziņš" and "Berzins". Too much taken as the same only hides a nickname.
+ */
+const spelling = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[čšž]/g, letter => ({ č: 'ch', š: 'sh', ž: 'zh' })[letter]!)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[а-я]/g, letter => LATIN[letter] ?? letter)
+    .replace(/s(?:h?ch|c)/g, 'sh')
+    .replace(/kh/g, 'h')
+    .replace(/ts/g, 'c')
+    .replace(/[yj]/g, 'i')
+    .replace(/i(?=[aeou])/g, '')
+    .replace(/w/g, 'v')
+    .replace(/(\p{L})\1+/gu, '$1');
+/** The words of a name, without the Latvian ending of a man's surname. */
+const words = (text: string) =>
+  (spelling(text).match(/\p{L}+/gu) ?? []).map(word =>
+    word.length > 4 ? word.replace(/sh?$/, '') : word,
+  );
+
+/**
+ * The nickname to show where the surname is hidden: one that says the surname ("Petrov",
+ * "Петров 7") is hidden with it (the owner, 2026-12-25). Empty: nothing to show.
+ */
+export function publicNickname(
+  person: Pick<NamedPerson, 'nickname' | 'surname'>,
+): string {
+  const nickname = clean(person.nickname);
+  const surname = words(clean(person.surname)).join(' ');
+  return surname && ` ${words(nickname).join(' ')} `.includes(` ${surname} `)
+    ? ''
+    : nickname;
+}
 
 /**
  * One person, namesakes aside: "Ivan Petrov" or "Ivan P.". Without a name or a surname the
@@ -32,18 +69,12 @@ export function displayName(person: NamedPerson, view: NameView): string {
     return `${name} ${view === 'whole' ? surname : initial(surname)}`;
   }
   const known =
-    clean(person.nickname) || name || (view === 'whole' ? surname : '');
+    view === 'whole'
+      ? clean(person.nickname) || name || surname
+      : publicNickname(person) || name;
   if (known) return known;
   const label = person.number ?? person.id.slice(-4);
   return surname ? `Player ${label}` : `Former player ${label}`;
-}
-
-function shortOf(person: NamedPerson, view: NameView, shown: string): string {
-  const name = clean(person.name);
-  const surname = clean(person.surname);
-  return view === 'whole' && name && surname
-    ? `${initial(name)} ${surname}`
-    : shown;
 }
 
 function repeated(texts: readonly string[]): Set<string> {
@@ -54,33 +85,24 @@ function repeated(texts: readonly string[]): Set<string> {
 }
 
 /**
- * The names of all people of a list by id: namesakes get the shirt number, "Ivan Petrov #7", and
- * a short name that two people share gives way to the whole one. Give it everybody who may stand
- * side by side, not only the ones to show.
+ * The names of all people of a list by id: namesakes get the shirt number, "Ivan P. #7". Give it
+ * everybody who may stand side by side, not only the ones to show.
  */
 export function displayNames(
   people: readonly NamedPerson[],
   view: NameView,
-): Map<string, ShownName> {
-  const rows = people.map(person => {
-    const shown = displayName(person, view);
-    return { person, shown, short: shortOf(person, view, shown) };
-  });
-  const sameName = repeated(rows.map(r => r.shown));
-  const sameShort = repeated(rows.map(r => r.short));
+): Map<string, string> {
+  const rows = people.map(person => ({
+    person,
+    shown: displayName(person, view),
+  }));
+  const same = repeated(rows.map(r => r.shown));
   return new Map(
-    rows.map(({ person, shown, short }) => {
-      const name =
-        sameName.has(fold(shown)) && person.number
-          ? `${shown} #${person.number}`
-          : shown;
-      return [
-        person.id,
-        {
-          displayName: name,
-          shortName: sameShort.has(fold(short)) ? name : short,
-        },
-      ];
-    }),
+    rows.map(({ person, shown }) => [
+      person.id,
+      same.has(fold(shown)) && person.number
+        ? `${shown} #${person.number}`
+        : shown,
+    ]),
   );
 }

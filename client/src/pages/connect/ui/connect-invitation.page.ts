@@ -41,13 +41,11 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             <p>
               <span class="k-eyebrow">This is your player</span>
               <strong class="player">
-                <sfl-person-name
-                  [name]="preview()?.player?.name ?? ''"
-                  [nickname]="nickname()"
-                  [surname]="preview()?.player?.surname ?? ''"
-                />
+                {{ preview()?.player?.displayName }}
               </strong>
-              <span class="k-muted">{{ nickname() }}</span>
+              @if (nickname()) {
+                <span class="k-muted">{{ nickname() }}</span>
+              }
             </p>
             <a
               sflBtn
@@ -67,12 +65,14 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             <p>Your Google account is linked to your player.</p>
             <div class="k-row">
               <a
+                *sflPage="'/profile'"
                 sflBtn
                 routerLink="/profile"
               >
                 Open my profile
               </a>
               <a
+                *sflPage="'/players'"
                 sflBtn
                 variant="ghost"
                 routerLink="/players"
@@ -126,10 +126,6 @@ export class ConnectInvitationPageComponent {
   protected readonly nickname = computed(
     () => this.preview()?.player.nickname ?? '',
   );
-  protected readonly fullName = computed(() => {
-    const player = this.preview()?.player;
-    return [player?.name, player?.surname].filter(Boolean).join(' ');
-  });
   protected readonly startUrl = computed(() =>
     this.invitations.googleStartUrl(this.token),
   );

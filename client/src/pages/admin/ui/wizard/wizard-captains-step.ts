@@ -82,8 +82,8 @@ import { WizardState } from '../../model/wizard.state';
       box-sizing: border-box;
       padding: var(--sfl-pad-card);
       border-radius: var(--sfl-radius);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     /* Under the select: one thin line, the card takes its place once a captain is chosen */
     .wz-captain.empty {
@@ -205,7 +205,7 @@ import { WizardState } from '../../model/wizard.state';
         [season]="w.period() === 'Season' ? w.game().season : 'all'"
       />
     </div>
-    @if (w.tournamentOn && w.poolCaptains().length) {
+    @if (w.tournamentOn() && w.poolCaptains().length) {
       <section
         class="wz-pairs"
         aria-labelledby="wz-pairs-title"
@@ -311,7 +311,16 @@ import { WizardState } from '../../model/wizard.state';
                   />
                   Captain · {{ w.period() }}
                 </div>
-                <div class="wz-cap-name">{{ cap.name }}</div>
+                @let who = w.person({ playerId: w.captainOf(c.team.id)! });
+                <div class="wz-cap-name">
+                  <sfl-person-name
+                    [name]="who.name"
+                    [nickname]="who.nickname"
+                    [surname]="who.surname"
+                  >
+                    {{ cap.name }}
+                  </sfl-person-name>
+                </div>
                 @if (cap.rec; as r) {
                   <div class="wz-cap-meta">
                     {{ r.games }} games as captain · {{ r.rate }}% won

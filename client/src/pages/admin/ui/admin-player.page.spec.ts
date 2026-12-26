@@ -12,7 +12,6 @@ import { AdminPlayerPageComponent } from './admin-player.page';
 const player = {
   id: 'p1',
   displayName: 'Ivan Petrov',
-  shortName: 'I. Petrov',
   number: 14,
   isCaptain: false,
   note: 'The tall one',
@@ -73,7 +72,9 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
       (el.querySelector(`#${id}`) as HTMLInputElement).value;
     expect(value('pf-nickname')).toBe('Twin');
     expect(value('pf-number')).toBe('14');
-    expect(value('pf-birth')).toBe('1991-03-02');
+    expect(value('pf-birth')).toBe('2');
+    expect(value('pf-birth-month')).toBe('03');
+    expect(value('pf-birth-year')).toBe('1991');
     expect(value('pf-note')).toBe('The tall one');
     expect(el.textContent).toContain('Ivan Petrov');
     expect(
@@ -86,9 +87,13 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
   it('Save sends every field: an emptied birth date is cleared', () => {
     const { el, fixture, service } = setup();
 
-    const birth = el.querySelector('#pf-birth') as HTMLInputElement;
-    birth.value = '';
-    birth.dispatchEvent(new Event('input'));
+    for (const id of ['pf-birth', 'pf-birth-month', 'pf-birth-year']) {
+      const part = el.querySelector(`#${id}`) as HTMLInputElement;
+      part.value = '';
+      part.dispatchEvent(
+        new Event(id === 'pf-birth-month' ? 'change' : 'input'),
+      );
+    }
     fixture.detectChanges();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
 
@@ -96,8 +101,73 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
       nickname: 'Twin',
       number: 14,
       note: 'The tall one',
+      position: null,
+      positionDetail: null,
+      startYear: null,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
     });
+  });
+
+  it('the usual position and the first year are changed with Save (S10.184)', () => {
+    const { el, fixture, service } = setup(undefined, {
+      position: 'DEF',
+      positionDetail: 'SEA',
+    });
+    const picker = el.querySelector<HTMLElement>(
+      'sfl-position-select [role=combobox]',
+    )!;
+    expect(picker.getAttribute('aria-label')).toContain('Usual position');
+    picker.click();
+    fixture.detectChanges();
+    [...document.querySelectorAll<HTMLElement>('[role=gridcell]')]
+      .find(c => c.getAttribute('aria-label')?.startsWith('Goalkeeper'))!
+      .click();
+    const year = el.querySelector('#pf-since') as HTMLInputElement;
+    year.value = '2014';
+    year.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    expect(service.patch).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        position: 'GK',
+        positionDetail: null,
+        startYear: 2014,
+      }),
+    );
+  });
+
+  it('a first year outside the league is said and not sent (S10.184)', () => {
+    const { el, fixture, service } = setup();
+    const year = el.querySelector('#pf-since') as HTMLInputElement;
+    for (const wrong of ['1979', '20', '2999']) {
+      year.value = wrong;
+      year.dispatchEvent(new Event('input'));
+      year.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      expect(year.getAttribute('aria-invalid')).toBe('true');
+    }
+    expect(service.patch).not.toHaveBeenCalled();
+  });
+
+  it('says why there is no deletion, and shows the account without its address (S10.184)', () => {
+    const { el } = setup(undefined, {
+      user: {
+        id: 'u1',
+        name: 'Ivan',
+        surname: 'Petrov',
+        email: 'ivan@example.test',
+        hasGoogle: true,
+      },
+    });
+    expect(el.textContent).toContain('A player is never deleted');
+    expect(el.querySelector('[data-account]')?.textContent).toContain(
+      'Signed in with Google',
+    );
+    expect(el.querySelector('a[href="/admin/users/u1"]')).not.toBeNull();
+    expect(el.innerHTML).not.toContain('ivan@example.test');
   });
 
   it('Anonymize and Archive live in the card, each after a confirmation', () => {

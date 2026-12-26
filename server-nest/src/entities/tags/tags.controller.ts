@@ -26,7 +26,6 @@ import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { PermissionsService } from '../permissions/permissions.service';
-import { isSignedIn } from '../players/utils/player-names';
 import { TagsService } from './tags.service';
 
 const rolesOf = (req: Request): string[] =>
@@ -58,7 +57,7 @@ export class TagsController {
   @Get('tags/:slug')
   @ApiOkResponse({ schema: openApiRef('TagPage') })
   async page(@Req() req: Request, @Param('slug') slug: string) {
-    return await this.tags.page(slug, isSignedIn(req));
+    return await this.tags.page(slug);
   }
 
   @Can('tags.manage')

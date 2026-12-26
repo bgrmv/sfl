@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 // Straight from the file, not the index of the kit: the bell is in the first bundle (S12.3)
+import { PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { NotificationCountsStore } from '../model/notification-counts.store';
 
@@ -17,7 +18,7 @@ import { NotificationCountsStore } from '../model/notification-counts.store';
  */
 @Component({
   selector: 'sfl-notification-bell',
-  imports: [IconComponent, RouterLink],
+  imports: [PageDirective, IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -52,8 +53,8 @@ import { NotificationCountsStore } from '../model/notification-counts.store';
       padding: 0 5px;
       box-sizing: border-box;
       border-radius: var(--sfl-radius-pill);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       box-shadow: 0 0 0 2px var(--sfl-bg);
       font: 700 var(--sfl-fs-label) / 20px var(--sfl-font-body);
       font-variant-numeric: tabular-nums;
@@ -62,6 +63,7 @@ import { NotificationCountsStore } from '../model/notification-counts.store';
   `,
   template: `
     <a
+      *sflPage="'/notifications'"
       routerLink="/notifications"
       [attr.aria-label]="name()"
       [title]="name()"

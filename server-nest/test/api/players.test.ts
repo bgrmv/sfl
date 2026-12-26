@@ -302,15 +302,14 @@ describe('API: players', () => {
       expect(res.body.data).toBeUndefined();
     });
 
-    it('a plain USER gets the name and the surname (S10.95), no email and no id', async () => {
+    it('a plain USER gets what a guest gets: no surname, no email, no id (S10.95)', async () => {
       const res = await t
         .api()
         .get(`/rest/players/${playerId}`)
         .set('Authorization', `Bearer ${t.userToken}`);
 
-      expect(res.body.data.user).toMatchObject({ surname: 'Secret' });
-      expect(res.body.data.user).not.toHaveProperty('id');
-      expect(JSON.stringify(res.body.data)).not.toContain('@sfl.test');
+      expect(res.body.data.user).toMatchObject({ name: 'Test' });
+      expectNoPersonalData(res.body.data);
     });
 
     it('an ADMIN gets the full user with the email, without the Google account and roles', async () => {
@@ -511,13 +510,17 @@ describe('API: the entrants of the captains tournament (S10.138)', () => {
 
   it('a player joins and leaves a season; the list is public; joining twice changes nothing', async () => {
     const [a, b] = await createPlayers(t, 2);
-    expect(await entrants()).toEqual({ season: 2027, playerIds: [] });
+    expect(await entrants()).toEqual({
+      season: 2027,
+      playerIds: [],
+      calendar: [],
+    });
 
     const put = (id: string) =>
       t.api().put(`/rest/players/${id}/tournament/2027`).set(auth());
     expect((await put(a.id)).status).toBe(200);
     const twice = await put(a.id);
-    expect(twice.body.data).toEqual({ season: 2027, playerIds: [a.id] });
+    expect(twice.body.data).toMatchObject({ season: 2027, playerIds: [a.id] });
     await put(b.id);
     expect((await entrants()).playerIds.sort()).toEqual([a.id, b.id].sort());
     expect((await entrants(2026)).playerIds).toEqual([]);
@@ -529,7 +532,7 @@ describe('API: the entrants of the captains tournament (S10.138)', () => {
       .api()
       .delete(`/rest/players/${a.id}/tournament/2027`)
       .set(auth());
-    expect(left.body.data).toEqual({ season: 2027, playerIds: [b.id] });
+    expect(left.body.data).toMatchObject({ season: 2027, playerIds: [b.id] });
     await t.api().delete(`/rest/players/${b.id}/tournament/2027`).set(auth());
   });
 

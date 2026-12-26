@@ -5,14 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { normalizeTagLabel, tagSlug, type ShownName } from '@sfl/domain';
+import { normalizeTagLabel, tagSlug } from '@sfl/domain';
 import type { TagDTO, TagInput, TagPageDTO, TagPatch } from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 
 import { EnumGameStatus, Game } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { Player } from '../players/players.schema';
-import { nameView, playerNames } from '../players/utils/player-names';
+import { playerNames, type PlayerNames } from '../players/utils/player-names';
 import { TransactionService } from '../statistics/transaction.service';
 import { namesOf, Tag } from './tag.schema';
 
@@ -60,7 +60,7 @@ export class TagsService {
   }
 
   /** What a visitor finds by a tag, by its name or an alias. */
-  async page(name: string, signedIn = false): Promise<TagPageDTO> {
+  async page(name: string): Promise<TagPageDTO> {
     const tag = await this.model
       .findOne({ names: tagSlug(name) })
       .lean<StoredTag>()
@@ -94,8 +94,8 @@ export class TagsService {
       throw new NotFoundException('The tag is not found');
     }
     const names = players.length
-      ? await playerNames(this.players, nameView(signedIn))
-      : new Map<string, ShownName>();
+      ? await playerNames(this.players)
+      : new Map<string, PlayerNames>();
     return {
       tag: {
         ...this.base(tag),

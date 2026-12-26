@@ -330,8 +330,8 @@ export const ISSUE_GROUPS = (
       margin-right: 10px;
       padding: 2px 8px;
       border-radius: var(--sfl-radius);
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       font-size: var(--sfl-fs-xs);
       vertical-align: middle;
     }
@@ -685,6 +685,7 @@ export const ISSUE_GROUPS = (
         lead="Две системы счёта живут рядом и считаются по одним и тем же матчам. В рейтинги идут только опубликованные матчи."
       >
         <a
+          *sflPage="'/compare/systems'"
           sflBtn
           variant="ghost"
           routerLink="/compare/systems"
@@ -1297,7 +1298,7 @@ export const ISSUE_GROUPS = (
           *sflFeature="'FF_STATS_STRENGTH'"
         >
           Силу каждого игрока видно в
-          <a routerLink="/stats">STATS</a>
+          <a [routerLink]="'/stats' | sflPage">STATS</a>
           , в группе «Strength»: колонка
           <sfl-icon
             name="season"

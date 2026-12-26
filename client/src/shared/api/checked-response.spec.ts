@@ -71,7 +71,6 @@ describe('checkedResponse', () => {
       {
         id: 'p1',
         displayName: 'Bomber',
-        shortName: 'Bomber',
         user: { name: 'Gerd' },
       },
     ];
@@ -82,7 +81,6 @@ describe('checkedResponse', () => {
 
     expect(result[0]).toMatchObject({
       displayName: 'Bomber',
-      shortName: 'Bomber',
       user: { name: 'Gerd' },
     });
     expect(error).not.toHaveBeenCalled();

@@ -87,10 +87,10 @@ describe('tournamentView (S10.136)', () => {
       players,
       current: true,
       calendar: [
-        { number: 1, first: 'Nick Falcon', second: 'Nick Wolf' },
-        { number: 2, first: 'Nick Raven', second: 'Nick Lynx' },
-        { number: 3, first: 'Ghost', second: 'Nick Lynx' },
+        { number: 1, first: 'a', second: 'b' },
+        { number: 2, first: 'r', second: 'c' },
       ],
+      unknown: ['Ghost'],
     });
     expect(v.rows.map(r => r.name)).toContain('Raven');
     expect(v.pairs[0]).toMatchObject({ calendar: 2 });

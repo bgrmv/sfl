@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import {
   GamesStore,
   MissingGamesStore,
+  ProcessQueueStore,
   WORKING_SEASON_KEY,
 } from '@entities/game';
 import { NotificationCountsStore } from '@entities/notification';
@@ -12,11 +13,14 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FeatureService } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
+import { AdminClaimsQueue } from '../model/claims-queue';
 import { AdminCommentsQueue } from '../model/comments-queue';
+import { SeasonClosingState } from '../model/season-closing';
 import { ADMIN_SIDEBAR_KEY, AdminLayoutComponent } from './admin-layout';
 import { environment as prodEnvironment } from '../../../environments/environment.prod';
 
 const missingLoad = vi.fn();
+const queueLoad = vi.fn();
 let lastFixture: { detectChanges(): void; whenStable(): Promise<unknown> };
 
 function setup(
@@ -26,6 +30,7 @@ function setup(
   missing = 0,
 ) {
   missingLoad.mockClear();
+  queueLoad.mockClear();
   TestBed.resetTestingModule();
   TestBed.overrideComponent(AdminLayoutComponent, {
     set: { providers: [] },
@@ -63,6 +68,10 @@ function setup(
         },
       },
       {
+        provide: ProcessQueueStore,
+        useValue: { summary: signal({ waiting: 412 }), load: queueLoad },
+      },
+      {
         provide: GamesStore,
         useValue: {
           initGamesStore: vi.fn(),
@@ -72,6 +81,15 @@ function setup(
       {
         provide: AdminCommentsQueue,
         useValue: { load: vi.fn(), queue: signal([]) },
+      },
+      // The real ones ask the server: `whenStable` then waits for the network
+      {
+        provide: AdminClaimsQueue,
+        useValue: { load: vi.fn(), queue: signal([]) },
+      },
+      {
+        provide: SeasonClosingState,
+        useValue: { ensure: vi.fn(), pending: signal(null) },
       },
       {
         provide: AuthService,
@@ -191,7 +209,7 @@ describe('AdminLayoutComponent', () => {
     );
   });
 
-  it('Games: a new game, the page of the games (S10.120), closing a season (S10.140)', () => {
+  it('Games: a new game, the page of the games (S10.120), the old games (S10.40), closing a season (S10.140)', () => {
     const el = setup();
     const group = el.querySelector('[role="group"][aria-labelledby]')!;
     const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
@@ -204,8 +222,32 @@ describe('AdminLayoutComponent', () => {
     ).toEqual([
       ['New game', '/admin/wizard'],
       ['Games', '/admin/games'],
+      ['Schedule', '/admin/schedule'],
+      ['Process games', '/admin/process'],
       ['Close season', '/admin/season-close'],
     ]);
+  });
+
+  it('the old games that wait are counted in the menu and in the icon at the top (S10.40)', () => {
+    const el = setup();
+    expect(queueLoad).toHaveBeenCalled();
+    expect(
+      el
+        .querySelector('nav a[href="/admin/process"] .count')
+        ?.textContent?.trim(),
+    ).toBe('412');
+    const icon = el.querySelector('main .waiting');
+    expect(icon?.getAttribute('href')).toBe('/admin/process');
+    expect(icon?.getAttribute('aria-label')).toBe('Process games, 412 waiting');
+  });
+
+  it.each([
+    ['the flag is off', (key: string) => key !== 'FF_ADMIN_PROCESS', 'ADMIN'],
+    ['a moderator does not fill the games', true, 'MODERATOR'],
+  ] as const)('no old games: %s', (_, flags, role) => {
+    const el = setup(flags, [], [role]);
+    expect(el.querySelector('a[href="/admin/process"]')).toBeNull();
+    expect(queueLoad).not.toHaveBeenCalled();
   });
 
   it('every link is under a heading: Games, Players, People, Content, Settings (Overview alone)', () => {
@@ -233,7 +275,7 @@ describe('AdminLayoutComponent', () => {
       [...settings.querySelectorAll('a .label')].map(l =>
         l.textContent?.trim(),
       ),
-    ).toEqual(['Roles and permissions', 'Server']);
+    ).toEqual(['Roles and permissions', 'Feature flags', 'Server']);
     const people = el.querySelectorAll('[role="group"]')[2];
     expect(
       [...people.querySelectorAll('a .label')].map(l => l.textContent?.trim()),

@@ -111,9 +111,15 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           role="group"
         >
           <p class="k-row k-between">
-            <b class="k-num">{{ w.teamName(w.teams()[0].id) }} {{ c.a }}%</b>
+            <b class="k-num">
+              <sfl-team-name [name]="w.teamName(w.teams()[0].id)" />
+              &ngsp; {{ c.a }}%
+            </b>
             <span class="k-muted">Win chance · estimate</span>
-            <b class="k-num">{{ w.teamName(w.teams()[1].id) }} {{ c.b }}%</b>
+            <b class="k-num">
+              <sfl-team-name [name]="w.teamName(w.teams()[1].id)" />
+              &ngsp; {{ c.b }}%
+            </b>
           </p>
           <sfl-split-bar
             [a]="c.a"
@@ -212,6 +218,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       }
       @if (w.game().id) {
         <a
+          *sflPage="'/admin/games'"
           sflBtn
           variant="ghost"
           routerLink="/admin/review"

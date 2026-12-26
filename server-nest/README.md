@@ -20,7 +20,7 @@ pnpm dev          # port 3001, Swagger at /rest
 | `pnpm build`         | type check and compile to `dist/`             |
 | `pnpm lint`          | ESLint with `--fix` (`lint:check` without it) |
 | `pnpm vitest run`    | tests once (`pnpm test` is watch mode)        |
-| `pnpm test:coverage` | coverage, threshold 80% on statistics         |
+| `pnpm test:coverage` | coverage, fails below the project floors      |
 
 Unit tests live next to the code (`src/**/*.test.ts`), API tests in `test/api/` run on `mongodb-memory-server` and need no external database.
 

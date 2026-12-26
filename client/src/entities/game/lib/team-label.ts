@@ -36,14 +36,20 @@ export function teamLabels(
   );
 }
 
+export interface ScoreSides {
+  a: string;
+  score: string;
+  b: string;
+}
+
 /**
  * The score with the teams around it, `Team Gromov 3 : 1 Team Romanenko`: the team of the
  * first captain comes first, as the score of the metadata does.
  */
-export function scoreLine(
+export function scoreSides(
   game: GameWithTeams,
   nameOf: (playerId: string) => string | undefined,
-): string {
+): ScoreSides {
   const labels = teamLabels(game, nameOf);
   const meta = game.metadata ?? {};
   const first =
@@ -51,5 +57,18 @@ export function scoreLine(
     game.teams[0]?.id;
   const second = game.teams.find(t => t.id !== first)?.id;
   const name = (id: string | undefined) => (id && labels.get(id)) || '?';
-  return `${name(first)} ${meta.scoreFirstDraft ?? 0} : ${meta.scoreSecondDraft ?? 0} ${name(second)}`;
+  return {
+    a: name(first),
+    score: `${meta.scoreFirstDraft ?? 0} : ${meta.scoreSecondDraft ?? 0}`,
+    b: name(second),
+  };
+}
+
+/** The same in one string, to sort by and for a screen reader. */
+export function scoreLine(
+  game: GameWithTeams,
+  nameOf: (playerId: string) => string | undefined,
+): string {
+  const { a, score, b } = scoreSides(game, nameOf);
+  return `${a} ${score} ${b}`;
 }

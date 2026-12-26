@@ -5,7 +5,7 @@ import {
   type GameChangeDTO,
   type GameEventKind,
 } from '@sfl/schemas';
-import { format } from 'date-fns';
+import { dayText } from '@shared/lib/dates';
 
 /** The names of the page: '' for a player or a team it does not know. */
 export interface HistoryNames {
@@ -66,7 +66,7 @@ const FIELDS: Record<
   playedAt: {
     label: 'date',
     step: GAME,
-    say: v => format(new Date(String(v)), 'd MMM yyyy'),
+    say: v => dayText(String(v)),
   },
   skipped: { label: 'skipped week', step: GAME, say: yesNo },
   halfTimeAfter: {
@@ -120,6 +120,11 @@ const TEXTS: Record<string, ChangeLine> = {
     step: STATISTICS,
   },
   staffNote: { place: 'Game', text: 'the note was changed', step: GAME },
+  skipReason: {
+    place: 'Game',
+    text: 'the reason of the skipped week was changed',
+    step: GAME,
+  },
   description: { place: 'Story', text: 'the story was changed', step: STORY },
   storyAuthorId: {
     place: 'Story',

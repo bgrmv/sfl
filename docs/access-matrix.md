@@ -2,30 +2,30 @@
 
 Кто что видит и может **сейчас** (по коду на 17.12.2026) и что хочет владелец. Правила ролей и иерархия описаны в [roles.md](roles.md). Источники истины: клиент — [app.routes.ts](../client/src/app/app.routes.ts) (`staffGuard` пускает модератора и выше, `authGuard` — только `ADMIN`) и меню [admin-layout.ts](../client/src/pages/admin/ui/admin-layout.ts); сервер — `@Public()` и `@Roles(...)` в контроллерах (без них маршрут открыт только `ADMIN`), матрица [access-matrix.ts](../server-nest/test/helpers/access-matrix.ts).
 
-Обозначения: ✅ можно · — нельзя · 🎯 владелец хочет открыть модератору (17.12.2026) · ❓ не решено. Колонка «prod» — включён ли флаг страницы в `environment.prod.ts`. Выключенный флаг прячет страницу от всех ролей.
+Обозначения: ✅ можно · — нельзя · 🎯 владелец хочет открыть модератору (17.12.2026) · ❓ не решено. Колонка «prod» — был ли флаг страницы включён на проде 17.12.2026; сейчас это показывает страница «Feature flags». Выключенный флаг прячет страницу от всех ролей.
 
 Иерархия: `ADMIN > MODERATOR > USER`, старшая роль может всё, что младшая. `GUEST` — посетитель без входа.
 
 ## Страницы админки (`/admin`)
 
-| Страница                       | Маршрут              | Флаг                  | prod |        MODERATOR        | ADMIN |  Цель для MODERATOR  |
-| ------------------------------ | -------------------- | --------------------- | :--: | :---------------------: | :---: | :------------------: |
-| Вход «Admin dashboard» в шапке | —                    | —                     |  ✅  |           ✅            |  ✅   |          ✅          |
-| Overview                       | `/admin`             | `FF_ADMIN_DASHBOARD`  |  —   |           ✅            |  ✅   |          ✅          |
-| New game / Edit game (мастер)  | `/admin/wizard`      | —                     |  ✅  | 👁 просмотр и «To check» |  ✅   |          🎯          |
-| Games on review                | `/admin/review`      | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
-| Season games                   | `/admin/games`       | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
-| Missing games                  | `/admin/missing`     | `FF_ADMIN_MISSING`    |  ✅  |            —            |  ✅   |          🎯          |
-| Process games                  | `/admin/process`     | `FF_ADMIN_PROCESS`    |  —   |            —            |  ✅   |          🎯          |
-| Schedule                       | `/admin/schedule`    | `FF_ADMIN_SCHEDULE`   |  —   |            —            |  ✅   |          🎯          |
-| Players                        | `/admin/players`     | `FF_ADMIN_PLAYERS`    |  —   |            —            |  ✅   |          🎯          |
-| New player                     | `/admin/players/new` | `FF_ADMIN_NEW_PLAYER` |  —   |            —            |  ✅   |          🎯          |
-| Connect accounts               | `/admin/connect`     | `FF_ADMIN_CONNECT`    |  —   |            —            |  ✅   |          🎯          |
-| Users and access               | `/admin/users`       | `FF_ADMIN_USERS`      |  ✅  |            —            |  ✅   | 🎯 карточка; роли ❓ |
-| Comments                       | `/admin/comments`    | `FF_ADMIN_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
-| Photo and video                | `/admin/media`       | `FF_ADMIN_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
-| Server (S9.3)                  | `/admin/server`      | `FF_ADMIN_SERVER`     |  ✅  |            —            |  ✅   |          —           |
-| Releases (технические заметки) | `/admin/releases`    | `FF_ADMIN_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
+| Страница                       | Маршрут                                                           | Флаг                  | prod |        MODERATOR        | ADMIN |  Цель для MODERATOR  |
+| ------------------------------ | ----------------------------------------------------------------- | --------------------- | :--: | :---------------------: | :---: | :------------------: |
+| Вход «Admin dashboard» в шапке | —                                                                 | —                     |  ✅  |           ✅            |  ✅   |          ✅          |
+| Overview                       | `/admin`                                                          | `FF_ADMIN_DASHBOARD`  |  —   |           ✅            |  ✅   |          ✅          |
+| New game / Edit game (мастер)  | `/admin/wizard`                                                   | —                     |  ✅  | 👁 просмотр и «To check» |  ✅   |          🎯          |
+| Games on review                | `/admin/review`                                                   | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Season games                   | `/admin/games`                                                    | `FF_ADMIN_CONFIRM`    |  ✅  |           ✅            |  ✅   |          ✅          |
+| Missing games                  | `/admin/missing`                                                  | `FF_ADMIN_MISSING`    |  ✅  |            —            |  ✅   |          🎯          |
+| Process games                  | `/admin/process`, `/admin/process/:season/:number` (`games.edit`) | `FF_ADMIN_PROCESS`    |  —   |            —            |  ✅   |          🎯          |
+| Schedule                       | `/admin/schedule`                                                 | `FF_ADMIN_SCHEDULE`   |  —   |            —            |  ✅   |          🎯          |
+| Players                        | `/admin/players`                                                  | `FF_ADMIN_PLAYERS`    |  —   |            —            |  ✅   |          🎯          |
+| New player                     | `/admin/players/new`                                              | `FF_ADMIN_NEW_PLAYER` |  —   |            —            |  ✅   |          🎯          |
+| Connect accounts               | `/admin/connect`                                                  | `FF_ADMIN_CONNECT`    |  —   |            —            |  ✅   |          🎯          |
+| Users and access               | `/admin/users`                                                    | `FF_ADMIN_USERS`      |  ✅  |            —            |  ✅   | 🎯 карточка; роли ❓ |
+| Comments                       | `/admin/comments`                                                 | `FF_ADMIN_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
+| Photo and video                | `/admin/media`                                                    | `FF_ADMIN_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
+| Server (S9.3)                  | `/admin/server`                                                   | `FF_ADMIN_SERVER`     |  ✅  |            —            |  ✅   |          —           |
+| Releases (технические заметки) | `/admin/releases`                                                 | `FF_ADMIN_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
 
@@ -59,6 +59,7 @@
 | Подтвердить матч / снять своё подтверждение                             | `POST`/`DELETE /games/:id/confirm`                                                                 |    ✅     |  ✅   |               ✅                |
 | Отозвать публикацию                                                     | `POST /games/:id/revoke`                                                                           |     —     |  ✅   |               ❓                |
 | Пропущенные субботы                                                     | `GET /games/missing`                                                                               |     —     |  ✅   |               🎯                |
+| Очередь старых матчей: итоги и недели (S10.40)                          | `GET /games/queue`, `GET /games/queue/weeks`                                                       |     —     |  ✅   |               🎯                |
 | Матчи, удалённые раньше: список, вернуть (удалить нельзя, S10.156)      | `GET /games/deleted`, `POST /games/:id/restore`                                                    |     —     |  ✅   |               ❓                |
 | Создать и править игрока                                                | `POST /players`, `PATCH /players/:id`                                                              |     —     |  ✅   |               🎯                |
 | Перевести в архив и обезличить игрока                                   | `DELETE /players/:id`, `POST …/anonymize`                                                          |     —     |  ✅   |               ❓                |
@@ -78,6 +79,7 @@
 | Загрузка сервера (S9.3)                                                 | `GET /server/status`, `GET /server/history`                                                        |     —     |  ✅   |                —                |
 | Фото игрока (S15.4)                                                     | `POST`/`DELETE /players/:id/photo`                                                                 |     —     |  ✅   |               🎯                |
 | Свой аватар (S15.4)                                                     | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                                               | ✅ (свой) |  ✅   |               ✅                |
+| Свой день рождения и кому его показать (S10.180)                        | `GET`/`PUT /me/birthday`                                                                           | ✅ (свой) |  ✅   |               ✅                |
 | Команды                                                                 | `POST /teams`                                                                                      |     —     |  ✅   |               ❓                |
 | Журнал действий                                                         | `GET /audit`                                                                                       |     —     |  ✅   |               ❓                |
 | Роли в базе, миграции                                                   | `POST /roles`, `/migrations/*`                                                                     |     —     |  ✅   |      — (остаётся `ADMIN`)       |

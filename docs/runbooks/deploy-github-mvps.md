@@ -53,7 +53,7 @@ usermod -aG docker deploy
 mkdir -p /opt/edge/sites /opt/sfl/prod
 chown -R deploy:deploy /opt/edge /opt/sfl
 
-# 4. Общая сеть для прокси и проектов
+# 4. Общая сеть для прокси и других проектов. Сеть SFL (sfl-prod-proxy) создаёт деплой
 docker network inspect edge >/dev/null 2>&1 || docker network create edge
 
 # 5. Ротация логов Docker (чтобы не забить диск). Файл уже есть — допишите ключи в него
@@ -184,7 +184,7 @@ SFL_DOMAIN=prod.example.com
 ACME_EMAIL=you@example.com
 ```
 
-Basic Auth нет: сайт открыт, API и админка защищены собственным входом и ролями ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). `/rest/version` проверяет деплой.
+Basic Auth нет: сайт открыт, API и админка защищены собственным входом и ролями ([ADR 0023](../adr/0023-no-staging-dev-and-prod-only.md)). `/rest/version` проверяет деплой, `/rest/health` — ещё и базу.
 
 Caddy слушает 80/443 и сам выпускает сертификаты Let's Encrypt, адрес из шага 1 должен уже указывать на сервер. `ACME_EMAIL` можно не задавать.
 
@@ -223,19 +223,33 @@ Seed на непустой базе ничего не делает, а `--reset`
 ## Шаг 7. Обычный деплой
 
 - **Каждый push в `main`:** CI → сборка образа `ghcr.io/bgrmv/sfl:sha-<коммит>` → ожидание подтверждения в окружении `production` → ssh на сервер → `cd /opt/sfl/prod && docker compose pull && docker compose up -d --wait`. Незавершённое прячется флагами `FF_*`.
-- **Откат или ручной выкат:** в Actions запускаете workflow «Deploy to production» с нужным `sha-<коммит>`, подтверждаете в `production`.
+- **Откат или ручной выкат:** в Actions запускаете workflow «Deploy to production», заполняете только поле `tag` (`sha-<коммит>`), остальные оставляете пустыми, подтверждаете в `production`.
 - **Старые образы удаляются сами:** после деплоя `docker image prune -af --filter "until=168h"` убирает неиспользуемые образы старше недели (запущенные остаются). Образ для отката старше недели сервер заново скачает из GHCR. Проверка места: `docker system df -v | head -20` ([S7.17](../backlog/E07-vps-hosting/S7.17.md)).
 - **Состояние сервера:** последний шаг деплоя пишет в Summary запуска диск, память, место Docker, контейнеры и их перезапуски ([scripts/server-report.sh](../../scripts/server-report.sh), S9.3). Сбой шага деплой не ломает. Графики — в админке, «Server».
 - **Реестр:** workflow «GHCR cleanup» по понедельникам оставляет 60 последних версий пакета (~20 образов), откат возможен на них. Запустить вручную: Actions → «GHCR cleanup» → Run workflow.
-- **Названия запусков:** после push запуск называется первой строкой коммита (GitHub обрезает её примерно на 70 символах), ручной — `Manual deploy of sha-<коммит>`; версия видна в имени задания: `Deploy v1.88.0 to production`. PR сливаем обычным слиянием, без squash. GitHub по умолчанию пишет в первую строку `Merge pull request #…`, поэтому при слиянии замените её на заголовок PR с номером: `fix(client): … (S8.5) (#7)`. Агент передаёт её в `commit_title` вместе с `merge_method=merge`.
+- **Названия запусков** ([S10.172](../backlog/E10-product-features/S10.172.md)): `Deploy 1.107.0: An empty block says what will be here`, то есть версия и заголовок её заметок; откат — `Rollback to sha-<коммит>`. GitHub не умеет прочитать версию из файла для запуска после push, поэтому слияние запускает короткий workflow «Start a deploy» ([deploy-start.yml](../../.github/workflows/deploy-start.yml)), а он — «Deploy to production» с готовым названием. Упал «Start a deploy» — выката не будет: перезапустите его. Список только выкатов: Actions → слева «Deploy to production».
+- **Ждёт только один выкат, самый новый** ([S10.183](../backlog/E10-product-features/S10.183.md)): «Start a deploy» после запуска нового отменяет старые, которые ещё не начали выкладку. Уже идущий выкат и откат он не трогает. Отклонять старый вручную не нужно. Если старый подтвердили в ту же секунду, он сам остановится до обращения к серверу с текстом `a newer deploy is there`: подтвердите новый.
+- **Заголовок слияния.** PR сливаем обычным слиянием, без squash. GitHub по умолчанию пишет в первую строку `Merge pull request #…`, поэтому при слиянии замените её на заголовок PR с номером: `fix(client): … (S8.5) (#7)`. Агент передаёт её в `commit_title` вместе с `merge_method=merge`.
 - **Образ и проверка идут параллельно:** в `deploy.yml` задания `check` и `image` стартуют вместе, деплой ждёт обоих.
 - **Порядок слоёв в `Dockerfile`:** то, что меняется в каждом коммите (`dist`, `public`), копируется после `pnpm install`. Тогда сервер на деплое скачивает ~10–20 МБ, а слой `node_modules` (~165 МБ) — только при изменении lockfile или базового образа.
-- **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый `node:22-bookworm-slim` (`--build-arg NODE_IMAGE=...`). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub (значение `ARG NODE_IMAGE` по умолчанию).
+- **Образы сборки берутся из `mirror.gcr.io`**, зеркала Docker Hub от Google: BuildKit (`driver-opts` у `setup-buildx-action`) и базовый образ Node ([.github/buildkitd.toml](../../.github/buildkitd.toml)). 16.12.2026 Docker Hub четыре раза подряд отказал раннерам («authentication required — incorrect username or password») ещё до сборки. Локально `docker build .` по-прежнему берёт образ с Docker Hub.
+- **Образы закреплены по digest** ([S13.13](../backlog/E13-security-review/S13.13.md)): Node в `Dockerfile`, Caddy в `infra/edge/docker-compose.yml`. Новые версии раз в неделю предлагает Dependabot отдельным PR, он проходит те же проверки.
+- **Права контейнеров** (S13.13): диск приложения только для чтения, писать можно в тома, `/tmp` и `logs` (по 64 МБ в памяти, логи пропадают при пересоздании, те же строки есть в `docker compose logs`). Новая папка для записи требует тома или `tmpfs` в `docker-compose.yml`. Проверка на компьютере с Docker: `docker build -t ghcr.io/bgrmv/sfl:smoke . && scripts/containers-smoke.sh`, в CI она идёт в задании `image`.
+- **Сети:** приложение и Caddy связаны своей сетью `sfl-prod-proxy`, её создаёт деплой. Сеть `edge` остаётся для других проектов сервера.
+- **Прокси сначала проверяется с новыми настройками** в отдельном контейнере. Если проверка не прошла, деплой останавливается, а сайт работает как раньше. Файлы в `/opt/edge/sites` должны быть доступны на чтение всем (`chmod 644`).
 - Версию вместе с `docs/releases/X.Y.Z.md` поднимает каждый PR последним коммитом ветки, PR сливаются по одному ([ADR 0036](../adr/0036-version-per-branch.md)); тег `vX.Y.Z` ставится на этот коммит после слияния. На прод можно подтверждать самый новый запуск: в нём все слитые версии.
 
 ## CI на PR
 
-Каждый PR в `main` запускает [.github/workflows/ci.yml](../../.github/workflows/ci.yml) ([S2.1](../backlog/E02-tests-ci/S2.1.md)): задание `check` (`pnpm install --frozen-lockfile`, затем `pnpm check` без шагов gitleaks) и задание `image` (сборка образа из `Dockerfile` без публикации). Деплой из `main` вызывает тот же `ci.yml` перед сборкой и публикацией образа.
+Каждый PR в `main` запускает [.github/workflows/ci.yml](../../.github/workflows/ci.yml) ([S2.1](../backlog/E02-tests-ci/S2.1.md)): задание `check` (`pnpm install --frozen-lockfile`, затем `pnpm check` целиком, вместе с поиском секретов) и задание `image` (сборка образа из `Dockerfile` без публикации). Деплой из `main` вызывает тот же `ci.yml` перед сборкой и публикацией образа.
+
+**CI нашёл секрет** (упал шаг `secrets:tree` или `secrets:history`, [S8.3](../backlog/E08-security-privacy/S8.3.md)). Журнал публичный, поэтому в нём только число находок. Где они, покажет та же проверка на своём компьютере: `gitleaks git . --redact --verbose -c .gitleaks.toml` (файл, строка и коммит без самого значения; для файлов вместо `git` — `dir`). Репозиторий публичный, поэтому отправленный секрет считается утёкшим: сначала замените его там, где он выдан, потом убирайте из кода. Проверяется история всех веток, и забытый в чужой ветке секрет остановит и остальные PR, пока эту ветку не исправят или не удалят. Ложное срабатывание — исключение с причиной в `.gitleaks.toml`.
+
+**CI нашёл уязвимость** (упал шаг `audit:*`). Обновите пакет через `pnpm update` или задайте `overrides` ([development.md](../development.md#pnpm-overrides)). Уязвимость могли опубликовать сегодня, тогда проверка краснеет и без изменений в коде.
+
+**Упало покрытие** (шаг `packages:coverage`, `server:test` или `client:test`, строка `Coverage for … does not meet …`, [S2.7](../backlog/E02-tests-ci/S2.7.md)). Новый код не покрыт тестами: допишите их. Таблица с покрытием и порогами — на странице запуска, раздел Summary ([development.md](../development.md#покрытие-тестами)).
+
+**Образ запускается и на PR** ([S7.1](../backlog/E07-vps-hosting/S7.1.md)). После сборки `image` выполняет [scripts/image-smoke.sh](../../scripts/image-smoke.sh): поднимает образ с временной MongoDB, спрашивает `/rest/health`, останавливает базу и ждёт `503`. Упал — в журнале строка `FAIL:` и последние строки лога приложения. У себя, где есть Docker: `docker build -t sfl:local . && bash scripts/image-smoke.sh sfl:local`.
 
 Чтобы слить PR можно было только с зелёным CI, владелец один раз настраивает GitHub (у агента нет доступа к настройкам):
 
@@ -246,7 +260,7 @@ Seed на непустой базе ничего не делает, а `--reset`
 
 ### Откат
 
-Обычный путь — Actions → «Deploy» → **Run workflow** с тегом `sha-<полный коммит>` прошлого успешного запуска и подтверждение. Если GitHub недоступен, то же на сервере:
+Обычный путь — Actions → «Deploy to production» → **Run workflow** с тегом `sha-<полный коммит>` в поле `tag` прошлого успешного запуска и подтверждение. Если GitHub недоступен, то же на сервере:
 
 ```bash
 ssh deploy@<сервер>
@@ -262,8 +276,35 @@ docker compose --env-file .env --env-file .deploy.env up -d --wait
 docker compose -f /opt/sfl/prod/docker-compose.yml ps
 docker compose -f /opt/sfl/prod/docker-compose.yml logs --tail=100 app
 docker compose -f /opt/edge/docker-compose.yml logs --tail=100 caddy     # сертификаты и маршруты
-curl -fsS https://<адрес>/rest/version
+curl -fsS https://<адрес>/rest/version      # сервер запущен, какая версия
+curl -sS https://<адрес>/rest/health        # сервер запущен и база отвечает
 ```
+
+Только за последний час: `logs --since=1h` вместо `--tail=100`. Следить на ходу: добавьте `-f`, выход — Ctrl+C.
+
+**Что говорит `/rest/health`** ([S9.2](../backlog/E09-observability/S9.2.md)). `200` и `"status":"ok"` — всё работает. `503` — сервер жив, но база за 2 секунды не ответила: причина в логе `app`, строка `The database does not answer` (одна на весь сбой). Чаще всего это список адресов в Atlas (Network Access) или остановленный кластер. `502` отвечает сам Caddy: не работает `app`. Нет ответа совсем — не работает Caddy или сервер. Адрес открыт всем, поэтому причину сбоя он не называет.
+
+**Логи не заполняют диск.** Docker хранит у каждого контейнера не больше трёх файлов по 10 МБ (`logging` в [docker-compose.yml](../../docker-compose.yml) и [infra/edge/docker-compose.yml](../../infra/edge/docker-compose.yml)), старое стирается само. При пересоздании контейнера, то есть и при выкате, прежние логи `app` исчезают: нужны — сохраните заранее.
+
+### Перезапуск сервисов
+
+Команды безопасны: база в Atlas, фото, дампы и сертификаты лежат в томах. Сайт недоступен несколько секунд. Перед перезапуском посмотрите логи, иначе причина сбоя может потеряться.
+
+```bash
+# Приложение
+cd /opt/sfl/prod
+docker compose --env-file .env --env-file .deploy.env restart app
+docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app   # после правки .env
+
+# Caddy
+cd /opt/edge
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile   # маршруты без ошибок
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile     # перечитать маршруты без простоя
+docker compose restart caddy                                             # Caddy завис
+docker compose up -d                                                     # после правки .env или docker-compose.yml
+```
+
+После перезапуска проверьте `ps` (у `app` должно быть `healthy`) и `/rest/health`. Не выполняйте `docker compose down -v` в `/opt/edge`: `-v` удалит том с сертификатами.
 
 ### Ошибки сборки образа, которые уже были
 

@@ -5,7 +5,6 @@ import {
   ParseEnumPipe,
   ParseIntPipe,
   Query,
-  Req,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -15,8 +14,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
-import type { Request } from 'express';
-import { isSignedIn } from '../players/utils/player-names';
 import { ChartsService } from './charts.service';
 
 /** The rating system a top is made by: the new one (total points) or the old one. */
@@ -51,7 +48,6 @@ export class ChartsController {
     @Query('system', new ParseEnumPipe(TopPlayersSystem))
     system: TopPlayersSystem,
     @Query('season', ParseIntPipe) season: number,
-    @Req() req: Request,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
     if (limit !== undefined && (limit < 1 || limit > MAX_TOP_PLAYERS)) {
@@ -61,12 +57,10 @@ export class ChartsController {
       ? await this.chartsService.topTotalPointsPlayers({
           season,
           limit,
-          signedIn: isSignedIn(req),
         })
       : await this.chartsService.topAncientRatingSystemPlayers({
           season,
           limit,
-          signedIn: isSignedIn(req),
         });
   }
 }

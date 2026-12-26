@@ -57,7 +57,6 @@ import { PageComponent } from '@shared/ui/core/page/page.component';
     PlayersService,
     // Move to the widget
     PlayersStore,
-    AuthService,
   ],
 })
 export class PlayersMainPageComponent {

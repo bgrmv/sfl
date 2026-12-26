@@ -5,6 +5,7 @@ import { PlayersService } from '@entities/player';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
+import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
 import { MIN_LOADING_MS, PositionSelectComponent } from '@shared/ui/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DELAY_MS, StatsBoardPageComponent } from './stats-board.page';
@@ -40,7 +41,6 @@ const player = (
 ) => ({
   id,
   displayName,
-  shortName: displayName,
   active: true,
   mainRole: null,
   metadata: {
@@ -193,10 +193,12 @@ describe('StatsBoardPageComponent (S10.30)', () => {
       ),
     };
   };
+  /** The columns of the table: the top row of the head with its spans. */
   const leaves = (el: HTMLElement) =>
-    [...el.querySelectorAll('thead th')].filter(
-      th => th.getAttribute('colspan') === null,
-    ).length;
+    [...el.querySelectorAll('thead tr:first-child th')].reduce(
+      (n, th) => n + Number(th.getAttribute('colspan') ?? 1),
+      0,
+    );
 
   it('Goals is a group over the kinds; Ancient knows foot and head only', async () => {
     range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
@@ -295,6 +297,20 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     expect(h.routeNativeElement!.textContent).toContain('No players');
   });
 
+  it('an empty table offers to show everyone, then says when it fills (S10.167)', async () => {
+    range.mockReturnValue(of(answer([])));
+    const h = await open('/stats?captains=1&q=nobody');
+    const state = () => h.routeNativeElement!.querySelector('sfl-state')!;
+    expect(state().textContent).toContain('No players match');
+    state().querySelector('button')!.click();
+    await vi.advanceTimersByTimeAsync(MIN_LOADING_MS);
+    h.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/stats?active=0');
+    expect(state().textContent).toContain('No players yet');
+    expect(state().textContent).toContain('The next Saturday is');
+    expect(state().querySelector('button')?.textContent).toContain('all time');
+  });
+
   it('a failed answer has its own state', async () => {
     range.mockReturnValue(throwError(() => new Error('down')));
     const h = await open('/stats?scope=career');
@@ -318,9 +334,15 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     );
     const h = await open('/stats?scope=career');
     const trend = [...h.routeNativeElement!.querySelectorAll('tbody tr')].map(
-      tr => tr.querySelector('td.pts sup')?.textContent?.trim(),
+      tr => tr.querySelector('td.mark sup')?.textContent?.trim(),
     );
     expect(trend).toEqual(['▲1', '▼1', 'NEW']);
+    // The mark has a cell of its own: a wide NEW does not push the points aside (S10.176)
+    const points = [
+      ...h.routeNativeElement!.querySelectorAll('tbody td.pts'),
+    ].map(td => td.textContent?.trim());
+    expect(points.every(text => /^\d+$/.test(text!))).toBe(true);
+    expect(h.routeNativeElement!.querySelectorAll('td.mark').length).toBe(3);
   });
 
   it('the games «from … to …» are a filter of the season: the choice goes to the address', async () => {
@@ -332,9 +354,9 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     )!;
     expect([...from.options].map(o => o.textContent?.trim())).toEqual([
       'First game',
-      'Game 1 · 5 Dec',
-      'Game 2 · 12 Dec',
-      'Game 3 · 19 Dec',
+      'Game 1 · 5 December 2026',
+      'Game 2 · 12 December 2026',
+      'Game 3 · 19 December 2026',
     ]);
     from.value = '2027-2';
     from.dispatchEvent(new Event('change'));
@@ -401,6 +423,44 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     expect(box.getAttribute('aria-label')).toContain('Player ranking');
   });
 
+  it('scrolled sideways, the place, the picture and the C stay, the name goes; the picture tells the name (S10.176)', async () => {
+    range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    const h = await open('/stats');
+    const el = h.routeNativeElement!;
+    const pinned = [...el.querySelectorAll('tbody tr:first-child .pin')];
+    expect(pinned.map(c => c.className.match(/pin-\w+/)?.[0])).toEqual([
+      'pin-rank',
+      'pin-photo',
+      'pin-cap',
+    ]);
+    expect(el.querySelector('td.player')!.classList.contains('pin')).toBe(
+      false,
+    );
+    // One picture in the row, in the pinned cell
+    expect(el.querySelectorAll('tbody tr:first-child sfl-avatar').length).toBe(
+      1,
+    );
+    const tip = el.querySelector('td.pin-photo sfl-name-tip')!;
+    const hover = () =>
+      Object.assign(new Event('pointerenter'), { pointerType: 'mouse' });
+    const shown = () => tip.querySelector('[role="tooltip"]');
+    tip.dispatchEvent(hover());
+    h.detectChanges();
+    expect(shown()).toBeNull(); // the name is right beside it
+
+    const box = el.querySelector('.board-box')!;
+    Object.defineProperties(box, {
+      scrollLeft: { value: 200 },
+      scrollWidth: { value: 900 },
+      clientWidth: { value: 300 },
+    });
+    box.dispatchEvent(new Event('scroll'));
+    h.detectChanges();
+    tip.dispatchEvent(hover());
+    h.detectChanges();
+    expect(shown()?.textContent).toContain('Anna');
+  });
+
   it('marks the captains and filters them with a box of their own', async () => {
     // A captain of a game of the period; the flag of the card counts for nothing
     const bob = player('b', 'Bob', 3);
@@ -416,11 +476,11 @@ describe('StatsBoardPageComponent (S10.30)', () => {
     const h = await open('/stats?captains=1');
     const rows = h.routeNativeElement!.querySelectorAll('tbody tr');
     expect(rows.length).toBe(1);
-    // The strip with the C closes the player cell
-    const cell = rows[0].querySelector('td.player')!;
-    expect(cell.textContent).toContain('Bob');
-    expect(cell.querySelector('.cap')?.textContent?.trim()).toBe('C');
-    expect(cell.textContent).toContain('captain');
+    expect(rows[0].querySelector('td.player')!.textContent).toContain('Bob');
+    // The strip with the C is a column of its own: it stays when the name scrolls away
+    const strip = rows[0].querySelector('td.pin-cap')!;
+    expect(strip.querySelector('.cap')?.textContent?.trim()).toBe('C');
+    expect(strip.textContent).toContain('Captain');
     expect(rows[0].querySelector('td.rank .cap')).toBeNull();
     // The captains are placed among themselves
     expect(rows[0].querySelector('td.rank')?.textContent?.trim()).toBe('1');
@@ -566,6 +626,61 @@ describe('StatsBoardPageComponent (S10.30)', () => {
       );
       const h = await open('/stats?scope=career&sort=strC');
       expect(cells(h.routeNativeElement!, 'career')).toEqual(['1.33', '2.67']);
+    });
+  });
+
+  describe('the preferences of the person (S10.169)', () => {
+    const chosen = () => localStorage.getItem(RATING_SYSTEM_KEY);
+    beforeEach(() => {
+      localStorage.clear();
+      range.mockReturnValue(of(answer([player('a', 'Anna', 5)])));
+    });
+    afterEach(() => localStorage.clear());
+
+    it('opening the page keeps the system chosen on another page', async () => {
+      localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+      const h = await open('/stats');
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBe('Positional');
+      expect(TestBed.inject(Router).url).toBe('/stats?system=positional');
+      expect(
+        h
+          .routeNativeElement!.querySelector(
+            '[aria-label="Scoring system"] [aria-checked="true"]',
+          )
+          ?.textContent?.trim(),
+      ).toBe('Positional');
+    });
+
+    it('a link with a system shows it and changes no choice; the switch does', async () => {
+      const h = await open('/stats?system=positional');
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBeNull();
+      const ancient = [
+        ...h.routeNativeElement!.querySelectorAll<HTMLButtonElement>(
+          '[aria-label="Scoring system"] button',
+        ),
+      ].find(b => b.textContent?.trim() === 'Ancient')!;
+      ancient.click();
+      await vi.runAllTimersAsync();
+      expect(chosen()).toBe('Ancient');
+      expect(TestBed.inject(Router).url).toBe('/stats');
+    });
+
+    it('opens as the account says and writes it to the address', async () => {
+      TestBed.inject(AuthService).setUser({
+        id: 'u1',
+        email: null,
+        roles: ['USER'],
+        preferences: { season: 'career', view: 'cards', values: 'game' },
+      });
+      await open('/stats');
+      await vi.runAllTimersAsync();
+      expect(range).toHaveBeenCalledWith({});
+      expect(range).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).toBe(
+        '/stats?scope=career&values=game&min=5&view=cards',
+      );
     });
   });
 });

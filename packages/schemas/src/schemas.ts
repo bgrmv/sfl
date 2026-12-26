@@ -171,7 +171,7 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 
 /**
  * The person behind a player. `id`, `email` and `hasGoogle` are sent to an ADMIN only, `surname`
- * to the signed-in (S10.95); everybody gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
+ * to who opens the admin area (S10.95); everybody gets `name`, `nickname` and `avatar` (S8.10, S10.155). The email is
  * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
@@ -180,7 +180,7 @@ export const playerUserShape = z.object({
   hasGoogle: z.optional(z.boolean()),
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
-  /** The nickname of the person, public like the name (S10.155). */
+  /** The nickname of the person (S10.155); absent for the site when it says the surname (S10.95). */
   nickname: z.optional(z.string()),
   avatar: z.optional(z.string()),
   /** Gravatar by the hash of the email when there is no `avatar`; the email stays on the server (S10.30). */
@@ -231,18 +231,20 @@ export type TopFansQuery = z.infer<typeof topFansQuerySchema>;
 export const playerShape = z.object({
   id: z.string(),
   /**
-   * The name to show, made by the server for who asks (`displayNames` of `@sfl/domain`, S10.95):
-   * "Ivan Petrov" for the signed-in, "Ivan P." for a visitor, namesakes with the number.
+   * The name to show, made by the server (`displayNames` of `@sfl/domain`, S10.95): "Ivan P.",
+   * namesakes with the number.
    */
   displayName: z.string(),
-  /** For a tight place: "I. Petrov". */
-  shortName: z.string(),
+  /** "Ivan Petrov": for the admin area, sent only to who opens it. */
+  wholeName: z.optional(z.string()),
   number: z.optional(z.number()),
   avatar: z.optional(z.string()),
   /** The photo an admin set, `avatars/<key>` (S15.4): shown until the person has an own one. */
   photo: z.optional(z.string()),
   /** Tells namesakes apart; only for who keeps players (S10.106). */
   note: z.optional(z.string()),
+  /** The first calendar year in the league; only for who keeps players (S10.184). */
+  startYear: z.optional(z.number()),
   /** The seasons (end years) the player plays the captains tournament in (S10.138). */
   tournamentSeasons: z.optional(z.array(z.number())),
   /** The games the person of the player came to as a fan (S10.141); absent: none. */
@@ -261,6 +263,15 @@ export const playersSchema = z.array(playerSchema);
 export const tournamentEntrantsSchema = z.object({
   season: z.int(),
   playerIds: z.array(z.string()),
+  /** The pairs of the organizer's calendar by the ids of the players, the first draft first. */
+  calendar: z._default(
+    z.array(
+      z.object({ number: z.int(), first: z.string(), second: z.string() }),
+    ),
+    [],
+  ),
+  /** Names of the calendar that match no player; for the staff only (S10.95). */
+  unknown: z.optional(z.array(z.string())),
 });
 export type TournamentEntrants = z.infer<typeof tournamentEntrantsSchema>;
 
@@ -347,6 +358,106 @@ export const playerSeasonGamesSchema = z.object({
   ),
 });
 
+/** `GET /stats/players/:id/profile`: a season as its end year, or `all` for the career. */
+export const playerProfileQuerySchema = z.object({
+  season: z
+    .string()
+    .check(z.regex(/^(\d{4}|all)$/, 'A season is its end year, 2027, or all')),
+});
+
+/** Games and their outcomes; an injury or an unknown outcome is only in `games`. */
+const recordShape = {
+  games: z.number(),
+  won: z.number(),
+  draws: z.number(),
+  lost: z.number(),
+};
+export const playerRecordSchema = z.object(recordShape);
+
+/** The outcomes of the player in the games with another one. */
+export const playerPairSchema = z.object({
+  playerId: z.string(),
+  ...recordShape,
+});
+
+/** An axis of the radar: 1 is the best of the league (GLOSSARY «Стиль игры»). */
+export const playerStyleAxisSchema = z.object({
+  axis: z.enum(['goals', 'assists', 'headers', 'wins', 'mvp', 'presence']),
+  value: z.number(),
+  average: z.number(),
+});
+
+const systemProfileSchema = z.object({
+  style: z.array(playerStyleAxisSchema),
+  opponents: z.array(playerPairSchema),
+  allies: z.array(playerPairSchema),
+  /** The colours of the teams: BMW is yellow, HONDA is red. */
+  colors: z.object({ yellow: playerRecordSchema, red: playerRecordSchema }),
+});
+
+/** How a player plays, by the published games of a season or the career (S10.58). */
+export const playerProfileSchema = z.object({
+  /** The starting roles, the most often first; empty without games of S26/27. */
+  positions: z.array(z.object({ role: z.string(), games: z.number() })),
+  ancient: systemProfileSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemProfileSchema),
+});
+
+/** `GET /stats/compare`: two players and a season as its end year, or `all` for the career. */
+export const playersCompareQuerySchema = z
+  .object({
+    a: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    b: z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id')),
+    season: playerProfileQuerySchema.shape.season,
+  })
+  .check(
+    z.refine(q => q.a.toLowerCase() !== q.b.toLowerCase(), {
+      path: ['b'],
+      error: 'Two different players are needed',
+    }),
+  );
+
+/** A game both players were in; `scoreA` is of the team of the first, `scoreB` of its rival. */
+export const meetingGameSchema = z.object({
+  id: z.string(),
+  season: z.number(),
+  number: z.number(),
+  playedAt: z.string(),
+  together: z.boolean(),
+  scoreA: z.number(),
+  scoreB: z.number(),
+});
+
+/** The games a player captained: with the first draft and with the second. */
+export const captainResultsSchema = z.object({
+  first: playerRecordSchema,
+  second: playerRecordSchema,
+  goalsFor: z.number(),
+  goalsAgainst: z.number(),
+});
+
+/** The records are from the side of the first player, by the score of the game. */
+export const systemComparisonSchema = z.object({
+  against: playerRecordSchema,
+  together: playerRecordSchema,
+  /** The last five, the newest first. */
+  last: z.array(meetingGameSchema),
+  captains: z.object({
+    meetings: playerRecordSchema,
+    last: z.array(meetingGameSchema),
+    a: captainResultsSchema,
+    b: captainResultsSchema,
+  }),
+});
+
+/** Two players in the published games of a season or the career (S10.59). */
+export const playersCompareSchema = z.object({
+  ancient: systemComparisonSchema,
+  /** `null` without games of S26/27: there is no positional system before. */
+  positional: z.nullable(systemComparisonSchema),
+});
+
 /**
  * What the edit dialog of a player changes (S3.16). The form checks it with
  * `validateStandardSchema`; the messages are the ones shown under the field.
@@ -373,6 +484,8 @@ export type PlayerEditForm = z.infer<typeof playerEditFormSchema>;
 
 /** The longest note of a player (S10.106). */
 export const PLAYER_NOTE_MAX = 500;
+/** The oldest games of the league are of 1980: nobody started earlier (S10.184). */
+export const PLAYER_START_YEAR_MIN = 1980;
 
 // ---- Media (photos, S10.19) --------------------------------------------------
 
@@ -1038,6 +1151,8 @@ export const gameShape = z.object({
    * works with drafts. Not `note`: the migration `round-review` removes an old `note`.
    */
   staffNote: z.optional(z.string()),
+  /** Why there was no game that week (S10.32): only in a skipped week, empty without a reason. */
+  skipReason: z.optional(z.string()),
   /** The accounts of the fans as the game keeps them (S10.141): only for the staff. */
   fanIds: z.optional(z.array(z.string())),
   /** The fans of the game: public, they count for nothing. */
@@ -1188,6 +1303,49 @@ export const missingGamesSchema = z.object({
 });
 export type MissingGames = z.infer<typeof missingGamesSchema>;
 
+/** The filters of the queue of old games (S10.40), as `GET /games/queue/weeks?show=` names them. */
+export const QUEUE_SHOWS = [
+  'waiting',
+  'note',
+  'no-note',
+  'started',
+  'processed',
+] as const;
+const queueCounts = {
+  waiting: z.int(),
+  started: z.int(),
+  published: z.int(),
+  skipped: z.int(),
+};
+const queueWeekShape = {
+  season: z.int(),
+  number: z.int().check(z.gte(1), z.lte(53)),
+};
+/** `GET /games/queue`: how much of the past Saturdays is processed (GLOSSARY: Очередь обработки). */
+export const processQueueSchema = z.object({
+  ...queueCounts,
+  total: z.int(),
+  withNote: z.int(),
+  archive: z.int(),
+  seasons: z.array(z.object({ season: z.int(), ...queueCounts })),
+  next: z.nullable(z.object(queueWeekShape)),
+});
+export type ProcessQueue = z.infer<typeof processQueueSchema>;
+/** `GET /games/queue/weeks`: a portion of the queue, the newest week first. */
+export const queueWeeksSchema = z.object({
+  total: z.int(),
+  weeks: z.array(
+    z.object({
+      ...queueWeekShape,
+      state: z.enum(['waiting', 'started', 'published', 'skipped']),
+      gameId: z.nullable(z.string()),
+      /** The beginning of the note, in one line; empty without one. */
+      note: z.string(),
+    }),
+  ),
+});
+export type QueueWeeks = z.infer<typeof queueWeeksSchema>;
+
 /** The only site a round review may come from (GLOSSARY: Обзор тура). */
 export const REVIEW_HOST = 'sport.kornatovsky.lv';
 /** The longest text of a review: a whole page with the totals of the season fits. */
@@ -1203,6 +1361,18 @@ export const storyAuthorOptionsSchema = z.array(storyAuthorOptionSchema);
 export type StoryAuthorOption = z.infer<typeof storyAuthorOptionSchema>;
 /** The longest note of the staff on a game (S10.103): a pasted page fits. */
 export const STAFF_NOTE_MAX = 20000;
+
+/** The longest public reason of a skipped week (S10.32): one line. */
+export const SKIP_REASON_MAX = 200;
+/** `GET /games/skipped?season=`: the weeks without a game, for everybody; the oldest first. */
+export const skippedWeekSchema = z.object({
+  season: z.int(),
+  number: z.int(),
+  /** Empty when nobody wrote it. */
+  reason: z.string(),
+});
+export const skippedWeeksSchema = z.array(skippedWeekSchema);
+export type SkippedWeek = z.infer<typeof skippedWeekSchema>;
 
 /** Why the link of a round review is refused, or null; an empty link is fine. */
 export function reviewLinkProblem(link: string): string | null {
@@ -1246,6 +1416,8 @@ const gameInputFields = {
     z.transform(value => value ?? null),
   ),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
+  /** Why there is no game that week (S10.32): public; kept only in a skipped week. */
+  skipReason: z._default(text.check(z.maxLength(SKIP_REASON_MAX)), ''),
   /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
   fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),
@@ -1334,7 +1506,10 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
     return violations;
   }
 
-  for (const team of game.teams) {
+  // A new game without statistics is only its date and its note (S10.40): no squads yet
+  const noteOnly =
+    game.status === EnumGameStatus.New && !game.statistics.length;
+  for (const team of noteOnly ? [] : game.teams) {
     const captains = new Set(
       game.statistics
         .filter(stat => stat.isCaptain && stat.teamId === team.id)
@@ -1663,11 +1838,7 @@ export type InvitationDTO = z.infer<typeof invitationSchema>;
 
 /** What the page of the link shows: the card of the player and the time left, nothing private. */
 export const invitationPreviewSchema = z.object({
-  player: z.object({
-    nickname: z.string(),
-    name: z.string(),
-    surname: z.string(),
-  }),
+  player: z.object({ displayName: z.string(), nickname: z.string() }),
   expiresAt: z.string(),
 });
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
@@ -1765,6 +1936,89 @@ export const profileInputSchema = z.object({
   ),
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+// ---- Birthdays (S10.180) -----------------------------------------------------------
+
+/** Who is told the birthday: nobody, or everybody the day and the month, or with the age. */
+export const BIRTHDAY_VISIBILITIES = ['hidden', 'day', 'age'] as const;
+export type BirthdayVisibility = (typeof BIRTHDAY_VISIBILITIES)[number];
+
+/** The own birthday, for the person alone: `PUT /me/birthday`. */
+export const birthdayInputSchema = z.object({
+  /** `1991-03-02`; `null` removes the date, and the choice with it. */
+  birthDate: z.nullable(
+    z.iso
+      .date()
+      .check(
+        z.refine(
+          day => day >= '1900-01-01' && Date.parse(day) <= Date.now(),
+          'A birth date between 1900 and today',
+        ),
+      ),
+  ),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type BirthdayInput = z.infer<typeof birthdayInputSchema>;
+
+/** The own birthday as stored; `hidden` until the person chooses. */
+export const birthdaySchema = z.object({
+  birthDate: z.nullable(z.string()),
+  visibility: z.enum(BIRTHDAY_VISIBILITIES),
+});
+export type Birthday = z.infer<typeof birthdaySchema>;
+
+/**
+ * A birthday the site tells about, for everybody: only of who agreed, today or in a week at
+ * most. No year of birth; `turns` only of who shows the age.
+ */
+export const shownBirthdaySchema = z.object({
+  playerId: z.string(),
+  /** The day of the coming birthday, `2026-12-28`. */
+  on: z.string(),
+  inDays: z.int(),
+  turns: z.optional(z.int()),
+});
+export const shownBirthdaysSchema = z.array(shownBirthdaySchema);
+export type ShownBirthdayDTO = z.infer<typeof shownBirthdaySchema>;
+
+// ---- Own preferences (S10.169) ------------------------------------------------
+
+/** The season the pages open with: of today, the one opened last, the whole career. */
+export const PREFERRED_SEASONS = ['current', 'last', 'career'] as const;
+export type PreferredSeason = (typeof PREFERRED_SEASONS)[number];
+
+const preferenceFields = {
+  season: z.enum(PREFERRED_SEASONS),
+  view: z.enum(['table', 'cards']),
+  values: z.enum(['total', 'game']),
+  system: z.enum(['Ancient', 'Positional']),
+  /** `auto`: as the device has it (S10.50). */
+  theme: z.enum(['light', 'dark', 'auto']),
+  /** The season opened last, by its end year: what `season: 'last'` means. */
+  lastSeason: z.int().check(z.gte(2011), z.lte(2100)),
+};
+
+/** How the pages open for the person. A field that is not there: as the site does. */
+export const preferencesSchema = z.object({
+  season: z.optional(preferenceFields.season),
+  view: z.optional(preferenceFields.view),
+  values: z.optional(preferenceFields.values),
+  system: z.optional(preferenceFields.system),
+  theme: z.optional(preferenceFields.theme),
+  lastSeason: z.optional(preferenceFields.lastSeason),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+/** A change of some preferences; `null` gives the choice back to the site. */
+export const preferencesInputSchema = z.strictObject({
+  season: z.optional(z.nullable(preferenceFields.season)),
+  view: z.optional(z.nullable(preferenceFields.view)),
+  values: z.optional(z.nullable(preferenceFields.values)),
+  system: z.optional(z.nullable(preferenceFields.system)),
+  theme: z.optional(z.nullable(preferenceFields.theme)),
+  lastSeason: z.optional(z.nullable(preferenceFields.lastSeason)),
+});
+export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
 
 // ---- Open registration (S8.20, ADR 0027) ------------------------------------------
 
@@ -2278,11 +2532,10 @@ export type PermissionInput = z.infer<typeof permissionInputSchema>;
 export const myPermissionsSchema = z.object({ keys: z.array(z.string()) });
 export type MyPermissions = z.infer<typeof myPermissionsSchema>;
 
-// ---- Feature flags by role (S8.29, ADR 0037) ----------------------------------
+// ---- Feature flags by role (S8.29, ADR 0038) ----------------------------------
 
-/** Who sees a feature, from nobody down the ladder of roles to every visitor. */
+/** Who sees a feature that is on, from the admin down the ladder of roles to every visitor. */
 export const FEATURE_AUDIENCES = [
-  'NOBODY',
   'ADMIN',
   'EDITOR',
   'MODERATOR',
@@ -2294,14 +2547,14 @@ export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
 /** The flag of the page that turns the flags: hidden, it could not be brought back. */
 export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
 
-/** `FF_<NAME>`: the list of the flags lives in the client, the server knows the mask. */
+/** `FF_<NAME>`; the server also asks for a flag of the catalog. */
 export const featureFlagSchema = z
   .string()
   .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));
 
 /**
- * The flags the owner moved, for the person who asks: on and off. A flag that is
- * in neither list stays as the release has it.
+ * Every flag of the server for the person who asks: on and off. A flag that is in
+ * neither list (a client newer than the server) stays as the build has it.
  */
 export const featuresSchema = z.object({
   on: z.array(z.string()),
@@ -2309,15 +2562,27 @@ export const featuresSchema = z.object({
 });
 export type Features = z.infer<typeof featuresSchema>;
 
-/** The audience of one flag; null: the owner moved nothing, the release decides. */
+/** One flag as the admin sees it: the switch, who sees it when it is on, and since when it is so. */
 export const featureAudienceSchema = z.object({
   key: z.string(),
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
+  enabled: z.boolean(),
+  audience: z.enum(FEATURE_AUDIENCES),
+  changedAt: z.nullable(z.string()),
 });
 export type FeatureAudienceRow = z.infer<typeof featureAudienceSchema>;
 export const featureAudiencesSchema = z.array(featureAudienceSchema);
 
-export const featureAudienceInputSchema = z.object({
-  audience: z.nullable(z.enum(FEATURE_AUDIENCES)),
-});
+/** The switch, the audience or both; what is not sent stays as it is. */
+export const featureAudienceInputSchema = z
+  .object({
+    enabled: z.optional(z.boolean()),
+    audience: z.optional(z.enum(FEATURE_AUDIENCES)),
+  })
+  .check(
+    z.refine(
+      ({ enabled, audience }) =>
+        enabled !== undefined || audience !== undefined,
+      'Send enabled or audience',
+    ),
+  );
 export type FeatureAudienceInput = z.infer<typeof featureAudienceInputSchema>;

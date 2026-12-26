@@ -1156,6 +1156,111 @@
         "tags": ["me"]
       }
     },
+    "/rest/me/birthday": {
+      "get": {
+        "operationId": "MeController_birthday",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Birthday"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      },
+      "put": {
+        "operationId": "MeController_setBirthday",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthdayInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Birthday"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
+    "/rest/me/preferences": {
+      "patch": {
+        "operationId": "MeController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
     "/rest/access-requests": {
       "post": {
         "operationId": "AccessRequestsController_create",
@@ -1695,6 +1800,39 @@
         "tags": ["players"]
       }
     },
+    "/rest/players/birthdays": {
+      "get": {
+        "operationId": "PlayersController_birthdays",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShownBirthday"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["players"],
+        "security": []
+      }
+    },
     "/rest/players/tournament/{season}": {
       "get": {
         "operationId": "PlayersController_tournamentEntrants",
@@ -1710,7 +1848,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The entrants of the captains tournament of the season (S10.138): `{ season, playerIds }`",
+            "description": "The entrants of the captains tournament of the season (S10.138) and the calendar of the organizer by the ids of the players; `unknown` only for the staff",
             "content": {
               "application/json": {
                 "schema": {
@@ -1913,6 +2051,7 @@
                     "minLength": 1
                   },
                   "number": {
+                    "nullable": true,
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 999
@@ -1920,6 +2059,12 @@
                   "note": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "startYear": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 1980,
+                    "maximum": 9007199254740991
                   },
                   "status": {
                     "type": "string",
@@ -1932,6 +2077,7 @@
                     ]
                   },
                   "position": {
+                    "nullable": true,
                     "type": "string",
                     "enum": ["GK", "DEF", "MID", "FWD"]
                   },
@@ -2709,6 +2855,48 @@
         "security": []
       }
     },
+    "/rest/games/skipped": {
+      "get": {
+        "operationId": "GamesController_skipped",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The skipped weeks of the season with the public reason, the oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SkippedWeek"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"],
+        "security": []
+      }
+    },
     "/rest/games/missing": {
       "get": {
         "operationId": "GamesController_missing",
@@ -2720,6 +2908,99 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MissingGames"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
+    "/rest/games/queue": {
+      "get": {
+        "operationId": "GamesController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "How many past Saturdays wait, are in work and are done, by season, and the next one to process",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessQueue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
+    "/rest/games/queue/weeks": {
+      "get": {
+        "operationId": "GamesController_queueWeeks",
+        "parameters": [
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["waiting", "note", "no-note", "started", "processed"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 500, 20 by default",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A portion of the queue, the newest week first, with the beginning of each note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueWeeks"
                 }
               }
             }
@@ -5342,6 +5623,116 @@
         "security": []
       }
     },
+    "/rest/stats/players/{id}/profile": {
+      "get": {
+        "operationId": "StatsController_playerProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
+    "/rest/stats/compare": {
+      "get": {
+        "operationId": "StatsController_compare",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027",
+              "type": "string"
+            }
+          },
+          {
+            "name": "b",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "a",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayersCompare"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ids or season"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["stats"],
+        "security": []
+      }
+    },
     "/rest/permissions": {
       "get": {
         "operationId": "PermissionsController_list",
@@ -5420,6 +5811,39 @@
           }
         },
         "tags": ["permissions"]
+      }
+    },
+    "/rest/health": {
+      "get": {
+        "operationId": "HealthController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The site cannot work now: the database does not answer"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["health"],
+        "security": []
       }
     },
     "/rest/version": {
@@ -6588,7 +7012,7 @@
           "displayName": {
             "type": "string"
           },
-          "shortName": {
+          "wholeName": {
             "type": "string"
           },
           "number": {
@@ -6602,6 +7026,9 @@
           },
           "note": {
             "type": "string"
+          },
+          "startYear": {
+            "type": "number"
           },
           "tournamentSeasons": {
             "type": "array",
@@ -6675,7 +7102,7 @@
             "additionalProperties": {}
           }
         },
-        "required": ["id", "displayName", "shortName", "user"],
+        "required": ["id", "displayName", "user"],
         "additionalProperties": {}
       },
       "PlayerCreationDTO": {
@@ -6689,6 +7116,17 @@
           }
         },
         "required": ["nickname", "user"]
+      },
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": ["ok"]
+          }
+        },
+        "required": ["status"]
       },
       "VersionDto": {
         "type": "object",
@@ -7081,6 +7519,9 @@
             "type": "boolean"
           },
           "staffNote": {
+            "type": "string"
+          },
+          "skipReason": {
             "type": "string"
           },
           "fanIds": {
@@ -8351,7 +8792,7 @@
                 "displayName": {
                   "type": "string"
                 },
-                "shortName": {
+                "wholeName": {
                   "type": "string"
                 },
                 "number": {
@@ -8365,6 +8806,9 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "startYear": {
+                  "type": "number"
                 },
                 "tournamentSeasons": {
                   "type": "array",
@@ -8452,7 +8896,6 @@
               "required": [
                 "id",
                 "displayName",
-                "shortName",
                 "user",
                 "active",
                 "mainRole",
@@ -8472,6 +8915,798 @@
           "positionalGames",
           "players"
         ],
+        "additionalProperties": false
+      },
+      "PlayerProfile": {
+        "type": "object",
+        "properties": {
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "games": {
+                  "type": "number"
+                }
+              },
+              "required": ["role", "games"],
+              "additionalProperties": false
+            }
+          },
+          "ancient": {
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "axis": {
+                      "type": "string",
+                      "enum": [
+                        "goals",
+                        "assists",
+                        "headers",
+                        "wins",
+                        "mvp",
+                        "presence"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "average": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["axis", "value", "average"],
+                  "additionalProperties": false
+                }
+              },
+              "opponents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "allies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "yellow": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "red": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["yellow", "red"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["style", "opponents", "allies", "colors"],
+            "additionalProperties": false
+          },
+          "positional": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "axis": {
+                      "type": "string",
+                      "enum": [
+                        "goals",
+                        "assists",
+                        "headers",
+                        "wins",
+                        "mvp",
+                        "presence"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "average": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["axis", "value", "average"],
+                  "additionalProperties": false
+                }
+              },
+              "opponents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "allies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "playerId": {
+                      "type": "string"
+                    },
+                    "games": {
+                      "type": "number"
+                    },
+                    "won": {
+                      "type": "number"
+                    },
+                    "draws": {
+                      "type": "number"
+                    },
+                    "lost": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["playerId", "games", "won", "draws", "lost"],
+                  "additionalProperties": false
+                }
+              },
+              "colors": {
+                "type": "object",
+                "properties": {
+                  "yellow": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "red": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["yellow", "red"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["style", "opponents", "allies", "colors"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positions", "ancient", "positional"],
+        "additionalProperties": false
+      },
+      "PlayersCompare": {
+        "type": "object",
+        "properties": {
+          "ancient": {
+            "type": "object",
+            "properties": {
+              "against": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "together": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "last": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "season": {
+                      "type": "number"
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "playedAt": {
+                      "type": "string"
+                    },
+                    "together": {
+                      "type": "boolean"
+                    },
+                    "scoreA": {
+                      "type": "number"
+                    },
+                    "scoreB": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "season",
+                    "number",
+                    "playedAt",
+                    "together",
+                    "scoreA",
+                    "scoreB"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "captains": {
+                "type": "object",
+                "properties": {
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "last": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "season": {
+                          "type": "number"
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "playedAt": {
+                          "type": "string"
+                        },
+                        "together": {
+                          "type": "boolean"
+                        },
+                        "scoreA": {
+                          "type": "number"
+                        },
+                        "scoreB": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "season",
+                        "number",
+                        "playedAt",
+                        "together",
+                        "scoreA",
+                        "scoreB"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["meetings", "last", "a", "b"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["against", "together", "last", "captains"],
+            "additionalProperties": false
+          },
+          "positional": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "against": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "together": {
+                "type": "object",
+                "properties": {
+                  "games": {
+                    "type": "number"
+                  },
+                  "won": {
+                    "type": "number"
+                  },
+                  "draws": {
+                    "type": "number"
+                  },
+                  "lost": {
+                    "type": "number"
+                  }
+                },
+                "required": ["games", "won", "draws", "lost"],
+                "additionalProperties": false
+              },
+              "last": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "season": {
+                      "type": "number"
+                    },
+                    "number": {
+                      "type": "number"
+                    },
+                    "playedAt": {
+                      "type": "string"
+                    },
+                    "together": {
+                      "type": "boolean"
+                    },
+                    "scoreA": {
+                      "type": "number"
+                    },
+                    "scoreB": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "season",
+                    "number",
+                    "playedAt",
+                    "together",
+                    "scoreA",
+                    "scoreB"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "captains": {
+                "type": "object",
+                "properties": {
+                  "meetings": {
+                    "type": "object",
+                    "properties": {
+                      "games": {
+                        "type": "number"
+                      },
+                      "won": {
+                        "type": "number"
+                      },
+                      "draws": {
+                        "type": "number"
+                      },
+                      "lost": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["games", "won", "draws", "lost"],
+                    "additionalProperties": false
+                  },
+                  "last": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "season": {
+                          "type": "number"
+                        },
+                        "number": {
+                          "type": "number"
+                        },
+                        "playedAt": {
+                          "type": "string"
+                        },
+                        "together": {
+                          "type": "boolean"
+                        },
+                        "scoreA": {
+                          "type": "number"
+                        },
+                        "scoreB": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "season",
+                        "number",
+                        "playedAt",
+                        "together",
+                        "scoreA",
+                        "scoreB"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "a": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  },
+                  "b": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "second": {
+                        "type": "object",
+                        "properties": {
+                          "games": {
+                            "type": "number"
+                          },
+                          "won": {
+                            "type": "number"
+                          },
+                          "draws": {
+                            "type": "number"
+                          },
+                          "lost": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["games", "won", "draws", "lost"],
+                        "additionalProperties": false
+                      },
+                      "goalsFor": {
+                        "type": "number"
+                      },
+                      "goalsAgainst": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["first", "second", "goalsFor", "goalsAgainst"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["meetings", "last", "a", "b"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["against", "together", "last", "captains"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["ancient", "positional"],
         "additionalProperties": false
       },
       "PlayerSeasonGames": {
@@ -8643,6 +9878,11 @@
             "default": "",
             "type": "string",
             "maxLength": 20000
+          },
+          "skipReason": {
+            "default": "",
+            "type": "string",
+            "maxLength": 200
           },
           "fanIds": {
             "type": "array",
@@ -9301,6 +10541,11 @@
             "type": "string",
             "maxLength": 20000
           },
+          "skipReason": {
+            "default": "",
+            "type": "string",
+            "maxLength": 200
+          },
           "fanIds": {
             "type": "array",
             "items": {
@@ -9709,39 +10954,32 @@
           "key": {
             "type": "string"
           },
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
+          },
+          "changedAt": {
+            "nullable": true,
+            "type": "string"
           }
         },
-        "required": ["key", "audience"],
+        "required": ["key", "enabled", "audience", "changedAt"],
         "additionalProperties": false
       },
       "FeatureAudienceInput": {
         "type": "object",
         "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
           "audience": {
-            "nullable": true,
             "type": "string",
-            "enum": [
-              "NOBODY",
-              "ADMIN",
-              "EDITOR",
-              "MODERATOR",
-              "USER",
-              "EVERYONE"
-            ]
+            "enum": ["ADMIN", "EDITOR", "MODERATOR", "USER", "EVERYONE"]
           }
-        },
-        "required": ["audience"]
+        }
       },
       "FanOption": {
         "type": "object",
@@ -10327,17 +11565,14 @@
           "player": {
             "type": "object",
             "properties": {
+              "displayName": {
+                "type": "string"
+              },
               "nickname": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "surname": {
                 "type": "string"
               }
             },
-            "required": ["nickname", "name", "surname"],
+            "required": ["displayName", "nickname"],
             "additionalProperties": false
           },
           "expiresAt": {
@@ -10834,6 +12069,239 @@
         },
         "required": ["reason"]
       },
+      "ProcessQueue": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "started": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "published": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "withNote": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "archive": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "waiting": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "started": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "published": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "season",
+                "waiting",
+                "started",
+                "published",
+                "skipped"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 53
+              }
+            },
+            "required": ["season", "number"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "waiting",
+          "started",
+          "published",
+          "skipped",
+          "total",
+          "withNote",
+          "archive",
+          "seasons",
+          "next"
+        ],
+        "additionalProperties": false
+      },
+      "Birthday": {
+        "type": "object",
+        "properties": {
+          "birthDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["hidden", "day", "age"]
+          }
+        },
+        "required": ["birthDate", "visibility"],
+        "additionalProperties": false
+      },
+      "BirthdayInput": {
+        "type": "object",
+        "properties": {
+          "birthDate": {
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["hidden", "day", "age"]
+          }
+        },
+        "required": ["birthDate", "visibility"]
+      },
+      "ShownBirthday": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string"
+          },
+          "inDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["playerId", "on", "inDays"],
+        "additionalProperties": false
+      },
+      "Preferences": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "string",
+            "enum": ["current", "last", "career"]
+          },
+          "view": {
+            "type": "string",
+            "enum": ["table", "cards"]
+          },
+          "values": {
+            "type": "string",
+            "enum": ["total", "game"]
+          },
+          "system": {
+            "type": "string",
+            "enum": ["Ancient", "Positional"]
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
+          },
+          "lastSeason": {
+            "type": "integer",
+            "minimum": 2011,
+            "maximum": 2100
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreferencesInput": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["current", "last", "career"]
+          },
+          "view": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["table", "cards"]
+          },
+          "values": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["total", "game"]
+          },
+          "system": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["Ancient", "Positional"]
+          },
+          "theme": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["light", "dark", "auto"]
+          },
+          "lastSeason": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 2011,
+            "maximum": 2100
+          }
+        },
+        "additionalProperties": false
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -10963,6 +12431,69 @@
         },
         "required": ["name", "surname", "nickname"]
       },
+      "QueueWeeks": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 53
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["waiting", "started", "published", "skipped"]
+                },
+                "gameId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": ["season", "number", "state", "gameId", "note"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["total", "weeks"],
+        "additionalProperties": false
+      },
+      "SkippedWeek": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["season", "number", "reason"],
+        "additionalProperties": false
+      },
       "RegistrationInput": {
         "type": "object",
         "properties": {
@@ -11070,9 +12601,37 @@
             "items": {
               "type": "string"
             }
+          },
+          "calendar": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "first": {
+                  "type": "string"
+                },
+                "second": {
+                  "type": "string"
+                }
+              },
+              "required": ["number", "first", "second"],
+              "additionalProperties": false
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "required": ["season", "playerIds"],
+        "required": ["season", "playerIds", "calendar"],
         "additionalProperties": false
       },
       "AccountStateInput": {
@@ -11463,6 +13022,37 @@
               "type": "string"
             }
           },
+          "preferences": {
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "string",
+                "enum": ["current", "last", "career"]
+              },
+              "view": {
+                "type": "string",
+                "enum": ["table", "cards"]
+              },
+              "values": {
+                "type": "string",
+                "enum": ["total", "game"]
+              },
+              "system": {
+                "type": "string",
+                "enum": ["Ancient", "Positional"]
+              },
+              "theme": {
+                "type": "string",
+                "enum": ["light", "dark", "auto"]
+              },
+              "lastSeason": {
+                "type": "integer",
+                "minimum": 2011,
+                "maximum": 2100
+              }
+            },
+            "additionalProperties": false
+          },
           "identities": {
             "type": "array",
             "items": {
@@ -11499,7 +13089,7 @@
             }
           }
         },
-        "required": ["id", "email", "roles", "identities"],
+        "required": ["id", "email", "roles", "preferences", "identities"],
         "additionalProperties": false
       },
       "ApiError": {

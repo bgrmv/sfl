@@ -31,7 +31,7 @@ const PREVIEW = 400;
       flex-direction: column;
       gap: var(--sfl-gap);
       min-width: 0;
-      max-width: 68ch;
+      max-width: 34em;
       overflow-wrap: anywhere;
     }
     .text p {

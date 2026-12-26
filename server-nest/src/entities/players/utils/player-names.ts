@@ -1,18 +1,17 @@
-import {
-  displayNames,
-  type NamedPerson,
-  type NameView,
-  type ShownName,
-} from '@sfl/domain';
+import { displayNames, type NamedPerson } from '@sfl/domain';
 import type { ClientSession, Model } from 'mongoose';
-
-/** The signed-in read the surname, a visitor only its first letter (S10.95). */
-export const nameView = (signedIn: boolean): NameView =>
-  signedIn ? 'whole' : 'initial';
 
 /** A valid token names the caller on the public routes too (S8.10). */
 export const isSignedIn = (req: object): boolean =>
   Boolean((req as { user?: unknown }).user);
+
+/** What a player is called (GLOSSARY: Показ имени, S10.95). */
+export interface PlayerNames {
+  /** "Ivan P.", for the whole site. */
+  displayName: string;
+  /** "Ivan Petrov", for the admin area only. */
+  wholeName: string;
+}
 
 interface PlayerRow {
   _id: unknown;
@@ -26,23 +25,27 @@ interface PlayerRow {
  */
 export async function playerNames(
   players: Model<any>,
-  view: NameView,
   session: ClientSession | null = null,
-): Promise<Map<string, ShownName>> {
+): Promise<Map<string, PlayerNames>> {
   const rows = await players
     .find({}, { number: 1, user: 1 })
     .populate({ path: 'user', select: 'name surname nickname' })
     .session(session)
     .lean<PlayerRow[]>()
     .exec();
-  return displayNames(
-    rows.map((row): NamedPerson => ({
-      id: String(row._id),
-      number: row.number,
-      name: row.user?.name,
-      surname: row.user?.surname,
-      nickname: row.user?.nickname,
-    })),
-    view,
+  const people = rows.map((row): NamedPerson => ({
+    id: String(row._id),
+    number: row.number,
+    name: row.user?.name,
+    surname: row.user?.surname,
+    nickname: row.user?.nickname,
+  }));
+  const shown = displayNames(people, 'initial');
+  const whole = displayNames(people, 'whole');
+  return new Map(
+    people.map(({ id }) => [
+      id,
+      { displayName: shown.get(id)!, wholeName: whole.get(id)! },
+    ]),
   );
 }

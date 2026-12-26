@@ -131,7 +131,7 @@ describe('isNewGameChanged', () => {
       changed({}, [
         stat('p1', 't1', {
           id: 'other',
-          playerData: { displayName: 'x', shortName: 'x' },
+          playerData: { displayName: 'x' },
         }),
         stat('p2', 't2'),
       ]),
@@ -210,13 +210,12 @@ describe('matchStatisticsPlayerData', () => {
 
     const result = matchStatisticsPlayerData({
       statistics: rows,
-      players: [{ id: 'p1', displayName: 'Ann', shortName: 'Ann' }] as never,
+      players: [{ id: 'p1', displayName: 'Ann' }] as never,
     });
 
     expect(JSON.stringify(rows)).toBe(before);
     expect(result[0].playerData).toMatchObject({
       displayName: 'Ann',
-      shortName: 'Ann',
     });
   });
 

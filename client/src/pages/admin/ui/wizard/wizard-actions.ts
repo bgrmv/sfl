@@ -50,7 +50,7 @@ import { WizardTodosComponent } from './wizard-todos';
   styles: `
     :host {
       position: fixed;
-      right: var(--sfl-gap);
+      right: calc(var(--sfl-gap) + var(--sfl-note-room, 0px));
       bottom: calc(var(--sfl-gap) + env(safe-area-inset-bottom, 0px));
       z-index: 60;
     }
@@ -131,13 +131,13 @@ import { WizardTodosComponent } from './wizard-todos';
     button.icon[data-tone='ready'] {
       width: 52px;
       height: 52px;
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     button.icon[data-tone='primary']:hover:not([aria-disabled='true']),
     button.icon[data-tone='ready']:hover:not([aria-disabled='true']) {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
       box-shadow: 0 0 0 4px
         color-mix(in srgb, var(--sfl-accent) 25%, transparent);
     }
@@ -431,7 +431,7 @@ import { WizardTodosComponent } from './wizard-todos';
           @switch (m.id) {
             @case ('todos') {
               <sfl-wizard-todos (fixed)="close()" />
-              @if (w.historyOn) {
+              @if (w.historyOn()) {
                 <sfl-wizard-history
                   [active]="opened() === 'todos'"
                   (opened)="close()"

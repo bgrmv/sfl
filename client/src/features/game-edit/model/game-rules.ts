@@ -16,7 +16,7 @@ interface TeamToCheck {
 
 type StatisticToCheck = GameToCheck['statistics'][number] & {
   // The player of the row, to name them in a message
-  playerData?: { displayName?: string };
+  playerData?: { displayName?: string; wholeName?: string };
 };
 
 /**
@@ -44,9 +44,11 @@ export function validateGameRules({
   const errors = new Map<string, string>();
   const teamName = (id?: string) =>
     teams.find(team => team.id === id)?.name ?? 'Unknown team';
-  const playerName = (id?: string) =>
-    statistics.find(stat => stat.playerId === id)?.playerData?.displayName ??
-    'Unknown player';
+  // Only the wizard of the admin asks: the whole name (S10.95)
+  const playerName = (id?: string) => {
+    const player = statistics.find(stat => stat.playerId === id)?.playerData;
+    return player?.wholeName ?? player?.displayName ?? 'Unknown player';
+  };
 
   const violations = gameRuleViolations({
     status: status as EnumGameStatus,

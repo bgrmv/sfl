@@ -37,7 +37,7 @@
         <input
           matInput
           readonly
-          [value]="game.playedAt | date"
+          [value]="game.playedAt | sflDate"
         />
       </mat-form-field>
     </fieldset>
@@ -192,11 +192,6 @@
       <td
         mat-cell
         *matCellDef="let element"
-        [matTooltip]="
-          ($safeNavigationMigration(element.user?.name) | nilToDash) +
-          ' ' +
-          ($safeNavigationMigration(element.user?.surname) | nilToDash)
-        "
       >
         {{ element.displayName }}
       </td>

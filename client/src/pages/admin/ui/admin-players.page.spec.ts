@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SeasonStore } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminPlayersPageComponent } from './admin-players.page';
@@ -12,14 +12,17 @@ const season = {
   totalGoals: 4,
   totalAssists: 3,
   totalMvp: 2,
+  captainedGamesIds: ['g1', 'g2'],
   ancientRatingSystem: { totalPoints: 51 },
   positionalRatingSystem: { totalPoints: 47 },
 };
+const range = vi.fn(() => of({ players: [{ id: 'a', active: true }] }));
 const players = [
   {
     id: 'a',
-    displayName: 'Ivan Petrov',
-    shortName: 'I. Petrov',
+    displayName: 'Ivan P.',
+    wholeName: 'Ivan Petrov',
+    position: 'DEF',
     number: 14,
     note: 'The tall one',
     user: { name: 'Ivan', surname: 'Petrov', nickname: 'Twin' },
@@ -28,7 +31,15 @@ const players = [
   {
     id: 'b',
     displayName: 'Newbie',
+    wholeName: 'Newbie',
     user: { name: 'Olga', nickname: 'Newbie' },
+    metadata: {},
+  },
+  {
+    id: 'c',
+    displayName: 'Max G.',
+    wholeName: 'Max Gone',
+    user: { name: 'Max', surname: 'Gone', archived: true },
     metadata: {},
   },
 ];
@@ -39,7 +50,10 @@ function setup() {
   TestBed.overrideComponent(AdminPlayersPageComponent, {
     set: {
       providers: [
-        { provide: PlayersService, useValue: { find: () => of(players) } },
+        {
+          provide: PlayersService,
+          useValue: { find: () => of(players), range },
+        },
         PlayersStatsStore,
       ],
     },
@@ -63,6 +77,22 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     expect(cells).toEqual(['6', '4', '3', '2', expect.any(String)]);
   });
 
+  it('the nickname has the hint with the whole name (S10.95)', () => {
+    const { el, fixture } = setup();
+    const nickname = el.querySelector('tr[data-id="a"] sfl-person-name')!;
+    expect(nickname.textContent?.trim()).toBe('Twin');
+    expect(nickname.querySelector('.has-tip')).not.toBeNull();
+
+    nickname.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+    expect(
+      nickname
+        .querySelector('[role=tooltip]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Ivan «Twin» Petrov');
+  });
+
   it('a player without games in the season has a dash, not zeros', () => {
     const { el } = setup();
 
@@ -70,6 +100,59 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
       c.textContent?.trim(),
     );
     expect(cells).toEqual(['–', '', '', '', '']);
+  });
+
+  it('a row says the position, the captain, the account and the status (S10.184)', () => {
+    const { el } = setup();
+    const cell = (id: string, name: string) =>
+      el
+        .querySelector(`tr[data-id="${id}"] [data-cell="${name}"]`)
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+
+    expect(cell('a', 'position')).toContain('Defender');
+    expect(cell('a', 'captain')).toContain('2');
+    expect(cell('a', 'status')).toBe('Active');
+    expect(cell('b', 'status')).toBe('Rare');
+    expect(cell('b', 'account')).toBe('None');
+    expect(cell('c', 'status')).toBe('In the archive');
+  });
+
+  it('the views narrow the table and the number of players is said (S10.184)', () => {
+    const { el, fixture } = setup();
+    const shown = () =>
+      [...el.querySelectorAll('tbody tr[data-id]')].map(r =>
+        r.getAttribute('data-id'),
+      );
+    const view = (name: string) => {
+      [...el.querySelectorAll<HTMLElement>('[role=radio]')]
+        .find(b => b.textContent?.trim() === name)!
+        .click();
+      fixture.detectChanges();
+    };
+
+    expect(shown()).toHaveLength(3);
+    view('Captains');
+    expect(shown()).toEqual(['a']);
+    expect(el.querySelector('[role=status]')?.textContent).toContain('1 of 3');
+    view('Archive');
+    expect(shown()).toEqual(['c']);
+    view('Active');
+    expect(shown()).toEqual(['a']);
+    view('All');
+    expect(shown()).toHaveLength(3);
+  });
+
+  it('without the answer about who played lately nobody is called rare (S10.184)', () => {
+    range.mockReturnValueOnce(throwError(() => new Error('down')));
+    const { el, fixture } = setup();
+
+    expect(el.textContent).not.toContain('Rare');
+    [...el.querySelectorAll<HTMLElement>('[role=radio]')]
+      .find(b => b.textContent?.trim() === 'Active')!
+      .click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('It is not known who played lately');
   });
 
   it('no buttons in the rows: a row opens the card of the player', () => {
@@ -114,7 +197,7 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     TestBed.overrideComponent(AdminPlayersPageComponent, {
       set: {
         providers: [
-          { provide: PlayersService, useValue: { find } },
+          { provide: PlayersService, useValue: { find, range } },
           PlayersStatsStore,
         ],
       },

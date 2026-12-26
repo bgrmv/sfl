@@ -982,6 +982,9 @@ export class MigrationsService {
     const changed: PlannedGame[] = [];
 
     for (const game of games) {
+      // Only a note yet (S10.40): there is nothing to calculate, it is not a refused game
+      if (game.status === EnumGameStatus.New && game.statistics?.length === 0)
+        continue;
       const id = String(game._id);
       const skip = (reason: SkipReason, message: string) =>
         skipped.push({

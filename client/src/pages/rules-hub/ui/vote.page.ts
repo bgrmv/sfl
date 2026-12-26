@@ -18,6 +18,7 @@ import { KIT } from '@shared/ui/kit';
         lead="New rules are adopted by the players. One vote per player; you can change it until the vote ends."
       >
         <a
+          *sflPage="'/suggest'"
           sflBtn
           routerLink="/suggest"
         >

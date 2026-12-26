@@ -6,7 +6,7 @@ html {
   @include mat.theme(
     (
       color: (
-        theme-type: dark,
+        theme-type: color-scheme,
         primary: mat.$yellow-palette,
       ),
       typography: (
@@ -46,13 +46,23 @@ html {
   --mat-sys-corner-large: var(--sfl-radius);
   --mat-sys-corner-extra-large: var(--sfl-radius);
 
-  // Dialogs: light title and text on the dark surface, the kit's heading font
+  // The main button is yellow in both themes, as .k-btn
+  --mat-button-filled-container-color: var(--sfl-fill);
+  --mat-button-filled-label-text-color: var(--sfl-on-fill);
+
+  // Dialogs: the title and the text of the theme on its surface, the kit's heading font
   --mat-dialog-container-color: var(--sfl-surface);
   --mat-dialog-subhead-color: var(--sfl-text);
   --mat-dialog-subhead-font: var(--sfl-font-head);
   --mat-dialog-supporting-text-color: var(--sfl-text);
   // Material leaves no bottom padding above the actions: the focus ring of the last field was cut
   --mat-dialog-with-actions-content-padding: 20px 24px 8px;
+}
+
+// Material takes the outline off its buttons, and its own shade of the focus is hard to see
+.mat-mdc-button-base.mat-mdc-button-base:focus-visible {
+  outline: 2px solid var(--sfl-accent);
+  outline-offset: 2px;
 }
 
 @include mat.elevation-classes();

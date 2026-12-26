@@ -8,23 +8,34 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model, Types } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
-  type NameView,
-  type ShownName,
+  CAPTAINS_CALENDARS,
+  resolveCalendar,
   TOURNAMENT_MAX_CAPTAINS,
   canJoinTournament,
   tournamentGames,
 } from '@sfl/domain';
+import type {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
+  ShownBirthdayDTO,
+  TournamentEntrants,
+} from '@sfl/schemas';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { Media } from '../media/media.schema';
 import { SeasonLockService } from '../seasons/season-lock.service';
 import { ImagesService } from 'src/shared/images/images.service';
 import { AccountActor, UsersService } from '../users/users.service';
 import { Player, ServerPlayer } from './players.schema';
-import { playerNames } from './utils/player-names';
+import { playerNames, type PlayerNames } from './utils/player-names';
 
 /** An id kept as an ObjectId or a string, as text. */
 const idText = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
+
+/** A change of a player: `null` clears the field. */
+type PlayerPatch = {
+  [K in keyof ServerPlayer]?: ServerPlayer[K] | null;
+};
 
 @Injectable()
 export class PlayersService {
@@ -69,9 +80,27 @@ export class PlayersService {
     return date instanceof Date ? date.toISOString().slice(0, 10) : undefined;
   }
 
-  /** The names of every player to show to this viewer, by id (S10.95). */
-  names(view: NameView): Promise<Map<string, ShownName>> {
-    return playerNames(this.playerModel, view);
+  /** The names of every player, by id (S10.95). */
+  names(): Promise<Map<string, PlayerNames>> {
+    return playerNames(this.playerModel);
+  }
+
+  /** The birthdays of the coming week, of the players who agreed to show them (S10.180). */
+  async birthdays(): Promise<ShownBirthdayDTO[]> {
+    const shown = await this.usersService.birthdays();
+    if (!shown.length) return [];
+    // Not `lean()`: the id of the account is a UUID, a plain read gives it as binary
+    const players = await this.playerModel
+      .find(
+        { user: { $in: shown.map(b => new mongoose.Types.UUID(b.id)) } },
+        'user',
+      )
+      .exec();
+    const playerOf = new Map(players.map(p => [String(p.user), String(p._id)]));
+    return shown.flatMap(({ id, ...birthday }) => {
+      const playerId = playerOf.get(id);
+      return playerId ? [{ playerId, ...birthday }] : [];
+    });
   }
 
   /** The user behind the player, or null if there is no such player. */
@@ -100,16 +129,15 @@ export class PlayersService {
       .exec();
   }
 
-  async patch(
-    id: string,
-    player: Partial<ServerPlayer>,
-  ): Promise<ServerPlayer> {
+  /** `null` takes the field away: a player without a number has no `number` at all (S10.184). */
+  async patch(id: string, player: PlayerPatch): Promise<ServerPlayer> {
+    const entries = Object.entries(player);
+    const $set = Object.fromEntries(entries.filter(([, v]) => v !== null));
+    const $unset = Object.fromEntries(
+      entries.filter(([, v]) => v === null).map(([key]) => [key, 1]),
+    );
     const updated = await this.playerModel
-      .findByIdAndUpdate(
-        id,
-        { $set: { ...player } },
-        { returnDocument: 'after' },
-      )
+      .findByIdAndUpdate(id, { $set, $unset }, { returnDocument: 'after' })
       .populate('user')
       .exec();
 
@@ -118,6 +146,35 @@ export class PlayersService {
     }
 
     return updated;
+  }
+
+  /**
+   * The entrants of a season and the calendar of the organizer. The calendar calls the captains by
+   * nickname, and a nickname may be a hidden surname, so the server finds the players (S10.95).
+   */
+  async tournament(season: number): Promise<TournamentEntrants> {
+    const names = CAPTAINS_CALENDARS[season] ?? [];
+    const [playerIds, players] = await Promise.all([
+      this.tournamentEntrants(season),
+      names.length
+        ? this.playerModel
+            .find({}, { user: 1 })
+            .populate({ path: 'user', select: 'nickname' })
+            .lean<{ _id: unknown; user?: { nickname?: string } | null }[]>()
+            .exec()
+        : [],
+    ]);
+    return {
+      season,
+      playerIds,
+      ...resolveCalendar(
+        names,
+        players.map(p => ({
+          id: String(p._id),
+          nickname: p.user?.nickname ?? '',
+        })),
+      ),
+    };
   }
 
   /** The entrants of the captains tournament of a season (S10.138). */
@@ -207,10 +264,14 @@ export class PlayersService {
     userId: string | Types.UUID;
     number?: number;
     note?: string;
+    position?: EnumPlayerPosition;
+    positionDetail?: EnumPlayerPositionDetail;
+    startYear?: number;
   }): Promise<any> {
+    const { userId, ...fields } = player;
     const { id } = await this.playerModel.create({
-      user: new mongoose.Types.UUID(player.userId),
-      number: player.number,
+      ...fields,
+      user: new mongoose.Types.UUID(userId),
       note: player.note ?? '',
     });
 
@@ -226,6 +287,9 @@ export class PlayersService {
       nickname: string;
       number?: number;
       note?: string;
+      position?: EnumPlayerPosition;
+      positionDetail?: EnumPlayerPositionDetail;
+      startYear?: number;
       user: {
         email?: string;
         name?: string;

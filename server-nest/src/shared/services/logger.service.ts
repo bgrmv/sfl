@@ -62,8 +62,9 @@ export class FileLoggerService implements OnModuleInit {
           filename: 'error.%DATE%.log',
           datePattern: 'YYYY-MM-DD',
           zippedArchive: false,
-          maxSize: '20m',
-          maxFiles: '7d', // Keep logs for 14 days
+          // The folder is 64 MB of memory on prod (S13.13); the console has the same lines
+          maxSize: '10m',
+          maxFiles: 3,
           format: winston.format.combine(
             winston.format.uncolorize(),
             winston.format.timestamp(),

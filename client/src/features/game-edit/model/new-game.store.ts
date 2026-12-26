@@ -79,7 +79,13 @@ export const NewGameStore = signalStore(
   // What the form lacks: derived from the data, never stored
   withComputed(({ storeLoaded, game, teamsEntities, statisticsEntities }) => ({
     errors: computed(() =>
-      storeLoaded()
+      storeLoaded() &&
+      // A saved game that is only a note yet (S10.40): nothing is wrong with its empty squads
+      !(
+        game().id &&
+        game().status === EnumGameStatus.New &&
+        !statisticsEntities().length
+      )
         ? new Map([
             ...validateTeamsAndStatistics({
               teams: teamsEntities(),
@@ -178,6 +184,7 @@ export const NewGameStore = signalStore(
           description,
           storyAuthorId,
           staffNote,
+          skipReason,
           events,
           halfTimeAfter,
           finalScore,
@@ -207,6 +214,8 @@ export const NewGameStore = signalStore(
           // The account that wrote the story (S10.132); the server makes its name
           storyAuthorId: storyAuthorId ?? null,
           staffNote: staffNote ?? '',
+          // Of a skipped week (S10.32): written on the page Schedule, kept by a save here
+          skipReason: skipReason ?? '',
           // The fans (S10.141): the accounts of the people
           fanIds: (fanIds ?? []).filter(id => !playing.has(id)),
           // All or none (S10.27): an order still being placed stays in the wizard

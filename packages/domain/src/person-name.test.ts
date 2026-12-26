@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { displayName, displayNames, type NamedPerson } from './person-name.js';
+import {
+  displayName,
+  displayNames,
+  publicNickname,
+  type NamedPerson,
+} from './person-name.js';
 
 const person = (id: string, rest: Partial<NamedPerson> = {}): NamedPerson => ({
   id,
@@ -14,17 +19,17 @@ const ivan = person('1', {
 });
 
 describe('displayName: one person (GLOSSARY: Показ имени, S10.95)', () => {
-  it('the signed-in read the name and the surname, a guest the first letter of the surname', () => {
+  it('the admin area reads the name and the surname, the rest of the site the first letter of the surname', () => {
     expect(displayName(ivan, 'whole')).toBe('Ivan Petrov');
     expect(displayName(ivan, 'initial')).toBe('Ivan P.');
   });
 
-  it('a guest never gets the whole surname, whatever is missing', () => {
+  it('outside the admin area the whole surname never shows, whatever is missing', () => {
     for (const name of ['Ivan', '', undefined]) {
-      for (const nickname of ['Vanya', '', undefined]) {
+      for (const nickname of ['Vanya', 'Petrov', 'Петров', '', undefined]) {
         expect(
           displayName({ ...ivan, name, nickname }, 'initial'),
-        ).not.toContain('Petrov');
+        ).not.toMatch(/Petrov|Петров/);
       }
     }
   });
@@ -55,6 +60,41 @@ describe('displayName: one person (GLOSSARY: Показ имени, S10.95)', ()
   });
 });
 
+describe('publicNickname: a nickname that says the hidden surname is hidden too', () => {
+  it.each([
+    ['Gromov', 'Gromov'],
+    [' gromov ', 'Gromov'],
+    ['Громов', 'Gromov'],
+    ['Gromov', 'Громов'],
+    ['Berzins', 'Bērziņš'],
+    ['Захаров', 'Zaharovs'],
+    ['Zakharov', 'Захаров'],
+    ['Шубин', 'Šubins'],
+    ['Щукин', 'Shchukin'],
+    ['Юрьев', 'Jurjevs'],
+    ['Царёв', 'Tsarev'],
+    ['Белый', 'Bely'],
+    ['Gromov7', 'Gromov'],
+    ['Igor Gromov', 'Gromov'],
+    ['Van Dam', 'van Dam'],
+  ])('"%s" of a person called "%s" is hidden', (nickname, surname) => {
+    expect(publicNickname({ nickname, surname })).toBe('');
+  });
+
+  it.each([
+    ['Wolf', 'Gromov'],
+    ['Gromych', 'Gromov'],
+    ['Gromov', ''],
+    ['Li', 'Lin'],
+  ])('"%s" of a person called "%s" stays', (nickname, surname) => {
+    expect(publicNickname({ nickname, surname })).toBe(nickname);
+  });
+
+  it('no nickname is an empty one', () => {
+    expect(publicNickname({ surname: 'Gromov' })).toBe('');
+  });
+});
+
 describe('displayNames: namesakes', () => {
   const names = (people: NamedPerson[], view: 'whole' | 'initial' = 'whole') =>
     Object.fromEntries(displayNames(people, view));
@@ -62,39 +102,22 @@ describe('displayNames: namesakes', () => {
   it('the same name and surname, case aside: the shirt number tells them apart', () => {
     const twin = { ...ivan, id: '2', name: 'ivan', number: 10 };
     expect(names([ivan, twin])).toEqual({
-      1: { displayName: 'Ivan Petrov #7', shortName: 'Ivan Petrov #7' },
-      2: { displayName: 'ivan Petrov #10', shortName: 'ivan Petrov #10' },
+      1: 'Ivan Petrov #7',
+      2: 'ivan Petrov #10',
     });
   });
 
   it('a namesake without a number stays without it', () => {
     const twin = { ...ivan, id: '2', number: undefined };
-    expect(names([ivan, twin])[2].displayName).toBe('Ivan Petrov');
-    expect(names([ivan, twin])[1].displayName).toBe('Ivan Petrov #7');
-  });
-
-  it('different surnames with one first letter are namesakes for a guest only', () => {
-    const other = { ...ivan, id: '2', surname: 'Popov', number: 10 };
-    expect(names([ivan, other], 'initial')[2].displayName).toBe('Ivan P. #10');
-    expect(names([ivan, other])[2].displayName).toBe('Ivan Popov');
-  });
-
-  it('a tight place: the initial of the name and the surname, the whole name when that repeats', () => {
-    const other = { ...ivan, id: '2', name: 'Oleg' };
-    const igor = { ...ivan, id: '3', name: 'Igor' };
-    expect(names([ivan, other])[2].shortName).toBe('O. Petrov');
-    expect(names([ivan, igor])[1].shortName).toBe('Ivan Petrov');
-    expect(names([ivan, igor])[3].shortName).toBe('Igor Petrov');
-  });
-
-  it('for a guest the short name is the shown one: there is no surname to shorten to', () => {
-    expect(names([ivan], 'initial')[1]).toEqual({
-      displayName: 'Ivan P.',
-      shortName: 'Ivan P.',
+    expect(names([ivan, twin])).toEqual({
+      1: 'Ivan Petrov #7',
+      2: 'Ivan Petrov',
     });
   });
 
-  it('a nickname in place of the name is not cut', () => {
-    expect(names([{ ...ivan, surname: '' }])[1].shortName).toBe('Vanya');
+  it('different surnames with one first letter are namesakes outside the admin area only', () => {
+    const other = { ...ivan, id: '2', surname: 'Popov', number: 10 };
+    expect(names([ivan, other], 'initial')[2]).toBe('Ivan P. #10');
+    expect(names([ivan, other])[2]).toBe('Ivan Popov');
   });
 });

@@ -14,8 +14,9 @@ import {
 import { GameService, SeasonStore, WORKING_SEASON_KEY } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
+import { GameNoteStore } from '@features/game-note';
 import { GameLease, NewGameStore } from '@features/game-edit';
-import { differenceInCalendarMonths, format, parse, parseISO } from 'date-fns';
+import { differenceInCalendarMonths, parse, parseISO } from 'date-fns';
 import {
   gameWeek,
   saturdaysOfSeason,
@@ -47,7 +48,6 @@ const teams = [
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
   id,
   displayName: `P-${id}`,
-  shortName: `P-${id}`,
   number: i + 1,
   isCaptain: false,
   ...(id === 'b' ? { position: 'DEF' } : {}),
@@ -334,7 +334,7 @@ function setup(
       fixture.detectChanges();
     }
     const day = [...el.querySelectorAll<HTMLButtonElement>('.day.sat')].find(
-      b => b.firstChild?.textContent?.trim() === format(wanted, 'd'),
+      b => b.firstChild?.textContent?.trim() === String(wanted.getDate()),
     )!;
     day.click();
     fixture.detectChanges();
@@ -560,7 +560,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         w.store.addPlayer({
           id,
           displayName: `P-${id}`,
-          shortName: `P-${id}`,
           number: 9,
         } as never);
         w.state.addToTeam(id, 't1');
@@ -2500,6 +2499,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(w.el.textContent).toContain('Not published');
   });
 
+  it('the note of a saved game goes beside every page and follows its text (S10.40)', () => {
+    sessionStorage.clear();
+    const w = setup('held', { season: '2027', number: '3' }, [
+      { ...complete, season: 2027, staffNote: 'Reds 5:4' },
+    ]);
+    const floating = TestBed.inject(GameNoteStore);
+    w.click('4 · Statistics');
+    w.el.querySelector<HTMLButtonElement>('[data-menu-button="note"]')!.click();
+    w.fixture.detectChanges();
+    w.click('Keep it beside every page');
+    expect(floating.game()).toMatchObject({
+      season: 2027,
+      number: 3,
+      note: 'Reds 5:4',
+    });
+    w.type('wz-note-menu', 'Reds 6:4');
+    TestBed.tick();
+    expect(floating.game()?.note).toBe('Reds 6:4');
+  });
+
   describe('the menus of the toolbar (S10.124)', () => {
     const button = (w: ReturnType<typeof setup>, id: string) =>
       w.el.querySelector(`[data-menu-button="${id}"]`) as HTMLButtonElement;
@@ -3085,7 +3104,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const { season, number } = w.store.game();
       expect(where.textContent?.replace(/\s+/g, ' ').trim()).toMatch(
         new RegExp(
-          `^Season ${seasonLabel(season!)} · Sat \\d{1,2} \\w{3} · Game ${number}$`,
+          `^Season ${seasonLabel(season!)} · Sat \\d{1,2} \\w+ \\d{4} · Game ${number}$`,
         ),
       );
       const head = w.el.querySelector('sfl-page-head')!;

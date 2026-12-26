@@ -1,8 +1,10 @@
+import { ApplicationRef, PendingTasks } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NotificationCountsStore } from '@entities/notification';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
+import { GameNoteStore } from '@features/game-note';
 import { FeatureState } from '@shared/config/feature-state';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -69,6 +71,70 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
   });
 });
 
+describe('AppComponent: the theme (S10.50)', () => {
+  it('a guest has the button in the header, a signed-in person has it in the account menu', () => {
+    expect(setup(null).querySelector('sfl-theme-menu')).not.toBeNull();
+    const fixture = render(['USER']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('sfl-theme-menu')).toBeNull();
+    el.querySelector<HTMLButtonElement>('.user-menu__trigger')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('sfl-user-menu sfl-theme-switch')).not.toBeNull();
+  });
+});
+
+describe('AppComponent: the footer (S10.174)', () => {
+  it('is under every public page and leaves with its flag', async () => {
+    const fixture = render(null);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('footer')).not.toBeNull();
+
+    TestBed.inject(FeatureState).follow(
+      of({ on: [], off: ['FF_SHELL_FOOTER'] }),
+      'guest',
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('footer')).toBeNull();
+  });
+});
+
+describe('AppComponent: the footer waits for the page (S12.3)', () => {
+  it('is not seen until the data of a new page came, a filter of the page hides nothing', async () => {
+    const fixture = render(null);
+    const router = TestBed.inject(Router);
+    const waits = () =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('sfl-footer')!
+        .classList.contains('waits');
+    const app = TestBed.inject(ApplicationRef);
+    const tasks = TestBed.inject(PendingTasks);
+    router.resetConfig([{ path: '**', children: [] }]);
+    expect(waits()).toBe(true);
+
+    let done = tasks.add();
+    await router.navigateByUrl('/games');
+    fixture.detectChanges();
+    expect(waits()).toBe(true);
+    done();
+    await app.whenStable();
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
+
+    done = tasks.add();
+    await router.navigateByUrl('/games?season=2026');
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
+
+    await router.navigateByUrl('/players');
+    fixture.detectChanges();
+    expect(waits()).toBe(true);
+    done();
+    await app.whenStable();
+    fixture.detectChanges();
+    expect(waits()).toBe(false);
+  });
+});
+
 describe('AppComponent: the bell (S10.159)', () => {
   const bell = (roles: string[] | null) =>
     setup(roles).querySelector('header sfl-notification-bell a');
@@ -76,6 +142,36 @@ describe('AppComponent: the bell (S10.159)', () => {
   it('is in the header of a signed-in person, not of a guest', () => {
     expect(bell(['USER'])?.getAttribute('href')).toBe('/notifications');
     expect(bell(null)).toBeNull();
+  });
+});
+
+describe('AppComponent: the note of an old game (S10.40)', () => {
+  const start = async (roles: string[] | null) => {
+    sessionStorage.clear();
+    const el = setup(roles);
+    TestBed.inject(GameNoteStore).start({
+      season: 2016,
+      number: 3,
+      day: '2015-12-19',
+      note: 'the text',
+      review: '',
+    });
+    await TestBed.inject(ApplicationRef).whenStable();
+    TestBed.tick();
+    return el;
+  };
+
+  it('an admin has the note at hand on the public pages too', async () => {
+    const el = await start(['ADMIN']);
+    expect(el.querySelector('header [data-note-button]')).not.toBeNull();
+  });
+
+  it('a player and a guest never see it', async () => {
+    for (const roles of [['USER'], null]) {
+      const el = await start(roles);
+      expect(el.querySelector('[data-note-button]')).toBeNull();
+      expect(el.querySelector('sfl-floating-note')).toBeNull();
+    }
   });
 });
 
@@ -98,5 +194,54 @@ describe('AppComponent: the way into the admin', () => {
   it('a user and a guest do not', () => {
     expect(adminLink(['USER'])).toBeNull();
     expect(adminLink(null)).toBeNull();
+  });
+});
+
+describe('AppComponent: from the keyboard (S11.11)', () => {
+  const press = (el: Element, key: string) =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+  it('«Skip to content» moves the focus to the content and does not leave the page', () => {
+    const el = setup(null);
+    document.body.append(el);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    el.querySelector('.skip')!.dispatchEvent(click);
+    // With <base href="/"> the browser would open /#main, the home page
+    expect(click.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('#main'));
+    el.remove();
+  });
+
+  it('Escape closes the menu of a phone and the focus goes back to its button', () => {
+    const fixture = render(null);
+    const el = fixture.nativeElement as HTMLElement;
+    const burger = el.querySelector<HTMLButtonElement>('.burger')!;
+    // Not drawn on a wide screen, so the test page cannot give it the focus itself
+    const focus = vi.spyOn(burger, 'focus');
+    burger.click();
+    fixture.detectChanges();
+    expect(burger.getAttribute('aria-expanded')).toBe('true');
+
+    press(el.querySelector('.main-nav a')!, 'Escape');
+    fixture.detectChanges();
+    expect(burger.getAttribute('aria-expanded')).toBe('false');
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it('the menu of a phone closes when the focus leaves it', () => {
+    const fixture = render(null);
+    const el = fixture.nativeElement as HTMLElement;
+    const burger = el.querySelector<HTMLButtonElement>('.burger')!;
+    burger.click();
+    fixture.detectChanges();
+    const leave = (to: Element) => {
+      el.querySelector('.main-nav')!.dispatchEvent(
+        new FocusEvent('focusout', { relatedTarget: to }),
+      );
+      fixture.detectChanges();
+      return burger.getAttribute('aria-expanded');
+    };
+    expect(leave(el.querySelector('.main-nav a')!)).toBe('true');
+    expect(leave(el.querySelector('.side a')!)).toBe('false');
   });
 });

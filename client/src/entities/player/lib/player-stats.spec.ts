@@ -2,13 +2,19 @@ import { METRICS } from '@shared/config/metric-catalog';
 import { describe, expect, it } from 'vitest';
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
+  adminCallName,
+  adminNameOf,
+  adminNicknameUnder,
   callName,
   nicknameUnder,
   withNumber,
   pictureOf,
   captainedIn,
+  captainForm,
   captainRecord,
+  captainSides,
   seasonSaturdays,
+  seasonTotals,
   formLetters,
   formInjuredOf,
   formOf,
@@ -17,7 +23,6 @@ import {
   numberCards,
   playedSeasons,
   pointsPerGame,
-  personOf,
   personParts,
   RANGE,
   PREVIOUS,
@@ -83,7 +88,6 @@ const player = (
 ): PlayerLike => ({
   id,
   displayName,
-  shortName: displayName,
   metadata: m ? { bySeason: { '2026': m }, byCareer: m } : {},
   ...extra,
 });
@@ -150,7 +154,7 @@ describe('rankingRows', () => {
     expect(rankingRows([none, without], '2026', 'Ancient')).toEqual([]);
   });
 
-  it('breaks a tie by goals, then by name', () => {
+  it('equal points share a place; the goals, then the name, only order the rows (S10.177)', () => {
     const a = player('a', 'Zed', meta({ totalGoals: 5 }));
     const b = player('b', 'Amy', meta({ totalGoals: 5 }));
     const c = player('c', 'Max', meta({ totalGoals: 9 }));
@@ -158,6 +162,9 @@ describe('rankingRows', () => {
       'Max',
       'Amy',
       'Zed',
+    ]);
+    expect(rankingRows([a, b, c], '2026', 'Ancient').map(r => r.rank)).toEqual([
+      1, 1, 1,
     ]);
   });
 
@@ -175,7 +182,6 @@ describe('rankingRows', () => {
     const p: PlayerLike = {
       id: 'a',
       displayName: 'Anna',
-      shortName: 'Anna',
       metadata: { byRange: meta() },
       active: true,
       mainRole: 'DEF',
@@ -197,14 +203,12 @@ describe('rankingRows', () => {
         {
           id: 'a',
           displayName: 'Anna',
-          shortName: 'Anna',
           metadata: { byRange: meta({ captainedGamesIds: ['g2'] }) },
         },
         // An old answer may still carry the flag of the card
         {
           id: 'b',
           displayName: 'Boris',
-          shortName: 'Boris',
           isCaptain: true,
           metadata: { byRange: meta() },
         } as PlayerLike,
@@ -222,7 +226,6 @@ describe('rankingRows', () => {
     const p = {
       id: 'a',
       displayName: 'Anna',
-      shortName: 'Anna',
       isCaptain: true,
       metadata: {
         bySeason: {
@@ -242,13 +245,11 @@ describe('rankingRows', () => {
     const p: PlayerLike = {
       id: 'a',
       displayName: 'Anna',
-      shortName: 'Anna',
       metadata: { byRange: meta(), byPrevious: null },
     };
     const q: PlayerLike = {
       id: 'b',
       displayName: 'Bob',
-      shortName: 'Bob',
       metadata: { byRange: meta(), byPrevious: meta() },
     };
     expect(rankingRows([p, q], PREVIOUS, 'Ancient').map(r => r.id)).toEqual([
@@ -302,7 +303,6 @@ describe('player page helpers', () => {
     const p: PlayerLike = {
       id: 'a',
       displayName: 'A',
-      shortName: 'A',
       metadata: {
         bySeason: {
           '2024': meta(),
@@ -409,6 +409,77 @@ describe('player page helpers', () => {
   });
 });
 
+describe('a captain is judged by the games he led (S10.165)', () => {
+  const m = meta({
+    gamesIds: ['a', 'b', 'c', 'd', 'e'],
+    gamesResults: [0, 1, 1, 1, -1],
+    captainedGamesIds: ['b', 'd'],
+    positionalRatingSystem: {
+      plusMinus: 0,
+      lastResult: 0,
+      totalPoints: 0,
+      gamesOutcomes: ['D', 'I', 'W', 'W', 'L'],
+      gamesInjured: [1, 2],
+    },
+  });
+
+  it('the form and the streak leave out the games he only played', () => {
+    expect(captainForm(m, 'Ancient')).toEqual({
+      form: 'WW',
+      formInjured: [],
+      streak: 2,
+    });
+  });
+
+  it('the positional form marks an injury at its place in the form', () => {
+    expect(captainForm(m, 'Positional')).toEqual({
+      form: 'IW',
+      formInjured: [0],
+      streak: 1,
+    });
+  });
+
+  it('the drafts and the goal difference are those of his team', () => {
+    const games = [
+      { number: 1, first: 'x', second: 'y', scoreFirst: 5, scoreSecond: 3 },
+      { number: 2, first: 'z', second: 'x', scoreFirst: 1, scoreSecond: 4 },
+      { number: 3, first: 'y', second: 'z', scoreFirst: 0, scoreSecond: 9 },
+    ];
+    expect(captainSides(games, 'x')).toEqual({
+      first: 1,
+      second: 1,
+      plusMinus: 5,
+    });
+  });
+});
+
+describe('seasonTotals (S10.165)', () => {
+  it('counts the games of the season, not the most games of one person', () => {
+    const of = (id: string, gamesIds: string[], goals: number, own = 0) =>
+      ({
+        id,
+        nickname: id,
+        metadata: {
+          bySeason: {
+            2027: meta({
+              totalGames: gamesIds.length,
+              gamesIds,
+              totalGoals: goals,
+              totalGoalsByOwn: own,
+            }),
+          },
+        },
+      }) as unknown as PlayerLike;
+    const players = [of('p', ['a', 'b'], 3), of('q', ['b', 'c'], 1, 1)];
+    expect(seasonTotals(players, '2027')).toEqual({
+      games: 3,
+      goals: 5,
+      players: 2,
+    });
+    expect(seasonTotals(players, '2026').games).toBe(0);
+  });
+});
+
 describe('Saturdays of the season', () => {
   it('marks every Saturday: played with points, missed, not played yet', () => {
     const cells = seasonSaturdays(seasonGames, 'Ancient', 6, 4);
@@ -471,31 +542,10 @@ describe('first and winning goals of a player (S10.97)', () => {
   });
 });
 
-describe('personOf (S10.106)', () => {
-  it('the name and the surname as the answer gives them; nothing without a person', () => {
-    expect(
-      personOf({
-        id: 'a',
-        displayName: 'A',
-        shortName: 'A',
-        user: { name: 'Ivan', surname: 'Petrov' },
-      }),
-    ).toBe('Ivan Petrov');
-    expect(
-      personOf({ id: 'a', displayName: 'A', user: { name: 'Ivan' } }),
-    ).toBe('Ivan');
-    expect(personOf({ id: 'a', displayName: 'A', user: 'u1' })).toBe('');
-    expect(personOf({ id: 'a', displayName: 'A', shortName: 'A' })).toBe('');
-  });
-});
-
 describe('personParts: the name, the nickname and the surname of a tooltip (S10.154)', () => {
   it('the nickname of the person (S10.155); trimmed', () => {
     expect(
       personParts({
-        id: 'a',
-        displayName: 'Old',
-        shortName: 'Old',
         user: { name: ' Ivan', nickname: ' Vanya ', surname: 'Petrov ' },
       }),
     ).toEqual({
@@ -506,10 +556,12 @@ describe('personParts: the name, the nickname and the surname of a tooltip (S10.
   });
 
   it('a person without a nickname, or no person: empty parts', () => {
-    expect(
-      personParts({ id: 'a', displayName: 'Old', user: { name: 'Ivan' } }),
-    ).toEqual({ name: 'Ivan', nickname: '', surname: '' });
-    expect(personParts({ id: 'a', displayName: 'Old', user: 'u1' })).toEqual({
+    expect(personParts({ user: { name: 'Ivan' } })).toEqual({
+      name: 'Ivan',
+      nickname: '',
+      surname: '',
+    });
+    expect(personParts({ user: 'u1' })).toEqual({
       name: '',
       nickname: '',
       surname: '',
@@ -534,12 +586,46 @@ describe('nicknameUnder: the line under the name (S10.95)', () => {
   });
 });
 
-describe('callName: "Team Gromov" and the rows of the wizard (S10.95)', () => {
-  it('the nickname, else the short name, else the shown one', () => {
-    const shown = { displayName: 'Ivan Petrov', shortName: 'I. Petrov' };
-    expect(callName({ ...shown, user: { nickname: 'Vanya' } })).toBe('Vanya');
-    expect(callName({ ...shown, user: { name: 'Ivan' } })).toBe('I. Petrov');
+describe('the names outside the admin area hide the surname (S10.95)', () => {
+  const staffSees = {
+    id: 'a',
+    displayName: 'Ivan P.',
+    wholeName: 'Ivan Petrov',
+    user: { name: 'Ivan', surname: 'Petrov', nickname: 'Vanya' },
+  };
+  const bySurname = {
+    ...staffSees,
+    user: { ...staffSees.user, nickname: 'Petrov' },
+  };
+
+  it('a team is called by the nickname, else "Ivan P."', () => {
+    expect(callName(staffSees)).toBe('Vanya');
+    expect(callName({ displayName: 'Ivan P.', user: { name: 'Ivan' } })).toBe(
+      'Ivan P.',
+    );
     expect(callName({ displayName: 'Ivan P.' })).toBe('Ivan P.');
+  });
+
+  it('a nickname equal to the surname is not shown, even when the staff looks', () => {
+    expect(callName(bySurname)).toBe('Ivan P.');
+    expect(nicknameUnder(bySurname)).toBe('');
+  });
+
+  it('the admin area shows everything', () => {
+    expect(adminNameOf(staffSees)).toBe('Ivan Petrov');
+    expect(adminNameOf({ displayName: 'Ivan P.' })).toBe('Ivan P.');
+    expect(adminCallName(bySurname)).toBe('Petrov');
+    expect(adminCallName({ ...staffSees, user: { name: 'Ivan' } })).toBe(
+      'Ivan Petrov',
+    );
+    expect(adminNicknameUnder(bySurname)).toBe('Petrov');
+    expect(
+      adminNicknameUnder({
+        displayName: 'Vanya',
+        wholeName: 'Vanya',
+        user: { nickname: 'Vanya' },
+      }),
+    ).toBe('');
   });
 });
 

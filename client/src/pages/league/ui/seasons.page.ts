@@ -11,8 +11,10 @@ import {
   PlayersStatsStore,
   allSeasons,
   rankingRows,
+  seasonTotals,
   PlayerChipComponent,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -41,8 +43,20 @@ import { KIT } from '@shared/ui/kit';
       } @else if (!years().length) {
         <sfl-state
           title="No seasons yet"
-          text="Seasons appear after the first published game."
-        />
+          [text]="
+            'Results and awards appear here after the first published game. ' +
+            nextSaturday
+          "
+        >
+          <a
+            *sflPage="'/games'"
+            sflBtn
+            size="sm"
+            routerLink="/games"
+          >
+            Games of the league
+          </a>
+        </sfl-state>
       } @else {
         <sfl-segmented
           label="Season"
@@ -112,7 +126,7 @@ import { KIT } from '@shared/ui/kit';
                     <sfl-badge tone="accent">{{ a.t }}</sfl-badge>
                     <a
                       class="k-grow"
-                      [routerLink]="['/players', a.id]"
+                      [routerLink]="['/players', a.id] | sflPage"
                     >
                       {{ a.name }}
                       @if (a.deceased) {
@@ -128,49 +142,51 @@ import { KIT } from '@shared/ui/kit';
               flag="FF_SEASONS_PAGE"
               title="Seasons compared"
             >
-              <table class="k-table">
-                <caption class="k-visually-hidden">Seasons compared</caption>
-                <thead>
-                  <tr>
-                    <th
-                      sflSortKey="year"
-                      [query]="tq"
-                    >
-                      Season
-                    </th>
-                    <th
-                      sflSortKey="g"
-                      [query]="tq"
-                      class="r"
-                    >
-                      Games
-                    </th>
-                    <th
-                      sflSortKey="gg"
-                      [query]="tq"
-                      class="r"
-                    >
-                      Goals/game
-                    </th>
-                    <th
-                      sflSortKey="w"
-                      [query]="tq"
-                    >
-                      Top player
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of sortedCompared(); track r.y) {
+              <div class="k-scroll">
+                <table class="k-table">
+                  <caption class="k-visually-hidden">Seasons compared</caption>
+                  <thead>
                     <tr>
-                      <td>{{ r.y }}</td>
-                      <td class="r">{{ r.g }}</td>
-                      <td class="r">{{ r.gg }}</td>
-                      <td>{{ r.w }}</td>
+                      <th
+                        sflSortKey="year"
+                        [query]="tq"
+                      >
+                        Season
+                      </th>
+                      <th
+                        sflSortKey="g"
+                        [query]="tq"
+                        class="r"
+                      >
+                        Games
+                      </th>
+                      <th
+                        sflSortKey="gg"
+                        [query]="tq"
+                        class="r"
+                      >
+                        Goals/game
+                      </th>
+                      <th
+                        sflSortKey="w"
+                        [query]="tq"
+                      >
+                        Top player
+                      </th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (r of sortedCompared(); track r.y) {
+                      <tr>
+                        <td>{{ r.y }}</td>
+                        <td class="r">{{ r.g }}</td>
+                        <td class="r">{{ r.gg }}</td>
+                        <td>{{ r.w }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </sfl-card>
           </div>
         </ng-container>
@@ -207,6 +223,7 @@ import { KIT } from '@shared/ui/kit';
   `,
 })
 export class SeasonsPageComponent {
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   private readonly store = inject(PlayersStatsStore);
   protected readonly loading = this.store.loading;
   private readonly chosen = inject(RatingSystemStore).system;
@@ -229,15 +246,8 @@ export class SeasonsPageComponent {
   );
   protected readonly top = computed(() => this.ranking().slice(0, 3));
   protected readonly summary = computed(() => {
-    const rows = this.ranking();
-    const games = Math.max(0, ...rows.map(r => r.days));
-    const goals = rows.reduce((a, r) => a + r.goals, 0);
-    return {
-      games,
-      goals,
-      perGame: games ? (goals / games).toFixed(1) : '0',
-      players: rows.length,
-    };
+    const t = seasonTotals(this.store.playersEntities(), this.key());
+    return { ...t, perGame: t.games ? (t.goals / t.games).toFixed(1) : '0' };
   });
   protected readonly awards = computed(() => {
     const rows = this.ranking();
@@ -274,14 +284,18 @@ export class SeasonsPageComponent {
         y,
         systemOfSeason(this.chosen(), y),
       );
-      const games = Math.max(0, ...rows.map(r => r.days));
-      const goals = rows.reduce((a, r) => a + r.goals, 0);
+      const { games, goals } = seasonTotals(this.store.playersEntities(), y);
       return {
         year: Number(y),
         y: seasonLabel(y),
         g: games,
         gg: games ? Number((goals / games).toFixed(1)) : 0,
-        w: rows[0]?.name ?? '–',
+        // Equal points share the first place (S10.177)
+        w:
+          rows
+            .filter(r => r.rank === 1)
+            .map(r => r.name)
+            .join(', ') || '–',
       };
     }),
   );

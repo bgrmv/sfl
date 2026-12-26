@@ -6,12 +6,18 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { canBeLinked, PlayersService, nicknameUnder } from '@entities/player';
+import {
+  canBeLinked,
+  PlayersService,
+  adminNicknameUnder,
+  adminNameOf,
+} from '@entities/player';
 import type { InvitationDTO, InvitationListItem } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
 import { InvitationsService } from '../api/invitations.service';
+import { dateTimeText } from '@shared/lib/dates';
 
 const FILTERS = ['All', 'Active', 'Used', 'Expired', 'Revoked'] as const;
 const MAX_MATCHES = 8;
@@ -341,14 +347,16 @@ export class AdminConnectPageComponent {
               .user;
             const name = user?.name ?? '';
             const surname = user?.surname ?? '';
-            const nickname = nicknameUnder(p);
+            const nickname = adminNicknameUnder(p);
             return {
               id: p.id,
-              displayName: p.displayName,
+              displayName: adminNameOf(p),
               nickname,
               name,
               surname,
-              label: nickname ? `${p.displayName}, ${nickname}` : p.displayName,
+              label: nickname
+                ? `${adminNameOf(p)}, ${nickname}`
+                : adminNameOf(p),
             };
           })
           .sort((a, b) => a.displayName.localeCompare(b.displayName)),
@@ -432,12 +440,7 @@ export class AdminConnectPageComponent {
   }
 
   protected day(iso: string): string {
-    return new Date(iso).toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return dateTimeText(iso);
   }
 
   protected statusText(item: InvitationListItem): string {

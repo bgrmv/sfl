@@ -3,8 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { ClientSession, Model, Types } from 'mongoose';
+import { publicNickname } from '@sfl/domain';
 import type { InvitationList, InvitationListItem } from '@sfl/schemas';
 import { Player } from '../players/players.schema';
+import { playerNames } from '../players/utils/player-names';
 import { User } from '../users';
 import { AccountActor, UsersService } from '../users/users.service';
 import { INVITATION_TTL_MS } from './auth.constants';
@@ -157,9 +159,11 @@ export class InvitationsService {
 
     return {
       player: {
-        nickname: user?.nickname ?? '',
-        name: user?.name ?? '',
-        surname: user?.surname ?? '',
+        // Whoever has the link reads it, so no whole surname (S10.95)
+        displayName:
+          (await playerNames(this.players)).get(String(player._id))
+            ?.displayName ?? '',
+        nickname: publicNickname(user ?? {}),
       },
       expiresAt: invitation.expiresAt.toISOString(),
     };

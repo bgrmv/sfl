@@ -14,6 +14,9 @@ const fields = {
   surname: 'Petrov',
   birthDate: '1991-03-02',
   note: ' The tall one ',
+  position: 'DEF',
+  positionDetail: 'SEA',
+  startYear: '2014',
 };
 
 describe('the profile of a player in the admin area (S10.106)', () => {
@@ -22,6 +25,9 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       profileOf({
         number: 14,
         note: 'The tall one',
+        position: 'DEF',
+        positionDetail: 'SEA',
+        startYear: 2014,
         user: {
           name: 'Ivan',
           surname: 'Petrov',
@@ -41,6 +47,9 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       nickname: 'Twin',
       number: 14,
       note: 'The tall one',
+      position: 'DEF',
+      positionDetail: 'SEA',
+      startYear: 2014,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: '1991-03-02' },
     });
     expect(
@@ -55,10 +64,19 @@ describe('the profile of a player in the admin area (S10.106)', () => {
 
   it('a change sends every field, so an emptied one is cleared', () => {
     expect(
-      patchBodyOf({ ...fields, birthDate: '', note: '', number: '' }),
+      patchBodyOf({
+        ...EMPTY_PROFILE,
+        nickname: 'Twin',
+        name: 'Ivan',
+        surname: 'Petrov',
+      }),
     ).toEqual({
       nickname: 'Twin',
+      number: null,
       note: '',
+      position: null,
+      positionDetail: null,
+      startYear: null,
       user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
     });
   });
@@ -95,7 +113,6 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       nickname: 'Twin',
       picture: 'avatars/a',
       no: 14,
-      person: 'Ivan Petrov',
       who: { name: 'Ivan', nickname: 'Twin', surname: 'Petrov' },
       deceased: false,
       archived: false,
@@ -106,6 +123,11 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       mvp: 1,
       pts: 33,
     });
-    expect(rows[1]).toMatchObject({ person: '', games: 0, pts: 0, no: null });
+    expect(rows[1]).toMatchObject({
+      who: { name: '', nickname: '', surname: '' },
+      games: 0,
+      pts: 0,
+      no: null,
+    });
   });
 });

@@ -18,8 +18,8 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 
-import { TPlayerFinal } from '@entities/player';
-import { nicknameOf, PlayersStore } from '@entities/player';
+import { TPlayerFinal, shownNickname } from '@entities/player';
+import { PlayersStore } from '@entities/player';
 import { PlayerDeleteDialogComponent } from '@features/player-delete';
 import { PlayerEditDialogComponent } from '@features/player-edit';
 import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
@@ -64,18 +64,17 @@ export class PlayersTableComponent {
     computed(() =>
       this.playersStore
         .playersEntities()
-        .map(p => ({ ...p, nickname: nicknameOf(p) || null })),
+        .map(p => ({ ...p, nickname: shownNickname(p) || null })),
     ),
     this.sort,
   );
   readonly displayedColumns: (
-    keyof TPlayerFinal | 'actions' | 'name' | 'surname' | 'nickname'
+    keyof TPlayerFinal | 'actions' | 'name' | 'nickname'
   )[] = [
     'avatar',
     'number',
 
     'name',
-    'surname',
     'nickname',
 
     // 'totalGames',

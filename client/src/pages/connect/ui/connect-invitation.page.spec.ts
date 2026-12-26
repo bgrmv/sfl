@@ -6,7 +6,7 @@ import { InvitationService } from '../api/invitation.service';
 import { ConnectInvitationPageComponent } from './connect-invitation.page';
 
 const preview = {
-  player: { nickname: 'Lynx', name: 'Ivan', surname: 'Petrov' },
+  player: { displayName: 'Ivan P.', nickname: 'Lynx' },
   expiresAt: '2026-11-19T10:00:00.000Z',
 };
 
@@ -45,7 +45,7 @@ describe('ConnectInvitationPageComponent', () => {
     const { el } = setup({ token: 'abc' }, {});
 
     expect(el.textContent).toContain('Lynx');
-    expect(el.textContent).toContain('Ivan Petrov');
+    expect(el.textContent).toContain('Ivan P.');
     const button = el.querySelector('a[href]') as HTMLAnchorElement;
     expect(button.textContent).toContain('Continue with Google');
     expect(button.getAttribute('href')).toBe(

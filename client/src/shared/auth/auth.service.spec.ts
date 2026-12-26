@@ -117,6 +117,68 @@ describe('session in memory (S8.12)', () => {
       expect(auth.user()).toBeNull();
     });
 
+    describe('the features of the start (S12.3)', () => {
+      const isFeatures = (r: { url: string }) => r.url.endsWith('/features');
+      const noSession = () =>
+        http
+          .expectOne(`${API}/auth/refresh`)
+          .flush(failure(401, 'UNAUTHORIZED'), {
+            status: 401,
+            statusText: 'Unauthorized',
+          });
+      const tagsOn = () =>
+        TestBed.inject(FeatureState).flags().FF_PAGE_TAGS.enabled;
+
+      it('are asked together with the session, a guest waits for one trip', async () => {
+        auth.restoreSession().subscribe();
+        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        // Nobody knows yet who this is
+        expect(tagsOn()).toBe(true);
+
+        noSession();
+        await TestBed.inject(FeatureState).ready();
+        expect(tagsOn()).toBe(false);
+        http.expectNone(isFeatures);
+      });
+
+      it('the app waits for them when the session answers first', async () => {
+        auth.restoreSession().subscribe();
+        noSession();
+        const opened = vi.fn();
+        const ready = TestBed.inject(FeatureState).ready().then(opened);
+        await Promise.resolve();
+        expect(opened).not.toHaveBeenCalled();
+
+        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        await ready;
+        expect(tagsOn()).toBe(false);
+      });
+
+      it('a signed-in person never gets those of a guest', () => {
+        auth.restoreSession().subscribe();
+        const guest = http.expectOne(isFeatures);
+        http
+          .expectOne(`${API}/auth/refresh`)
+          .flush(ok({ accessToken: 't', user }));
+
+        expect(guest.cancelled).toBe(true);
+        const own = http.expectOne(r => isFeatures(r) && r !== guest.request);
+        expect(own.request.headers.get('Authorization')).toBe('Bearer t');
+        own.flush(ok({ on: [], off: [] }));
+        expect(tagsOn()).toBe(true);
+      });
+
+      it('a later sign-out asks again, the answer of the start is old', () => {
+        auth.restoreSession().subscribe();
+        http.expectOne(isFeatures).flush(ok({ on: [], off: [] }));
+        noSession();
+
+        auth.setUser(null);
+        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        expect(tagsOn()).toBe(false);
+      });
+    });
+
     it('never writes the token to localStorage or sessionStorage', () => {
       const set = vi.spyOn(Storage.prototype, 'setItem');
       auth.restoreSession().subscribe();

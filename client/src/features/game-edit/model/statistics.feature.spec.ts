@@ -37,7 +37,7 @@ const row = (
     isMVP: false,
     isCaptain: false,
     isDual: false,
-    playerData: { displayName: playerId, shortName: playerId },
+    playerData: { displayName: playerId },
     ...extra,
   }) as TPlayerStatisticFinal;
 

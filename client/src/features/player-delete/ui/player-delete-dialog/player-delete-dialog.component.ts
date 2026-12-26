@@ -115,18 +115,6 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
               "
             />
           </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Surname</mat-label>
-            <input
-              matInput
-              type="text"
-              [disabled]="true"
-              [value]="
-                $safeNavigationMigration(data.player.user?.surname) | nilToDash
-              "
-            />
-          </mat-form-field>
         </div>
       </form>
     </mat-dialog-content>

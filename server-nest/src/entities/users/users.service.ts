@@ -9,20 +9,29 @@ import {
 import {
   accountActionRefusal,
   accountStateOf,
+  birthdaysAhead,
   hasAtLeast,
   maySignIn,
   rankOf,
   roleChangeRefusal,
 } from '@sfl/domain';
-import type { AccountAction, RoleChangeRefusal } from '@sfl/domain';
+import type {
+  AccountAction,
+  RoleChangeRefusal,
+  ShownBirthday,
+} from '@sfl/domain';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import type {
   AccountStateInput,
   AdminUser,
   AdminUserUpdateInput,
   AssignableRole,
+  Birthday,
+  BirthdayInput,
   FanInput,
   Profile,
+  Preferences,
+  PreferencesInput,
   ProfileInput,
   UserInviteInput,
 } from '@sfl/schemas';
@@ -31,8 +40,9 @@ import mongoose, { ClientSession, Connection, Model } from 'mongoose';
 import { Role } from '../roles/roles.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { ImagesService } from 'src/shared/images/images.service';
+import { preferencesOf } from './preferences.schema';
 import { mergeUsers } from './merge-users';
-import { playerNames } from '../players/utils/player-names';
+import { playerNames, type PlayerNames } from '../players/utils/player-names';
 import { IUser, User } from './users.schema';
 import { storyAuthorOptions } from './story-authors';
 import { createFan, fanOptions, fanTalliesOf, topFans } from './fans';
@@ -132,8 +142,12 @@ export class UsersService {
     return result;
   }
 
-  /** The own account (S10.90): own fields, what the services said, the linked player. */
-  async profile(id: string): Promise<Profile> {
+  /** The own account (S10.90): own fields, what the services said, the linked player. The admin area asks
+   * for the whole name of the player (S10.95). */
+  async profile(
+    id: string,
+    nameOfPlayer: keyof PlayerNames = 'displayName',
+  ): Promise<Profile> {
     const userId = new mongoose.Types.UUID(id);
     const user: any = await this.userModel
       .findById(userId)
@@ -148,7 +162,7 @@ export class UsersService {
       .exec();
 
     const names = player
-      ? await playerNames(this.connection.model('Player'), 'whole')
+      ? await playerNames(this.connection.model('Player'))
       : null;
 
     const iso = (date?: Date) => (date ? new Date(date).toISOString() : null);
@@ -177,7 +191,7 @@ export class UsersService {
       player: player
         ? {
             id: String(player._id),
-            displayName: names?.get(String(player._id))?.displayName ?? '',
+            displayName: names?.get(String(player._id))?.[nameOfPlayer] ?? '',
             number: player.number ?? null,
           }
         : null,
@@ -377,7 +391,81 @@ export class UsersService {
       )
       .exec();
     if (!res.matchedCount) throw new NotFoundException('User is not found');
-    return this.profile(id);
+    return this.profile(id, 'wholeName');
+  }
+
+  /** The own birthday (S10.180): the date an admin wrote down is seen here too. */
+  async birthdayOf(id: string): Promise<Birthday> {
+    const user = await this.userModel
+      .findById(new mongoose.Types.UUID(id), 'birthDate birthdayVisibility')
+      .lean()
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    return {
+      birthDate: user.birthDate?.toISOString().slice(0, 10) ?? null,
+      visibility: user.birthdayVisibility ?? 'hidden',
+    };
+  }
+
+  /** The person sets the date and who is told; without a date there is nothing to show. */
+  async setBirthday(
+    id: string,
+    { birthDate, visibility }: BirthdayInput,
+  ): Promise<Birthday> {
+    await this.patch(id, {
+      birthDate: birthDate ? new Date(`${birthDate}T00:00:00.000Z`) : null,
+      birthdayVisibility: birthDate ? visibility : null,
+    });
+    return this.birthdayOf(id);
+  }
+
+  /** The birthdays of the coming week (S10.180): who agreed and may sign in; `id` is the account. */
+  async birthdays(today = new Date()): Promise<ShownBirthday[]> {
+    const users = await this.userModel
+      .find(
+        {
+          birthdayVisibility: { $in: ['day', 'age'] },
+          birthDate: { $ne: null },
+        },
+        'birthDate birthdayVisibility blockedAt archivedAt deceasedAt',
+      )
+      .exec();
+    return birthdaysAhead(
+      users
+        .filter(user => maySignIn(user))
+        .map(user => ({
+          id: String(user._id),
+          birthDate: user.birthDate,
+          birthdayVisibility: user.birthdayVisibility,
+        })),
+      today,
+    );
+  }
+
+  /** Changes only the preferences sent (S10.169); `null` gives one back to the site. */
+  async updatePreferences(
+    id: string,
+    input: PreferencesInput,
+  ): Promise<Preferences> {
+    const fields = Object.entries(input).filter(([, v]) => v !== undefined);
+    const path = (entries: [string, unknown][], value?: '') =>
+      Object.fromEntries(
+        entries.map(([key, v]) => [`preferences.${key}`, value ?? v]),
+      );
+    const set = fields.filter(([, v]) => v !== null);
+    const unset = fields.filter(([, v]) => v === null);
+    const user = await this.userModel
+      .findByIdAndUpdate(
+        new mongoose.Types.UUID(id),
+        {
+          ...(set.length ? { $set: path(set) } : {}),
+          ...(unset.length ? { $unset: path(unset, '') } : {}),
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    if (!user) throw new NotFoundException('User is not found');
+    return preferencesOf(user.preferences);
   }
 
   /**
@@ -690,6 +778,8 @@ export class UsersService {
       if (value === null) unset[key] = '';
       else set[key] = value;
     }
+    // The consent was for the date that goes (S10.180)
+    if (body.birthDate === null) unset.birthdayVisibility = '';
 
     const user = await this.userModel
       .findOneAndUpdate(
@@ -745,10 +835,12 @@ export class UsersService {
             $unset: {
               age: '',
               birthDate: '',
+              birthdayVisibility: '',
               country: '',
               email: '',
               identities: '',
               nickname: '',
+              preferences: '',
               googleSub: '',
               password: '',
               passwordAlgorithm: '',

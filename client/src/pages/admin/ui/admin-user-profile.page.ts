@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,8 +13,9 @@ import { Router, RouterLink } from '@angular/router';
 import {
   canBeLinked,
   PlayersService,
-  nicknameUnder,
+  adminNicknameUnder,
   withNumber,
+  adminNameOf,
 } from '@entities/player';
 import {
   matchPlayers,
@@ -48,6 +48,7 @@ import {
   roleLabel,
   STATE_LABEL,
 } from '../model/account-rights';
+import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /**
  * The profile of an account (S10.96): everything about one person in one place.
@@ -58,7 +59,7 @@ import {
  */
 @Component({
   selector: 'sfl-admin-user-profile-page',
-  imports: [DatePipe, RouterLink, ...KIT],
+  imports: [DateTextPipe, RouterLink, ...KIT],
   providers: [
     UsersAdminService,
     AuditService,
@@ -116,6 +117,7 @@ import {
   template: `
     <div class="k-page k-page--admin">
       <a
+        *sflPage="'/admin/users'"
         class="k-small"
         routerLink="/admin/users"
       >
@@ -280,11 +282,11 @@ import {
                   <div>{{ i.name || '—' }} · {{ i.email || '—' }}</div>
                   <div class="k-muted k-small">
                     @if (i.linkedAt) {
-                      linked {{ i.linkedAt | date: 'd MMM y' }}
+                      linked {{ i.linkedAt | sflDate }}
                     }
                     @if (i.lastSignInAt) {
                       · last sign-in
-                      {{ i.lastSignInAt | date: 'd MMM y, HH:mm' }}
+                      {{ i.lastSignInAt | sflDate: 'time' }}
                     }
                   </div>
                 } @empty {
@@ -333,7 +335,7 @@ import {
                 @if (row()?.blocked; as b) {
                   <span class="profile-neg">Blocked: {{ b.reason }}</span>
                   <span class="k-muted k-small">
-                    · {{ b.at | date: 'd MMM y, HH:mm' }}
+                    · {{ b.at | sflDate: 'time' }}
                   </span>
                 } @else if (closed()) {
                   Cannot sign in
@@ -346,7 +348,7 @@ import {
                 <dd>
                   {{ words }}
                   <span class="k-muted k-small">
-                    · {{ row()?.stateAt | date: 'd MMM y' }}
+                    · {{ row()?.stateAt | sflDate }}
                   </span>
                 </dd>
               }
@@ -419,7 +421,9 @@ import {
 
           <sfl-card title="Player">
             @if (p.player; as pl) {
-              <a [routerLink]="['/players', pl.id]">{{ pl.displayName }}</a>
+              <a [routerLink]="['/players', pl.id] | sflPage">
+                {{ adminNameOf(pl) }}
+              </a>
               @if (pl.number !== null) {
                 <span class="k-muted">· № {{ pl.number }}</span>
               }
@@ -481,7 +485,7 @@ import {
                     @for (e of history(); track e.id) {
                       <tr>
                         <td class="k-small">
-                          {{ e.at | date: 'd MMM y, HH:mm' }}
+                          {{ e.at | sflDate: 'time' }}
                         </td>
                         <td class="k-small">{{ e.method }} {{ e.route }}</td>
                         <td class="k-small">{{ e.status }}</td>
@@ -498,6 +502,7 @@ import {
   `,
 })
 export class AdminUserProfilePageComponent {
+  protected readonly adminNameOf = adminNameOf;
   protected readonly fanText = fanGamesText;
   protected readonly withNumber = withNumber;
   /** The route parameter `:id`. */
@@ -604,8 +609,8 @@ export class AdminUserProfilePageComponent {
             this.allPlayers.set(
               result.value.filter(canBeLinked).map(p => ({
                 id: p.id,
-                displayName: p.displayName,
-                nickname: nicknameUnder(p),
+                displayName: adminNameOf(p),
+                nickname: adminNicknameUnder(p),
                 number: p.number ?? null,
               })),
             );

@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { SeasonStore } from '@entities/game';
 import {
@@ -17,18 +18,26 @@ import {
   PlayersStatsStore,
 } from '@entities/player';
 import { PlayerCreateButtonComponent } from '@features/player-create';
+import { toResult } from '@shared/api/to-result';
 import { TableQuery } from '@shared/lib/table-query';
 import {
   RatingSystemStore,
   systemOfSeason,
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
-import { adminPlayerRows } from '../model/player-profile';
+import {
+  activeSince,
+  inView,
+  leaguePlayers,
+  PLAYER_VIEWS,
+  type PlayerView,
+} from '../model/player-list';
 
 /**
  * Players of the admin (S10.106). LIVE (FF_ADMIN_PLAYERS): every player with the person
  * behind him and his numbers in the season of the menu; a row opens his card, where he
- * is changed, anonymized or deleted. No buttons in the rows.
+ * is changed, anonymized or archived. No buttons in the rows. The views, the position, the
+ * captain, the account and the status are of S10.184 (`model/player-list.ts`).
  */
 @Component({
   selector: 'sfl-admin-players-page',
@@ -64,7 +73,7 @@ import { adminPlayerRows } from '../model/player-profile';
     .ap-sub {
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-xs);
-      max-width: 36ch;
+      max-width: 18em;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -86,8 +95,9 @@ import { adminPlayerRows } from '../model/player-profile';
           '. Open a player to change him.'
         "
       >
-        @if (newPlayerPage) {
+        @if (newPlayerPage()) {
           <a
+            *sflPage="'/admin/players/new'"
             sflBtn
             routerLink="/admin/players/new"
           >
@@ -106,6 +116,22 @@ import { adminPlayerRows } from '../model/player-profile';
         [value]="q()"
         (input)="q.set($any($event.target).value)"
       />
+      <div class="k-row">
+        <sfl-segmented
+          label="Players shown"
+          [options]="views"
+          [value]="view()"
+          (changed)="view.set($any($event))"
+        />
+        @if (!loading()) {
+          <span
+            class="k-small k-muted"
+            role="status"
+          >
+            {{ rows().length }} of {{ everybody().length }} players
+          </span>
+        }
+      </div>
       <sfl-card flag="FF_ADMIN_PLAYERS">
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
@@ -128,6 +154,30 @@ import { adminPlayerRows } from '../model/player-profile';
                     [query]="tq"
                   >
                     Player
+                  </th>
+                  <th
+                    sflSortKey="positionCode"
+                    [query]="tq"
+                  >
+                    Position
+                  </th>
+                  <th
+                    sflSortKey="captained"
+                    [query]="tq"
+                  >
+                    Captain
+                  </th>
+                  <th
+                    sflSortKey="account"
+                    [query]="tq"
+                  >
+                    Account
+                  </th>
+                  <th
+                    sflSortKey="status"
+                    [query]="tq"
+                  >
+                    Status
                   </th>
                   <th
                     sflSortKey="games"
@@ -174,7 +224,7 @@ import { adminPlayerRows } from '../model/player-profile';
                   >
                     <td>
                       <div class="ap-who">
-                        <a [routerLink]="['/admin/players', p.id]">
+                        <a [routerLink]="['/admin/players', p.id] | sflPage">
                           <sfl-player-chip
                             [name]="p.name"
                             [deceased]="p.deceased"
@@ -184,9 +234,6 @@ import { adminPlayerRows } from '../model/player-profile';
                             [bold]="true"
                           />
                         </a>
-                        @if (p.archived) {
-                          <sfl-badge tone="muted">In the archive</sfl-badge>
-                        }
                         @if (p.nickname || p.note) {
                           <span
                             class="ap-sub"
@@ -206,6 +253,35 @@ import { adminPlayerRows } from '../model/player-profile';
                         }
                       </div>
                     </td>
+                    <td data-cell="position">
+                      <sfl-position-badge
+                        [role]="p.position"
+                        [detail]="p.positionDetail"
+                        empty="–"
+                      />
+                    </td>
+                    <td data-cell="captain">
+                      @if (p.captained) {
+                        <span class="k-num">{{ p.captained }}</span>
+                        {{ p.captained === 1 ? 'game' : 'games' }}
+                      }
+                      @if (p.entrant) {
+                        <sfl-badge>Tournament</sfl-badge>
+                      }
+                    </td>
+                    <td
+                      data-cell="account"
+                      [class.ap-zero]="p.account !== 'Google'"
+                    >
+                      {{ p.account }}
+                    </td>
+                    <td data-cell="status">
+                      @if (p.status === 'Active') {
+                        <sfl-badge tone="outline">Active</sfl-badge>
+                      } @else if (p.status) {
+                        <sfl-badge tone="muted">{{ p.status }}</sfl-badge>
+                      }
+                    </td>
                     <td
                       class="r k-num"
                       [class.ap-zero]="!p.games"
@@ -224,10 +300,14 @@ import { adminPlayerRows } from '../model/player-profile';
                 } @empty {
                   <tr>
                     <td
-                      colspan="6"
+                      colspan="10"
                       class="k-muted"
                     >
-                      No players match.
+                      {{
+                        view() === 'Active' && !active()
+                          ? 'It is not known who played lately: open the page again.'
+                          : 'No players match.'
+                      }}
                     </td>
                   </tr>
                 }
@@ -239,7 +319,9 @@ import { adminPlayerRows } from '../model/player-profile';
           <sfl-system-switch [season]="season()" />
           <p class="k-hint">
             Points in the {{ system() }} rating system. A dash: no games in this
-            season.
+            season. Captain: the games he captained in the season; Tournament:
+            he plays the captains tournament, changed in his card. Active: a
+            game in the last six months.
           </p>
         </div>
       </sfl-card>
@@ -259,14 +341,19 @@ export class AdminPlayersPageComponent {
   /** The head of the table, so its skeleton has the same columns. */
   protected readonly skeletonColumns = [
     'Player:person',
+    'Position',
+    'Captain',
+    'Account',
+    'Status',
     'Games:num',
     'Goals:num',
     'Assists:num',
     'MVP:num',
     'Points:num',
   ];
-  protected readonly newPlayerPage = inject(FeatureService).isOn(
-    'FF_ADMIN_NEW_PLAYER',
+  private readonly features = inject(FeatureService);
+  protected readonly newPlayerPage = computed(() =>
+    this.features.isOn('FF_ADMIN_NEW_PLAYER'),
   );
   protected readonly seasonName = computed(() => seasonLabel(this.season()));
   protected readonly q = signal('');
@@ -275,6 +362,20 @@ export class AdminPlayersPageComponent {
       { key: 'name', label: 'Player', type: 'text' },
       { key: 'nickname', label: 'Nickname', type: 'text' },
       { key: 'no', label: 'Number', type: 'number' },
+      { key: 'positionCode', label: 'Position', type: 'text' },
+      { key: 'captained', label: 'Games as captain', type: 'number' },
+      {
+        key: 'account',
+        label: 'Account',
+        type: 'choice',
+        options: ['Google', 'Not signed in yet', 'None'],
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'choice',
+        options: ['Active', 'Rare', 'In the archive', 'Passed away'],
+      },
       { key: 'games', label: 'Games', type: 'number' },
       { key: 'goals', label: 'Goals', type: 'number' },
       { key: 'assists', label: 'Assists', type: 'number' },
@@ -283,24 +384,42 @@ export class AdminPlayersPageComponent {
     ],
     { key: 'pts', dir: 'desc' },
   );
-  protected readonly rows = computed(() => {
-    const q = this.q().trim().toLowerCase();
-    const list = adminPlayerRows(
+  protected readonly views = PLAYER_VIEWS;
+  protected readonly view = signal<PlayerView>('All');
+  /** Who played in the last six months: the server says it with the statistics (S10.30). */
+  protected readonly active = signal<ReadonlySet<string> | null>(null);
+  protected readonly everybody = computed(() =>
+    leaguePlayers(
       this.store.playersEntities(),
       this.season(),
       this.system(),
-    ).filter(
-      p =>
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.nickname.toLowerCase().includes(q) ||
-        p.person.toLowerCase().includes(q) ||
-        String(p.no) === q,
-    );
+      this.active(),
+    ),
+  );
+  protected readonly rows = computed(() => {
+    const q = this.q().trim().toLowerCase();
+    const list = this.everybody()
+      .filter(p => inView(p, this.view()))
+      .filter(
+        p =>
+          !q ||
+          [p.name, p.nickname, `${p.who.name} ${p.who.surname}`].some(text =>
+            text.toLowerCase().includes(q),
+          ) ||
+          String(p.no) === q,
+      );
     return this.tq.apply(list);
   });
 
   constructor() {
+    inject(PlayersService)
+      .range({ from: activeSince(new Date()) })
+      .pipe(toResult(), takeUntilDestroyed())
+      .subscribe(result => {
+        if (!result.ok) return;
+        const lately = result.value.players.filter(p => p.active);
+        this.active.set(new Set(lately.map(p => p.id)));
+      });
     // Another season: the numbers are asked again, the table says it waits (slow networks)
     let first = true;
     effect(() => {

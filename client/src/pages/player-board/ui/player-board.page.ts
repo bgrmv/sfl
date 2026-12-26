@@ -1,7 +1,15 @@
+import {
+  PreferencesStore,
+  openingSeason,
+} from '@shared/store/preferences.store';
 import { weeksInSeason } from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import type { MediaDTO, PlayerSeasonGamesDTO } from '@sfl/schemas';
+import type {
+  MediaDTO,
+  PlayerProfileDTO,
+  PlayerSeasonGamesDTO,
+} from '@sfl/schemas';
 import {
   type MediaNames,
   MediaService,
@@ -15,6 +23,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   PlayersService,
@@ -36,6 +45,7 @@ import {
   isDeceased,
   pictureOf,
 } from '@entities/player';
+import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -45,20 +55,28 @@ import {
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 import type { FanTallyDTO } from '@sfl/schemas';
+import {
+  colorRows,
+  pairRows,
+  positionRows,
+  radarAxes,
+} from '../model/profile-view';
 
-type SeasonLoad =
-  | { state: 'loading' }
-  | { state: 'ok'; data: PlayerSeasonGamesDTO | null }
-  | { state: 'error' };
+type Load<T> =
+  { state: 'loading' } | { state: 'ok'; data: T | null } | { state: 'error' };
+type SeasonLoad = Load<PlayerSeasonGamesDTO>;
+type ProfileLoad = Load<PlayerProfileDTO>;
 
 /**
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
- * Saturdays of the season, seasons table, results as captain (PlayersStatsStore). DUMMY: radar,
- * rivals, head to head and first picks (see `FF_PLAYER_RADAR`, `FF_PLAYER_RIVALS`, `FF_PLAYER_CAPTAIN_H2_H`).
+ * Saturdays of the season, seasons table, results as captain (PlayersStatsStore), radar, positions
+ * and team colours, opponents and allies (S10.58). DUMMY: head to head and first picks of a captain
+ * (see `FF_PLAYER_CAPTAIN_H2_H`).
  */
 @Component({
   selector: 'sfl-player-board-page',
   imports: [
+    NgTemplateOutlet,
     TagChipsComponent,
     PhotoGridComponent,
     PlayerChipComponent,
@@ -91,17 +109,16 @@ type SeasonLoad =
       margin: 0 0 0 6px;
       font-size: var(--sfl-fs-xs);
     }
-    .medal-1 {
-      color: var(--sfl-gold);
-    }
-    .medal-2 {
-      color: var(--sfl-silver);
-    }
-    .medal-3 {
-      color: var(--sfl-bronze);
-    }
     .medals b {
       color: var(--sfl-text);
+    }
+    .shirt {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      /* A fill is not a text: the yellow team is yellow on beige too (S10.50) */
+      --sfl-team-yellow: var(--sfl-fill);
     }
     .sat {
       list-style: none;
@@ -127,8 +144,8 @@ type SeasonLoad =
       border-color: transparent;
     }
     .sat li.played.win {
-      background: var(--sfl-accent);
-      color: var(--sfl-on-accent);
+      background: var(--sfl-fill);
+      color: var(--sfl-on-fill);
     }
     .sat li.missed {
       color: var(--sfl-muted);
@@ -143,7 +160,7 @@ type SeasonLoad =
         class="k-small k-muted"
         aria-label="Breadcrumb"
       >
-        <a routerLink="/stats">Players</a>
+        <a [routerLink]="'/stats' | sflPage">Players</a>
         / {{ player()?.displayName ?? '…' }}
       </nav>
 
@@ -169,6 +186,7 @@ type SeasonLoad =
           text="The link is old or the player was removed."
         >
           <a
+            *sflPage="'/stats'"
             sflBtn
             routerLink="/stats"
           >
@@ -177,7 +195,7 @@ type SeasonLoad =
         </sfl-state>
       } @else {
         @let p = player()!;
-        <header
+        <div
           *sflFeature="'FF_PLAYER_HEADER'"
           class="k-row"
           style="gap: 20px"
@@ -220,14 +238,14 @@ type SeasonLoad =
             }
           </div>
           <a
-            *sflFeature="'FF_PAGE_COMPARE'"
+            *sflPage="'/compare'"
             sflBtn
             variant="ghost"
             routerLink="/compare"
           >
             ⇄ Compare with another player
           </a>
-        </header>
+        </div>
 
         <div class="k-row">
           <sfl-segmented
@@ -240,7 +258,7 @@ type SeasonLoad =
             label="Season"
             [options]="seasons()"
             [value]="season()"
-            (changed)="picked.set(seasonKeyOf($event))"
+            (changed)="pick(seasonKeyOf($event))"
           />
           <sfl-system-switch [season]="key()" />
         </div>
@@ -260,7 +278,7 @@ type SeasonLoad =
                 [people]="people()"
               />
               <a
-                *sflFeature="'FF_PAGE_MEDIA'"
+                *sflPage="'/media'"
                 class="k-link"
                 routerLink="/media"
                 [queryParams]="{ players: id() }"
@@ -273,8 +291,20 @@ type SeasonLoad =
           @if (!meta()) {
             <sfl-state
               title="No games yet"
-              text="Numbers and charts appear after the first published game of the season."
-            />
+              [text]="
+                'Numbers and charts appear here after the first published game. ' +
+                nextSaturday
+              "
+            >
+              <a
+                *sflPage="'/games'"
+                sflBtn
+                size="sm"
+                routerLink="/games"
+              >
+                Games of the league
+              </a>
+            </sfl-state>
           } @else {
             <sfl-section
               *sflFeature="'FF_PLAYER_NUMBERS'"
@@ -299,10 +329,10 @@ type SeasonLoad =
                 >
                   @for (m of medals(); track m.place) {
                     <li>
-                      <sfl-icon
-                        [class]="'medal-' + m.place"
-                        [name]="'medal-' + m.place"
-                        [size]="22"
+                      <sfl-mvp-medal
+                        [place]="m.place"
+                        [size]="24"
+                        [decorative]="true"
                       />
                       <b>{{ m.count }}</b>
                       <span class="k-muted">{{ m.name }}</span>
@@ -352,10 +382,22 @@ type SeasonLoad =
                     <p class="k-hint">
                       Accent bars are wins; the label is the game number.
                     </p>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see the points of every game."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The chart is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                 </sfl-card>
                 <sfl-card
@@ -405,10 +447,22 @@ type SeasonLoad =
                       <span>–: did not play</span>
                       <span>Empty: not played yet</span>
                     </div>
+                  } @else if (key() === 'all' && lastSeason(); as last) {
+                    <sfl-state
+                      title="One season at a time"
+                      text="Pick a season to see every Saturday: played, won or missed."
+                    >
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">
-                      The grid is shown for one season.
-                    </p>
+                    <p class="k-muted k-small">No published games yet.</p>
                   }
                   <div class="k-row">
                     <span class="k-label">Last five</span>
@@ -424,8 +478,20 @@ type SeasonLoad =
                   [sub]="true"
                   title="Style of play"
                 >
-                  <!-- DUMMY (FF_PLAYER_RADAR): the league average per axis needs league totals -->
-                  <sfl-radar [axes]="radar" />
+                  @if (profileFailed()) {
+                    <ng-container [ngTemplateOutlet]="profileError" />
+                  } @else if (profileLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else if (radar().length) {
+                    <sfl-radar [axes]="radar()" />
+                    <p class="k-hint">
+                      The edge is the best of the league, the dashed line is the
+                      league average. Per game; presence is the share of the
+                      league games.
+                    </p>
+                  } @else {
+                    <p class="k-muted k-small">No published games yet.</p>
+                  }
                 </sfl-card>
               </div>
             </sfl-section>
@@ -460,56 +526,136 @@ type SeasonLoad =
                     Games played in the team that picked first or second.
                   </p>
                 </sfl-card>
+                <sfl-card
+                  *sflFeature="'FF_PLAYER_TEAMS'"
+                  flag="FF_PLAYER_TEAMS"
+                  [sub]="true"
+                  title="Positions and teams"
+                >
+                  @if (profileFailed()) {
+                    <ng-container [ngTemplateOutlet]="profileError" />
+                  } @else if (profileLoading()) {
+                    <sfl-state kind="loading" />
+                  } @else {
+                    @for (p of positions(); track p.role) {
+                      <div class="k-row k-between">
+                        <span>{{ p.name }}</span>
+                        <b class="k-num">{{ p.pct }}%</b>
+                      </div>
+                    }
+                    @for (c of colors(); track c.name) {
+                      <div class="k-row k-between">
+                        <span>
+                          <span
+                            class="shirt"
+                            [style.background]="c.color"
+                          ></span>
+                          {{ c.name }}
+                        </span>
+                        <span>
+                          <span class="k-muted k-small">{{ c.rec }}</span>
+                          <b class="k-num">&ngsp;{{ c.pct }}%</b>
+                        </span>
+                      </div>
+                    }
+                    <p class="k-hint">
+                      @if (positions().length) {
+                        Position: share of the games started in it, from S26/27.
+                      }
+                      Team colour: wins–draws–losses and the win rate.
+                    </p>
+                  }
+                </sfl-card>
               </div>
             </sfl-section>
           }
 
-          <sfl-section
-            *sflFeature="'FF_PLAYER_RIVALS'"
-            flag="FF_PLAYER_RIVALS"
-            title="Opponents and allies"
-          >
-            <!-- DUMMY (FF_PLAYER_RIVALS): rivals and allies need the history of games with both squads -->
-            <div class="k-grid">
-              <sfl-card
-                [sub]="true"
-                title="Toughest opponents"
-              >
-                <ul class="k-list">
-                  @for (r of rivals; track r.name) {
-                    <li>
-                      <sfl-player-chip
-                        class="k-grow"
-                        [name]="r.name"
-                        [size]="28"
-                      />
-                      <span class="k-muted k-small">{{ r.rec }}</span>
-                      <b>{{ r.pct }}%</b>
-                    </li>
+          @if (meta()) {
+            <sfl-section
+              *sflFeature="'FF_PLAYER_RIVALS'"
+              flag="FF_PLAYER_RIVALS"
+              title="Opponents and allies"
+            >
+              @if (profileFailed()) {
+                <ng-container [ngTemplateOutlet]="profileError" />
+              } @else if (profileLoading()) {
+                <sfl-state kind="loading" />
+              } @else if (opponents().length || allies().length) {
+                <div class="k-grid">
+                  <sfl-card
+                    [sub]="true"
+                    title="Toughest opponents"
+                  >
+                    <ul class="k-list">
+                      @for (r of opponents(); track r.player.id) {
+                        <li>
+                          <sfl-player-chip
+                            class="k-grow"
+                            [name]="r.player.displayName"
+                            [playerId]="r.player.id"
+                            [src]="pictureOf(r.player)"
+                            [deceased]="isDeceased(r.player)"
+                            [size]="28"
+                          />
+                          <span class="k-muted k-small">{{ r.rec }}</span>
+                          <b>{{ r.pct }}%</b>
+                        </li>
+                      } @empty {
+                        <li class="k-muted">Nobody yet.</li>
+                      }
+                    </ul>
+                    <p class="k-hint">
+                      Win rate of {{ p.displayName }} when this player was in
+                      the other team. At least 5 games.
+                    </p>
+                  </sfl-card>
+                  <sfl-card
+                    [sub]="true"
+                    title="Best allies"
+                  >
+                    <ul class="k-list">
+                      @for (r of allies(); track r.player.id) {
+                        <li>
+                          <sfl-player-chip
+                            class="k-grow"
+                            [name]="r.player.displayName"
+                            [playerId]="r.player.id"
+                            [src]="pictureOf(r.player)"
+                            [deceased]="isDeceased(r.player)"
+                            [size]="28"
+                          />
+                          <span class="k-muted k-small">{{ r.rec }}</span>
+                          <b>{{ r.pct }}%</b>
+                        </li>
+                      } @empty {
+                        <li class="k-muted">Nobody yet.</li>
+                      }
+                    </ul>
+                    <p class="k-hint">
+                      Win rate of {{ p.displayName }} when this player was in
+                      the same team. At least 5 games.
+                    </p>
+                  </sfl-card>
+                </div>
+              } @else {
+                <sfl-state
+                  title="Not enough games yet"
+                  text="Opponents and allies need at least 5 games with the same player."
+                >
+                  @if (key() !== 'all') {
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      (click)="pick('all')"
+                    >
+                      Show all time
+                    </button>
                   }
-                </ul>
-                <p class="k-hint">At least 5 games.</p>
-              </sfl-card>
-              <sfl-card
-                [sub]="true"
-                title="Best allies"
-              >
-                <ul class="k-list">
-                  @for (r of rivals.slice().reverse(); track r.name) {
-                    <li>
-                      <sfl-player-chip
-                        class="k-grow"
-                        [name]="r.name"
-                        [size]="28"
-                      />
-                      <span class="k-muted k-small">{{ r.rec }}</span>
-                      <b>{{ 100 - r.pct }}%</b>
-                    </li>
-                  }
-                </ul>
-              </sfl-card>
-            </div>
-          </sfl-section>
+                </sfl-state>
+              }
+            </sfl-section>
+          }
 
           <sfl-section
             *sflFeature="'FF_PLAYER_SEASONS'"
@@ -608,10 +754,10 @@ type SeasonLoad =
                             @for (m of s.medals; track m.place) {
                               @if (m.count) {
                                 <span>
-                                  <sfl-icon
-                                    [class]="'medal-' + m.place"
-                                    [name]="'medal-' + m.place"
-                                    [size]="14"
+                                  <sfl-mvp-medal
+                                    [place]="m.place"
+                                    [size]="18"
+                                    [decorative]="true"
                                   />
                                   {{ m.count }}
                                 </span>
@@ -697,6 +843,21 @@ type SeasonLoad =
           </sfl-section>
         }
       }
+      <ng-template #profileError>
+        <sfl-state
+          kind="error"
+          title="This block did not load"
+          text="The server did not answer. Try again in a minute."
+        >
+          <button
+            sflBtn
+            type="button"
+            (click)="attempt.set(attempt() + 1)"
+          >
+            Try again
+          </button>
+        </sfl-state>
+      </ng-template>
     </div>
   `,
 })
@@ -705,14 +866,21 @@ export class PlayerBoardPageComponent {
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
-  private readonly chartsOn = inject(FeatureService).isOn('FF_PLAYER_CHARTS');
+  private readonly features = inject(FeatureService);
+  private readonly chartsOn = computed(() =>
+    this.features.isOn('FF_PLAYER_CHARTS'),
+  );
   /** The captain tab opens only when a block of it is on. */
-  private readonly captainTabOn =
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_TAB') ||
-    inject(FeatureService).isOn('FF_PLAYER_CAPTAIN_H2_H');
+  private readonly captainTabOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_CAPTAIN_TAB') ||
+      this.features.isOn('FF_PLAYER_CAPTAIN_H2_H'),
+  );
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
-    toObservable(this.id).pipe(
+    toObservable(
+      computed(() => (this.features.isOn('FF_PLAYER_MEDIA') ? this.id() : '')),
+    ).pipe(
       switchMap(playerId =>
         playerId
           ? this.mediaService.find({ playerIds: [playerId], limit: 12 })
@@ -722,13 +890,14 @@ export class PlayerBoardPageComponent {
     ),
     { initialValue: [] as MediaDTO[] },
   );
+  private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    inject(FeatureService).isOn('FF_PAGE_TAGS')
-      ? inject(TagsService)
-          .list()
-          .pipe(catchError(() => of([])))
-      : of([]),
+    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+      switchMap(on =>
+        on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
     { initialValue: [] },
   );
   protected readonly tags = computed(() => {
@@ -772,7 +941,7 @@ export class PlayerBoardPageComponent {
     return p ? captainedIn(p) : false;
   });
   protected readonly tabs = computed(() =>
-    this.captainTabOn && this.isCaptain()
+    this.captainTabOn() && this.isCaptain()
       ? ['Player', 'As captain']
       : ['Player'],
   );
@@ -781,7 +950,21 @@ export class PlayerBoardPageComponent {
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
   protected readonly seasons = computed(() => this.keys().map(seasonLabel));
-  protected readonly key = computed(() => this.picked() ?? this.keys()[0]);
+  private readonly preferences = inject(PreferencesStore);
+  protected readonly key = computed(
+    () =>
+      this.picked() ?? openingSeason(this.preferences.current(), this.keys()),
+  );
+  protected pick(key: string) {
+    this.picked.set(key);
+    this.preferences.opened(key);
+  }
+  protected readonly label = seasonLabel;
+  /** The season an all-time view offers for what is drawn by season (S10.167). */
+  protected readonly lastSeason = computed(
+    () => this.keys().find(k => k !== 'all') ?? null,
+  );
+  protected readonly nextSaturday = nextSaturdayText(new Date());
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly meta = computed(() => {
@@ -823,7 +1006,7 @@ export class PlayerBoardPageComponent {
   private readonly seasonGames = toSignal(
     toObservable(this.seasonAsked).pipe(
       switchMap(({ id, season }) =>
-        id && this.chartsOn
+        id && this.chartsOn()
           ? this.playersService.seasonGames(id, season).pipe(
               map((data): SeasonLoad => ({ state: 'ok', data })),
               catchError(() => of<SeasonLoad>({ state: 'error' })),
@@ -932,20 +1115,67 @@ export class PlayerBoardPageComponent {
     second: this.meta()?.totalPlayedAsSecondDraft ?? 0,
   }));
 
-  // ---- DUMMY (player.radar, player.rivals): not derivable from the player metadata
-  protected readonly radar = [
-    { t: 'Goals', a: 0.9, b: 0.5 },
-    { t: 'Assists', a: 0.4, b: 0.5 },
-    { t: 'Headers', a: 0.8, b: 0.4 },
-    { t: 'Wins', a: 0.7, b: 0.5 },
-    { t: 'MVP', a: 0.85, b: 0.3 },
-    { t: 'Presence', a: 1, b: 0.7 },
-  ];
-  protected readonly rivals = [
-    { name: 'Wolf', rec: '2–1–5', pct: 25 },
-    { name: 'Tank', rec: '3–1–4', pct: 38 },
-    { name: 'Hawk', rec: '4–2–3', pct: 44 },
-  ];
+  /** The blocks of how he plays share one request (S10.58). */
+  private readonly profileOn = computed(
+    () =>
+      this.features.isOn('FF_PLAYER_RIVALS') ||
+      (this.chartsOn() &&
+        (this.features.isOn('FF_PLAYER_RADAR') ||
+          this.features.isOn('FF_PLAYER_TEAMS'))),
+  );
+  private readonly profile = toSignal(
+    toObservable(
+      computed(() => ({
+        id: this.meta() && this.profileOn() ? this.id() : null,
+        season: this.key(),
+        attempt: this.attempt(),
+      })),
+    ).pipe(
+      switchMap(({ id, season }) =>
+        id
+          ? this.playersService.profile(id, season).pipe(
+              map((data): ProfileLoad => ({ state: 'ok', data })),
+              catchError(() => of<ProfileLoad>({ state: 'error' })),
+              startWith<ProfileLoad>({ state: 'loading' }),
+            )
+          : of<ProfileLoad>({ state: 'ok', data: null }),
+      ),
+    ),
+    { initialValue: { state: 'loading' } as ProfileLoad },
+  );
+  protected readonly profileLoading = computed(
+    () => this.profile().state === 'loading',
+  );
+  protected readonly profileFailed = computed(
+    () => this.profile().state === 'error',
+  );
+  private readonly profileData = computed(() => {
+    const load = this.profile();
+    return load.state === 'ok' ? load.data : null;
+  });
+  private readonly profileSystem = computed(() => {
+    const data = this.profileData();
+    return this.system() === 'Positional' ? data?.positional : data?.ancient;
+  });
+  protected readonly radar = computed(() =>
+    radarAxes(this.profileSystem()?.style ?? []),
+  );
+  protected readonly positions = computed(() =>
+    positionRows(this.profileData()?.positions ?? []),
+  );
+  protected readonly colors = computed(() => {
+    const system = this.profileSystem();
+    return system ? colorRows(system.colors) : [];
+  });
+  protected readonly opponents = computed(() =>
+    pairRows(
+      this.profileSystem()?.opponents ?? [],
+      this.store.playersEntities(),
+    ),
+  );
+  protected readonly allies = computed(() =>
+    pairRows(this.profileSystem()?.allies ?? [], this.store.playersEntities()),
+  );
 
   protected load() {
     this.store.load();

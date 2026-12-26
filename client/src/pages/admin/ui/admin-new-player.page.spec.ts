@@ -20,7 +20,9 @@ function setup(create = vi.fn(() => of([{ id: 'p1' }]))) {
   const type = (id: string, value: string) => {
     const input = el.querySelector(`#${id}`) as HTMLInputElement;
     input.value = value;
-    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(
+      new Event(input.tagName === 'SELECT' ? 'change' : 'input'),
+    );
     fixture.detectChanges();
   };
   const leave = (id: string) => {
@@ -48,13 +50,17 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     expect(labels).toEqual([
       'Nickname',
       'Number on the shirt',
+      'In the league since',
       'Note',
       'First name',
       'Last name',
       'Date of birth',
     ]);
     for (const input of el.querySelectorAll('input, textarea'))
-      expect(el.querySelector(`label[for="${input.id}"]`)).not.toBeNull();
+      expect(
+        input.getAttribute('aria-label') ??
+          el.querySelector(`label[for="${input.id}"]`),
+      ).not.toBeNull();
   });
 
   it('creates the player with the person and opens his card', () => {
@@ -64,7 +70,9 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     type('pf-number', '14');
     type('pf-name', 'Ivan');
     type('pf-surname', 'Petrov');
-    type('pf-birth', '1991-03-02');
+    type('pf-birth', '2');
+    type('pf-birth-month', '03');
+    type('pf-birth-year', '1991');
     type('pf-note', 'The tall one');
     submit();
 

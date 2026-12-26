@@ -20,6 +20,7 @@ import {
   type IPlayerDTO,
   initials,
   pictureOf,
+  adminNameOf,
 } from '@entities/player';
 import { SeasonStore } from '@entities/game';
 import { TOURNAMENT_MAX_CAPTAINS } from '@sfl/domain';
@@ -39,7 +40,14 @@ import {
   profileOf,
   type PlayerProfileFields,
 } from '../model/player-profile';
+import { accountOf, type PlayerAccount } from '../model/player-list';
 import { PlayerProfileFormComponent } from './player-profile-form';
+
+const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
+  Google: 'Signed in with Google',
+  'Not signed in yet': 'not signed in yet',
+  None: 'none',
+};
 
 /**
  * The card of a player for the staff (S10.106): his profile saved with Save, and the
@@ -86,6 +94,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
   template: `
     <div class="k-page k-page--admin">
       <a
+        *sflPage="'/admin/players'"
         class="k-small"
         routerLink="/admin/players"
       >
@@ -107,26 +116,39 @@ import { PlayerProfileFormComponent } from './player-profile-form';
         @let p = player()!;
         <header class="pc-head">
           <div>
-            <h1 class="k-visually-hidden">{{ p.displayName }}</h1>
+            <h1 class="k-visually-hidden">{{ adminNameOf(p) }}</h1>
             <sfl-player-chip
-              [name]="p.displayName"
+              [name]="adminNameOf(p)"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
               [number]="p.number ?? null"
               [size]="48"
               [bold]="true"
             />
-            @if (person()) {
+            @if (who().nickname; as nickname) {
               <p class="pc-person">
                 <sfl-person-name
                   [name]="who().name"
                   [nickname]="who().nickname"
                   [surname]="who().surname"
-                />
+                >
+                  {{ nickname }}
+                </sfl-person-name>
               </p>
             }
+            <p
+              class="pc-person k-small"
+              data-account
+            >
+              Account: {{ accountWords() }}
+              @if (canOpenAccounts && accountId(); as account) {
+                ·
+                <a [routerLink]="['/admin/users', account] | sflPage">Open</a>
+              }
+            </p>
           </div>
           <a
+            *sflPage="['/players', p.id]"
             sflBtn
             variant="ghost"
             [routerLink]="['/players', p.id]"
@@ -166,7 +188,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
           title="Photo"
         >
           <sfl-avatar-editor
-            [text]="initialsOf(p.displayName)"
+            [text]="initialsOf(adminNameOf(p))"
             [current]="p.photo ?? null"
             [removable]="!!p.photo"
             [busy]="savingPhoto()"
@@ -194,6 +216,10 @@ import { PlayerProfileFormComponent } from './player-profile-form';
         @if (canDelete()) {
           <sfl-card title="Remove">
             <div class="pc-danger">
+              <p class="k-small">
+                A player is never deleted: the results of the games he played
+                and the statistics of the league count him.
+              </p>
               <p class="k-small k-muted">
                 Archive: the person leaves the lists of choice and cannot sign
                 in, the games and the numbers stay; an admin can bring him back.
@@ -204,7 +230,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
                 <p class="k-small">
                   {{ words }}.
                   @if (accountId(); as account) {
-                    <a [routerLink]="['/admin/users', account]">
+                    <a [routerLink]="['/admin/users', account] | sflPage">
                       Change it in the account
                     </a>
                   }
@@ -240,6 +266,7 @@ import { PlayerProfileFormComponent } from './player-profile-form';
   `,
 })
 export class AdminPlayerPageComponent {
+  protected readonly adminNameOf = adminNameOf;
   private readonly players = inject(PlayersService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -260,6 +287,11 @@ export class AdminPlayerPageComponent {
     if (isDeceased(p)) return 'Passed away';
     return isArchived(p) ? 'In the archive' : '';
   });
+  /** Whether the person can sign in; the address stays in Users and access (S10.184). */
+  protected readonly accountWords = computed(
+    () => ACCOUNT_WORDS[accountOf(this.player() ?? {})],
+  );
+  protected readonly canOpenAccounts = inject(AuthService).can('users.roles');
   protected readonly accountId = computed(() => {
     const user = this.player()?.user;
     return typeof user === 'object' ? (user?.id ?? null) : null;
@@ -299,9 +331,10 @@ export class AdminPlayerPageComponent {
   }
 
   protected readonly canTag = computed(
-    () => this.tagsOn && this.auth.can('tags.manage'),
+    () => this.tagsOn() && this.auth.can('tags.manage'),
   );
-  private readonly tagsOn = inject(FeatureService).isOn('FF_ADMIN_TAGS');
+  private readonly features = inject(FeatureService);
+  private readonly tagsOn = computed(() => this.features.isOn('FF_ADMIN_TAGS'));
   // ---- the captains tournament of the working season (S10.138): saved at once
   private readonly working = inject(SeasonStore);
   protected readonly maxCaptains = TOURNAMENT_MAX_CAPTAINS;
@@ -341,9 +374,7 @@ export class AdminPlayerPageComponent {
     return p ? profileOf(p) : profileOf({});
   });
   /** The person part by part: the nickname is of the person (S10.155). */
-  protected readonly who = computed(() =>
-    personParts(this.player() ?? { id: '', displayName: '' }),
-  );
+  protected readonly who = computed(() => personParts(this.player() ?? {}));
   protected readonly person = computed(() => {
     const f = this.fields();
     return [f.name, f.surname].filter(Boolean).join(' ');
@@ -408,7 +439,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Anonymize ${p.displayName}?`,
+        title: `Anonymize ${adminNameOf(p)}?`,
         text: 'The nickname, name, surname, picture, age and email are erased and the person cannot sign in any more. The games and the numbers stay. This cannot be undone.',
         confirmLabel: 'Anonymize',
       },
@@ -422,7 +453,7 @@ export class AdminPlayerPageComponent {
     if (!p) return;
     this.confirm(
       {
-        title: `Archive ${p.displayName}?`,
+        title: `Archive ${adminNameOf(p)}?`,
         text: 'The person cannot sign in and is not offered in the lists of choice. The games and the numbers stay. An admin can bring the person back.',
         confirmLabel: 'Archive',
       },

@@ -181,4 +181,114 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
     expect(rename.status).toBe(409);
     expect((await card()).body.data.user.nickname).not.toBe('OTHER');
   });
+
+  describe('the usual position, the first year and the number (S10.184)', () => {
+    const patch = (body: object, token = bearer(t)) =>
+      t
+        .api()
+        .patch(`/rest/players/${playerId}`)
+        .set('Authorization', token)
+        .send(body);
+    const stored = () => t.model('Player').findById(playerId).lean();
+
+    it('PATCH writes them, null takes each of them away', async () => {
+      const set = await patch({
+        number: 21,
+        position: 'DEF',
+        positionDetail: 'SEA',
+        startYear: 2014,
+      });
+      expect(isSuccess(set.status)).toBe(true);
+      expect(await stored()).toMatchObject({
+        number: 21,
+        position: 'DEF',
+        positionDetail: 'SEA',
+        startYear: 2014,
+      });
+      expect((await card(bearer(t))).body.data.startYear).toBe(2014);
+
+      const cleared = await patch({
+        number: null,
+        position: null,
+        positionDetail: null,
+        startYear: null,
+      });
+      expect(isSuccess(cleared.status)).toBe(true);
+      const player = await stored();
+      for (const key of ['number', 'position', 'positionDetail', 'startYear'])
+        expect(player).not.toHaveProperty(key);
+      // Nothing else went away with them
+      expect(player.user).toBeTruthy();
+    });
+
+    it('the first year is for who keeps players, in the card and in the list', async () => {
+      await patch({ startYear: 2014 });
+      const guest = await t.api().get('/rest/players');
+      for (const res of [
+        await card(),
+        await card(`Bearer ${t.userToken}`),
+        guest,
+      ])
+        expect(JSON.stringify(res.body)).not.toContain('startYear');
+    });
+
+    it('a year before the league or in the future is refused', async () => {
+      const next = new Date().getUTCFullYear() + 1;
+      for (const startYear of [1979, next, 2014.5, '2014'])
+        expect((await patch({ startYear })).status).toBe(400);
+    });
+
+    it('a new player may have them at once', async () => {
+      const res = await t
+        .api()
+        .post('/rest/players')
+        .set('Authorization', bearer(t))
+        .send({
+          players: [
+            {
+              nickname: 'Keeper',
+              position: 'GK',
+              startYear: 2020,
+              user: { name: 'Olga', surname: 'Test' },
+            },
+          ],
+        });
+      expect(isSuccess(res.status)).toBe(true);
+      expect(
+        await t.model('Player').findById(res.body.data[0].id).lean(),
+      ).toMatchObject({ position: 'GK', startYear: 2020 });
+    });
+
+    it('a change and an archiving of a player are in the log of the actions', async () => {
+      const created = await t
+        .api()
+        .post('/rest/players')
+        .set('Authorization', bearer(t))
+        .send({
+          players: [
+            { nickname: 'Leaver', user: { name: 'Left', surname: 'Test' } },
+          ],
+        });
+      const id = created.body.data[0].id;
+      await patch({ note: 'logged' });
+      await t
+        .api()
+        .delete(`/rest/players/${id}`)
+        .set('Authorization', bearer(t));
+
+      const log = await t
+        .api()
+        .get('/rest/audit')
+        .set('Authorization', bearer(t));
+      const written = log.body.data.map(
+        (e: { method: string; route: string }) => `${e.method} ${e.route}`,
+      );
+      expect(written).toEqual(
+        expect.arrayContaining([
+          'PATCH /rest/players/:id',
+          'DELETE /rest/players/:id',
+        ]),
+      );
+    });
+  });
 });

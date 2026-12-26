@@ -1,4 +1,5 @@
-import { matchesPosition, type RankingRow } from '@entities/player';
+import { matchesPosition, withPlaces, type RankingRow } from '@entities/player';
+import { placeShifts, type PlaceShift, type ShiftRow } from '@sfl/domain';
 import { effectiveMin, effectiveRole, type StatsQuery } from './stats-query';
 
 /** Numbers of a row that per game divides by the games. */
@@ -31,8 +32,8 @@ function perGame(row: RankingRow): RankingRow {
 
 /**
  * The rows of the table (docs/specs/statistics.md): who counts (the threshold of games, the
- * activity, the captains, the role), per game, the place among them (points, then goals,
- * then name), then the search, which keeps the place: the places run 1…N without gaps.
+ * activity, the captains, the role), per game, the place among them (by points, equal points
+ * share it; goals, then name order the rows), then the search, which keeps the place.
  */
 export function statsRows(
   rows: readonly RankingRow[],
@@ -41,7 +42,7 @@ export function statsRows(
   const role = effectiveRole(q);
   const min = effectiveMin(q);
   const text = q.q.toLowerCase();
-  return rows
+  const counted = rows
     .filter(
       r =>
         r.days >= min &&
@@ -53,37 +54,32 @@ export function statsRows(
     .sort(
       (a, b) =>
         b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
-    )
-    .map((r, i) => ({ ...r, rank: i + 1 }))
-    .filter(
-      r =>
-        !text ||
-        r.name.toLowerCase().includes(text) ||
-        r.nickname.toLowerCase().includes(text) ||
-        String(r.no) === text,
     );
+  return withPlaces(counted).filter(
+    r =>
+      !text ||
+      r.name.toLowerCase().includes(text) ||
+      r.nickname.toLowerCase().includes(text) ||
+      String(r.no) === text,
+  );
 }
 
-/** The move of the place since the previous game: up is positive; `new`: no place before. */
-export type Trend = number | 'new';
-
 /**
- * The trend of every ranked player: the place in the same range without its last game
- * minus the place now, both by `statsRows` with the same filters; the search keeps the
- * places, so it is left out. `null` before: one game, no trend.
+ * The trend of every ranked player: the place against the same range without its last game,
+ * both by `statsRows` with the same filters; the search keeps the places, so it is left out.
+ * `null` before: one game, no trend.
  */
 export function placeTrends(
   now: readonly RankingRow[],
   before: readonly RankingRow[] | null,
   q: StatsQuery,
-): Map<string, Trend> {
-  if (!before) return new Map();
+): Map<string, PlaceShift> {
   const all = { ...q, q: '' };
-  const places = new Map(statsRows(before, all).map(r => [r.id, r.rank]));
-  return new Map(
-    statsRows(now, all).map(r => {
-      const was = places.get(r.id);
-      return [r.id, was === undefined ? 'new' : was - r.rank];
-    }),
-  );
+  const table = (rows: readonly RankingRow[]) =>
+    shiftRows(statsRows(rows, all));
+  return placeShifts(table(now), before && table(before));
 }
+
+/** The rows of a table as the rule of the shift reads them. */
+export const shiftRows = (rows: readonly RankingRow[]): ShiftRow[] =>
+  rows.map(r => ({ id: r.id, points: r.pts }));

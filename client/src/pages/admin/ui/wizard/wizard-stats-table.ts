@@ -6,8 +6,8 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { callName } from '@entities/player';
-import { KIT, type IconOption } from '@shared/ui/kit';
+import { adminCallName } from '@entities/player';
+import { KIT, MVP_MEDAL_COLORS, type IconOption } from '@shared/ui/kit';
 import { INJURY_CHOICES, type InjuryChoice } from '@features/game-edit';
 import type { TPlayerStatisticFinal } from '@entities/game';
 import { WizardState } from '../../model/wizard.state';
@@ -18,11 +18,6 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
  * On the statistics step every number has − and +; on the review it is read only.
  */
 const OLD_MVP = 'old';
-const MEDAL_COLORS: Record<MvpPlace, string> = {
-  1: 'var(--sfl-gold)',
-  2: 'var(--sfl-silver)',
-  3: 'var(--sfl-bronze)',
-};
 
 /** The outcome of a game for a player in words (GLOSSARY «Исход»). */
 const OUTCOME_WORDS: Record<string, string> = {
@@ -48,6 +43,12 @@ const OUTCOME_WORDS: Record<string, string> = {
         overflow-x: auto;
       }
     }
+    /* The floating note takes its 336px of the page (S10.40) */
+    @media (max-width: 1535px) {
+      :host-context([data-note-docked]) .wz-scroll {
+        overflow-x: auto;
+      }
+    }
     .wz-stats {
       table-layout: fixed;
       min-width: 1000px;
@@ -61,16 +62,6 @@ const OUTCOME_WORDS: Record<string, string> = {
     }
     .wz-stats .c-injury {
       width: 76px;
-    }
-    /* MVP medals from S26/27 (S10.101): the medal in its colour */
-    .wz-medal.m1 {
-      color: var(--sfl-gold);
-    }
-    .wz-medal.m2 {
-      color: var(--sfl-silver);
-    }
-    .wz-medal.m3 {
-      color: var(--sfl-bronze);
     }
     .wz-stats .c-mvp {
       width: 76px;
@@ -455,8 +446,8 @@ const OUTCOME_WORDS: Record<string, string> = {
                 [attr.colspan]="columns()"
                 scope="rowgroup"
               >
-                {{ w.teamName(team.id) }} ·
-                {{ w.rowsOf(team.id).length }} players ·
+                <sfl-team-name [name]="w.teamName(team.id)" />
+                · {{ w.rowsOf(team.id).length }} players ·
                 {{ w.summary().sides[ti]?.goals ?? 0 }} goals
               </th>
             </tr>
@@ -478,7 +469,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         [nickname]="who.nickname"
                         [surname]="who.surname"
                       >
-                        {{ callName(r.playerData) }}
+                        {{ adminCallName(r.playerData) }}
                       </sfl-person-name>
                     </span>
                     @if (r.isDual) {
@@ -494,7 +485,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                     }
                     <sfl-wizard-todo-flag
                       [playerId]="r.playerId"
-                      [name]="callName(r.playerData)"
+                      [name]="adminCallName(r.playerData)"
                     />
                   </div>
                 </td>
@@ -514,7 +505,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         <sfl-position-select
                           [fill]="true"
                           [bottomInset]="overToolbar"
-                          [label]="'Position of ' + callName(r.playerData)"
+                          [label]="'Position of ' + adminCallName(r.playerData)"
                           [invalid]="w.missesPosition(r)"
                           [value]="r.position ?? ''"
                           [detail]="r.positionDetail ?? ''"
@@ -548,7 +539,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                             [bottomInset]="overToolbar"
                             [label]="
                               'Position of ' +
-                              callName(r.playerData) +
+                              adminCallName(r.playerData) +
                               ' in the ' +
                               halfName(no) +
                               ' half'
@@ -593,7 +584,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       <sfl-icon-select
                         [options]="injuryOptions"
                         [value]="w.injuryOfRow(r)"
-                        [label]="'Injury of ' + callName(r.playerData)"
+                        [label]="'Injury of ' + adminCallName(r.playerData)"
                         (picked)="w.setInjury(r, $any($event))"
                       />
                     }
@@ -617,7 +608,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                             'Remove one ' +
                             f.one +
                             ' for ' +
-                            callName(r.playerData)
+                            adminCallName(r.playerData)
                           "
                           (click)="w.stepStat(r, f.key, -1)"
                         >
@@ -626,7 +617,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                         <output
                           [class.on]="!!r[f.key]"
                           [attr.aria-label]="
-                            f.label + ' of ' + callName(r.playerData)
+                            f.label + ' of ' + adminCallName(r.playerData)
                           "
                         >
                           {{ r[f.key] ?? 0 }}
@@ -637,7 +628,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                             'Add one ' +
                             f.one +
                             ' for ' +
-                            callName(r.playerData)
+                            adminCallName(r.playerData)
                           "
                           (click)="w.stepStat(r, f.key, 1)"
                         >
@@ -651,14 +642,10 @@ const OUTCOME_WORDS: Record<string, string> = {
                   @if (w.medals()) {
                     @if (readonly()) {
                       @if (r.mvpPlace; as place) {
-                        <sfl-icon
-                          [class]="'wz-medal m' + place"
-                          [name]="'medal-' + place"
-                          [size]="20"
+                        <sfl-mvp-medal
+                          [place]="place"
+                          [size]="22"
                         />
-                        <span class="k-visually-hidden">
-                          {{ w.medalNames[place] }} MVP
-                        </span>
                       } @else if (r.isMVP) {
                         <!-- An MVP saved before the medals in a game of S26/27 -->
                         <sfl-icon
@@ -675,7 +662,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                           r.isMVP && !r.mvpPlace ? medalsWithOld : medals
                         "
                         [value]="medalOf(r)"
-                        [label]="'MVP medal of ' + callName(r.playerData)"
+                        [label]="'MVP medal of ' + adminCallName(r.playerData)"
                         [hint]="w.mvpHints().get(r.playerId) ?? ''"
                         (picked)="pickMedal(r, $event)"
                       />
@@ -696,7 +683,7 @@ const OUTCOME_WORDS: Record<string, string> = {
                       [title]="
                         w.mvpHints().get(r.playerId) ?? 'Tick to make MVP'
                       "
-                      [attr.aria-label]="'MVP ' + callName(r.playerData)"
+                      [attr.aria-label]="'MVP ' + adminCallName(r.playerData)"
                       (change)="w.tickMvp(r)"
                     />
                   }
@@ -767,7 +754,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   `,
 })
 export class WizardStatsTableComponent {
-  protected readonly callName = callName;
+  protected readonly adminCallName = adminCallName;
   protected readonly halfNumbers = [1, 2] as const;
   protected readonly injuryOptions: IconOption[] = INJURY_CHOICES.map(c => ({
     value: c.value,
@@ -783,7 +770,7 @@ export class WizardStatsTableComponent {
       value: String(place),
       label: `${MVP_MEDAL_NAMES[place]} MVP`,
       icon: `medal-${place}`,
-      color: MEDAL_COLORS[place],
+      color: MVP_MEDAL_COLORS[place],
     })),
   ];
   /** An MVP saved before the medals: shown, to be given a medal or taken back. */

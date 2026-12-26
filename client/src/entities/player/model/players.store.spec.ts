@@ -11,7 +11,6 @@ const player = (id: string, captained: string[] = [], extra = {}) =>
   ({
     id,
     displayName: id,
-    shortName: id,
     metadata: { byCareer: { captainedGamesIds: captained } },
     ...extra,
   }) as never;
@@ -77,7 +76,7 @@ describe('PlayersStore', () => {
     service.patch.mockReturnValue(throwError(() => new Error('boom')));
     const store = TestBed.inject(PlayersStore);
 
-    store.updateOne({ id: 'a', changes: { displayName: 'x', shortName: 'x' } });
+    store.updateOne({ id: 'a', changes: { displayName: 'x' } });
 
     expect(snackBar.open).toHaveBeenCalled();
     expect(store.playersEntityMap()['a'].displayName).toBe('a');
@@ -90,15 +89,15 @@ describe('PlayersStore', () => {
     service.patch.mockReturnValueOnce(first).mockReturnValueOnce(second);
     const store = TestBed.inject(PlayersStore);
 
-    store.updateOne({ id: 'a', changes: { displayName: 'x', shortName: 'x' } });
-    store.updateOne({ id: 'b', changes: { displayName: 'y', shortName: 'y' } });
+    store.updateOne({ id: 'a', changes: { displayName: 'x' } });
+    store.updateOne({ id: 'b', changes: { displayName: 'y' } });
     expect(store.mutating()).toBe(true);
 
-    first.next({ id: 'a', displayName: 'x', shortName: 'x' });
+    first.next({ id: 'a', displayName: 'x' });
     first.complete();
     expect(store.mutating()).toBe(true);
 
-    second.next({ id: 'b', displayName: 'y', shortName: 'y' });
+    second.next({ id: 'b', displayName: 'y' });
     second.complete();
     expect(store.mutating()).toBe(false);
   });
@@ -118,19 +117,16 @@ describe('PlayersStore', () => {
   });
 
   it('updateOne sends the request and takes the answer (5)', () => {
-    service.patch.mockReturnValue(
-      of({ id: 'a', displayName: 'new', shortName: 'new' }),
-    );
+    service.patch.mockReturnValue(of({ id: 'a', displayName: 'new' }));
     const store = TestBed.inject(PlayersStore);
 
     store.updateOne({
       id: 'a',
-      changes: { displayName: 'new', shortName: 'new' },
+      changes: { displayName: 'new' },
     });
 
     expect(service.patch).toHaveBeenCalledWith('a', {
       displayName: 'new',
-      shortName: 'new',
     });
     expect(store.playersEntityMap()['a'].displayName).toBe('new');
   });
