@@ -1,8 +1,10 @@
 import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
 import type { MvpPlace } from '@sfl/schemas';
-import { EnumGameStatus, teamLabels, type IGameDTO } from '@entities/game';
-import { teamColorVar } from '@entities/team';
+import { teamColorVar } from '@entities/team/@x/game';
 import { dayText } from '@shared/lib/dates';
+import type { IGameDTO } from '../model/game';
+import { EnumGameStatus } from '../model/game-status';
+import { teamLabels } from './team-label';
 
 export interface GameSide {
   /** "Team Andy", or the colour of a team without a captain. */
