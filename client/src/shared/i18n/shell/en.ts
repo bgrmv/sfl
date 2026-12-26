@@ -80,6 +80,10 @@ export const EN = {
     dark: 'Dark',
     auto: 'Auto',
   },
+  language: {
+    name: 'Language',
+    browser: 'As in the browser',
+  },
   account: {
     name: 'Account',
     profile: 'My profile',

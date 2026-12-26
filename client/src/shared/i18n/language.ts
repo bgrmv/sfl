@@ -4,6 +4,13 @@ import { signal, type Signal } from '@angular/core';
 export const LANGUAGES = ['en', 'lv', 'ru'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** Each language calls itself: who does not read the page still finds their own. */
+export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
+  en: 'English',
+  lv: 'Latviešu',
+  ru: 'Русский',
+};
+
 export const isLanguage = (value: unknown): value is Language =>
   LANGUAGES.includes(value as Language);
 

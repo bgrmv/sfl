@@ -12251,6 +12251,10 @@
             "type": "string",
             "enum": ["light", "dark", "auto"]
           },
+          "language": {
+            "type": "string",
+            "enum": ["en", "lv", "ru"]
+          },
           "lastSeason": {
             "type": "integer",
             "minimum": 2011,
@@ -12286,6 +12290,11 @@
             "nullable": true,
             "type": "string",
             "enum": ["light", "dark", "auto"]
+          },
+          "language": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["en", "lv", "ru"]
           },
           "lastSeason": {
             "nullable": true,
@@ -13010,6 +13019,10 @@
               "theme": {
                 "type": "string",
                 "enum": ["light", "dark", "auto"]
+              },
+              "language": {
+                "type": "string",
+                "enum": ["en", "lv", "ru"]
               },
               "lastSeason": {
                 "type": "integer",

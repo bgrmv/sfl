@@ -1,5 +1,6 @@
 export {
   isLanguage,
+  LANGUAGE_NAMES,
   LANGUAGES,
   language,
   pickLanguage,
