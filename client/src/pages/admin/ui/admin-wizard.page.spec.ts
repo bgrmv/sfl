@@ -1882,13 +1882,19 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.dialog.open).toHaveBeenCalledTimes(1);
       const [, config] = w.dialog.open.mock.calls[0] as [
         unknown,
-        { data: Record<string, string>; role: string },
+        {
+          data: Record<string, string>;
+          role: string;
+          restoreFocus: string;
+        },
       ];
       expect(config.role).toBe('alertdialog');
       expect(config.data['title']).toBe('Game is locked');
       expect(config.data['text']).toContain('Anna is editing this game');
       expect(config.data['confirmLabel']).toBe('Back to games');
       expect(config.data['cancelLabel']).toBe('Stay and look');
+      // The link that opened the wizard is gone: the focus goes to the page (S11.15)
+      expect(config.restoreFocus).toBe('#main main');
       expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
     });
 

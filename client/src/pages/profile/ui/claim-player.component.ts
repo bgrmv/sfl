@@ -79,25 +79,12 @@ import { KIT } from '@shared/ui/kit';
           />
         </div>
         @if (found().length) {
-          <div
-            class="k-row"
-            role="radiogroup"
-            aria-label="Players found"
-          >
-            @for (p of found(); track p.id) {
-              <button
-                sflBtn
-                size="sm"
-                type="button"
-                role="radio"
-                [variant]="chosen()?.id === p.id ? 'primary' : 'ghost'"
-                [attr.aria-checked]="chosen()?.id === p.id"
-                (click)="chosen.set(p)"
-              >
-                {{ label(p) }}
-              </button>
-            }
-          </div>
+          <sfl-segmented
+            label="Players found"
+            [options]="names()"
+            [value]="chosenName()"
+            (changed)="choose($event)"
+          />
         } @else if (query().trim()) {
           <p class="k-hint">No player found.</p>
         }
@@ -145,6 +132,13 @@ export class ClaimPlayerComponent {
   protected readonly found = computed(() =>
     matchPlayers(this.players(), this.query()),
   );
+  protected readonly names = computed(() =>
+    this.found().map(p => this.label(p)),
+  );
+  protected readonly chosenName = computed(() => {
+    const player = this.chosen();
+    return player ? this.label(player) : '';
+  });
 
   constructor() {
     this.claims
@@ -179,6 +173,10 @@ export class ClaimPlayerComponent {
     return typeof p.number === 'number'
       ? `${p.nickname} #${p.number}`
       : p.nickname;
+  }
+
+  protected choose(name: string) {
+    this.chosen.set(this.found().find(p => this.label(p) === name) ?? null);
   }
 
   protected send() {

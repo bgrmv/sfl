@@ -1,5 +1,6 @@
 export { GAMES_PORTION, GameService } from './api/game.service';
 export { GameListStatisticsPipe } from './lib/game-list-statistics.pipe';
+export { gamesCalendarLinks } from './lib/games-calendar-links';
 export { EnumGameStatus } from './model/game-status';
 export {
   GAME_STAGES,
