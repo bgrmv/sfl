@@ -6634,6 +6634,55 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/drop-player-nickname": {
+      "post": {
+        "operationId": "MigrationsController_dropPlayerNickname",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Which nicknames of players are removed, which stay because the person has none, who has no whole name and who are namesakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/forecast-backfill": {
       "post": {
         "operationId": "MigrationsController_forecastBackfill",

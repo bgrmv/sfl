@@ -337,6 +337,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.95. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('drop-player-nickname')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'Which nicknames of players are removed, which stay because the person has none, who has no whole name and who are namesakes',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async dropPlayerNickname(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.dropPlayerNickname(body);
+    if (body.apply)
+      await this.migrationsService.record('drop-player-nickname', report);
+    return report;
+  }
+
   // S10.148. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('forecast-backfill')
   @ApiBody({
