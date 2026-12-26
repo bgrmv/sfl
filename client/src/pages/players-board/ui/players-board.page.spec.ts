@@ -247,6 +247,45 @@ describe('PlayersBoardPageComponent', () => {
     });
   });
 
+  it('shows no surname, whoever looks: neither in a hint nor as a nickname (S10.95)', async () => {
+    const forStaff = (id: string, nickname: string) => ({
+      ...person(id, `${id} P.`, numbers(10)),
+      wholeName: `${id} Petrov`,
+      user: { name: id, surname: 'Petrov', nickname },
+    });
+    const { el, choose } = await open([
+      forStaff('Ivan', 'Vanya'),
+      forStaff('Oleg', 'Петров'),
+    ]);
+
+    for (const look of ['Cards', 'Table']) {
+      await choose(look);
+      expect(el.textContent, look).toContain('Ivan P.');
+      expect(el.innerHTML, look).not.toMatch(/Petrov|Петров/);
+      expect(el.querySelector('sfl-person-name'), look).toBeNull();
+    }
+    expect(el.textContent).toContain('Vanya');
+  });
+
+  it('the cards of people show no surname either (S10.198)', async () => {
+    const { el } = await open(
+      [
+        {
+          ...person('p1', 'Oleg P.', numbers(10)),
+          wholeName: 'Oleg Petrov',
+          user: { name: 'Oleg', surname: 'Petrov', nickname: 'Петров' },
+        },
+      ],
+      '/players',
+      undefined,
+      true,
+    );
+    expect(el.querySelector('sfl-players-people')?.textContent).toContain(
+      'Oleg P.',
+    );
+    expect(el.innerHTML).not.toMatch(/Petrov|Петров/);
+  });
+
   it('a search without a result offers to clear it (S10.167)', async () => {
     const { el, type, choose, names } = await open([anna]);
     await type('nobody');

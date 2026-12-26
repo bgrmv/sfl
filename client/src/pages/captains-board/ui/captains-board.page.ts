@@ -23,7 +23,7 @@ import {
   allSeasons,
   captainRows,
   captainSides,
-  initials,
+  lettersOf,
   pictureOf,
   signed,
   RatingCardComponent,
@@ -591,6 +591,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                     <sfl-rating-card
                       [playerId]="r.id"
                       [name]="r.name"
+                      [letters]="r.ini"
                       [value]="r.rate + '%'"
                     >
                       <sfl-badge
@@ -1034,7 +1035,7 @@ export class CaptainsBoardPageComponent {
         return {
           ...row,
           deceased: isDeceased(player),
-          ini: initials(player.displayName),
+          ini: lettersOf(player),
           avatar: pictureOf(player),
           // By the games of the season; all time has none here
           first: sides?.first ?? null,

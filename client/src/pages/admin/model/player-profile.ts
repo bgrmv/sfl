@@ -3,6 +3,7 @@ import {
   adminNicknameUnder,
   isArchived,
   isDeceased,
+  lettersOf,
   personParts,
   pictureOf,
   ratingOf,
@@ -127,6 +128,8 @@ export interface AdminPlayerRow {
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
   picture: string | null;
+  /** Shown without a picture (S13.10). */
+  letters: string;
   /** The states of the account (S8.32). */
   deceased: boolean;
   archived: boolean;
@@ -153,6 +156,7 @@ export function adminPlayerRows(
       no: p.number ?? null,
       who: personParts(p),
       picture: pictureOf(p),
+      letters: lettersOf(p),
       deceased: isDeceased(p),
       archived: isArchived(p),
       note: p.note ?? '',

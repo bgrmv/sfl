@@ -151,6 +151,10 @@ sfl-footer.waits {
   padding-right: var(--sfl-note-room, 0);
 }
 @media (max-width: 900px) {
+  /* The bar of the menu at the bottom of a phone covers no content (S10.191) */
+  :host {
+    padding-bottom: var(--sfl-shell-bottom, 0);
+  }
   /* One row on a phone: the logo on the left, the rest together on the right (S10.165) */
   .top {
     gap: 12px;
