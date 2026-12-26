@@ -1,3 +1,4 @@
+import { byName } from '@shared/i18n';
 import { matchesPosition, withPlaces, type RankingRow } from '@entities/player';
 import { placeShifts, type PlaceShift, type ShiftRow } from '@sfl/domain';
 import { effectiveMin, effectiveRole, type StatsQuery } from './stats-query';
@@ -52,8 +53,7 @@ export function statsRows(
     )
     .map(r => (q.values === 'game' ? perGame(r) : r))
     .sort(
-      (a, b) =>
-        b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
+      (a, b) => b.pts - a.pts || b.goals - a.goals || byName(a.name, b.name),
     );
   return withPlaces(counted).filter(
     r =>

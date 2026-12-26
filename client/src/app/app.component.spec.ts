@@ -7,7 +7,9 @@ import { authStub } from '@shared/auth/auth.stub';
 import { GameNoteStore } from '@features/game-note';
 import { FeatureState } from '@shared/config/feature-state';
 import { of } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { showLanguage } from '@shared/i18n/language';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { AppComponent } from './app.component';
 
 function render(roles: string[] | null) {
@@ -95,6 +97,31 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
     expect(hrefs()).not.toContain('/stats');
     expect(hrefs()).toContain('/games');
   });
+});
+
+describe('AppComponent: the language (S10.202)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it.each([
+    ['ru', 'Перейти к содержанию', 'Матчи', 'Мы чтим традиции'],
+    ['lv', 'Pāriet uz saturu', 'Spēles', 'Mēs godājam savas tradīcijas'],
+  ] as const)(
+    '%s: the header, the menu and the footer of an open page change at once',
+    async (next, skip, games, footer) => {
+      const fixture = render(null);
+      const el = fixture.nativeElement as HTMLElement;
+      const inMenu = () =>
+        el.querySelector('header nav a[href="/games"]')!.textContent!.trim();
+      expect(inMenu()).toBe('Games');
+
+      await SHELL_TEXTS.load(next);
+      showLanguage(next);
+      await fixture.whenStable();
+      expect(el.querySelector('.skip')!.textContent!.trim()).toBe(skip);
+      expect(inMenu()).toBe(games);
+      expect(el.querySelector('footer h2')!.textContent).toBe(footer);
+    },
+  );
 });
 
 describe('AppComponent: the theme (S10.50)', () => {

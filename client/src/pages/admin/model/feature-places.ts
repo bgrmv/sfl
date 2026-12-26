@@ -27,6 +27,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'The theme: the header, the account menu, the menu on a phone, the footer, the profile',
     '/home',
   ),
+  FF_SHELL_LANGUAGE: element(
+    'The language of the site, by the browser: the header, the menu, the footer, the dates',
+    '/home',
+  ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
   FF_SHELL_MENU_MORE: block(
     'The menu of every page: the header, on a phone the bar at the bottom',
