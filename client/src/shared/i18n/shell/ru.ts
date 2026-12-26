@@ -80,6 +80,10 @@ export const RU: ShellTexts = {
     dark: 'Тёмная',
     auto: 'Авто',
   },
+  language: {
+    name: 'Язык',
+    browser: 'Как в браузере',
+  },
   account: {
     name: 'Учётная запись',
     profile: 'Мой профиль',

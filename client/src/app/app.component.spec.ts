@@ -124,6 +124,23 @@ describe('AppComponent: the language (S10.202)', () => {
   );
 });
 
+describe('AppComponent: the choice of the language (S10.203)', () => {
+  it.each([[null], [['USER']]])(
+    'is in the header of a guest and of a signed-in person, with its flag only: %s',
+    async roles => {
+      const fixture = render(roles);
+      const el = fixture.nativeElement as HTMLElement;
+      const flag = async (on: string[], off: string[]) => {
+        TestBed.inject(FeatureState).follow(of({ on, off }), 'someone');
+        await fixture.whenStable();
+        return el.querySelector('header sfl-language-menu');
+      };
+      expect(await flag([], ['FF_SHELL_LANGUAGE'])).toBeNull();
+      expect(await flag(['FF_SHELL_LANGUAGE'], [])).not.toBeNull();
+    },
+  );
+});
+
 describe('AppComponent: the theme (S10.50)', () => {
   it('a guest has the button in the header, a signed-in person has it in the account menu', () => {
     expect(setup(null).querySelector('sfl-theme-menu')).not.toBeNull();

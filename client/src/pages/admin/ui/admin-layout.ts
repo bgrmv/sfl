@@ -23,6 +23,7 @@ import {
 } from '@entities/game';
 import { NotificationBellComponent } from '@entities/notification';
 import { GameNoteBarComponent } from '@features/game-note';
+import { LanguageSwitchComponent } from '@features/language-switch';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
@@ -113,6 +114,7 @@ const GROUP_ICONS: Record<string, string> = {
     RouterLink,
     RouterLinkActive,
     ThemeSwitchComponent,
+    LanguageSwitchComponent,
   ],
   providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -342,7 +344,8 @@ const GROUP_ICONS: Record<string, string> = {
       background: var(--sfl-on-fill);
       color: var(--sfl-fill);
     }
-    .foot sfl-theme-switch {
+    .foot sfl-theme-switch,
+    .foot sfl-language-switch {
       margin-top: 8px;
     }
     .foot {
@@ -556,6 +559,7 @@ const GROUP_ICONS: Record<string, string> = {
           <br />
           <a routerLink="/home">Open public site</a>
           <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
+          <sfl-language-switch *sflFeature="'FF_SHELL_LANGUAGE'" />
         </div>
       }
     </aside>

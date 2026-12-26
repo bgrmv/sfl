@@ -1,12 +1,33 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { Preferences } from '@sfl/schemas';
+import { HttpService } from '@shared/api/http.service';
+import { AuthService } from '@shared/auth/auth.service';
 import { FeatureState } from '@shared/config/feature-state';
 import { language, showLanguage } from '@shared/i18n/language';
 import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { of } from 'rxjs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LanguageStore } from './language.store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LANGUAGE_KEY, LanguageStore } from './language.store';
 
-function setup({ on = true, browser = ['ru-RU'] } = {}) {
+function setup({
+  on = true,
+  browser = ['ru-RU'],
+  preferences = null as Preferences | null,
+} = {}) {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal(
+            preferences && { id: 'u1', roles: ['USER'], preferences },
+          ),
+        },
+      },
+      { provide: HttpService, useValue: { patch } },
+    ],
+  });
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(browser);
   TestBed.inject(FeatureState).follow(
     of(
@@ -18,10 +39,13 @@ function setup({ on = true, browser = ['ru-RU'] } = {}) {
   );
   return TestBed.inject(LanguageStore);
 }
+const patch = vi.fn((_url: string, input: object) => of(input));
 const page = () => document.documentElement.lang;
 
 describe('LanguageStore (S10.202)', () => {
+  beforeEach(() => localStorage.clear());
   afterEach(() => {
+    patch.mockClear();
     vi.restoreAllMocks();
     showLanguage('en');
     document.documentElement.lang = 'en';
@@ -66,5 +90,42 @@ describe('LanguageStore (S10.202)', () => {
     await store.ready();
     expect(language()).toBe('en');
     expect(page()).toBe('en');
+  });
+
+  it('a guest: the choice stays in the browser for the next opening', async () => {
+    setup().choose('lv');
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBe('lv');
+    expect(patch).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    expect(setup().wanted()).toBe('lv');
+  });
+
+  it('"as in the browser" forgets the choice', () => {
+    const store = setup();
+    store.choose('lv');
+    store.choose(null);
+    expect(store.wanted()).toBe('ru');
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+  });
+
+  it('signed in: the choice goes to the account, and the one of the account wins', () => {
+    localStorage.setItem(LANGUAGE_KEY, 'en');
+    const store = setup({ preferences: { language: 'lv' } });
+    TestBed.tick();
+    expect(store.wanted()).toBe('lv');
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBe('lv');
+    store.choose('ru');
+    expect(patch).toHaveBeenCalledWith('me/preferences', { language: 'ru' });
+    expect(store.wanted()).toBe('ru');
+    store.choose(null);
+    expect(patch).toHaveBeenLastCalledWith('me/preferences', {
+      language: null,
+    });
+    expect(store.choice()).toBeNull();
+  });
+
+  it('an unknown word in the browser is no choice', () => {
+    localStorage.setItem(LANGUAGE_KEY, 'de');
+    expect(setup().choice()).toBeNull();
   });
 });
