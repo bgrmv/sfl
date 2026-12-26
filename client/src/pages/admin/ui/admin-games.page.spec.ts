@@ -72,8 +72,8 @@ function setup(games: unknown[], options: Options = {}) {
         provide: FEATURE_FLAGS,
         useValue: {
           ...flags,
-          FF_ADMIN_GAMES_WORK: {
-            ...flags.FF_ADMIN_GAMES_WORK,
+          FF_ADMIN_GAMES_QUEUE: {
+            ...flags.FF_ADMIN_GAMES_QUEUE,
             enabled: options.work ?? false,
           },
         },
@@ -639,7 +639,7 @@ describe('the calendar', () => {
   });
 });
 
-describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_WORK)', () => {
+describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_QUEUE)', () => {
   const review = (over: Record<string, unknown> = {}) =>
     game({
       status: 'review',

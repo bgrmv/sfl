@@ -861,7 +861,7 @@ export class AdminGamesPageComponent {
 
   // ---- the list with what needs work first (S10.197); without its flag the former table
   protected readonly workFirst = computed(() =>
-    this.features.isOn('FF_ADMIN_GAMES_WORK'),
+    this.features.isOn('FF_ADMIN_GAMES_QUEUE'),
   );
   protected readonly listed = computed(
     () => this.workFirst() && this.current() === 'table',
