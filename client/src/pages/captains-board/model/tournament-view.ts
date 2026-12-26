@@ -41,11 +41,8 @@ export interface MatrixCell {
   tone: CellTone;
 }
 
-/**
- * The captains tournament of a season for the page Captains (S10.136): the table "everyone
- * against everyone" of the regular stage, the next pairs (the calendar first) and the play-off.
- */
-export function tournamentView({
+/** What the tournament of the season counts; the calendar only of the season that goes on. */
+export function setupOf({
   games,
   recentCaptains,
   players,
@@ -53,14 +50,32 @@ export function tournamentView({
   calendar: names = [],
   entrants = [],
 }: TournamentInput) {
-  const resolved = resolveCalendar(names, players);
-  const setup = tournamentSetup({
-    games: tournamentGames(games),
-    entrants,
-    recentCaptains: current ? recentCaptains : [],
-    calendar: current ? resolved.calendar : [],
-  });
-  const { games: played, pool, regularGames, calendar } = setup;
+  const resolved = resolveCalendar(current ? names : [], players);
+  return {
+    ...tournamentSetup({
+      games: tournamentGames(games),
+      entrants,
+      recentCaptains: current ? recentCaptains : [],
+      calendar: resolved.calendar,
+    }),
+    /** Names of the calendar that match no player: the calendar skips their games. */
+    unknown: resolved.unknown,
+  };
+}
+
+/**
+ * The captains tournament of a season for the page Captains (S10.136): the table "everyone
+ * against everyone" of the regular stage, the next pairs (the calendar first) and the play-off.
+ */
+export function tournamentView(input: TournamentInput) {
+  const { players, current, entrants = [] } = input;
+  const {
+    games: played,
+    pool,
+    regularGames,
+    calendar,
+    unknown,
+  } = setupOf(input);
   const state = captainsTournament(played, pool, { regularGames });
   const table = captainsRoundRobin(played, pool, { regularGames });
   const nicknames = new Map(players.map(p => [p.id, p.nickname]));
@@ -143,6 +158,6 @@ export function tournamentView({
     playoffSize: playoffSize(entrants.length || pool.length),
     pairs,
     /** Names of the calendar that match no player: the calendar skips their games. */
-    unknown: current ? resolved.unknown : [],
+    unknown,
   };
 }
