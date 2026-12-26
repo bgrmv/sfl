@@ -131,6 +131,9 @@ export const FEATURE_CATALOG = {
     'Head to head of captains and first picks (S10.5)',
   ),
   FF_PLAYER_SEASONS: live('Statistics by season'),
+  FF_CAPTAINS_DUEL: live(
+    'Captains: the duel of the next Saturday, the bars of wins, each pair once (S10.190)',
+  ),
   FF_CAPTAINS_RANKING: live('Record as captain from the player metadata'),
   FF_CAPTAINS_NEXT_DAY: live(
     'Next pairs of the captains tournament and the final series (S10.136)',
@@ -366,6 +369,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
+  FF_CAPTAINS_DUEL: true,
   FF_CAPTAINS_RANKING: false,
   FF_CAPTAINS_NEXT_DAY: true,
   FF_CAPTAINS_MATRIX: true,
@@ -512,6 +516,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PLAYER_CAPTAIN_TAB: true,
   FF_PLAYER_CAPTAIN_H2_H: false,
   FF_PLAYER_SEASONS: true,
+  FF_CAPTAINS_DUEL: true,
   FF_CAPTAINS_RANKING: false,
   FF_CAPTAINS_NEXT_DAY: true,
   FF_CAPTAINS_MATRIX: true,

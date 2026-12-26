@@ -29,6 +29,17 @@ export interface TournamentInput {
   entrants?: readonly string[];
 }
 
+/** Two captains and their games of the regular stage, each pair once (S10.190). */
+export interface MetPair {
+  aId: string;
+  bId: string;
+  a: string;
+  b: string;
+  text: string;
+  sub: string;
+  tone: CellTone;
+}
+
 export type CellTone = 'self' | 'none' | 'lead' | 'trail' | 'even';
 
 export interface MatrixCell {
@@ -116,6 +127,24 @@ export function tournamentView(input: TournamentInput) {
       };
     }),
   }));
+  // Each pair once: the higher in the standings first
+  const met = rows.flatMap((r, i) =>
+    r.cells.flatMap((c, j): MetPair[] =>
+      j > i && c.tone !== 'none'
+        ? [
+            {
+              aId: r.id,
+              bId: rows[j].id,
+              a: r.name,
+              b: rows[j].name,
+              text: c.text,
+              sub: c.sub,
+              tone: c.tone,
+            },
+          ]
+        : [],
+    ),
+  );
   const side = (id: string | null, seed: number | null, m: PlayoffMatch) => ({
     name: name(id),
     seed,
@@ -133,6 +162,8 @@ export function tournamentView(input: TournamentInput) {
   const pairs = current
     ? suggestCaptainPairs(played, pool, [], { calendar, regularGames }).map(
         s => ({
+          firstId: s.first,
+          secondId: s.second,
           first: name(s.first),
           second: name(s.second),
           reason: pairReason(s),
@@ -149,6 +180,7 @@ export function tournamentView(input: TournamentInput) {
     closed: table.closed,
     total: table.total,
     rows,
+    met,
     bracket,
     champion: state.champion ? name(state.champion) : null,
     /** Entrants of the season: 0 when nobody is marked and every captain counts. */

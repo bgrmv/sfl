@@ -8,6 +8,8 @@ import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of, throwError, type Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
+import { CaptainsBracketComponent } from './captains-bracket';
 import { CaptainsBoardPageComponent } from './captains-board.page';
 
 /** The season with a calendar whose names no player here has. */
@@ -56,12 +58,20 @@ function render(
   players = [captain('a', 'Wolf'), captain('b', 'Lynx')],
   skipped: () => Observable<{ number: number }[]> = () => of([]),
   view?: string,
+  duel = false,
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: AuthService, useValue: authStub(roles) },
+      {
+        provide: FEATURE_FLAGS,
+        useValue: {
+          ...FEATURES,
+          FF_CAPTAINS_DUEL: { ...FEATURES.FF_CAPTAINS_DUEL, enabled: duel },
+        },
+      },
     ],
   });
   TestBed.overrideComponent(CaptainsBoardPageComponent, {
@@ -194,5 +204,99 @@ describe('the view Calendar (S10.137)', () => {
     );
     expect(page.querySelector('[data-saturdays]')).toBeNull();
     expect(page.querySelectorAll('tr[data-ahead]')).toHaveLength(43);
+  });
+});
+
+describe('the duel, who wins more, each pair once (S10.190)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const words = (el: Element | null | undefined) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim();
+  const open = (view?: string, roles: string[] | null = null) =>
+    render(roles, undefined, undefined, view, true);
+
+  it('the pair of the next Saturday stands large, in shirts with an armband', () => {
+    const board = open().querySelector('sfl-captains-next')!;
+    expect(words(board.querySelector('h2'))).toBe(
+      'Next Saturday · 26 December 2026',
+    );
+    expect(board.querySelectorAll('sfl-shirt .band')).toHaveLength(2);
+    const names = [...board.querySelectorAll('.name')].map(words);
+    expect(names.sort()).toEqual(['Lynx', 'Wolf']);
+    expect(words(board)).toContain('1–0–1 as captain');
+    expect(words(board.querySelector('footer'))).toContain('this season');
+  });
+
+  it('the ranking is a bar of wins; under five games a captain has no place', () => {
+    const wins = open().querySelector('sfl-captains-wins')!;
+    expect(words(wins.querySelector('h3'))).toBe(
+      'Fewer than 5 games as captain',
+    );
+    const rows = [...wins.querySelectorAll('li')];
+    expect(rows.map(r => words(r.querySelector('.place')))).toEqual(['–', '–']);
+    expect(words(rows[0])).toContain('1 won, 0 drawn, 1 lost');
+    expect(
+      [...rows[0].querySelectorAll('.bar i')].map(i => i.className),
+    ).toEqual(['w', 'l']);
+  });
+
+  it('a pair is told once, in the table and in the list of a phone', () => {
+    const pairs = open().querySelector('sfl-captains-pairs')!;
+    expect(pairs.querySelectorAll('td[data-tone]')).toHaveLength(1);
+    expect([...pairs.querySelectorAll('li')].map(words)).toHaveLength(1);
+  });
+
+  it('the bracket ends with the champion, unknown until the final', () => {
+    const fixture = TestBed.createComponent(CaptainsBracketComponent);
+    const side = (name: string, seed: number | null, won = false) => ({
+      name,
+      seed,
+      won,
+    });
+    fixture.componentRef.setInput('rounds', [
+      {
+        name: 'Final',
+        matches: [
+          {
+            a: side('Wolf', 1, true),
+            b: side('TBD', null),
+            score: '3:1',
+            game: 52,
+          },
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(words(el.querySelector('.champion'))).toBe('Champion ?');
+    expect(words(el.querySelector('.won'))).toBe('1 Wolf');
+    expect(words(el.querySelector('.game'))).toContain('Winner');
+    expect(words(el.querySelector('.score'))).toBe('Game 52 · 3:1');
+    fixture.componentRef.setInput('champion', 'Wolf');
+    fixture.detectChanges();
+    expect(words(el.querySelector('.champion'))).toBe('Champion Wolf');
+  });
+
+  it('the season is a list; the table and the calendar stay as views', () => {
+    const page = open('Table');
+    expect(
+      page.querySelector<HTMLSelectElement>('select[aria-label="Season"]')
+        ?.selectedOptions[0].textContent,
+    ).toContain('S26/27');
+    expect(page.querySelector('sfl-captains-wins')).toBeNull();
+    expect(page.querySelectorAll('.k-table tbody tr')).toHaveLength(2);
+    expect(open('Calendar').querySelectorAll('tr[data-played]')).toHaveLength(
+      2,
+    );
+  });
+
+  it('the names the calendar does not know are still for the staff only', () => {
+    const note = 'Names of the calendar that match no player';
+    expect(open().textContent).not.toContain(note);
+    expect(open(undefined, ['MODERATOR']).textContent).toContain(note);
   });
 });
