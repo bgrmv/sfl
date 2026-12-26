@@ -161,6 +161,9 @@ export const FEATURE_CATALOG = {
   FF_COMPARE_TOGETHER: live(
     'Meetings, games in one team and the captains from GET /stats/compare (S10.59)',
   ),
+  FF_COMPARE_BARS: live(
+    'Board with shirts, a summary and paired bars; off: the table (S10.194)',
+  ),
   FF_MEDIA_PAGE: live('MediaService: photos of the league (S10.23)'),
   FF_HISTORY_PAGE: dummy('History written by the owner (S10.24)'),
   FF_PROFILE_ACCOUNT: live(
@@ -361,6 +364,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: false,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: false,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,
@@ -500,6 +504,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: true,
   FF_COMPARE_TOGETHER: true,
+  FF_COMPARE_BARS: true,
   FF_MEDIA_PAGE: true,
   FF_HISTORY_PAGE: false,
   FF_PROFILE_ACCOUNT: true,

@@ -42,6 +42,9 @@ import {
   seasonParam,
   type CompareMode,
 } from '../model/people-view';
+import { captainsSummary, playersSummary } from '../model/summary';
+import { CompareBarsComponent } from './compare-bars';
+import { CompareBoardComponent } from './compare-board';
 
 type Load =
   | { state: 'loading' }
@@ -51,7 +54,8 @@ type Load =
 /**
  * Compare two players or two captains. FF_COMPARE_PEOPLE: numbers and form from
  * PlayersStatsStore. FF_COMPARE_TOGETHER: their games together and against each other and the
- * captains mode from `GET /stats/compare` (S10.59).
+ * captains mode from `GET /stats/compare` (S10.59). FF_COMPARE_BARS: the board with the outcome
+ * in words and the paired bars (S10.194); off, the table of numbers.
  */
 @Component({
   selector: 'sfl-compare-people-page',
@@ -60,24 +64,52 @@ type Load =
     PlayerHeaderComponent,
     RouterLink,
     DateTextPipe,
+    CompareBoardComponent,
+    CompareBarsComponent,
     ...KIT,
   ],
   providers: [PlayersService, PlayersStatsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pick {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: end;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .pick {
+        gap: 8px;
+      }
+      /* The arrows alone leave the room to the names; a screen reader still hears the word */
+      .swap {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+      .pairs {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  `,
   template: `
     <div class="k-page">
       <sfl-page-head
         title="Compare"
         lead="Two players side by side: numbers, form, and the games they played with and against each other."
       >
-        <button
-          sflBtn
-          variant="ghost"
-          type="button"
-          (click)="swap()"
-        >
-          ⇄ Swap
-        </button>
+        @if (!bars()) {
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+            (click)="swap()"
+          >
+            ⇄ Swap
+          </button>
+        }
       </sfl-page-head>
       @if (loading()) {
         <sfl-state kind="loading" />
@@ -98,37 +130,46 @@ type Load =
             (changed)="pickMode($event)"
           />
         </div>
-        <div class="k-grid">
-          @for (side of sides(); track side.key) {
-            <sfl-card flag="FF_COMPARE_PEOPLE">
-              <div class="k-field">
-                <label [for]="side.key">{{ side.title }}</label>
-                <select
-                  [id]="side.key"
-                  class="k-select"
-                  (change)="choose(side.key, $any($event.target).value)"
+        @if (bars()) {
+          <div class="pick">
+            @for (side of sides(); track side.key) {
+              @if (side.key === 'b') {
+                <button
+                  sflBtn
+                  variant="ghost"
+                  type="button"
+                  (click)="swap()"
                 >
-                  @for (r of rows(); track r.id) {
-                    <option
-                      [value]="r.id"
-                      [selected]="r.id === side.row?.id"
-                    >
-                      {{ r.name }}
-                    </option>
-                  }
-                </select>
-              </div>
-              @if (side.row; as r) {
-                <sfl-player-header
-                  [name]="r.name"
-                  [accent]="side.key === 'a'"
-                >
-                  {{ r.no ? '№ ' + r.no : '' }}
-                </sfl-player-header>
+                  ⇄
+                  <span class="swap">Swap</span>
+                </button>
               }
-            </sfl-card>
-          }
-        </div>
+              <ng-container
+                [ngTemplateOutlet]="picker"
+                [ngTemplateOutletContext]="{ $implicit: side }"
+              />
+            }
+          </div>
+        } @else {
+          <div class="k-grid">
+            @for (side of sides(); track side.key) {
+              <sfl-card flag="FF_COMPARE_PEOPLE">
+                <ng-container
+                  [ngTemplateOutlet]="picker"
+                  [ngTemplateOutletContext]="{ $implicit: side }"
+                />
+                @if (side.row; as r) {
+                  <sfl-player-header
+                    [name]="r.name"
+                    [accent]="side.key === 'a'"
+                  >
+                    {{ r.no ? '№ ' + r.no : '' }}
+                  </sfl-player-header>
+                }
+              </sfl-card>
+            }
+          </div>
+        }
 
         @if (absent().length) {
           <p
@@ -142,18 +183,28 @@ type Load =
         }
 
         @if (a() && b()) {
+          @if (board(); as s) {
+            <sfl-compare-board
+              [a]="s[0]"
+              [b]="s[1]"
+              [summary]="summary()"
+            />
+          }
           <sfl-card
             flag="FF_COMPARE_PEOPLE"
             [title]="captains() ? 'Results as captain' : 'Numbers'"
           >
-            @if (table().length) {
+            @if (bars() && table().length) {
+              <sfl-compare-bars
+                [rows]="table()"
+                [caption]="caption()"
+                [aName]="a()!.name"
+                [bName]="b()!.name"
+              />
+            } @else if (table().length) {
               <table class="k-table">
                 <caption class="k-visually-hidden">
-                  {{
-                    captains()
-                      ? 'Results of two captains'
-                      : 'Numbers of two players'
-                  }}
+                  {{ caption() }}
                 </caption>
                 <tbody>
                   @for (r of table(); track r.t) {
@@ -198,20 +249,22 @@ type Load =
             }
           </sfl-card>
           <div class="k-grid">
-            <sfl-card
-              flag="FF_COMPARE_PEOPLE"
-              [title]="captains() ? 'Form as captain' : 'Form'"
-            >
-              @for (side of forms(); track side.id) {
-                <div class="k-row">
-                  <b>{{ side.name }}</b>
-                  <sfl-form-dots
-                    [form]="side.form"
-                    [injured]="side.formInjured"
-                  />
-                </div>
-              }
-            </sfl-card>
+            @if (!bars()) {
+              <sfl-card
+                flag="FF_COMPARE_PEOPLE"
+                [title]="captains() ? 'Form as captain' : 'Form'"
+              >
+                @for (side of forms(); track side.id) {
+                  <div class="k-row">
+                    <b>{{ side.name }}</b>
+                    <sfl-form-dots
+                      [form]="side.form"
+                      [injured]="side.formInjured"
+                    />
+                  </div>
+                }
+              </sfl-card>
+            }
             <sfl-card
               *sflFeature="'FF_COMPARE_TOGETHER'"
               flag="FF_COMPARE_TOGETHER"
@@ -228,6 +281,7 @@ type Load =
                   }
                   <div
                     class="k-grid-sm"
+                    [class.pairs]="bars()"
                     [attr.data-record]="group.key"
                   >
                     @for (tile of group.tiles; track tile.label) {
@@ -277,6 +331,29 @@ type Load =
         }
       }
 
+      <ng-template
+        #picker
+        let-side
+      >
+        <div class="k-field">
+          <label [for]="side.key">{{ side.title }}</label>
+          <select
+            [id]="side.key"
+            class="k-select"
+            (change)="choose(side.key, $any($event.target).value)"
+          >
+            @for (r of rows(); track r.id) {
+              <option
+                [value]="r.id"
+                [selected]="r.id === side.row?.id"
+              >
+                {{ r.name }}
+              </option>
+            }
+          </select>
+        </div>
+      </ng-template>
+
       <ng-template #waiting>
         @if (failed()) {
           <sfl-state
@@ -318,6 +395,9 @@ export class ComparePeoplePageComponent {
   });
   private readonly meetingsOn = computed(() =>
     this.features.isOn('FF_COMPARE_TOGETHER'),
+  );
+  protected readonly bars = computed(() =>
+    this.features.isOn('FF_COMPARE_BARS'),
   );
   protected readonly modes = MODES;
   protected readonly mode = computed<CompareMode>(() =>
@@ -435,6 +515,27 @@ export class ComparePeoplePageComponent {
     const [formA, formB] = this.forms();
     return both ? captainRows(both, [formA.streak, formB.streak]) : [];
   });
+  protected readonly caption = computed(() =>
+    this.captains() ? 'Results of two captains' : 'Numbers of two players',
+  );
+  /** The two sides of the board; `null` with the flag off or without a pair. */
+  protected readonly board = computed(() => {
+    const [a, b] = this.pair();
+    const [formA, formB] = this.forms();
+    return this.bars() && a && b
+      ? ([
+          { ...formA, no: a.no },
+          { ...formB, no: b.no },
+        ] as const)
+      : null;
+  });
+  protected readonly summary = computed(() => {
+    const [a, b] = this.pair();
+    if (!a || !b) return '';
+    if (!this.captains()) return playersSummary(a, b);
+    const both = this.comparison()?.captains;
+    return both ? captainsSummary([a.name, b.name], both) : '';
+  });
   protected readonly meetings = computed(() => {
     const [a, b] = this.pair();
     const c = this.comparison();
@@ -443,7 +544,12 @@ export class ComparePeoplePageComponent {
     const against = (record: PlayerRecord) => ({
       key: 'against',
       title: 'Against each other',
-      tiles: recordTiles(record, ['A wins', 'B wins']),
+      tiles: recordTiles(
+        record,
+        this.bars()
+          ? [`${a.name} wins`, `${b.name} wins`]
+          : ['A wins', 'B wins'],
+      ),
     });
     return this.captains()
       ? {
