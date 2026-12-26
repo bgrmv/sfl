@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { LATEST_RELEASE } from '../../environments/latest-release.generated';
+import { SHELL_TEXTS } from '../i18n/shell';
 import { dayText } from './dates';
 
 /**
@@ -18,7 +19,7 @@ export function releaseLine(
   version: string,
   latest: LatestRelease | null,
 ): string {
-  const head = `Release ${version}`;
+  const head = SHELL_TEXTS().release(version);
   return latest?.version === version
     ? `${head} · ${dayText(latest.date)}`
     : head;

@@ -6,6 +6,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 // Straight from the file, not the index of the kit: the bell is in the first bundle (S12.3)
 import { PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
@@ -86,9 +87,10 @@ import { NotificationCountsStore } from '../model/notification-counts.store';
 export class NotificationBellComponent {
   private readonly store = inject(NotificationCountsStore);
   protected readonly total = this.store.total;
-  protected readonly name = computed(() =>
-    this.total() ? `Notifications, ${this.total()} unread` : 'Notifications',
-  );
+  protected readonly name = computed(() => {
+    const words = SHELL_TEXTS().bell;
+    return this.total() ? words.unread(this.total()) : words.name;
+  });
 
   constructor() {
     this.store.watch(inject(DestroyRef));

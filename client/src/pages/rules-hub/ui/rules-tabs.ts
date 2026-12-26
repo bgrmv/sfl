@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { RULES_TABS } from '@shared/config/rules-section';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { FeatureService, isPageOn, PageLinkPipe } from '@shared/ui/kit';
 
 @Component({
@@ -43,7 +44,7 @@ import { FeatureService, isPageOn, PageLinkPipe } from '@shared/ui/kit';
     }
   `,
   template: `
-    <nav aria-label="Rules">
+    <nav [attr.aria-label]="t().menu.groups.rules">
       @for (t of tabs(); track t.href) {
         <a
           [routerLink]="t.href | sflPage"
@@ -59,8 +60,12 @@ import { FeatureService, isPageOn, PageLinkPipe } from '@shared/ui/kit';
   `,
 })
 export class RulesTabsComponent {
+  protected readonly t = SHELL_TEXTS;
   private readonly features = inject(FeatureService);
   protected readonly tabs = computed(() =>
-    RULES_TABS.filter(t => isPageOn(this.features, t.href)),
+    RULES_TABS.filter(href => isPageOn(this.features, href)).map(href => ({
+      href,
+      label: SHELL_TEXTS().menu.pages[href],
+    })),
   );
 }

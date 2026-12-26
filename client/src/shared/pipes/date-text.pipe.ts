@@ -9,8 +9,11 @@ import {
 
 const KINDS = { day: dayText, weekday: weekdayText, time: dateTimeText };
 
-/** A date in a template, instead of the `date` pipe of Angular (S10.175): `{{ at | sflDate: 'time' }}`. */
-@Pipe({ name: 'sflDate' })
+/**
+ * A date in a template, instead of the `date` pipe of Angular (S10.175): `{{ at | sflDate: 'time' }}`.
+ * Not pure: the same date reads otherwise after a change of the language (S10.202).
+ */
+@Pipe({ name: 'sflDate', pure: false })
 export class DateTextPipe implements PipeTransform {
   transform(
     value: DateValue,

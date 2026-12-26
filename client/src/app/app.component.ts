@@ -57,6 +57,7 @@ import { HeightVarDirective } from '@shared/ui/kit/layout';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { RULES_TABS } from '@shared/config/rules-section';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { BetaWelcomeComponent } from './beta-welcome';
 import { BetaWelcomeService } from './beta-welcome.service';
 import { FooterComponent } from './footer';
@@ -105,6 +106,7 @@ interface NavLink {
   providers: [HttpService, JwtService],
 })
 export class AppComponent {
+  protected readonly t = SHELL_TEXTS;
   private readonly router = inject(Router);
   private readonly app = inject(ApplicationRef);
   private readonly authService = inject(AuthService);
@@ -161,93 +163,41 @@ export class AppComponent {
   protected readonly isOn = (key: FeatureKey) => this.features.isOn(key);
 
   /** The menu follows the flags of the person: a sign-in may open a page (S8.29) */
-  private readonly allLinks = computed((): readonly NavLink[] => [
-    {
-      name: 'Home',
-      href: '/home',
-      icon: 'home',
-      about: 'The start of the site',
-    },
-    {
-      name: 'Games',
-      href: '/games',
-      icon: 'ball',
-      about: 'Scores, squads and goals of the matches',
-    },
-    {
-      name: 'Players',
-      href: '/players',
-      icon: 'players',
-      about: 'Everyone who plays in the league',
-    },
-    {
-      name: 'Statistics',
-      href: '/stats',
-      icon: 'podium',
-      about: 'The table of the players: points, goals, medals',
-    },
-    {
-      name: 'Captains',
-      href: '/captains',
-      icon: 'captain',
-      about: 'How the teams of each captain play',
-    },
-    {
-      name: 'Compare',
-      href: '/compare',
-      icon: 'compare',
-      about: 'Two players side by side',
-    },
-    {
-      name: 'Release notes',
-      href: '/releases',
-      icon: 'book',
-      about: 'What is new on the site and what comes next',
-      badge: true,
-    },
-    {
-      name: 'Seasons',
-      href: '/seasons',
-      icon: 'trophy',
-      about: 'The winners and awards of every season',
-    },
-    {
-      name: 'Calendar',
-      href: '/calendar',
-      icon: 'calendar',
-      about: 'The Saturdays of the season',
-    },
-    ...this.rulesLink(),
-    {
-      name: 'Vote',
-      href: '/vote',
-      icon: 'vote',
-      about: 'Votes on the rules of the league',
-    },
-    {
-      name: 'Tags',
-      href: '/tags',
-      icon: 'tag',
-      about: 'Matches and photos by topic',
-    },
-    {
-      name: 'Photo and video',
-      href: '/media',
-      icon: 'camera',
-      about: 'The album of the league',
-    },
-  ]);
+  private readonly allLinks = computed((): readonly NavLink[] => {
+    const { pages } = this.t().menu;
+    const { about, compare, releases } = this.t().oldMenu;
+    const link = (
+      href: keyof typeof pages & keyof typeof about,
+      icon: string,
+      name: string = pages[href],
+    ): NavLink => ({ name, href, icon, about: about[href] });
+    return [
+      link('/home', 'home'),
+      link('/games', 'ball'),
+      link('/players', 'players'),
+      link('/stats', 'podium'),
+      link('/captains', 'captain'),
+      link('/compare', 'compare', compare),
+      { ...link('/releases', 'book', releases), badge: true },
+      link('/seasons', 'trophy'),
+      link('/calendar', 'calendar'),
+      ...this.rulesLink(),
+      link('/vote', 'vote'),
+      link('/tags', 'tag'),
+      link('/media', 'camera'),
+    ];
+  });
   /** One item for the section «Rules»: its first page that is on, the tabs lead to the rest */
   private rulesLink(): NavLink[] {
-    const tabs = RULES_TABS.filter(t => isPageOn(this.features, t.href));
+    const tabs = RULES_TABS.filter(href => isPageOn(this.features, href));
     if (!tabs.length) return [];
     return [
       {
-        name: 'Rules',
-        href: tabs[0].href,
+        name: this.t().menu.groups.rules,
+        href: tabs[0],
         icon: 'rules',
-        about: 'How we play and how points are counted',
-        section: tabs.map(t => t.href),
+        about: this.t().oldMenu.about.rules,
+        section: tabs,
       },
     ];
   }

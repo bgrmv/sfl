@@ -3,6 +3,7 @@
  * The numbers are calculated by the server (@sfl/domain); here nothing is recalculated,
  * only picked, ordered and formatted.
  */
+import { byName } from '@shared/i18n';
 import { type MetricKey } from '@shared/config/metric-catalog';
 import {
   careerFormOf,
@@ -450,8 +451,7 @@ export function rankingRows(
       ];
     })
     .sort(
-      (a, b) =>
-        b.pts - a.pts || b.goals - a.goals || a.name.localeCompare(b.name),
+      (a, b) => b.pts - a.pts || b.goals - a.goals || byName(a.name, b.name),
     );
   return withPlaces(rows);
 }

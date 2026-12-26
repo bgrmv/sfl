@@ -21,6 +21,9 @@ export const FEATURE_CATALOG = {
   FF_SHELL_THEME_SWITCH: live(
     'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
+  FF_SHELL_LANGUAGE: live(
+    'Russian and Latvian beside English (S10.202); off: everybody reads English',
+  ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
   FF_SHELL_MENU_MORE: live(
     'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
@@ -326,6 +329,7 @@ export const FEATURE_KEYS = Object.keys(FEATURE_CATALOG) as FeatureKey[];
 export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
+  FF_SHELL_LANGUAGE: false,
   FF_SHELL_FOOTER: true,
   FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
@@ -476,6 +480,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
 export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
+  FF_SHELL_LANGUAGE: false,
   FF_SHELL_FOOTER: true,
   FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,

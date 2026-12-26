@@ -5,10 +5,15 @@ import {
   inject,
   provideAppInitializer,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  provideRouter,
+  TitleStrategy,
+  withComponentInputBinding,
+} from '@angular/router';
 
 import { routes } from './app.routes';
 import { preloadFirstPage } from './first-page';
+import { PageTitleStrategy } from './page-title';
 import {
   provideHttpClient,
   withInterceptors,
@@ -20,6 +25,7 @@ import { authRefreshInterceptor } from '@shared/auth/auth-refresh.interceptor';
 import { jwtInterceptor } from '@shared/auth/jwt.interceptor';
 import { AuthService } from '@shared/auth/auth.service';
 import { FeatureState } from '@shared/config/feature-state';
+import { LanguageStore } from '@shared/store/language.store';
 import { provideHighcharts } from 'highcharts-angular';
 import { lastValueFrom } from 'rxjs';
 
@@ -42,9 +48,12 @@ export const appConfig: ApplicationConfig = {
       preloadFirstPage(routes, inject(DOCUMENT).location.pathname);
       const auth = inject(AuthService);
       const features = inject(FeatureState);
+      const language = inject(LanguageStore);
       await lastValueFrom(auth.restoreSession(), { defaultValue: undefined });
       await features.ready();
+      await language.ready();
     }),
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideHighcharts({ instance: () => import('highcharts') }),
   ],
 };

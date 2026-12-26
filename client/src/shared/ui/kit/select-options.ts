@@ -1,3 +1,4 @@
+import { byName } from '@shared/i18n';
 import { applyFilters, type FilterField } from '@shared/lib/table-query';
 import type { StatChip } from './stat-chips';
 
@@ -75,7 +76,7 @@ export function groupOptions(options: readonly SelectOption[]): SelectGroup[] {
   }
   return [...groups].map(([title, items]) => ({
     title,
-    items: items.sort((a, b) => a.label.localeCompare(b.label)),
+    items: items.sort((a, b) => byName(a.label, b.label)),
   }));
 }
 

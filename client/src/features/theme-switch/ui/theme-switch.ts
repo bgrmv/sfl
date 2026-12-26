@@ -4,11 +4,10 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { THEMES, ThemeStore } from '@shared/store/theme.store';
 // Straight from the files, not the index of the kit: see app.component.ts (S12.3)
 import { SegmentedComponent } from '@shared/ui/kit/primitives';
-
-const LABELS = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
 
 /** Light, Dark or Auto (as the device has it); applied and kept at once (S10.50). */
 @Component({
@@ -22,8 +21,8 @@ const LABELS = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
   `,
   template: `
     <sfl-segmented
-      label="Theme"
-      [options]="options"
+      [label]="t().name"
+      [options]="options()"
       [value]="value()"
       (changed)="choose($event)"
     />
@@ -31,11 +30,12 @@ const LABELS = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const;
 })
 export class ThemeSwitchComponent {
   private readonly theme = inject(ThemeStore);
-  protected readonly options = Object.values(LABELS);
-  protected readonly value = computed(() => LABELS[this.theme.choice()]);
+  protected readonly t = computed(() => SHELL_TEXTS().theme);
+  protected readonly options = computed(() => THEMES.map(x => this.t()[x]));
+  protected readonly value = computed(() => this.t()[this.theme.choice()]);
 
   protected choose(label: string) {
-    const theme = THEMES.find(t => LABELS[t] === label);
+    const theme = THEMES.find(t => this.t()[t] === label);
     if (theme) this.theme.choose(theme);
   }
 }
