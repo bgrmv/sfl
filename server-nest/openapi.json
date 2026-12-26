@@ -7038,6 +7038,9 @@
           "startYear": {
             "type": "number"
           },
+          "newcomer": {
+            "type": "boolean"
+          },
           "tournamentSeasons": {
             "type": "array",
             "items": {
@@ -8814,6 +8817,9 @@
                 },
                 "startYear": {
                   "type": "number"
+                },
+                "newcomer": {
+                  "type": "boolean"
                 },
                 "tournamentSeasons": {
                   "type": "array",

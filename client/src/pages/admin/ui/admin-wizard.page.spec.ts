@@ -208,6 +208,11 @@ function setup(
       }),
     ),
   };
+  const statsPlayers = signal<unknown[]>(withHistory);
+  const loadStats = vi.fn(() =>
+    statsPlayers.update(list => [...list, { id: 'n', newcomer: true }]),
+  );
+  const playersApi = { find: vi.fn<() => unknown>(() => of(players)) };
   const lease = {
     state: signal(leaseState),
     owner: signal<string | null>('Anna'),
@@ -245,14 +250,14 @@ function setup(
         {
           provide: PlayersService,
           useValue: {
-            find: () => of(players),
+            find: playersApi.find,
             tournamentEntrants: (season: number) =>
               of({ season, playerIds: [] }),
           },
         },
         {
           provide: PlayersStatsStore,
-          useValue: { playersEntities: signal(withHistory) },
+          useValue: { playersEntities: statsPlayers, load: loadStats },
         },
         { provide: GameLease, useValue: lease },
         WizardState,
@@ -349,6 +354,7 @@ function setup(
     navigate,
     dialog,
     dialogRef,
+    playersApi,
     answer,
     click,
     field,
@@ -2230,6 +2236,69 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       (w.el.querySelector('input[type="checkbox"]') as HTMLInputElement)
         .checked,
     ).toBe(true);
+  });
+
+  it('a newcomer is added from the draft and is found at once, though he has not played (S10.46)', () => {
+    const recent = {
+      ...stored,
+      id: 'g0',
+      status: 'published',
+      playedAt: new Date(),
+      statistics: lineup,
+    };
+    const w = setup('none', {}, [recent]);
+    captains(w);
+    w.click('3 · Draft');
+    const search = w.el.querySelector<HTMLInputElement>('#wz-search')!;
+    search.value = 'Comet';
+    search.dispatchEvent(new Event('input'));
+    w.fixture.detectChanges();
+    expect(w.el.textContent).toContain('Nobody matches');
+
+    const list = [...players];
+    w.playersApi.find.mockImplementation(() =>
+      of([
+        ...list,
+        { id: 'n', nickname: 'Comet', number: 9, isCaptain: false },
+      ]),
+    );
+    w.click('Add “Comet” to the league');
+    expect(w.dialog.open.mock.calls.at(-1)?.[1]).toMatchObject({
+      data: { nickname: 'Comet' },
+    });
+    (w.answer as unknown as Subject<string>).next('Comet');
+    w.fixture.detectChanges();
+    expect(
+      [...w.el.querySelectorAll('.wz-pool-list li b')].map(b =>
+        b.textContent!.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Comet New']);
+    // He is in the league now: the button no longer offers his name
+    expect(w.el.querySelector('[data-add-player]')?.textContent).toContain(
+      'Add a new player',
+    );
+    // An old game is about its own time: nobody is new in it
+    w.store.updateGameFields({ season: 2015 });
+    w.fixture.detectChanges();
+    expect(w.el.querySelector('.wz-pool-list sfl-badge')).toBeNull();
+  });
+
+  it('a list that does not load after the adding is said, the draft stays (S10.46)', () => {
+    const w = setup();
+    captains(w);
+    w.click('3 · Draft');
+    w.playersApi.find.mockImplementation(() =>
+      throwError(() => new Error('down')),
+    );
+    w.click('Add a new player to the league');
+    (w.answer as unknown as Subject<string>).next('Comet');
+    w.fixture.detectChanges();
+    expect(w.el.querySelectorAll('.wz-pool-list li b').length).toBe(2);
+  });
+
+  it('who may not keep players has no button to add one (S10.46)', () => {
+    const w = setup('none', {}, [stored], {}, ['MODERATOR']);
+    expect(w.el.querySelector('[data-add-player]')).toBeNull();
   });
 
   it('the draft filters by "is / is not"; the rare switch and the chip "Active" are one choice (S10.84)', () => {

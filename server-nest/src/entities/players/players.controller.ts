@@ -46,7 +46,7 @@ import {
 import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
-import { presentPlayer } from './utils/present-player';
+import { newcomerMark, presentPlayer } from './utils/present-player';
 
 /** A valid token names the caller on the public routes too (S8.10). */
 const signedIn = (req: object): boolean =>
@@ -148,7 +148,10 @@ export class PlayersController {
       players.map(p => userIdOf(p)).filter(Boolean),
     );
     return players.map(player => {
-      const shown = presentPlayer(player, admin, undefined, signedIn(req));
+      const shown = {
+        ...presentPlayer(player, admin, undefined, signedIn(req)),
+        ...(includeMetadata ? newcomerMark(player) : {}),
+      };
       const fanGames = tallies.get(userIdOf(player));
       return fanGames ? { ...shown, fanGames } : shown;
     });
@@ -230,12 +233,15 @@ export class PlayersController {
     const admin = await this.seesAll(req);
     const player = await this.playersService.findById(id);
     // The card of the staff shows the birth date; nobody else gets it (S10.106)
-    return presentPlayer(
-      player,
-      admin,
-      admin ? await this.playersService.birthDayOf(id) : undefined,
-      signedIn(req),
-    );
+    return {
+      ...presentPlayer(
+        player,
+        admin,
+        admin ? await this.playersService.birthDayOf(id) : undefined,
+        signedIn(req),
+      ),
+      ...newcomerMark(player),
+    };
   }
 
   @Can('players.edit')

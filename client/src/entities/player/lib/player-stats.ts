@@ -81,6 +81,8 @@ export interface PlayerLike {
   /** The photo an admin set (S15.4). */
   photo?: string;
   metadata?: unknown;
+  /** Fewer than five games so far (GLOSSARY «Новичок»), said by the server (S10.46). */
+  newcomer?: boolean;
   /** The person: a guest gets the name, the staff the surname too (S8.10). */
   user?:
     | {
@@ -286,6 +288,10 @@ export const isArchived = (p: WithState): boolean =>
 /** An account can be joined to the player: not archived, not of a person who died (S8.32). */
 export const canBeLinked = (p: WithState): boolean =>
   !isArchived(p) && !isDeceased(p);
+
+/** The mark «New» (S10.46): the first five games; not for a closed account. */
+export const isNew = (p: WithState & { newcomer?: boolean }): boolean =>
+  !!p.newcomer && canBeLinked(p);
 
 /** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
 export function personOf(p: PlayerLike): string {
