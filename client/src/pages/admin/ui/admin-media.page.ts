@@ -10,7 +10,12 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { GameService, GamesStore } from '@entities/game';
 import { type MediaFilter, MediaService, mediaUrl } from '@entities/media';
-import { offeredPlayers, PlayersService, PlayersStore } from '@entities/player';
+import {
+  offeredPlayers,
+  PlayersService,
+  PlayersStore,
+  adminNameOf,
+} from '@entities/player';
 import { TagsService } from '@entities/tag';
 import { MediaUploadComponent } from './media-upload.component';
 import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
@@ -460,15 +465,17 @@ export class AdminMediaPageComponent {
       this.items().length > 0 &&
       this.items().every(m => this.chosen().has(m.id)),
   );
-  private readonly nicknames = computed(
+  private readonly names = computed(
     () =>
-      new Map(this.playersStore.playersEntities().map(p => [p.id, p.nickname])),
+      new Map(
+        this.playersStore.playersEntities().map(p => [p.id, adminNameOf(p)]),
+      ),
   );
   protected readonly playerOptions = computed<SelectOption[]>(() =>
     offeredPlayers(
       this.playersStore.playersEntities(),
       new Set(this.bulk().players),
-    ).map(p => ({ id: p.id, label: p.nickname })),
+    ).map(p => ({ id: p.id, label: adminNameOf(p) })),
   );
 
   constructor() {
@@ -486,8 +493,8 @@ export class AdminMediaPageComponent {
     return seasonLabel(year);
   }
 
-  protected nickname(id: string) {
-    return this.nicknames().get(id) ?? 'Player';
+  protected nameOf(id: string) {
+    return this.names().get(id) ?? 'Player';
   }
 
   protected name(m: MediaDTO, i: number) {
@@ -500,7 +507,7 @@ export class AdminMediaPageComponent {
       m.kind === 'video' ? 'YouTube' : '',
       m.season ? seasonLabel(m.season) : 'Year unknown',
       m.gameId ? this.gameName(m.gameId) : 'No game',
-      ...m.playerIds.map(id => this.nickname(id)),
+      ...m.playerIds.map(id => this.nameOf(id)),
       ...m.tagIds.map(id => `#${byId.get(id) ?? '…'}`),
     ]
       .filter(Boolean)

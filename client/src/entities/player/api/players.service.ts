@@ -6,6 +6,7 @@ import {
   playerSeasonGamesSchema,
   playersCompareSchema,
   playersSchema,
+  seasonsDraftsSchema,
   shownBirthdaysSchema,
   statsRangeSchema,
   tournamentEntrantsSchema,
@@ -13,6 +14,7 @@ import {
   type PlayerProfileDTO,
   type PlayersCompareDTO,
   type PlayerSeasonGamesDTO,
+  type SeasonDrafts,
   type ShownBirthdayDTO,
   type StatsRangeDTO,
   type TournamentEntrants,
@@ -92,6 +94,13 @@ export class PlayersService {
         season,
       })
       .pipe(checkedResponse(playersCompareSchema, 'GET stats/compare'));
+  }
+
+  /** The wins of each draft in every season (S10.193). */
+  seasonDrafts(): Observable<SeasonDrafts[]> {
+    return this.#httpService
+      .get<unknown>('stats/seasons')
+      .pipe(checkedResponse(seasonsDraftsSchema, 'GET stats/seasons'));
   }
 
   /** The photo of a player for who has none in the account (S15.4). */

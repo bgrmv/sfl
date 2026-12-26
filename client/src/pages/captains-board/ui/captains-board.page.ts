@@ -12,13 +12,9 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
-import {
-  CAPTAINS_CALENDARS,
-  leagueActivity,
-  seasonOf,
-  tournamentGames,
-} from '@sfl/domain';
+import { catchError, forkJoin, of } from 'rxjs';
+import type { TournamentEntrants } from '@sfl/schemas';
+import { leagueActivity, seasonOf, tournamentGames } from '@sfl/domain';
 import { GameService, type IGameDTO } from '@entities/game';
 import {
   gamesToActivity,
@@ -29,6 +25,7 @@ import {
   captainRecord,
   captainSides,
   lettersOf,
+  pictureOf,
   seasonMetadata,
   signed,
   RatingCardComponent,
@@ -36,7 +33,8 @@ import {
 } from '@entities/player';
 import type { SkippedWeek } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
-import { nextSaturdayText } from '@shared/lib/dates/saturdays';
+import { dayText } from '@shared/lib/dates';
+import { nextSaturday, nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import { TableQuery } from '@shared/lib/table-query';
 import {
@@ -45,7 +43,14 @@ import {
 } from '@shared/store/rating-system.store';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { calendarView, type CalendarInput } from '../model/calendar-view';
+import { nextDuel } from '../model/next-duel';
 import { tournamentView } from '../model/tournament-view';
+import { CaptainsBracketComponent } from './captains-bracket';
+import { CaptainsNextComponent } from './captains-next';
+import { CaptainsPairsComponent } from './captains-pairs';
+import { CaptainsWinsComponent } from './captains-wins';
+
+const NO_TOURNAMENT = { playerIds: [], calendar: [] };
 
 /**
  * Captains. LIVE (FF_CAPTAINS_RANKING): the captains of the league and their record as captain
@@ -55,10 +60,43 @@ import { tournamentView } from '../model/tournament-view';
  */
 @Component({
   selector: 'sfl-captains-board-page',
-  imports: [RatingCardComponent, RouterLink, ...KIT],
+  imports: [
+    CaptainsBracketComponent,
+    CaptainsNextComponent,
+    CaptainsPairsComponent,
+    CaptainsWinsComponent,
+    RatingCardComponent,
+    RouterLink,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameService, PlayersService, PlayersStatsStore],
   styles: `
+    .cb-season {
+      width: auto;
+      min-height: 38px;
+      padding-block: 4px;
+    }
+    /* The ranking beside the tournament (S10.190); without the flag the blocks go one by one */
+    div:has(> .cb-column),
+    .cb-column {
+      display: contents;
+    }
+    .cb-two:has(> .cb-column) {
+      display: grid;
+      grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+      align-items: start;
+      gap: var(--sfl-gap-lg);
+    }
+    .cb-two .cb-column {
+      display: grid;
+      gap: var(--sfl-gap-lg);
+    }
+    @media (max-width: 1000px) {
+      .cb-two:has(> .cb-column) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     .cb-pairs {
       display: flex;
       flex-direction: column;
@@ -195,7 +233,9 @@ import { tournamentView } from '../model/tournament-view';
         title="Captains"
         [lead]="
           rows().length +
-          ' captains · a captain picks the team in the draft and leads it · only published games count'
+          (duelOn()
+            ? ' captains led a team · only published games count'
+            : ' captains · a captain picks the team in the draft and leads it · only published games count')
         "
       >
         <a
@@ -208,12 +248,29 @@ import { tournamentView } from '../model/tournament-view';
         </a>
       </sfl-page-head>
       <div class="k-row">
-        <sfl-segmented
-          label="Season"
-          [options]="seasons()"
-          [value]="season()"
-          (changed)="pick(seasonKeyOf($event))"
-        />
+        @if (duelOn()) {
+          <select
+            class="k-select cb-season"
+            aria-label="Season"
+            (change)="pick(seasonKeyOf($any($event.target).value))"
+          >
+            @for (s of seasons(); track s) {
+              <option
+                [value]="s"
+                [selected]="s === season()"
+              >
+                {{ s }}
+              </option>
+            }
+          </select>
+        } @else {
+          <sfl-segmented
+            label="Season"
+            [options]="seasons()"
+            [value]="season()"
+            (changed)="pick(seasonKeyOf($event))"
+          />
+        }
         <sfl-system-switch [season]="key()" />
         <sfl-segmented
           label="View"
@@ -226,62 +283,100 @@ import { tournamentView } from '../model/tournament-view';
       @if (tournament(); as t) {
         @if (t.pairs.length || t.champion || (staff() && t.unknown.length)) {
           <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
-            <sfl-card
-              *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
-              flag="FF_CAPTAINS_NEXT_DAY"
-              tone="score"
-              [title]="
-                t.stage === 'regular'
-                  ? 'Next Saturday · regular stage, game ' +
-                    (t.regularPlayed + 1) +
-                    ' of ' +
-                    t.regularGames
-                  : t.stage === 'playoff'
-                    ? 'Next Saturday · play-off'
+            @if (duelOn()) {
+              <sfl-captains-next
+                *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
+                [title]="
+                  t.pairs.length
+                    ? 'Next Saturday · ' + nextDay
                     : 'Captains tournament'
-              "
-            >
-              @if (t.champion) {
-                <p
-                  class="k-head"
-                  data-champion
-                >
-                  {{ t.champion }} wins the captains tournament
-                </p>
-              }
-              @if (staff() && t.unknown.length) {
-                <p
-                  class="k-small"
-                  role="status"
-                >
-                  Names of the calendar that match no player:
-                  {{ t.unknown.join(', ') }}. Their games are not suggested.
-                </p>
-              }
-              @if (t.pairs.length) {
-                <ol
-                  class="cb-pairs"
-                  aria-label="Suggested captains of the next Saturday"
-                >
-                  @for (p of t.pairs; track $index) {
-                    <li [attr.data-planned]="p.planned || p.calendar || null">
-                      <b>{{ p.first }}</b>
-                      <span class="k-muted">1st draft</span>
-                      vs
-                      <b>{{ p.second }}</b>
-                      <span class="k-muted">2nd draft</span>
-                      <div class="k-small k-muted">{{ p.reason }}</div>
-                    </li>
-                  }
-                </ol>
-                <p class="k-hint">
-                  The pairs of the calendar go first, in its order; the drafts
-                  are chosen so that as few captains as possible play the same
-                  draft twice in a row. The organizer picks one in the match
-                  wizard, where the captains who did not come are left out.
-                </p>
-              }
-            </sfl-card>
+                "
+                [stage]="
+                  t.stage === 'regular'
+                    ? 'Game ' +
+                      (t.regularPlayed + 1) +
+                      ' of ' +
+                      t.regularGames +
+                      ' of the regular stage'
+                    : t.stage === 'playoff'
+                      ? 'Play-off'
+                      : ''
+                "
+                [duel]="duel()"
+              >
+                @if (t.champion) {
+                  <p class="k-head">
+                    {{ t.champion }} wins the captains tournament
+                  </p>
+                }
+                @if (staff() && t.unknown.length) {
+                  <p
+                    class="k-small"
+                    role="status"
+                  >
+                    Names of the calendar that match no player:
+                    {{ t.unknown.join(', ') }}. Their games are not suggested.
+                  </p>
+                }
+              </sfl-captains-next>
+            } @else {
+              <sfl-card
+                *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
+                flag="FF_CAPTAINS_NEXT_DAY"
+                tone="score"
+                [title]="
+                  t.stage === 'regular'
+                    ? 'Next Saturday · regular stage, game ' +
+                      (t.regularPlayed + 1) +
+                      ' of ' +
+                      t.regularGames
+                    : t.stage === 'playoff'
+                      ? 'Next Saturday · play-off'
+                      : 'Captains tournament'
+                "
+              >
+                @if (t.champion) {
+                  <p
+                    class="k-head"
+                    data-champion
+                  >
+                    {{ t.champion }} wins the captains tournament
+                  </p>
+                }
+                @if (staff() && t.unknown.length) {
+                  <p
+                    class="k-small"
+                    role="status"
+                  >
+                    Names of the calendar that match no player:
+                    {{ t.unknown.join(', ') }}. Their games are not suggested.
+                  </p>
+                }
+                @if (t.pairs.length) {
+                  <ol
+                    class="cb-pairs"
+                    aria-label="Suggested captains of the next Saturday"
+                  >
+                    @for (p of t.pairs; track $index) {
+                      <li [attr.data-planned]="p.planned || p.calendar || null">
+                        <b>{{ p.first }}</b>
+                        <span class="k-muted">1st draft</span>
+                        vs
+                        <b>{{ p.second }}</b>
+                        <span class="k-muted">2nd draft</span>
+                        <div class="k-small k-muted">{{ p.reason }}</div>
+                      </li>
+                    }
+                  </ol>
+                  <p class="k-hint">
+                    The pairs of the calendar go first, in its order; the drafts
+                    are chosen so that as few captains as possible play the same
+                    draft twice in a row. The organizer picks one in the match
+                    wizard, where the captains who did not come are left out.
+                  </p>
+                }
+              </sfl-card>
+            }
           </ng-container>
         }
       }
@@ -429,326 +524,225 @@ import { tournamentView } from '../model/tournament-view';
           }
         </sfl-card>
       } @else {
-        <sfl-card
-          *sflFeature="'FF_CAPTAINS_RANKING'"
-          flag="FF_CAPTAINS_RANKING"
-          [title]="'Captains ranking by win rate, ' + season()"
-        >
-          @if (view() === 'Cards') {
-            <sfl-sort-select [query]="tq" />
-          }
-          <sfl-filter-bar [query]="tq" />
-          @if (loading()) {
-            <sfl-state
-              kind="loading"
-              title="Loading captains…"
-              [rows]="8"
-              [columns]="view() === 'Cards' ? [] : skeletonColumns"
-            />
-          } @else if (!rows().length) {
-            @if (tq.filters().length) {
-              <sfl-state
-                icon="search"
-                title="No captains match"
-                text="No captain of this season fits the filters."
-              >
-                <button
-                  sflBtn
-                  size="sm"
-                  type="button"
-                  (click)="tq.clear()"
-                >
-                  Clear filters
-                </button>
-              </sfl-state>
-            } @else {
-              <sfl-state
-                title="No captains yet"
-                [text]="
-                  'Captains appear here after the first published game. ' +
-                  nextSaturday
-                "
-              >
-                <a
-                  *sflPage="'/games'"
-                  sflBtn
-                  size="sm"
-                  routerLink="/games"
-                >
-                  Games of the league
-                </a>
-              </sfl-state>
-            }
-          } @else if (view() === 'Cards') {
-            <div class="k-grid">
-              @for (r of rows(); track r.id) {
-                <sfl-rating-card
-                  [playerId]="r.id"
-                  [name]="r.name"
-                  [letters]="r.ini"
-                  [value]="r.rate + '%'"
-                >
-                  <sfl-badge
-                    card-badge
-                    tone="accent"
-                  >
-                    C
-                  </sfl-badge>
-                  <div class="k-small k-muted">
-                    {{ r.no ? '№ ' + r.no + ' · ' : '' }}win rate ·
-                    {{ r.games }} games as captain
-                  </div>
-                  <div class="k-row">
-                    <b>{{ r.w }} W</b>
-                    <b>{{ r.d }} D</b>
-                    <b>{{ r.l }} L</b>
-                  </div>
-                  <div class="k-small">
-                    @if (r.pm !== null) {
-                      1st draft {{ r.first }} · 2nd draft {{ r.second }} · +/−
-                      {{ signed(r.pm) }} ·
-                    }
-                    Best streak {{ r.streak }}
-                  </div>
-                  <sfl-form-dots
-                    [form]="r.form"
-                    [injured]="r.formInjured"
-                  />
-                </sfl-rating-card>
-              }
-            </div>
-          } @else {
-            <div class="k-scroll">
-              <table class="k-table">
-                <caption class="k-visually-hidden">Captains ranking</caption>
-                <thead>
-                  <tr>
-                    <th
-                      sflSortKey="rank"
-                      [query]="tq"
-                    >
-                      #
-                      <sfl-metric-hint metric="place" />
-                    </th>
-                    <th
-                      sflSortKey="name"
-                      [query]="tq"
-                    >
-                      Captain
-                    </th>
-                    <th
-                      sflSortKey="games"
-                      [query]="tq"
-                      class="r"
-                    >
-                      Games
-                      <sfl-metric-hint metric="games" />
-                    </th>
-                    <th
-                      sflSortKey="w"
-                      [query]="tq"
-                      class="r"
-                    >
-                      W
-                      <sfl-metric-hint metric="won" />
-                    </th>
-                    <th
-                      sflSortKey="d"
-                      [query]="tq"
-                      class="r"
-                    >
-                      D
-                      <sfl-metric-hint metric="draw" />
-                    </th>
-                    <th
-                      sflSortKey="l"
-                      [query]="tq"
-                      class="r"
-                    >
-                      L
-                      <sfl-metric-hint metric="lost" />
-                    </th>
-                    <th
-                      sflSortKey="rate"
-                      [query]="tq"
-                      class="r"
-                    >
-                      Win rate
-                      <sfl-metric-hint metric="captainRecord" />
-                    </th>
-                    <th
-                      sflSortKey="first"
-                      [query]="tq"
-                      class="r"
-                    >
-                      1st draft
-                      <sfl-metric-hint metric="firstDraft" />
-                    </th>
-                    <th
-                      sflSortKey="second"
-                      [query]="tq"
-                      class="r"
-                    >
-                      2nd draft
-                      <sfl-metric-hint metric="secondDraft" />
-                    </th>
-                    <th
-                      sflSortKey="pm"
-                      [query]="tq"
-                      class="r"
-                    >
-                      +/−
-                      <sfl-metric-hint metric="plusMinus" />
-                    </th>
-                    <th
-                      sflSortKey="streak"
-                      [query]="tq"
-                      class="r"
-                    >
-                      Best streak
-                      <sfl-metric-hint metric="streak" />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of rows(); track r.id; let i = $index) {
-                    <tr>
-                      <td>{{ r.rank }}</td>
-                      <td>
-                        <a [routerLink]="['/players', r.id] | sflPage">
-                          {{ r.name }}
-                        </a>
-                        @if (r.deceased) {
-                          <sfl-memorial-ribbon />
-                        }
-                      </td>
-                      <td class="r">{{ r.games }}</td>
-                      <td class="r">{{ r.w }}</td>
-                      <td class="r">{{ r.d }}</td>
-                      <td class="r">{{ r.l }}</td>
-                      <td class="r">
-                        <b>{{ r.rate }}%</b>
-                      </td>
-                      <td class="r">{{ r.first ?? '–' }}</td>
-                      <td class="r">{{ r.second ?? '–' }}</td>
-                      <td class="r">
-                        {{ r.pm === null ? '–' : signed(r.pm) }}
-                      </td>
-                      <td class="r">{{ r.streak }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-          <p class="k-hint">
-            Win rate = wins divided by the games the captain led. Captains with
-            fewer than 5 games are listed after the rest. Every number is of the
-            games the captain led; the drafts and +/− are kept by season.
-          </p>
-        </sfl-card>
-
-        <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
-          <sfl-card
-            *sflFeature="'FF_CAPTAINS_MATRIX'"
-            flag="FF_CAPTAINS_MATRIX"
-            [title]="'Head to head, ' + season()"
-          >
-            @if (key() === 'all') {
-              <sfl-state
-                title="One season at a time"
-                text="Pick a season to see who met whom as captains."
-              >
-                @if (lastSeason(); as last) {
-                  <button
-                    sflBtn
-                    size="sm"
-                    type="button"
-                    (click)="pick(last)"
-                  >
-                    Show {{ label(last) }}
-                  </button>
+        <div [class.cb-two]="duelOn() && view() === 'Cards'">
+          @if (duelOn() || rankingOn()) {
+            <sfl-card
+              flag="FF_CAPTAINS_RANKING"
+              [title]="
+                (duelOn()
+                  ? 'Who wins more, '
+                  : 'Captains ranking by win rate, ') + season()
+              "
+            >
+              @if (!duelOn()) {
+                @if (view() === 'Cards') {
+                  <sfl-sort-select [query]="tq" />
                 }
-              </sfl-state>
-            } @else if (!tournament()) {
-              <sfl-state
-                kind="loading"
-                title="Loading games…"
-                [rows]="6"
-              />
-            } @else if (tournament(); as t) {
-              @if (!t.rows.length) {
+                <sfl-filter-bar [query]="tq" />
+              } @else if (view() === 'Table') {
+                <sfl-ready-filters [query]="tq" />
+              }
+              @if (loading()) {
                 <sfl-state
-                  title="No captains"
-                  text="Nobody captained a published game in this season."
+                  kind="loading"
+                  title="Loading captains…"
+                  [rows]="8"
+                  [columns]="view() === 'Cards' ? [] : skeletonColumns"
                 />
-              } @else {
-                <p class="k-small">
-                  <b>{{ t.closed }} of {{ t.total }}</b>
-                  pairs have met in the regular stage (the first
-                  {{ t.regularGames }} games).
-                  @if (t.entrants) {
-                    {{ t.entrants }} entrants;
-                    @if (t.playoffSize) {
-                      the best {{ t.playoffSize }} go to the play-off.
-                    } @else {
-                      two captains: the one with more wins is the champion.
-                    }
+              } @else if (!rows().length) {
+                @if (tq.filters().length) {
+                  <sfl-state
+                    icon="search"
+                    title="No captains match"
+                    text="No captain of this season fits the filters."
+                  >
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      (click)="tq.clear()"
+                    >
+                      Clear filters
+                    </button>
+                  </sfl-state>
+                } @else {
+                  <sfl-state
+                    title="No captains yet"
+                    [text]="
+                      'Captains appear here after the first published game. ' +
+                      nextSaturday
+                    "
+                  >
+                    <a
+                      *sflPage="'/games'"
+                      sflBtn
+                      size="sm"
+                      routerLink="/games"
+                    >
+                      Games of the league
+                    </a>
+                  </sfl-state>
+                }
+              } @else if (duelOn() && view() === 'Cards') {
+                <sfl-captains-wins [rows]="all()" />
+              } @else if (view() === 'Cards') {
+                <div class="k-grid">
+                  @for (r of rows(); track r.id) {
+                    <sfl-rating-card
+                      [playerId]="r.id"
+                      [name]="r.name"
+                      [letters]="r.ini"
+                      [value]="r.rate + '%'"
+                    >
+                      <sfl-badge
+                        card-badge
+                        tone="accent"
+                      >
+                        C
+                      </sfl-badge>
+                      <div class="k-small k-muted">
+                        {{ r.no ? '№ ' + r.no + ' · ' : '' }}win rate ·
+                        {{ r.games }} games as captain
+                      </div>
+                      <div class="k-row">
+                        <b>{{ r.w }} W</b>
+                        <b>{{ r.d }} D</b>
+                        <b>{{ r.l }} L</b>
+                      </div>
+                      <div class="k-small">
+                        @if (r.pm !== null) {
+                          1st draft {{ r.first }} · 2nd draft {{ r.second }} ·
+                          +/− {{ signed(r.pm) }} ·
+                        }
+                        Best streak {{ r.streak }}
+                      </div>
+                      <sfl-form-dots
+                        [form]="r.form"
+                        [injured]="r.formInjured"
+                      />
+                    </sfl-rating-card>
                   }
-                </p>
-                <div class="k-scroll cb-matrix-wrap">
-                  <table class="cb-matrix">
+                </div>
+              } @else {
+                <div class="k-scroll">
+                  <table class="k-table">
                     <caption class="k-visually-hidden">
-                      Record of each captain against every other captain
+                      Captains ranking
                     </caption>
                     <thead>
                       <tr>
                         <th
-                          scope="col"
-                          class="cb-corner"
+                          sflSortKey="rank"
+                          [query]="tq"
                         >
-                          <span class="k-visually-hidden">Captain</span>
+                          #
+                          <sfl-metric-hint metric="place" />
                         </th>
-                        @for (c of t.rows; track c.id) {
-                          <th scope="col">{{ c.name }}</th>
-                        }
+                        <th
+                          sflSortKey="name"
+                          [query]="tq"
+                        >
+                          Captain
+                        </th>
+                        <th
+                          sflSortKey="games"
+                          [query]="tq"
+                          class="r"
+                        >
+                          Games
+                          <sfl-metric-hint metric="games" />
+                        </th>
+                        <th
+                          sflSortKey="w"
+                          [query]="tq"
+                          class="r"
+                        >
+                          W
+                          <sfl-metric-hint metric="won" />
+                        </th>
+                        <th
+                          sflSortKey="d"
+                          [query]="tq"
+                          class="r"
+                        >
+                          D
+                          <sfl-metric-hint metric="draw" />
+                        </th>
+                        <th
+                          sflSortKey="l"
+                          [query]="tq"
+                          class="r"
+                        >
+                          L
+                          <sfl-metric-hint metric="lost" />
+                        </th>
+                        <th
+                          sflSortKey="rate"
+                          [query]="tq"
+                          class="r"
+                        >
+                          Win rate
+                          <sfl-metric-hint metric="captainRecord" />
+                        </th>
+                        <th
+                          sflSortKey="first"
+                          [query]="tq"
+                          class="r"
+                        >
+                          1st draft
+                          <sfl-metric-hint metric="firstDraft" />
+                        </th>
+                        <th
+                          sflSortKey="second"
+                          [query]="tq"
+                          class="r"
+                        >
+                          2nd draft
+                          <sfl-metric-hint metric="secondDraft" />
+                        </th>
+                        <th
+                          sflSortKey="pm"
+                          [query]="tq"
+                          class="r"
+                        >
+                          +/−
+                          <sfl-metric-hint metric="plusMinus" />
+                        </th>
+                        <th
+                          sflSortKey="streak"
+                          [query]="tq"
+                          class="r"
+                        >
+                          Best streak
+                          <sfl-metric-hint metric="streak" />
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (r of t.rows; track r.id) {
+                      @for (r of rows(); track r.id; let i = $index) {
                         <tr>
-                          <th scope="row">
+                          <td>{{ r.rank }}</td>
+                          <td>
                             <a [routerLink]="['/players', r.id] | sflPage">
                               {{ r.name }}
                             </a>
                             @if (r.deceased) {
                               <sfl-memorial-ribbon />
                             }
-                          </th>
-                          @for (c of r.cells; track $index) {
-                            <td
-                              [class]="'cb-' + c.tone"
-                              [class.cb-clear]="c.edge > 0.5"
-                              [style.--edge]="c.edge"
-                              [attr.aria-label]="c.label"
-                              [attr.data-tone]="c.tone"
-                            >
-                              <span
-                                class="cb-rec"
-                                aria-hidden="true"
-                              >
-                                {{ c.text }}
-                              </span>
-                              @if (c.sub) {
-                                <span
-                                  class="cb-sub"
-                                  aria-hidden="true"
-                                >
-                                  {{ c.sub }}
-                                </span>
-                              }
-                            </td>
-                          }
+                          </td>
+                          <td class="r">{{ r.games }}</td>
+                          <td class="r">{{ r.w }}</td>
+                          <td class="r">{{ r.d }}</td>
+                          <td class="r">{{ r.l }}</td>
+                          <td class="r">
+                            <b>{{ r.rate }}%</b>
+                          </td>
+                          <td class="r">{{ r.first ?? '–' }}</td>
+                          <td class="r">{{ r.second ?? '–' }}</td>
+                          <td class="r">
+                            {{ r.pm === null ? '–' : signed(r.pm) }}
+                          </td>
+                          <td class="r">{{ r.streak }}</td>
                         </tr>
                       }
                     </tbody>
@@ -756,62 +750,200 @@ import { tournamentView } from '../model/tournament-view';
                 </div>
               }
               <p class="k-hint">
-                Row captain’s record against the column captain,
-                wins–draws–losses, by the score of the regular stage. Yellow:
-                the row leads, the brighter the clearer. Outlined: the row
-                trails. A dot: the pair has not met yet.
+                Win rate = wins divided by the games the captain led. Captains
+                with fewer than 5 games are listed after the rest. Every number
+                is of the games the captain led; the drafts and +/− are kept by
+                season.
               </p>
-            }
-          </sfl-card>
-          @if (tournament(); as t) {
-            @if (t.bracket.length) {
-              <sfl-card
-                [title]="
-                  t.stage === 'regular'
-                    ? 'Play-off, if the regular stage ended today'
-                    : 'Play-off'
-                "
-              >
-                <div class="cb-bracket">
-                  @for (r of t.bracket; track r.name) {
-                    <section
-                      class="cb-round"
-                      [attr.aria-label]="r.name"
-                    >
-                      <h3 class="k-small k-muted">{{ r.name }}</h3>
-                      @for (m of r.matches; track $index) {
-                        <div
-                          class="cb-match"
-                          [attr.data-game]="m.game"
-                        >
-                          @for (side of [m.a, m.b]; track $index) {
-                            <div
-                              class="cb-side"
-                              [class.won]="side.won"
-                            >
-                              <span class="k-muted">{{ side.seed ?? '' }}</span>
-                              <span>{{ side.name }}</span>
-                            </div>
-                          }
-                          @if (m.score) {
-                            <div class="k-small k-muted">
-                              Game {{ m.game }} · {{ m.score }}
-                            </div>
-                          }
-                        </div>
-                      }
-                    </section>
-                  }
-                </div>
-                <p class="k-hint">
-                  After the regular stage the 8 best by win rate play
-                  quarterfinals, semifinals and the final, one game each: 1–8,
-                  4–5, 2–7, 3–6. A draw sends the higher seed on.
-                </p>
-              </sfl-card>
-            }
+            </sfl-card>
           }
-        </ng-container>
+          <div class="cb-column">
+            <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
+              <sfl-card
+                *sflFeature="'FF_CAPTAINS_MATRIX'"
+                flag="FF_CAPTAINS_MATRIX"
+                [title]="'Head to head, ' + season()"
+              >
+                @if (key() === 'all') {
+                  <sfl-state
+                    title="One season at a time"
+                    text="Pick a season to see who met whom as captains."
+                  >
+                    @if (lastSeason(); as last) {
+                      <button
+                        sflBtn
+                        size="sm"
+                        type="button"
+                        (click)="pick(last)"
+                      >
+                        Show {{ label(last) }}
+                      </button>
+                    }
+                  </sfl-state>
+                } @else if (!tournament()) {
+                  <sfl-state
+                    kind="loading"
+                    title="Loading games…"
+                    [rows]="6"
+                  />
+                } @else if (tournament(); as t) {
+                  @if (!t.rows.length) {
+                    <sfl-state
+                      title="No captains"
+                      text="Nobody captained a published game in this season."
+                    />
+                  } @else {
+                    <p class="k-small">
+                      <b>{{ t.closed }} of {{ t.total }}</b>
+                      pairs have met in the regular stage (the first
+                      {{ t.regularGames }} games).
+                      @if (t.entrants) {
+                        {{ t.entrants }} entrants;
+                        @if (t.playoffSize) {
+                          the best {{ t.playoffSize }} go to the play-off.
+                        } @else {
+                          two captains: the one with more wins is the champion.
+                        }
+                      }
+                    </p>
+                    @if (duelOn()) {
+                      <sfl-captains-pairs
+                        [rows]="t.rows"
+                        [met]="t.met"
+                      />
+                    } @else {
+                      <div class="k-scroll cb-matrix-wrap">
+                        <table class="cb-matrix">
+                          <caption class="k-visually-hidden">
+                            Record of each captain against every other captain
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th
+                                scope="col"
+                                class="cb-corner"
+                              >
+                                <span class="k-visually-hidden">Captain</span>
+                              </th>
+                              @for (c of t.rows; track c.id) {
+                                <th scope="col">{{ c.name }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (r of t.rows; track r.id) {
+                              <tr>
+                                <th scope="row">
+                                  <a
+                                    [routerLink]="['/players', r.id] | sflPage"
+                                  >
+                                    {{ r.name }}
+                                  </a>
+                                  @if (r.deceased) {
+                                    <sfl-memorial-ribbon />
+                                  }
+                                </th>
+                                @for (c of r.cells; track $index) {
+                                  <td
+                                    [class]="'cb-' + c.tone"
+                                    [class.cb-clear]="c.edge > 0.5"
+                                    [style.--edge]="c.edge"
+                                    [attr.aria-label]="c.label"
+                                    [attr.data-tone]="c.tone"
+                                  >
+                                    <span
+                                      class="cb-rec"
+                                      aria-hidden="true"
+                                    >
+                                      {{ c.text }}
+                                    </span>
+                                    @if (c.sub) {
+                                      <span
+                                        class="cb-sub"
+                                        aria-hidden="true"
+                                      >
+                                        {{ c.sub }}
+                                      </span>
+                                    }
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                  }
+                  @if (!duelOn()) {
+                    <p class="k-hint">
+                      Row captain’s record against the column captain,
+                      wins–draws–losses, by the score of the regular stage.
+                      Yellow: the row leads, the brighter the clearer. Outlined:
+                      the row trails. A dot: the pair has not met yet.
+                    </p>
+                  }
+                }
+              </sfl-card>
+              @if (tournament(); as t) {
+                @if (t.bracket.length) {
+                  <sfl-card
+                    [title]="
+                      t.stage === 'regular'
+                        ? 'Play-off, if the regular stage ended today'
+                        : 'Play-off'
+                    "
+                  >
+                    @if (duelOn()) {
+                      <sfl-captains-bracket
+                        [rounds]="t.bracket"
+                        [champion]="t.champion"
+                      />
+                    } @else {
+                      <div class="cb-bracket">
+                        @for (r of t.bracket; track r.name) {
+                          <section
+                            class="cb-round"
+                            [attr.aria-label]="r.name"
+                          >
+                            <h3 class="k-small k-muted">{{ r.name }}</h3>
+                            @for (m of r.matches; track $index) {
+                              <div
+                                class="cb-match"
+                                [attr.data-game]="m.game"
+                              >
+                                @for (side of [m.a, m.b]; track $index) {
+                                  <div
+                                    class="cb-side"
+                                    [class.won]="side.won"
+                                  >
+                                    <span class="k-muted">
+                                      {{ side.seed ?? '' }}
+                                    </span>
+                                    <span>{{ side.name }}</span>
+                                  </div>
+                                }
+                                @if (m.score) {
+                                  <div class="k-small k-muted">
+                                    Game {{ m.game }} · {{ m.score }}
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </section>
+                        }
+                      </div>
+                    }
+                    <p class="k-hint">
+                      After the regular stage the 8 best by win rate play
+                      quarterfinals, semifinals and the final, one game each:
+                      1–8, 4–5, 2–7, 3–6. A draw sends the higher seed on.
+                    </p>
+                  </sfl-card>
+                }
+              }
+            </ng-container>
+          </div>
+        </div>
       }
     </div>
   `,
@@ -872,6 +1004,7 @@ export class CaptainsBoardPageComponent {
     () => this.keys().find(k => k !== 'all') ?? null,
   );
   protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly nextDay = dayText(nextSaturday(new Date()));
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly tq = new TableQuery([
@@ -894,7 +1027,7 @@ export class CaptainsBoardPageComponent {
       ? tournamentGames(s.games)
       : null;
   });
-  private readonly all = computed(() =>
+  protected readonly all = computed(() =>
     this.store
       .captains()
       .flatMap(p => {
@@ -908,9 +1041,10 @@ export class CaptainsBoardPageComponent {
         return [
           {
             id: p.id,
-            name: p.nickname,
+            name: p.displayName,
             deceased: isDeceased(p),
             ini: lettersOf(p),
+            avatar: pictureOf(p),
             no: p.number ?? null,
             ...rec,
             ...captainForm(m, this.system()),
@@ -940,7 +1074,11 @@ export class CaptainsBoardPageComponent {
   private readonly tournamentOn = computed(() =>
     this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
   );
-  private readonly rankingOn = computed(() =>
+  /** The duel, the bars and each pair once (S10.190); off: the former page. */
+  protected readonly duelOn = computed(() =>
+    this.features.isOn('FF_CAPTAINS_DUEL'),
+  );
+  protected readonly rankingOn = computed(() =>
     this.features.isOn('FF_CAPTAINS_RANKING'),
   );
   private readonly today = new Date();
@@ -951,7 +1089,7 @@ export class CaptainsBoardPageComponent {
     games: IGameDTO[];
     before: IGameDTO[];
     /** Who plays the tournament (S10.138); none marked: every captain. */
-    entrants: string[];
+    entrants: Omit<TournamentEntrants, 'season'>;
     /** The weeks without a game (S10.32); null: the list did not load. */
     skipped: SkippedWeek[] | null;
     failed?: boolean;
@@ -971,13 +1109,23 @@ export class CaptainsBoardPageComponent {
       recentCaptains: recent,
       players: this.store.playersEntities(),
       current,
-      calendar: CAPTAINS_CALENDARS[s.season],
-      entrants: s.entrants,
+      calendar: s.entrants.calendar,
+      unknown: s.entrants.unknown,
+      entrants: s.entrants.playerIds,
     };
   });
   protected readonly tournament = computed(() => {
     const input = this.input();
     return input && tournamentView(input);
+  });
+  protected readonly duel = computed(() => {
+    const numbers = new Map(
+      this.store.playersEntities().map(p => [p.id, p.number ?? null]),
+    );
+    const t = this.tournament();
+    return (
+      t && nextDuel(t.pairs, t.met, this.all(), id => numbers.get(id) ?? null)
+    );
   });
   /** Read by the view "Calendar" only: the forecast of a whole season is not free. */
   protected readonly calendar = computed(() => {
@@ -989,7 +1137,7 @@ export class CaptainsBoardPageComponent {
     effect(onCleanup => {
       const season = Number(this.key());
       if (
-        !(this.tournamentOn() || this.rankingOn()) ||
+        !(this.tournamentOn() || this.rankingOn() || this.duelOn()) ||
         !Number.isInteger(season)
       )
         return;
@@ -997,10 +1145,9 @@ export class CaptainsBoardPageComponent {
       const sub = forkJoin([
         find(season),
         season === this.currentSeason ? find(season - 1) : of([]),
-        this.playersApi.tournamentEntrants(season).pipe(
-          map(e => e.playerIds),
-          catchError(() => of([] as string[])),
-        ),
+        this.playersApi
+          .tournamentEntrants(season)
+          .pipe(catchError(() => of(NO_TOURNAMENT))),
         this.gameApi.skipped(season).pipe(catchError(() => of(null))),
       ]).subscribe({
         next: ([games, before, entrants, skipped]) =>
@@ -1010,7 +1157,7 @@ export class CaptainsBoardPageComponent {
             season,
             games: [],
             before: [],
-            entrants: [],
+            entrants: NO_TOURNAMENT,
             skipped: null,
             failed: true,
           }),

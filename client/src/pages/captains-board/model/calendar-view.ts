@@ -46,8 +46,8 @@ export function calendarView(input: CalendarInput) {
   const { pool, regularGames, calendar } = setup;
   const regular = regularStage(setup.games, regularGames);
   const { playoff } = captainsTournament(setup.games, pool, { regularGames });
-  const nicknames = new Map(players.map(p => [p.id, p.nickname]));
-  const name = (id: string) => nicknames.get(id) ?? 'Unknown';
+  const names = new Map(players.map(p => [p.id, p.displayName]));
+  const name = (id: string) => names.get(id) ?? 'Unknown';
 
   const byNumber = new Map(setup.games.map(g => [g.number, g]));
   const matches = playoff.rounds.flatMap(r =>

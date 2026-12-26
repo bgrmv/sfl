@@ -77,7 +77,7 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
             matInput
             type="text"
             [disabled]="true"
-            [value]="data.player.nickname | nilToDash"
+            [value]="data.player.displayName | nilToDash"
           />
         </mat-form-field>
 
@@ -112,18 +112,6 @@ import { NilToDashPipe } from '@shared/pipes/nil-to-dash.pipe';
               [disabled]="true"
               [value]="
                 $safeNavigationMigration(data.player.user?.name) | nilToDash
-              "
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Surname</mat-label>
-            <input
-              matInput
-              type="text"
-              [disabled]="true"
-              [value]="
-                $safeNavigationMigration(data.player.user?.surname) | nilToDash
               "
             />
           </mat-form-field>

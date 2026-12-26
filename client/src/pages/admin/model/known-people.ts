@@ -1,5 +1,7 @@
 import type { KnownPerson } from '@sfl/domain';
 import {
+  adminNameOf,
+  adminNickname,
   isArchived,
   isDeceased,
   lettersOf,
@@ -10,6 +12,8 @@ import {
 
 /** A player of the league as the check of doubles sees him (S10.46). */
 export interface LeaguePerson extends KnownPerson {
+  /** «Ivan Petrov»: people are called so in the admin area (S10.95). */
+  shown: string;
   name: string;
   surname: string;
   number: number | null;
@@ -28,7 +32,8 @@ export const knownPeople = (players: readonly PlayerLike[]): LeaguePerson[] =>
     const user = p.user as { id?: string } | string | undefined;
     return {
       id: p.id,
-      nickname: p.nickname,
+      shown: adminNameOf(p),
+      nickname: adminNickname(p),
       name,
       surname,
       number: p.number ?? null,

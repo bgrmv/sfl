@@ -460,6 +460,29 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
     });
   });
 
+  it('GET /stats/seasons: every published game is a win of one draft or a draw (S10.193)', async () => {
+    const res = await t.api().get('/rest/stats/seasons');
+    expect(res.status).toBe(200);
+    const games = await t
+      .model('Game')
+      .find({ status: 'published', deletedAt: null })
+      .lean();
+    const seasons = [...new Set(games.map((g: any) => g.season))].sort(
+      (a: any, b: any) => b - a,
+    );
+    expect(res.body.data.map((s: any) => s.season)).toEqual(seasons);
+    for (const row of res.body.data) {
+      const played = games.filter((g: any) => g.season === row.season);
+      expect(row.first + row.draws + row.second).toBe(played.length);
+      expect(row.first).toBe(
+        played.filter((g: any) => g.metadata.isTeamFromFirstDraftWon).length,
+      );
+      expect(row.second).toBe(
+        played.filter((g: any) => g.metadata.isTeamFromSecondDraftWon).length,
+      );
+    }
+  });
+
   it('refuses a period that ends before it starts, or a round that is not one', async () => {
     expect((await range({ from: '2027-5', to: '2027-1' })).status).toBe(400);
     expect((await range({ from: '27-5' })).status).toBe(400);

@@ -21,7 +21,7 @@ export interface NamedAuthor extends StoryAuthorOption {
 /** Who may be chosen: not the blocked or the archived; a deceased person wrote old stories (S8.32). */
 export const CHOOSABLE = { blockedAt: null, archivedAt: null };
 
-/** The people with the nickname of their player, else of the account (`storyAuthorName`). */
+/** The people by the name under a story (`storyAuthorName`). */
 async function named(
   connection: Connection,
   filter: Record<string, unknown>,
@@ -32,20 +32,13 @@ async function named(
     .find(filter, 'name surname nickname deceasedAt')
     .exec();
   if (!users.length) return [];
-  const players = await connection
-    .model('Player')
-    .find({ user: { $in: users.map(u => u._id) } }, 'nickname user')
-    .exec();
-  const playerNick = new Map(
-    players.map((p: any) => [String(p.user), p.nickname as string] as const),
-  );
   return users.flatMap((u: any) => {
     const person = u as Person;
     const id = String(person._id);
     const name = storyAuthorName({
       name: person.name,
       surname: person.surname,
-      nickname: playerNick.get(id) || person.nickname,
+      nickname: person.nickname,
     });
     return name ? [{ id, name, deceased: !!person.deceasedAt }] : [];
   });

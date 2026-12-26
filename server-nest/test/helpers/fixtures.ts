@@ -33,7 +33,10 @@ export async function createPlayers(t: TestApp, count: number) {
     .set('Authorization', bearer(t))
     .send({ players: body });
 
-  return res.body.data as { id: string; nickname: string }[];
+  // The nickname is of the person (S10.95): the answer has it under `user`
+  return (res.body.data as { id: string; user: { nickname: string } }[]).map(
+    p => ({ ...p, nickname: p.user.nickname }),
+  );
 }
 
 const team = (id: string, name: string, color: 'WHITE' | 'RED') => ({

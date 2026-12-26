@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { PlayersService } from '@entities/player';
+import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { METRICS } from '@shared/config/metric-catalog';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { MIN_LOADING_MS } from '@shared/ui/kit';
@@ -38,13 +39,13 @@ const numbers = (points: number, positional = points) => ({
 
 const person = (
   id: string,
-  nickname: string,
+  displayName: string,
   now: object,
   before: object | null = null,
   active = true,
 ) => ({
   id,
-  nickname,
+  displayName,
   active,
   mainRole: null,
   metadata: { byRange: now, byPrevious: before },
@@ -85,6 +86,15 @@ describe('PlayersBoardPageComponent', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  /** The table and the cards of S10.187 stay behind the flag of the look with people. */
+  const former = () =>
+    TestBed.overrideProvider(FEATURE_FLAGS, {
+      useValue: {
+        ...FEATURES,
+        FF_PLAYERS_PEOPLE: { ...FEATURES.FF_PLAYERS_PEOPLE, enabled: false },
+      },
+    });
+
   /** A quick answer keeps the skeleton its second (steadyLoading). */
   async function settle(h: RouterTestingHarness) {
     await vi.advanceTimersByTimeAsync(0);
@@ -93,7 +103,13 @@ describe('PlayersBoardPageComponent', () => {
     h.detectChanges();
   }
 
-  async function open(players: unknown[], url = '/players', previous?: string) {
+  async function open(
+    players: unknown[],
+    url = '/players',
+    previous?: string,
+    people = false,
+  ) {
+    if (!people) former();
     if (players.length || !range.getMockImplementation())
       range.mockReturnValue(of(answer(players, previous ?? null)));
     const h = await RouterTestingHarness.create();
@@ -105,7 +121,7 @@ describe('PlayersBoardPageComponent', () => {
       el,
       choose: async (label: string) => {
         [...el.querySelectorAll('button')]
-          .find(b => b.textContent?.trim() === label)!
+          .find(b => b.textContent?.replace(/\s+/g, ' ').trim() === label)!
           .click();
         await settle(h);
       },
@@ -179,13 +195,14 @@ describe('PlayersBoardPageComponent', () => {
     });
 
     it('opens as the person asked in the preferences', async () => {
+      former();
       vi.spyOn(TestBed.inject(PreferencesStore), 'current').mockReturnValue({
         season: 'career',
         view: 'cards',
         // The numbers per game are of the Statistics page only
         values: 'game',
       });
-      const { el } = await open([anna]);
+      const { el } = await open([anna], '/players', undefined, true);
       expect(range).toHaveBeenLastCalledWith({});
       expect(el.querySelector('sfl-rating-card .value')?.textContent).toBe(
         '10',
@@ -228,6 +245,45 @@ describe('PlayersBoardPageComponent', () => {
       await choose('Show everyone');
       expect(names()).toEqual(['Oldman']);
     });
+  });
+
+  it('shows no surname, whoever looks: neither in a hint nor as a nickname (S10.95)', async () => {
+    const forStaff = (id: string, nickname: string) => ({
+      ...person(id, `${id} P.`, numbers(10)),
+      wholeName: `${id} Petrov`,
+      user: { name: id, surname: 'Petrov', nickname },
+    });
+    const { el, choose } = await open([
+      forStaff('Ivan', 'Vanya'),
+      forStaff('Oleg', 'Петров'),
+    ]);
+
+    for (const look of ['Cards', 'Table']) {
+      await choose(look);
+      expect(el.textContent, look).toContain('Ivan P.');
+      expect(el.innerHTML, look).not.toMatch(/Petrov|Петров/);
+      expect(el.querySelector('sfl-person-name'), look).toBeNull();
+    }
+    expect(el.textContent).toContain('Vanya');
+  });
+
+  it('the cards of people show no surname either (S10.198)', async () => {
+    const { el } = await open(
+      [
+        {
+          ...person('p1', 'Oleg P.', numbers(10)),
+          wholeName: 'Oleg Petrov',
+          user: { name: 'Oleg', surname: 'Petrov', nickname: 'Петров' },
+        },
+      ],
+      '/players',
+      undefined,
+      true,
+    );
+    expect(el.querySelector('sfl-players-people')?.textContent).toContain(
+      'Oleg P.',
+    );
+    expect(el.innerHTML).not.toMatch(/Petrov|Петров/);
   });
 
   it('a search without a result offers to clear it (S10.167)', async () => {
@@ -292,6 +348,72 @@ describe('PlayersBoardPageComponent', () => {
     it('one game in the season: no marks', async () => {
       const { el } = await open(people);
       expect(marks(el)).toEqual(['', '', '']);
+    });
+  });
+
+  describe('people by position (S10.198)', () => {
+    const people = [
+      { ...person('a', 'Anna', numbers(10)), position: 'FWD', number: 9 },
+      { ...person('b', 'Boris', numbers(3)), position: 'GK' },
+      person('c', 'Clara', numbers(1), null, false),
+    ];
+    const show = (url = '/players') => open(people, url, undefined, true);
+    const cards = (el: HTMLElement) =>
+      [...el.querySelectorAll('sfl-players-people li')].map(li =>
+        li.querySelector('.name')?.textContent?.trim(),
+      );
+    const heads = (el: HTMLElement) =>
+      [...el.querySelectorAll('sfl-players-people h2')].map(h => h.textContent);
+
+    it('a card has the person and opens the page; no table, no points', async () => {
+      const { el } = await show();
+      expect(heads(el)).toEqual(['Forwards', 'Goalkeepers']);
+      expect(cards(el)).toEqual(['Anna', 'Boris']);
+      const card = el.querySelector('sfl-players-people a')!;
+      expect(card.getAttribute('href')).toBe('/players/a');
+      expect(card.textContent).toContain('№ 9');
+      expect(el.querySelector('table')).toBeNull();
+      expect(el.querySelector('a[href^="/stats"]')).not.toBeNull();
+      expect(el.querySelector('sfl-system-switch')).toBeNull();
+    });
+
+    it('the position and the captains live in the address with the season', async () => {
+      const { el } = await show('/players?scope=career&role=GK&active=0');
+      expect(range).toHaveBeenLastCalledWith({});
+      expect(cards(el)).toEqual(['Boris']);
+      const select = el.querySelector<HTMLSelectElement>('select.position')!;
+      select.value = 'None';
+      select.dispatchEvent(new Event('change'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(TestBed.inject(Router).url).toBe(
+        '/players?scope=career&active=0&role=None',
+      );
+    });
+
+    it('nobody fits: Show everyone clears every filter', async () => {
+      const { el, choose } = await show('/players?role=DEF&captains=1');
+      expect(el.textContent).toContain('No players match');
+      await choose('Show everyone');
+      expect(cards(el)).toEqual(['Anna', 'Boris', 'Clara']);
+    });
+
+    it('a section of many opens by a press, a search shows all at once', async () => {
+      const many = Array.from({ length: 8 }, (_, i) => ({
+        ...person(`p${i}`, `Player ${i}`, numbers(1)),
+        position: 'MID',
+      }));
+      const { el, choose, type } = await open(
+        many,
+        '/players',
+        undefined,
+        true,
+      );
+      expect(cards(el)).toHaveLength(6);
+      await type('player');
+      expect(cards(el)).toHaveLength(8);
+      await type('');
+      await choose('All 8 midfielders');
+      expect(cards(el)).toHaveLength(8);
     });
   });
 });

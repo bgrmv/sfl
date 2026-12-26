@@ -14,7 +14,7 @@ const season = (captained: string[] = []) => ({
 const players = [
   {
     id: 'captain',
-    nickname: 'Cap',
+    displayName: 'Cap',
     position: 'DEF',
     positionDetail: 'SEA',
     user: { name: 'Ivan', hasGoogle: true, email: 'a@example.test' },
@@ -22,13 +22,13 @@ const players = [
   },
   {
     id: 'entrant',
-    nickname: 'Ent',
+    displayName: 'Ent',
     tournamentSeasons: [2027],
     user: { name: 'Olga', email: 'b@example.test' },
     metadata: { bySeason: { '2026': season(['g0']) } },
   },
-  { id: 'gone', nickname: 'Gone', user: { name: 'Max', archived: true } },
-  { id: 'late', nickname: 'Late', user: { name: 'Ann', deceased: true } },
+  { id: 'gone', displayName: 'Gone', user: { name: 'Max', archived: true } },
+  { id: 'late', displayName: 'Late', user: { name: 'Ann', deceased: true } },
 ];
 
 const rows = (active: ReadonlySet<string> | null = new Set(['captain'])) =>

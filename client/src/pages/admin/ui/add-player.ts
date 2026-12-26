@@ -132,7 +132,7 @@ export interface AddedPlayer {
                 <li [attr.data-similar]="p.id">
                   <div class="ad-who">
                     <sfl-player-chip
-                      [name]="p.nickname"
+                      [name]="p.shown"
                       [src]="p.picture"
                       [letters]="p.letters"
                       [number]="p.number"
@@ -141,8 +141,15 @@ export interface AddedPlayer {
                       [bold]="true"
                     />
                     <div class="k-small k-muted">
-                      @if (p.name || p.surname) {
-                        {{ p.name }} {{ p.surname }} ·
+                      @if (p.nickname && p.nickname !== p.shown) {
+                        <sfl-person-name
+                          [name]="p.name"
+                          [nickname]="p.nickname"
+                          [surname]="p.surname"
+                        >
+                          {{ p.nickname }}
+                        </sfl-person-name>
+                        ·
                       }
                       {{ p.reason }}
                       @if (p.archived) {
@@ -157,7 +164,7 @@ export interface AddedPlayer {
                       variant="ghost"
                       target="_blank"
                       [routerLink]="['/admin/players', p.id] | sflPage"
-                      [attr.aria-label]="'Open ' + p.nickname + ' in a new tab'"
+                      [attr.aria-label]="'Open ' + p.shown + ' in a new tab'"
                     >
                       Open
                     </a>
@@ -169,7 +176,7 @@ export interface AddedPlayer {
                         type="button"
                         [disabled]="busy()"
                         [attr.aria-label]="
-                          'Restore ' + p.nickname + ' from the archive'
+                          'Restore ' + p.shown + ' from the archive'
                         "
                         (click)="restore(p)"
                       >
@@ -212,7 +219,7 @@ export class AddPlayerComponent {
     similarPeople(this.typed(), this.league()),
   );
   protected readonly summary = computed(() => {
-    const names = this.similar().map(p => p.nickname);
+    const names = this.similar().map(p => p.shown);
     return names.length ? `Already in the league? ${names.join(', ')}` : '';
   });
   protected readonly canRestore = computed(() => this.auth.can('users.state'));
@@ -268,7 +275,7 @@ export class AddPlayerComponent {
         this.league.update(list =>
           list.map(x => (x.id === p.id ? { ...x, archived: false } : x)),
         );
-        this.notify.success(`${p.nickname} is back from the archive`);
+        this.notify.success(`${p.shown} is back from the archive`);
         this.restored.emit({ id: p.id, nickname: p.nickname });
       });
   }

@@ -56,7 +56,7 @@ export class TagsController {
   @Public()
   @Get('tags/:slug')
   @ApiOkResponse({ schema: openApiRef('TagPage') })
-  async page(@Param('slug') slug: string) {
+  async page(@Req() req: Request, @Param('slug') slug: string) {
     return await this.tags.page(slug);
   }
 

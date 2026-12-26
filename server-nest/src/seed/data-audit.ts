@@ -309,7 +309,6 @@ export async function auditData(connection: Connection): Promise<AuditReport> {
   const players = docs.get('players') ?? [];
   const users = docs.get('users') ?? [];
   report.duplicates = {
-    'players.nickname': duplicateGroups(players.map(p => p.nickname)),
     'users.email': duplicateGroups(users.map(u => u.email)),
     'users.nickname': duplicateGroups(users.map(u => u.nickname)),
   };

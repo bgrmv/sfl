@@ -10,6 +10,7 @@ import {
   getMaxRepeatedCountHelper,
   type CareerForm,
   type TournamentGame,
+  publicNickname,
   sharedPlaces,
 } from '@sfl/domain';
 import {
@@ -77,14 +78,17 @@ export interface PlayerMetadataView {
 
 export interface PlayerLike {
   id: string;
-  nickname: string;
+  /** The names the server made for the reader (S10.95). */
+  displayName: string;
+  /** With the surname, for the admin area; the server gives it to the staff only. */
+  wholeName?: string;
   number?: number;
   /** The photo an admin set (S15.4). */
   photo?: string;
   metadata?: unknown;
   /** Fewer than five games so far (GLOSSARY «Новичок»), said by the server (S10.46). */
   newcomer?: boolean;
-  /** The person: a guest gets the name, the staff the surname too (S8.10). */
+  /** The person: everybody gets the name, only the staff the surname (S10.95). */
   user?:
     | {
         name?: string;
@@ -126,10 +130,8 @@ export interface RankingRow {
   id: string;
   rank: number;
   name: string;
-  /** The name of the person behind the player, as the answer gives it (S10.106). */
-  person: string;
-  /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
-  who: PersonParts;
+  /** The nickname under the name; empty when he has none or is shown by it (S10.95). */
+  nickname: string;
   /** The person has died: the ribbon (S8.32). */
   deceased: boolean;
   ini: string;
@@ -274,9 +276,11 @@ export const initials = (name: string): string =>
     .slice(0, 2)
     .toUpperCase() || '?';
 
-/** Without a picture: the letters of the name and the surname, else of the nickname (S13.10). */
-export const lettersOf = (p: Pick<PlayerLike, 'nickname' | 'user'>): string =>
-  (typeof p.user === 'object' && p.user?.initials) || initials(p.nickname);
+/** Without a picture: the letters of the name and the surname, else of the name shown (S13.10). */
+export const lettersOf = (
+  p: Pick<PlayerLike, 'displayName' | 'user'>,
+): string =>
+  (typeof p.user === 'object' && p.user?.initials) || initials(p.displayName);
 
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
@@ -299,21 +303,73 @@ export const canBeLinked = (p: WithState): boolean =>
 export const isNew = (p: WithState & { newcomer?: boolean }): boolean =>
   !!p.newcomer && canBeLinked(p);
 
-/** `Ivan Petrov`, `Ivan` or empty: what the answer of the server gives (S8.10). */
-export function personOf(p: PlayerLike): string {
-  const user = typeof p.user === 'object' ? p.user : undefined;
-  return [user?.name, user?.surname]
-    .map(x => x?.trim())
-    .filter(Boolean)
-    .join(' ');
+type Named = Pick<PlayerLike, 'user' | 'displayName' | 'wholeName'>;
+
+const userOf = (p: Pick<PlayerLike, 'user'>) =>
+  typeof p.user === 'object' ? p.user : undefined;
+
+/**
+ * The nickname for the pages of everybody: one that says the hidden surname is hidden with it
+ * (the owner, 2026-12-25). The staff receives the surname, so the client hides it itself.
+ */
+export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
+  return publicNickname(userOf(p) ?? {});
 }
 
 /**
- * The three parts of `sfl-person-name` (S10.154): trimmed, an absent part is empty. The
- * nickname is of the person (`user.nickname`, S10.155), not of the player.
+ * How the league calls a player where a name stands for a team, "Team Vanya" (the owner,
+ * 2026-12-18 and 2026-12-22): the nickname, else "Team Ivan P.". In the admin: `adminCallName`.
  */
-export function personParts(p: PlayerLike): PersonParts {
-  const user = typeof p.user === 'object' ? p.user : undefined;
+export function callName(p: Pick<PlayerLike, 'user' | 'displayName'>): string {
+  return shownNickname(p) || p.displayName;
+}
+
+/** The nickname as a line under the name: not said twice when it is the name shown (S10.95). */
+export function nicknameUnder(p: PlayerLike): string {
+  const nickname = shownNickname(p);
+  return nickname === p.displayName ? '' : nickname;
+}
+
+/** "Ivan Petrov": the name in the admin area, the only place that shows a surname (S10.95). */
+export function adminNameOf(
+  p: Pick<PlayerLike, 'displayName' | 'wholeName'>,
+): string {
+  return p.wholeName || p.displayName;
+}
+
+/** The nickname as the person wrote it, for the admin area only; empty when he has none. */
+export function adminNickname(p: Pick<PlayerLike, 'user'>): string {
+  return userOf(p)?.nickname?.trim() ?? '';
+}
+
+/** `callName` of the admin area: the nickname as it is, else the whole name. */
+export function adminCallName(p: Named): string {
+  return adminNickname(p) || adminNameOf(p);
+}
+
+/** `nicknameUnder` of the admin area. */
+export function adminNicknameUnder(p: Named): string {
+  const nickname = adminNickname(p);
+  return nickname === adminNameOf(p) ? '' : nickname;
+}
+
+/** "Ivan P. #7"; a namesake has the number in the name already (S10.95). */
+export function withNumber(p: {
+  displayName: string;
+  number?: number | null;
+}): string {
+  const number = p.number ? ` #${p.number}` : '';
+  return p.displayName.endsWith(number)
+    ? p.displayName
+    : p.displayName + number;
+}
+
+/**
+ * The three parts of `sfl-person-name` (S10.154), for the admin area only: the hint says the
+ * surname. The nickname is of the person (`user.nickname`, S10.155), not of the player.
+ */
+export function personParts(p: Pick<PlayerLike, 'user'>): PersonParts {
+  const user = userOf(p);
   return {
     name: user?.name?.trim() ?? '',
     nickname: user?.nickname?.trim() ?? '',
@@ -360,9 +416,8 @@ export function rankingRows(
       return [
         {
           id: p.id,
-          name: p.nickname,
-          person: personOf(p),
-          who: personParts(p),
+          name: p.displayName,
+          nickname: nicknameUnder(p),
           deceased: isDeceased(p),
           ini: lettersOf(p),
           no: p.number ?? null,

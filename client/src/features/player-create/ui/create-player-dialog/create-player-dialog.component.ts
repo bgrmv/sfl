@@ -48,7 +48,7 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
   protected readonly loadingSignal = signal(false);
 
   formGroup = new FormGroup<
-    FormControls<Pick<IPlayerDTO, 'nickname' | 'number'>> & {
+    FormControls<Pick<IPlayerDTO, 'number'> & { nickname: string }> & {
       user: FormGroup<
         FormControls<SetRequired<Partial<IPlayerDTO['user']>, 'id' | 'email'>>
       >;
@@ -104,7 +104,7 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
 
   onSubmit() {
     // TODO - exclude type casting
-    const player = this.formGroup.getRawValue() as IPlayerDTO;
+    const player = this.formGroup.getRawValue() as unknown as IPlayerDTO;
     const number = String(player.number ?? '').trim();
     if (number) player.number = Number(number);
     else delete player.number;

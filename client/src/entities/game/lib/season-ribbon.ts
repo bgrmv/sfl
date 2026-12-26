@@ -16,7 +16,7 @@ export function seasonRibbon(
   games: readonly IGameDTO[],
   season: number,
   today: Date,
-  nickOf: (playerId: string) => string | undefined = () => undefined,
+  nameOf: (playerId: string) => string | undefined = () => undefined,
   /** The skipped weeks as everybody reads them: a visitor gets no games of them (S10.32). */
   skipped: readonly number[] = [],
 ): RibbonCell[] {
@@ -35,17 +35,17 @@ export function seasonRibbon(
       const m = card.metadata ?? {};
       const at = card.teams.findIndex(t => t.id === m.teamWon);
       const team = at >= 0 ? card.teams[at] : undefined;
-      // The cell is narrow: it shows the nickname of the captain, the title says "Team <nick>"
-      const winner = team && teamLabels(card, nickOf).get(team.id);
+      // The cell is narrow: it shows the nickname of the captain, the title says "Team <name>"
+      const winner = team && teamLabels(card, nameOf).get(team.id);
       const captain = card.statistics.find(
         s => s.teamId === team?.id && s.isCaptain,
       );
-      const nick = captain && nickOf(captain.playerId);
+      const name = captain && nameOf(captain.playerId);
       return {
         ...base,
         state: 'played' as const,
         score: `${m.scoreFirstDraft ?? 0}:${m.scoreSecondDraft ?? 0}`,
-        mark: (nick || team?.name) ?? '=',
+        mark: (name || team?.name) ?? '=',
         ...(winner ? { winner } : {}),
         side: team ? sideOf(team.color, at) : null,
         link: `/games/details/${season}/${card.number}`,

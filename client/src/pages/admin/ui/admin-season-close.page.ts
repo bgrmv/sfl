@@ -11,7 +11,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { SeasonStore } from '@entities/game';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, adminNameOf } from '@entities/player';
 import {
   lastEndedSeason,
   lastSaturdayOfSeason,
@@ -496,7 +496,8 @@ export class AdminSeasonClosePageComponent {
   });
 
   private readonly names = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, p.nickname])),
+    () =>
+      new Map(this.players.playersEntities().map(p => [p.id, adminNameOf(p)])),
   );
 
   constructor() {

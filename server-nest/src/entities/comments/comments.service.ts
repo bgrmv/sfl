@@ -16,6 +16,7 @@ import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
 import { FORMER_USER } from '../users/story-authors';
+import { staffName, visitorName } from '../users/visitor-name';
 
 /** A list of comments is capped: the newest first. */
 const LIST_LIMIT = 200;
@@ -25,13 +26,9 @@ const RECENT_LIMIT = 20;
 
 export { FORMER_USER };
 
-type Person = Pick<User, 'name' | 'nickname'>;
+type Person = Pick<User, 'name' | 'surname' | 'nickname'>;
 
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
-
-/** The nickname, else the first name: the surname is never shown to visitors (privacy page). */
-const nameOf = (person: Person) =>
-  person.nickname?.trim() || person.name?.trim() || FORMER_USER;
 
 @Injectable()
 export class CommentsService {
@@ -55,7 +52,7 @@ export class CommentsService {
       throw new NotFoundException('The game is not found');
     }
     const author = await this.users
-      .findById(uuid(authorId), { name: 1, nickname: 1 })
+      .findById(uuid(authorId), { name: 1, surname: 1, nickname: 1 })
       .lean<Person>();
     const recent = await this.model
       .find({ authorId }, { text: 1, createdAt: 1 })
@@ -72,7 +69,7 @@ export class CommentsService {
     const created = await this.model.create({
       gameId: new Types.ObjectId(gameId),
       authorId,
-      authorName: author ? nameOf(author) : FORMER_USER,
+      authorName: author ? visitorName(author) : FORMER_USER,
       text,
       stage: 'moderator',
       flags,
@@ -98,7 +95,7 @@ export class CommentsService {
       .sort({ createdAt: 1 })
       .limit(LIST_LIMIT)
       .exec();
-    const named = await this.withNames(comments);
+    const named = await this.withNames(comments, staffName);
     return comments.map((comment, i) => ({
       ...named[i],
       ...(comment.authorId ? { authorId: comment.authorId } : {}),
@@ -144,7 +141,7 @@ export class CommentsService {
       }
       throw new NotFoundException('The comment is not found');
     }
-    return (await this.withNames([comment]))[0];
+    return (await this.withNames([comment], staffName))[0];
   }
 
   async delete(id: string) {
@@ -155,9 +152,13 @@ export class CommentsService {
 
   /**
    * The name is read from the profile, so a renamed person is shown by the new
-   * name; an author whose account is gone is a former user (S10.92).
+   * name; an author whose account is gone is a former user (S10.92). The admin area reads the
+   * whole name (`staffName`, S10.95).
    */
-  private async withNames(comments: InstanceType<typeof this.model>[]) {
+  private async withNames(
+    comments: InstanceType<typeof this.model>[],
+    nameOf = visitorName,
+  ) {
     const ids = [
       ...new Set(comments.map(c => c.authorId).filter(Boolean) as string[]),
     ];
@@ -165,7 +166,7 @@ export class CommentsService {
       ? await this.users
           .find(
             { _id: { $in: ids.map(uuid) } },
-            { name: 1, nickname: 1, deceasedAt: 1 },
+            { name: 1, surname: 1, nickname: 1, deceasedAt: 1 },
           )
           .lean<(Person & { _id: unknown; deceasedAt?: Date })[]>()
       : [];

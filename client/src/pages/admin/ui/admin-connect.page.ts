@@ -11,7 +11,12 @@ import {
   type Signal,
   viewChild,
 } from '@angular/core';
-import { canBeLinked, PlayersService } from '@entities/player';
+import {
+  canBeLinked,
+  PlayersService,
+  adminNicknameUnder,
+  adminNameOf,
+} from '@entities/player';
 import type { InvitationDTO, InvitationListItem } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -25,10 +30,11 @@ type Filter = (typeof FILTERS)[number];
 
 interface PlayerOption {
   id: string;
+  displayName: string;
   nickname: string;
   name: string;
   surname: string;
-  /** "Nick, Name Surname": how the admin picks a person. */
+  /** "Name Surname, Nick": how the admin picks a person. */
   label: string;
 }
 
@@ -94,7 +100,7 @@ interface PlayerOption {
               class="k-input"
               type="search"
               autocomplete="off"
-              placeholder="Type a nickname, name or surname"
+              placeholder="Type a name, surname or nickname"
               [value]="query()"
               (input)="query.set($any($event.target).value)"
             />
@@ -228,7 +234,7 @@ interface PlayerOption {
             <tbody>
               @for (i of shown(); track i.id) {
                 <tr>
-                  <td>{{ i.player.nickname }}</td>
+                  <td>{{ nameOf(i.player) }}</td>
                   <td>{{ day(i.createdAt) }}</td>
                   <td>
                     <sfl-badge [tone]="tone(i)">{{ statusText(i) }}</sfl-badge>
@@ -350,16 +356,19 @@ export class AdminConnectPageComponent {
               .user;
             const name = user?.name ?? '';
             const surname = user?.surname ?? '';
-            const full = [name, surname].filter(Boolean).join(' ');
+            const nickname = adminNicknameUnder(p);
             return {
               id: p.id,
-              nickname: p.nickname,
+              displayName: adminNameOf(p),
+              nickname,
               name,
               surname,
-              label: full ? `${p.nickname}, ${full}` : p.nickname,
+              label: nickname
+                ? `${adminNameOf(p)}, ${nickname}`
+                : adminNameOf(p),
             };
           })
-          .sort((a, b) => a.nickname.localeCompare(b.nickname)),
+          .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       ),
     );
     this.reload();
@@ -378,6 +387,12 @@ export class AdminConnectPageComponent {
         this.items.set(result.value.items);
         this.linkedIds.set(new Set(result.value.linkedPlayerIds));
       });
+  }
+
+  protected nameOf(player: InvitationListItem['player']): string {
+    return (
+      [player.name, player.surname].filter(Boolean).join(' ') || player.nickname
+    );
   }
 
   protected pick(player: PlayerOption) {

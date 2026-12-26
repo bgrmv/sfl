@@ -61,7 +61,7 @@ describe('API: own profile /me (S10.90)', () => {
       nickname: player.nickname,
       player: {
         id: player.id,
-        nickname: player.nickname,
+        displayName: expect.stringMatching(/^Test S\./),
         number: player.number,
       },
       identities: [
