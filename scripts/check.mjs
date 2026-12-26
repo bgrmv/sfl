@@ -242,6 +242,9 @@ for (const step of STEPS) {
   if (r.status === 0) {
     results.push({ step, status: 'ок', secs });
     console.log(`${label} ок (${secs} с)`);
+    // The output of a passed step is hidden, but a comparison that did not run must be seen (S2.11)
+    for (const line of (r.stderr ?? '').split('\n'))
+      if (line.startsWith('golden: ')) console.log(`  ${line}`);
   } else {
     failed = true;
     results.push({ step, status: 'упал', secs });
