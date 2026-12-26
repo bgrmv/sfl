@@ -201,6 +201,8 @@ import type { Figure } from '../model/player-summary';
 })
 export class PlayerTopComponent {
   readonly name = input.required<string>();
+  /** Of the name and the surname (S13.10); without them, of the name shown. */
+  readonly letters = input('');
   readonly number = input<number | null | undefined>(null);
   readonly src = input<string | null>(null);
   readonly deceased = input(false);
@@ -210,5 +212,7 @@ export class PlayerTopComponent {
   readonly form = input('');
   readonly formInjured = input<readonly number[]>([]);
   readonly figures = input<readonly Figure[]>([]);
-  protected readonly ini = computed(() => initials(this.name()));
+  protected readonly ini = computed(
+    () => this.letters() || initials(this.name()),
+  );
 }

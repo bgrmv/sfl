@@ -32,6 +32,7 @@ const players = [
     id: 'b',
     displayName: 'Newbie',
     wholeName: 'Newbie',
+    newcomer: true,
     user: { name: 'Olga', nickname: 'Newbie' },
     metadata: {},
   },
@@ -39,6 +40,7 @@ const players = [
     id: 'c',
     displayName: 'Max G.',
     wholeName: 'Max Gone',
+    newcomer: true,
     user: { name: 'Max', surname: 'Gone', archived: true },
     metadata: {},
   },
@@ -116,6 +118,16 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
     expect(cell('b', 'status')).toBe('Rare');
     expect(cell('b', 'account')).toBe('None');
     expect(cell('c', 'status')).toBe('In the archive');
+  });
+
+  it('New stands at a newcomer, not at a closed account (S10.46)', () => {
+    const { el } = setup();
+    const badge = (id: string) =>
+      el.querySelector(`tr[data-id="${id}"] .ap-who sfl-badge`)?.textContent;
+
+    expect(badge('b')?.trim()).toBe('New');
+    expect(badge('a')).toBeUndefined();
+    expect(badge('c')).toBeUndefined();
   });
 
   it('the views narrow the table and the number of players is said (S10.184)', () => {

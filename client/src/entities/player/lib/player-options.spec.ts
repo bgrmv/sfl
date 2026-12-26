@@ -73,7 +73,7 @@ describe('player options for sfl-select (S10.84)', () => {
     const options = playerOptions(players, { activity, recent: 'captains' });
     expect(options.find(o => o.id === 'a')).toMatchObject({
       group: 'Recent',
-      avatar: 'A',
+      avatar: 'AL',
     });
     expect(options.find(o => o.id === 'b')?.group).toBe('Others');
     expect(options.find(o => o.id === 'c')?.group).toBe('Others');

@@ -307,6 +307,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                         <sfl-player-chip
                           [playerId]="r.id"
                           [name]="r.name"
+                          [letters]="r.ini"
                           [deceased]="r.deceased"
                           [src]="r.avatar"
                           [number]="r.no"
@@ -346,6 +347,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                   [rank]="r.rank"
                   [playerId]="r.id"
                   [name]="r.name"
+                  [letters]="r.ini"
                   [value]="r.pts"
                 >
                   <sfl-place-shift

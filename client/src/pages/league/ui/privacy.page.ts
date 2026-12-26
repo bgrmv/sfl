@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BROWSER_STORAGE } from '@shared/config/browser-storage';
+import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
 import { KIT } from '@shared/ui/kit';
 
 const PLACES = {
@@ -20,7 +21,7 @@ const STORED = [
 
 /**
  * What the site stores about people and how to leave (S8.4, docs/privacy.md).
- * The contact of the owner is a placeholder until the owner gives the text.
+ * The address to write to is the one of the footer: `shared/config/league-contacts.ts`.
  */
 @Component({
   selector: 'sfl-privacy-page',
@@ -56,17 +57,18 @@ const STORED = [
             <li>
               <b>Account.</b>
               Everyone sees your first name, the first letter of your surname
-              and your picture next to the nickname. The whole surname is seen
-              only by the league staff in the admin area; a nickname that is
-              your surname is not shown to others either. The Google address you
-              sign in with is seen only by the league administrator and is not
-              sent to other visitors. Your birth date is seen by you and by the
-              staff who keep the list of players; the site tells it to everyone
-              only if you choose so in your profile: the day and the month, or
-              your age too, a week before the day. A country can be stored;
-              nobody sees it. The league keeps no passwords: you sign in with
-              Google, and of your Google account only its address and its id are
-              stored. How the pages open for you (the preferences of your
+              and your picture next to the nickname; without a picture, the
+              first letters of the name and the surname. The whole surname is
+              seen only by the league staff in the admin area; a nickname that
+              is your surname is not shown to others either. The Google address
+              you sign in with is seen only by the league administrator and is
+              not sent to other visitors. Your birth date is seen by you and by
+              the staff who keep the list of players; the site tells it to
+              everyone only if you choose so in your profile: the day and the
+              month, or your age too, a week before the day. A country can be
+              stored; nobody sees it. The league keeps no passwords: you sign in
+              with Google, and of your Google account only its address and its
+              id are stored. How the pages open for you (the preferences of your
               profile) is kept with the account and seen by you alone.
             </li>
             <li>
@@ -108,10 +110,9 @@ const STORED = [
             </li>
             <li>
               <b>Pictures from other sites.</b>
-              The picture of a player without a photo here may come from
-              Gravatar or Google. Your browser then asks that site for it, and
-              the site sees your network address, as with any picture on the
-              web.
+              The picture of a player who signs in with Google may come from
+              Google. Your browser then asks Google for it, and Google sees your
+              network address, as with any picture on the web.
             </li>
             <li>
               <b>Videos of YouTube.</b>
@@ -165,9 +166,16 @@ const STORED = [
             played and their numbers stay, because other players' results depend
             on them. A photo can be deleted at once.
           </p>
-          <p class="k-muted">
-            Where to write: the contact address will appear here.
-          </p>
+          @if (email; as line) {
+            <p data-contact>
+              Where to write:
+              @if (line.href) {
+                <a [href]="line.href">{{ line.text }}</a>
+              } @else {
+                {{ line.text }}
+              }
+            </p>
+          }
         </div>
       </sfl-card>
     </div>
@@ -176,4 +184,5 @@ const STORED = [
 export class PrivacyPageComponent {
   protected readonly stored = STORED;
   protected readonly places = PLACES;
+  protected readonly email = inject(LEAGUE_CONTACTS).email;
 }

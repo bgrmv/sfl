@@ -47,7 +47,11 @@ import { Public } from '../../shared/decorators/public.decorator';
 import { FileLoggerService } from '../../shared/services/logger.service';
 import { actorOf, UsersService } from '../users/users.service';
 import { isSignedIn } from './utils/player-names';
-import { presentPlayer, type PlayerReader } from './utils/present-player';
+import {
+  newcomerMark,
+  presentPlayer,
+  type PlayerReader,
+} from './utils/present-player';
 
 /** The account of a player, whether the user is read with him or only referenced. */
 const userIdOf = (player: { user?: unknown }): string => {
@@ -154,7 +158,10 @@ export class PlayersController {
     );
     const names = await this.playersService.names();
     return players.map(player => {
-      const shown = presentPlayer(player, names.get(String(player.id)), reader);
+      const shown = {
+        ...presentPlayer(player, names.get(String(player.id)), reader),
+        ...(includeMetadata ? newcomerMark(player) : {}),
+      };
       const fanGames = tallies.get(userIdOf(player));
       return fanGames ? { ...shown, fanGames } : shown;
     });
@@ -240,14 +247,17 @@ export class PlayersController {
     const player = await this.playersService.findById(id);
     // The card of the staff shows the birth date; nobody else gets it (S10.106)
     const names = await this.playersService.names();
-    return presentPlayer(
-      player,
-      names.get(id),
-      reader,
-      reader === 'keeper'
-        ? await this.playersService.birthDayOf(id)
-        : undefined,
-    );
+    return {
+      ...presentPlayer(
+        player,
+        names.get(id),
+        reader,
+        reader === 'keeper'
+          ? await this.playersService.birthDayOf(id)
+          : undefined,
+      ),
+      ...newcomerMark(player),
+    };
   }
 
   @Can('players.edit')

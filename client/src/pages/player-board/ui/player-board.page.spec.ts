@@ -304,9 +304,15 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
   it('a player without games: what will be here, when, and where to go (S10.167)', () => {
     const newcomer = {
       ...captain,
+      newcomer: true,
       metadata: { bySeason: {}, byCareer: undefined },
     };
     const { el } = open(null, [newcomer], service);
+    expect(
+      [...el.querySelectorAll('sfl-player-header sfl-badge')].map(b =>
+        b.textContent?.trim(),
+      ),
+    ).toContain('New');
     const state = [...el.querySelectorAll('sfl-state')].find(s =>
       s.textContent?.includes('No games yet'),
     );
@@ -472,6 +478,7 @@ describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
     id: 'anna',
     displayName: 'Anna',
     number: 9,
+    newcomer: true,
     metadata: {
       bySeason: { '2026': metadata, '2027': metadata },
       byCareer: { ...metadata, totalGames: 4 },
@@ -515,6 +522,8 @@ describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
     expect(top.querySelector('h1')?.textContent).toContain('Anna');
     expect(top.querySelector('sfl-shirt')?.textContent).toContain('9');
     expect(words(top)).toContain('№ 9 · 4 games in 2 seasons');
+    // The server marks a newcomer (S10.46)
+    expect(words(top.querySelector('sfl-badge'))).toBe('New');
     expect([...top.querySelectorAll('.value')].map(x => x.textContent)).toEqual(
       ['1st', '3 + 1', '50%'],
     );
