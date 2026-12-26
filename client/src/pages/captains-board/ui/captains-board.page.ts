@@ -24,7 +24,7 @@ import {
   captainForm,
   captainRecord,
   captainSides,
-  initials,
+  lettersOf,
   seasonMetadata,
   signed,
   RatingCardComponent,
@@ -483,6 +483,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                 <sfl-rating-card
                   [playerId]="r.id"
                   [name]="r.name"
+                  [letters]="r.ini"
                   [value]="r.rate + '%'"
                 >
                   <sfl-badge
@@ -907,7 +908,7 @@ export class CaptainsBoardPageComponent {
             id: p.id,
             name: p.displayName,
             deceased: isDeceased(p),
-            ini: initials(p.displayName),
+            ini: lettersOf(p),
             no: p.number ?? null,
             ...rec,
             ...captainForm(m, this.system()),

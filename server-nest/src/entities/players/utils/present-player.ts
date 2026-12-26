@@ -1,21 +1,31 @@
-import { createHash } from 'node:crypto';
-import { publicNickname } from '@sfl/domain';
+import { isNewcomer, publicNickname } from '@sfl/domain';
 
 import type { PlayerNames } from './player-names';
 
 type PlayerLike = { toJSON?: () => any; user?: any } & Record<string, any>;
 
 /**
- * The picture of a person without one of their own (S10.30): Gravatar by the SHA-256 of the
- * trimmed lower-case email, as Gravatar asks; `d=404` lets the client fall back to initials.
- * The email itself never leaves the server.
+ * The first letters of the name and the surname, for a person without a picture (S13.10). Only the
+ * letters are public: the surname itself is not sent. Without one of the two there are none.
  */
-function gravatarOf(user: { avatar?: string; email?: string }, photo?: string) {
-  const email = user.email?.trim().toLowerCase();
-  // Below the photo an admin chose: nobody chose the Gravatar here (S15.4)
-  if (user.avatar || photo || !email) return {};
-  const hash = createHash('sha256').update(email).digest('hex');
-  return { gravatar: `https://gravatar.com/avatar/${hash}?s=96&d=404` };
+function initialsOf(user: { name?: string; surname?: string }) {
+  const letters = [user.name, user.surname].map(
+    part => [...(part?.trim() ?? '')][0],
+  );
+  return letters.every(Boolean)
+    ? { initials: letters.join('').toUpperCase() }
+    : {};
+}
+
+/**
+ * The mark «New» (S10.46), only on a player read with the statistics. Counted here because the
+ * first year in the league is for the staff alone; nobody else is told why a player is not new.
+ */
+export function newcomerMark(player: PlayerLike): { newcomer?: true } {
+  const games = Number(player.metadata?.byCareer?.totalGames ?? 0);
+  return isNewcomer({ games, startYear: player.startYear }, new Date())
+    ? { newcomer: true }
+    : {};
 }
 
 /** Who reads a player: each of the lower ones may read what the ones above may. */
@@ -28,7 +38,7 @@ export type PlayerReader =
   | 'keeper';
 
 /** What a reader without the right to keep players sees of the person behind one (S8.10). */
-const shownUser = (user: any, reader: PlayerReader, photo?: string) => {
+const shownUser = (user: any, reader: PlayerReader) => {
   if (!user || typeof user !== 'object') return user;
   const nickname =
     reader === 'staff' ? user.nickname : publicNickname(user) || undefined;
@@ -38,7 +48,7 @@ const shownUser = (user: any, reader: PlayerReader, photo?: string) => {
     // The nickname is of the person and public (S10.155), unless it says the hidden surname
     ...(nickname ? { nickname } : {}),
     avatar: user.avatar,
-    ...gravatarOf(user, photo),
+    ...initialsOf(user),
     // The ribbon is public; the archive only for the lists of the signed-in (S8.32)
     ...(user.deceased ? { deceased: true } : {}),
     ...(reader !== 'guest' && user.archived ? { archived: true } : {}),
@@ -71,14 +81,14 @@ export function presentPlayer<T extends PlayerLike>(
     const rest = { ...json };
     delete rest.note;
     delete rest.startYear;
-    return { ...rest, user: shownUser(json.user, reader, json.photo) };
+    return { ...rest, user: shownUser(json.user, reader) };
   }
   if (!json.user || typeof json.user !== 'object') return json;
   return {
     ...json,
     user: {
       ...json.user,
-      ...gravatarOf(json.user, json.photo),
+      ...initialsOf(json.user),
       ...(birthDate ? { birthDate } : {}),
     },
   };

@@ -232,6 +232,34 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
         expect(JSON.stringify(res.body)).not.toContain('startYear');
     });
 
+    it('New: fewer than five games, and never a player of earlier years (S10.46)', async () => {
+      const marks = async () => {
+        const list = await t.api().get('/rest/players?includeMetadata=true');
+        const plain = await t.api().get('/rest/players');
+        const of = (res: { body: { data: { id: string }[] } }) =>
+          res.body.data.find(p => p.id === playerId);
+        return [(await card()).body.data, of(list), of(plain)].map(
+          p => (p as { newcomer?: boolean }).newcomer,
+        );
+      };
+      const games = (totalGames: number) =>
+        t
+          .model('Player')
+          .updateOne(
+            { _id: playerId },
+            { $set: { metadata: { byCareer: { totalGames } } } },
+          );
+
+      await patch({ startYear: null });
+      // The light list has no statistics, so it says nothing
+      expect(await marks()).toEqual([true, true, undefined]);
+      await games(5);
+      expect(await marks()).toEqual([undefined, undefined, undefined]);
+      await games(1);
+      await patch({ startYear: 2014 });
+      expect(await marks()).toEqual([undefined, undefined, undefined]);
+    });
+
     it('a year before the league or in the future is refused', async () => {
       const next = new Date().getUTCFullYear() + 1;
       for (const startYear of [1979, next, 2014.5, '2014'])

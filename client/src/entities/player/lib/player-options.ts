@@ -1,6 +1,7 @@
 import {
   adminCallName,
   isArchived,
+  lettersOf,
   pictureOf,
   type PlayerLike as Person,
 } from './player-stats';
@@ -71,19 +72,19 @@ export function offeredPlayers<T extends { id: string; user?: unknown }>(
   );
 }
 
-/** The name and the face of a player in an option of the admin: the photo, or the first letter (S10.85). */
+/** The name and the face of a player in an option of the admin: the photo, or the letters (S10.85). */
 export function playerFace(
   p: PlayerLike,
 ): Pick<SelectOption, 'label' | 'avatar' | 'photo'> {
   const photo = pictureOf(p);
   return {
     label: adminCallName(p),
-    avatar: adminCallName(p).trim().charAt(0).toUpperCase(),
+    avatar: lettersOf(p),
     ...(photo ? { photo } : null),
   };
 }
 
-/** Player to the option of `sfl-select`: "Recent" group first, an initial as the avatar. */
+/** Player to the option of `sfl-select`: "Recent" group first, the letters as the avatar. */
 export function playerOptions(
   players: readonly PlayerLike[],
   { activity, recent, disabledReason, stats }: PlayerOptionsConfig,

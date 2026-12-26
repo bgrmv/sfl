@@ -201,11 +201,11 @@ const RULES: readonly FooterLink[] = [
               </ul>
             </nav>
           }
-          @if (contacts.lines.length) {
+          @if (lines.length) {
             <div>
               <h2>Contacts</h2>
               <ul>
-                @for (line of contacts.lines; track line.text) {
+                @for (line of lines; track line.text) {
                   <li>
                     @if (line.href) {
                       <a [href]="line.href">{{ line.text }}</a>
@@ -221,18 +221,22 @@ const RULES: readonly FooterLink[] = [
             <div>
               <h2>Follow us</h2>
               <ul>
-                @for (s of contacts.socials; track s.href) {
+                @for (s of contacts.socials; track s.name) {
                   <li>
-                    <a
-                      [href]="s.href"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      {{ s.name }}
-                      <span class="k-visually-hidden">
-                        (opens in a new tab)
-                      </span>
-                    </a>
+                    @if (s.href) {
+                      <a
+                        [href]="s.href"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        {{ s.name }}
+                        <span class="k-visually-hidden">
+                          (opens in a new tab)
+                        </span>
+                      </a>
+                    } @else {
+                      <span>{{ s.name }}</span>
+                    }
                   </li>
                 }
               </ul>
@@ -257,6 +261,10 @@ const RULES: readonly FooterLink[] = [
 export class FooterComponent {
   private readonly features = inject(FeatureService);
   protected readonly contacts = inject(LEAGUE_CONTACTS);
+  protected readonly lines = [
+    ...(this.contacts.email ? [this.contacts.email] : []),
+    ...this.contacts.lines,
+  ];
   protected readonly releaseLine = releaseLine(BUILD_INFO.version, LATEST);
   protected readonly year = new Date().getFullYear();
 

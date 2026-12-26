@@ -13,9 +13,14 @@ import {
   CdkDropList,
   type CdkDragDrop,
 } from '@angular/cdk/drag-drop';
+import { MatDialog } from '@angular/material/dialog';
 import { adminCallName, PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import {
+  QuickAddPlayerDialogComponent,
+  type QuickAddData,
+} from '../quick-add-player-dialog';
 import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 @Component({
@@ -242,6 +247,14 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       border: 1px dashed currentColor;
       border-radius: var(--sfl-radius-pill);
       font-size: var(--sfl-fs-label);
+    }
+    .wz-add {
+      padding: 8px var(--sfl-gap);
+      border-top: 1px solid var(--sfl-border);
+    }
+    .wz-add button {
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
     .wz-empty {
       padding: var(--sfl-gap) 0;
@@ -605,7 +618,17 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 </span>
               }
               <span class="wz-who">
-                <b>{{ p.name }}</b>
+                <b>
+                  {{ p.name }}
+                  @if (p.isNew && w.showsNew()) {
+                    <sfl-badge
+                      tone="outline"
+                      title="The first five games in the league"
+                    >
+                      New
+                    </sfl-badge>
+                  }
+                </b>
                 <span class="wz-sub">
                   @if (p.games) {
                     <sfl-stat-chips [stats]="w.statChips(p)" />
@@ -653,6 +676,28 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
             </li>
           }
         </ul>
+        @if (w.canAddPlayer()) {
+          <div class="wz-add">
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              data-add-player
+              (click)="addPlayer()"
+            >
+              <sfl-icon
+                name="plus"
+                [size]="16"
+              />
+              {{
+                w.nicknameToAdd()
+                  ? 'Add “' + w.nicknameToAdd() + '” to the league'
+                  : 'Add a new player to the league'
+              }}
+            </button>
+          </div>
+        }
       </section>
       @for (team of w.teams(); track team.id) {
         <section
@@ -809,6 +854,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
 export class WizardDraftStepComponent {
   protected readonly adminCallName = adminCallName;
   protected readonly w = inject(WizardState);
+  private readonly dialog = inject(MatDialog);
   protected readonly filters = PLAYER_FILTERS;
   /** The toolbar of the step is fixed at the bottom: the picker opens above it. */
   protected readonly overToolbar = 96;
@@ -854,6 +900,23 @@ export class WizardDraftStepComponent {
   protected pickTo(playerId: string, teamId: string) {
     this.w.pickTo(playerId, teamId);
     this.search()?.nativeElement.focus();
+  }
+  /** The cursor waits in the search: Enter picks the one just added. */
+  protected addPlayer() {
+    this.dialog
+      .open<QuickAddPlayerDialogComponent, QuickAddData, string>(
+        QuickAddPlayerDialogComponent,
+        {
+          data: { nickname: this.w.nicknameToAdd() },
+          width: '920px',
+          maxWidth: '95vw',
+        },
+      )
+      .afterClosed()
+      .subscribe(nickname => {
+        if (nickname) this.w.offerAdded(nickname);
+        this.search()?.nativeElement.focus();
+      });
   }
   protected pickFirst() {
     const first = this.w.pool()[0];

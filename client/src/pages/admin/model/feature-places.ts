@@ -28,6 +28,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_SHELL_FOOTER: block('The footer of every page', '/home'),
+  FF_SHELL_MENU_MORE: block(
+    'The menu of every page: the header, on a phone the bar at the bottom',
+    '/home',
+  ),
   FF_SHELL_RELEASE_LINK: element(
     "Footer, the link What's new; needs FF_SHELL_FOOTER",
     '/home',
@@ -162,10 +166,14 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/captains',
   ),
   FF_SEASONS_PAGE: block(
-    'Seasons, the top three, awards, comparison',
+    'Seasons, the look before the cards: top three, awards, comparison',
     '/seasons',
   ),
-  FF_SEASONS_FAME: block('Seasons, the hall of fame', '/seasons'),
+  FF_SEASONS_CARDS: block('Seasons, every season as a card', '/seasons'),
+  FF_SEASONS_FAME: block(
+    'Seasons, the hall of fame; hidden while FF_SEASONS_CARDS is on',
+    '/seasons',
+  ),
   FF_CALENDAR_PAGE: page('Calendar, the content of the page', '/calendar'),
   FF_CALENDAR_EVENTS: block('Calendar, the events of the month', '/calendar'),
   FF_RULES_PAGE: page('Codex, the content of the page', '/rules'),
@@ -199,6 +207,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_PROFILE_PAGE: block('My profile, preferences and my data', '/profile'),
   FF_RELEASES_PAGE: page('Release notes, the content of the page', '/releases'),
+  FF_RELEASES_FOR_PEOPLE: block(
+    'Release notes, the look What is new: news for people first, by day',
+    '/releases',
+  ),
   FF_RELEASES_NEXT: block('Release notes, What is next', '/releases'),
   FF_STATES_PAGE: page(
     'States, the content of the page; for the developer',

@@ -99,6 +99,14 @@ export class StatsController {
     );
   }
 
+  // Which draft wins more often, season by season: the page Seasons (S10.193)
+  @Public()
+  @Get('seasons')
+  @Answers(['SeasonDrafts'])
+  async seasons() {
+    return await this.stats.seasons();
+  }
+
   // Two players side by side: their games together, against each other and as captains (S10.59)
   @Public()
   @Get('compare')
