@@ -175,6 +175,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/suggest',
   ),
   FF_SCORING_PAGE: page('How points work, the content of the page', '/scoring'),
+  FF_SCORING_SHORT: block(
+    'How points work, the short page; off: the long one in Russian',
+    '/scoring',
+  ),
   FF_COMPARE_SYSTEMS: page(
     'Compare systems, the content of the page',
     '/compare/systems',

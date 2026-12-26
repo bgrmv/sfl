@@ -156,6 +156,9 @@ export const FEATURE_CATALOG = {
   FF_VOTE_PAGE: dummy('Votes (S10.35)'),
   FF_SUGGEST_PAGE: dummy('Anonymous proposals (S10.37)'),
   FF_SCORING_PAGE: live('Texts from GLOSSARY.md, numbers from @sfl/domain'),
+  FF_SCORING_SHORT: live(
+    'Five numbers and an example from a game, all counted by @sfl/domain (S10.196)',
+  ),
   FF_COMPARE_SYSTEMS: live('Scoring systems table from @sfl/domain'),
   FF_COMPARE_PEOPLE: live('Numbers and form from PlayersStatsStore'),
   FF_COMPARE_TOGETHER: live(
@@ -358,6 +361,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_VOTE_PAGE: false,
   FF_SUGGEST_PAGE: false,
   FF_SCORING_PAGE: true,
+  FF_SCORING_SHORT: true,
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: false,
   FF_COMPARE_TOGETHER: true,
@@ -497,6 +501,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_VOTE_PAGE: false,
   FF_SUGGEST_PAGE: false,
   FF_SCORING_PAGE: true,
+  FF_SCORING_SHORT: true,
   FF_COMPARE_SYSTEMS: true,
   FF_COMPARE_PEOPLE: true,
   FF_COMPARE_TOGETHER: true,
