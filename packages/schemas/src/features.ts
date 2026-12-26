@@ -22,6 +22,9 @@ export const FEATURE_CATALOG = {
     'Light, Dark or Auto: the switch of the theme (S10.50); off: everybody has the dark one',
   ),
   FF_SHELL_FOOTER: live('Menu, contacts, socials, original articles (S10.174)'),
+  FF_SHELL_MENU_MORE: live(
+    'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
+  ),
   FF_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
   FF_SHELL_BETA_WELCOME: live(
     'The window of the first visit: the site is a beta, the pages that are on (S10.173)',
@@ -174,6 +177,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_PROFILE_PAGE: dummy('My data: the export (S10.33)'),
   FF_RELEASES_PAGE: live('Release notes from docs/releases (S10.51)'),
+  FF_RELEASES_FOR_PEOPLE: live(
+    'What is new: news for people by day, the rest folded (S10.195); off: the list of every change',
+  ),
   FF_RELEASES_NEXT: live(
     'Plan from docs/releases/ROADMAP.md and the backlog (S10.51)',
   ),
@@ -294,6 +300,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,
@@ -368,6 +375,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,
@@ -433,6 +441,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_SHELL_SEARCH: false,
   FF_SHELL_THEME_SWITCH: true,
   FF_SHELL_FOOTER: true,
+  FF_SHELL_MENU_MORE: true,
   FF_SHELL_RELEASE_LINK: false,
   FF_SHELL_BETA_WELCOME: true,
   FF_DESIGN_FLIP_BOARD: false,
@@ -507,6 +516,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PROFILE_PREFERENCES: true,
   FF_PROFILE_PAGE: false,
   FF_RELEASES_PAGE: true,
+  FF_RELEASES_FOR_PEOPLE: true,
   FF_RELEASES_NEXT: true,
   FF_STATES_PAGE: false,
   FF_CONNECT_PAGES: false,

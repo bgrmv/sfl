@@ -15,7 +15,7 @@ export const NEXT_TEMPLATE = `---
 title:
 ---
 
-<!-- Kind: New | Improved | Fixed. Area: Statistics | Admin | Players | Community | Design | Access. -->
+<!-- Kind: New | Improved | Fixed. Area: Statistics | Admin | Players | Community | Design | Access. What only the staff sees: Admin, the site folds it. -->
 - **New** (Area) What changed for a player or an administrator. [S0.0](../backlog/README.md)
 `;
 
@@ -37,7 +37,11 @@ export function bumpVersion(version, kind) {
 // minor: the draft has New or Improved lines; patch: only Fixed or Under the hood
 export function kindForRelease({ draft, message = '' }) {
   const [subject = '', ...body] = message.split('\n');
-  if (/^[a-z]+(\([^)]*\))?!:/.test(subject) || /^BREAKING[ -]CHANGE:/m.test(body.join('\n'))) return 'major';
+  if (
+    /^[a-z]+(\([^)]*\))?!:/.test(subject) ||
+    /^BREAKING[ -]CHANGE:/m.test(body.join('\n'))
+  )
+    return 'major';
   const kinds = [...draft.matchAll(/^- \*\*([^*]+)\*\*/gm)].map(m => m[1]);
   if (!kinds.length) {
     throw new Error(
@@ -76,7 +80,8 @@ export function planRelease({ current, kind, now, next, exists }) {
   }
 
   // the same kinds and areas the Release notes page accepts, or the client build fails
-  if (next !== undefined) for (const line of parts[2].split('\n')) parseChange(line);
+  if (next !== undefined)
+    for (const line of parts[2].split('\n')) parseChange(line);
 
   const date = now.toISOString().slice(0, 10);
   const content = `---\nversion: ${version}\ndate: ${date}\ntitle: ${title ?? ''}\n---\n${parts[2]}`;
@@ -91,7 +96,9 @@ export function planRelease({ current, kind, now, next, exists }) {
 
 function main(argv) {
   const [asked, ...flags] = argv;
-  const message = (flags.find(f => f.startsWith('--message=')) ?? '').slice('--message='.length);
+  const message = (flags.find(f => f.startsWith('--message=')) ?? '').slice(
+    '--message='.length,
+  );
   const dryRun = flags.includes('--dry-run');
   const noGit = flags.includes('--no-git');
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -109,7 +116,8 @@ function main(argv) {
   if (asked === 'auto' && next === undefined) {
     throw new Error('auto needs the draft: write docs/releases/NEXT.md first');
   }
-  const kind = asked === 'auto' ? kindForRelease({ draft: next, message }) : asked;
+  const kind =
+    asked === 'auto' ? kindForRelease({ draft: next, message }) : asked;
   const plan = planRelease({
     current,
     kind,
