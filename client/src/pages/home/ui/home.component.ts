@@ -46,16 +46,24 @@ import {
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { dayText, monthTitle, weekdayText } from '@shared/lib/dates';
 import { BirthdaysCardComponent } from './birthdays-card.component';
+import { HomeLayoutComponent } from './home-layout';
 
 /**
- * Home of the "Табло" design. Each block has a flag in `@shared/config/feature-flags` (`home.*`).
+ * Home of the "Табло" design. With `FF_HOME_LAYOUT` the blocks people come for stand together
+ * (S10.199) and the flags of the blocks they replace are not read. Without it each block has a flag in `@shared/config/feature-flags` (`home.*`).
  * LIVE: next Saturday, last game, season numbers, top of the season, form, mini calendar,
  * captains, latest games, photos, birthdays. DUMMY: captains of the day and RSVP, hot feed, memories,
  * vote, player in focus, comments.
  */
 @Component({
   selector: 'sfl-home',
-  imports: [BirthdaysCardComponent, PhotoGridComponent, RouterLink, ...KIT],
+  imports: [
+    BirthdaysCardComponent,
+    HomeLayoutComponent,
+    PhotoGridComponent,
+    RouterLink,
+    ...KIT,
+  ],
   providers: [
     MediaService,
     GameService,
@@ -69,11 +77,11 @@ import { BirthdaysCardComponent } from './birthdays-card.component';
 })
 export class HomeComponent {
   private readonly auth = inject(AuthService);
-  private readonly games = inject(GamesStore);
-  private readonly players = inject(PlayersStatsStore);
+  protected readonly games = inject(GamesStore);
+  protected readonly players = inject(PlayersStatsStore);
   readonly signedIn = computed(() => !!this.auth.user());
 
-  private readonly today = new Date();
+  protected readonly today = new Date();
   protected readonly season = seasonOf(this.today);
   protected readonly seasonName = seasonLabel(this.season);
   protected readonly nextSaturdayText = nextSaturdayText(this.today);
@@ -328,6 +336,9 @@ export class HomeComponent {
   ];
   protected readonly focus = PLAYERS[2];
   private readonly features = inject(FeatureService);
+  protected readonly layoutOn = computed(() =>
+    this.features.isOn('FF_HOME_LAYOUT'),
+  );
   private readonly mediaService = inject(MediaService);
   protected readonly photos = toSignal(
     toObservable(computed(() => this.features.isOn('FF_HOME_PHOTOS'))).pipe(

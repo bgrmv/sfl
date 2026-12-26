@@ -29,7 +29,6 @@ import {
   parseBoardQuery,
   type GamesView,
 } from '../model/board-query';
-import { gameCard, isUnpublished } from '../model/game-card';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { TableQuery, type FilterField } from '@shared/lib/table-query';
 import {
@@ -39,6 +38,8 @@ import {
   GamesStore,
   seasonRibbon,
   type IGameDTO,
+  gameCard,
+  isUnpublished,
 } from '@entities/game';
 import { PlayersService, PlayersStore, callName } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
