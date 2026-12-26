@@ -192,6 +192,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Compare, games together and against each other',
     '/compare',
   ),
+  FF_COMPARE_BARS: block(
+    'Compare, the board with shirts, the summary and the bars',
+    '/compare',
+  ),
   FF_MEDIA_PAGE: page('Photo and video, the content of the page', '/media'),
   FF_HISTORY_PAGE: page('History, the content of the page', '/history'),
   FF_PROFILE_ACCOUNT: block('My profile, the own fields', '/profile'),

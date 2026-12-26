@@ -25,6 +25,12 @@ export interface CompareRow {
   fa: string;
   fb: string;
   better: 'a' | 'b' | null;
+  /** The numbers behind the text; `null`: there is nothing to count. */
+  a: number | null;
+  b: number | null;
+  /** The end of the scale of the bars; without it, the larger of the two. */
+  full?: number;
+  lessIsBetter: boolean;
 }
 
 /** A season in the address, as on the statistics: `2027` is `26-27`, the career is `all`. */
@@ -53,7 +59,10 @@ function row(
   metric: MetricKey | null,
   [a, b]: readonly [number | null, number | null],
   fmt: (n: number) => string = String,
-  lessIsBetter = false,
+  {
+    lessIsBetter = false,
+    full,
+  }: { lessIsBetter?: boolean; full?: number } = {},
 ): CompareRow {
   const sign = lessIsBetter ? -1 : 1;
   const lead = a === null || b === null ? 0 : sign * (a - b);
@@ -64,7 +73,32 @@ function row(
     fa: text(a),
     fb: text(b),
     better: lead > 0 ? 'a' : lead < 0 ? 'b' : null,
+    a,
+    b,
+    full,
+    lessIsBetter,
   };
+}
+
+/** A bar of one side: its length in percent and whether the number is below zero. */
+export interface CompareBar {
+  width: number;
+  below: boolean;
+}
+
+/** The two bars of a row on one scale; the length is the size of the number, without the sign. */
+export function barsOf({
+  a,
+  b,
+  full,
+}: Pick<CompareRow, 'a' | 'b' | 'full'>): [CompareBar, CompareBar] {
+  const size = (n: number | null) => Math.abs(n ?? 0);
+  const end = full ?? Math.max(size(a), size(b));
+  const bar = (n: number | null): CompareBar => ({
+    width: end ? Math.round((size(n) / end) * 100) : 0,
+    below: (n ?? 0) < 0,
+  });
+  return [bar(a), bar(b)];
 }
 
 /** The numbers of two players from the ranking of the season. */
@@ -111,9 +145,9 @@ export function playerRows(a: RankingRow, b: RankingRow): CompareRow[] {
   ];
 }
 
-const gamesOf = (c: CaptainResults) => c.first.games + c.second.games;
+export const gamesOf = (c: CaptainResults) => c.first.games + c.second.games;
 /** The share of wins; `null` without games: not the same as 0%. */
-const rate = (won: number, games: number) =>
+export const rate = (won: number, games: number) =>
   games ? Math.round((won / games) * 100) : null;
 const percent = (n: number) => `${n}%`;
 
@@ -133,18 +167,21 @@ export function captainRows(
       'captainRecord',
       both(c => rate(c.first.won + c.second.won, gamesOf(c))),
       percent,
+      { full: 100 },
     ),
     row(
       'Win rate, 1st draft',
       'firstDraft',
       both(c => rate(c.first.won, c.first.games)),
       percent,
+      { full: 100 },
     ),
     row(
       'Win rate, 2nd draft',
       'secondDraft',
       both(c => rate(c.second.won, c.second.games)),
       percent,
+      { full: 100 },
     ),
     row(
       'Goals for, per game',
@@ -156,7 +193,7 @@ export function captainRows(
       null,
       both(c => perGame(c.goalsAgainst, gamesOf(c))),
       String,
-      true,
+      { lessIsBetter: true },
     ),
     row(
       'Goal difference',
