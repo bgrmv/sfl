@@ -254,7 +254,7 @@ describe('GameBoardPageComponent: the board (S10.182)', () => {
     const shirts = [
       ...render(game()).querySelectorAll('sfl-scoreboard sfl-shirt'),
     ];
-    expect(shirts.map(s => squash(s.querySelector('text')))).toEqual([
+    expect(shirts.map(s => squash(s.querySelector('.number')))).toEqual([
       '65',
       undefined,
     ]);

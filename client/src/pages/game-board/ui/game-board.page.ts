@@ -605,6 +605,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                         [color]="s.color"
                         [number]="p.number"
                         [size]="56"
+                        [captain]="!!p.captain"
                         [named]="true"
                       />
                       <span class="name">
