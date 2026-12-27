@@ -57,7 +57,13 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
             @for (c of queue(); track c.id) {
               <li [attr.data-row]="c.id">
                 <div class="k-grow">
-                  <b>{{ c.name }}</b>
+                  <b>
+                    <sfl-person-name
+                      [of]="c.authorId"
+                      [text]="c.name"
+                    />
+                  </b>
+                  &ngsp;
                   @if (c.authorId && canOpenAccounts) {
                     <a
                       class="k-small"

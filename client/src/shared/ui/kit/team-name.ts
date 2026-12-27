@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { PersonNameComponent } from './person-name';
 
 /**
  * The name of a team (GLOSSARY: Команда): in "Team Andy" the word is quiet and the captain stands
@@ -14,6 +15,7 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
  */
 @Component({
   selector: 'sfl-team-name',
+  imports: [PersonNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .word {
@@ -30,11 +32,13 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
         class="word"
         [textContent]="t().teamPrefix"
       ></span>
-      <span
-        class="captain"
-        data-captain
-        [textContent]="name"
-      ></span>
+      <sfl-person-name [of]="person()">
+        <span
+          class="captain"
+          data-captain
+          [textContent]="name"
+        ></span>
+      </sfl-person-name>
     } @else {
       <span [textContent]="name()"></span>
     }
@@ -43,6 +47,8 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
 export class TeamNameComponent {
   /** As `teamLabels` gives it in the language of the page: "Team <captain>" or the colour. */
   readonly name = input.required<string>();
+  /** The player id of the captain, for the hint at the name. */
+  readonly person = input<string | null | undefined>(null);
   protected readonly t = LEAGUE_TEXTS;
   protected readonly captain = computed(() => {
     const prefix = this.t().teamPrefix;

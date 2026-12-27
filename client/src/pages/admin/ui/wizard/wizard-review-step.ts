@@ -98,6 +98,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         <sfl-scoreboard
           [aName]="w.teamName(w.teams()[0].id)"
           [bName]="w.teamName(w.teams()[1].id)"
+          [aPerson]="w.captainOf(w.teams()[0].id)"
+          [bPerson]="w.captainOf(w.teams()[1].id)"
           [a]="w.summary().score[0]"
           [b]="w.summary().score[1]"
           [aSub]="w.captainName(w.teams()[0].id)"
@@ -112,12 +114,18 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         >
           <p class="k-row k-between">
             <b class="k-num">
-              <sfl-team-name [name]="w.teamName(w.teams()[0].id)" />
+              <sfl-team-name
+                [name]="w.teamName(w.teams()[0].id)"
+                [person]="w.captainOf(w.teams()[0].id)"
+              />
               &ngsp; {{ c.a }}%
             </b>
             <span class="k-muted">Win chance · estimate</span>
             <b class="k-num">
-              <sfl-team-name [name]="w.teamName(w.teams()[1].id)" />
+              <sfl-team-name
+                [name]="w.teamName(w.teams()[1].id)"
+                [person]="w.captainOf(w.teams()[1].id)"
+              />
               &ngsp; {{ c.b }}%
             </b>
           </p>
@@ -126,6 +134,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
             [b]="c.b"
             [aLabel]="w.teamName(w.teams()[0].id)"
             [bLabel]="w.teamName(w.teams()[1].id)"
+            [aPerson]="w.captainOf(w.teams()[0].id)"
+            [bPerson]="w.captainOf(w.teams()[1].id)"
           />
           <p class="k-hint">
             Win chance before the game, an estimate, not a bet: the points per
@@ -163,7 +173,11 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
             <li>
               <span>
                 <b>Required</b>
-                {{ c.text }}
+                <sfl-people-text
+                  [text]="c.text"
+                  [people]="w.named()"
+                />
+                &ngsp;
                 <small>{{ c.hint }}</small>
               </span>
               @if (c.step !== null) {
@@ -189,7 +203,11 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
                   @if (t.closing(item) === 'own') {
                     yours: you close it
                   } @else {
-                    closes: {{ item.createdByName || 'someone' }}
+                    closes:
+                    <sfl-person-name
+                      [of]="item.createdBy"
+                      [text]="item.createdByName || 'someone'"
+                    />
                   }
                   {{ t.answered(item) ? ' · answered' : '' }}
                 </small>

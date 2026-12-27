@@ -4,6 +4,8 @@ import type { GameEvent, GameEventKind } from '@sfl/schemas';
 interface TeamLike {
   id: string;
   name: string;
+  /** The player id of the captain. */
+  captainId?: string;
   color?: string | null;
 }
 interface RowLike {
@@ -19,6 +21,7 @@ interface RowLike {
 export interface SummarySide {
   id: string;
   name: string;
+  captainId?: string;
   /** The CSS colour of the team itself (`teamColorVar`), not of its place. */
   color: string;
   players: number;
@@ -48,6 +51,7 @@ export function summarySides(
     return {
       id: t.id,
       name: t.name,
+      ...(t.captainId ? { captainId: t.captainId } : null),
       color: teamColorVar(t.color, place),
       players: mine.length,
       // GLOSSARY: score — a header weighs 2

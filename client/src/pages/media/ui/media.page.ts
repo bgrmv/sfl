@@ -36,6 +36,8 @@ const MATCHES = ['All of them', 'Any of them'] as const;
 const SORTS = ['Newest first', 'Oldest first'] as const;
 
 interface Chip {
+  /** The id of a player: the label is his name. */
+  person?: string;
   id: string;
   label: string;
   off: () => void;
@@ -168,7 +170,11 @@ interface Chip {
                 [attr.aria-label]="'Remove ' + c.label"
                 (click)="c.off()"
               >
-                {{ c.label }} ×
+                <sfl-person-name
+                  [of]="c.person"
+                  [text]="c.label"
+                />
+                &ngsp;×
               </button>
             }
             @if (marks() > 1) {
@@ -207,7 +213,10 @@ interface Chip {
                 type="button"
                 (click)="pick(q.id)"
               >
-                {{ q.label }}
+                <sfl-person-name
+                  [of]="q.person"
+                  [text]="q.label"
+                />
               </button>
             }
           </div>
@@ -378,6 +387,7 @@ export class MediaPageComponent {
         .map(([id, label]) => ({
           id: `player:${id}`,
           label,
+          person: id,
           group: 'Players',
         })),
       ...this.folders().flatMap(x =>
@@ -411,6 +421,7 @@ export class MediaPageComponent {
     return [
       ...players.map(id => ({
         id: `player:${id}`,
+        person: id,
         label: this.names().get(id) ?? 'Player',
         off: () => this.set({ players: players.filter(x => x !== id) }),
       })),
@@ -424,7 +435,7 @@ export class MediaPageComponent {
   protected readonly quickTitle = computed(() =>
     this.marks() ? 'Also often on them:' : 'Tags:',
   );
-  protected readonly quick = computed(() => {
+  protected readonly quick = computed<Omit<Chip, 'off'>[]>(() => {
     const { players, tags } = this.f();
     if (!this.marks()) {
       return this.mediaTags()
@@ -439,7 +450,7 @@ export class MediaPageComponent {
     return [
       ...alsoOn(this.photos(), 'playerIds', players).flatMap(id => {
         const label = this.names().get(id);
-        return label ? [{ id: `player:${id}`, label }] : [];
+        return label ? [{ id: `player:${id}`, label, person: id }] : [];
       }),
       ...alsoOn(this.photos(), 'tagIds', chosen).flatMap(id => {
         const tag = byId.get(id);

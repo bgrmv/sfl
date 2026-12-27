@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { PersonNameComponent } from '@shared/ui/kit';
 import { Router, RouterLink } from '@angular/router';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
@@ -26,6 +27,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 @Component({
   selector: 'sfl-user-menu',
   imports: [
+    PersonNameComponent,
     FeatureDirective,
     PageDirective,
     RouterLink,
@@ -147,7 +149,14 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               [size]="48"
             />
             <div class="user-menu__names">
-              <span class="user-menu__name">{{ fullName() }}</span>
+              <span class="user-menu__name">
+                <sfl-person-name
+                  [name]="u.name"
+                  [surname]="u.surname"
+                  [text]="fullName()"
+                />
+              </span>
+              &ngsp;
               @if (u.email) {
                 <span
                   class="user-menu__email"

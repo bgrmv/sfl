@@ -196,8 +196,15 @@ import { PROFILE_TEXTS } from '../i18n';
             <p>
               {{ t().player.linkedTo }}
               <b>
-                {{ pl.displayName
-                }}{{ pl.number === null ? '' : ', № ' + pl.number }}
+                <sfl-person-name
+                  [name]="p.name"
+                  [nickname]="p.nickname"
+                  [surname]="p.surname"
+                  [text]="pl.displayName"
+                />
+                <span
+                  [textContent]="pl.number === null ? '' : ', № ' + pl.number"
+                ></span>
               </b>
               <sfl-badge tone="accent">{{ t().player.linked }}</sfl-badge>
             </p>

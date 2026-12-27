@@ -352,23 +352,43 @@ const FIRST_GAMES = 8;
               @if (c.tournament; as t) {
                 <div data-champion>
                   <dt>Champion of the captains tournament</dt>
-                  <dd>{{ t.champion ? name(t.champion) : 'Not decided' }}</dd>
+                  <dd>
+                    <sfl-person-name
+                      [of]="t.champion"
+                      [text]="t.champion ? name(t.champion) : 'Not decided'"
+                    />
+                  </dd>
                 </div>
               }
               @if (c.statistics; as s) {
                 <div data-best>
                   <dt>Best by points, Ancient</dt>
-                  <dd>{{ best(s, 'ancient') }}</dd>
+                  <dd>
+                    <sfl-people-text
+                      [text]="best(s, 'ancient')"
+                      [people]="named()"
+                    />
+                  </dd>
                 </div>
                 @if (s.leaders.positional.length) {
                   <div>
                     <dt>Best by points, Positional</dt>
-                    <dd>{{ best(s, 'positional') }}</dd>
+                    <dd>
+                      <sfl-people-text
+                        [text]="best(s, 'positional')"
+                        [people]="named()"
+                      />
+                    </dd>
                   </div>
                 }
                 <div data-mvp>
                   <dt>MVP of the season</dt>
-                  <dd>{{ mvp(s) }}</dd>
+                  <dd>
+                    <sfl-people-text
+                      [text]="mvp(s)"
+                      [people]="named()"
+                    />
+                  </dd>
                 </div>
               }
             </dl>
@@ -391,7 +411,12 @@ const FIRST_GAMES = 8;
                   <tbody>
                     @for (s of c.tournament!.standings; track s.id) {
                       <tr>
-                        <td>{{ name(s.id) }}</td>
+                        <td>
+                          <sfl-person-name
+                            [of]="s.id"
+                            [text]="name(s.id)"
+                          />
+                        </td>
                         <td class="k-num">{{ s.games }}</td>
                         <td class="k-num">{{ s.w }}</td>
                         <td class="k-num">{{ s.d }}</td>
@@ -495,6 +520,9 @@ export class AdminSeasonClosePageComponent {
       }));
   });
 
+  protected readonly named = computed(() =>
+    [...this.names()].map(([id, name]) => ({ id, name })),
+  );
   private readonly names = computed(
     () =>
       new Map(this.players.playersEntities().map(p => [p.id, adminNameOf(p)])),

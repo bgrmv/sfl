@@ -163,6 +163,7 @@ type Load =
                 />
                 @if (side.row; as r) {
                   <sfl-player-header
+                    [person]="r.id"
                     [name]="r.name"
                     [letters]="r.ini"
                     [accent]="side.key === 'a'"
@@ -180,13 +181,16 @@ type Load =
             class="k-hint"
             role="status"
           >
-            {{
-              t().absent(
-                absent().join(', '),
-                key() === 'all' ? '' : season(),
-                captains()
-              )
-            }}
+            <sfl-people-text
+              [text]="
+                t().absent(
+                  absentNames(),
+                  key() === 'all' ? '' : season(),
+                  captains()
+                )
+              "
+              [people]="absent()"
+            />
           </p>
         }
 
@@ -208,6 +212,8 @@ type Load =
                 [caption]="caption()"
                 [aName]="a()!.name"
                 [bName]="b()!.name"
+                [aPerson]="a()!.id"
+                [bPerson]="b()!.id"
               />
             } @else if (table().length) {
               <table class="k-table">
@@ -263,7 +269,13 @@ type Load =
               >
                 @for (side of forms(); track side.id) {
                   <div class="k-row">
-                    <b>{{ side.name }}</b>
+                    <b>
+                      <sfl-person-name
+                        [of]="side.id"
+                        [text]="side.name"
+                      />
+                    </b>
+                    &ngsp;
                     <sfl-form-dots
                       [form]="side.form"
                       [injured]="side.formInjured"
@@ -336,21 +348,14 @@ type Load =
         let-side
       >
         <div class="k-field">
-          <label [for]="side.key">{{ side.title }}</label>
-          <select
-            [id]="side.key"
-            class="k-select"
-            (change)="choose(side.key, $any($event.target).value)"
-          >
-            @for (r of rows(); track r.id) {
-              <option
-                [value]="r.id"
-                [selected]="r.id === side.row?.id"
-              >
-                {{ r.name }}
-              </option>
-            }
-          </select>
+          <span class="k-label">{{ side.title }}</span>
+          <sfl-select
+            [label]="side.title"
+            [options]="options()"
+            [value]="side.row?.id ?? null"
+            [clearable]="false"
+            (valueChange)="$event && choose(side.key, $event)"
+          />
         </div>
       </ng-template>
 
@@ -429,6 +434,9 @@ export class ComparePeoplePageComponent {
     );
     return this.captains() ? all.filter(r => r.isCaptain) : all;
   });
+  protected readonly options = computed(() =>
+    this.rows().map(r => ({ id: r.id, label: r.name, person: r.id })),
+  );
   private readonly pair = computed(() =>
     pickPair(this.rows(), this.params().get('a'), this.params().get('b')),
   );
@@ -448,8 +456,13 @@ export class ComparePeoplePageComponent {
     return this.store
       .playersEntities()
       .filter(p => named.includes(p.id) && !shown.includes(p.id))
-      .map(p => p.displayName);
+      .map(p => ({ id: p.id, name: p.displayName }));
   });
+  protected readonly absentNames = computed(() =>
+    this.absent()
+      .map(p => p.name)
+      .join(', '),
+  );
 
   protected readonly attempt = signal(0);
   private readonly request = computed(

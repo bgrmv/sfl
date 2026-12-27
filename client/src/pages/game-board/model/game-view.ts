@@ -1,4 +1,4 @@
-import { teamLabels, type IGameDTO } from '@entities/game';
+import { captainOf, teamLabels, type IGameDTO } from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import {
   draftPicks,
@@ -98,8 +98,9 @@ export const contribution = (goals: number, assists: number) =>
     .join(', ');
 
 export interface GameFact {
-  /** The team the fact is about. */
+  /** The team the fact is about, and its captain. */
   team?: string;
+  captainId?: string;
   text: string;
 }
 
@@ -109,6 +110,7 @@ export function gameFacts(
   final: readonly [number, number],
   goals: number,
   names: readonly [string, string],
+  captains: readonly [string?, string?] = [],
 ): GameFact[] {
   const { facts: words } = GAME_PAGE_TEXTS();
   const facts: GameFact[] = [];
@@ -123,6 +125,7 @@ export function gameFacts(
     if (run && run.goals > 2)
       facts.push({
         team: names[run.side],
+        captainId: captains[run.side],
         text: words.inRow(run.goals),
       });
   }
@@ -197,7 +200,7 @@ export function gameView(
   );
   const timeline: GoalFeedRow[] = course.map((step, index) => {
     const event = events[index];
-    const assists = event.assistIds.map(nameOf);
+    const assists = event.assistIds;
     return {
       n: event.n,
       half: step.half,
@@ -218,7 +221,7 @@ export function gameView(
         ...(moments.first === index ? [t.firstGoal] : []),
         ...(moments.winning === index ? [t.winningGoal] : []),
       ],
-      assists,
+      assists: event.assistIds.map(id => ({ id, name: nameOf(id) })),
       assistLabel:
         event.kind === 'own'
           ? t.with
@@ -350,6 +353,7 @@ export function gameView(
       id: s.playerId,
       name: nameOf(s.playerId),
       team: teamName(s.teamId),
+      captainId: captainOf(game, s.teamId),
       text: [
         s.goalsByFoot && t.scored.foot(s.goalsByFoot),
         s.goalsByHead && t.scored.head(s.goalsByHead),
@@ -366,6 +370,7 @@ export function gameView(
       [meta.scoreFirstDraft ?? 0, meta.scoreSecondDraft ?? 0],
       kinds.reduce((n, k) => n + k.a + k.b, 0),
       [teamName(aTeam), teamName(bTeam)],
+      [captainOf(game, aTeam), captainOf(game, bTeam)],
     ),
     date: weekdayText(game.playedAt),
     published: game.status === 'published',
@@ -375,6 +380,7 @@ export function gameView(
       a,
       b,
       text: `${timeline[i].author}, ${timeline[i].kind}`,
+      people: [{ id: timeline[i].authorId, name: timeline[i].author }],
     })),
     halfTimeAfter: halvesKnown ? halfTimeAfter : null,
     halves,
@@ -388,6 +394,7 @@ export function gameView(
       name: teamName(aTeam),
       score: meta.scoreFirstDraft ?? 0,
       captain: nameOf(meta.captainFirstDraft),
+      captainId: captainOf(game, aTeam),
       number: numberOf(meta.captainFirstDraft ?? ''),
       color: colorOf(aTeam),
     },
@@ -395,6 +402,7 @@ export function gameView(
       name: teamName(bTeam),
       score: meta.scoreSecondDraft ?? 0,
       captain: nameOf(meta.captainSecondDraft),
+      captainId: captainOf(game, bTeam),
       number: numberOf(meta.captainSecondDraft ?? ''),
       color: colorOf(bTeam),
     },
@@ -420,12 +428,14 @@ export function gameView(
     squads: [
       {
         title: teamName(aTeam),
+        captainId: captainOf(game, aTeam),
         draft: t.drafts[0],
         color: colorOf(aTeam),
         players: squadOf(aTeam, 1),
       },
       {
         title: teamName(bTeam),
+        captainId: captainOf(game, bTeam),
         draft: t.drafts[1],
         color: colorOf(bTeam),
         players: squadOf(bTeam, 2),
@@ -464,6 +474,7 @@ export function duelView(
   const captain = (place: 0 | 1) => {
     const { playerId, color } = duel.captains[place];
     return {
+      id: playerId,
       name: names.get(playerId) ?? unknown,
       team: `${teamPrefix}${teamNames.get(playerId) ?? unknown}`,
       color: teamColorVar(color, place),

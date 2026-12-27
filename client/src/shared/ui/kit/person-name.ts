@@ -1,30 +1,45 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { nameHint } from '@sfl/domain';
 import { FeatureService } from './feature';
+import { NAME_VIEW, PersonDirectory } from './person-directory';
 import { TopLayerDirective } from './top-layer';
 
 let next = 0;
 
+/** What has the focus and the press of a name inside it; a picture has none, but no tab stop too. */
+const PRESSED = 'a, button, [role="option"], [data-press]';
+const OWNERS = `${PRESSED}, [role="img"]`;
+
 /**
- * A shown name with the tooltip `Ivan «Vanya» Petrov`, the nickname in gold (S10.154). Hover,
- * focus or a tap shows it, Escape, a second tap or a scroll hides it. The visible text is the
- * projected content, by default `Ivan Petrov`. The tooltip is in the top layer, so a table
- * that scrolls does not cut it and the next row does not cover it (S10.176). Inside a link or a button pass `[focusable]="false"`.
+ * The one way to show a person (S10.95, S10.154): a dotted line under the name and the hint
+ * `Ivan «Vanya» Petrov`, the nickname in gold. The visible text is `text`, by default
+ * `Ivan Petrov`. A player is given by the id, `[of]`: who he is comes from
+ * `PersonDirectory`, and `NAME_VIEW` says how much of the surname is told. An account without a
+ * player gives its parts.
+ *
+ * Hover, focus or a tap shows the hint, Escape, a second tap or a scroll hides it. Inside a link
+ * or a button the name is not a tab stop: the hint opens with the focus of that link, and a tap
+ * does what the link does. The hint is in the top layer, so a table that scrolls does not cut it
+ * and the next row does not cover it (S10.176).
  */
 @Component({
   selector: 'sfl-person-name',
   imports: [TopLayerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(mouseenter)': 'show("hover")',
-    '(mouseleave)': 'hover.set(false)',
+    '(pointerenter)': 'enter($event)',
+    '(pointerleave)': 'hover.set(false)',
     '(focusin)': 'show("focus")',
     '(focusout)': 'focused.set(false); pinned.set(false)',
     '(keydown.escape)': 'escape($event)',
@@ -41,7 +56,7 @@ let next = 0;
     .who.has-tip {
       cursor: help;
       text-decoration: underline dotted
-        color-mix(in srgb, currentColor 40%, transparent);
+        color-mix(in srgb, var(--sfl-text) 45%, transparent);
       text-underline-offset: 3px;
     }
     .who:focus-visible {
@@ -91,10 +106,10 @@ let next = 0;
     <span
       class="who"
       [class.has-tip]="hasTip()"
-      [attr.tabindex]="hasTip() && focusable() ? 0 : null"
+      [attr.tabindex]="hasTip() && !owner() ? 0 : null"
       [attr.aria-describedby]="open() ? id : null"
     >
-      <ng-content>{{ plain() }}</ng-content>
+      <ng-content>{{ text() || plain() }}</ng-content>
     </span>
     @if (open()) {
       <span
@@ -107,14 +122,16 @@ let next = 0;
         (moved)="close()"
       >
         <span class="box">
-          @if (name()) {
-            {{ name() }}
+          @if (hint().name) {
+            {{ hint().name }}
           }
-          <span class="q">«</span>
-          <b class="nick">{{ nickname() }}</b>
-          <span class="q">»</span>
-          @if (surname()) {
-            {{ surname() }}
+          @if (hint().nickname) {
+            <span class="q">«</span>
+            <b class="nick">{{ hint().nickname }}</b>
+            <span class="q">»</span>
+          }
+          @if (hint().surname) {
+            {{ hint().surname }}
           }
         </span>
       </span>
@@ -122,13 +139,17 @@ let next = 0;
   `,
 })
 export class PersonNameComponent {
-  readonly name = input('');
-  readonly nickname = input('');
-  readonly surname = input('');
-  /** A tab stop of its own; off inside a link or a button that already takes the focus. */
-  readonly focusable = input(true);
+  /** The id of a player. */
+  readonly of = input<string | null>();
+  readonly name = input<string | null>();
+  readonly nickname = input<string | null>();
+  readonly surname = input<string | null>();
+  /** What is written on the page, when it is not the name of the hint: `Ivan P.` */
+  readonly text = input<string | null>();
 
   private readonly features = inject(FeatureService);
+  private readonly people = inject(PersonDirectory);
+  private readonly view = inject(NAME_VIEW);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly id = `sfl-person-name-${++next}`;
   protected readonly hover = signal(false);
@@ -136,25 +157,81 @@ export class PersonNameComponent {
   protected readonly pinned = signal(false);
   protected readonly dismissed = signal(false);
   protected readonly at = signal({ top: 0, left: 0 });
+  /** The link or the button around the name: it has the focus and the press. */
+  protected readonly owner = signal<HTMLElement | null>(null);
 
+  protected readonly hint = computed(() => {
+    const id = this.of();
+    const known = this.people.find(id);
+    if (known || id) return nameHint(known ?? {}, this.view);
+    return nameHint(
+      {
+        name: this.name(),
+        nickname: this.nickname(),
+        surname: this.surname(),
+      },
+      'whole',
+    );
+  });
   protected readonly plain = computed(() =>
-    [this.name(), this.surname()]
-      .map(x => x?.trim())
-      .filter(Boolean)
-      .join(' '),
+    [this.hint().name, this.hint().surname].filter(Boolean).join(' '),
   );
-  protected readonly hasTip = computed(
-    () =>
+  protected readonly hasTip = computed(() => {
+    const { name, nickname, surname } = this.hint();
+    return (
       this.features.isOn('FF_DESIGN_PERSON_NAME_TIP') &&
-      !!this.nickname()?.trim() &&
-      !!this.plain(),
-  );
+      [name, nickname, surname].filter(Boolean).length > 1
+    );
+  });
   protected readonly open = computed(
     () =>
       this.hasTip() &&
       !this.dismissed() &&
       (this.pinned() || this.hover() || this.focused()),
   );
+
+  constructor() {
+    const listeners = new AbortController();
+    inject(DestroyRef).onDestroy(() => listeners.abort());
+    afterNextRender(() => {
+      const owner =
+        this.host.nativeElement.parentElement?.closest<HTMLElement>(OWNERS);
+      if (!owner) return;
+      this.owner.set(owner);
+      const { signal } = listeners;
+      owner.addEventListener('focus', () => this.ownerFocused(owner), {
+        signal,
+      });
+      owner.addEventListener('blur', () => this.focused.set(false), { signal });
+      owner.addEventListener(
+        'keydown',
+        e => {
+          if (e.key === 'Escape') this.escape(e);
+        },
+        { signal },
+      );
+    });
+    effect(onCleanup => {
+      const owner = this.owner();
+      if (!owner || !this.open() || !this.focused()) return;
+      owner.setAttribute('aria-describedby', this.id);
+      onCleanup(() => owner.removeAttribute('aria-describedby'));
+    });
+  }
+
+  /** From the keyboard only, and only for the one name of the link. */
+  private ownerFocused(owner: HTMLElement) {
+    if (
+      owner.matches(':focus-visible') &&
+      owner.querySelectorAll('sfl-person-name').length === 1
+    )
+      this.show('focus');
+  }
+
+  /** A finger does not hover: its tap is `toggle`, or the press of the link. */
+  protected enter(event: Event) {
+    if ((event as PointerEvent).pointerType !== 'touch') this.show('hover');
+  }
 
   protected show(how: 'hover' | 'focus') {
     if (!this.hasTip()) return;
@@ -164,7 +241,7 @@ export class PersonNameComponent {
   }
 
   protected toggle() {
-    if (!this.hasTip()) return;
+    if (!this.hasTip() || this.owner()?.matches(PRESSED)) return;
     this.place();
     const pin = !this.pinned();
     this.pinned.set(pin);

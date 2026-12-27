@@ -153,6 +153,13 @@ async function open(
   await harness.fixture.whenStable();
   const el = harness.routeNativeElement as HTMLElement;
   const settle = () => harness.fixture.whenStable();
+  /** Opens the list of the first or the second person. */
+  const offered = async (at: number) => {
+    const select = el.querySelectorAll('sfl-select')[at];
+    select.querySelector('input')!.click();
+    await settle();
+    return [...select.querySelectorAll<HTMLElement>('[role="option"]')];
+  };
   return {
     el,
     compare,
@@ -168,9 +175,14 @@ async function open(
     tiles: (key: string) =>
       [...el.querySelectorAll(`[data-record="${key}"] .value`)].map(text),
     names: () =>
-      [...el.querySelectorAll('select')].map(s =>
-        text(s.options[s.selectedIndex]),
+      [...el.querySelectorAll<HTMLInputElement>('sfl-select input')].map(
+        i => i.value,
       ),
+    offered,
+    choose: async (at: number, name: string) => {
+      (await offered(at)).find(o => text(o) === name)!.click();
+      await settle();
+    },
   };
 }
 
@@ -208,10 +220,7 @@ describe('ComparePeoplePageComponent: two players (S10.59)', () => {
     await page.press('Swap');
     expect(page.query()).toEqual({ a: 'wolf', b: 'lynx', season: 'all' });
 
-    const select = page.el.querySelector('select')!;
-    select.value = 'anna';
-    select.dispatchEvent(new Event('change'));
-    await page.settle();
+    await page.choose(0, 'ANNA');
     expect(page.query()).toMatchObject({ a: 'anna', b: 'lynx' });
 
     await page.press('S26/27');
@@ -225,18 +234,15 @@ describe('ComparePeoplePageComponent: two players (S10.59)', () => {
   });
 
   it('choosing the other person changes their places', async () => {
-    const { el, query, settle } = await open('/compare?a=anna&b=wolf');
-    const select = el.querySelector('select')!;
-    select.value = 'wolf';
-    select.dispatchEvent(new Event('change'));
-    await settle();
+    const { choose, query } = await open('/compare?a=anna&b=wolf');
+    await choose(0, 'WOLF');
     expect(query()).toMatchObject({ a: 'wolf', b: 'anna' });
   });
 
   it('says that a person of the link has no games in the season', async () => {
     const { el, names } = await open('/compare?a=old&b=anna&season=26-27');
     expect(names()).toEqual(['WOLF', 'ANNA']);
-    expect(text(el.querySelector('[role="status"]'))).toContain(
+    expect(text(el.querySelector('p[role="status"]'))).toContain(
       'OLD: no games in S26/27',
     );
   });
@@ -270,14 +276,11 @@ describe('ComparePeoplePageComponent: two players (S10.59)', () => {
 
 describe('ComparePeoplePageComponent: two captains (S10.59)', () => {
   it('offers only captains of the season and compares their results and meetings', async () => {
-    const { el, press, names, query, tiles } = await open();
+    const { el, press, names, query, tiles, offered } = await open();
     await press('Captains');
     expect(query()['mode']).toBe('captains');
-    expect([...el.querySelectorAll('select')[0].options].map(text)).toEqual([
-      'WOLF',
-      'LYNX',
-    ]);
     expect(names()).toEqual(['LYNX', 'WOLF']);
+    expect((await offered(0)).map(text)).toEqual(['LYNX', 'WOLF']);
     const rows = [...el.querySelectorAll('table tr')].map(text);
     expect(rows[1]).toBe('1 Games as captain 2, better');
     expect(rows[2]).toContain('100%, better Win rate');

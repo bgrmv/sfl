@@ -21,7 +21,8 @@ import {
 } from '@sfl/schemas';
 import { checkedResponse } from '@shared/api/checked-response';
 import { HttpService } from '@shared/api/http.service';
-import { Observable, map } from 'rxjs';
+import { PersonDirectory } from '@shared/ui/kit';
+import { Observable, map, tap } from 'rxjs';
 
 export type PlayersResponse = {
   players: IPlayerDTO[];
@@ -31,11 +32,14 @@ export type PlayersResponse = {
 @Service({ autoProvided: false })
 export class PlayersService {
   #httpService = inject(HttpService);
+  /** Every answer with players tells the names their hints (S10.95). */
+  #people = inject(PersonDirectory);
 
   findOne(id: string): Observable<IPlayerDTO> {
     return this.#httpService.get<unknown>(`players/${id}`).pipe(
       checkedResponse(playerSchema, 'GET players/:id'),
       map(player => player as IPlayerDTO),
+      tap(player => this.#people.learn([player])),
     );
   }
 
@@ -48,6 +52,7 @@ export class PlayersService {
       .pipe(
         checkedResponse(playersSchema, 'GET players'),
         map(players => players as TPlayerFinal[]),
+        tap(players => this.#people.learn(players)),
       );
   }
 
@@ -62,7 +67,10 @@ export class PlayersService {
         'stats/players',
         query,
       )
-      .pipe(checkedResponse(statsRangeSchema, 'GET stats/players'));
+      .pipe(
+        checkedResponse(statsRangeSchema, 'GET stats/players'),
+        tap(range => this.#people.learn(range.players)),
+      );
   }
 
   /** The points of each game of a player in a season, its end year (S10.163). */

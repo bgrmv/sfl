@@ -128,9 +128,19 @@ import { barsOf, type CompareRow } from '../model/people-view';
       </colgroup>
       <thead class="k-visually-hidden">
         <tr>
-          <th scope="col">{{ aName() }}</th>
+          <th scope="col">
+            <sfl-person-name
+              [of]="aPerson()"
+              [text]="aName()"
+            />
+          </th>
           <th scope="col">{{ t().measure }}</th>
-          <th scope="col">{{ bName() }}</th>
+          <th scope="col">
+            <sfl-person-name
+              [of]="bPerson()"
+              [text]="bName()"
+            />
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -196,6 +206,8 @@ export class CompareBarsComponent {
   readonly caption = input.required<string>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  readonly aPerson = input<string | null>(null);
+  readonly bPerson = input<string | null>(null);
 
   protected readonly drawn = computed(() =>
     this.rows().map(row => {

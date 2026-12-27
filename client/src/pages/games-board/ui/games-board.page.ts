@@ -306,7 +306,15 @@ import { GamesSeasonComponent } from './games-season';
                           @if (m.place) {
                             <sfl-mvp-medal [place]="m.place" />
                           }
-                          {{ m.name + (m.place || last ? '' : ',') }}
+                          <span>
+                            <sfl-person-name
+                              [of]="m.id"
+                              [text]="m.name"
+                            />
+                            <span
+                              [textContent]="m.place || last ? '' : ', '"
+                            ></span>
+                          </span>
                         </span>
                       } @empty {
                         –
@@ -607,14 +615,17 @@ export class GamesBoardPageComponent {
   protected readonly wholeLoading = steadyLoading(this.store.loading);
 
   private cards(games: readonly IGameDTO[]) {
-    const names = this.nicks();
+    const names = new Map(
+      this.players.playersEntities().map(p => [p.id, p.displayName]),
+    );
+    const teamNames = this.nicks();
     return games
       .filter(
         g =>
           g.status === EnumGameStatus.Published ||
           (this.showDrafts() && isUnpublished(g.status)),
       )
-      .map(g => gameCard(g, names));
+      .map(g => gameCard(g, names, teamNames));
   }
 
   private readonly mvpOptions = computed(() =>

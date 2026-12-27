@@ -246,6 +246,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         @let p = player()!;
         @if (summaryOn()) {
           <sfl-player-top
+            [person]="p.id"
             [name]="p.displayName"
             [number]="p.number"
             [src]="pictureOf(p)"
@@ -278,6 +279,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           >
             <sfl-player-header
               class="k-grow"
+              [person]="p.id"
               [name]="p.displayName"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"

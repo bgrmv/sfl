@@ -150,7 +150,13 @@ import { WizardTagsComponent } from './wizard-tags';
           @for (f of w.fans(); track f.userId) {
             <li>
               <sfl-fan-mark />
-              <span>{{ w.fanLabel(f) }}</span>
+              <span>
+                <sfl-people-text
+                  [text]="w.fanLabel(f)"
+                  [people]="w.named()"
+                />
+              </span>
+              &ngsp;
               <button
                 sflBtn
                 variant="ghost"

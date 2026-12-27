@@ -257,7 +257,10 @@ export const NO_NAMES: MediaNames = new Map();
                     [routerLink]="x.link | sflPage"
                     (click)="dialog.close()"
                   >
-                    {{ x.label }}
+                    <sfl-person-name
+                      [of]="x.id"
+                      [text]="x.label"
+                    />
                   </a>
                 </li>
               }
@@ -364,7 +367,10 @@ export class MediaViewerComponent {
   }
 
   protected named(ids: readonly string[], names: MediaNames) {
-    return ids.flatMap(id => names.get(id) ?? []);
+    return ids.flatMap(id => {
+      const named = names.get(id);
+      return named ? [{ id, ...named }] : [];
+    });
   }
 
   /** The album opened on this photo. */

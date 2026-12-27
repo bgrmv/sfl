@@ -160,10 +160,11 @@ import type { SeasonCard } from '../model/season-cards';
         @if (i) {
           <span [textContent]="last && !people.more ? ' and ' : ', '"></span>
         }
-        <a
-          [routerLink]="['/players', p.id] | sflPage"
-          [textContent]="p.name"
-        ></a>
+        <a [routerLink]="['/players', p.id] | sflPage">
+          <sfl-person-name [of]="p.id">
+            <span [textContent]="p.name"></span>
+          </sfl-person-name>
+        </a>
         @if (p.deceased) {
           <sfl-memorial-ribbon />
         }

@@ -167,7 +167,11 @@ const FIRST = 6;
                 <span class="body">
                   <span>
                     <span class="name">
-                      {{ p.name }}
+                      <sfl-person-name
+                        [of]="p.id"
+                        [text]="p.name"
+                      />
+                      &ngsp;
                       @if (p.deceased) {
                         <sfl-memorial-ribbon />
                       }

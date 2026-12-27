@@ -4,10 +4,12 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { PersonNameComponent } from '@shared/ui/kit';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { CAPTAINS_TEXTS } from '../i18n';
 
 interface Side {
+  id: string | null;
   /** `null`: the winner of the game before, not known yet. */
   name: string | null;
   seed: number | null;
@@ -17,6 +19,7 @@ interface Side {
 /** The play-off as a bracket: the lines lead from a pair to the game of its winner (S10.190). */
 @Component({
   selector: 'sfl-captains-bracket',
+  imports: [PersonNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -154,7 +157,12 @@ interface Side {
                     <span class="seed">{{ s.seed }}</span>
                     &ngsp;
                   }
-                  <span>{{ s.name ?? t().winner }}</span>
+                  <span>
+                    <sfl-person-name
+                      [of]="s.id"
+                      [text]="s.name ?? t().winner"
+                    />
+                  </span>
                 </div>
               }
               @if (m.score) {
@@ -181,7 +189,12 @@ interface Side {
     >
       <span>{{ t().champion }}</span>
       &ngsp;
-      <b>{{ champion() ?? '?' }}</b>
+      <b>
+        <sfl-person-name
+          [of]="championId()"
+          [text]="champion() ?? '?'"
+        />
+      </b>
     </div>
   `,
 })
@@ -200,6 +213,7 @@ export class CaptainsBracketComponent {
     }[]
   >();
   readonly champion = input<string | null>(null);
+  readonly championId = input<string | null>(null);
   /** The games of a round stand evenly: the first two lead to one game, the next two to another. */
   protected joins(games: number) {
     return Array.from({ length: Math.floor(games / 2) }, (_, i) => ({

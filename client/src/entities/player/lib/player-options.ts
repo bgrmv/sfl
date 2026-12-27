@@ -1,5 +1,6 @@
 import {
-  adminCallName,
+  adminNameOf,
+  adminNickname,
   isArchived,
   lettersOf,
   pictureOf,
@@ -86,10 +87,12 @@ export function offeredPlayers<T extends { id: string; user?: unknown }>(
 /** The name and the face of a player in an option of the admin: the photo, or the letters (S10.85). */
 export function playerFace(
   p: PlayerLike,
-): Pick<SelectOption, 'label' | 'avatar' | 'photo'> {
+): Pick<SelectOption, 'label' | 'person' | 'also' | 'avatar' | 'photo'> {
   const photo = pictureOf(p);
   return {
-    label: adminCallName(p),
+    label: adminNameOf(p),
+    person: p.id,
+    also: adminNickname(p),
     avatar: lettersOf(p),
     ...(photo ? { photo } : null),
   };

@@ -53,6 +53,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                       [surname]="c.claimant?.surname ?? ''"
                     />
                   </b>
+                  &ngsp;
                   @if (c.claimant?.google; as g) {
                     <span class="k-small k-muted">
                       Google: {{ g.name || '—' }} · {{ g.email }}
@@ -70,16 +71,21 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 <div class="side">
                   <span class="k-label">Player</span>
                   <b>
-                    {{ withNumber(c.player) }}
+                    <sfl-person-name
+                      [name]="c.player.name"
+                      [nickname]="c.player.nickname"
+                      [surname]="c.player.surname"
+                      [text]="withNumber(c.player)"
+                    />
                   </b>
+                  &ngsp;
                   <span class="k-small k-muted">
                     <sfl-person-name
                       [name]="c.player.name ?? ''"
                       [nickname]="c.player.nickname"
                       [surname]="c.player.surname ?? ''"
-                    >
-                      {{ c.player.nickname }}
-                    </sfl-person-name>
+                      [text]="c.player.nickname"
+                    />
                   </span>
                 </div>
                 <div class="k-grow">

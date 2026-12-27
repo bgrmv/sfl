@@ -106,3 +106,35 @@ export function displayNames(
     ]),
   );
 }
+
+/** `Ivan «Vanya» Petrov` in parts; an empty one is not shown. */
+export interface NameHint {
+  name: string;
+  nickname: string;
+  surname: string;
+}
+
+/**
+ * The parts of the hint at a name. A nickname made of the same words as the name and the surname
+ * says nothing new and is left out. `initial`: "P." instead of the surname, and no nickname that
+ * tells it. A surname that did not come (`surnameLetter` did) stays a letter in both views.
+ */
+export function nameHint(
+  person: Omit<NamedPerson, 'id' | 'number'> & { surnameLetter?: string },
+  view: NameView,
+): NameHint {
+  const name = clean(person.name);
+  const surname = clean(person.surname);
+  const letter = surname || clean(person.surnameLetter);
+  const nickname =
+    view === 'whole' ? clean(person.nickname) : publicNickname(person);
+  const known = new Set([...words(name), ...words(surname)]);
+  const said = words(nickname);
+  const repeats = said.length > 0 && said.every(word => known.has(word));
+  return {
+    name,
+    nickname: repeats ? '' : nickname,
+    surname:
+      view === 'whole' && surname ? surname : letter ? initial(letter) : '',
+  };
+}

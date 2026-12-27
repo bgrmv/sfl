@@ -64,8 +64,12 @@ import { HOME_TEXTS } from '../i18n';
                     class="k-link"
                     [routerLink]="['/players', b.playerId] | sflPage"
                   >
-                    {{ b.name }}
+                    <sfl-person-name
+                      [of]="b.playerId"
+                      [text]="b.name"
+                    />
                   </a>
+                  &ngsp;
                   <div class="k-muted k-small">
                     {{ b.date }}
                     @if (b.turns) {

@@ -177,7 +177,12 @@ describe('the view Calendar (S10.137)', () => {
       'Approximate, it changes every week.',
     );
     const played = [...page.querySelectorAll('tr[data-played]')];
-    expect(played.map(words)).toEqual(['1 Wolf Lynx 1:3', '2 Lynx Wolf 0:4']);
+    expect(
+      played.map(row => [...row.querySelectorAll('td')].map(words)),
+    ).toEqual([
+      ['1', 'Wolf', 'Lynx', '1:3'],
+      ['2', 'Lynx', 'Wolf', '0:4'],
+    ]);
     expect(played[0].querySelector('a')?.getAttribute('href')).toBe(
       `/games/details/${season}/1`,
     );

@@ -487,6 +487,7 @@ export class PitchComponent {
             <sfl-team-name
               class="name"
               [name]="aName()"
+              [person]="aPerson()"
             />
             <span class="sub">{{ aSub() }}</span>
           </div>
@@ -510,6 +511,7 @@ export class PitchComponent {
             <sfl-team-name
               class="name"
               [name]="bName()"
+              [person]="bPerson()"
             />
             <span class="sub">{{ bSub() }}</span>
           </div>
@@ -524,6 +526,9 @@ export class ScoreboardComponent {
   readonly bName = input.required<string>();
   readonly a = input.required<number>();
   readonly b = input.required<number>();
+  /** The captains, for the hints at their names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aSub = input('');
   readonly bSub = input('');
   /** The colour of a team puts its shirt on the board, with the number of the captain (S10.182). */

@@ -118,6 +118,7 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
           <div>
             <h1 class="k-visually-hidden">{{ adminNameOf(p) }}</h1>
             <sfl-player-chip
+              [person]="p.id"
               [name]="adminNameOf(p)"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
@@ -132,9 +133,8 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
                   [name]="who().name"
                   [nickname]="who().nickname"
                   [surname]="who().surname"
-                >
-                  {{ nickname }}
-                </sfl-person-name>
+                  [text]="nickname"
+                />
               </p>
             }
             <p

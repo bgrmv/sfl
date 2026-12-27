@@ -689,7 +689,10 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       <span>{{ w.scoreText(i, true) }}</span>
                     </span>
                     <span class="wz-chip">
-                      <sfl-team-name [name]="w.teamName(e.teamId)" />
+                      <sfl-team-name
+                        [name]="w.teamName(e.teamId)"
+                        [person]="w.captainOf(e.teamId)"
+                      />
                     </span>
                     @for (moment of w.momentsOf(i); track moment) {
                       <span class="wz-moment">{{ moment }}</span>
@@ -739,7 +742,13 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   </div>
                   @if (ed.editing() !== i) {
                     <div class="wz-who">
-                      <b>{{ w.nameOf(e.authorId) }}</b>
+                      <b>
+                        <sfl-person-name
+                          [of]="e.authorId"
+                          [text]="w.nameOf(e.authorId)"
+                        />
+                      </b>
+                      &ngsp;
                       <span [class.own]="e.kind === 'own'">
                         {{ w.kindLabel[e.kind].toLowerCase() }}
                         @if (e.kind === 'head') {
@@ -756,7 +765,10 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                               name="assist"
                               [size]="14"
                             />
-                            {{ w.nameOf(id) }}
+                            <sfl-person-name
+                              [of]="id"
+                              [text]="w.nameOf(id)"
+                            />
                           </span>
                         }
                       }
@@ -852,13 +864,21 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     [size]="20"
                   />
                   <span>
-                    <b>{{ w.nameOf(g.authorId) }}</b>
+                    <b>
+                      <sfl-person-name
+                        [of]="g.authorId"
+                        [text]="w.nameOf(g.authorId)"
+                      />
+                    </b>
                     · {{ w.kindLabel[g.kind].toLowerCase() }}
                     @if (g.left > 1) {
                       ×{{ g.left }}
                     }
                     <small>
-                      <sfl-team-name [name]="w.teamName(g.teamId)" />
+                      <sfl-team-name
+                        [name]="w.teamName(g.teamId)"
+                        [person]="w.captainOf(g.teamId)"
+                      />
                       · +{{ g.kind === 'head' ? 2 : 1 }}
                       on the score
                     </small>
@@ -893,7 +913,13 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 <ul>
                   @for (p of ed.assistsLeft(); track p.id) {
                     <li>
-                      <b>{{ p.name }}</b>
+                      <b>
+                        <sfl-person-name
+                          [of]="p.id"
+                          [text]="p.name"
+                        />
+                      </b>
+                      &ngsp;
                       <span class="wz-left-n">×{{ p.left }}</span>
                     </li>
                   }
@@ -909,7 +935,13 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   >
                     ✓
                   </span>
-                  <b>{{ u.name }}</b>
+                  <b>
+                    <sfl-person-name
+                      [of]="u.id"
+                      [text]="u.name"
+                    />
+                  </b>
+                  &ngsp;
                   <span class="goal-no">→ goal {{ u.goal }}</span>
                 </li>
               }
@@ -1001,7 +1033,10 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 [size]="18"
               />
               @if (ed.goalTeam()) {
-                <sfl-team-name [name]="w.teamName(ed.goalTeam())" />
+                <sfl-team-name
+                  [name]="w.teamName(ed.goalTeam())"
+                  [person]="w.captainOf(ed.goalTeam())"
+                />
               } @else {
                 Known from the scorer
               }

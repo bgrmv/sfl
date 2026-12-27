@@ -289,7 +289,13 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
               @for (c of firstComments(); track c.id) {
                 <li data-row>
                   <div class="k-row k-between k-small k-muted">
-                    <strong style="color: var(--sfl-text)">{{ c.name }}</strong>
+                    <strong style="color: var(--sfl-text)">
+                      <sfl-person-name
+                        [of]="c.authorId"
+                        [text]="c.name"
+                      />
+                    </strong>
+                    &ngsp;
                     <span>{{ when(c.createdAt) }}</span>
                   </div>
                   <p

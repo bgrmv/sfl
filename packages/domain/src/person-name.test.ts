@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   displayName,
   displayNames,
+  nameHint,
   publicNickname,
   type NamedPerson,
 } from './person-name.js';
@@ -27,9 +28,9 @@ describe('displayName: one person (GLOSSARY: Показ имени, S10.95)', ()
   it('outside the admin area the whole surname never shows, whatever is missing', () => {
     for (const name of ['Ivan', '', undefined]) {
       for (const nickname of ['Vanya', 'Petrov', 'Петров', '', undefined]) {
-        expect(
-          displayName({ ...ivan, name, nickname }, 'initial'),
-        ).not.toMatch(/Petrov|Петров/);
+        expect(displayName({ ...ivan, name, nickname }, 'initial')).not.toMatch(
+          /Petrov|Петров/,
+        );
       }
     }
   });
@@ -119,5 +120,47 @@ describe('displayNames: namesakes', () => {
     const other = { ...ivan, id: '2', surname: 'Popov', number: 10 };
     expect(names([ivan, other], 'initial')[2]).toBe('Ivan P. #10');
     expect(names([ivan, other])[2]).toBe('Ivan Popov');
+  });
+});
+
+describe('nameHint: the hint at a name (S10.95)', () => {
+  const ivan = { name: 'Ivan', surname: 'Petrov', nickname: 'Vanya' };
+
+  it('the admin area says all three, everywhere else the surname is a letter', () => {
+    expect(nameHint(ivan, 'whole')).toEqual({
+      name: 'Ivan',
+      nickname: 'Vanya',
+      surname: 'Petrov',
+    });
+    expect(nameHint(ivan, 'initial')).toEqual({
+      name: 'Ivan',
+      nickname: 'Vanya',
+      surname: 'P.',
+    });
+  });
+
+  it.each(['Ivan Petrov', 'petrov ivan', 'Иван Петров', 'Ivan', 'Petrov 7'])(
+    'the nickname "%s" repeats the name: left out',
+    nickname => {
+      expect(nameHint({ ...ivan, nickname }, 'whole').nickname).toBe('');
+      expect(nameHint({ ...ivan, nickname }, 'initial').nickname).toBe('');
+    },
+  );
+
+  it('without the surname itself its letter is enough, in both views', () => {
+    const guest = { name: 'Ivan', surnameLetter: 'П' };
+    expect(nameHint(guest, 'initial').surname).toBe('П.');
+    expect(nameHint(guest, 'whole').surname).toBe('П.');
+  });
+
+  it('nothing known: nothing said; a nickname of signs only is kept', () => {
+    expect(nameHint({}, 'whole')).toEqual({
+      name: '',
+      nickname: '',
+      surname: '',
+    });
+    expect(nameHint({ ...ivan, nickname: '007' }, 'whole').nickname).toBe(
+      '007',
+    );
   });
 });

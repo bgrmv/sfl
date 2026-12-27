@@ -13,6 +13,7 @@ import {
 import { KIT_TEXTS } from '@shared/i18n/kit';
 import { FilterChipsComponent } from './filter-chips';
 import { IconComponent } from './icon';
+import { PersonNameComponent } from './person-name';
 import { AvatarComponent, ButtonDirective } from './primitives';
 import { StatChipsComponent } from './stat-chips';
 import {
@@ -40,6 +41,7 @@ let seq = 0;
     ButtonDirective,
     FilterChipsComponent,
     IconComponent,
+    PersonNameComponent,
     StatChipsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +82,27 @@ let seq = 0;
       color: var(--sfl-text);
       font: inherit;
       outline: none;
+    }
+    .value {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    input.covered {
+      color: transparent;
+    }
+    .cover {
+      position: absolute;
+      inset: 0;
+      display: block;
+      align-self: center;
+      height: fit-content;
+      margin: auto 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: text;
     }
     input::placeholder {
       color: var(--sfl-muted);
@@ -229,29 +252,46 @@ let seq = 0;
             />
           }
         }
-        <input
-          #field
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          [attr.aria-label]="label()"
-          [attr.aria-expanded]="open()"
-          aria-haspopup="listbox"
-          aria-autocomplete="list"
-          [attr.aria-controls]="uid + '-list'"
-          [attr.aria-activedescendant]="
-            open() && cursor() >= 0 ? uid + '-' + cursor() : null
-          "
-          [attr.aria-invalid]="error() ? 'true' : null"
-          [attr.aria-describedby]="error() ? uid + '-err' : null"
-          [placeholder]="hint()"
-          [disabled]="disabled()"
-          [value]="text()"
-          (focus)="onFocus()"
-          (click)="show()"
-          (input)="onInput($event)"
-          (keydown)="onKey($event)"
-        />
+        <span class="value">
+          <input
+            #field
+            [class.covered]="covered()"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            [attr.aria-label]="label()"
+            [attr.aria-expanded]="open()"
+            aria-haspopup="listbox"
+            aria-autocomplete="list"
+            [attr.aria-controls]="uid + '-list'"
+            [attr.aria-activedescendant]="
+              open() && cursor() >= 0 ? uid + '-' + cursor() : null
+            "
+            [attr.aria-invalid]="error() ? 'true' : null"
+            [attr.aria-describedby]="error() ? uid + '-err' : null"
+            [placeholder]="hint()"
+            [disabled]="disabled()"
+            [value]="text()"
+            (focus)="onFocus()"
+            (click)="show()"
+            (input)="onInput($event)"
+            (keydown)="onKey($event)"
+          />
+          @if (covered()) {
+            <!-- The same text over the field: an input cannot hold the hint at a name -->
+            <span
+              class="cover"
+              aria-hidden="true"
+              data-press
+              (click)="focusField(); show()"
+            >
+              <sfl-person-name
+                [of]="chosen()!.person"
+                [text]="chosen()!.label"
+              />
+            </span>
+          }
+        </span>
         @if (clearable() && filled() && !disabled()) {
           <button
             type="button"
@@ -339,11 +379,21 @@ let seq = 0;
                     }
                     @if (r.o.stats?.length) {
                       <span class="text">
-                        <span class="label">{{ r.o.label }}</span>
+                        <span class="label">
+                          <sfl-person-name
+                            [of]="r.o.person"
+                            [text]="r.o.label"
+                          />
+                        </span>
                         <sfl-stat-chips [stats]="r.o.stats!" />
                       </span>
                     } @else {
-                      <span class="label">{{ r.o.label }}</span>
+                      <span class="label">
+                        <sfl-person-name
+                          [of]="r.o.person"
+                          [text]="r.o.label"
+                        />
+                      </span>
                     }
                     @if (r.o.disabled) {
                       <span class="meta">{{ r.o.disabled }}</span>
@@ -395,7 +445,11 @@ let seq = 0;
               [disabled]="disabled()"
               (click)="remove(o.id)"
             >
-              {{ o.label }} ×
+              <sfl-person-name
+                [of]="o.person"
+                [text]="o.label"
+              />
+              &ngsp;×
             </button>
           </li>
         }
@@ -495,6 +549,10 @@ export class SelectComponent {
   protected readonly text = computed(() =>
     this.open() ? this.query() : (this.chosen()?.label ?? ''),
   );
+  /** A chosen person at rest: his name lies over the field with its dotted line. */
+  protected readonly covered = computed(
+    () => !this.open() && !this.disabled() && !!this.chosen()?.person,
+  );
   protected readonly status = computed(() => {
     if (!this.open()) return '';
     const n = this.flat().length;
@@ -549,7 +607,7 @@ export class SelectComponent {
     this.cursor.set(at >= 0 ? at : nextEnabled(this.flat(), -1, 1));
   }
 
-  private focusField() {
+  protected focusField() {
     this.quiet = true;
     this.field().nativeElement.focus();
     this.quiet = false;

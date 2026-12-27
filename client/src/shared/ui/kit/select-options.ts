@@ -6,6 +6,10 @@ import type { StatChip } from './stat-chips';
 export interface SelectOption {
   id: string;
   label: string;
+  /** Found by this too, not shown: the nickname of a person. */
+  also?: string;
+  /** The id of a player: the label is a name with the hint who he is (S10.95). */
+  person?: string;
   avatar?: string;
   /** The picture instead of the letters of `avatar` (S15.4). */
   photo?: string | null;
@@ -64,7 +68,9 @@ export function filterOptions(
 ): SelectOption[] {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [...options];
-  return options.filter(x => x.label.toLocaleLowerCase().includes(q));
+  return options.filter(x =>
+    [x.label, x.also ?? ''].some(text => text.toLocaleLowerCase().includes(q)),
+  );
 }
 
 /** Groups keep the order in which they first appear; inside a group options are alphabetical. */

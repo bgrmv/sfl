@@ -262,7 +262,11 @@ describe('PlayersBoardPageComponent', () => {
       await choose(look);
       expect(el.textContent, look).toContain('Ivan P.');
       expect(el.innerHTML, look).not.toMatch(/Petrov|Петров/);
-      expect(el.querySelector('sfl-person-name'), look).toBeNull();
+      for (const name of el.querySelectorAll('sfl-person-name')) {
+        name.dispatchEvent(new Event('pointerenter'));
+      }
+      TestBed.tick();
+      expect(document.body.innerHTML, look).not.toMatch(/Petrov|Петров/);
     }
     expect(el.textContent).toContain('Vanya');
   });

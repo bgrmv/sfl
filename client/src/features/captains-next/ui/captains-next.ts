@@ -181,7 +181,12 @@ import { CAPTAINS_NEXT_TEXTS } from '../i18n';
             <div class="who">
               <span class="draft">{{ s.draft }}</span>
               <span class="name">
-                <a [routerLink]="['/players', s.id] | sflPage">{{ s.name }}</a>
+                <a [routerLink]="['/players', s.id] | sflPage">
+                  <sfl-person-name
+                    [of]="s.id"
+                    [text]="s.name"
+                  />
+                </a>
               </span>
               <span class="record">
                 @if (s.record) {
@@ -204,7 +209,17 @@ import { CAPTAINS_NEXT_TEXTS } from '../i18n';
       <footer>
         <p>
           @if (d.meetings) {
-            <b>{{ d.sides[0].name }} {{ d.meetings }} {{ d.sides[1].name }}</b>
+            <b>
+              <sfl-person-name
+                [of]="d.sides[0].id"
+                [text]="d.sides[0].name"
+              />
+              {{ d.meetings }}
+              <sfl-person-name
+                [of]="d.sides[1].id"
+                [text]="d.sides[1].name"
+              />
+            </b>
             {{ t().thisSeason }} ·
           }
           {{ d.reason }}
@@ -214,7 +229,18 @@ import { CAPTAINS_NEXT_TEXTS } from '../i18n';
             <p class="k-muted">{{ t().spare }}</p>
             <ul class="spare">
               @for (p of d.spare; track $index) {
-                <li>{{ p.first }} – {{ p.second }}{{ $last ? '' : ',' }}</li>
+                <li>
+                  <sfl-person-name
+                    [of]="p.firstId"
+                    [text]="p.first"
+                  />
+                  –
+                  <sfl-person-name
+                    [of]="p.secondId"
+                    [text]="p.second"
+                  />
+                  <span [textContent]="$last ? '' : ','"></span>
+                </li>
               }
             </ul>
           </div>

@@ -149,9 +149,9 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 [name]="p.name ?? ''"
                 [nickname]="p.nickname ?? ''"
                 [surname]="p.surname ?? ''"
-              >
-                {{ fullName() }}
-              </sfl-person-name>
+                [text]="fullName()"
+              />
+              &ngsp;
               @if (row()?.state === 'deceased') {
                 <sfl-memorial-ribbon [size]="22" />
               }
@@ -422,8 +422,12 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
           <sfl-card title="Player">
             @if (p.player; as pl) {
               <a [routerLink]="['/players', pl.id] | sflPage">
-                {{ adminNameOf(pl) }}
+                <sfl-person-name
+                  [of]="pl.id"
+                  [text]="adminNameOf(pl)"
+                />
               </a>
+              &ngsp;
               @if (pl.number !== null) {
                 <span class="k-muted">· № {{ pl.number }}</span>
               }
@@ -451,7 +455,11 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                     [disabled]="busy()"
                     (click)="linkTo(pl)"
                   >
-                    Link to {{ withNumber(pl) }}
+                    Link to&ngsp;
+                    <sfl-person-name
+                      [of]="pl.id"
+                      [text]="withNumber(pl)"
+                    />
                   </button>
                 }
                 <p class="k-hint">

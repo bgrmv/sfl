@@ -38,7 +38,7 @@ export interface NextDuel {
   meetings: string;
   reason: string;
   /** Who plays when one of the two does not come. */
-  spare: { first: string; second: string }[];
+  spare: Pick<PairLike, 'firstId' | 'secondId' | 'first' | 'second'>[];
 }
 
 const turned = (text: string) => text.split('–').reverse().join('–');
@@ -80,6 +80,11 @@ export function nextDuel(
     ],
     meetings: text ?? '',
     reason: pair.reason,
-    spare: others.map(({ first, second }) => ({ first, second })),
+    spare: others.map(({ firstId, secondId, first, second }) => ({
+      firstId,
+      secondId,
+      first,
+      second,
+    })),
   };
 }

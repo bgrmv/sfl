@@ -225,7 +225,10 @@ import { WizardState } from '../../model/wizard.state';
               [attr.data-absent]="c.id"
               (click)="w.toggleAbsent(c.id)"
             >
-              {{ c.name }}
+              <sfl-person-name
+                [of]="c.id"
+                [text]="c.name"
+              />
             </button>
           }
         </fieldset>
@@ -241,10 +244,22 @@ import { WizardState } from '../../model/wizard.state';
                   [attr.data-pair]="p.first + ':' + p.second"
                   (click)="w.pickPair(p.first, p.second)"
                 >
-                  <b>{{ p.firstName }}</b>
+                  <b>
+                    <sfl-person-name
+                      [of]="p.first"
+                      [text]="p.firstName"
+                    />
+                  </b>
+                  &ngsp;
                   <span class="k-small">first draft</span>
                   vs
-                  <b>{{ p.secondName }}</b>
+                  <b>
+                    <sfl-person-name
+                      [of]="p.second"
+                      [text]="p.secondName"
+                    />
+                  </b>
+                  &ngsp;
                   <span class="k-small">second draft</span>
                   <span class="wz-pair-why">{{ p.reason }}</span>
                 </button>
@@ -317,9 +332,8 @@ import { WizardState } from '../../model/wizard.state';
                     [name]="who.name"
                     [nickname]="who.nickname"
                     [surname]="who.surname"
-                  >
-                    {{ cap.name }}
-                  </sfl-person-name>
+                    [text]="cap.name"
+                  />
                 </div>
                 @if (cap.rec; as r) {
                   <div class="wz-cap-meta">

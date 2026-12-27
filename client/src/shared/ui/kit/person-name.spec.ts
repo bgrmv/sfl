@@ -1,7 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ADMIN_NAMES, PersonDirectory } from './person-directory';
 import { PersonNameComponent } from './person-name';
 
 @Component({
@@ -20,39 +21,92 @@ class HostComponent {
   readonly surname = signal('Petrov');
 }
 
+/** A player by the id, on its own and as a link. */
+@Component({
+  selector: 'sfl-player-names',
+  imports: [PersonNameComponent],
+  template: `
+    <p>
+      <sfl-person-name
+        of="p1"
+        text="Ivan P."
+      />
+    </p>
+    <a href="#p1">
+      <sfl-person-name
+        of="p1"
+        text="Ivan P."
+      />
+    </a>
+  `,
+})
+class PlayerComponent {}
+
+@Component({
+  imports: [PlayerComponent],
+  providers: [ADMIN_NAMES],
+  template: `
+    <sfl-player-names />
+  `,
+})
+class AdminComponent {}
+
+const words = (el: Element | null) =>
+  el?.textContent?.replace(/\s+/g, ' ').trim();
+
+const parts = (host: HTMLElement, detect: () => void) => {
+  const who = host.querySelector('.who') as HTMLElement;
+  const tip = () =>
+    host.querySelector('[role="tooltip"]') as HTMLElement | null;
+  const act = (event: Event, on: HTMLElement = host) => {
+    on.dispatchEvent(event);
+    detect();
+  };
+  return { host, who, tip, act };
+};
+
 const render = (set?: (h: HostComponent) => void) => {
   const fixture = TestBed.createComponent(HostComponent);
   set?.(fixture.componentInstance);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  const host = el.querySelector('sfl-person-name') as HTMLElement;
-  const who = host.querySelector('.who') as HTMLElement;
-  const tip = () =>
-    host.querySelector('[role="tooltip"]') as HTMLElement | null;
-  const act = (event: Event) => {
-    host.dispatchEvent(event);
-    fixture.detectChanges();
-  };
-  return { host, who, tip, act };
+  return parts(el.querySelector('sfl-person-name') as HTMLElement, () =>
+    fixture.detectChanges(),
+  );
 };
 
-describe('PersonNameComponent (S10.154)', () => {
+const player = (user: object, view: 'site' | 'admin' = 'site') => {
+  TestBed.inject(PersonDirectory).learn([{ id: 'p1', user }]);
+  const fixture =
+    view === 'site'
+      ? TestBed.createComponent(PlayerComponent)
+      : TestBed.createComponent(AdminComponent);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const [alone, linked] = [
+    ...el.querySelectorAll<HTMLElement>('sfl-person-name'),
+  ].map(host => parts(host, () => fixture.detectChanges()));
+  return { el, alone, linked, link: el.querySelector('a')! };
+};
+
+const hover = (pointerType = 'mouse') =>
+  Object.assign(new Event('pointerenter'), { pointerType });
+
+describe('PersonNameComponent (S10.154, S10.95)', () => {
   it('shows Ivan Petrov, the tooltip says Ivan «Vanya» Petrov with the nickname apart', () => {
     const { who, tip, act } = render();
     expect(who.textContent!.trim()).toBe('Ivan Petrov');
     expect(who.getAttribute('tabindex')).toBe('0');
     expect(tip()).toBeNull();
-    act(new Event('mouseenter'));
-    expect(tip()!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      'Ivan «Vanya» Petrov',
-    );
+    act(hover());
+    expect(words(tip())).toBe('Ivan «Vanya» Petrov');
     expect(tip()!.querySelector('.nick')!.textContent).toBe('Vanya');
     expect(who.getAttribute('aria-describedby')).toBe(tip()!.id);
   });
 
   it('hover and focus show it, Escape hides it', () => {
     const { tip, act } = render();
-    act(new Event('mouseenter'));
+    act(hover());
     expect(tip()).not.toBeNull();
     act(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(tip()).toBeNull();
@@ -60,8 +114,10 @@ describe('PersonNameComponent (S10.154)', () => {
     expect(tip()).not.toBeNull();
   });
 
-  it('a tap pins it, a second tap hides it', () => {
+  it('a tap pins it, a second tap hides it; the hover of a finger is not one', () => {
     const { tip, act } = render();
+    act(hover('touch'));
+    expect(tip()).toBeNull();
     act(new Event('click'));
     expect(tip()).not.toBeNull();
     act(new Event('click'));
@@ -70,7 +126,7 @@ describe('PersonNameComponent (S10.154)', () => {
 
   it('lies in the top layer, over the next rows of a table, and goes when a box scrolls (S10.176)', () => {
     const { tip, act } = render();
-    act(new Event('mouseenter'));
+    act(hover());
     expect(tip()!.getAttribute('popover')).toBe('manual');
     document.body.dispatchEvent(new Event('scroll'));
     act(new Event('mousemove'));
@@ -81,24 +137,77 @@ describe('PersonNameComponent (S10.154)', () => {
     const { host, act } = render();
     let reached = 0;
     host.parentElement!.addEventListener('keydown', () => reached++);
-    act(new Event('mouseenter'));
+    act(hover());
     act(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(reached).toBe(0);
     act(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(reached).toBe(1);
   });
 
-  it('no nickname or no person: only the text, no tooltip and no tab stop', () => {
-    const a = render(h => h.nickname.set(''));
-    a.act(new Event('mouseenter'));
-    expect(a.tip()).toBeNull();
-    expect(a.who.getAttribute('tabindex')).toBeNull();
-    const b = render(h => {
-      h.name.set('');
+  it('no nickname, or one that repeats the name: the hint is the name and the surname', () => {
+    for (const nickname of ['', 'Ivan Petrov']) {
+      const { tip, act } = render(h => h.nickname.set(nickname));
+      act(hover());
+      expect(words(tip())).toBe('Ivan Petrov');
+    }
+  });
+
+  it('nothing more to say: only the text, no tooltip and no tab stop', () => {
+    const { tip, act, who } = render(h => {
+      h.nickname.set('');
       h.surname.set('');
     });
-    b.act(new Event('mouseenter'));
-    expect(b.tip()).toBeNull();
+    act(hover());
+    expect(tip()).toBeNull();
+    expect(who.getAttribute('tabindex')).toBeNull();
+    expect(who.classList).not.toContain('has-tip');
+  });
+
+  it('a player by the id: outside the admin area the surname is one letter, even when it came', () => {
+    const { alone } = player({
+      name: 'Ivan',
+      surname: 'Petrov',
+      nickname: 'Vanya',
+    });
+    alone.act(hover());
+    expect(words(alone.tip())).toBe('Ivan «Vanya» P.');
+  });
+
+  it('a surname the server kept back is known by its letter', () => {
+    const { alone } = player({ name: 'Ivan', initials: 'IP' });
+    alone.act(hover());
+    expect(words(alone.tip())).toBe('Ivan P.');
+  });
+
+  it('the admin area says the whole surname', () => {
+    const { alone } = player(
+      { name: 'Ivan', surname: 'Petrov', nickname: 'Petrov' },
+      'admin',
+    );
+    alone.act(hover());
+    expect(words(alone.tip())).toBe('Ivan Petrov');
+  });
+
+  it('inside a link: no tab stop of its own, the focus of the link shows the hint, a tap follows it', () => {
+    const { linked, link } = player({ name: 'Ivan', initials: 'IP' });
+    expect(linked.who.getAttribute('tabindex')).toBeNull();
+    vi.spyOn(link, 'matches').mockImplementation(s => s !== ':focus-within');
+    linked.act(new Event('focus'), link);
+    expect(linked.tip()).not.toBeNull();
+    expect(link.getAttribute('aria-describedby')).toBe(linked.tip()!.id);
+    linked.act(new Event('blur'), link);
+    expect(linked.tip()).toBeNull();
+    expect(link.getAttribute('aria-describedby')).toBeNull();
+    linked.act(new Event('click'));
+    expect(linked.tip()).toBeNull();
+  });
+
+  it('a player nobody has loaded is only the text', () => {
+    const fixture = TestBed.createComponent(PlayerComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(words(el.querySelector('p'))).toBe('Ivan P.');
+    expect(el.querySelector('.has-tip')).toBeNull();
   });
 
   it('the flag off: only the text', () => {
@@ -112,7 +221,7 @@ describe('PersonNameComponent (S10.154)', () => {
       },
     });
     const { who, tip, act } = render();
-    act(new Event('mouseenter'));
+    act(hover());
     expect(who.textContent!.trim()).toBe('Ivan Petrov');
     expect(tip()).toBeNull();
   });

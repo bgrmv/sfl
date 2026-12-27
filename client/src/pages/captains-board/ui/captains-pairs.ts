@@ -111,7 +111,12 @@ interface Row {
               <span class="k-visually-hidden">{{ t().ranking.captain }}</span>
             </th>
             @for (r of rows().slice(1); track r.id) {
-              <th scope="col">{{ r.name }}</th>
+              <th scope="col">
+                <sfl-person-name
+                  [of]="r.id"
+                  [text]="r.name"
+                />
+              </th>
             }
           </tr>
         </thead>
@@ -119,7 +124,11 @@ interface Row {
           @for (r of half(); track r.id) {
             <tr>
               <th scope="row">
-                {{ r.name }}
+                <sfl-person-name
+                  [of]="r.id"
+                  [text]="r.name"
+                />
+                &ngsp;
                 @if (r.deceased) {
                   <sfl-memorial-ribbon />
                 }
@@ -145,9 +154,20 @@ interface Row {
     <ul [attr.aria-label]="t().pairs.list">
       @for (m of met(); track m.aId + m.bId) {
         <li>
-          <span>{{ m.a }}</span>
+          <span>
+            <sfl-person-name
+              [of]="m.aId"
+              [text]="m.a"
+            />
+          </span>
+          &ngsp;
           <b [attr.data-tone]="m.tone">{{ m.text }}</b>
-          <span>{{ m.b }}</span>
+          <span>
+            <sfl-person-name
+              [of]="m.bId"
+              [text]="m.b"
+            />
+          </span>
         </li>
       }
     </ul>

@@ -5,7 +5,7 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { adminCallName } from '@entities/player';
+import { adminNameOf } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardScoreCheckComponent } from './wizard-score-check';
@@ -67,7 +67,11 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         />
         <span>
           <b>
-            {{ adminCallName(w.withoutPosition()[0].playerData) }}
+            <sfl-person-name
+              [of]="w.withoutPosition()[0].playerId"
+              [text]="adminNameOf(w.withoutPosition()[0].playerData)"
+            />
+            &ngsp;
             @if (w.withoutPosition().length > 1) {
               and {{ w.withoutPosition().length - 1 }} more
             }
@@ -104,7 +108,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
   `,
 })
 export class WizardStatsStepComponent {
-  protected readonly adminCallName = adminCallName;
+  protected readonly adminNameOf = adminNameOf;
   protected readonly w = inject(WizardState);
 
   constructor() {

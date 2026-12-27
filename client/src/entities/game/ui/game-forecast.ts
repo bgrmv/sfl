@@ -38,7 +38,9 @@ type Percents = readonly [number, number];
         [a]="expected()[0]"
         [b]="expected()[1]"
         [aLabel]="aName()"
+        [aPerson]="aPerson()"
         [bLabel]="bName()"
+        [bPerson]="bPerson()"
         [aColor]="aColor()"
         [bColor]="bColor()"
       />
@@ -51,7 +53,9 @@ type Percents = readonly [number, number];
           [a]="r[0]"
           [b]="r[1]"
           [aLabel]="aName()"
+          [aPerson]="aPerson()"
           [bLabel]="bName()"
+          [bPerson]="bPerson()"
           [aColor]="aColor()"
           [bColor]="bColor()"
         />
@@ -69,6 +73,8 @@ export class GameForecastComponent {
   readonly real = input<Percents | null>(null);
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aColor = input.required<string>();
   readonly bColor = input.required<string>();
 }

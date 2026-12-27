@@ -32,7 +32,10 @@ import { GAME_TEXTS } from '../i18n';
         } @else {
           <sfl-badge tone="outline">MVP</sfl-badge>
         }
-        {{ m.name }}
+        <sfl-person-name
+          [of]="m.id"
+          [text]="m.name"
+        />
       </span>
     } @empty {
       <span class="none">{{ t().noMvp }}</span>
