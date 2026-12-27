@@ -68,6 +68,17 @@ describe('sfl-select (S10.83)', () => {
     ).toEqual(['Alex', 'Zed', 'Anna', 'Boris']);
   });
 
+  it('says why there is nobody to offer at all (S10.213)', () => {
+    const { input, el, fixture } = setup();
+    fixture.componentRef.setInput('options', []);
+    fixture.componentRef.setInput('emptyText', 'Everyone is placed.');
+    input().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(el.querySelector('.empty')!.textContent).toContain(
+      'Everyone is placed.',
+    );
+  });
+
   it('filters by the typed text and says so when nothing matches', () => {
     const { type, opts, el, input, fixture } = setup();
     input().dispatchEvent(new Event('focus'));

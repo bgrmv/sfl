@@ -304,4 +304,26 @@ describe('NewGameStore', () => {
     store.updateGame();
     expect(gameService.update.mock.calls[1][1].events).toEqual(both);
   });
+
+  it('a choice made while the save is on its way is not lost (S10.213)', () => {
+    const answer = new Subject<unknown>();
+    gameService.update.mockReturnValue(answer as never);
+    const store = TestBed.inject(NewGameStore);
+    store.updateGameFields({ id: 'g1', staffNote: 'first' });
+    store.updateGame();
+    store.updateGameFields({ staffNote: 'second' });
+    answer.next({
+      id: 'g1',
+      number: 1,
+      season: 2026,
+      staffNote: 'first',
+      teams: [],
+      statistics: [],
+    });
+
+    expect(store.game().staffNote).toBe('second');
+    expect(store.game().number).toBe(1);
+    expect(store.initialValue()?.staffNote).toBe('first');
+    expect(store.hasChanges()).toBe(true);
+  });
 });
