@@ -163,7 +163,7 @@ export class ServerLoadService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private async disk(): Promise<ServerStatus['disk']> {
+  async disk(): Promise<ServerStatus['disk']> {
     const { bsize, blocks, bfree, bavail } = await statfs(this.images.dir);
     const total = blocks * bsize;
     const used = (blocks - bfree) * bsize;

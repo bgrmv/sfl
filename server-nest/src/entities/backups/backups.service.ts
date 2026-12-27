@@ -43,6 +43,15 @@ export class BackupsService implements OnApplicationBootstrap {
     );
   }
 
+  /** When the newest dump was made; null: there is none. */
+  async lastDump(): Promise<Date | null> {
+    const names = await readdir(this.dir).catch(error => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    return dumpsOf(this.db, names)[0]?.at ?? null;
+  }
+
   /** Never throws: a failed dump is a line in the log. `gap`: skip when the last dump is younger. */
   async run(gap = 0): Promise<void> {
     if (this.running) {

@@ -39,6 +39,10 @@ export default () => {
     // the old dumps out. 0: a dump at every start
     BACKUP_START_GAP_HOURS: num({ default: 24 }),
 
+    // Alerts of the server to the owner (S13.18): the disk and the dumps; empty: no alerts
+    TELEGRAM_BOT_TOKEN: str({ default: '' }),
+    TELEGRAM_CHAT_ID: str({ default: '' }),
+
     // Comments of visitors: a few per address in a window (S10.22)
     COMMENT_LIMIT: num({ default: 3 }),
     COMMENT_WINDOW_SEC: num({ default: 300 }),
