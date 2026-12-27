@@ -10,6 +10,8 @@ import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
 import { MIN_LOADING_MS, PositionSelectComponent } from '@shared/ui/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_DELAY_MS, StatsBoardPageComponent } from './stats-board.page';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 const season = (points: number, games = 3, goals = 1) => ({
   totalGames: games,
@@ -149,6 +151,23 @@ describe('StatsBoardPageComponent (S10.30), the former look: FF_STATS_LEADERS is
     await vi.runAllTimersAsync();
     expect(router.url).toContain('view=cards');
     expect(router.url).toContain('scope=career');
+  });
+
+  it('in Russian a choice works by its key and the numbers have a comma (S10.211)', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    range.mockReturnValue(of(answer([player('a', 'Anna', 9, 6)])));
+    const h = await open('/stats?scope=career&values=game&min=5');
+    const el = h.routeNativeElement!;
+    expect(head(el, 'Очки')).toBeDefined();
+    expect(el.querySelector('td.pts')?.textContent?.trim()).toBe('1,5');
+    const cards = [...el.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Карточки',
+    )!;
+    cards.click();
+    await vi.runAllTimersAsync();
+    expect(TestBed.inject(Router).url).toContain('view=cards');
+    showLanguage('en');
   });
 
   it('shows 50 rows and the next 50 on "Show more"', async () => {

@@ -6,6 +6,9 @@ import {
   output,
 } from '@angular/core';
 import { barsOf } from '../model/player-summary';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
 
 export interface PlayerYear {
   key: string;
@@ -102,11 +105,11 @@ export interface PlayerYear {
             [style.--size]="y.size"
             (click)="chosen.emit(y.key)"
           >
-            <span class="points">{{ y.points }}</span>
+            <span class="points">{{ num(y.points) }}</span>
             <span class="plot"><span class="bar"></span></span>
             <strong>{{ y.season }}</strong>
             <span class="small">
-              {{ y.games }} {{ y.games === 1 ? 'game' : 'games' }}
+              {{ l().games(y.games) }}
               <br />
               {{ y.goals }} + {{ y.assists }}
             </span>
@@ -115,8 +118,7 @@ export interface PlayerYear {
       }
     </ol>
     <p class="k-hint">
-      Points; under the season: games, goals + assists. Press a season to see
-      its games.
+      {{ t().yearsHint }}
     </p>
   `,
 })
@@ -125,6 +127,9 @@ export class PlayerYearsComponent {
   readonly years = input.required<readonly PlayerYear[]>();
   readonly current = input<string>('');
   readonly chosen = output<string>();
+  protected readonly t = PLAYER_PAGE_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly num = numberText;
   protected readonly columns = computed(() => {
     const bars = barsOf(this.years().map(y => y.points));
     return this.years().map((y, i) => ({ ...y, ...bars[i] }));

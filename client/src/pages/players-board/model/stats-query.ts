@@ -14,7 +14,9 @@ import {
 import { ALL_TIME, type RatingSystem, type SeasonKey } from '@entities/player';
 import type { Preferences } from '@sfl/schemas';
 import type { Sort } from '@shared/lib/table-query';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { dayText } from '@shared/lib/dates';
+import { STATS_TEXTS } from '../i18n';
 
 export type Scope = 'season' | 'career';
 export type Values = 'total' | 'game';
@@ -366,7 +368,11 @@ export const roundKey = (r: Round) => `${r.season}-${r.number}`;
 
 /** `Game 5 · 2 January 2027`: a game as the pickers name it, the date in the time zone of the reader. */
 export const roundLabel = (r: RoundOption) =>
-  `Game ${r.number} · ${dayText(r.date)}${r.draft ? ' · draft' : ''}`;
+  [
+    LEAGUE_TEXTS().game(r.number),
+    dayText(r.date),
+    ...(r.draft ? [STATS_TEXTS().draft] : []),
+  ].join(' · ');
 
 /** The games of the pickers grouped by season, in the order of the games. */
 export function roundGroups(
@@ -411,33 +417,39 @@ export function activeFilters(
   q: StatsQuery,
   canDrafts = false,
 ): ActiveFilter[] {
-  const game = (r: Round) =>
-    `${q.scope === 'career' ? `${seasonLabel(r.season)} ` : ''}game ${r.number}`;
+  const t = STATS_TEXTS();
+  const seasonIn = (r: Round) =>
+    q.scope === 'career' ? seasonLabel(r.season) : '';
   const role = effectiveRole(q);
   const min = effectiveMin(q);
   const list: (ActiveFilter | false | null)[] = [
     q.from && {
       key: 'from',
-      label: `From ${game(q.from)}`,
+      label: t.off.from(q.from.number, seasonIn(q.from)),
       off: { from: null },
     },
-    q.to && { key: 'to', label: `To ${game(q.to)}`, off: { to: null } },
+    q.to && {
+      key: 'to',
+      label: t.off.to(q.to.number, seasonIn(q.to)),
+      off: { to: null },
+    },
     canDrafts &&
-      q.drafts && { key: 'drafts', label: 'Drafts', off: { drafts: false } },
-    min > 0 && { key: 'min', label: `${min}+ games`, off: { min: 0 } },
+      q.drafts && { key: 'drafts', label: t.drafts, off: { drafts: false } },
+    min > 0 && { key: 'min', label: t.off.min(min), off: { min: 0 } },
     !q.active && {
       key: 'active',
-      label: 'With inactive',
+      label: t.off.inactive,
       off: { active: true },
     },
     q.captains && {
       key: 'captains',
-      label: 'Captains',
+      label: t.captains,
       off: { captains: false },
     },
     role !== null && {
       key: 'role',
-      label: role === 'None' ? 'No position' : `Position ${role}`,
+      label:
+        role === 'None' ? LEAGUE_TEXTS().positions.none : t.off.position(role),
       off: { role: null },
     },
   ];

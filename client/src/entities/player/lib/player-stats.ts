@@ -3,8 +3,11 @@
  * The numbers are calculated by the server (@sfl/domain); here nothing is recalculated,
  * only picked, ordered and formatted.
  */
-import { byName } from '@shared/i18n';
+import { byName, numberText, percentText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
 import { type MetricKey } from '@shared/config/metric-catalog';
+import { PLAYER_TEXTS } from '../i18n';
 import {
   careerFormOf,
   getMaxRepeatedCountHelper,
@@ -14,7 +17,6 @@ import {
   sharedPlaces,
 } from '@sfl/domain';
 import {
-  MVP_MEDAL_NAMES,
   MVP_PLACES,
   type MvpPlace,
   type PlayerSeasonGamesDTO,
@@ -289,7 +291,8 @@ export const lettersOf = (
   (typeof p.user === 'object' && p.user?.initials) || initials(p.displayName);
 
 /** `+3`, `-2`, `0`: the sign is part of the text, colour is never the only carrier. */
-export const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+export const signed = (n: number): string =>
+  n > 0 ? `+${numberText(n)}` : numberText(n);
 
 type WithState = { user?: PlayerLike['user'] };
 
@@ -495,13 +498,20 @@ export function mvpMedals(m: MetadataView): MvpMedalCount[] {
   if (!counts.some(Boolean)) return [];
   return MVP_PLACES.map((place, i) => ({
     place,
-    name: MVP_MEDAL_NAMES[place],
+    name: LEAGUE_TEXTS().medals[place],
     count: counts[i],
   }));
 }
 
 const perDay = (n: number, days: number) =>
-  days ? `${(n / days).toFixed(1)} per day` : '';
+  days
+    ? PLAYER_TEXTS().cards.perDay(
+        numberText(n / days, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+      )
+    : '';
 
 /** Cards of the player page for a season or the career. */
 export function numberCards(
@@ -509,96 +519,69 @@ export function numberCards(
   system: RatingSystem,
   rank: number | null,
 ): NumberCard[] {
+  const names = METRIC_TEXTS();
+  const words = PLAYER_TEXTS().cards;
   const r = ratingOf(m, system);
   const o = outcomesOf(m, system);
-  const rate = m.totalGames ? Math.round((o.won / m.totalGames) * 100) : 0;
+  const card = (
+    metric: MetricKey,
+    value: string,
+    sub = '',
+    label = names[metric].name,
+  ): NumberCard => ({ label, value, sub, metric });
   return [
-    {
-      label: 'Days',
-      value: String(m.totalGames),
-      sub:
-        `${o.won} W · ${o.draws} D · ${o.lost} L` +
-        (o.injuries ? ` · ${o.injuries} injured` : ''),
-      metric: 'games',
-    },
-    {
-      label: 'Goals',
-      value: String(m.totalGoals),
-      sub: [
+    card(
+      'games',
+      String(m.totalGames),
+      LEAGUE_TEXTS().record(o.won, o.draws, o.lost) +
+        (o.injuries ? ` · ${words.injured(o.injuries)}` : ''),
+      names.games.short,
+    ),
+    card(
+      'goals',
+      String(m.totalGoals),
+      [
         perDay(m.totalGoals, m.totalGames),
         ...(m.totalFirstGoals || m.totalWinningGoals
           ? [
-              `first ${m.totalFirstGoals ?? 0}`,
-              `winning ${m.totalWinningGoals ?? 0}`,
+              words.first(m.totalFirstGoals ?? 0),
+              words.winning(m.totalWinningGoals ?? 0),
             ]
           : []),
       ]
         .filter(Boolean)
         .join(' · '),
-      metric: 'goals',
-    },
-    {
-      label: 'Assists',
-      value: String(m.totalAssists),
-      sub: perDay(m.totalAssists, m.totalGames),
-      metric: 'assists',
-    },
-    {
-      label: 'Own goals',
-      value: String(m.totalGoalsByOwn),
-      sub: '',
-      metric: 'ownGoals',
-    },
-    {
-      label: 'Headers',
-      value: String(m.totalGoalsByHead),
-      sub: m.totalGoals
-        ? `${Math.round((m.totalGoalsByHead / m.totalGoals) * 100)}% of goals`
+    ),
+    card(
+      'assists',
+      String(m.totalAssists),
+      perDay(m.totalAssists, m.totalGames),
+      names.assists.short,
+    ),
+    card('ownGoals', String(m.totalGoalsByOwn)),
+    card(
+      'headers',
+      String(m.totalGoalsByHead),
+      m.totalGoals
+        ? words.ofGoals(percentText(m.totalGoalsByHead / m.totalGoals))
         : '',
-      metric: 'headers',
-    },
-    ...(rank
-      ? [
-          <NumberCard>{
-            label: 'Place',
-            value: `#${rank}`,
-            sub: 'in the ranking',
-            metric: 'place',
-          },
-        ]
-      : []),
-    {
-      label: '+/−',
-      value: signed(r.plusMinus),
-      sub: '',
-      metric: 'plusMinus',
-    },
-    {
-      label: 'Balance',
-      value: signed(r.lastResult),
-      sub: '',
-      metric: 'balance',
-    },
-    {
-      label: 'MVP',
-      value: String(m.totalMvp),
-      sub: mvpMedals(m)
+    ),
+    ...(rank ? [card('place', `#${rank}`, words.ranking)] : []),
+    card('plusMinus', signed(r.plusMinus), '', names.plusMinus.short),
+    card('balance', signed(r.lastResult)),
+    card(
+      'mvp',
+      String(m.totalMvp),
+      mvpMedals(m)
         .map(x => `${x.name} ${x.count}`)
         .join(' · '),
-      metric: 'mvp',
-    },
-    {
-      label: 'Win rate',
-      value: `${rate}%`,
-      sub: `best streak ${r.gamesMaxWinStreak ?? m.gamesMaxWinStreak}`,
-      metric: 'winRate',
-    },
-    {
-      label: 'Points',
-      value: String(r.totalPoints),
-      sub: perDay(r.totalPoints, m.totalGames),
-      metric: 'points',
-    },
+    ),
+    card(
+      'winRate',
+      percentText(m.totalGames ? o.won / m.totalGames : 0),
+      words.streak(r.gamesMaxWinStreak ?? m.gamesMaxWinStreak),
+    ),
+    card('points', String(r.totalPoints), perDay(r.totalPoints, m.totalGames)),
   ];
 }
 

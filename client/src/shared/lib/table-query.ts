@@ -22,6 +22,19 @@ export interface FilterField {
   nameOf?: (value: string) => string;
 }
 
+/** A field whose name follows the language of the page. */
+export const namedField = (
+  key: string,
+  type: FieldType,
+  name: () => string,
+): FilterField => ({
+  key,
+  type,
+  get label() {
+    return name();
+  },
+});
+
 /** A value of a `choice` as people read it. */
 export const optionName = (field: FilterField, value: string): string =>
   field.nameOf?.(value) ?? value;

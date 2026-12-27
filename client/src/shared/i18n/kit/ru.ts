@@ -1,3 +1,5 @@
+import { plural } from '../words';
+
 import type { KitTexts } from './en';
 
 export const RU: KitTexts = {
@@ -105,5 +107,28 @@ export const RU: KitTexts = {
     isNot: 'не равно',
     contains: 'содержит',
     notContains: 'не содержит',
+  },
+  season: 'Сезон',
+  select: {
+    choose: 'Выберите',
+    clear: label => `Очистить: ${label}`,
+    filtersOf: label => `Фильтры: ${label}`,
+    chosen: label => `Выбрано: ${label}`,
+    remove: option => `Убрать: ${option}`,
+    count: n => `Выбрано: ${n}`,
+    options: n =>
+      `${n} ${plural('ru', n, { one: 'вариант', few: 'варианта', many: 'вариантов', other: 'варианта' })}`,
+    nothing: 'Ничего не найдено. Очистите поиск.',
+    nothingFiltered:
+      'Ничего не найдено. Очистите поиск или переключите фильтр.',
+    turn: (filter, now) => `${filter}: ${now}, нажмите, чтобы переключить`,
+  },
+  position: {
+    label: 'Позиция',
+    none: 'не выбрана',
+    direction: 'Направление',
+    chooseDirection: 'Выберите направление',
+    choosePosition: 'Выберите позицию',
+    nobody: 'Без',
   },
 };

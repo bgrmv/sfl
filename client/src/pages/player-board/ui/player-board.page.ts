@@ -32,6 +32,7 @@ import {
   captainRecord,
   mvpMedals,
   seasonSaturdays,
+  type SaturdayCell,
   formOf,
   formInjuredOf,
   numberCards,
@@ -70,6 +71,16 @@ import { type Fact, PlayerFactsComponent } from './player-facts';
 import { PlayerSaturdaysComponent } from './player-saturdays';
 import { PlayerTopComponent } from './player-top';
 import { type PlayerYear, PlayerYearsComponent } from './player-years';
+import { numberText, percentText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
+
+/** Not real: the block needs the captains of every game (FF_PLAYER_CAPTAIN_H2_H). */
+const MADE_UP_RIVALS = [
+  { name: 'Wolf', games: 8, record: '4–1–3', diff: '+2' }, // i18n-same
+  { name: 'Tank', games: 7, record: '3–2–2', diff: '+1' }, // i18n-same
+];
 
 type Load<T> =
   { state: 'loading' } | { state: 'ok'; data: T | null } | { state: 'error' };
@@ -196,9 +207,9 @@ type ProfileLoad = Load<PlayerProfileDTO>;
     <div class="k-page k-page--loose">
       <nav
         class="k-small k-muted"
-        aria-label="Breadcrumb"
+        [attr.aria-label]="t().path"
       >
-        <a [routerLink]="'/stats' | sflPage">Players</a>
+        <a [routerLink]="'/stats' | sflPage">{{ t().players }}</a>
         / {{ player()?.displayName ?? '…' }}
       </nav>
 
@@ -207,28 +218,28 @@ type ProfileLoad = Load<PlayerProfileDTO>;
       } @else if (failed()) {
         <sfl-state
           kind="error"
-          title="The player did not load"
-          text="The server did not answer. Try again in a minute."
+          [title]="t().failed"
+          [text]="t().later"
         >
           <button
             sflBtn
             type="button"
             (click)="load()"
           >
-            Try again
+            {{ t().again }}
           </button>
         </sfl-state>
       } @else if (!player()) {
         <sfl-state
-          title="Player not found"
-          text="The link is old or the player was removed."
+          [title]="t().notFound"
+          [text]="t().notFoundText"
         >
           <a
             *sflPage="'/stats'"
             sflBtn
             routerLink="/stats"
           >
-            All players
+            {{ t().allPlayers }}
           </a>
         </sfl-state>
       } @else {
@@ -250,9 +261,9 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             @if (isNew(p)) {
               <sfl-badge
                 tone="outline"
-                title="The first five games in the league"
+                [title]="t().newcomerHint"
               >
-                New
+                {{ t().newcomer }}
               </sfl-badge>
             }
             @if (fanGames()) {
@@ -279,33 +290,33 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 <span>№ {{ p.number }}</span>
               }
               @if (isCaptain()) {
-                <sfl-badge tone="accent">Captain</sfl-badge>
+                <sfl-badge tone="accent">{{ t().captain }}</sfl-badge>
               }
               @if (isNew(p)) {
                 <sfl-badge
                   tone="outline"
-                  title="The first five games in the league"
+                  [title]="t().newcomerHint"
                 >
-                  New
+                  {{ t().newcomer }}
                 </sfl-badge>
               }
               @if (fanGames()) {
                 <sfl-fan-mark [text]="fanText(fanGames())" />
               }
               <sfl-badge>
-                {{ career()?.totalGames ?? 0 }} days in the league
+                {{ t().inLeague(l().games(career()?.totalGames ?? 0)) }}
               </sfl-badge>
             </sfl-player-header>
             <div class="k-row">
               <sfl-stat
-                [label]="'Points · ' + season()"
-                [value]="points()"
+                [label]="t().pointsOf(season())"
+                [value]="num(points())"
                 [accent]="true"
                 metric="points"
               />
               @if (rank()) {
                 <sfl-stat
-                  label="Rank"
+                  [label]="t().rank"
                   [value]="'#' + rank()"
                   metric="place"
                 />
@@ -317,7 +328,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               variant="ghost"
               routerLink="/compare"
             >
-              ⇄ Compare with another player
+              ⇄ {{ t().compareWith }}
             </a>
           </div>
         }
@@ -325,30 +336,31 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         <div class="k-row">
           @if (!summaryOn() || tabs().length > 1) {
             <sfl-segmented
-              label="Tab"
+              [label]="t().tab"
+              [labels]="t().tabs"
               [options]="tabs()"
               [value]="tab()"
-              (changed)="tab.set($event)"
+              (changed)="tab.set($any($event))"
             />
           }
           @if (summaryOn()) {
             <select
               class="k-select season"
-              aria-label="Season"
-              (change)="pick(seasonKeyOf($any($event.target).value))"
+              [attr.aria-label]="t().season"
+              (change)="pick($any($event.target).value)"
             >
-              @for (s of seasons(); track s) {
+              @for (k of keys(); track k) {
                 <option
-                  [value]="s"
-                  [selected]="s === season()"
+                  [value]="k"
+                  [selected]="k === key()"
                 >
-                  {{ s }}
+                  {{ label(k) }}
                 </option>
               }
             </select>
           } @else {
             <sfl-segmented
-              label="Season"
+              [label]="t().season"
               [options]="seasons()"
               [value]="season()"
               (changed)="pick(seasonKeyOf($event))"
@@ -362,12 +374,12 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               variant="ghost"
               routerLink="/compare"
             >
-              ⇄ Compare
+              ⇄ {{ t().compare }}
             </a>
           }
         </div>
 
-        @if (tab() === 'Player') {
+        @if (tab() === 'player') {
           @if (tags().length) {
             <sfl-tag-chips [tags]="tags()" />
           }
@@ -377,11 +389,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
 
           @if (!meta()) {
             <sfl-state
-              title="No games yet"
-              [text]="
-                'Numbers and charts appear here after the first published game. ' +
-                nextSaturday
-              "
+              [title]="t().none"
+              [text]="t().noneText(nextSaturday())"
             >
               <a
                 *sflPage="'/games'"
@@ -389,7 +398,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 size="sm"
                 routerLink="/games"
               >
-                Games of the league
+                {{ t().leagueGames }}
               </a>
             </sfl-state>
           } @else if (summaryOn()) {
@@ -398,19 +407,19 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               [class.long]="key() === 'all' || saturdayRows().length > 20"
             >
               @if (key() !== 'all') {
-                <sfl-card title="Saturday by Saturday">
+                <sfl-card [title]="t().saturdayBySaturday">
                   @if (gamesFailed()) {
                     <sfl-state
                       kind="error"
-                      title="The games did not load"
-                      text="The server did not answer. Try again in a minute."
+                      [title]="t().gamesFailed"
+                      [text]="t().later"
                     >
                       <button
                         sflBtn
                         type="button"
                         (click)="attempt.set(attempt() + 1)"
                       >
-                        Try again
+                        {{ t().again }}
                       </button>
                     </sfl-state>
                   } @else if (gamesLoading()) {
@@ -421,11 +430,11 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       [season]="key()"
                     />
                   } @else {
-                    <p class="k-muted k-small">No published games yet.</p>
+                    <p class="k-muted k-small">{{ t().nonePublished }}</p>
                   }
                 </sfl-card>
               }
-              <sfl-card title="Season by season">
+              <sfl-card [title]="t().seasonBySeason">
                 <sfl-player-years
                   [years]="years()"
                   [current]="key()"
@@ -434,10 +443,10 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               </sfl-card>
             </div>
             <div class="quiet">
-              <sfl-card title="Goals and assists">
+              <sfl-card [title]="t().goalsAndAssists">
                 <sfl-player-facts [facts]="scored()" />
               </sfl-card>
-              <sfl-card [title]="'The team with ' + p.displayName">
+              <sfl-card [title]="t().teamWith(p.displayName)">
                 <sfl-player-facts [facts]="withTeam()" />
               </sfl-card>
               <sfl-card title="MVP">
@@ -463,7 +472,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             <sfl-section
               *sflFeature="'FF_PLAYER_NUMBERS'"
               flag="FF_PLAYER_NUMBERS"
-              title="Numbers"
+              [title]="t().numbers"
             >
               <div class="k-grid-sm">
                 @for (n of numbers(); track n.label) {
@@ -478,7 +487,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               @if (medals().length) {
                 <ul
                   class="medals"
-                  aria-label="MVP medals"
+                  [attr.aria-label]="t().medals"
                   data-medals
                 >
                   @for (m of medals(); track m.place) {
@@ -495,35 +504,32 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 </ul>
               }
               <p class="k-hint">
-                +/− is team goals minus rival goals per game, summed. Balance is
-                the outcome as a number: +1 a win, 0 a draw, −1 a loss. A header
-                goal counts double. Every number follows the rating system
-                chosen above; a season before S26/27 has the ancient one only.
+                {{ t().numbersHint }}
               </p>
             </sfl-section>
 
             <sfl-section
               *sflFeature="'FF_PLAYER_CHARTS'"
               flag="FF_PLAYER_CHARTS"
-              title="Form and trend"
+              [title]="t().charts"
             >
               <div class="k-grid">
                 <sfl-card
                   [sub]="true"
-                  title="Points per game"
+                  [title]="t().perGame"
                 >
                   @if (gamesFailed()) {
                     <sfl-state
                       kind="error"
-                      title="The games did not load"
-                      text="The server did not answer. Try again in a minute."
+                      [title]="t().gamesFailed"
+                      [text]="t().later"
                     >
                       <button
                         sflBtn
                         type="button"
                         (click)="attempt.set(attempt() + 1)"
                       >
-                        Try again
+                        {{ t().again }}
                       </button>
                     </sfl-state>
                   } @else if (gamesLoading()) {
@@ -531,15 +537,15 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                   } @else if (bars().length) {
                     <sfl-bars
                       [bars]="bars()"
-                      label="Points per game of the season"
+                      [label]="t().perGameLabel"
                     />
                     <p class="k-hint">
-                      Accent bars are wins; the label is the game number.
+                      {{ t().perGameHint }}
                     </p>
                   } @else if (key() === 'all' && lastSeason(); as last) {
                     <sfl-state
-                      title="One season at a time"
-                      text="Pick a season to see the points of every game."
+                      [title]="t().oneSeason"
+                      [text]="t().oneSeasonPoints"
                     >
                       <button
                         sflBtn
@@ -547,47 +553,35 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                         type="button"
                         (click)="pick(last)"
                       >
-                        Show {{ label(last) }}
+                        {{ t().show(label(last)) }}
                       </button>
                     </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">No published games yet.</p>
+                    <p class="k-muted k-small">{{ t().nonePublished }}</p>
                   }
                 </sfl-card>
                 <sfl-card
                   [sub]="true"
-                  title="Saturdays of the season"
+                  [title]="t().saturdays"
                 >
                   @if (gamesFailed()) {
-                    <p class="k-muted k-small">The games did not load.</p>
+                    <p class="k-muted k-small">{{ t().gamesFailed }}</p>
                   } @else if (gamesLoading()) {
                     <sfl-state kind="loading" />
                   } @else if (saturdays().length) {
                     <ul
                       class="sat"
-                      [attr.aria-label]="
-                        saturdays().length +
-                        ' Saturdays; the number is points in the game'
-                      "
+                      [attr.aria-label]="t().saturdaysLabel(saturdays().length)"
                     >
                       @for (w of saturdays(); track w.n) {
                         <li
                           [class]="w.state"
                           [class.win]="w.win"
-                          [title]="
-                            'Game ' +
-                            w.n +
-                            ': ' +
-                            (w.state === 'played'
-                              ? w.points + ' points' + (w.win ? ', win' : '')
-                              : w.state === 'missed'
-                                ? 'did not play'
-                                : 'not played yet')
-                          "
+                          [title]="cellText(w)"
                         >
                           {{
                             w.state === 'played'
-                              ? w.points
+                              ? num(w.points ?? 0)
                               : w.state === 'missed'
                                 ? '–'
                                 : ''
@@ -596,15 +590,15 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       }
                     </ul>
                     <div class="k-row k-hint">
-                      <span>Number: points</span>
-                      <span>Accent: win</span>
-                      <span>–: did not play</span>
-                      <span>Empty: not played yet</span>
+                      <span>{{ t().legend.number }}</span>
+                      <span>{{ t().legend.accent }}</span>
+                      <span>{{ t().legend.missed }}</span>
+                      <span>{{ t().legend.empty }}</span>
                     </div>
                   } @else if (key() === 'all' && lastSeason(); as last) {
                     <sfl-state
-                      title="One season at a time"
-                      text="Pick a season to see every Saturday: played, won or missed."
+                      [title]="t().oneSeason"
+                      [text]="t().oneSeasonSaturdays"
                     >
                       <button
                         sflBtn
@@ -612,17 +606,17 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                         type="button"
                         (click)="pick(last)"
                       >
-                        Show {{ label(last) }}
+                        {{ t().show(label(last)) }}
                       </button>
                     </sfl-state>
                   } @else {
-                    <p class="k-muted k-small">No published games yet.</p>
+                    <p class="k-muted k-small">{{ t().nonePublished }}</p>
                   }
                   <div class="k-row">
-                    <span class="k-label">Last five</span>
+                    <span class="k-label">{{ t().lastFive }}</span>
                     <sfl-form-dots [form]="form()" />
                     <span class="k-small k-muted">
-                      Best win streak: {{ bestStreak() }}
+                      {{ t().streak(bestStreak()) }}
                     </span>
                   </div>
                 </sfl-card>
@@ -632,12 +626,12 @@ type ProfileLoad = Load<PlayerProfileDTO>;
 
             <sfl-section
               *sflFeature="'FF_PLAYER_CHARTS'"
-              title="Where the points come from"
+              [title]="t().sources"
             >
               <div class="k-grid">
                 <sfl-card
                   [sub]="true"
-                  title="Points by source, season"
+                  [title]="t().bySource"
                 >
                   @for (s of sources(); track s.t) {
                     <div class="k-row k-between">
@@ -648,16 +642,16 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 </sfl-card>
                 <sfl-card
                   [sub]="true"
-                  title="First and second draft"
+                  [title]="t().draft.title"
                 >
                   <sfl-split-bar
                     [a]="draft().first"
                     [b]="draft().second"
-                    aLabel="1st draft"
-                    bLabel="2nd draft"
+                    [aLabel]="t().draft.first"
+                    [bLabel]="t().draft.second"
                   />
                   <p class="k-hint">
-                    Games played in the team that picked first or second.
+                    {{ t().draft.hint }}
                   </p>
                 </sfl-card>
                 <ng-container [ngTemplateOutlet]="teams" />
@@ -669,7 +663,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             <sfl-section
               *sflFeature="'FF_PLAYER_RIVALS'"
               flag="FF_PLAYER_RIVALS"
-              title="Opponents and allies"
+              [title]="t().rivals.title"
             >
               @if (profileFailed()) {
                 <ng-container [ngTemplateOutlet]="profileError" />
@@ -679,7 +673,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 <div class="k-grid">
                   <sfl-card
                     [sub]="true"
-                    title="Toughest opponents"
+                    [title]="t().rivals.opponents"
                   >
                     <ul class="k-list">
                       @for (r of opponents(); track r.player.id) {
@@ -694,20 +688,19 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                             [size]="28"
                           />
                           <span class="k-muted k-small">{{ r.rec }}</span>
-                          <b>{{ r.pct }}%</b>
+                          <b>{{ percent(r.pct / 100) }}</b>
                         </li>
                       } @empty {
-                        <li class="k-muted">Nobody yet.</li>
+                        <li class="k-muted">{{ t().rivals.nobody }}</li>
                       }
                     </ul>
                     <p class="k-hint">
-                      Win rate of {{ p.displayName }} when this player was in
-                      the other team. At least 5 games.
+                      {{ t().rivals.opponentsHint }}
                     </p>
                   </sfl-card>
                   <sfl-card
                     [sub]="true"
-                    title="Best allies"
+                    [title]="t().rivals.allies"
                   >
                     <ul class="k-list">
                       @for (r of allies(); track r.player.id) {
@@ -722,22 +715,21 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                             [size]="28"
                           />
                           <span class="k-muted k-small">{{ r.rec }}</span>
-                          <b>{{ r.pct }}%</b>
+                          <b>{{ percent(r.pct / 100) }}</b>
                         </li>
                       } @empty {
-                        <li class="k-muted">Nobody yet.</li>
+                        <li class="k-muted">{{ t().rivals.nobody }}</li>
                       }
                     </ul>
                     <p class="k-hint">
-                      Win rate of {{ p.displayName }} when this player was in
-                      the same team. At least 5 games.
+                      {{ t().rivals.alliesHint }}
                     </p>
                   </sfl-card>
                 </div>
               } @else {
                 <sfl-state
-                  title="Not enough games yet"
-                  text="Opponents and allies need at least 5 games with the same player."
+                  [title]="t().rivals.few"
+                  [text]="t().rivals.fewText"
                 >
                   @if (key() !== 'all') {
                     <button
@@ -746,7 +738,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       type="button"
                       (click)="pick('all')"
                     >
-                      Show all time
+                      {{ t().rivals.allTime }}
                     </button>
                   }
                 </sfl-state>
@@ -761,12 +753,12 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           <sfl-section
             *sflFeature="'FF_PLAYER_SEASONS'"
             flag="FF_PLAYER_SEASONS"
-            title="Seasons"
+            [title]="t().seasons"
           >
             <div class="k-scroll">
               <table class="k-table">
                 <caption class="k-visually-hidden">
-                  Statistics by season
+                  {{ t().seasonsCaption }}
                 </caption>
                 <thead>
                   <tr>
@@ -774,14 +766,14 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       sflSortKey="year"
                       [query]="tq"
                     >
-                      Season
+                      {{ t().season }}
                     </th>
                     <th
                       sflSortKey="games"
                       [query]="tq"
                       class="r"
                     >
-                      Days
+                      {{ m().games.short }}
                       <sfl-metric-hint metric="games" />
                     </th>
                     <th
@@ -789,7 +781,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       [query]="tq"
                       class="r"
                     >
-                      Goals
+                      {{ m().goals.short }}
                       <sfl-metric-hint metric="goals" />
                     </th>
                     <th
@@ -797,7 +789,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       [query]="tq"
                       class="r"
                     >
-                      Assists
+                      {{ m().assists.short }}
                       <sfl-metric-hint metric="assists" />
                     </th>
                     <th
@@ -805,7 +797,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       [query]="tq"
                       class="r"
                     >
-                      Points
+                      {{ m().points.short }}
                       <sfl-metric-hint metric="points" />
                     </th>
                     <th
@@ -829,7 +821,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       [query]="tq"
                       class="r"
                     >
-                      Balance
+                      {{ m().balance.short }}
                       <sfl-metric-hint metric="balance" />
                     </th>
                   </tr>
@@ -841,7 +833,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                       <td class="r">{{ s.games }}</td>
                       <td class="r">{{ s.goals }}</td>
                       <td class="r">{{ s.assists }}</td>
-                      <td class="r">{{ s.points }}</td>
+                      <td class="r">{{ num(s.points) }}</td>
                       <td class="r">{{ signed(s.pm) }}</td>
                       <td class="r">
                         {{ s.mvp }}
@@ -874,34 +866,34 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               </table>
             </div>
             <p class="k-hint">
-              Days are the Saturdays the player took part in. Only published
-              games count.
+              {{ t().seasonsHint }}
             </p>
           </sfl-section>
         } @else {
           <sfl-section
             *sflFeature="'FF_PLAYER_CAPTAIN_TAB'"
             flag="FF_PLAYER_CAPTAIN_TAB"
-            title="Results"
+            [title]="t().asCaptain.title"
           >
             <div class="k-grid">
               <sfl-card
                 [sub]="true"
-                title="Results as captain, by season"
+                [title]="t().asCaptain.bySeason"
               >
                 <ul class="k-list">
                   @for (r of captainRows(); track r.y) {
                     <li>
                       <b>{{ r.y }}</b>
                       <span class="k-grow"></span>
-                      {{ r.w }} W · {{ r.d }} D · {{ r.l }} L · {{ r.rate }}%
+                      {{ l().record(r.w, r.d, r.l) }} ·
+                      {{ percent(r.rate / 100) }}
                     </li>
                   } @empty {
-                    <li class="k-muted">No games as captain yet.</li>
+                    <li class="k-muted">{{ t().asCaptain.none }}</li>
                   }
                 </ul>
                 <p class="k-hint">
-                  W win, D draw, L loss. Only published games count.
+                  {{ t().asCaptain.hint }}
                 </p>
               </sfl-card>
             </div>
@@ -909,35 +901,31 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           <sfl-section
             *sflFeature="'FF_PLAYER_CAPTAIN_H2_H'"
             flag="FF_PLAYER_CAPTAIN_H2_H"
-            title="Rival captains and picks"
+            [title]="t().asCaptain.rivals"
           >
             <!-- DUMMY (FF_PLAYER_CAPTAIN_H2_H): needs the captains of every game and the draft order -->
             <div class="k-scroll">
               <table class="k-table">
                 <caption class="k-visually-hidden">
-                  Record against other captains
+                  {{ t().asCaptain.rivalsCaption }}
                 </caption>
                 <thead>
                   <tr>
-                    <th>Captain</th>
-                    <th class="r">Games</th>
-                    <th class="r">W–D–L</th>
+                    <th>{{ t().captain }}</th>
+                    <th class="r">{{ t().asCaptain.games }}</th>
+                    <th class="r">{{ m().record.short }}</th>
                     <th class="r">+/−</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>Wolf</td>
-                    <td class="r">8</td>
-                    <td class="r">4–1–3</td>
-                    <td class="r">+2</td>
-                  </tr>
-                  <tr>
-                    <td>Tank</td>
-                    <td class="r">7</td>
-                    <td class="r">3–2–2</td>
-                    <td class="r">+1</td>
-                  </tr>
+                  @for (r of madeUpRivals; track r.name) {
+                    <tr>
+                      <td>{{ r.name }}</td>
+                      <td class="r">{{ r.games }}</td>
+                      <td class="r">{{ r.record }}</td>
+                      <td class="r">{{ r.diff }}</td>
+                    </tr>
+                  }
                 </tbody>
               </table>
             </div>
@@ -949,7 +937,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           <sfl-section
             *sflFeature="'FF_PLAYER_MEDIA'"
             flag="FF_PLAYER_MEDIA"
-            title="Photo and video"
+            [title]="t().media"
           >
             <sfl-photo-grid
               [photos]="photos()"
@@ -961,7 +949,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               routerLink="/media"
               [queryParams]="{ players: id() }"
             >
-              All with this player
+              {{ t().allMedia }}
             </a>
           </sfl-section>
         }
@@ -971,7 +959,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           *sflFeature="'FF_PLAYER_RADAR'"
           flag="FF_PLAYER_RADAR"
           [sub]="!summaryOn()"
-          title="Style of play"
+          [title]="t().style"
         >
           @if (profileFailed()) {
             <ng-container [ngTemplateOutlet]="profileError" />
@@ -980,11 +968,10 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           } @else if (radar().length) {
             <sfl-radar [axes]="radar()" />
             <p class="k-hint">
-              The edge is the best of the league, the dashed line is the league
-              average. Per game; presence is the share of the league games.
+              {{ t().styleHint }}
             </p>
           } @else {
-            <p class="k-muted k-small">No published games yet.</p>
+            <p class="k-muted k-small">{{ t().nonePublished }}</p>
           }
         </sfl-card>
       </ng-template>
@@ -993,7 +980,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           *sflFeature="'FF_PLAYER_TEAMS'"
           flag="FF_PLAYER_TEAMS"
           [sub]="!summaryOn()"
-          title="Positions and teams"
+          [title]="t().teams"
         >
           @if (profileFailed()) {
             <ng-container [ngTemplateOutlet]="profileError" />
@@ -1003,7 +990,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             @for (p of positions(); track p.role) {
               <div class="k-row k-between">
                 <span>{{ p.name }}</span>
-                <b class="k-num">{{ p.pct }}%</b>
+                <b class="k-num">{{ percent(p.pct / 100) }}</b>
               </div>
             }
             @for (c of colors(); track c.name) {
@@ -1017,15 +1004,15 @@ type ProfileLoad = Load<PlayerProfileDTO>;
                 </span>
                 <span>
                   <span class="k-muted k-small">{{ c.rec }}</span>
-                  <b class="k-num">&ngsp;{{ c.pct }}%</b>
+                  <b class="k-num">&ngsp;{{ percent(c.pct / 100) }}</b>
                 </span>
               </div>
             }
             <p class="k-hint">
               @if (positions().length) {
-                Position: share of the games started in it, from S26/27.
+                {{ t().positionHint }}
               }
-              Team colour: wins–draws–losses and the win rate.
+              {{ t().colorHint }}
             </p>
           }
         </sfl-card>
@@ -1033,15 +1020,15 @@ type ProfileLoad = Load<PlayerProfileDTO>;
       <ng-template #profileError>
         <sfl-state
           kind="error"
-          title="This block did not load"
-          text="The server did not answer. Try again in a minute."
+          [title]="t().blockFailed"
+          [text]="t().later"
         >
           <button
             sflBtn
             type="button"
             (click)="attempt.set(attempt() + 1)"
           >
-            Try again
+            {{ t().again }}
           </button>
         </sfl-state>
       </ng-template>
@@ -1050,6 +1037,19 @@ type ProfileLoad = Load<PlayerProfileDTO>;
 })
 export class PlayerBoardPageComponent {
   private readonly store = inject(PlayersStatsStore);
+  protected readonly t = PLAYER_PAGE_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly m = METRIC_TEXTS;
+  protected readonly num = numberText;
+  protected readonly percent = percentText;
+  protected readonly madeUpRivals = MADE_UP_RIVALS;
+  protected cellText(w: SaturdayCell): string {
+    const t = this.t().cell;
+    const points = this.l().points(w.points ?? 0);
+    const said =
+      w.state !== 'played' ? t[w.state] : w.win ? t.win(points) : points;
+    return `${this.l().game(w.n)}: ${said}`;
+  }
   readonly id = input('');
   private readonly mediaService = inject(MediaService);
   private readonly playersService = inject(PlayersService);
@@ -1115,7 +1115,7 @@ export class PlayerBoardPageComponent {
   protected readonly system = computed(() =>
     systemOfSeason(this.chosen(), this.key()),
   );
-  protected readonly tab = signal('Player');
+  protected readonly tab = signal<'player' | 'captain'>('player');
   protected readonly picked = signal<string | null>(null);
 
   protected readonly player = computed(
@@ -1135,10 +1135,10 @@ export class PlayerBoardPageComponent {
   });
   protected readonly tabs = computed(() =>
     this.captainTabOn() && this.isCaptain()
-      ? ['Player', 'As captain']
-      : ['Player'],
+      ? ['player', 'captain']
+      : ['player'],
   );
-  private readonly keys = computed(() => {
+  protected readonly keys = computed(() => {
     const p = this.player();
     return p ? [...playedSeasons(p), 'all'] : ['all'];
   });
@@ -1157,7 +1157,9 @@ export class PlayerBoardPageComponent {
   protected readonly lastSeason = computed(
     () => this.keys().find(k => k !== 'all') ?? null,
   );
-  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly nextSaturday = computed(() =>
+    nextSaturdayText(new Date()),
+  );
   protected readonly season = computed(() => seasonLabel(this.key()));
 
   protected readonly meta = computed(() => {
@@ -1247,13 +1249,13 @@ export class PlayerBoardPageComponent {
     const m = this.meta();
     return m
       ? [
-          { t: 'Goals by foot', v: m.totalGoalsByFoot },
-          { t: 'Goals by head (×2 points)', v: m.totalGoalsByHead },
-          { t: 'Penalties', v: m.totalGoalsByPenalty },
-          { t: 'Assists', v: m.totalAssists },
+          { t: this.t().source.foot, v: m.totalGoalsByFoot },
+          { t: this.t().source.head, v: m.totalGoalsByHead },
+          { t: this.t().source.penalties, v: m.totalGoalsByPenalty },
+          { t: this.t().source.assists, v: m.totalAssists },
           // The ancient system knows no own goals (GLOSSARY «Автогол»)
           ...(this.system() === 'Positional'
-            ? [{ t: 'Own goals (−1 each)', v: m.totalGoalsByOwn }]
+            ? [{ t: this.t().source.own, v: m.totalGoalsByOwn }]
             : []),
         ]
       : [];
@@ -1380,7 +1382,7 @@ export class PlayerBoardPageComponent {
     return m ? formInjuredOf(m, this.system()) : [];
   });
   protected readonly role = computed(() =>
-    [this.isCaptain() ? 'Captain' : '', this.positions()[0]?.name ?? '']
+    [this.isCaptain() ? this.t().captain : '', this.positions()[0]?.name ?? '']
       .filter(Boolean)
       .join(' · '),
   );
@@ -1390,8 +1392,9 @@ export class PlayerBoardPageComponent {
     const seasons = p ? playedSeasons(p).length : 0;
     return [
       p?.number ? `№ ${p.number}` : '',
-      `${games} ${games === 1 ? 'game' : 'games'}` +
-        (seasons > 1 ? ` in ${seasons} seasons` : ''),
+      seasons > 1
+        ? this.t().inSeasons(this.l().games(games), seasons)
+        : this.l().games(games),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -1407,17 +1410,18 @@ export class PlayerBoardPageComponent {
   );
   protected readonly scored = computed<Fact[]>(() => {
     const m = this.meta();
+    const t = this.t().facts;
     return m
       ? [
-          { label: 'Goals by foot', value: m.totalGoalsByFoot },
+          { label: t.foot, value: m.totalGoalsByFoot },
           {
-            label: 'Goals by head',
-            note: 'count double',
+            label: t.head,
+            note: t.double,
             value: m.totalGoalsByHead,
           },
-          { label: 'Penalties', value: m.totalGoalsByPenalty },
-          { label: 'Assists', value: m.totalAssists, metric: 'assists' },
-          { label: 'Own goals', value: m.totalGoalsByOwn, metric: 'ownGoals' },
+          { label: t.penalties, value: m.totalGoalsByPenalty },
+          { label: t.assists, value: m.totalAssists, metric: 'assists' },
+          { label: t.own, value: m.totalGoalsByOwn, metric: 'ownGoals' },
         ]
       : [];
   });
@@ -1426,28 +1430,32 @@ export class PlayerBoardPageComponent {
     if (!m) return [];
     const r = ratingOf(m, this.system());
     const o = outcomesOf(m, this.system());
+    const t = this.t().facts;
     return [
       {
-        label: 'Goal difference',
+        label: t.difference,
         value: signed(r.plusMinus),
         metric: 'plusMinus',
       },
       {
-        label: 'Balance',
-        note: `${o.won} won, ${o.draws} drawn, ${o.lost} lost`,
+        label: t.balance,
+        note: t.record(o.won, o.draws, o.lost),
         value: signed(r.lastResult),
         metric: 'balance',
       },
-      { label: 'Best win streak', value: this.bestStreak() },
+      { label: t.streak, value: this.bestStreak() },
       {
-        label: '1st and 2nd draft',
+        label: t.drafts,
         value: `${this.draft().first} / ${this.draft().second}`,
       },
     ];
   });
   protected readonly mvpFacts = computed<Fact[]>(() => [
     {
-      label: this.key() === 'all' ? 'In the whole career' : 'In this season',
+      label:
+        this.key() === 'all'
+          ? this.t().facts.inCareer
+          : this.t().facts.inSeason,
       value: this.meta()?.totalMvp ?? 0,
       metric: 'mvp',
     },
@@ -1455,7 +1463,7 @@ export class PlayerBoardPageComponent {
       ? []
       : [
           {
-            label: 'In the whole career',
+            label: this.t().facts.inCareer,
             value: this.career()?.totalMvp ?? 0,
           },
         ]),

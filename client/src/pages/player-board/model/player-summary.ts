@@ -6,6 +6,9 @@ import {
   type MetadataView,
   type RatingSystem,
 } from '@entities/player';
+import { numberText, percentText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
 
 export interface SaturdayGame {
   number: number;
@@ -46,13 +49,6 @@ export function barsOf(values: readonly (number | null)[]) {
   }));
 }
 
-/** 1st, 2nd, 3rd, 4th, 11th. */
-export function ordinal(n: number): string {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  const end = teen ? undefined : ['st', 'nd', 'rd'][(n % 10) - 1];
-  return `${n}${end ?? 'th'}`;
-}
-
 interface Ranked {
   rank: number;
   pts: number;
@@ -64,10 +60,8 @@ export function placeNote(
   points: number,
 ): string {
   const others = rows.filter(r => r.rank === rank).length - 1;
-  return (
-    `${points} ${points === 1 ? 'point' : 'points'}` +
-    (others > 0 ? `, shared with ${others} more` : '')
-  );
+  const said = LEAGUE_TEXTS().points(points);
+  return others > 0 ? PLAYER_PAGE_TEXTS().figures.shared(said, others) : said;
 }
 
 export interface Figure {
@@ -88,25 +82,34 @@ export function figuresOf(
   const games = m.totalGames;
   const run = winRun(outcomes);
   const share = (part: number) => (games ? part / games : 0);
+  const t = PLAYER_PAGE_TEXTS().figures;
+  const list = (...parts: (string | false)[]) =>
+    parts.filter(Boolean).join(', ');
   return [
     rank
       ? {
-          value: ordinal(rank),
-          label: 'Place',
+          value: t.place(rank),
+          label: t.placeName,
           note: placeNote(rows, rank, points),
         }
-      : { value: String(points), label: 'Points', note: 'not in the ranking' },
+      : { value: numberText(points), label: t.points, note: t.unranked },
     {
       value: `${m.totalGoals} + ${m.totalAssists}`,
-      label: 'Goals and assists',
-      note:
-        `${share(m.totalGoals + m.totalAssists).toFixed(1)} a game` +
-        (m.totalGoalsByHead ? `, ${m.totalGoalsByHead} by head` : ''),
+      label: t.scored,
+      note: list(
+        t.perGame(
+          numberText(share(m.totalGoals + m.totalAssists), {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+        ),
+        m.totalGoalsByHead > 0 && t.byHead(m.totalGoalsByHead),
+      ),
     },
     {
-      value: `${Math.round(share(won) * 100)}%`,
-      label: 'Games won',
-      note: `${won} of ${games}` + (run > 1 ? `, ${run} in a row` : ''),
+      value: percentText(share(won)),
+      label: t.won,
+      note: list(t.of(won, games), run > 1 && t.inRow(run)),
     },
   ];
 }

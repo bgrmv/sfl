@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { FilterChipsComponent } from './filter-chips';
 import { IconComponent } from './icon';
 import { AvatarComponent, ButtonDirective } from './primitives';
@@ -255,7 +256,7 @@ let seq = 0;
           <button
             type="button"
             class="clear"
-            [attr.aria-label]="'Clear ' + label()"
+            [attr.aria-label]="t().select.clear(label())"
             (click)="clear()"
           >
             ×
@@ -279,7 +280,7 @@ let seq = 0;
             <sfl-filter-chips
               [filters]="filters()"
               [state]="filterState()"
-              [label]="'Filters of ' + label()"
+              [label]="t().select.filtersOf(label())"
               (stateChange)="onFilters($event)"
               (keydown.escape)="closeToField($event)"
             />
@@ -381,7 +382,7 @@ let seq = 0;
     @if (multiple() && chosenMany().length) {
       <ul
         class="chosen"
-        [attr.aria-label]="'Chosen, ' + label()"
+        [attr.aria-label]="t().select.chosen(label())"
       >
         @for (o of chosenMany(); track o.id) {
           <li>
@@ -390,7 +391,7 @@ let seq = 0;
               variant="ghost"
               size="sm"
               type="button"
-              [attr.aria-label]="'Remove ' + o.label"
+              [attr.aria-label]="t().select.remove(o.label)"
               [disabled]="disabled()"
               (click)="remove(o.id)"
             >
@@ -424,12 +425,14 @@ export class SelectComponent {
   /** Which chips are on; lives as long as the select, not the open list. */
   readonly filterState = model<SelectFilterState>({});
   readonly label = input.required<string>();
-  readonly placeholder = input('Choose');
+  /** Empty: "Choose" in the language of the page. */
+  readonly placeholder = input('');
   readonly error = input('');
   readonly disabled = input(false);
   /** Off: a value is always needed, so there is no "Clear" (the kind of a goal, S10.85). */
   readonly clearable = input(true);
 
+  protected readonly t = KIT_TEXTS;
   protected readonly uid = `sfl-select-${++seq}`;
   protected readonly open = signal(false);
   protected readonly query = signal('');
@@ -467,8 +470,8 @@ export class SelectComponent {
   );
   protected readonly hint = computed(() =>
     this.multiple() && this.filled()
-      ? `${this.chosenMany().length} chosen`
-      : this.placeholder(),
+      ? this.t().select.count(this.chosenMany().length)
+      : this.placeholder() || this.t().select.choose,
   );
   private readonly groups = computed(() =>
     groupOptions(
@@ -493,10 +496,9 @@ export class SelectComponent {
   protected readonly status = computed(() => {
     if (!this.open()) return '';
     const n = this.flat().length;
-    if (n) return `${n} ${n === 1 ? 'option' : 'options'}`;
-    return this.filters().length
-      ? 'Nothing matches. Clear the search or switch a filter.'
-      : 'Nothing matches. Clear the search.';
+    const words = this.t().select;
+    if (n) return words.options(n);
+    return this.filters().length ? words.nothingFiltered : words.nothing;
   });
 
   constructor() {

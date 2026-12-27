@@ -5,6 +5,7 @@ import {
   input,
   model,
 } from '@angular/core';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { opLabel } from '@shared/lib/table-query';
 import type {
   SelectFilter,
@@ -22,7 +23,7 @@ const OFF: SelectFilterChoice = { on: false, op: 'is' };
 @Component({
   selector: 'sfl-filter-chips',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'group', '[attr.aria-label]': 'label()' },
+  host: { role: 'group', '[attr.aria-label]': 'label() || t().table.ready' },
   styles: `
     :host {
       display: flex;
@@ -86,7 +87,7 @@ const OFF: SelectFilterChoice = { on: false, op: 'is' };
         </button>
         <button
           type="button"
-          [attr.aria-label]="c.label + ': ' + c.word + ', press to switch'"
+          [attr.aria-label]="t().select.turn(c.label, c.word)"
           (click)="set(c.key, { on: true, op: c.op === 'is' ? 'isNot' : 'is' })"
         >
           {{ c.word }}
@@ -98,7 +99,9 @@ const OFF: SelectFilterChoice = { on: false, op: 'is' };
 export class FilterChipsComponent {
   readonly filters = input.required<readonly SelectFilter[]>();
   readonly state = model<SelectFilterState>({});
-  readonly label = input('Filters');
+  /** Empty: "Filters" in the language of the page. */
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
 
   protected readonly chips = computed(() =>
     this.filters().map(f => {

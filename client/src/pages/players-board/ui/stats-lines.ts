@@ -6,7 +6,10 @@ import {
   type RankingRow,
 } from '@entities/player';
 import type { PlaceShift } from '@sfl/domain';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { KIT } from '@shared/ui/kit';
+import { STATS_TEXTS } from '../i18n';
 
 /**
  * The ranking in short lines (S10.189): the place, the player, the main numbers and the points
@@ -66,7 +69,7 @@ import { KIT } from '@shared/ui/kit';
     }
   `,
   template: `
-    <ol [attr.aria-label]="label()">
+    <ol [attr.aria-label]="label() || t().ranking">
       @for (r of rows(); track r.id) {
         <li>
           <span class="place">{{ r.rank }}</span>
@@ -83,8 +86,9 @@ import { KIT } from '@shared/ui/kit';
             [deceased]="r.deceased"
             [bold]="true"
           >
-            {{ r.days }} {{ r.days === 1 ? 'game' : 'games' }} · {{ r.goals }} +
-            {{ r.assists }} · {{ signed(r.pm) }}
+            {{ l().games(r.days) }} · {{ num(r.goals) }} +
+            {{ num(r.assists) }} ·
+            {{ signed(r.pm) }}
             <sfl-place-shift [shift]="trends().get(r.id)" />
           </sfl-player-chip>
           <sfl-form-dots
@@ -92,8 +96,8 @@ import { KIT } from '@shared/ui/kit';
             [injured]="r.formInjured"
           />
           <span class="points">
-            {{ r.pts }}
-            <span class="k-visually-hidden">points</span>
+            {{ num(r.pts) }}
+            <span class="k-visually-hidden">{{ t().words.points(r.pts) }}</span>
           </span>
           <span
             class="meter"
@@ -105,8 +109,7 @@ import { KIT } from '@shared/ui/kit';
       }
     </ol>
     <p class="k-hint">
-      Under a name: games, goals + assists, then +/−. All the numbers are in the
-      table.
+      {{ t().linesHint }}
     </p>
   `,
 })
@@ -115,7 +118,12 @@ export class StatsLinesComponent {
   /** The points of the leader: the whole bar. */
   readonly most = input.required<number>();
   readonly trends = input<ReadonlyMap<string, PlaceShift>>(new Map());
-  readonly label = input('Player ranking');
+  /** Empty: "Player ranking" in the language of the page. */
+  readonly label = input('');
+
+  protected readonly t = STATS_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly num = numberText;
 
   protected readonly signed = signed;
   protected readonly part = (r: RankingRow) => shareOf(r.pts, this.most());

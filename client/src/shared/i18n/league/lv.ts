@@ -13,6 +13,7 @@ export const LV: LeagueTexts = {
     D: { letter: 'N', name: 'Neizšķirts' },
     L: { letter: 'Z', name: 'Zaudējums' },
   },
+  record: (won, draws, lost) => `${won} U · ${draws} N · ${lost} Z`,
   systems: { Ancient: 'Vecā sistēma', Positional: 'Jaunā sistēma' },
   unknown: 'Nezināms spēlētājs',
   goals: n => count(n, 'vārtu', 'vārti', 'vārti'),
@@ -45,4 +46,7 @@ export const LV: LeagueTexts = {
   medals: { 1: 'Zelts', 2: 'Sudrabs', 3: 'Bronza' },
   mvpMedals: { 1: 'MVP zelts', 2: 'MVP sudrabs', 3: 'MVP bronza' },
   nextSaturday: day => `Tuvākā sestdiena: ${day}.`,
+  players: n => count(n, 'spēlētāju', 'spēlētājs', 'spēlētāji'),
+  points: n => count(n, 'punktu', 'punkts', 'punkti'),
+  allTime: { name: 'Visas sezonas', inline: 'visas sezonas' },
 };

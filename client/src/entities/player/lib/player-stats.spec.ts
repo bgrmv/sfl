@@ -1,5 +1,5 @@
 import { METRICS } from '@shared/config/metric-catalog';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
   adminCallName,
@@ -33,6 +33,8 @@ import {
   type MetadataView,
   type PlayerLike,
 } from './player-stats';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 type SeasonGame = PlayerSeasonGamesDTO['games'][number];
 
@@ -681,5 +683,28 @@ describe('winRun: the wins in a row that still go on (S10.192)', () => {
     expect(winRun(['W', 'L', 'W', 'W'])).toBe(2);
     expect(winRun(['W', 'W', 'D'])).toBe(0);
     expect(winRun([])).toBe(0);
+  });
+});
+
+describe('the numbers of a player in Russian (S10.211)', () => {
+  beforeEach(async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+  });
+  afterEach(() => showLanguage('en'));
+
+  it('the tiles have Russian names and a comma in a fraction', () => {
+    const cards = numberCards(meta(), 'Ancient', 1);
+    expect(cards.map(c => c.label)).toEqual(
+      expect.arrayContaining(['Матчи', 'Голы', 'Место', 'Процент побед']),
+    );
+    expect(cards.find(c => c.metric === 'points')?.sub).toMatch(
+      /^\d+,\d за матч$/,
+    );
+    expect(cards.find(c => c.metric === 'winRate')?.value).toMatch(/%$/);
+  });
+
+  it('a half keeps its sign and gets a comma', () => {
+    expect([0.5, -0.5, 0].map(signed)).toEqual(['+0,5', '-0,5', '0']);
   });
 });

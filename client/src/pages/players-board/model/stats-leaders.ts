@@ -14,16 +14,10 @@ export function sharingLast(rows: readonly RankingRow[]): string[] {
     .map(r => r.name);
 }
 
-const NUMBERS = [
-  { key: 'goals', label: 'Goals' },
-  { key: 'assists', label: 'Assists' },
-  { key: 'pm', label: 'Best +/−' },
-  { key: 'mvp', label: 'MVP' },
-] as const;
+const NUMBERS = ['goals', 'assists', 'pm', 'mvp'] as const;
 
 export interface Best {
-  key: (typeof NUMBERS)[number]['key'];
-  label: string;
+  key: (typeof NUMBERS)[number];
   row: RankingRow;
   value: number;
   /** How many more players have the same number. */
@@ -35,12 +29,12 @@ export interface Best {
  * first, then the higher place. A number nobody has above zero has no best.
  */
 export function bestOf(rows: readonly RankingRow[]): Best[] {
-  return NUMBERS.flatMap(({ key, label }) => {
+  return NUMBERS.flatMap(key => {
     const value = Math.max(0, ...rows.map(r => r[key]));
     if (!value) return [];
     const equal = rows
       .filter(r => r[key] === value)
       .sort((a, b) => a.days - b.days || a.rank - b.rank);
-    return [{ key, label, row: equal[0], value, others: equal.length - 1 }];
+    return [{ key, row: equal[0], value, others: equal.length - 1 }];
   });
 }

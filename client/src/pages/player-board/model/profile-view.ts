@@ -1,5 +1,4 @@
 import {
-  roleInfo,
   type PlayerPair,
   type PlayerProfileDTO,
   type PlayerRecord,
@@ -7,15 +6,8 @@ import {
 } from '@sfl/schemas';
 import { EnumTeamColor, teamColorLabel, teamColorVar } from '@entities/team';
 import type { RadarAxis } from '@shared/ui/kit';
-
-const AXES: Record<PlayerStyleAxis['axis'], string> = {
-  goals: 'Goals',
-  assists: 'Assists',
-  headers: 'Headers',
-  wins: 'Wins',
-  mvp: 'MVP',
-  presence: 'Presence',
-};
+import { positionText } from '@shared/lib/position-text';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
 
 const percent = (part: number, whole: number) =>
   Math.round((part / whole) * 100);
@@ -27,7 +19,11 @@ const recordOf = (r: PlayerRecord) => ({
 });
 
 export const radarAxes = (style: readonly PlayerStyleAxis[]): RadarAxis[] =>
-  style.map(s => ({ t: AXES[s.axis], a: s.value, b: s.average }));
+  style.map(s => ({
+    t: PLAYER_PAGE_TEXTS().axes[s.axis],
+    a: s.value,
+    b: s.average,
+  }));
 
 /** Opponents or allies with the person of each; one the page does not know is left out. */
 export const pairRows = <P extends { id: string }>(
@@ -57,7 +53,7 @@ export const positionRows = (positions: PlayerProfileDTO['positions']) => {
   const all = positions.reduce((sum, p) => sum + p.games, 0);
   return positions.map(p => ({
     ...p,
-    name: roleInfo(p.role)?.name ?? p.role,
+    name: positionText(p.role),
     pct: percent(p.games, all),
   }));
 };
