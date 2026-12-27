@@ -4,8 +4,9 @@ import type { NameView } from '@sfl/domain';
 export interface KnownPerson {
   name?: string;
   nickname?: string;
-  /** Only when the server sent it: it decides who may see a surname (S10.95). */
+  /** Only when the server sent it: a hidden one goes to the staff alone (S10.168). */
   surname?: string;
+  surnameHidden?: boolean;
   surnameLetter?: string;
 }
 
@@ -19,6 +20,7 @@ interface SentUser {
   name?: string;
   nickname?: string;
   surname?: string;
+  surnameHidden?: boolean;
   initials?: string;
 }
 
@@ -35,11 +37,12 @@ export class PersonDirectory {
     for (const { id, user } of players) {
       if (!user || typeof user !== 'object') continue;
       const sent = user as SentUser;
-      const { name, nickname, surname, initials } = sent;
+      const { name, nickname, surname, surnameHidden, initials } = sent;
       const person = {
         name,
         nickname,
         surname,
+        surnameHidden,
         surnameLetter: initials && [...initials][1],
       };
       known.set(id, person);
@@ -54,14 +57,14 @@ export class PersonDirectory {
   }
 }
 
-/** What a hint may say of a surname: `whole` in the admin area only (`ADMIN_NAMES`). */
+/** What a hint says of a hidden surname: whole in the admin area only (`ADMIN_NAMES`). */
 export const NAME_VIEW = new InjectionToken<NameView>('NAME_VIEW', {
   providedIn: 'root',
-  factory: () => 'initial',
+  factory: () => 'site',
 });
 
 /** For the layout of the admin area and its dialogs: those are made outside of the layout. */
 export const ADMIN_NAMES = {
   provide: NAME_VIEW,
-  useValue: 'whole' satisfies NameView,
+  useValue: 'staff' satisfies NameView,
 };

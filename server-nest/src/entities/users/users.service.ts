@@ -106,6 +106,7 @@ export class UsersService {
     nickname?: string;
     name?: string;
     surname?: string;
+    surnameHidden?: boolean;
     birthDate?: Date;
     roles: string[];
   }) {
@@ -172,6 +173,7 @@ export class UsersService {
       name: user.name ?? '',
       surname: user.surname ?? '',
       nickname: user.nickname ?? null,
+      surnameHidden: !!user.surnameHidden,
       avatar: user.avatar || null,
       email: user.email ?? null,
       roles: (user.roles as Role[]).map(role => role.name),
@@ -213,7 +215,7 @@ export class UsersService {
     if ((input.email ?? null) !== (target.email ?? null)) {
       await this.guardAccount(id, actor, 'email');
     }
-    return this.updateProfile(id, input);
+    return this.updateProfile(id, input, 'wholeName');
   }
 
   /**
@@ -355,7 +357,12 @@ export class UsersService {
     const target = await this.accountWithRoles(id);
     const changed = Object.entries(body).filter(
       ([key, value]) =>
-        !sameValue(value, (target as unknown as Record<string, unknown>)[key]),
+        !sameValue(
+          value,
+          key === 'surnameHidden'
+            ? !!target.surnameHidden
+            : (target as unknown as Record<string, unknown>)[key],
+        ),
     );
     if (!changed.length) return;
 
@@ -373,6 +380,7 @@ export class UsersService {
   async updateProfile(
     id: string,
     input: ProfileInput | AdminUserUpdateInput,
+    nameOfPlayer: keyof PlayerNames = 'displayName',
   ): Promise<Profile> {
     const { nickname, ...rest } = input;
     const { email, ...fields } = rest as Partial<AdminUserUpdateInput>;
@@ -393,7 +401,20 @@ export class UsersService {
       .exec();
     if (!res.matchedCount)
       throw new NotFoundException(refusal('USER_NOT_FOUND'));
-    return this.profile(id, 'wholeName');
+    return this.profile(id, nameOfPlayer);
+  }
+
+  /** The person hides the own surname on the site, or opens it again (S10.168). */
+  async setSurnameHidden(id: string, surnameHidden: boolean): Promise<Profile> {
+    const res = await this.userModel
+      .updateOne(
+        { _id: new mongoose.Types.UUID(id) },
+        { $set: { surnameHidden } },
+      )
+      .exec();
+    if (!res.matchedCount)
+      throw new NotFoundException(refusal('USER_NOT_FOUND'));
+    return this.profile(id);
   }
 
   /** The own birthday (S10.180): the date an admin wrote down is seen here too. */
@@ -843,6 +864,7 @@ export class UsersService {
               email: '',
               identities: '',
               nickname: '',
+              surnameHidden: '',
               preferences: '',
               googleSub: '',
               password: '',

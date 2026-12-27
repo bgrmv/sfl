@@ -13,6 +13,7 @@ import { PositionTileComponent } from './position-tile';
 import { ShirtComponent } from './shirt';
 import { TeamNameComponent } from './team-name';
 import { KIT_TEXTS } from '@shared/i18n/kit';
+import { type NamedPerson, PeopleTextComponent } from './people-text';
 import { positionText } from '@shared/lib/position-text';
 
 /** Every chart is `role="img"` with a text alternative (audit of the canvas, finding 5). */
@@ -381,7 +382,12 @@ export class PitchComponent {
 /** Score board of two teams; what is inside the element stands under the score. */
 @Component({
   selector: 'sfl-scoreboard',
-  imports: [FlipDigitsComponent, ShirtComponent, TeamNameComponent],
+  imports: [
+    PeopleTextComponent,
+    FlipDigitsComponent,
+    ShirtComponent,
+    TeamNameComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -489,7 +495,12 @@ export class PitchComponent {
               [name]="aName()"
               [person]="aPerson()"
             />
-            <span class="sub">{{ aSub() }}</span>
+            <span class="sub">
+              <sfl-people-text
+                [text]="aSub()"
+                [people]="people()"
+              />
+            </span>
           </div>
         </div>
         <sfl-flip-digits
@@ -513,7 +524,12 @@ export class PitchComponent {
               [name]="bName()"
               [person]="bPerson()"
             />
-            <span class="sub">{{ bSub() }}</span>
+            <span class="sub">
+              <sfl-people-text
+                [text]="bSub()"
+                [people]="people()"
+              />
+            </span>
           </div>
         </div>
       </div>
@@ -531,6 +547,8 @@ export class ScoreboardComponent {
   readonly bPerson = input<string | null | undefined>(null);
   readonly aSub = input('');
   readonly bSub = input('');
+  /** The people that the lines under the teams may name. */
+  readonly people = input<readonly NamedPerson[]>([]);
   /** The colour of a team puts its shirt on the board, with the number of the captain (S10.182). */
   readonly aColor = input('');
   readonly bColor = input('');

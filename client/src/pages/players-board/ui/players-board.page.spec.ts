@@ -247,11 +247,11 @@ describe('PlayersBoardPageComponent', () => {
     });
   });
 
-  it('shows no surname, whoever looks: neither in a hint nor as a nickname (S10.95)', async () => {
+  it('shows no hidden surname, whoever looks: neither in a hint nor as a nickname (S10.95, S10.168)', async () => {
     const forStaff = (id: string, nickname: string) => ({
       ...person(id, `${id} P.`, numbers(10)),
       wholeName: `${id} Petrov`,
-      user: { name: id, surname: 'Petrov', nickname },
+      user: { name: id, surname: 'Petrov', surnameHidden: true, nickname },
     });
     const { el, choose } = await open([
       forStaff('Ivan', 'Vanya'),
@@ -271,13 +271,18 @@ describe('PlayersBoardPageComponent', () => {
     expect(el.textContent).toContain('Vanya');
   });
 
-  it('the cards of people show no surname either (S10.198)', async () => {
+  it('the cards of people show no hidden surname either (S10.198)', async () => {
     const { el } = await open(
       [
         {
           ...person('p1', 'Oleg P.', numbers(10)),
           wholeName: 'Oleg Petrov',
-          user: { name: 'Oleg', surname: 'Petrov', nickname: 'Петров' },
+          user: {
+            name: 'Oleg',
+            surname: 'Petrov',
+            surnameHidden: true,
+            nickname: 'Петров',
+          },
         },
       ],
       '/players',

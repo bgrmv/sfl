@@ -443,6 +443,7 @@ export function gameView(
     ],
     story: game.description,
     storyAuthor: game.storyAuthor ?? '',
+    storyAuthorPlayerId: game.storyAuthorPlayerId,
     storyAuthorFan: !!game.storyAuthorFan,
     storyAuthorDeceased: !!game.storyAuthorDeceased,
     // The fans (S10.141): a player by the name the page knows, with a link; anyone else as text

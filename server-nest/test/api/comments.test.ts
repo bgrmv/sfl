@@ -55,11 +55,12 @@ describe('API: comments', () => {
     );
   });
 
-  it('the public reads the first letter of the surname, the admin area the whole (S10.95)', async () => {
+  it('the public reads the first letter of a hidden surname, the admin area the whole (S10.95, S10.168)', async () => {
     const users = t.model('User');
     const me = await users.findOne({ email: 'user@sfl.test' });
     await users.updateOne({ _id: me!._id }, { surname: 'Secret' });
     try {
+      await users.updateOne({ _id: me!._id }, { surnameHidden: true });
       const sent = (await send('Who am I')).body.data;
       expect(sent.name).toBe('User S.');
       const queue = await t.api().get('/rest/comments/queue').set(auth());
@@ -74,7 +75,7 @@ describe('API: comments', () => {
     } finally {
       await users.updateOne(
         { _id: me!._id },
-        { $unset: { surname: 1, nickname: 1 } },
+        { $unset: { surname: 1, nickname: 1, surnameHidden: 1 } },
       );
     }
   });

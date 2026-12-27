@@ -104,6 +104,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           [b]="w.summary().score[1]"
           [aSub]="w.captainName(w.teams()[0].id)"
           [bSub]="w.captainName(w.teams()[1].id)"
+          [people]="w.named()"
         />
       }
       @if (w.chance(); as c) {
@@ -178,7 +179,12 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
                   [people]="w.named()"
                 />
                 &ngsp;
-                <small>{{ c.hint }}</small>
+                <small>
+                  <sfl-people-text
+                    [text]="c.hint"
+                    [people]="w.named()"
+                  />
+                </small>
               </span>
               @if (c.step !== null) {
                 <button

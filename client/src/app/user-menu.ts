@@ -7,7 +7,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PersonNameComponent } from '@shared/ui/kit';
 import { Router, RouterLink } from '@angular/router';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { AuthService } from '@shared/auth/auth.service';
@@ -16,6 +15,7 @@ import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { FeatureDirective, PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
+import { PersonNameComponent } from '@shared/ui/kit/person-name';
 import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 
 /**

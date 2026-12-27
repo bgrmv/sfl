@@ -7,10 +7,15 @@ export const EN = {
     title: 'About me',
     photo: 'My photo',
     googlePhoto: 'Use my Google photo',
-    nicknameHint:
-      "Unique in the league. A linked player is shown by the player's nickname.",
+    nicknameHint: 'Unique in the league. Shown in the hint at your name.',
     from: (service: string) => `From ${service}`,
     readOnly: '(read-only):',
+  },
+  surname: {
+    label: 'My surname on the site',
+    choices: { whole: 'Show', letter: 'Hide' },
+    seen: (name: string) =>
+      `Everyone sees you as "${name}". The staff always sees the whole surname.`,
   },
   player: {
     title: 'My player',

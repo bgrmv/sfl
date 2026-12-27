@@ -4,7 +4,7 @@ export const LV: RegistrationTexts = {
   title: 'Konta izveide',
   google: 'Google konts:',
   whoSees:
-    'Pie jūsu komentāriem ir redzams vārds un uzvārda pirmais burts, pilnu uzvārdu redz tikai organizatori.',
+    'Vārds un uzvārds ir redzams vietnē, piemēram, pie jūsu komentāriem. Uzvārdu var paslēpt profilā: tad ir redzams tikai tā pirmais burts.',
   suggests: name => `Google iesaka: ${name}`,
   use: 'Izmantot',
   agree: 'Es piekrītu',

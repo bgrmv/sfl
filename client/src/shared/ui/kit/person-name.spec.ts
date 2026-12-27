@@ -163,10 +163,21 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
     expect(who.classList).not.toContain('has-tip');
   });
 
-  it('a player by the id: outside the admin area the surname is one letter, even when it came', () => {
+  it('a player by the id: name, nickname and the open surname, for everybody (S10.168)', () => {
     const { alone } = player({
       name: 'Ivan',
       surname: 'Petrov',
+      nickname: 'Vanya',
+    });
+    alone.act(hover());
+    expect(words(alone.tip())).toBe('Ivan «Vanya» Petrov');
+  });
+
+  it('a hidden surname is one letter outside the admin area, even when it came to the staff', () => {
+    const { alone } = player({
+      name: 'Ivan',
+      surname: 'Petrov',
+      surnameHidden: true,
       nickname: 'Vanya',
     });
     alone.act(hover());
@@ -179,9 +190,14 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
     expect(words(alone.tip())).toBe('Ivan P.');
   });
 
-  it('the admin area says the whole surname', () => {
+  it('the admin area says a hidden surname whole', () => {
     const { alone } = player(
-      { name: 'Ivan', surname: 'Petrov', nickname: 'Petrov' },
+      {
+        name: 'Ivan',
+        surname: 'Petrov',
+        surnameHidden: true,
+        nickname: 'Petrov',
+      },
       'admin',
     );
     alone.act(hover());

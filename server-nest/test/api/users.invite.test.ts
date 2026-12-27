@@ -165,6 +165,27 @@ describe('API: inviting a person and the card of an account (S10.93)', () => {
       expect(cleared.body.data).toMatchObject({ nickname: null, email: null });
     });
 
+    it('hides the surname at the request of the person; a card without a word about it keeps it (S10.168)', async () => {
+      const { player, userId } = await playerAccount();
+      const own = {
+        name: 'Test',
+        surname: 'Secret',
+        nickname: player.nickname,
+        email: `${player.nickname}@sfl.test`,
+      };
+      const seen = async () =>
+        (await t.api().get(`/rest/players/${player.id}`)).body.data.displayName;
+
+      const open = await update(userId, { ...own, surnameHidden: false });
+      expect(open.body.data.surnameHidden).toBe(false);
+      expect(await seen()).toMatch(/^Test Secret/);
+
+      await update(userId, { ...own, surnameHidden: true });
+      const kept = await update(userId, own);
+      expect(kept.body.data.surnameHidden).toBe(true);
+      expect(await seen()).toMatch(/^Test S\./);
+    });
+
     it('a taken address is a conflict', async () => {
       await invite(person('taken@gmail.test'));
       const { userId } = await playerAccount();

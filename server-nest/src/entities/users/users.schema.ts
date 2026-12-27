@@ -18,6 +18,7 @@ export interface IUser {
   email?: string | null;
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
+  surnameHidden?: boolean;
   preferences?: UserPreferences;
   blockedAt?: Date;
   archivedAt?: Date;
@@ -107,6 +108,13 @@ export class User implements IUser {
   /** The own choice of the person, nobody else sets it (S10.180); none is no consent. */
   @Prop({ type: String, enum: BIRTHDAY_VISIBILITIES })
   birthdayVisibility?: BirthdayVisibility | null;
+
+  /**
+   * The surname is a letter on the site (S10.168): the person asked for it here or through an
+   * admin. Absent or `false`: the surname is open.
+   */
+  @Prop({ type: Boolean })
+  surnameHidden?: boolean;
 
   /** ISO 3166-1 alpha-2, e.g. `LV`. */
   @Prop({ type: String, match: /^[A-Z]{2}$/ })

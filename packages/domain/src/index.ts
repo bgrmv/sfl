@@ -25,7 +25,6 @@ export * from './game-course.js';
 export * from './score-check.js';
 export * from './halves.js';
 export * from './outcomes.js';
-export * from './story-author.js';
 export * from './person-name.js';
 export * from './fan-tally.js';
 export * from './captains-tournament.js';

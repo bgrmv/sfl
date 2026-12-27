@@ -3,21 +3,27 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { autoReviewComment } from '@sfl/domain';
 import type {
   CommentInQueueDTO,
   CommentInput,
   CommentModeration,
 } from '@sfl/schemas';
-import { Model, Types } from 'mongoose';
+import { Connection, Model, Types } from 'mongoose';
 
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
 import { User } from '../users/users.schema';
 import { Comment } from './comment.schema';
-import { FORMER_USER } from '../users/story-authors';
+import { playersOf } from '../users/players-of';
 import { refusal } from 'src/shared/utils/refusal';
-import { staffName, visitorName } from '../users/visitor-name';
+import {
+  FORMER_USER,
+  PERSON_NAME_FIELDS,
+  staffName,
+  visitorName,
+  type PersonNameFields as Person,
+} from '../users/visitor-name';
 
 /** A list of comments is capped: the newest first. */
 const LIST_LIMIT = 200;
@@ -27,8 +33,6 @@ const RECENT_LIMIT = 20;
 
 export { FORMER_USER };
 
-type Person = Pick<User, 'name' | 'surname' | 'nickname'>;
-
 const uuid = (id: string) => new Types.UUID(id) as unknown as string;
 
 @Injectable()
@@ -37,6 +41,7 @@ export class CommentsService {
     @InjectModel(Comment.name) private readonly model: Model<Comment>,
     @InjectModel(Game.name) private readonly games: Model<IGame>,
     @InjectModel(User.name) private readonly users: Model<User>,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   /** Only a published, not deleted game has comments (S13.7): the public sees no other. */
@@ -53,7 +58,7 @@ export class CommentsService {
       throw new NotFoundException(refusal('GAME_NOT_FOUND'));
     }
     const author = await this.users
-      .findById(uuid(authorId), { name: 1, surname: 1, nickname: 1 })
+      .findById(uuid(authorId), PERSON_NAME_FIELDS)
       .lean<Person>();
     const recent = await this.model
       .find({ authorId }, { text: 1, createdAt: 1 })
@@ -167,17 +172,21 @@ export class CommentsService {
       ? await this.users
           .find(
             { _id: { $in: ids.map(uuid) } },
-            { name: 1, surname: 1, nickname: 1, deceasedAt: 1 },
+            `${PERSON_NAME_FIELDS} deceasedAt`,
           )
           .lean<(Person & { _id: unknown; deceasedAt?: Date })[]>()
       : [];
     const authors = new Map(people.map(p => [String(p._id), p]));
+    const players = await playersOf(this.connection, ids.map(uuid));
     return comments.map(comment => {
       const json = comment.toJSON() as Record<string, any>;
       if (comment.authorId) {
         const author = authors.get(comment.authorId);
         json.name = author ? nameOf(author) : FORMER_USER;
         if (author?.deceasedAt) json.deceased = true;
+        // The page takes the hint at the name from the player (S10.95)
+        const playerId = players.get(comment.authorId);
+        if (author && playerId) json.playerId = playerId;
       }
       return json;
     });

@@ -302,6 +302,7 @@ type Load =
                     @for (tile of group.tiles; track tile.label) {
                       <sfl-stat
                         [label]="tile.label"
+                        [people]="people()"
                         [value]="tile.value"
                       />
                     }
@@ -322,7 +323,11 @@ type Load =
                           </span>
                         </span>
                         <b class="k-num">{{ g.score }}</b>
-                        <span class="k-small">{{ g.result }}</span>
+                        <sfl-people-text
+                          class="k-small"
+                          [text]="g.result"
+                          [people]="people()"
+                        />
                       </li>
                     }
                   </ul>
@@ -449,6 +454,9 @@ export class ComparePeoplePageComponent {
       { key: 'b', title: who('B'), row: this.b() },
     ];
   });
+  protected readonly people = computed(() =>
+    this.pair().flatMap(r => (r ? [{ id: r.id, name: r.name }] : [])),
+  );
   /** Who the address names and the season does not have. */
   protected readonly absent = computed(() => {
     const shown = this.pair().map(r => r?.id);

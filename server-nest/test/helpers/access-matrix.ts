@@ -750,6 +750,13 @@ export const CLOSED: Case[] = [
     path: () => '/me/birthday',
     body: () => ({ birthDate: null, visibility: 'hidden' }),
   },
+  {
+    name: 'PUT /me/surname',
+    anyRole: true,
+    method: 'put',
+    path: () => '/me/surname',
+    body: () => ({ hidden: false }),
+  },
   // "This is me" (S10.91)
   {
     name: 'POST /claims',

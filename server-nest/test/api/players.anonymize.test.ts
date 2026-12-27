@@ -84,6 +84,7 @@ describe('API: anonymize a player (S8.4)', () => {
           { provider: 'google', sub: 'sub-of-a2', linkedAt: new Date() },
         ],
         nickname: 'OwnNickOfA2',
+        surnameHidden: true,
       },
     );
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
@@ -96,6 +97,8 @@ describe('API: anonymize a player (S8.4)', () => {
     expect(stored).not.toHaveProperty('email');
     // The own nickname of the account (S10.90) is personal too
     expect(stored).not.toHaveProperty('nickname');
+    // The choice goes with the surname (S10.168)
+    expect(stored).not.toHaveProperty('surnameHidden');
   });
 
   it('the games and the statistics of the player stay', async () => {

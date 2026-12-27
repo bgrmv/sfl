@@ -194,7 +194,10 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="difference"
         data-difference
       >
-        {{ text }}
+        <sfl-people-text
+          [text]="text"
+          [people]="people()"
+        />
       </p>
     }
     @for (name of newcomers(); track name) {
@@ -202,7 +205,10 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="k-hint"
         data-newcomer
       >
-        {{ t().newcomer(name) }}
+        <sfl-people-text
+          [text]="t().newcomer(name)"
+          [people]="people()"
+        />
       </p>
     }
     @if (d.meetings.games) {
@@ -268,6 +274,10 @@ export class CaptainsDuelComponent {
   protected readonly difference = computed(() =>
     differenceText(this.duel().difference, this.aName(), this.bName()),
   );
+  protected readonly people = computed(() => [
+    { id: this.aPerson(), name: this.aName() },
+    { id: this.bPerson(), name: this.bName() },
+  ]);
   protected readonly newcomers = computed(() => [
     ...(this.duel().a ? [] : [this.aName()]),
     ...(this.duel().b ? [] : [this.bName()]),

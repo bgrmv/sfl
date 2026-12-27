@@ -102,7 +102,12 @@ import { WizardState } from '../../model/wizard.state';
             <span class="k-visually-hidden">
               , {{ c.optional ? 'optional' : words[c.state] }}
             </span>
-            <small>{{ c.hint }}</small>
+            <small>
+              <sfl-people-text
+                [text]="c.hint"
+                [people]="w.named()"
+              />
+            </small>
           </span>
           @if (c.state !== 'ok' && c.step !== null) {
             <button

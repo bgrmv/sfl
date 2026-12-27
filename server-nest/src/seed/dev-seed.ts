@@ -673,6 +673,7 @@ export async function seedDev(
       name: p.name,
       surname: p.surname,
       nickname: p.nickname,
+      ...(p.surnameHidden ? { surnameHidden: true } : {}),
       country: ['LV', 'RU', 'GB', 'EE'][i % 4],
       birthDate: new Date(
         Date.UTC(1980 + (i % 22), (i * 5) % 12, 1 + (i % 27)),

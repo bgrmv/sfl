@@ -170,8 +170,8 @@ export const teamInGameInputSchema = z.object({ id: text, ...teamFields });
 // ---- Player ------------------------------------------------------------------
 
 /**
- * The person behind a player. `id`, `email` and `hasGoogle` are sent to an ADMIN only, `surname`
- * to who opens the admin area (S10.95); everybody gets `name`, `nickname`, `initials` and `avatar` (S8.10, S10.155). The email is
+ * The person behind a player. `id`, `email` and `hasGoogle` are sent to an ADMIN only, a hidden
+ * `surname` to who opens the admin area (S10.95); everybody gets `name`, `nickname`, `initials`, `avatar` and an open `surname` (S8.10, S10.155, S10.168). The email is
  * the Google address the person signs in with (S8.19).
  */
 export const playerUserShape = z.object({
@@ -180,8 +180,10 @@ export const playerUserShape = z.object({
   hasGoogle: z.optional(z.boolean()),
   name: z.optional(z.string()),
   surname: z.optional(z.string()),
-  /** The nickname of the person (S10.155); absent for the site when it says the surname (S10.95). */
+  /** The nickname of the person (S10.155); absent for the site when it says a hidden surname (S10.95). */
   nickname: z.optional(z.string()),
+  /** The surname is hidden on the site (S10.168); told only with the surname itself. */
+  surnameHidden: z.optional(z.boolean()),
   avatar: z.optional(z.string()),
   /** `ИП`: the first letters of the name and the surname, shown without a picture (S13.10). */
   initials: z.optional(z.string()),
@@ -231,8 +233,8 @@ export type TopFansQuery = z.infer<typeof topFansQuerySchema>;
 export const playerShape = z.object({
   id: z.string(),
   /**
-   * The name to show, made by the server (`displayNames` of `@sfl/domain`, S10.95): "Ivan P.",
-   * namesakes with the number.
+   * The name to show, made by the server (`displayNames` of `@sfl/domain`, S10.95): "Ivan Petrov",
+   * "Ivan P." when the surname is hidden (S10.168), namesakes with the number.
    */
   displayName: z.string(),
   /** "Ivan Petrov": for the admin area, sent only to who opens it. */
@@ -782,6 +784,8 @@ export const commentShape = z.object({
   text: z.string(),
   status: z.enum(COMMENT_STATUSES),
   createdAt: z.optional(z.string()),
+  /** The player of the author, if he is one: the page takes the hint at the name from him (S10.95). */
+  playerId: z.optional(z.string()),
   /** The author has died (S8.32). */
   deceased: z.optional(z.boolean()),
 });
@@ -1150,10 +1154,12 @@ export const gameShape = z.object({
   /** The account that wrote the story (S10.132), only for the staff; none when nobody signed it. */
   storyAuthorId: z.nullish(z.string()),
   /**
-   * Its name as the server makes it from the profile ("Ivo P. (Ivo11)", `storyAuthorName`),
+   * Its name as the server makes it from the profile ("Ivo Petrov", `visitorName`),
    * "Former user" for a deleted account; empty without an author.
    */
   storyAuthor: z._default(z.string(), ''),
+  /** The player of the author, if he is one: the page takes the hint at the name from him (S10.95). */
+  storyAuthorPlayerId: z.optional(z.string()),
   /** The author of the story is a fan of this game (S10.141): the scarf next to the name. */
   storyAuthorFan: z.optional(z.boolean()),
   /** The author of the story has died (S8.32). */
@@ -1949,6 +1955,10 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
+/** The own surname on the site (S10.168): `PUT /me/surname`, `hidden` leaves its first letter. */
+export const surnameInputSchema = z.object({ hidden: z.boolean() });
+export type SurnameInput = z.infer<typeof surnameInputSchema>;
+
 // ---- Birthdays (S10.180) -----------------------------------------------------------
 
 /** Who is told the birthday: nobody, or everybody the day and the month, or with the age. */
@@ -2076,6 +2086,8 @@ export const profileSchema = z.object({
   id: z.string(),
   name: z.string(),
   surname: z.string(),
+  /** The site shows only the first letter of the surname (S10.168). */
+  surnameHidden: z.boolean(),
   nickname: z.nullable(z.string()),
   email: z.nullable(z.string()),
   roles: z.array(z.string()),
@@ -2151,6 +2163,8 @@ export type UserInviteInput = z.infer<typeof userInviteInputSchema>;
 
 /** An admin changes the own fields of a person and the address; `null` takes the address away (S10.93). */
 export const adminUserUpdateInputSchema = z.extend(profileInputSchema, {
+  /** At the request of the person (S10.168); left out, it stays as it is. */
+  surnameHidden: z.optional(z.boolean()),
   email: z.nullable(googleEmail),
 });
 export type AdminUserUpdateInput = z.infer<typeof adminUserUpdateInputSchema>;

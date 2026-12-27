@@ -27,6 +27,7 @@ import { PreferencesCardComponent } from './preferences-card.component';
 import { ProfileService } from '../api/profile.service';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { SurnameChoiceComponent } from './surname-choice.component';
 import { PROFILE_TEXTS } from '../i18n';
 
 /**
@@ -45,6 +46,7 @@ import { PROFILE_TEXTS } from '../i18n';
     RouterLink,
     ClaimPlayerComponent,
     PreferencesCardComponent,
+    SurnameChoiceComponent,
     ...KIT,
   ],
   providers: [ProfileService],
@@ -158,6 +160,12 @@ import { PROFILE_TEXTS } from '../i18n';
               }
             </div>
           </form>
+          @if (p.surname) {
+            <sfl-surname-choice
+              [profile]="p"
+              (saved)="profile.set($event)"
+            />
+          }
           @for (i of p.identities; track i.provider) {
             <div class="k-row">
               @if (pictureSource(i.picture, 32); as picture) {

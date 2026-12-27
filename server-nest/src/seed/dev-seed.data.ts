@@ -21,6 +21,8 @@ export interface SeedPlayer {
   captain?: boolean;
   /** Out of the games after this week of the last season: an injury. */
   injuredAfterWeek?: number;
+  /** The surname is a letter on the site (S10.168). */
+  surnameHidden?: boolean;
 }
 
 const p = (
@@ -31,7 +33,10 @@ const p = (
   tier: Tier,
   from: number,
   to: number,
-  extra: Pick<SeedPlayer, 'captain' | 'injuredAfterWeek'> = {},
+  extra: Pick<
+    SeedPlayer,
+    'captain' | 'injuredAfterWeek' | 'surnameHidden'
+  > = {},
 ): SeedPlayer => ({
   nickname,
   name,
@@ -46,7 +51,9 @@ const p = (
 /** Synthetic people: nobody here is real. Latin and Cyrillic on purpose. */
 export const SEED_PLAYERS: SeedPlayer[] = [
   // Goalkeepers
-  p('Kalnins', 'Jānis', 'Kalniņš', GK, 'core', 2024, 2027),
+  p('Kalnins', 'Jānis', 'Kalniņš', GK, 'core', 2024, 2027, {
+    surnameHidden: true,
+  }),
   p('Ivanych', 'Сергей', 'Иванов', GK, 'core', 2024, 2027),
   p('Bobby', 'Robert', 'Hale', GK, 'regular', 2024, 2026),
   p('Stena', 'Андрей', 'Стенин', GK, 'regular', 2024, 2027),
@@ -55,7 +62,9 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   // Defenders
   p('Bear', 'Дмитрий', 'Медведев', DEF, 'core', 2024, 2027),
   p('Roman', 'Roman', 'Petrov', DEF, 'core', 2024, 2027, { captain: true }),
-  p('Tank', 'Viktor', 'Bērziņš', DEF, 'core', 2024, 2027),
+  p('Tank', 'Viktor', 'Bērziņš', DEF, 'core', 2024, 2027, {
+    surnameHidden: true,
+  }),
   p('Shield', 'Alexander', 'Grant', DEF, 'regular', 2024, 2027),
   p('Kirill', 'Кирилл', 'Орлов', DEF, 'core', 2024, 2027),
   p('Jonny', 'Jonathan', 'Reed', DEF, 'regular', 2024, 2027),

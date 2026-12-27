@@ -51,25 +51,28 @@ const STORED = [
           <ul>
             <li>
               <b>Games and results.</b>
-              Nickname, shirt number, position and the statistics of every game.
-              This is the history of the league; everyone can see it.
+              Name, surname, nickname, shirt number, position and the statistics
+              of every game. This is the history of the league; everyone can see
+              it.
             </li>
             <li>
               <b>Account.</b>
-              Everyone sees your first name, the first letter of your surname
-              and your picture next to the nickname; without a picture, the
-              first letters of the name and the surname. The whole surname is
-              seen only by the league staff in the admin area; a nickname that
-              is your surname is not shown to others either. The Google address
-              you sign in with is seen only by the league administrator and is
-              not sent to other visitors. Your birth date is seen by you and by
-              the staff who keep the list of players; the site tells it to
-              everyone only if you choose so in your profile: the day and the
-              month, or your age too, a week before the day. A country can be
-              stored; nobody sees it. The league keeps no passwords: you sign in
-              with Google, and of your Google account only its address and its
-              id are stored. How the pages open for you (the preferences of your
-              profile) is kept with the account and seen by you alone.
+              Everyone sees your name, your surname, your nickname and your
+              picture; without a picture, the first letters of the name and the
+              surname. You can hide the surname at any time in your profile, or
+              ask the league administrator to do it: then everyone sees only its
+              first letter, a nickname that is your surname is not shown either,
+              and the whole surname is seen only by the league staff in the
+              admin area. The Google address you sign in with is seen only by
+              the league administrator and is not sent to other visitors. Your
+              birth date is seen by you and by the staff who keep the list of
+              players; the site tells it to everyone only if you choose so in
+              your profile: the day and the month, or your age too, a week
+              before the day. A country can be stored; nobody sees it. The
+              league keeps no passwords: you sign in with Google, and of your
+              Google account only its address and its id are stored. How the
+              pages open for you (the preferences of your profile) is kept with
+              the account and seen by you alone.
             </li>
             <li>
               <b>Request for access.</b>
@@ -89,9 +92,9 @@ const STORED = [
             <li>
               <b>Comments.</b>
               A comment on a game is written from your account. Visitors see it
-              with your first name and the first letter of your surname after a
-              moderator approves it. If the account is deleted, the comment
-              stays with the name "Former user".
+              with your name and surname (or its first letter, if you hid it)
+              after a moderator approves it. If the account is deleted, the
+              comment stays with the name "Former user".
             </li>
             <li>
               <b>Sign-in.</b>

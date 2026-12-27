@@ -14,6 +14,7 @@ import { playerNames } from '../players/utils/player-names';
 import { PlayerClaim } from './player-claim.schema';
 import { User } from './users.schema';
 import { AccountActor, UsersService } from './users.service';
+import { PERSON_NAME_FIELDS } from './visitor-name';
 import { refusal } from 'src/shared/utils/refusal';
 
 /** Why the other pending claims on a player end when one is approved. */
@@ -30,6 +31,7 @@ type UserRow = {
   name?: string;
   surname?: string;
   nickname?: string;
+  surnameHidden?: boolean;
   email?: string;
   identities?: {
     provider: string;
@@ -222,7 +224,7 @@ export class PlayerClaimsService {
     const playerUsers = await this.users
       .find(
         { _id: { $in: players.map(p => p.user).filter(Boolean) as string[] } },
-        'name surname nickname',
+        PERSON_NAME_FIELDS,
       )
       .lean<UserRow[]>();
     const claimants = staff
@@ -239,6 +241,7 @@ export class PlayerClaimsService {
     return claims.map(c => {
       const p = byPlayer.get(String(c.playerId));
       const pu = p ? byUser.get(String(p.user)) : undefined;
+      const hidden = !staff && !!pu?.surnameHidden;
       const person = staff ? byUser.get(c.userId) : undefined;
       const google = person?.identities?.find(i => i.provider === 'google');
       return {
@@ -254,10 +257,10 @@ export class PlayerClaimsService {
             names.get(String(c.playerId))?.[
               staff ? 'wholeName' : 'displayName'
             ] ?? '',
-          nickname: staff ? (pu?.nickname ?? '') : publicNickname(pu ?? {}),
+          nickname: hidden ? publicNickname(pu ?? {}) : (pu?.nickname ?? ''),
           number: p?.number ?? null,
           name: pu?.name || null,
-          surname: staff ? pu?.surname || null : null,
+          surname: hidden ? null : pu?.surname || null,
         },
         ...(staff
           ? {

@@ -82,7 +82,7 @@ export interface PlayerLike {
   id: string;
   /** The names the server made for the reader (S10.95). */
   displayName: string;
-  /** With the surname, for the admin area; the server gives it to the staff only. */
+  /** With the surname even when it is hidden, for the admin area; only the staff gets it. */
   wholeName?: string;
   number?: number;
   /** The photo an admin set (S15.4). */
@@ -90,11 +90,12 @@ export interface PlayerLike {
   metadata?: unknown;
   /** Fewer than five games so far (GLOSSARY «Новичок»), said by the server (S10.46). */
   newcomer?: boolean;
-  /** The person: everybody gets the name, only the staff the surname (S10.95). */
+  /** The person: a hidden surname goes to the staff only, with the mark (S10.95, S10.168). */
   user?:
     | {
         name?: string;
         surname?: string;
+        surnameHidden?: boolean;
         /** The nickname of the person (S10.155). */
         nickname?: string;
         avatar?: string;
@@ -318,8 +319,8 @@ const userOf = (p: Pick<PlayerLike, 'user'>) =>
   typeof p.user === 'object' ? p.user : undefined;
 
 /**
- * The nickname for the pages of everybody: one that says the hidden surname is hidden with it
- * (the owner, 2026-12-25). The staff receives the surname, so the client hides it itself.
+ * The nickname for the pages of everybody: one that says a hidden surname is hidden with it
+ * (the owner, 2026-12-25). The staff receives both, so the client hides it itself.
  */
 export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
   return publicNickname(userOf(p) ?? {});
@@ -327,7 +328,7 @@ export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
 
 /**
  * How the league calls a player where a name stands for a team, "Team Vanya" (the owner,
- * 2026-12-18 and 2026-12-22): the nickname, else "Team Ivan P.". In the admin: `adminCallName`.
+ * 2026-12-18 and 2026-12-22): the nickname, else "Team Ivan Petrov". In the admin: `adminCallName`.
  */
 export function callName(p: Pick<PlayerLike, 'user' | 'displayName'>): string {
   return shownNickname(p) || p.displayName;
@@ -339,7 +340,7 @@ export function nicknameUnder(p: PlayerLike): string {
   return nickname === p.displayName ? '' : nickname;
 }
 
-/** "Ivan Petrov": the name in the admin area, the only place that shows a surname (S10.95). */
+/** "Ivan Petrov": the name in the admin area, where a hidden surname is whole too (S10.95). */
 export function adminNameOf(
   p: Pick<PlayerLike, 'displayName' | 'wholeName'>,
 ): string {
@@ -362,7 +363,7 @@ export function adminNicknameUnder(p: Named): string {
   return nickname === adminNameOf(p) ? '' : nickname;
 }
 
-/** "Ivan P. #7"; a namesake has the number in the name already (S10.95). */
+/** "Ivan Petrov #7"; a namesake has the number in the name already (S10.95). */
 export function withNumber(p: {
   displayName: string;
   number?: number | null;

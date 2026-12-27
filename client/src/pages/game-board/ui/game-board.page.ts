@@ -738,6 +738,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <sfl-game-story
               [text]="v.story"
               [author]="v.storyAuthor"
+              [authorPlayer]="v.storyAuthorPlayerId"
               [authorFan]="v.storyAuthorFan"
               [authorDeceased]="!!v.storyAuthorDeceased"
             />

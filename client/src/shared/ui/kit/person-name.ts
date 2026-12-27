@@ -25,7 +25,7 @@ const OWNERS = `${PRESSED}, [role="img"]`;
  * The one way to show a person (S10.95, S10.154): a dotted line under the name and the hint
  * `Ivan «Vanya» Petrov`, the nickname in gold. The visible text is `text`, by default
  * `Ivan Petrov`. A player is given by the id, `[of]`: who he is comes from
- * `PersonDirectory`, and `NAME_VIEW` says how much of the surname is told. An account without a
+ * `PersonDirectory`, and `NAME_VIEW` says whether a hidden surname is told. An account without a
  * player gives its parts.
  *
  * Hover, focus or a tap shows the hint, Escape, a second tap or a scroll hides it. Inside a link
@@ -144,7 +144,7 @@ export class PersonNameComponent {
   readonly name = input<string | null>();
   readonly nickname = input<string | null>();
   readonly surname = input<string | null>();
-  /** What is written on the page, when it is not the name of the hint: `Ivan P.` */
+  /** What is written on the page, when it is not the name of the hint: `Ivan Petrov #7` */
   readonly text = input<string | null>();
 
   private readonly features = inject(FeatureService);
@@ -170,7 +170,7 @@ export class PersonNameComponent {
         nickname: this.nickname(),
         surname: this.surname(),
       },
-      'whole',
+      'staff',
     );
   });
   protected readonly plain = computed(() =>

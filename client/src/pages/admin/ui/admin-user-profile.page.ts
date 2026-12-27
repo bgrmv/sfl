@@ -215,6 +215,16 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   [value]="surname()"
                   (input)="surname.set($any($event.target).value)"
                 />
+                <label class="k-check">
+                  <input
+                    id="user-surname-hidden"
+                    type="checkbox"
+                    [disabled]="!rights().edit"
+                    [checked]="surnameHidden()"
+                    (change)="surnameHidden.set($any($event.target).checked)"
+                  />
+                  Hide the surname on the site (at the request of the person)
+                </label>
               </div>
               <div class="k-field">
                 <label for="user-nickname">Nickname</label>
@@ -531,6 +541,7 @@ export class AdminUserProfilePageComponent {
 
   protected readonly name = signal('');
   protected readonly surname = signal('');
+  protected readonly surnameHidden = signal(false);
   protected readonly nickname = signal('');
   protected readonly email = signal('');
 
@@ -660,6 +671,7 @@ export class AdminUserProfilePageComponent {
     this.profile.set(profile);
     this.name.set(profile.name ?? '');
     this.surname.set(profile.surname ?? '');
+    this.surnameHidden.set(!!profile.surnameHidden);
     this.nickname.set(profile.nickname ?? '');
     this.email.set(profile.email ?? '');
   }
@@ -679,6 +691,7 @@ export class AdminUserProfilePageComponent {
     const parsed = adminUserUpdateInputSchema.safeParse({
       name: this.name(),
       surname: this.surname(),
+      surnameHidden: this.surnameHidden(),
       nickname: this.nickname().trim() || null,
       email: this.email().trim() || null,
     });
