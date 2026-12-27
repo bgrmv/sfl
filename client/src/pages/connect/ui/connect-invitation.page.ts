@@ -43,8 +43,12 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             <p>
               <span class="k-eyebrow">{{ t().yours }}</span>
               <strong class="player">
-                {{ preview()?.player?.displayName }}
+                <sfl-person-name
+                  [name]="preview()?.player?.displayName"
+                  [nickname]="nickname()"
+                />
               </strong>
+              &ngsp;
               @if (nickname()) {
                 <span class="k-muted">{{ nickname() }}</span>
               }

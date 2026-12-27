@@ -27,7 +27,12 @@ import {
   seasonRibbon,
   type IGameDTO,
 } from '@entities/game';
-import { PlayersService, PlayersStore, adminCallName } from '@entities/player';
+import {
+  PlayersService,
+  PlayersStore,
+  adminCallName,
+  adminNameOf,
+} from '@entities/player';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { TableQuery } from '@shared/lib/table-query';
@@ -374,6 +379,7 @@ const MARKS: readonly GameMark[] = [
         <sfl-admin-games-list
           [items]="workItems()"
           [season]="season()"
+          [nameOf]="nameOf()"
           [nickOf]="nickOf()"
           [busy]="busy()"
           [only]="workParts()"
@@ -789,6 +795,12 @@ export class AdminGamesPageComponent {
   private readonly features = inject(FeatureService);
   private readonly router = inject(Router);
   private readonly notify = injectNotifier();
+  protected readonly nameOf = computed(() => {
+    const names = new Map(
+      this.players.playersEntities().map(p => [p.id, adminNameOf(p)]),
+    );
+    return (id: string) => names.get(id);
+  });
   /** Names of the captains for "Team <captain>" (S10.97). */
   protected readonly nickOf = computed(() => {
     const names = new Map(

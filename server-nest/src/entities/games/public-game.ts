@@ -19,6 +19,7 @@ const PUBLIC_FIELDS = [
   'kornatovskyNote',
   'description',
   'storyAuthor',
+  'storyAuthorPlayerId',
   'storyAuthorFan',
   'storyAuthorDeceased',
   'tagIds',

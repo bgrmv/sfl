@@ -143,9 +143,20 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       class="vs"
       aria-hidden="true"
     >
-      <span class="a">{{ aName() }}</span>
+      <span class="a">
+        <sfl-person-name
+          [of]="aPerson()"
+          [text]="aName()"
+        />
+      </span>
+      &ngsp;
       <span class="mark">VS</span>
-      <span>{{ bName() }}</span>
+      <span>
+        <sfl-person-name
+          [of]="bPerson()"
+          [text]="bName()"
+        />
+      </span>
     </div>
     <table>
       <caption class="k-visually-hidden">
@@ -153,9 +164,19 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       </caption>
       <thead class="k-visually-hidden">
         <tr>
-          <th scope="col">{{ aName() }}</th>
+          <th scope="col">
+            <sfl-person-name
+              [of]="aPerson()"
+              [text]="aName()"
+            />
+          </th>
           <th scope="col">{{ t().measure }}</th>
-          <th scope="col">{{ bName() }}</th>
+          <th scope="col">
+            <sfl-person-name
+              [of]="bPerson()"
+              [text]="bName()"
+            />
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -173,7 +194,10 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="difference"
         data-difference
       >
-        {{ text }}
+        <sfl-people-text
+          [text]="text"
+          [people]="people()"
+        />
       </p>
     }
     @for (name of newcomers(); track name) {
@@ -181,7 +205,10 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="k-hint"
         data-newcomer
       >
-        {{ t().newcomer(name) }}
+        <sfl-people-text
+          [text]="t().newcomer(name)"
+          [people]="people()"
+        />
       </p>
     }
     @if (d.meetings.games) {
@@ -192,8 +219,20 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         {{ t().met(d.meetings.games, d.meetings.draws) }}
       </p>
       <div class="met">
-        <span>{{ aName() }} {{ d.meetings.aWins }}</span>
-        <span>{{ d.meetings.bWins }} {{ bName() }}</span>
+        <span>
+          <sfl-person-name
+            [of]="aPerson()"
+            [text]="aName()"
+          />
+          {{ d.meetings.aWins }}
+        </span>
+        <span>
+          {{ d.meetings.bWins }}
+          <sfl-person-name
+            [of]="bPerson()"
+            [text]="bName()"
+          />
+        </span>
       </div>
       <div
         class="bar"
@@ -225,6 +264,9 @@ export class CaptainsDuelComponent {
   readonly duel = input.required<SystemDuel>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  /** The ids of the captains, for the hints at the names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aColor = input.required<string>();
   readonly bColor = input.required<string>();
 
@@ -232,6 +274,10 @@ export class CaptainsDuelComponent {
   protected readonly difference = computed(() =>
     differenceText(this.duel().difference, this.aName(), this.bName()),
   );
+  protected readonly people = computed(() => [
+    { id: this.aPerson(), name: this.aName() },
+    { id: this.bPerson(), name: this.bName() },
+  ]);
   protected readonly newcomers = computed(() => [
     ...(this.duel().a ? [] : [this.aName()]),
     ...(this.duel().b ? [] : [this.bName()]),

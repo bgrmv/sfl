@@ -307,7 +307,10 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
               >
                 @if (cup.champion) {
                   <p class="k-head">
-                    {{ t().next.champion(cup.champion) }}
+                    <sfl-people-text
+                      [text]="t().next.champion(cup.champion)"
+                      [people]="[{ id: cup.championId, name: cup.champion }]"
+                    />
                   </p>
                 }
                 @if (staff() && cup.unknown.length) {
@@ -340,7 +343,10 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                     class="k-head"
                     data-champion
                   >
-                    {{ t().next.champion(cup.champion) }}
+                    <sfl-people-text
+                      [text]="t().next.champion(cup.champion)"
+                      [people]="[{ id: cup.championId, name: cup.champion }]"
+                    />
                   </p>
                 }
                 @if (staff() && cup.unknown.length) {
@@ -358,11 +364,21 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                   >
                     @for (p of cup.pairs; track $index) {
                       <li [attr.data-planned]="p.planned || p.calendar || null">
-                        <b>{{ p.first }}</b>
+                        <b>
+                          <sfl-person-name
+                            [of]="p.firstId"
+                            [text]="p.first"
+                          />
+                        </b>
                         &ngsp;
                         <span class="k-muted">{{ m().firstDraft.short }}</span>
                         {{ t().next.versus }}
-                        <b>{{ p.second }}</b>
+                        <b>
+                          <sfl-person-name
+                            [of]="p.secondId"
+                            [text]="p.second"
+                          />
+                        </b>
                         &ngsp;
                         <span class="k-muted">{{ m().secondDraft.short }}</span>
                         <div class="k-small k-muted">{{ p.reason }}</div>
@@ -453,10 +469,16 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                       <tr data-played>
                         <td>{{ g.label }}</td>
                         <td [class.won]="g.winner === 'first'">
-                          {{ g.first }}
+                          <sfl-person-name
+                            [of]="g.firstId"
+                            [text]="g.first"
+                          />
                         </td>
                         <td [class.won]="g.winner === 'second'">
-                          {{ g.second }}
+                          <sfl-person-name
+                            [of]="g.secondId"
+                            [text]="g.second"
+                          />
                         </td>
                         <td>
                           <a
@@ -475,8 +497,18 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                     @for (g of c.ahead; track g.order) {
                       <tr data-ahead>
                         <td>{{ g.order }}</td>
-                        <td>{{ g.first }}</td>
-                        <td>{{ g.second }}</td>
+                        <td>
+                          <sfl-person-name
+                            [of]="g.firstId"
+                            [text]="g.first"
+                          />
+                        </td>
+                        <td>
+                          <sfl-person-name
+                            [of]="g.secondId"
+                            [text]="g.second"
+                          />
+                        </td>
                         <td class="k-muted">
                           {{
                             g.late
@@ -710,8 +742,12 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                           <td>{{ r.rank }}</td>
                           <td>
                             <a [routerLink]="['/players', r.id] | sflPage">
-                              {{ r.name }}
+                              <sfl-person-name
+                                [of]="r.id"
+                                [text]="r.name"
+                              />
                             </a>
+                            &ngsp;
                             @if (r.deceased) {
                               <sfl-memorial-ribbon />
                             }
@@ -806,7 +842,12 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                                 </span>
                               </th>
                               @for (c of cup.rows; track c.id) {
-                                <th scope="col">{{ c.name }}</th>
+                                <th scope="col">
+                                  <sfl-person-name
+                                    [of]="c.id"
+                                    [text]="c.name"
+                                  />
+                                </th>
                               }
                             </tr>
                           </thead>
@@ -817,8 +858,12 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                                   <a
                                     [routerLink]="['/players', r.id] | sflPage"
                                   >
-                                    {{ r.name }}
+                                    <sfl-person-name
+                                      [of]="r.id"
+                                      [text]="r.name"
+                                    />
                                   </a>
+                                  &ngsp;
                                   @if (r.deceased) {
                                     <sfl-memorial-ribbon />
                                   }
@@ -874,6 +919,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                       <sfl-captains-bracket
                         [rounds]="cup.bracket"
                         [champion]="cup.champion"
+                        [championId]="cup.championId"
                       />
                     } @else {
                       <div class="cb-bracket">
@@ -900,7 +946,12 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                                       {{ side.seed ?? '' }}
                                     </span>
                                     <span>
-                                      {{ side.name ?? t().playoff.undecided }}
+                                      <sfl-person-name
+                                        [of]="side.id"
+                                        [text]="
+                                          side.name ?? t().playoff.undecided
+                                        "
+                                      />
                                     </span>
                                   </div>
                                 }

@@ -9,6 +9,7 @@ import { clientUrl } from 'src/shared/utils/client-url';
 import { Player } from '../players/players.schema';
 import { playerNames } from '../players/utils/player-names';
 import { User } from '../users';
+import { PERSON_NAME_FIELDS } from '../users/visitor-name';
 import { AccountActor, UsersService } from '../users/users.service';
 import { INVITATION_TTL_MS } from './auth.constants';
 import { Invitation } from './invitation.schema';
@@ -60,7 +61,7 @@ export class InvitationsService {
       .exec();
     const players = await this.players
       .find({ _id: { $in: invitations.map(i => i.playerId) } })
-      .populate('user', 'name surname nickname')
+      .populate('user', PERSON_NAME_FIELDS)
       .lean()
       .exec();
     const byId = new Map(players.map(p => [String(p._id), p]));
@@ -141,7 +142,7 @@ export class InvitationsService {
     if (!invitation) throw new NotFoundException();
     const player = await this.players
       .findById(invitation.playerId)
-      .populate('user', 'name surname nickname')
+      .populate('user', PERSON_NAME_FIELDS)
       .lean()
       .exec();
     if (!player) throw new NotFoundException();
@@ -149,11 +150,12 @@ export class InvitationsService {
       name?: string;
       surname?: string;
       nickname?: string;
+      surnameHidden?: boolean;
     };
 
     return {
       player: {
-        // Whoever has the link reads it, so no whole surname (S10.95)
+        // Whoever has the link reads it, so no hidden surname (S10.168)
         displayName:
           (await playerNames(this.players)).get(String(player._id))
             ?.displayName ?? '',

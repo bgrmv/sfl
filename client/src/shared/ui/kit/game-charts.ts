@@ -5,6 +5,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { PeopleTextComponent, type NamedPerson } from './people-text';
 import { TeamNameComponent } from './team-name';
 import { KIT_TEXTS } from '@shared/i18n/kit';
 
@@ -37,19 +38,28 @@ import { KIT_TEXTS } from '@shared/i18n/kit';
       class="key"
       [style.--team]="aColor()"
     >
-      <sfl-team-name [name]="aName()" />
+      <sfl-team-name
+        [name]="aName()"
+        [person]="aPerson()"
+      />
     </span>
     <span
       class="key"
       [style.--team]="bColor()"
     >
-      <sfl-team-name [name]="bName()" />
+      <sfl-team-name
+        [name]="bName()"
+        [person]="bPerson()"
+      />
     </span>
   `,
 })
 export class TeamKeyComponent {
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  /** The captains, for the hints at their names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aColor = input.required<string>();
   readonly bColor = input.required<string>();
 }
@@ -59,6 +69,8 @@ export interface ScoreStep {
   readonly b: number;
   /** Who scored, for the line under the chart. */
   readonly text: string;
+  /** The people of `text`. */
+  readonly people?: readonly NamedPerson[];
 }
 
 const WIDTH = 600;
@@ -72,7 +84,7 @@ const HEIGHT = 160;
  */
 @Component({
   selector: 'sfl-score-steps',
-  imports: [TeamKeyComponent],
+  imports: [PeopleTextComponent, TeamKeyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -157,6 +169,8 @@ const HEIGHT = 160;
     <sfl-team-key
       [aName]="aName()"
       [bName]="bName()"
+      [aPerson]="aPerson()"
+      [bPerson]="bPerson()"
       [aColor]="aColor()"
       [bColor]="bColor()"
     />
@@ -230,7 +244,12 @@ const HEIGHT = 160;
       aria-hidden="true"
     >
       @if (shown(); as s) {
-        <span>{{ s.text }}</span>
+        <span>
+          <sfl-people-text
+            [text]="s.text"
+            [people]="s.people ?? []"
+          />
+        </span>
         <b class="k-num">{{ s.a }} : {{ s.b }}</b>
       } @else {
         <span>{{ t().charts.start }}</span>
@@ -245,6 +264,9 @@ export class ScoreStepsComponent {
   readonly steps = input.required<readonly ScoreStep[]>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  /** The captains, for the hints at their names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aColor = input.required<string>();
   readonly bColor = input.required<string>();
   /** How many goals were scored before the half-time, when it is known. */
@@ -375,6 +397,8 @@ export interface PairedBar {
     <sfl-team-key
       [aName]="aName()"
       [bName]="bName()"
+      [aPerson]="aPerson()"
+      [bPerson]="bPerson()"
       [aColor]="aColor()"
       [bColor]="bColor()"
     />
@@ -414,6 +438,9 @@ export class PairedBarsComponent {
   readonly label = input.required<string>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
+  /** The captains, for the hints at their names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly aColor = input.required<string>();
   readonly bColor = input.required<string>();
   protected readonly max = computed(() =>

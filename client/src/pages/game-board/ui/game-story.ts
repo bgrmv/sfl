@@ -6,7 +6,11 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { paragraphsOf, textPreview } from '@entities/game';
-import { FanMarkComponent, MemorialRibbonComponent } from '@shared/ui/kit';
+import {
+  FanMarkComponent,
+  MemorialRibbonComponent,
+  PeopleTextComponent,
+} from '@shared/ui/kit';
 import { GAME_PAGE_TEXTS } from '../i18n';
 import { authorText } from '@shared/i18n/league/author-text';
 
@@ -16,7 +20,7 @@ const PREVIEW = 400;
 /** The story of a game (S10.39): plain text, its links are not active. */
 @Component({
   selector: 'sfl-game-story',
-  imports: [FanMarkComponent, MemorialRibbonComponent],
+  imports: [FanMarkComponent, MemorialRibbonComponent, PeopleTextComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -57,7 +61,10 @@ const PREVIEW = 400;
         class="k-hint"
         data-story-author
       >
-        {{ t().writtenBy(authorText(author())) }}
+        <sfl-people-text
+          [text]="t().writtenBy(authorName())"
+          [people]="people()"
+        />
         @if (authorDeceased()) {
           <sfl-memorial-ribbon [size]="14" />
         }
@@ -89,12 +96,19 @@ const PREVIEW = 400;
   `,
 })
 export class GameStoryComponent {
-  protected readonly authorText = authorText;
   protected readonly t = GAME_PAGE_TEXTS;
   readonly text = input.required<string>();
   readonly author = input('');
+  /** The player of the author, when he is one: the hint at the name (S10.95). */
+  readonly authorPlayer = input<string>();
   readonly authorFan = input(false);
   readonly authorDeceased = input(false);
+
+  protected readonly authorName = computed(() => authorText(this.author()));
+  protected readonly people = computed(() => {
+    const id = this.authorPlayer();
+    return id ? [{ id, name: this.authorName() }] : [];
+  });
 
   /** Another game on the same page starts closed. */
   protected readonly open = linkedSignal({

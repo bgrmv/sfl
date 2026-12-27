@@ -30,6 +30,8 @@ describe('calendarView (S10.137)', () => {
     expect(v.played).toEqual([
       {
         label: '1',
+        firstId: 'a',
+        secondId: 'b',
         first: 'A',
         second: 'B',
         score: '3:1',
@@ -38,6 +40,8 @@ describe('calendarView (S10.137)', () => {
       },
       {
         label: '2',
+        firstId: 'c',
+        secondId: 'd',
         first: 'C',
         second: 'D',
         score: '2:2',

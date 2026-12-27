@@ -49,20 +49,18 @@ describe('API: the author of the story of a game', () => {
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.data.storyAuthorId).toBe(ivo);
-    expect(res.body.data.storyAuthor).toBe('Ivo P. (Ivo11)');
+    expect(res.body.data.storyAuthor).toBe('Ivo Petrov');
 
     // A renamed person is shown by the new name; the list names the author too
     await t
       .model('User')
       .updateOne({ _id: new Types.UUID(ivo) }, { $set: { name: 'Ivan' } });
-    expect((await gameOf(res.body.data.id)).storyAuthor).toBe(
-      'Ivan P. (Ivo11)',
-    );
+    expect((await gameOf(res.body.data.id)).storyAuthor).toBe('Ivan Petrov');
     const list = await t
       .api()
       .get(`/rest/games?number=${counter}`)
       .set(admin());
-    expect(list.body.data[0].storyAuthor).toBe('Ivan P. (Ivo11)');
+    expect(list.body.data[0].storyAuthor).toBe('Ivan Petrov');
   });
 
   it('no author: an empty name; a deleted account: a former user', async () => {
@@ -78,7 +76,7 @@ describe('API: the author of the story of a game', () => {
 
   it('refuses an unknown, a blocked or a nameless account, and text', async () => {
     const blocked = await person({ name: 'Bad', blockedAt: new Date() });
-    const nameless = await person({ surname: 'Only' });
+    const nameless = await person({ name: ' ' });
     for (const storyAuthorId of [
       '0b0e2a52-5d7e-4d5e-9a3c-2f1d6b7c8e90',
       blocked,
@@ -115,13 +113,13 @@ describe('API: the author of the story of a game', () => {
       email: 'zed@sfl.test',
     });
     const blocked = await person({ name: 'Blocked', blockedAt: new Date() });
-    const nameless = await person({ surname: 'Nobody' });
+    const nameless = await person({ name: '' });
     const res = await t.api().get('/rest/users/story-authors').set(admin());
     expect(res.status).toBe(200);
     const rows = res.body.data as { id: string; name: string }[];
     expect(rows.find(r => r.id === shown)).toEqual({
       id: shown,
-      name: 'Zed R.',
+      name: 'Zed Ray',
     });
     expect(rows.some(r => r.id === blocked || r.id === nameless)).toBe(false);
     const names = rows.map(r => r.name);

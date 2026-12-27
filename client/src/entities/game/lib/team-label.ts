@@ -26,10 +26,8 @@ export function teamLabels(
   const { teamPrefix } = LEAGUE_TEXTS();
   return new Map(
     game.teams.map((team, place) => {
-      const captain = game.statistics.find(
-        s => s.teamId === team.id && s.isCaptain,
-      );
-      const name = captain && nameOf(captain.playerId);
+      const captain = captainOf(game, team.id);
+      const name = captain && nameOf(captain);
       return [
         team.id,
         name ? `${teamPrefix}${name}` : teamColorLabel(team.color, place),
@@ -38,10 +36,19 @@ export function teamLabels(
   );
 }
 
+/** The player id of the captain of a team. */
+export const captainOf = (
+  game: Pick<GameWithTeams, 'statistics'>,
+  teamId: string | undefined,
+) => game.statistics.find(s => s.teamId === teamId && s.isCaptain)?.playerId;
+
 export interface ScoreSides {
   a: string;
+  /** The captains of the two teams: player ids. */
+  aId?: string;
   score: string;
   b: string;
+  bId?: string;
 }
 
 /**
@@ -59,10 +66,13 @@ export function scoreSides(
     game.teams[0]?.id;
   const second = game.teams.find(t => t.id !== first)?.id;
   const name = (id: string | undefined) => (id && labels.get(id)) || '?';
+  const captain = (id: string | undefined) => captainOf(game, id);
   return {
     a: name(first),
+    aId: captain(first),
     score: `${meta.scoreFirstDraft ?? 0} : ${meta.scoreSecondDraft ?? 0}`,
     b: name(second),
+    bId: captain(second),
   };
 }
 

@@ -104,7 +104,12 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
       position: null,
       positionDetail: null,
       startYear: null,
-      user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
+      user: {
+        name: 'Ivan',
+        surname: 'Petrov',
+        surnameHidden: false,
+        birthDate: null,
+      },
     });
   });
 

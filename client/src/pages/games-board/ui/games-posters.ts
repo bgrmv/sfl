@@ -188,9 +188,15 @@ import { GAMES_TEXTS } from '../i18n';
                   <sfl-team-name
                     class="name"
                     [name]="s.label"
+                    [person]="s.captainId"
                   />
                   <span class="digits">{{ s.score }}</span>
-                  <span class="scorers">{{ s.scorers }}</span>
+                  <span class="scorers">
+                    <sfl-people-text
+                      [text]="s.scorers"
+                      [people]="s.scorerPeople"
+                    />
+                  </span>
                 </span>
               }
             </span>
@@ -232,7 +238,12 @@ import { GAMES_TEXTS } from '../i18n';
                 </span>
               }
               @for (s of g.sides; track $index) {
-                <span class="name">{{ s.name }}</span>
+                <span class="name">
+                  <sfl-person-name
+                    [of]="s.captainId"
+                    [text]="s.name"
+                  />
+                </span>
               }
             </span>
             <span class="foot">

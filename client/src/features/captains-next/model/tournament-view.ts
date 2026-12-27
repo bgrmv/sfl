@@ -154,6 +154,7 @@ export function tournamentView(input: TournamentInput) {
   );
   const side = (id: string | null, seed: number | null, m: PlayoffMatch) => ({
     /** `null`: nobody has won this place yet */
+    id,
     name: id ? name(id) : null,
     seed,
     won: Boolean(id) && m.winner === id,
@@ -191,6 +192,7 @@ export function tournamentView(input: TournamentInput) {
     met,
     bracket,
     champion: state.champion ? name(state.champion) : null,
+    championId: state.champion,
     /** Entrants of the season: 0 when nobody is marked and every captain counts. */
     entrants: entrants.length,
     /** Captains in the play-off: 8, 4, a final of 2, or 0 when two captains play a series. */

@@ -5,13 +5,10 @@ export const podium = (rows: readonly RankingRow[]): RankingRow[] =>
   rows.filter(r => r.pts > 0).slice(0, 3);
 
 /** Who shares the last place of the podium and did not fit on it: nobody is lost silently. */
-export function sharingLast(rows: readonly RankingRow[]): string[] {
+export function sharingLast(rows: readonly RankingRow[]): RankingRow[] {
   const top = podium(rows);
   const last = top.at(-1);
-  return rows
-    .slice(top.length)
-    .filter(r => last && r.rank === last.rank)
-    .map(r => r.name);
+  return rows.slice(top.length).filter(r => last && r.rank === last.rank);
 }
 
 const NUMBERS = ['goals', 'assists', 'pm', 'mvp'] as const;

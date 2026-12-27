@@ -17,6 +17,8 @@ import { FeatureService, PageDirective } from './feature';
 import { IconComponent } from './icon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
+import { type NamedPerson, PeopleTextComponent } from './people-text';
+import { PersonNameComponent } from './person-name';
 import { TeamNameComponent } from './team-name';
 import { KIT_TEXTS } from '@shared/i18n/kit';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
@@ -45,7 +47,7 @@ export class ButtonDirective {
 /** Block container: heading, optional "see all" link and the dummy ribbon. */
 @Component({
   selector: 'sfl-card',
-  imports: [PageDirective, RouterLink],
+  imports: [PageDirective, PeopleTextComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // `title` is an input: without this the host keeps it as a native tooltip over the whole card
   host: { '[attr.title]': 'null' },
@@ -143,9 +145,19 @@ export class ButtonDirective {
       @if (title()) {
         <header>
           @if (sub()) {
-            <h3>{{ title() }}</h3>
+            <h3>
+              <sfl-people-text
+                [text]="title()"
+                [people]="people()"
+              />
+            </h3>
           } @else {
-            <h2>{{ title() }}</h2>
+            <h2>
+              <sfl-people-text
+                [text]="title()"
+                [people]="people()"
+              />
+            </h2>
           }
           <span class="k-row">
             @if (dummy() && showMarker()) {
@@ -175,6 +187,8 @@ export class ButtonDirective {
 export class CardComponent {
   private readonly features = inject(FeatureService);
   readonly title = input('');
+  /** Who the title names: their names get the hint (S10.95). */
+  readonly people = input<readonly NamedPerson[]>([]);
   readonly link = input<string | null>(null);
   readonly linkLabel = input('');
   readonly tone = input<'default' | 'score'>('default');
@@ -494,7 +508,7 @@ export class FormDotsComponent {
 /** Number card with an "i" tooltip (title attribute: keyboard and touch friendly via details). */
 @Component({
   selector: 'sfl-stat',
-  imports: [MetricHintComponent],
+  imports: [MetricHintComponent, PeopleTextComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -546,7 +560,10 @@ export class FormDotsComponent {
   template: `
     <div class="stat">
       <div class="label">
-        {{ label() }}
+        <sfl-people-text
+          [text]="label()"
+          [people]="people()"
+        />
         @if (metric(); as m) {
           <sfl-metric-hint [metric]="m" />
         } @else if (tip()) {
@@ -575,6 +592,8 @@ export class FormDotsComponent {
 })
 export class StatComponent {
   readonly label = input.required<string>();
+  /** Who the label names: their names get the hint (S10.95). */
+  readonly people = input<readonly NamedPerson[]>([]);
   readonly value = input.required<string | number>();
   readonly sub = input('');
   readonly tip = input('');
@@ -593,7 +612,7 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
 /** Segmented control (season, system, view); an option may have an icon before its words. */
 @Component({
   selector: 'sfl-segmented',
-  imports: [IconComponent],
+  imports: [IconComponent, PersonNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* One frame around all, the chosen part is white: one of several (S10.181, S10.189) */
@@ -661,7 +680,10 @@ const ARROWS: Readonly<Record<string, 1 | -1>> = {
             [size]="16"
           />
         }
-        {{ labels()[o] ?? o }}
+        <sfl-person-name
+          [of]="people()[o]"
+          [text]="labels()[o] ?? o"
+        />
       </button>
     }
   `,
@@ -678,6 +700,8 @@ export class SegmentedComponent {
   readonly icons = input<Readonly<Record<string, string>>>({});
   /** The language of an option that is not the one of the page: `{ Latviešu: 'lv' }`. */
   readonly langs = input<Readonly<Record<string, string>>>({});
+  /** The player id of an option that is a person, for the hint at the name. */
+  readonly people = input<Readonly<Record<string, string>>>({});
   readonly changed = output<string>();
 
   private readonly radios =
@@ -1145,12 +1169,18 @@ export class StateComponent {
   template: `
     <div class="labels">
       <span>
-        <sfl-team-name [name]="aLabel()" />
+        <sfl-team-name
+          [name]="aLabel()"
+          [person]="aPerson()"
+        />
         &ngsp; {{ a() }}{{ unit() }}
       </span>
       <span>
         {{ b() }}{{ unit() }} &ngsp;
-        <sfl-team-name [name]="bLabel()" />
+        <sfl-team-name
+          [name]="bLabel()"
+          [person]="bPerson()"
+        />
       </span>
     </div>
     <div
@@ -1174,6 +1204,9 @@ export class StateComponent {
   `,
 })
 export class SplitBarComponent {
+  /** The captains, for the hints at their names. */
+  readonly aPerson = input<string | null | undefined>(null);
+  readonly bPerson = input<string | null | undefined>(null);
   readonly a = input.required<number>();
   readonly b = input.required<number>();
   readonly aLabel = input.required<string>();

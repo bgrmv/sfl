@@ -9,7 +9,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { COMMENT_TEXT_MAX, type CommentDTO } from '@sfl/schemas';
-import { MemorialRibbonComponent } from '@shared/ui/kit';
+import { MemorialRibbonComponent, PersonNameComponent } from '@shared/ui/kit';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
@@ -27,7 +27,7 @@ import { authorText } from '@shared/i18n/league/author-text';
  */
 @Component({
   selector: 'sfl-game-comments',
-  imports: [MemorialRibbonComponent, RouterLink],
+  imports: [MemorialRibbonComponent, PersonNameComponent, RouterLink],
   providers: [CommentsService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -36,7 +36,12 @@ import { authorText } from '@shared/i18n/league/author-text';
         @for (c of comments(); track c.id) {
           <li>
             <div>
-              <b>{{ authorText(c.name) }}</b>
+              <b>
+                <sfl-person-name
+                  [of]="c.playerId"
+                  [text]="authorText(c.name)"
+                />
+              </b>
               @if (c.deceased) {
                 <sfl-memorial-ribbon />
               }

@@ -4,7 +4,8 @@ import { teamColorVar } from '@entities/team/@x/game';
 import { dayText } from '@shared/lib/dates';
 import type { IGameDTO } from '../model/game';
 import { EnumGameStatus } from '../model/game-status';
-import { teamLabels } from './team-label';
+import type { NamedPerson } from '@shared/ui/kit';
+import { captainOf, teamLabels } from './team-label';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAME_TEXTS } from '../i18n';
 
@@ -19,9 +20,14 @@ export interface GameSide {
   score: number;
   /** "Kris ×2, Machine (pen.)"; empty without goals. */
   scorers: string;
+  /** The people of `scorers`, as they go there. */
+  scorerPeople: NamedPerson[];
+  /** The player id of the captain. */
+  captainId?: string;
 }
 
 export interface CourseGoal extends GoalStep {
+  id: string;
   name: string;
   /** Goals ahead of the first draft after this goal; below zero the second is ahead. */
   lead: number;
@@ -60,14 +66,15 @@ function scorersOf(
   game: IGameDTO,
   teamId: string | undefined,
   nameOf: (id: string) => string,
-): string {
+): Pick<GameSide, 'scorers' | 'scorerPeople'> {
   const words = GAME_TEXTS().scorers;
   const rows = game.statistics.flatMap(s => {
+    const person = { id: s.playerId, name: nameOf(s.playerId) };
     const own = s.goalsByOwn ?? 0;
     if (s.teamId !== teamId)
       // An own goal counts for the other team (GLOSSARY: Автогол)
       return own
-        ? [{ text: `${nameOf(s.playerId)} (${words.own})`, goals: 0 }]
+        ? [{ person, text: `${person.name} (${words.own})`, goals: 0 }]
         : [];
     const head = s.goalsByHead ?? 0;
     const penalty = s.goalsByPenalty ?? 0;
@@ -81,23 +88,27 @@ function scorersOf(
     ];
     return [
       {
+        person,
         text:
-          nameOf(s.playerId) +
+          person.name +
           (goals > 1 ? ` ×${goals}` : '') +
           (kinds.length ? ` (${kinds.join(', ')})` : ''),
         goals,
       },
     ];
   });
-  return rows
-    .sort((x, y) => y.goals - x.goals)
-    .map(r => r.text)
-    .join(', ');
+  rows.sort((x, y) => y.goals - x.goals);
+  return {
+    scorers: rows.map(r => r.text).join(', '),
+    scorerPeople: rows.map(r => r.person),
+  };
 }
 
 export function gameCard(
   game: IGameDTO,
   names: ReadonlyMap<string, string>,
+  /** How the captains name the teams (`callName`). */
+  teamNames: ReadonlyMap<string, string> = names,
 ): GameCard {
   const t = GAME_TEXTS();
   const league = LEAGUE_TEXTS();
@@ -108,7 +119,7 @@ export function gameCard(
     statistics.find(s => s.playerId === meta.captainFirstDraft && s.isCaptain)
       ?.teamId ?? game.teams[0]?.id;
   const bId = game.teams.find(t => t.id !== aId)?.id;
-  const labels = teamLabels({ ...game, statistics }, id => names.get(id));
+  const labels = teamLabels({ ...game, statistics }, id => teamNames.get(id));
   const score: [number, number] = [
     meta.scoreFirstDraft ?? 0,
     meta.scoreSecondDraft ?? 0,
@@ -128,7 +139,8 @@ export function gameCard(
       color,
       ink: color.replace('--sfl-', '--sfl-on-'),
       score: score[at],
-      scorers: scorersOf({ ...game, statistics }, id, nameOf),
+      captainId: captainOf({ statistics }, id),
+      ...scorersOf({ ...game, statistics }, id, nameOf),
     };
   };
 
@@ -140,6 +152,7 @@ export function gameCard(
   const course = whole
     ? steps.map((step, i) => ({
         ...step,
+        id: events[i].authorId,
         name: nameOf(events[i].authorId),
         lead: step.a - step.b,
       }))

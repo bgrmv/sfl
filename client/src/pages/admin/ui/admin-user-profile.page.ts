@@ -149,9 +149,9 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 [name]="p.name ?? ''"
                 [nickname]="p.nickname ?? ''"
                 [surname]="p.surname ?? ''"
-              >
-                {{ fullName() }}
-              </sfl-person-name>
+                [text]="fullName()"
+              />
+              &ngsp;
               @if (row()?.state === 'deceased') {
                 <sfl-memorial-ribbon [size]="22" />
               }
@@ -215,6 +215,16 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   [value]="surname()"
                   (input)="surname.set($any($event.target).value)"
                 />
+                <label class="k-check">
+                  <input
+                    id="user-surname-hidden"
+                    type="checkbox"
+                    [disabled]="!rights().edit"
+                    [checked]="surnameHidden()"
+                    (change)="surnameHidden.set($any($event.target).checked)"
+                  />
+                  Hide the surname on the site (at the request of the person)
+                </label>
               </div>
               <div class="k-field">
                 <label for="user-nickname">Nickname</label>
@@ -422,8 +432,12 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
           <sfl-card title="Player">
             @if (p.player; as pl) {
               <a [routerLink]="['/players', pl.id] | sflPage">
-                {{ adminNameOf(pl) }}
+                <sfl-person-name
+                  [of]="pl.id"
+                  [text]="adminNameOf(pl)"
+                />
               </a>
+              &ngsp;
               @if (pl.number !== null) {
                 <span class="k-muted">· № {{ pl.number }}</span>
               }
@@ -451,7 +465,11 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                     [disabled]="busy()"
                     (click)="linkTo(pl)"
                   >
-                    Link to {{ withNumber(pl) }}
+                    Link to&ngsp;
+                    <sfl-person-name
+                      [of]="pl.id"
+                      [text]="withNumber(pl)"
+                    />
                   </button>
                 }
                 <p class="k-hint">
@@ -523,6 +541,7 @@ export class AdminUserProfilePageComponent {
 
   protected readonly name = signal('');
   protected readonly surname = signal('');
+  protected readonly surnameHidden = signal(false);
   protected readonly nickname = signal('');
   protected readonly email = signal('');
 
@@ -652,6 +671,7 @@ export class AdminUserProfilePageComponent {
     this.profile.set(profile);
     this.name.set(profile.name ?? '');
     this.surname.set(profile.surname ?? '');
+    this.surnameHidden.set(!!profile.surnameHidden);
     this.nickname.set(profile.nickname ?? '');
     this.email.set(profile.email ?? '');
   }
@@ -671,6 +691,7 @@ export class AdminUserProfilePageComponent {
     const parsed = adminUserUpdateInputSchema.safeParse({
       name: this.name(),
       surname: this.surname(),
+      surnameHidden: this.surnameHidden(),
       nickname: this.nickname().trim() || null,
       email: this.email().trim() || null,
     });

@@ -229,6 +229,7 @@ import {
                       <div class="ap-who">
                         <a [routerLink]="['/admin/players', p.id] | sflPage">
                           <sfl-player-chip
+                            [person]="p.id"
                             [name]="p.name"
                             [deceased]="p.deceased"
                             [src]="p.picture"
@@ -255,9 +256,9 @@ import {
                               [name]="p.who.name"
                               [nickname]="p.who.nickname"
                               [surname]="p.who.surname"
-                            >
-                              {{ p.nickname }}
-                            </sfl-person-name>
+                              [text]="p.nickname"
+                            />
+                            &ngsp;
                             <span>
                               {{ p.nickname && p.note ? '· ' : '' }}{{ p.note }}
                             </span>

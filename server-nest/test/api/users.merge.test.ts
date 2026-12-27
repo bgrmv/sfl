@@ -240,6 +240,20 @@ describe('mergeUsers (S8.22)', () => {
     });
   });
 
+  it('a surname hidden in either account stays hidden (S10.168)', async () => {
+    const merged = async (from: object, target: object) => {
+      const into = await makeUser({ name: 'Kept', ...target });
+      await merge(await makeUser({ name: 'Gone', ...from }), into);
+      const user = await t.model('User').findById(new Types.UUID(into)).lean();
+      return user.surnameHidden;
+    };
+    const hidden = { surnameHidden: true };
+    expect(await merged(hidden, {})).toBe(true);
+    expect(await merged(hidden, { surnameHidden: false })).toBe(true);
+    expect(await merged({}, hidden)).toBe(true);
+    expect(await merged({}, {})).toBeUndefined();
+  });
+
   it('moves the comments and the decisions of the moderator, every step of the history kept (S10.92)', async () => {
     const into = await makeUser({ name: 'Kept' });
     const from = await makeUser({ name: 'Gone' });

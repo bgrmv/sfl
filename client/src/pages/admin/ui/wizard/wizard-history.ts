@@ -169,7 +169,12 @@ import { dateTimeText } from '@shared/lib/dates';
                       (click)="show(l.step)"
                     >
                       <b>{{ l.place }}</b>
-                      · {{ l.text }}
+                      ·
+                      <sfl-people-text
+                        [text]="l.text"
+                        [people]="w.named()"
+                      />
+                      &ngsp;
                       <span class="who">· {{ l.who }}</span>
                     </button>
                   </li>
@@ -210,7 +215,11 @@ import { dateTimeText } from '@shared/lib/dates';
                           (click)="show(l.step)"
                         >
                           <b>{{ l.place }}</b>
-                          · {{ l.text }}
+                          ·
+                          <sfl-people-text
+                            [text]="l.text"
+                            [people]="w.named()"
+                          />
                         </button>
                       </li>
                     }

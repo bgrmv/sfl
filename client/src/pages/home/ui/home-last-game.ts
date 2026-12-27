@@ -126,9 +126,17 @@ import { HOME_TEXTS } from '../i18n';
                 class="dot"
                 [style.background]="s.color"
               ></span>
-              <sfl-team-name [name]="s.label" />
+              <sfl-team-name
+                [name]="s.label"
+                [person]="s.captainId"
+              />
             </span>
-            <span class="scorers">{{ s.scorers || t().last.noGoals }}</span>
+            <span class="scorers">
+              <sfl-people-text
+                [text]="s.scorers || t().last.noGoals"
+                [people]="s.scorerPeople"
+              />
+            </span>
           </div>
         }
       </div>

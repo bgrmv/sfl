@@ -15,6 +15,7 @@ import {
   PlayersService,
   PlayersStore,
   adminNameOf,
+  adminNickname,
 } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import { MediaUploadComponent } from './media-upload.component';
@@ -365,7 +366,12 @@ type Queue = (typeof QUEUES)[number];
                     [value]="m.caption"
                     (change)="rename(m, $any($event.target).value.trim())"
                   />
-                  <span class="k-muted k-small">{{ about(m) }}</span>
+                  <span class="k-muted k-small">
+                    <sfl-people-text
+                      [text]="about(m)"
+                      [people]="named()"
+                    />
+                  </span>
                 </span>
                 @if (m.source === 'upload') {
                   <button
@@ -475,7 +481,12 @@ export class AdminMediaPageComponent {
     offeredPlayers(
       this.playersStore.playersEntities(),
       new Set(this.bulk().players),
-    ).map(p => ({ id: p.id, label: adminNameOf(p) })),
+    ).map(p => ({
+      id: p.id,
+      label: adminNameOf(p),
+      person: p.id,
+      also: adminNickname(p),
+    })),
   );
 
   constructor() {
@@ -492,6 +503,10 @@ export class AdminMediaPageComponent {
   protected seasonName(year: number) {
     return seasonLabel(year);
   }
+
+  protected readonly named = computed(() =>
+    [...this.names()].map(([id, name]) => ({ id, name })),
+  );
 
   protected nameOf(id: string) {
     return this.names().get(id) ?? 'Player';

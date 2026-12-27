@@ -871,11 +871,10 @@ describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_QUEUE)', 
         statistics: [{ playerId: 'z', teamId: 't1', isCaptain: true }],
       }),
     ]);
-    const captain = el.querySelector<HTMLSelectElement>(
-      'select[aria-label="Captain"]',
-    )!;
-    captain.value = 'z';
-    captain.dispatchEvent(new Event('change'));
+    el.querySelector<HTMLInputElement>('input[aria-label="Captain"]')!.click();
+    fixture.detectChanges();
+    // Nobody of the test has a name: the order is of the games
+    [...el.querySelectorAll<HTMLElement>('[role="option"]')].at(-1)!.click();
     fixture.detectChanges();
     expect(sections()).toEqual([
       ['work', []],

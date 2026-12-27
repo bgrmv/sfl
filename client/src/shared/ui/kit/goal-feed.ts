@@ -8,6 +8,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { KIT_TEXTS } from '@shared/i18n/kit';
 import { PageLinkPipe } from './feature';
+import { PersonNameComponent } from './person-name';
 import { BadgeComponent } from './primitives';
 import { ShirtComponent } from './shirt';
 
@@ -28,7 +29,7 @@ export interface GoalFeedRow {
   /** The colour of the author's shirt: of the other team at an own goal. */
   readonly shirt: string;
   readonly kind: string;
-  readonly assists: readonly string[];
+  readonly assists: readonly { id: string; name: string }[];
   /** `assist`, `assists`, or `with` for the participants of an own goal. */
   readonly assistLabel: string;
   /** An assist before a header counts double (GLOSSARY: Передача). */
@@ -56,6 +57,7 @@ export interface GoalFeedHalf {
   imports: [
     PageLinkPipe,
     BadgeComponent,
+    PersonNameComponent,
     NgTemplateOutlet,
     RouterLink,
     ShirtComponent,
@@ -228,11 +230,15 @@ export interface GoalFeedHalf {
               <span class="what">
                 <span>
                   <span class="k-visually-hidden">{{ g.team }}</span>
+                  &ngsp;
                   <a
                     class="author"
                     [routerLink]="['/players', g.authorId] | sflPage"
                   >
-                    {{ g.author }}
+                    <sfl-person-name
+                      [of]="g.authorId"
+                      [text]="g.author"
+                    />
                   </a>
                   &ngsp;
                   <span
@@ -250,7 +256,14 @@ export interface GoalFeedHalf {
                 <span class="k-small k-muted">
                   {{ g.kind }}
                   @if (g.assists.length) {
-                    · {{ g.assistLabel }} {{ g.assists.join(', ') }}
+                    · {{ g.assistLabel }}
+                    @for (a of g.assists; track a.id) {
+                      <sfl-person-name
+                        [of]="a.id"
+                        [text]="a.name"
+                      />
+                      <span [textContent]="$last ? '' : ', '"></span>
+                    }
                   }
                   @if (g.assistDouble) {
                     &ngsp;

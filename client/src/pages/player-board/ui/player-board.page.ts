@@ -210,7 +210,11 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         [attr.aria-label]="t().path"
       >
         <a [routerLink]="'/stats' | sflPage">{{ t().players }}</a>
-        / {{ player()?.displayName ?? '…' }}
+        /
+        <sfl-person-name
+          [of]="player()?.id"
+          [text]="player()?.displayName ?? '…'"
+        />
       </nav>
 
       @if (loading()) {
@@ -246,6 +250,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
         @let p = player()!;
         @if (summaryOn()) {
           <sfl-player-top
+            [person]="p.id"
             [name]="p.displayName"
             [number]="p.number"
             [src]="pictureOf(p)"
@@ -278,6 +283,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           >
             <sfl-player-header
               class="k-grow"
+              [person]="p.id"
               [name]="p.displayName"
               [deceased]="isDeceased(p)"
               [src]="pictureOf(p)"
@@ -446,7 +452,10 @@ type ProfileLoad = Load<PlayerProfileDTO>;
               <sfl-card [title]="t().goalsAndAssists">
                 <sfl-player-facts [facts]="scored()" />
               </sfl-card>
-              <sfl-card [title]="t().teamWith(p.displayName)">
+              <sfl-card
+                [title]="t().teamWith(p.displayName)"
+                [people]="[{ id: p.id, name: p.displayName }]"
+              >
                 <sfl-player-facts [facts]="withTeam()" />
               </sfl-card>
               <sfl-card title="MVP">

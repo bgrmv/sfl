@@ -146,9 +146,8 @@ export interface AddedPlayer {
                           [name]="p.name"
                           [nickname]="p.nickname"
                           [surname]="p.surname"
-                        >
-                          {{ p.nickname }}
-                        </sfl-person-name>
+                          [text]="p.nickname"
+                        />
                         ·
                       }
                       {{ p.reason }}

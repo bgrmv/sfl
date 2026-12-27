@@ -86,7 +86,7 @@ interface MainAction {
       gap: 8px;
       margin-left: auto;
     }
-    .who select {
+    .who sfl-select {
       width: auto;
       min-width: 0;
       min-height: 36px;
@@ -274,7 +274,7 @@ interface MainAction {
         width: 100%;
         margin: 0;
       }
-      .who select {
+      .who sfl-select {
         flex: 1 1 0;
         min-height: 44px;
       }
@@ -291,36 +291,20 @@ interface MainAction {
           <span class="count">{{ s.total }}</span>
           @if (s.key === 'published') {
             <div class="who">
-              <select
-                class="k-select"
-                aria-label="Captain"
-                (change)="captain.set($any($event.target).value)"
-              >
-                <option value="">Captain: any</option>
-                @for (p of captains(); track p.id) {
-                  <option
-                    [value]="p.id"
-                    [selected]="p.id === captain()"
-                  >
-                    {{ p.name }}
-                  </option>
-                }
-              </select>
-              <select
-                class="k-select"
-                aria-label="Player"
-                (change)="player.set($any($event.target).value)"
-              >
-                <option value="">Player: any</option>
-                @for (p of players(); track p.id) {
-                  <option
-                    [value]="p.id"
-                    [selected]="p.id === player()"
-                  >
-                    {{ p.name }}
-                  </option>
-                }
-              </select>
+              <sfl-select
+                label="Captain"
+                placeholder="Captain: any"
+                [options]="captains()"
+                [value]="captain() || null"
+                (valueChange)="captain.set($event ?? '')"
+              />
+              <sfl-select
+                label="Player"
+                placeholder="Player: any"
+                [options]="players()"
+                [value]="player() || null"
+                (valueChange)="player.set($event ?? '')"
+              />
             </div>
           }
         </div>
@@ -573,6 +557,8 @@ export class AdminGamesListComponent {
 
   readonly items = input.required<readonly GameItem[]>();
   readonly season = input.required<number>();
+  /** Everybody by name; `nickOf` is for the teams. */
+  readonly nameOf = input.required<(id: string) => string | undefined>();
   readonly nickOf = input.required<(id: string) => string | undefined>();
   /** The game that is being saved. */
   readonly busy = input<string | null>(null);
@@ -639,7 +625,7 @@ export class AdminGamesListComponent {
     () => this.parts().find(s => s.key === 'published')?.items ?? [],
   );
   private people(captainsOnly: boolean) {
-    const nickOf = this.nickOf();
+    const nameOf = this.nameOf();
     const ids = new Set(
       this.published().flatMap(i =>
         i
@@ -648,8 +634,13 @@ export class AdminGamesListComponent {
       ),
     );
     return [...ids]
-      .map(id => ({ id, name: nickOf(id) ?? 'Unknown' }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .map(id => ({
+        id,
+        person: id,
+        label: nameOf(id) ?? 'Unknown',
+        also: this.nickOf()(id),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }
   protected readonly captains = computed(() => this.people(true));
   protected readonly players = computed(() => this.people(false));

@@ -286,8 +286,16 @@ const MVP_ROWS = 5;
               [style.color]="s.color"
             />
             <div>
-              <sfl-team-name [name]="s.label" />
-              <small>{{ s.scorers || t().noGoals }}</small>
+              <sfl-team-name
+                [name]="s.label"
+                [person]="s.captainId"
+              />
+              <small>
+                <sfl-people-text
+                  [text]="s.scorers || t().noGoals"
+                  [people]="s.scorerPeople"
+                />
+              </small>
             </div>
             <b>{{ s.score }}</b>
           </div>
@@ -344,7 +352,13 @@ const MVP_ROWS = 5;
         <ul>
           @for (m of mvps(); track m.playerId) {
             <li class="mvp">
-              <strong>{{ m.name }}</strong>
+              <strong>
+                <sfl-person-name
+                  [of]="m.playerId"
+                  [text]="m.name"
+                />
+              </strong>
+              &ngsp;
               @if (medals()) {
                 @for (n of m.medals; track $index) {
                   <span

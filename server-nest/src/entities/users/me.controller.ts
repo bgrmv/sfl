@@ -15,11 +15,13 @@ import {
   openApiRef,
   preferencesInputSchema,
   profileInputSchema,
+  surnameInputSchema,
 } from '@sfl/schemas';
 import type {
   BirthdayInput,
   PreferencesInput,
   ProfileInput,
+  SurnameInput,
 } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
@@ -82,6 +84,18 @@ export class MeController {
     @Body(new ZodValidationPipe(birthdayInputSchema)) input: BirthdayInput,
   ) {
     return this.users.setBirthday((req as any).user._id, input);
+  }
+
+  /** Whole on the site, or only its first letter (S10.168). */
+  @Roles()
+  @Put('surname')
+  @ApiBody({ schema: openApiRef('SurnameInput') })
+  @Answers('Profile')
+  setSurname(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(surnameInputSchema)) input: SurnameInput,
+  ) {
+    return this.users.setSurnameHidden((req as any).user._id, input.hidden);
   }
 
   /** How the pages open for the person (S10.169); they come back with the session. */

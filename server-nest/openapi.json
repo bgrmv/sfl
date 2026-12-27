@@ -1222,6 +1222,45 @@
         "tags": ["me"]
       }
     },
+    "/rest/me/surname": {
+      "put": {
+        "operationId": "MeController_setSurname",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurnameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
     "/rest/me/preferences": {
       "patch": {
         "operationId": "MeController_updatePreferences",
@@ -2104,6 +2143,9 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 60
+                      },
+                      "surnameHidden": {
+                        "type": "boolean"
                       },
                       "birthDate": {
                         "nullable": true,
@@ -7152,6 +7194,9 @@
               "nickname": {
                 "type": "string"
               },
+              "surnameHidden": {
+                "type": "boolean"
+              },
               "avatar": {
                 "type": "string"
               },
@@ -7581,6 +7626,9 @@
             "default": "",
             "type": "string"
           },
+          "storyAuthorPlayerId": {
+            "type": "string"
+          },
           "storyAuthorFan": {
             "type": "boolean"
           },
@@ -7769,6 +7817,9 @@
           "createdAt": {
             "type": "string"
           },
+          "playerId": {
+            "type": "string"
+          },
           "deceased": {
             "type": "boolean"
           }
@@ -7796,6 +7847,9 @@
             "enum": ["pending", "approved", "rejected"]
           },
           "createdAt": {
+            "type": "string"
+          },
+          "playerId": {
             "type": "string"
           },
           "deceased": {
@@ -8934,6 +8988,9 @@
                     },
                     "nickname": {
                       "type": "string"
+                    },
+                    "surnameHidden": {
+                      "type": "boolean"
                     },
                     "avatar": {
                       "type": "string"
@@ -12414,6 +12471,9 @@
           "surname": {
             "type": "string"
           },
+          "surnameHidden": {
+            "type": "boolean"
+          },
           "nickname": {
             "nullable": true,
             "type": "string"
@@ -12500,6 +12560,7 @@
           "id",
           "name",
           "surname",
+          "surnameHidden",
           "nickname",
           "email",
           "roles",
@@ -12530,6 +12591,15 @@
           }
         },
         "required": ["name", "surname", "nickname"]
+      },
+      "SurnameInput": {
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": ["hidden"]
       },
       "QueueWeeks": {
         "type": "object",
@@ -12806,6 +12876,9 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 30
+          },
+          "surnameHidden": {
+            "type": "boolean"
           },
           "email": {
             "nullable": true,

@@ -35,6 +35,7 @@ import { PERMISSIONS, type PermissionKey } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
 import { type FeatureKey } from '@shared/config/feature-flags';
 import {
+  ADMIN_NAMES,
   FeatureDirective,
   FeatureService,
   IconComponent,
@@ -121,7 +122,13 @@ const GROUP_ICONS: Record<string, string> = {
     RouterLinkActive,
     ThemeSwitchComponent,
   ],
-  providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
+  providers: [
+    ADMIN_NAMES,
+    GameService,
+    GamesStore,
+    MissingGamesStore,
+    ProcessQueueStore,
+  ],
   host: { '(keydown.escape)': 'foldMenu()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `

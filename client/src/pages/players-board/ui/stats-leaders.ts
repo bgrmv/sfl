@@ -232,7 +232,10 @@ import { STATS_TEXTS } from '../i18n';
       </ol>
       @if (sharing().length) {
         <p class="k-hint">
-          {{ t().leaders.sharing(sharing().join(', ')) }}
+          <sfl-people-text
+            [text]="t().leaders.sharing(sharingText())"
+            [people]="sharing()"
+          />
         </p>
       }
     }
@@ -276,6 +279,11 @@ export class StatsLeadersComponent {
 
   protected readonly top = computed(() => podium(this.rows()));
   protected readonly sharing = computed(() => sharingLast(this.rows()));
+  protected readonly sharingText = computed(() =>
+    this.sharing()
+      .map(p => p.name)
+      .join(', '),
+  );
   protected readonly best = computed(() => bestOf(this.rows()));
   protected readonly t = STATS_TEXTS;
   protected readonly l = LEAGUE_TEXTS;

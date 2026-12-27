@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   displayName,
   displayNames,
+  nameHint,
   publicNickname,
   type NamedPerson,
+  type NameView,
 } from './person-name.js';
 
 const person = (id: string, rest: Partial<NamedPerson> = {}): NamedPerson => ({
@@ -17,44 +19,50 @@ const ivan = person('1', {
   nickname: 'Vanya',
   number: 7,
 });
+const hidden = { ...ivan, surnameHidden: true };
 
 describe('displayName: one person (GLOSSARY: Показ имени, S10.95)', () => {
-  it('the admin area reads the name and the surname, the rest of the site the first letter of the surname', () => {
-    expect(displayName(ivan, 'whole')).toBe('Ivan Petrov');
-    expect(displayName(ivan, 'initial')).toBe('Ivan P.');
+  it('everybody reads the name and the surname; a hidden one is a letter outside the admin area (S10.168)', () => {
+    expect(displayName(ivan, 'staff')).toBe('Ivan Petrov');
+    expect(displayName(ivan, 'site')).toBe('Ivan Petrov');
+    expect(displayName(hidden, 'staff')).toBe('Ivan Petrov');
+    expect(displayName(hidden, 'site')).toBe('Ivan P.');
   });
 
-  it('outside the admin area the whole surname never shows, whatever is missing', () => {
+  it('outside the admin area a hidden surname never shows whole, whatever is missing', () => {
     for (const name of ['Ivan', '', undefined]) {
       for (const nickname of ['Vanya', 'Petrov', 'Петров', '', undefined]) {
-        expect(
-          displayName({ ...ivan, name, nickname }, 'initial'),
-        ).not.toMatch(/Petrov|Петров/);
+        expect(displayName({ ...hidden, name, nickname }, 'site')).not.toMatch(
+          /Petrov|Петров/,
+        );
       }
     }
   });
 
   it('without a name or a surname the nickname tells who it is, then the part that is known', () => {
-    expect(displayName({ ...ivan, surname: ' ' }, 'whole')).toBe('Vanya');
-    expect(displayName({ ...ivan, name: '' }, 'initial')).toBe('Vanya');
-    expect(displayName(person('1', { name: 'Ivan' }), 'whole')).toBe('Ivan');
-    expect(displayName(person('1', { surname: 'Petrov' }), 'whole')).toBe(
+    expect(displayName({ ...ivan, surname: ' ' }, 'staff')).toBe('Vanya');
+    expect(displayName({ ...ivan, name: '' }, 'site')).toBe('Vanya');
+    expect(displayName(person('1', { name: 'Ivan' }), 'staff')).toBe('Ivan');
+    expect(displayName(person('1', { surname: 'Petrov' }), 'staff')).toBe(
       'Petrov',
     );
     expect(
-      displayName(person('1', { surname: 'Petrov', number: 7 }), 'initial'),
+      displayName(
+        person('1', { surname: 'Petrov', number: 7, surnameHidden: true }),
+        'site',
+      ),
     ).toBe('Player 7');
   });
 
   it('nothing is known of the person: a former player by the number, else by the id', () => {
-    expect(displayName(person('abcdef', { number: 7 }), 'whole')).toBe(
+    expect(displayName(person('abcdef', { number: 7 }), 'staff')).toBe(
       'Former player 7',
     );
-    expect(displayName(person('abcdef'), 'initial')).toBe('Former player cdef');
+    expect(displayName(person('abcdef'), 'site')).toBe('Former player cdef');
   });
 
   it('the first letter of any alphabet, in upper case', () => {
-    expect(displayName({ ...ivan, surname: 'ābele' }, 'initial')).toBe(
+    expect(displayName({ ...hidden, surname: 'ābele' }, 'site')).toBe(
       'Ivan Ā.',
     );
   });
@@ -78,7 +86,8 @@ describe('publicNickname: a nickname that says the hidden surname is hidden too'
     ['Igor Gromov', 'Gromov'],
     ['Van Dam', 'van Dam'],
   ])('"%s" of a person called "%s" is hidden', (nickname, surname) => {
-    expect(publicNickname({ nickname, surname })).toBe('');
+    expect(publicNickname({ nickname, surname, surnameHidden: true })).toBe('');
+    expect(publicNickname({ nickname, surname })).toBe(nickname.trim());
   });
 
   it.each([
@@ -87,7 +96,9 @@ describe('publicNickname: a nickname that says the hidden surname is hidden too'
     ['Gromov', ''],
     ['Li', 'Lin'],
   ])('"%s" of a person called "%s" stays', (nickname, surname) => {
-    expect(publicNickname({ nickname, surname })).toBe(nickname);
+    expect(publicNickname({ nickname, surname, surnameHidden: true })).toBe(
+      nickname,
+    );
   });
 
   it('no nickname is an empty one', () => {
@@ -96,7 +107,7 @@ describe('publicNickname: a nickname that says the hidden surname is hidden too'
 });
 
 describe('displayNames: namesakes', () => {
-  const names = (people: NamedPerson[], view: 'whole' | 'initial' = 'whole') =>
+  const names = (people: NamedPerson[], view: NameView = 'staff') =>
     Object.fromEntries(displayNames(people, view));
 
   it('the same name and surname, case aside: the shirt number tells them apart', () => {
@@ -115,9 +126,60 @@ describe('displayNames: namesakes', () => {
     });
   });
 
-  it('different surnames with one first letter are namesakes outside the admin area only', () => {
+  it('two hidden surnames with one first letter are namesakes outside the admin area only', () => {
+    const other = { ...hidden, id: '2', surname: 'Popov', number: 10 };
+    expect(names([hidden, other], 'site')[2]).toBe('Ivan P. #10');
+    expect(names([hidden, other])[2]).toBe('Ivan Popov');
+  });
+
+  it('a hidden and an open surname stand in one list, each by its own rule', () => {
     const other = { ...ivan, id: '2', surname: 'Popov', number: 10 };
-    expect(names([ivan, other], 'initial')[2]).toBe('Ivan P. #10');
-    expect(names([ivan, other])[2]).toBe('Ivan Popov');
+    expect(names([hidden, other], 'site')).toEqual({
+      1: 'Ivan P.',
+      2: 'Ivan Popov',
+    });
+  });
+});
+
+describe('nameHint: the hint at a name (S10.95)', () => {
+  const ivan = { name: 'Ivan', surname: 'Petrov', nickname: 'Vanya' };
+
+  it('all three; a hidden surname is a letter outside the admin area', () => {
+    const all = { name: 'Ivan', nickname: 'Vanya', surname: 'Petrov' };
+    expect(nameHint(ivan, 'staff')).toEqual(all);
+    expect(nameHint(ivan, 'site')).toEqual(all);
+    expect(nameHint({ ...ivan, surnameHidden: true }, 'staff')).toEqual(all);
+    expect(nameHint({ ...ivan, surnameHidden: true }, 'site')).toEqual({
+      name: 'Ivan',
+      nickname: 'Vanya',
+      surname: 'P.',
+    });
+  });
+
+  it.each(['Ivan Petrov', 'petrov ivan', 'Иван Петров', 'Ivan', 'Petrov 7'])(
+    'the nickname "%s" repeats the name: left out',
+    nickname => {
+      expect(nameHint({ ...ivan, nickname }, 'staff').nickname).toBe('');
+      expect(
+        nameHint({ ...ivan, nickname, surnameHidden: true }, 'site').nickname,
+      ).toBe('');
+    },
+  );
+
+  it('without the surname itself its letter is enough, in both views', () => {
+    const guest = { name: 'Ivan', surnameLetter: 'П' };
+    expect(nameHint(guest, 'site').surname).toBe('П.');
+    expect(nameHint(guest, 'staff').surname).toBe('П.');
+  });
+
+  it('nothing known: nothing said; a nickname of signs only is kept', () => {
+    expect(nameHint({}, 'staff')).toEqual({
+      name: '',
+      nickname: '',
+      surname: '',
+    });
+    expect(nameHint({ ...ivan, nickname: '007' }, 'staff').nickname).toBe(
+      '007',
+    );
   });
 });

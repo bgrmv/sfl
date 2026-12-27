@@ -297,6 +297,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
               [expected]="expected"
               [aName]="d.a.team"
               [bName]="d.b.team"
+              [aPerson]="d.a.id"
+              [bPerson]="d.b.id"
               [aColor]="d.a.color"
               [bColor]="d.b.color"
             />
@@ -312,6 +314,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             [duel]="d.duel"
             [aName]="d.a.name"
             [bName]="d.b.name"
+            [aPerson]="d.a.id"
+            [bPerson]="d.b.id"
             [aColor]="d.a.color"
             [bColor]="d.b.color"
           />
@@ -374,6 +378,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           *sflFeature="'FF_GAME_SCOREBOARD'"
           [aName]="v.a.name"
           [bName]="v.b.name"
+          [aPerson]="v.a.captainId"
+          [bPerson]="v.b.captainId"
           [a]="v.a.score"
           [b]="v.b.score"
           [aSub]="t().drafts[0]"
@@ -407,7 +413,10 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                 <li>
                   <sfl-badge [tone]="$first && !$last ? 'outline' : 'default'">
                     @if (f.team) {
-                      <sfl-team-name [name]="f.team" />
+                      <sfl-team-name
+                        [name]="f.team"
+                        [person]="f.captainId"
+                      />
                     }
                     {{ f.text }}
                   </sfl-badge>
@@ -442,7 +451,12 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                     <span class="who">
                       <span>
                         <a [routerLink]="['/players', m.id] | sflPage">
-                          <b>{{ m.name }}</b>
+                          <b>
+                            <sfl-person-name
+                              [of]="m.id"
+                              [text]="m.name"
+                            />
+                          </b>
                         </a>
                         @if (m.deceased) {
                           <sfl-memorial-ribbon />
@@ -480,6 +494,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
               [real]="f.real"
               [aName]="v.a.name"
               [bName]="v.b.name"
+              [aPerson]="v.a.captainId"
+              [bPerson]="v.b.captainId"
               [aColor]="v.a.color"
               [bColor]="v.b.color"
             />
@@ -500,8 +516,19 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <ul class="k-list">
               @for (s of v.scorers; track s.id) {
                 <li>
-                  <sfl-badge><sfl-team-name [name]="s.team" /></sfl-badge>
-                  <span class="k-grow">{{ s.name }}</span>
+                  <sfl-badge>
+                    <sfl-team-name
+                      [name]="s.team"
+                      [person]="s.captainId"
+                    />
+                  </sfl-badge>
+                  <span class="k-grow">
+                    <sfl-person-name
+                      [of]="s.id"
+                      [text]="s.name"
+                    />
+                  </span>
+                  &ngsp;
                   <span class="k-small k-muted">{{ s.text }}</span>
                 </li>
               } @empty {
@@ -533,6 +560,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                   [breakAfter]="v.halfTimeAfter"
                   [aName]="v.a.name"
                   [bName]="v.b.name"
+                  [aPerson]="v.a.captainId"
+                  [bPerson]="v.b.captainId"
                   [aColor]="v.a.color"
                   [bColor]="v.b.color"
                 />
@@ -549,6 +578,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                 [rows]="v.goalKinds"
                 [aName]="v.a.name"
                 [bName]="v.b.name"
+                [aPerson]="v.a.captainId"
+                [bPerson]="v.b.captainId"
                 [aColor]="v.a.color"
                 [bColor]="v.b.color"
               />
@@ -567,6 +598,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
               [duel]="d.duel"
               [aName]="d.a.name"
               [bName]="d.b.name"
+              [aPerson]="d.a.id"
+              [bPerson]="d.b.id"
               [aColor]="d.a.color"
               [bColor]="d.b.color"
             />
@@ -598,7 +631,12 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                 data-squad
               >
                 <header>
-                  <h3><sfl-team-name [name]="s.title" /></h3>
+                  <h3>
+                    <sfl-team-name
+                      [name]="s.title"
+                      [person]="s.captainId"
+                    />
+                  </h3>
                   <span class="k-small k-muted">
                     {{ s.draft }} · {{ t().players(s.players.length) }}
                   </span>
@@ -615,8 +653,12 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                       />
                       <span class="name">
                         <a [routerLink]="['/players', p.id] | sflPage">
-                          {{ p.name }}
+                          <sfl-person-name
+                            [of]="p.id"
+                            [text]="p.name"
+                          />
                         </a>
+                        &ngsp;
                         @if (p.deceased) {
                           <sfl-memorial-ribbon />
                         }
@@ -696,6 +738,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <sfl-game-story
               [text]="v.story"
               [author]="v.storyAuthor"
+              [authorPlayer]="v.storyAuthorPlayerId"
               [authorFan]="v.storyAuthorFan"
               [authorDeceased]="!!v.storyAuthorDeceased"
             />
@@ -726,10 +769,20 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                     <span>
                       @if (f.playerId) {
                         <a [routerLink]="['/players', f.playerId] | sflPage">
-                          <b>{{ f.name }}</b>
+                          <b>
+                            <sfl-person-name
+                              [of]="f.playerId"
+                              [text]="f.name"
+                            />
+                          </b>
                         </a>
                       } @else {
-                        <b>{{ f.name }}</b>
+                        <b>
+                          <sfl-person-name
+                            [of]="f.playerId"
+                            [text]="f.name"
+                          />
+                        </b>
                       }
                       @if (f.deceased) {
                         <sfl-memorial-ribbon />

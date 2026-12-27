@@ -15,6 +15,7 @@ import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { FeatureDirective, PageDirective } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { AvatarComponent, ButtonDirective } from '@shared/ui/kit/primitives';
+import { PersonNameComponent } from '@shared/ui/kit/person-name';
 import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 
 /**
@@ -26,6 +27,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
 @Component({
   selector: 'sfl-user-menu',
   imports: [
+    PersonNameComponent,
     FeatureDirective,
     PageDirective,
     RouterLink,
@@ -147,7 +149,14 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               [size]="48"
             />
             <div class="user-menu__names">
-              <span class="user-menu__name">{{ fullName() }}</span>
+              <span class="user-menu__name">
+                <sfl-person-name
+                  [name]="u.name"
+                  [surname]="u.surname"
+                  [text]="fullName()"
+                />
+              </span>
+              &ngsp;
               @if (u.email) {
                 <span
                   class="user-menu__email"

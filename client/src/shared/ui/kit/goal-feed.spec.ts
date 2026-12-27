@@ -38,10 +38,10 @@ describe('sfl-goal-feed (S10.150)', () => {
   it('marks ×2 only at an assist before a header, with words for a screen reader', () => {
     const { el } = render(GoalFeedComponent, {
       goals: [
-        row(1, { assists: ['Lynx'], assistLabel: 'assist' }),
+        row(1, { assists: [{ id: 'l', name: 'Lynx' }], assistLabel: 'assist' }),
         row(2, {
           kind: 'header',
-          assists: ['Lynx'],
+          assists: [{ id: 'l', name: 'Lynx' }],
           assistLabel: 'assist',
           assistDouble: true,
         }),

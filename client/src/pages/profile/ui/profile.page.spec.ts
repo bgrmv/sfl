@@ -16,6 +16,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   id: 'u1',
   name: 'Ivan',
   surname: 'Petrov',
+  surnameHidden: false,
   nickname: null,
   email: 'ivan@gmail.test',
   roles: ['USER'],
@@ -42,6 +43,7 @@ function setup(
     roles?: string[];
     leave?: ReturnType<typeof vi.fn>;
     preferences?: boolean;
+    setSurnameHidden?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
   const signOut = vi.fn(() => of(null));
@@ -77,6 +79,7 @@ function setup(
             get: () => of(value),
             update,
             leave: extra.leave,
+            setSurnameHidden: extra.setSurnameHidden,
             birthday: () => of({ birthDate: null, visibility: 'hidden' }),
           },
         },
@@ -197,6 +200,51 @@ describe('ProfilePageComponent (S10.90)', () => {
       nickname: null,
     });
     expect(el.textContent).toContain('Saved');
+  });
+
+  describe('my surname on the site (S10.168)', () => {
+    const press = (page: ReturnType<typeof setup>, text: string) => {
+      [...page.el.querySelectorAll<HTMLElement>('sfl-surname-choice button')]
+        .find(b => b.textContent?.trim() === text)!
+        .click();
+      page.fixture.detectChanges();
+    };
+    const seen = (page: ReturnType<typeof setup>) =>
+      page.el.querySelector('sfl-surname-choice [role="status"]')?.textContent;
+
+    it('open until I hide it; saved at once, what I was typing stays', () => {
+      const setSurnameHidden = vi.fn((surnameHidden: boolean) =>
+        of(profile({ surnameHidden })),
+      );
+      const page = setup(profile(), vi.fn(), { setSurnameHidden });
+      expect(seen(page)).toContain('"Ivan Petrov"');
+      page.type('profile-name', 'Ivo');
+
+      press(page, 'Hide');
+      expect(setSurnameHidden).toHaveBeenCalledWith(true);
+      expect(seen(page)).toContain('"Ivan P."');
+      expect(page.field('profile-name').value).toBe('Ivo');
+
+      press(page, 'Show');
+      expect(setSurnameHidden).toHaveBeenLastCalledWith(false);
+      expect(seen(page)).toContain('"Ivan Petrov"');
+    });
+
+    it('a refusal is told and the choice stays as it was', () => {
+      const page = setup(profile(), vi.fn(), {
+        setSurnameHidden: vi.fn(() => throwError(() => new Error('down'))),
+      });
+      press(page, 'Hide');
+      expect(
+        page.el.querySelector('sfl-surname-choice [role="alert"]'),
+      ).not.toBeNull();
+      expect(seen(page)).toContain('"Ivan Petrov"');
+    });
+
+    it('nothing to hide without a surname', () => {
+      const { el } = setup(profile({ surname: '' }));
+      expect(el.querySelector('sfl-surname-choice')).toBeNull();
+    });
   });
 
   it('says why the server refused', () => {

@@ -36,7 +36,7 @@ describe('podium: the first three rows of the table (S10.189)', () => {
     const rows = ['a', 'b', 'c', 'd', 'e'].map((id, i) =>
       row(id, { rank: i < 4 ? 1 : 5 }),
     );
-    expect(sharingLast(rows)).toEqual(['d']);
+    expect(sharingLast(rows).map(r => r.name)).toEqual(['d']);
     expect(sharingLast(rows.slice(0, 2))).toEqual([]);
     expect(sharingLast([])).toEqual([]);
   });

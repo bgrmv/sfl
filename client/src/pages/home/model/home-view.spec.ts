@@ -53,7 +53,7 @@ describe('Home (S10.199)', () => {
       game(9, 'published', 2026),
     ];
     expect(lastGames(games, new Map()).map(g => g.number)).toEqual([2, 1, 9]);
-    expect(lastGames(games, new Map(), 1)).toHaveLength(1);
+    expect(lastGames(games, new Map(), new Map(), 1)).toHaveLength(1);
     expect(lastGames([], new Map())).toEqual([]);
   });
 

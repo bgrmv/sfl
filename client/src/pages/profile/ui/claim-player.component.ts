@@ -38,7 +38,12 @@ import { PROFILE_TEXTS } from '../i18n';
     } @else if (claim()?.status === 'pending') {
       <p role="status">
         {{ t().waiting.before }}
-        <b>{{ label(claim()!.player) }}</b>
+        <b>
+          <sfl-person-name
+            [of]="claim()!.player.id"
+            [text]="label(claim()!.player)"
+          />
+        </b>
         {{ t().waiting.after }}
       </p>
       <button
@@ -52,7 +57,10 @@ import { PROFILE_TEXTS } from '../i18n';
       </button>
     } @else if (claim()?.status === 'approved') {
       <p role="status">
-        {{ t().approved(label(claim()!.player)) }}
+        <sfl-people-text
+          [text]="t().approved(label(claim()!.player))"
+          [people]="[{ id: claim()!.player.id, name: label(claim()!.player) }]"
+        />
       </p>
     } @else {
       @if (claim()?.status === 'rejected') {
@@ -60,7 +68,12 @@ import { PROFILE_TEXTS } from '../i18n';
           class="k-callout"
           role="status"
         >
-          {{ t().rejected(label(claim()!.player), claim()!.reason ?? '') }}
+          <sfl-people-text
+            [text]="t().rejected(label(claim()!.player), claim()!.reason ?? '')"
+            [people]="[
+              { id: claim()!.player.id, name: label(claim()!.player) },
+            ]"
+          />
         </p>
       }
       <p class="k-muted">
@@ -86,6 +99,7 @@ import { PROFILE_TEXTS } from '../i18n';
           <sfl-segmented
             [label]="t().found"
             [options]="names()"
+            [people]="people()"
             [value]="chosenName()"
             (changed)="choose($event)"
           />
@@ -139,6 +153,9 @@ export class ClaimPlayerComponent {
   );
   protected readonly names = computed(() =>
     this.found().map(p => this.label(p)),
+  );
+  protected readonly people = computed(() =>
+    Object.fromEntries(this.found().map(p => [this.label(p), p.id])),
   );
   protected readonly chosenName = computed(() => {
     const player = this.chosen();
