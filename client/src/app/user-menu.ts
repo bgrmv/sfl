@@ -168,7 +168,7 @@ import { RoleBadgeComponent } from '@shared/ui/kit/role-badge';
               <sfl-role-badge [roles]="u.roles" />
             </div>
           </div>
-          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
+          <sfl-theme-switch *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'" />
           <div class="user-menu__actions">
             <a
               *sflPage="'/profile'"

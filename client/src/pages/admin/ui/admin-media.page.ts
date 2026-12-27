@@ -93,7 +93,7 @@ type Queue = (typeof QUEUES)[number];
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_MEDIA'"
+      *sflFeature="'FF_ADMIN_PAGE_MEDIA'"
     >
       <sfl-page-head
         title="Photo and video"
@@ -107,7 +107,7 @@ type Queue = (typeof QUEUES)[number];
         </p>
       }
       <sfl-card
-        flag="FF_ADMIN_MEDIA"
+        flag="FF_ADMIN_PAGE_MEDIA"
         title="Add"
       >
         <div class="fields">
@@ -159,7 +159,7 @@ type Queue = (typeof QUEUES)[number];
       </sfl-card>
 
       <sfl-card
-        flag="FF_ADMIN_MEDIA"
+        flag="FF_ADMIN_PAGE_MEDIA"
         title="Files"
       >
         <sfl-segmented

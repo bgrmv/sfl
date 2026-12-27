@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RELEASES } from '@shared/dummy';
 import { KIT } from '@shared/ui/kit';
 
-/** DUMMY (FF_ADMIN_RELEASES): technical releases (S10.51). */
+/** DUMMY (FF_ADMIN_PAGE_RELEASES): technical releases (S10.51). */
 @Component({
   selector: 'sfl-admin-releases-page',
   imports: [...KIT],
@@ -10,7 +10,7 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_RELEASES'"
+      *sflFeature="'FF_ADMIN_PAGE_RELEASES'"
     >
       <sfl-page-head
         title="Releases"
@@ -33,7 +33,7 @@ import { KIT } from '@shared/ui/kit';
       </sfl-page-head>
       @if (draft()) {
         <sfl-card
-          flag="FF_ADMIN_RELEASES"
+          flag="FF_ADMIN_PAGE_RELEASES"
           title="Draft a new release"
         >
           <div class="k-field">
@@ -82,7 +82,7 @@ import { KIT } from '@shared/ui/kit';
       }
       @for (r of releases; track r.v; let i = $index) {
         <sfl-card
-          flag="FF_ADMIN_RELEASES"
+          flag="FF_ADMIN_PAGE_RELEASES"
           [title]="'v' + r.v"
         >
           <div class="k-row">

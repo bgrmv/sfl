@@ -30,9 +30,11 @@ import { FeatureAudiencesService } from '../api/feature-audiences.service';
 import { FEATURE_PLACES, partnersOf } from '../model/feature-places';
 import { featureText, searchFeatures } from '../model/feature-search';
 import {
+  areaOf,
   FEATURE_PAGES,
   FEATURE_SECTIONS,
   featureTitle,
+  type FeatureArea,
   type FeaturePage,
   pageOf,
   readable,
@@ -47,10 +49,19 @@ const LABELS: Readonly<Record<FeatureAudience, string>> = {
   EVERYONE: 'Everyone',
 };
 
+/** The first word of the name of a flag, as a person reads it (S10.217). */
+const AREAS: Readonly<Record<FeatureArea, string>> = {
+  PUBLIC: 'Public',
+  ADMIN: 'Admin',
+};
+const ALL_AREAS = 'All';
+
 interface FlagRow extends FeatureAudienceRow {
+  readonly area: FeatureArea;
   readonly key: FeatureKey;
   readonly kind: string;
   readonly dummy: boolean;
+  readonly fixed: boolean;
 }
 type Choices = Readonly<
   Record<string, { label: string; has: (f: FlagRow) => boolean }>
@@ -67,10 +78,19 @@ const kind = (label: string, name: string) => ({
 
 /** Each choice narrows the list, all together; the first one of each narrows nothing. */
 const FILTERS = {
+  area: {
+    all: { label: ALL_AREAS, has: () => true },
+    PUBLIC: { label: AREAS.PUBLIC, has: f => f.area === 'PUBLIC' },
+    ADMIN: { label: AREAS.ADMIN, has: f => f.area === 'ADMIN' },
+  },
   state: {
     all: { label: 'On and off', has: () => true },
     on: { label: 'On', has: f => f.enabled },
     off: { label: 'Off', has: f => !f.enabled },
+    trial: {
+      label: 'On trial: only the admin sees it',
+      has: f => f.enabled && f.audience === 'ADMIN' && !f.fixed,
+    },
   },
   seen: {
     all: { label: 'Seen by anyone', has: () => true },
@@ -99,6 +119,7 @@ const SORTS = {
 type Sort = keyof typeof SORTS;
 
 const NO_FILTER: Readonly<Record<FilterName, string>> = {
+  area: 'all',
   state: 'all',
   seen: 'all',
   kind: 'all',
@@ -167,6 +188,19 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
     .flag-filters .k-select {
       width: 100%;
       min-width: 0;
+    }
+    .flag-area {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 8px 0 0;
+      padding-right: 13px;
+      font: 600 var(--sfl-fs-md) var(--sfl-font-body);
+    }
+    .flag-try {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .flag-tree {
       display: flex;
@@ -289,11 +323,11 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_PERMISSIONS'"
+      *sflFeature="'FF_ADMIN_PAGE_FEATURES'"
     >
       <sfl-page-head
         title="Feature flags"
-        lead="What is on and who sees it. A change works at once; a person gets it with the next opening of the site."
+        lead="What is on and who sees it. A change works at once; a person gets it with the next opening of the site. To try a feature first, open its line and press “Try it: only the admin”."
       />
       @if (error()) {
         <p
@@ -319,6 +353,12 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
               (input)="query.set($any($event.target).value)"
             />
           </div>
+          <sfl-segmented
+            label="Public or Admin"
+            [options]="areaLabels"
+            [value]="areaLabel()"
+            (changed)="pickArea($event)"
+          />
           <div class="flag-filters">
             @for (f of filters; track f.name) {
               <select
@@ -408,6 +448,15 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
           } @else {
             <div class="flag-tree">
               @for (s of tree(); track s.title) {
+                @if (s.areaCount) {
+                  <p
+                    class="flag-area"
+                    [attr.data-area]="s.area"
+                  >
+                    {{ areas[s.area] }}
+                    <span class="flag-count">{{ s.areaCount }}</span>
+                  </p>
+                }
                 <section class="flag-section">
                   <h2>
                     <button
@@ -498,7 +547,7 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
             {{ f.title }}
             <small>
               @if (page) {
-                <span data-page>{{ f.page.title }}</span>
+                <span data-page>{{ areas[f.area] }} · {{ f.page.title }}</span>
               }
               @if (page && f.note) {
                 ·
@@ -552,6 +601,33 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
           @if (f.fixed) {
             <div>Stays on: nobody locks the admin out.</div>
           }
+          @if (!f.fixed && (!f.enabled || f.audience === 'ADMIN')) {
+            <div class="flag-try">
+              @if (!f.enabled) {
+                <button
+                  sflBtn
+                  size="sm"
+                  type="button"
+                  data-try
+                  [disabled]="saving().has(f.key)"
+                  (click)="turnOnFor(f.key, 'ADMIN')"
+                >
+                  Try it: only the admin
+                </button>
+              }
+              <button
+                sflBtn
+                size="sm"
+                variant="secondary"
+                type="button"
+                data-everyone
+                [disabled]="saving().has(f.key)"
+                (click)="turnOnFor(f.key, 'EVERYONE')"
+              >
+                Turn on for everyone
+              </button>
+            </div>
+          }
           <label>
             Seen by
             <select
@@ -599,6 +675,8 @@ export class AdminFeaturesPageComponent {
 
   protected readonly audiences = FEATURE_AUDIENCES;
   protected readonly labels: Readonly<Record<string, string>> = LABELS;
+  protected readonly areas: Readonly<Record<string, string>> = AREAS;
+  protected readonly areaLabels = Object.values(FILTERS.area).map(a => a.label);
   protected readonly filters = (
     [
       ['state', 'On or off'],
@@ -622,6 +700,9 @@ export class AdminFeaturesPageComponent {
   protected readonly error = signal('');
   protected readonly query = signal('');
   protected readonly chosen = signal(NO_FILTER);
+  protected readonly areaLabel = computed(
+    () => (FILTERS.area as Choices)[this.chosen().area].label,
+  );
   protected readonly sort = signal<Sort>('place');
   /** What is opened: a section, a page, the details of a flag. All is closed at first. */
   protected readonly open = signal<ReadonlySet<string>>(new Set());
@@ -642,10 +723,12 @@ export class AdminFeaturesPageComponent {
       const place = FEATURE_PLACES[key];
       const fixed = FIXED_FEATURES.includes(key);
       const closed = !flagsOf(page).every(isOn);
+      const missing = flagsOf(page).filter(k => k !== key && !isOn(k));
       return {
         ...row,
         ...place,
         key,
+        area: areaOf(key),
         page,
         closed,
         title: featureTitle(key),
@@ -656,7 +739,10 @@ export class AdminFeaturesPageComponent {
         note: [
           KIND_WORDS[place.kind],
           row.audience !== 'EVERYONE' && LABELS[row.audience],
-          row.enabled && closed && 'nobody sees it, the page is off',
+          missing.length > 0 &&
+            (KIND_ORDER[0] === place.kind
+              ? `also needs ${missing.map(k => `“${featureTitle(k)}”`).join(', ')}, it is off`
+              : row.enabled && 'nobody sees it, the page is off'),
         ]
           .filter(Boolean)
           .join(' · '),
@@ -721,6 +807,7 @@ export class AdminFeaturesPageComponent {
       filtered
         ? `${found} found`
         : `${all.filter(f => f.enabled).length} of ${all.length} on`;
+    const counted = new Set<FeatureArea>();
     return FEATURE_SECTIONS.map(section => {
       const inSection = rows.filter(f => section.pages.includes(f.page));
       const pages = section.pages
@@ -736,8 +823,18 @@ export class AdminFeaturesPageComponent {
         })
         .filter(p => p.rows.length);
       const found = pages.reduce((sum, p) => sum + p.rows.length, 0);
-      return { title: section.title, pages, count: count(inSection, found) };
-    }).filter(s => s.pages.length);
+      const { title, area } = section;
+      return { title, area, pages, count: count(inSection, found) };
+    })
+      .filter(s => s.pages.length)
+      .map(s => {
+        // The first section of an area carries its name
+        const first = !counted.has(s.area);
+        counted.add(s.area);
+        const inArea = rows.filter(f => f.area === s.area);
+        const found = inArea.filter(f => passed.has(f)).length;
+        return { ...s, areaCount: first ? count(inArea, found) : '' };
+      });
   });
 
   constructor() {
@@ -754,6 +851,13 @@ export class AdminFeaturesPageComponent {
 
   protected narrow(name: FilterName, choice: string) {
     this.chosen.update(before => ({ ...before, [name]: choice }));
+  }
+
+  protected pickArea(label: string) {
+    const [area] = Object.entries(FILTERS.area).find(
+      ([, a]) => a.label === label,
+    )!;
+    this.narrow('area', area);
   }
 
   /** The keyboard of a phone takes half of the screen: the results get the other half. */
@@ -787,6 +891,11 @@ export class AdminFeaturesPageComponent {
     this.change(key, { audience }, () => {
       select.value = this.stored().get(key)!.audience;
     });
+  }
+
+  /** On and seen by these in one step: first only the admin tries it, then everyone gets it. */
+  protected turnOnFor(key: FeatureKey, audience: FeatureAudience) {
+    this.change(key, { enabled: true, audience }, () => undefined);
   }
 
   /** Made up data does not reach the players by accident: asked about first. */

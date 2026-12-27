@@ -14,7 +14,7 @@ function configure() {
     providers: [{ provide: AuthService, useValue: authStub(null) }],
   });
   TestBed.inject(FeatureState).follow(
-    of({ on: ['FF_SHELL_LANGUAGE'], off: [] }),
+    of({ on: ['FF_PUBLIC_SHELL_LANGUAGE'], off: [] }),
     'guest',
   );
 }

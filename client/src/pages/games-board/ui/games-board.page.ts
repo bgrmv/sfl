@@ -52,9 +52,9 @@ import { GamesPostersComponent } from './games-posters';
 import { GamesSeasonComponent } from './games-season';
 
 /**
- * Games list of the design. LIVE (FF_GAMES_LIST): published games of the season, newest first,
+ * Games list of the design. LIVE (FF_PUBLIC_GAMES_LIST): published games of the season, newest first,
  * in portions of 10 as the reader scrolls (`GamesFeed`, S10.102): as posters, as the course of
- * each game or as a table (S10.181, FF_GAMES_VIEWS); the ribbon of the season
+ * each game or as a table (S10.181, FF_PUBLIC_GAMES_VIEWS); the ribbon of the season
  * and the view Season read the whole season (GamesStore). No status and no editing here: drafts live in the
  * admin area, and the staff may tick Drafts to see them here too (S10.30). The filters stand over the
  * table and work on the games loaded so far.
@@ -136,7 +136,7 @@ import { GamesSeasonComponent } from './games-season';
       />
 
       <section
-        *sflFeature="'FF_GAMES_LIST'"
+        *sflFeature="'FF_PUBLIC_GAMES_LIST'"
         [attr.aria-label]="t().list"
       >
         <div class="views">
@@ -178,7 +178,7 @@ import { GamesSeasonComponent } from './games-season';
           }
         </div>
         <sfl-season-ribbon
-          *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
+          *sflFeature="'FF_PUBLIC_DESIGN_SEASON_RIBBON'"
           [cells]="ribbon()"
           [label]="t().saturdays(seasonName())"
         />
@@ -412,7 +412,7 @@ export class GamesBoardPageComponent {
   private readonly features = inject(FeatureService);
   /** The posters, the season and the course of the games (S10.181); without the flag, the table. */
   protected readonly views = computed(() =>
-    this.features.isOn('FF_GAMES_VIEWS'),
+    this.features.isOn('FF_PUBLIC_GAMES_VIEWS'),
   );
   protected readonly view = signal<GamesView>(this.initial.view);
   protected readonly shown = computed<GamesView>(() =>

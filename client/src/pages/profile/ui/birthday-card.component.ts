@@ -33,7 +33,7 @@ const CHOICES: readonly BirthdayVisibility[] = ['hidden', 'day', 'age'];
   `,
   template: `
     <sfl-card
-      flag="FF_PROFILE_BIRTHDAY"
+      flag="FF_PUBLIC_PROFILE_BIRTHDAY"
       [title]="t().title"
     >
       @if (stored()) {

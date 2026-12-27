@@ -18,7 +18,10 @@ import { EnumGameStatus, Game, IGame } from './game.schema';
 import { refusal } from 'src/shared/utils/refusal';
 
 /** The Calendar page is seen with both. */
-const PAGE_FLAGS: FeatureKey[] = ['FF_PAGE_CALENDAR', 'FF_CALENDAR_PAGE'];
+const PAGE_FLAGS: FeatureKey[] = [
+  'FF_PUBLIC_PAGE_CALENDAR',
+  'FF_PUBLIC_CALENDAR_PAGE',
+];
 
 /** The games for the calendar of a person (S10.185): only published games and skipped weeks are read. */
 @Injectable()

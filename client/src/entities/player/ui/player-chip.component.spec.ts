@@ -58,8 +58,8 @@ class HostComponent {}
 function render(playerPage = true): HTMLElement {
   const flags = {
     ...FEATURES,
-    FF_PAGE_PLAYER: {
-      ...FEATURES['FF_PAGE_PLAYER' as FeatureKey],
+    FF_PUBLIC_PAGE_PLAYER: {
+      ...FEATURES['FF_PUBLIC_PAGE_PLAYER' as FeatureKey],
       enabled: playerPage,
     },
   };
@@ -106,7 +106,7 @@ describe('PlayerChipComponent', () => {
     expect(avatar?.textContent?.trim()).toBe('IP');
   });
 
-  it('gives no link while the player page is switched off (FF_PAGE_PLAYER)', () => {
+  it('gives no link while the player page is switched off (FF_PUBLIC_PAGE_PLAYER)', () => {
     const el = render(false).querySelector('#linked') as HTMLElement;
     expect(el.querySelector('a[href]')).toBeNull();
     expect(el.textContent).toContain('Falcon');

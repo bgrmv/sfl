@@ -40,7 +40,7 @@ const keyOf = (options: Record<string, string | null>, value?: string) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sfl-card
-      flag="FF_PROFILE_PREFERENCES"
+      flag="FF_PUBLIC_PROFILE_PREFERENCES"
       [title]="t().title"
     >
       <p class="k-small k-muted">
@@ -93,7 +93,7 @@ const keyOf = (options: Record<string, string | null>, value?: string) =>
         </span>
       </div>
       <div
-        *sflFeature="'FF_SHELL_THEME_SWITCH'"
+        *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'"
         class="k-field"
       >
         <span class="k-label">{{ shell().theme.name }}</span>
@@ -101,7 +101,7 @@ const keyOf = (options: Record<string, string | null>, value?: string) =>
         <span class="k-hint">{{ t().themeHint }}</span>
       </div>
       <div
-        *sflFeature="'FF_SHELL_LANGUAGE'"
+        *sflFeature="'FF_PUBLIC_SHELL_LANGUAGE'"
         class="k-field"
       >
         <span class="k-label">{{ shell().language.name }}</span>

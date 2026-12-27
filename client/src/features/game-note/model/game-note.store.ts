@@ -51,7 +51,9 @@ export class GameNoteStore {
   private readonly auth = inject(AuthService);
   private readonly features = inject(FeatureService);
   /** The flag may open with the sign-in of the person (S8.29). */
-  private readonly on = computed(() => this.features.isOn('FF_ADMIN_PROCESS'));
+  private readonly on = computed(() =>
+    this.features.isOn('FF_ADMIN_PAGE_PROCESS'),
+  );
   private readonly kept = signal<Kept | null>(read());
 
   private readonly mine = computed(() => {

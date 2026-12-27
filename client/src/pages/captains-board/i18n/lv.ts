@@ -96,11 +96,9 @@ export const LV: CaptainsTexts = {
       `Pāri, kas tikušies regulārajā posmā (pirmajās ${games} spēlēs): ${closed} no ${total}.`,
     entrants: (n, playoff) =>
       `Dalībnieku skaits: ${n}; ${playoff ? `izslēgšanas spēlēs iekļūst labākie ${playoff}` : 'turnīrā uzvar tas, kuram ir vairāk uzvaru'}.`,
-    caption: 'Katrs kapteiņu pāris vienreiz: rindas kapteiņa iznākumi',
     captionAll: 'Katra kapteiņa iznākumi pret visiem pārējiem kapteiņiem',
     toPlay: 'nav spēlēts',
-    list: 'Pāri, kas ir tikušies',
-    hint: 'Pa kreisi norādītā kapteiņa uzvaras–neizšķirti–zaudējumi pēc regulārā posma rezultātiem. Dzeltens: vadībā ir kreisais; sarkana kontūra: vadībā ir otrs.',
+    hint: 'Katrs pāris ir parādīts divreiz: pie viena un pie otra kapteiņa. Pa kreisi norādītā kapteiņa uzvaras–neizšķirti–zaudējumi pēc regulārā posma rezultātiem. Dzeltens: vadībā ir kreisais; sarkana kontūra: vadībā ir otrs.',
     hintAll:
       'Rindas kapteiņa uzvaras–neizšķirti–zaudējumi pret kolonnas kapteini pēc regulārā posma rezultātiem. Dzeltens: rindas kapteinis ir vadībā, jo spilgtāk, jo pārliecinošāk. Kontūra: rindas kapteinis ir iedzinējos. Punkts: pāris vēl nav ticies.',
   },

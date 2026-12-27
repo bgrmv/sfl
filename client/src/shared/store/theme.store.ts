@@ -38,7 +38,7 @@ export class ThemeStore {
   );
   /** What the page wears: `auto` is answered by the device, no switch means dark. */
   readonly shown = computed((): 'light' | 'dark' => {
-    if (!this.flags().FF_SHELL_THEME_SWITCH.enabled) return 'dark';
+    if (!this.flags().FF_PUBLIC_SHELL_THEME_SWITCH.enabled) return 'dark';
     const choice = this.choice();
     if (choice !== 'auto') return choice;
     return this.deviceIsLight() ? 'light' : 'dark';

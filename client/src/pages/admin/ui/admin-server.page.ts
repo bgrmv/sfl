@@ -140,7 +140,7 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_SERVER'"
+      *sflFeature="'FF_ADMIN_PAGE_SERVER'"
     >
       <sfl-page-head
         title="Server"
@@ -218,7 +218,7 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
         </ul>
 
         <sfl-card
-          flag="FF_ADMIN_SERVER"
+          flag="FF_ADMIN_PAGE_SERVER"
           title="Load over time"
         >
           <sfl-segmented
@@ -276,7 +276,7 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
         </sfl-card>
 
         <sfl-card
-          flag="FF_ADMIN_SERVER"
+          flag="FF_ADMIN_PAGE_SERVER"
           title="What is on the disk"
         >
           <div class="scroll">
@@ -310,7 +310,7 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
         </sfl-card>
 
         <sfl-card
-          flag="FF_ADMIN_SERVER"
+          flag="FF_ADMIN_PAGE_SERVER"
           title="Will the archive fit"
         >
           <div class="fields">

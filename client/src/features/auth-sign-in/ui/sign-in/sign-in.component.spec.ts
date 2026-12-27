@@ -165,8 +165,8 @@ describe('SignInComponent return to the page', () => {
             provide: FEATURE_FLAGS,
             useValue: {
               ...FEATURES,
-              FF_PAGE_CONNECT: {
-                ...FEATURES.FF_PAGE_CONNECT,
+              FF_PUBLIC_PAGE_CONNECT: {
+                ...FEATURES.FF_PUBLIC_PAGE_CONNECT,
                 enabled: connectOn,
               },
             },
@@ -182,7 +182,7 @@ describe('SignInComponent return to the page', () => {
       expect(link(true)).not.toBeNull();
     });
 
-    it('is not shown when the page is switched off (FF_PAGE_CONNECT)', () => {
+    it('is not shown when the page is switched off (FF_PUBLIC_PAGE_CONNECT)', () => {
       expect(link(false)).toBeNull();
     });
   });

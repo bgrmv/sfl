@@ -45,7 +45,7 @@ describe('FooterComponent (S10.174)', () => {
     expect(hrefs()).toContain('/scoring');
 
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_PAGE_SCORING'] }),
+      of({ on: [], off: ['FF_PUBLIC_PAGE_SCORING'] }),
       'guest',
     );
     await fixture.whenStable();
@@ -93,7 +93,7 @@ describe('FooterComponent (S10.174)', () => {
     expect(el.querySelector('.bottom sfl-theme-switch')).not.toBeNull();
 
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_SHELL_THEME_SWITCH'] }),
+      of({ on: [], off: ['FF_PUBLIC_SHELL_THEME_SWITCH'] }),
       'guest',
     );
     await fixture.whenStable();

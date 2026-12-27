@@ -35,7 +35,7 @@ const open = (
         provide: FeatureService,
         useValue: {
           isDummy: () => false,
-          isOn: (key: string) => key !== 'FF_SEASONS_CARDS' || cards,
+          isOn: (key: string) => key !== 'FF_PUBLIC_SEASONS_CARDS' || cards,
         },
       },
     ],

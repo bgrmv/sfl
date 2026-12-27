@@ -55,8 +55,8 @@ function setup(
         provide: FEATURE_FLAGS,
         useValue: {
           ...FEATURES,
-          FF_PROFILE_PAGE: {
-            ...FEATURES.FF_PROFILE_PAGE,
+          FF_PUBLIC_PROFILE_PAGE: {
+            ...FEATURES.FF_PUBLIC_PROFILE_PAGE,
             enabled: extra.preferences ?? true,
           },
         },
@@ -113,7 +113,7 @@ function setup(
 }
 
 describe('ProfilePageComponent (S10.90)', () => {
-  it('the made up data export is shown only with FF_PROFILE_PAGE', () => {
+  it('the made up data export is shown only with FF_PUBLIC_PROFILE_PAGE', () => {
     const text = (preferences: boolean) =>
       setup(profile(), vi.fn(), { preferences }).el.textContent;
     expect(text(true)).toContain('Download my data');

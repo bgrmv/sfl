@@ -16,7 +16,7 @@
 - `expectedPercent(players, teamIds, μ, system)`: разница ожидаемых очков команд на логистической кривой `100 / (1 + e^(−разница / D))`, целые 1–99, сумма 100.
 - `teamGamePoints(game, system)` и `realPercent(points, system)`: реальный % по очкам, которые команды набрали; та же кривая.
 - `FORECAST_SCALE`: `D` по системам (Ancient 8 — по 74 играм копии прода 2026-12-24; Positional 30 — оценка). `pnpm forecast:calibrate` (`scripts/forecast-calibrate.mjs`) считает разброс разницы очков команд по всем играм со статистикой **локальной** базы, кроме `skipped`.
-- Клиент: `careerForm` и `careerForms` в `entities/player/lib/forecast-input.ts` берут карьеру из `metadata.byCareer` (в Positional — только её игры, `gamesOutcomes`, и травмы, `gamesInjured`). Мастер (`WizardState.chance`) показывает ожидаемый % на шаге Review и в шапке. Страница «How points work» — карточка «Прогноз и реальный %» с примером (`pages/rules-hub/model/forecast-example.ts`). STATS (S10.152, `FF_STATS_STRENGTH`) — группа «Strength»: сила за период и за карьеру (`strengthFormOf`, `pages/players-board/model/stats-strength.ts`); значки `season` и `career` — в Symbols.
+- Клиент: `careerForm` и `careerForms` в `entities/player/lib/forecast-input.ts` берут карьеру из `metadata.byCareer` (в Positional — только её игры, `gamesOutcomes`, и травмы, `gamesInjured`). Мастер (`WizardState.chance`) показывает ожидаемый % на шаге Review и в шапке. Страница «How points work» — карточка «Прогноз и реальный %» с примером (`pages/rules-hub/model/forecast-example.ts`). STATS (S10.152, `FF_PUBLIC_STATS_STRENGTH`) — группа «Strength»: сила за период и за карьеру (`strengthFormOf`, `pages/players-board/model/stats-strength.ts`); значки `season` и `career` — в Symbols.
 
 ## Данные и миграции
 

@@ -100,9 +100,9 @@ const ANSWER = {
 };
 
 const COMPARE_FLAGS = [
-  'FF_COMPARE_PEOPLE',
-  'FF_COMPARE_TOGETHER',
-  'FF_COMPARE_BARS',
+  'FF_PUBLIC_COMPARE_PEOPLE',
+  'FF_PUBLIC_COMPARE_TOGETHER',
+  'FF_PUBLIC_COMPARE_BARS',
 ] as const;
 
 type Compare = PlayersService['compare'];
@@ -193,7 +193,7 @@ describe('ComparePeoplePageComponent: two players (S10.59)', () => {
     const { el, compare, tiles } = await open(
       '/compare?a=wolf&b=anna&season=26-27',
     );
-    expect(FEATURES.FF_COMPARE_TOGETHER.dummy).toBe(false);
+    expect(FEATURES.FF_PUBLIC_COMPARE_TOGETHER.dummy).toBe(false);
     expect(el.querySelector('[data-dummy]')).toBeNull();
     expect(compare).toHaveBeenCalledExactlyOnceWith('wolf', 'anna', '2027');
     expect(tiles('against')).toEqual(['7', '4', '1', '2']);
@@ -265,7 +265,7 @@ describe('ComparePeoplePageComponent: two players (S10.59)', () => {
 
   it('with the flag off there is no request, no block and no captains', async () => {
     const { el, compare } = await open('/compare?mode=captains', {
-      off: ['FF_COMPARE_TOGETHER'],
+      off: ['FF_PUBLIC_COMPARE_TOGETHER'],
     });
     expect(compare).not.toHaveBeenCalled();
     expect(el.querySelector('[data-record]')).toBeNull();
@@ -348,7 +348,7 @@ describe('ComparePeoplePageComponent: the board and the bars (S10.194)', () => {
 
   it('with the flag off the page is as before', async () => {
     const { el, press, query } = await open('/compare?a=anna&b=wolf', {
-      off: ['FF_COMPARE_BARS'],
+      off: ['FF_PUBLIC_COMPARE_BARS'],
     });
     expect(el.querySelector('sfl-compare-board, sfl-compare-bars')).toBeNull();
     expect(el.querySelectorAll('sfl-player-header')).toHaveLength(2);

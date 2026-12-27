@@ -102,11 +102,9 @@ export const EN = {
       `Pairs that have met in the regular stage (the first ${games} games): ${closed} of ${total}.`,
     entrants: (n: number, playoff: number) =>
       `Entrants: ${n}; ${playoff ? `the best ${playoff} go to the play-off` : 'the one with more wins is the champion'}.`,
-    caption: 'Each pair of captains once: the record of the captain of the row',
     captionAll: 'Record of each captain against every other captain',
     toPlay: 'to play',
-    list: 'Pairs that have met',
-    hint: 'Won–drawn–lost by the captain on the left, by the score of the regular stage. Yellow: the left one leads; red outline: the other one.',
+    hint: 'Each pair stands twice, once for each captain. Won–drawn–lost by the captain on the left, by the score of the regular stage. Yellow: the left one leads; red outline: the other one.',
     hintAll:
       'Record of the captain of the row against the captain of the column, wins–draws–losses, by the score of the regular stage. Yellow: the row leads, the brighter the clearer. Outlined: the row trails. A dot: the pair has not met yet.',
   },

@@ -489,7 +489,7 @@ export const CLOSED: Case[] = [
   {
     name: 'PATCH /features/:key',
     method: 'patch',
-    path: () => '/features/FF_PAGE_TAGS',
+    path: () => '/features/FF_PUBLIC_PAGE_TAGS',
     body: () => ({ enabled: false }),
   },
   {

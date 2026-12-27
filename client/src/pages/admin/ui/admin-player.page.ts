@@ -185,7 +185,7 @@ const ACCOUNT_WORDS: Record<PlayerAccount, string> = {
         }
 
         <sfl-card
-          *sflFeature="'FF_AVATAR_EDIT'"
+          *sflFeature="'FF_PUBLIC_AVATAR_EDIT'"
           title="Photo"
         >
           <sfl-avatar-editor
@@ -335,7 +335,9 @@ export class AdminPlayerPageComponent {
     () => this.tagsOn() && this.auth.can('tags.manage'),
   );
   private readonly features = inject(FeatureService);
-  private readonly tagsOn = computed(() => this.features.isOn('FF_ADMIN_TAGS'));
+  private readonly tagsOn = computed(() =>
+    this.features.isOn('FF_ADMIN_PAGE_TAGS'),
+  );
   // ---- the captains tournament of the working season (S10.138): saved at once
   private readonly working = inject(SeasonStore);
   protected readonly maxCaptains = TOURNAMENT_MAX_CAPTAINS;

@@ -14,7 +14,7 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
  * The mark of a fan next to a name (S10.141, GLOSSARY: Болельщик): the scarf. Alone it is an
  * image named "Fan" for screen readers; with `text` it is a badge with the icon and the words,
  * as in the profile and on the page of a player. Not a role: it never says what one may do.
- * Shown only with `FF_GAME_FANS`, so every place of the mark follows the one flag.
+ * Shown only with `FF_PUBLIC_GAME_FANS`, so every place of the mark follows the one flag.
  */
 @Component({
   selector: 'sfl-fan-mark',
@@ -72,7 +72,9 @@ export class FanMarkComponent {
   protected readonly t = KIT_TEXTS;
   readonly size = input(16);
   private readonly features = inject(FeatureService);
-  protected readonly on = computed(() => this.features.isOn('FF_GAME_FANS'));
+  protected readonly on = computed(() =>
+    this.features.isOn('FF_PUBLIC_GAME_FANS'),
+  );
 }
 
 /** The words of the badge of a fan (S10.141): the games he came to, `Fan · 1 game`. */

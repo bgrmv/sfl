@@ -7,7 +7,7 @@ import { FeatureState } from './feature-state';
 
 const build = {
   ...FEATURES,
-  FF_PAGE_TAGS: { ...FEATURES.FF_PAGE_TAGS, enabled: false },
+  FF_PUBLIC_PAGE_TAGS: { ...FEATURES.FF_PUBLIC_PAGE_TAGS, enabled: false },
 };
 
 describe('FeatureState: the flags of the build and the choice of the owner (S8.29)', () => {
@@ -31,23 +31,26 @@ describe('FeatureState: the flags of the build and the choice of the owner (S8.2
   };
 
   it('before an answer every flag is as in the build', () => {
-    expect(on('FF_PAGE_TAGS')).toBe(false);
-    expect(on('FF_PAGE_GAMES')).toBe(true);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(false);
+    expect(on('FF_PUBLIC_PAGE_GAMES')).toBe(true);
   });
 
   it('the server turns a flag on and off, the others stay; an unknown name is ignored', () => {
-    answer({ on: ['FF_PAGE_TAGS', 'FF_GONE'], off: ['FF_PAGE_GAMES'] });
+    answer({
+      on: ['FF_PUBLIC_PAGE_TAGS', 'FF_GONE'],
+      off: ['FF_PUBLIC_PAGE_GAMES'],
+    });
 
-    expect(on('FF_PAGE_TAGS')).toBe(true);
-    expect(on('FF_PAGE_GAMES')).toBe(false);
-    expect(on('FF_PAGE_STATS')).toBe(true);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(true);
+    expect(on('FF_PUBLIC_PAGE_GAMES')).toBe(false);
+    expect(on('FF_PUBLIC_PAGE_STATS')).toBe(true);
     expect(Object.keys(state.flags())).toEqual(Object.keys(FEATURES));
   });
 
   it('the same answer again changes nothing, so no block is drawn anew', () => {
-    answer({ on: ['FF_PAGE_TAGS'], off: [] });
+    answer({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] });
     const before = state.flags();
-    answer({ on: ['FF_PAGE_TAGS'], off: [] });
+    answer({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] });
 
     expect(state.flags()).toBe(before);
   });
@@ -70,31 +73,31 @@ describe('FeatureState: the flags of the build and the choice of the owner (S8.2
     vi.advanceTimersByTime(3000);
 
     await state.ready();
-    expect(on('FF_PAGE_TAGS')).toBe(false);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(false);
   });
 
   it('a late answer about the person before does not count', () => {
     const old = new Subject<Features>();
     state.follow(old, 'admin');
     answer({ on: [], off: [] }, 'guest');
-    old.next({ on: ['FF_PAGE_TAGS'], off: [] });
+    old.next({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] });
 
-    expect(on('FF_PAGE_TAGS')).toBe(false);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(false);
   });
 
   it('a failure keeps the flags of the same person and forgets those of another', () => {
-    answer({ on: ['FF_PAGE_TAGS'], off: [] }, 'admin');
+    answer({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] }, 'admin');
 
     state.follow(
       throwError(() => new Error('down')),
       'admin',
     );
-    expect(on('FF_PAGE_TAGS')).toBe(true);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(true);
 
     state.follow(
       throwError(() => new Error('down')),
       'guest',
     );
-    expect(on('FF_PAGE_TAGS')).toBe(false);
+    expect(on('FF_PUBLIC_PAGE_TAGS')).toBe(false);
   });
 });

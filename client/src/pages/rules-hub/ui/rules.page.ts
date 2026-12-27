@@ -11,7 +11,7 @@ import { KIT } from '@shared/ui/kit';
 import { CODEX, CODEX_META, searchCodex } from '../model/codex';
 import { RulesTabsComponent } from './rules-tabs';
 
-/** The codex of the league (FF_RULES_PAGE): the owner's text for S26/27, searchable. */
+/** The codex of the league (FF_PUBLIC_RULES_PAGE): the owner's text for S26/27, searchable. */
 @Component({
   selector: 'sfl-rules-page',
   imports: [RouterLink, RulesTabsComponent, ...KIT],
@@ -100,7 +100,7 @@ import { RulesTabsComponent } from './rules-tabs';
     <div
       class="k-page"
       lang="ru"
-      *sflFeature="'FF_RULES_PAGE'"
+      *sflFeature="'FF_PUBLIC_RULES_PAGE'"
     >
       <sfl-rules-tabs />
       <sfl-page-head
@@ -139,7 +139,7 @@ import { RulesTabsComponent } from './rules-tabs';
         >
           @for (s of sections(); track s.n) {
             <sfl-card
-              flag="FF_RULES_PAGE"
+              flag="FF_PUBLIC_RULES_PAGE"
               [id]="'s' + s.n"
               [title]="s.n + '. ' + s.title"
               [attr.data-section]="s.n"

@@ -239,12 +239,12 @@ const RULES: readonly PageHref[] = [
         <div class="bottom k-small k-muted">
           <span>© {{ year }} SFL</span>
           <a
-            *sflFeature="'FF_SHELL_RELEASE_LINK'"
+            *sflFeature="'FF_PUBLIC_SHELL_RELEASE_LINK'"
             [routerLink]="'/releases' | sflPage"
           >
             {{ releaseLine() }} · {{ t().footer.news }}
           </a>
-          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
+          <sfl-theme-switch *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'" />
         </div>
       </div>
     </footer>

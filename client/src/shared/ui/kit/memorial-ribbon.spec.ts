@@ -17,12 +17,14 @@ describe('sfl-memorial-ribbon (S8.32)', () => {
     expect(mark.querySelector('svg')).not.toBeNull();
   });
 
-  it('without FF_MEMORIAL_RIBBON there is no mark at all', () => {
+  it('without FF_PUBLIC_MEMORIAL_RIBBON there is no mark at all', () => {
     TestBed.configureTestingModule({
       providers: [
         {
           provide: FEATURE_FLAGS,
-          useValue: { FF_MEMORIAL_RIBBON: { enabled: false, dummy: false } },
+          useValue: {
+            FF_PUBLIC_MEMORIAL_RIBBON: { enabled: false, dummy: false },
+          },
         },
       ],
     });

@@ -34,7 +34,7 @@ import {
 } from '../model/player-list';
 
 /**
- * Players of the admin (S10.106). LIVE (FF_ADMIN_PLAYERS): every player with the person
+ * Players of the admin (S10.106). LIVE (FF_ADMIN_PAGE_PLAYERS): every player with the person
  * behind him and his numbers in the season of the menu; a row opens his card, where he
  * is changed, anonymized or archived. No buttons in the rows. The views, the position, the
  * captain, the account and the status are of S10.184 (`model/player-list.ts`).
@@ -88,7 +88,7 @@ import {
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_PLAYERS'"
+      *sflFeature="'FF_ADMIN_PAGE_PLAYERS'"
     >
       <sfl-page-head
         title="Players"
@@ -107,7 +107,7 @@ import {
             Add player
           </a>
         } @else {
-          <!-- Until FF_ADMIN_NEW_PLAYER is on in prod, players are created in the old dialog -->
+          <!-- Until FF_ADMIN_PAGE_NEW_PLAYER is on in prod, players are created in the old dialog -->
           <sfl-player-create-button />
         }
       </sfl-page-head>
@@ -135,7 +135,7 @@ import {
           </span>
         }
       </div>
-      <sfl-card flag="FF_ADMIN_PLAYERS">
+      <sfl-card flag="FF_ADMIN_PAGE_PLAYERS">
         <sfl-filter-bar [query]="tq" />
         @if (loading()) {
           <sfl-state
@@ -366,7 +366,7 @@ export class AdminPlayersPageComponent {
   ];
   private readonly features = inject(FeatureService);
   protected readonly newPlayerPage = computed(() =>
-    this.features.isOn('FF_ADMIN_NEW_PLAYER'),
+    this.features.isOn('FF_ADMIN_PAGE_NEW_PLAYER'),
   );
   protected readonly seasonName = computed(() => seasonLabel(this.season()));
   protected readonly q = signal('');

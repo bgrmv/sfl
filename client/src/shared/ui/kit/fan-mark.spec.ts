@@ -18,12 +18,12 @@ describe('sfl-fan-mark (S10.141)', () => {
     expect(mark.querySelector('svg')).not.toBeNull();
   });
 
-  it('without FF_GAME_FANS there is no mark at all', () => {
+  it('without FF_PUBLIC_GAME_FANS there is no mark at all', () => {
     TestBed.configureTestingModule({
       providers: [
         {
           provide: FEATURE_FLAGS,
-          useValue: { FF_GAME_FANS: { enabled: false, dummy: false } },
+          useValue: { FF_PUBLIC_GAME_FANS: { enabled: false, dummy: false } },
         },
       ],
     });

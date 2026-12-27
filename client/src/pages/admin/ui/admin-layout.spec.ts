@@ -106,7 +106,7 @@ function setup(
 describe('AdminLayoutComponent', () => {
   it('has the bell: the header of the site is not shown here (S10.159)', () => {
     const bell = (on: boolean) =>
-      setup(key => key !== 'FF_NOTIFICATIONS' || on).querySelector(
+      setup(key => key !== 'FF_PUBLIC_NOTIFICATIONS' || on).querySelector(
         'sfl-notification-bell a',
       );
     expect(bell(true)?.getAttribute('aria-label')).toBe(
@@ -192,13 +192,12 @@ describe('AdminLayoutComponent', () => {
     expect(link?.getAttribute('href')).toBe('/home');
   });
 
-  it('the link to the match wizard has no flag: it is there with every flag off', () => {
-    const links = [...setup(false).querySelectorAll('a')].map(a =>
-      a.getAttribute('href'),
-    );
+  it('the link to the match wizard goes with its flag (S10.217)', () => {
+    const links = (on: boolean) =>
+      [...setup(on).querySelectorAll('a')].map(a => a.getAttribute('href'));
 
-    expect(links).toContain('/admin/wizard');
-    expect(links).not.toContain('/admin/games');
+    expect(links(false)).not.toContain('/admin/wizard');
+    expect(links(true)).toContain('/admin/wizard');
   });
 
   it('the Games counter is the number of drafts on review', () => {
@@ -271,7 +270,11 @@ describe('AdminLayoutComponent', () => {
   });
 
   it.each([
-    ['the flag is off', (key: string) => key !== 'FF_ADMIN_PROCESS', 'ADMIN'],
+    [
+      'the flag is off',
+      (key: string) => key !== 'FF_ADMIN_PAGE_PROCESS',
+      'ADMIN',
+    ],
     ['a moderator does not fill the games', true, 'MODERATOR'],
   ] as const)('no old games: %s', (_, flags, role) => {
     const el = setup(flags, [], [role]);

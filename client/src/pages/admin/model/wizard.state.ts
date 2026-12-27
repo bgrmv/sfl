@@ -374,7 +374,7 @@ export class WizardState {
   readonly canFloatNote = computed(
     () =>
       this.canEdit &&
-      this.features.isOn('FF_ADMIN_PROCESS') &&
+      this.features.isOn('FF_ADMIN_PAGE_PROCESS') &&
       !!this.noteOfGame(),
   );
   floatNote() {
@@ -393,10 +393,10 @@ export class WizardState {
   private readonly features = inject(FeatureService);
   // The steps are fixed while the wizard is open: a flag that moves would shift the step under the hands
   // eslint-disable-next-line no-restricted-syntax
-  private readonly mediaOn = this.features.isOn('FF_WIZARD_MEDIA');
+  private readonly mediaOn = this.features.isOn('FF_ADMIN_WIZARD_MEDIA');
   /** The tags live on the step of the story: its name tells it (S14.3). */
   // eslint-disable-next-line no-restricted-syntax
-  private readonly tagsOn = this.features.isOn('FF_WIZARD_TAGS');
+  private readonly tagsOn = this.features.isOn('FF_ADMIN_WIZARD_TAGS');
   /** The step Media (S15.8) stands before the review; without its flag there is none. */
   readonly steps: readonly WizardStep[] = WIZARD_STEPS.filter(
     step => step !== 'Media' || this.mediaOn,
@@ -610,7 +610,7 @@ export class WizardState {
   readonly canAddPlayer = computed(
     () =>
       this.auth.can('players.edit') &&
-      this.features.isOn('FF_ADMIN_NEW_PLAYER'),
+      this.features.isOn('FF_ADMIN_PAGE_NEW_PLAYER'),
   );
   /** The nickname typed in the search goes into the window; not a number, not one of the league. */
   readonly nicknameToAdd = computed(() => {
@@ -1060,7 +1060,7 @@ export class WizardState {
   });
   // ---- the final score written down against the table (GLOSSARY: Сверка счёта, S10.85)
   private readonly scoreCheckOn = computed(() =>
-    this.features.isOn('FF_WIZARD_SCORE_CHECK'),
+    this.features.isOn('FF_ADMIN_WIZARD_SCORE_CHECK'),
   );
   private readonly scoreWritten = computed(
     () => this.game().finalScore?.some(n => n !== null) ?? false,
@@ -1676,7 +1676,7 @@ export class WizardState {
   }
 
   private readonly confirmOn = computed(() =>
-    this.features.isOn('FF_ADMIN_CONFIRM'),
+    this.features.isOn('FF_ADMIN_PAGE_GAMES'),
   );
   /** Who may vote on games (ADR 0030); the others do not see the button. */
   readonly canVote = computed(
@@ -1912,7 +1912,7 @@ export class WizardState {
 
   // ---- the captains tournament (S10.136): pairs suggested from the games of the season
   readonly tournamentOn = computed(() =>
-    this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
+    this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT'),
   );
   /** Captains who did not come this Saturday: left out of the suggestions. */
   readonly absentCaptains = signal<ReadonlySet<string>>(new Set());

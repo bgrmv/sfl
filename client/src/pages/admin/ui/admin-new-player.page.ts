@@ -23,7 +23,7 @@ const MODES = ['Full profile', 'Quick add'] as const;
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_NEW_PLAYER'"
+      *sflFeature="'FF_ADMIN_PAGE_NEW_PLAYER'"
     >
       <a
         *sflPage="'/admin/players'"

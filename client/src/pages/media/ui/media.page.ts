@@ -71,13 +71,13 @@ interface Chip {
   template: `
     <div
       class="k-page"
-      *sflFeature="'FF_MEDIA_PAGE'"
+      *sflFeature="'FF_PUBLIC_MEDIA_PAGE'"
     >
       <sfl-page-head
         title="Photo and video"
         lead="Open a season or a game, or find a player, a game or a tag."
       />
-      <sfl-card flag="FF_MEDIA_PAGE">
+      <sfl-card flag="FF_PUBLIC_MEDIA_PAGE">
         <nav aria-label="Folders of the album">
           <ul class="folders">
             <li>
@@ -370,7 +370,7 @@ export class MediaPageComponent {
       ),
   );
   protected readonly tagNames = computed<MediaNames>(() =>
-    this.features.isOn('FF_PAGE_TAGS')
+    this.features.isOn('FF_PUBLIC_PAGE_TAGS')
       ? new Map(
           (this.allTags() ?? []).map(t => [
             t.id,

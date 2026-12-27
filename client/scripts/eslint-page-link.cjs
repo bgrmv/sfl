@@ -4,7 +4,7 @@
  * the visitor would land on the home page. Either `*sflPage` on the same element (a button goes
  * away) or the pipe (a name stays as text). The pages: src/shared/config/page-flags.ts.
  */
-const ALWAYS_OPEN = /^\/(home|sign-in|admin|admin\/wizard)?$/;
+const ALWAYS_OPEN = /^\/(home|sign-in|admin)?$/;
 
 const literalOf = ast => {
   if (ast?.type === 'LiteralPrimitive') return ast.value;

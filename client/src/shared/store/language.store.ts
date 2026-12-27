@@ -45,7 +45,7 @@ export class LanguageStore {
 
   /** What the person asked for, or their browser. */
   readonly wanted = computed((): Language =>
-    this.flags().FF_SHELL_LANGUAGE.enabled && !this.inAdmin()
+    this.flags().FF_PUBLIC_SHELL_LANGUAGE.enabled && !this.inAdmin()
       ? pickLanguage(this.choice(), navigator.languages ?? [])
       : 'en',
   );

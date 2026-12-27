@@ -57,7 +57,7 @@ import { roleLabel } from '../model/account-rights';
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_PERMISSIONS'"
+      *sflFeature="'FF_ADMIN_PAGE_PERMISSIONS'"
     >
       <sfl-page-head
         title="Roles and permissions"

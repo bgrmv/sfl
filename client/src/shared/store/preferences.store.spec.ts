@@ -24,8 +24,8 @@ function setup(preferences: Preferences | null, enabled = true) {
         provide: FEATURE_FLAGS,
         useValue: {
           ...FEATURES,
-          FF_PROFILE_PREFERENCES: {
-            ...FEATURES.FF_PROFILE_PREFERENCES,
+          FF_PUBLIC_PROFILE_PREFERENCES: {
+            ...FEATURES.FF_PUBLIC_PROFILE_PREFERENCES,
             enabled,
           },
         },
