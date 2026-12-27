@@ -327,14 +327,6 @@ export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
   return publicNickname(userOf(p) ?? {});
 }
 
-/**
- * How the league calls a player where a name stands for a team, "Team Vanya" (the owner,
- * 2026-12-18 and 2026-12-22): the nickname, else "Team Ivan Petrov". In the admin: `adminCallName`.
- */
-export function callName(p: Pick<PlayerLike, 'user' | 'displayName'>): string {
-  return shownNickname(p) || p.displayName;
-}
-
 /** The nickname as a line under the name: not said twice when it is the name shown (S10.95). */
 export function nicknameUnder(p: PlayerLike): string {
   const nickname = shownNickname(p);
@@ -351,11 +343,6 @@ export function adminNameOf(
 /** The nickname as the person wrote it, for the admin area only; empty when he has none. */
 export function adminNickname(p: Pick<PlayerLike, 'user'>): string {
   return userOf(p)?.nickname?.trim() ?? '';
-}
-
-/** `callName` of the admin area: the nickname as it is, else the whole name. */
-export function adminCallName(p: Named): string {
-  return adminNickname(p) || adminNameOf(p);
 }
 
 /** `nicknameUnder` of the admin area. */
