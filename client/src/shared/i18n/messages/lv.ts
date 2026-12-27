@@ -15,8 +15,6 @@ const letters = (count: number) =>
 
 export const LV: MessageTexts = {
   close: 'Aizvērt',
-  copied: 'Nokopēts',
-  idCopied: 'ID nokopēts',
   offline: OFFLINE,
   server: SERVER,
   sessionExpired: 'Sesija ir beigusies. Pieslēdzieties vēlreiz.',

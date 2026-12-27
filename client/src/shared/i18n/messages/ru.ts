@@ -16,8 +16,6 @@ const letters = (count: number) =>
 
 export const RU: MessageTexts = {
   close: 'Закрыть',
-  copied: 'Скопировано',
-  idCopied: 'ID скопирован',
   offline: OFFLINE,
   server: SERVER,
   sessionExpired: 'Сеанс закончился. Войдите ещё раз.',

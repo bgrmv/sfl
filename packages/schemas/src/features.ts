@@ -352,7 +352,6 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_SIGN_IN_REQUEST: live(
     'Request for access under Continue with Google, queue in Users (S8.26)',
   ),
-  FF_PUBLIC_PAGE_LEGACY: live('Old Material pages under /legacy'),
 } as const satisfies Record<string, FeatureMeta>;
 
 export type FeatureKey = keyof typeof FEATURE_CATALOG;
@@ -508,7 +507,6 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_PAGE_REGISTER: true,
   FF_PUBLIC_SIGN_IN_REQUEST: true,
   FF_PUBLIC_PAGE_CONNECT: false,
-  FF_PUBLIC_PAGE_LEGACY: false,
 };
 
 /** The same for the local development. */
@@ -661,5 +659,4 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_PAGE_REGISTER: true,
   FF_PUBLIC_SIGN_IN_REQUEST: true,
   FF_PUBLIC_PAGE_CONNECT: false,
-  FF_PUBLIC_PAGE_LEGACY: false,
 };

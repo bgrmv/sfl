@@ -17,11 +17,7 @@ describe('where each flag hangs (S10.171)', () => {
 
   it('the flag of a page leads to that page', () => {
     // These two pages need the address of a game and of a player
-    const byAddress = [
-      'FF_PUBLIC_PAGE_GAME',
-      'FF_PUBLIC_PAGE_PLAYER',
-      'FF_PUBLIC_PAGE_LEGACY',
-    ];
+    const byAddress = ['FF_PUBLIC_PAGE_GAME', 'FF_PUBLIC_PAGE_PLAYER'];
     for (const key of FEATURE_KEYS) {
       const { link } = FEATURE_PLACES[key];
       if (
