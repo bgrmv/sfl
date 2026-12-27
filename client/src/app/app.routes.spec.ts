@@ -50,7 +50,14 @@ describe('app routes', () => {
     expect(routes.at(-1)?.path).toBe('**');
   });
 
-  it.each(['/no-such-page', '/games/no-such-page', '/rules/no/such/page'])(
+  it.each([
+    '/no-such-page',
+    '/games/no-such-page',
+    '/rules/no/such/page',
+    // The old Material pages are gone (S10.219)
+    '/legacy/games',
+    '/legacy/players/p1',
+  ])(
     '%s opens the not found page with a link to the home page (S8.5)',
     async url => {
       TestBed.configureTestingModule({ providers: [provideRouter(routes)] });

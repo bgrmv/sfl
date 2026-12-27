@@ -12,8 +12,7 @@ import { canLeaveGuard } from '@shared/lib/can-leave';
 
 /**
  * Routes of the "Табло" design. The pages marked DUMMY (see `@shared/config/feature-flags`)
- * show made up data. The working pages with real data are kept under `/legacy/*` until
- * every design block is wired to its store.
+ * show made up data.
  */
 export const routes: Routes = [
   {
@@ -520,36 +519,6 @@ export const routes: Routes = [
         canActivate: [authGuard, pageGuard('/admin/releases')],
         loadComponent: () =>
           import('@pages/admin').then(c => c.AdminReleasesPageComponent),
-      },
-    ],
-  },
-
-  // ---- legacy pages with real data (Material) until the design blocks are wired
-  {
-    path: 'legacy',
-    canActivate: [pageGuard('/legacy')],
-    children: [
-      {
-        path: 'games',
-        loadComponent: () =>
-          import('@pages/game-list').then(c => c.GamesPageComponent),
-      },
-      {
-        path: 'games/:season/:number',
-        loadComponent: () =>
-          import('@pages/game-details').then(c => c.GamePageDetailsComponent),
-      },
-      {
-        path: 'players',
-        loadComponent: () =>
-          import('@pages/player-list').then(c => c.PlayersMainPageComponent),
-      },
-      {
-        path: 'players/:id',
-        loadComponent: () =>
-          import('@pages/player-details').then(
-            c => c.PlayerDetailsPageComponent,
-          ),
       },
     ],
   },

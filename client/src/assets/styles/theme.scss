@@ -1,6 +1,6 @@
 @use '@angular/material' as mat;
 
-// Angular Material stays only as the behaviour layer (dialog, table, autocomplete, ...);
+// Angular Material stays only as the behaviour layer (dialog, form field, ...);
 // its look comes from the tokens of the "Табло" kit, not from a prebuilt theme.
 html {
   @include mat.theme(
@@ -65,5 +65,4 @@ html {
   outline-offset: 2px;
 }
 
-@include mat.elevation-classes();
 @include mat.app-background();

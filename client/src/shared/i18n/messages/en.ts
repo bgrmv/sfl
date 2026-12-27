@@ -15,8 +15,6 @@ type RuleTexts = Record<IssueRule, (limit: number) => string>;
  */
 export interface MessageTexts {
   close: string;
-  copied: string;
-  idCopied: string;
   offline: string;
   server: string;
   sessionExpired: string;
@@ -40,8 +38,6 @@ const SERVER = 'Server error. Try again later.';
 
 export const EN: MessageTexts = {
   close: 'Close',
-  copied: 'Copied to clipboard',
-  idCopied: 'ID copied to clipboard!',
   offline: OFFLINE,
   server: SERVER,
   sessionExpired: 'Your session has expired. Sign in again.',

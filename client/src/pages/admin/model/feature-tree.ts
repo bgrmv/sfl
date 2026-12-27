@@ -132,10 +132,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
   {
     title: 'For the developer',
     area: 'PUBLIC',
-    pages: [
-      page('States', 'States', 'STATES PAGE_STATES', '/states'),
-      page('The old pages', '', 'PAGE_LEGACY', '/legacy'),
-    ],
+    pages: [page('States', 'States', 'STATES PAGE_STATES', '/states')],
   },
   {
     title: 'Admin',
