@@ -65,7 +65,7 @@ abstract class ShownWhile {
   }
 }
 
-/** `<section *sflFeature="'FF_HOME_VOTE'">`: renders the block only when its flag is enabled. */
+/** `<section *sflFeature="'FF_PUBLIC_HOME_VOTE'">`: renders the block only when its flag is enabled. */
 @Directive({ selector: '[sflFeature]' })
 export class FeatureDirective extends ShownWhile {
   readonly sflFeature = input.required<FeatureKey>();

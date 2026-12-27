@@ -138,14 +138,14 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
     expect(names()).toEqual([]);
 
     open("A player's page");
-    expect(names()[0]).toBe('FF_PAGE_PLAYER');
-    expect(names()).toContain('FF_PLAYER_CHARTS');
-    expect(names()).not.toContain('FF_PAGE_GAMES');
+    expect(names()[0]).toBe('FF_PUBLIC_PAGE_PLAYER');
+    expect(names()).toContain('FF_PUBLIC_PLAYER_CHARTS');
+    expect(names()).not.toContain('FF_PUBLIC_PAGE_GAMES');
     expect(el.textContent).toMatch(/\d+ of \d+ on/);
 
     // One page in the section: no second step
     open('Home');
-    expect(names()).toContain('FF_HOME_COMMENTS');
+    expect(names()).toContain('FF_PUBLIC_HOME_COMMENTS');
   });
 
   it('every flag of the catalog is in the tree once', () => {
@@ -157,12 +157,12 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
 
   it('another order is one list, each flag with its page', () => {
     const { el, names, pick } = setup(undefined, [
-      flag('FF_PAGE_TAGS', { changedAt: '2999-01-01T00:00:00.000Z' }),
+      flag('FF_PUBLIC_PAGE_TAGS', { changedAt: '2999-01-01T00:00:00.000Z' }),
     ]);
     pick('Sort', 'changed');
-    expect(names()[0]).toBe('FF_PAGE_TAGS');
+    expect(names()[0]).toBe('FF_PUBLIC_PAGE_TAGS');
     expect(names().length).toBe(FEATURE_KEYS.length);
-    expect(el.querySelector('[data-page]')?.textContent).toBe('Tags');
+    expect(el.querySelector('[data-page]')?.textContent).toBe('Public · Tags');
   });
 
   it('a feature that does not exist: says so and shows the closest', () => {
@@ -171,15 +171,19 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
     expect(el.querySelector('[role=status]')?.textContent).toContain(
       'no such feature yet',
     );
-    expect(names()).toContain('FF_GAME_COMMENTS');
+    expect(names()).toContain('FF_PUBLIC_GAME_COMMENTS');
   });
 
   it('an open block of a closed page: nobody sees it', () => {
     const { row, open, el } = setup(undefined, [
-      flag('FF_PAGE_PLAYER', { enabled: false }),
+      flag('FF_PUBLIC_PAGE_PLAYER', { enabled: false }),
     ]);
-    expect(row('FF_PLAYER_CHARTS').textContent).toContain('the page is off');
-    expect(row('FF_PAGE_PLAYER').textContent).not.toContain('nobody sees it');
+    expect(row('FF_PUBLIC_PLAYER_CHARTS').textContent).toContain(
+      'the page is off',
+    );
+    expect(row('FF_PUBLIC_PAGE_PLAYER').textContent).not.toContain(
+      'nobody sees it',
+    );
     el.querySelector<HTMLElement>('[data-reset]')!.click();
     TestBed.tick();
     open('People and statistics');
@@ -188,13 +192,13 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
 
   it('filters work together, and one button shows all again', () => {
     const { el, names, pick, click } = setup(undefined, [
-      flag('FF_PAGE_TAGS', { enabled: false }),
-      flag('FF_GAME_MVP', { enabled: false }),
+      flag('FF_PUBLIC_PAGE_TAGS', { enabled: false }),
+      flag('FF_PUBLIC_GAME_MVP', { enabled: false }),
     ]);
     pick('On or off', 'off');
-    expect(names()).toEqual(['FF_GAME_MVP', 'FF_PAGE_TAGS']);
+    expect(names()).toEqual(['FF_PUBLIC_GAME_MVP', 'FF_PUBLIC_PAGE_TAGS']);
     pick('Kind', 'page');
-    expect(names()).toEqual(['FF_PAGE_TAGS']);
+    expect(names()).toEqual(['FF_PUBLIC_PAGE_TAGS']);
     click(el.querySelector('[data-reset]'));
     expect(names()).toEqual([]);
     expect(el.querySelectorAll('h2 button').length).toBe(
@@ -211,10 +215,10 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
 
   it('says what a flag is, where it hangs, and leads there', () => {
     const { row, select } = setup(undefined, [
-      flag('FF_COMPARE_SYSTEMS', { audience: 'MODERATOR' }),
+      flag('FF_PUBLIC_COMPARE_SYSTEMS', { audience: 'MODERATOR' }),
     ]);
 
-    const compare = row('FF_COMPARE_SYSTEMS');
+    const compare = row('FF_PUBLIC_COMPARE_SYSTEMS');
     expect(compare.querySelector('[data-where]')?.textContent).toContain(
       'Compare systems',
     );
@@ -223,104 +227,110 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
     );
     expect(compare.textContent).toContain('Works only together with');
     expect(compare.textContent).toContain('Moderator and higher');
-    expect(select('FF_COMPARE_SYSTEMS').value).toBe('MODERATOR');
-    expect([...select('FF_COMPARE_SYSTEMS').options].map(o => o.value)).toEqual(
-      ['ADMIN', 'EDITOR', 'MODERATOR', 'USER', 'EVERYONE'],
+    expect(select('FF_PUBLIC_COMPARE_SYSTEMS').value).toBe('MODERATOR');
+    expect(
+      [...select('FF_PUBLIC_COMPARE_SYSTEMS').options].map(o => o.value),
+    ).toEqual(['ADMIN', 'EDITOR', 'MODERATOR', 'USER', 'EVERYONE']);
+    expect(row('FF_PUBLIC_PAGE_GAME').textContent).toContain('whole page');
+    expect(row('FF_PUBLIC_GAME_MVP').querySelector('code')?.textContent).toBe(
+      'FF_PUBLIC_GAME_MVP',
     );
-    expect(row('FF_PAGE_GAME').textContent).toContain('whole page');
-    expect(row('FF_GAME_MVP').querySelector('code')?.textContent).toBe(
-      'FF_GAME_MVP',
+    expect(row('FF_PUBLIC_DESIGN_FLIP_BOARD').textContent).toContain(
+      'Not used',
     );
-    expect(row('FF_DESIGN_FLIP_BOARD').textContent).toContain('Not used');
-    expect(row('FF_DESIGN_FLIP_BOARD').querySelector('a')).toBeNull();
+    expect(row('FF_PUBLIC_DESIGN_FLIP_BOARD').querySelector('a')).toBeNull();
   });
 
   it('the address of a page that is off is plain text', async () => {
     const { row, fixture } = setup();
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_PAGE_TAGS'] }),
+      of({ on: [], off: ['FF_PUBLIC_PAGE_TAGS'] }),
       'me',
     );
     await fixture.whenStable();
 
-    expect(row('FF_PAGE_TAGS').textContent).toContain('/tags');
-    expect(row('FF_PAGE_TAGS').querySelector('a[href]')).toBeNull();
+    expect(row('FF_PUBLIC_PAGE_TAGS').textContent).toContain('/tags');
+    expect(row('FF_PUBLIC_PAGE_TAGS').querySelector('a[href]')).toBeNull();
   });
 
   it('the switch says since when, and keeps who sees the feature', () => {
-    const off = flag('FF_PAGE_TAGS', {
+    const off = flag('FF_PUBLIC_PAGE_TAGS', {
       enabled: false,
       audience: 'USER',
       changedAt: '2026-12-25T12:00:00.000Z',
     });
     const set = vi.fn(() => of({ ...off, enabled: true }));
     const { row, toggle, turn, select } = setup(set, [off]);
-    expect(toggle('FF_PAGE_TAGS').checked).toBe(false);
-    expect(row('FF_PAGE_TAGS').textContent).toContain('Off');
+    expect(toggle('FF_PUBLIC_PAGE_TAGS').checked).toBe(false);
+    expect(row('FF_PUBLIC_PAGE_TAGS').textContent).toContain('Off');
     expect(
-      row('FF_PAGE_TAGS').querySelector('[data-since]')?.textContent,
+      row('FF_PUBLIC_PAGE_TAGS').querySelector('[data-since]')?.textContent,
     ).toMatch(/since\s+25 December 2026, \d\d:\d\d/);
 
-    turn('FF_PAGE_TAGS');
-    expect(set).toHaveBeenCalledWith('FF_PAGE_TAGS', { enabled: true });
-    expect(toggle('FF_PAGE_TAGS').checked).toBe(true);
-    expect(select('FF_PAGE_TAGS').value).toBe('USER');
+    turn('FF_PUBLIC_PAGE_TAGS');
+    expect(set).toHaveBeenCalledWith('FF_PUBLIC_PAGE_TAGS', { enabled: true });
+    expect(toggle('FF_PUBLIC_PAGE_TAGS').checked).toBe(true);
+    expect(select('FF_PUBLIC_PAGE_TAGS').value).toBe('USER');
   });
 
   it('made up data is asked about before the players see it', () => {
-    const start = [flag('FF_VOTE_PAGE', { enabled: false })];
-    const forAdmin = [flag('FF_VOTE_PAGE', { audience: 'ADMIN' })];
+    const start = [flag('FF_PUBLIC_VOTE_PAGE', { enabled: false })];
+    const forAdmin = [flag('FF_PUBLIC_VOTE_PAGE', { audience: 'ADMIN' })];
     const set = vi.fn((key: string, input: object) =>
       of({ ...forAdmin[0], ...input }),
     );
     const no = setup(set, start, false);
-    no.turn('FF_VOTE_PAGE');
+    no.turn('FF_PUBLIC_VOTE_PAGE');
     expect(no.ask).toHaveBeenCalledOnce();
     expect(set).not.toHaveBeenCalled();
-    expect(no.toggle('FF_VOTE_PAGE').checked).toBe(false);
+    expect(no.toggle('FF_PUBLIC_VOTE_PAGE').checked).toBe(false);
 
     const yes = setup(set, forAdmin);
-    yes.turn('FF_VOTE_PAGE');
-    yes.turn('FF_VOTE_PAGE');
+    yes.turn('FF_PUBLIC_VOTE_PAGE');
+    yes.turn('FF_PUBLIC_VOTE_PAGE');
     expect(yes.ask).not.toHaveBeenCalled();
-    yes.choose('FF_VOTE_PAGE', 'USER');
+    yes.choose('FF_PUBLIC_VOTE_PAGE', 'USER');
     expect(yes.ask).toHaveBeenCalledOnce();
-    expect(set).toHaveBeenLastCalledWith('FF_VOTE_PAGE', { audience: 'USER' });
+    expect(set).toHaveBeenLastCalledWith('FF_PUBLIC_VOTE_PAGE', {
+      audience: 'USER',
+    });
   });
 
   it('a flag on for everyone for three months can go: a badge and their number', () => {
     const changedAt = '2020-01-01T00:00:00.000Z';
     const { el, row, names } = setup(undefined, [
-      flag('FF_PAGE_TAGS', { changedAt }),
-      flag('FF_PAGE_GAMES', { changedAt, audience: 'USER' }),
-      flag('FF_VOTE_PAGE', { changedAt }),
-      flag('FF_ADMIN_PERMISSIONS', { changedAt }),
+      flag('FF_PUBLIC_PAGE_TAGS', { changedAt }),
+      flag('FF_PUBLIC_PAGE_GAMES', { changedAt, audience: 'USER' }),
+      flag('FF_PUBLIC_VOTE_PAGE', { changedAt }),
+      flag('FF_ADMIN_PAGE_FEATURES', { changedAt }),
     ]);
-    expect(row('FF_PAGE_TAGS').textContent).toContain('long active');
-    expect(row('FF_PAGE_GAMES').textContent).not.toContain('long active');
+    expect(row('FF_PUBLIC_PAGE_TAGS').textContent).toContain('long active');
+    expect(row('FF_PUBLIC_PAGE_GAMES').textContent).not.toContain(
+      'long active',
+    );
 
     const badge = el.querySelector<HTMLButtonElement>('[data-long]')!;
     expect(badge.textContent).toContain('Long active (1)');
     badge.click();
     TestBed.tick();
-    expect(names()).toEqual(['FF_PAGE_TAGS']);
+    expect(names()).toEqual(['FF_PUBLIC_PAGE_TAGS']);
   });
 
   it('shows what a guest or a role sees', () => {
     const { names, pick } = setup(undefined, [
-      flag('FF_PAGE_TAGS', { audience: 'MODERATOR' }),
-      flag('FF_PAGE_GAMES', { enabled: false }),
+      flag('FF_PUBLIC_PAGE_TAGS', { audience: 'MODERATOR' }),
+      flag('FF_PUBLIC_PAGE_GAMES', { enabled: false }),
     ]);
     pick('Sort', 'name');
     pick('Seen by', 'guest');
-    expect(names()).not.toContain('FF_PAGE_TAGS');
-    expect(names()).toContain('FF_PAGE_STATS');
+    expect(names()).not.toContain('FF_PUBLIC_PAGE_TAGS');
+    expect(names()).toContain('FF_PUBLIC_PAGE_STATS');
     pick('Seen by', 'moderator');
-    expect(names()).toContain('FF_PAGE_TAGS');
-    expect(names()).not.toContain('FF_PAGE_GAMES');
+    expect(names()).toContain('FF_PUBLIC_PAGE_TAGS');
+    expect(names()).not.toContain('FF_PUBLIC_PAGE_GAMES');
     pick('Seen by', 'all');
     pick('On or off', 'off');
-    expect(names()).toEqual(['FF_PAGE_GAMES']);
+    expect(names()).toEqual(['FF_PUBLIC_PAGE_GAMES']);
   });
 
   it('a choice is saved at once, the row waits, then the own site follows', () => {
@@ -328,16 +338,18 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
     const set = vi.fn(() => answer);
     const { select, choose, fixture, reload } = setup(set);
 
-    choose('FF_PAGE_TAGS', 'ADMIN');
-    expect(set).toHaveBeenCalledWith('FF_PAGE_TAGS', { audience: 'ADMIN' });
-    expect(select('FF_PAGE_TAGS').disabled).toBe(true);
+    choose('FF_PUBLIC_PAGE_TAGS', 'ADMIN');
+    expect(set).toHaveBeenCalledWith('FF_PUBLIC_PAGE_TAGS', {
+      audience: 'ADMIN',
+    });
+    expect(select('FF_PUBLIC_PAGE_TAGS').disabled).toBe(true);
     expect(reload).not.toHaveBeenCalled();
 
-    answer.next(flag('FF_PAGE_TAGS', { audience: 'ADMIN' }));
+    answer.next(flag('FF_PUBLIC_PAGE_TAGS', { audience: 'ADMIN' }));
     answer.complete();
     fixture.detectChanges();
-    expect(select('FF_PAGE_TAGS').disabled).toBe(false);
-    expect(select('FF_PAGE_TAGS').value).toBe('ADMIN');
+    expect(select('FF_PUBLIC_PAGE_TAGS').disabled).toBe(false);
+    expect(select('FF_PUBLIC_PAGE_TAGS').value).toBe('ADMIN');
     expect(reload).toHaveBeenCalledOnce();
   });
 
@@ -345,37 +357,111 @@ describe('AdminFeaturesPageComponent (S8.29, S10.171, S10.208)', () => {
     const { el, select, choose } = setup(
       vi.fn(() => throwError(() => ({ error: { error: { message: 'No' } } }))),
     );
-    choose('FF_PAGE_TAGS', 'USER');
+    choose('FF_PUBLIC_PAGE_TAGS', 'USER');
 
-    expect(select('FF_PAGE_TAGS').value).toBe('EVERYONE');
+    expect(select('FF_PUBLIC_PAGE_TAGS').value).toBe('EVERYONE');
     expect(el.querySelector('[role=alert]')).not.toBeNull();
   });
 
   it('the flag of this page cannot be moved', () => {
     const { row, select, toggle } = setup();
 
-    expect(select('FF_ADMIN_PERMISSIONS').disabled).toBe(true);
-    expect(toggle('FF_ADMIN_PERMISSIONS').disabled).toBe(true);
-    expect(row('FF_ADMIN_PERMISSIONS').textContent).toContain(
+    expect(select('FF_ADMIN_PAGE_FEATURES').disabled).toBe(true);
+    expect(toggle('FF_ADMIN_PAGE_FEATURES').disabled).toBe(true);
+    expect(row('FF_ADMIN_PAGE_FEATURES').textContent).toContain(
       'nobody locks the admin out',
     );
+  });
+
+  it('Public and Admin stand apart and one tap leaves one of them (S10.217)', () => {
+    const { el, titles, click, pick, names } = setup(undefined, [
+      flag('FF_ADMIN_PAGE_TAGS', { enabled: false }),
+      flag('FF_PUBLIC_PAGE_TAGS', { enabled: false }),
+    ]);
+    const areas = () =>
+      [...el.querySelectorAll('[data-area]')].map(a =>
+        a.getAttribute('data-area'),
+      );
+    const area = (label: string) =>
+      click(
+        [...el.querySelectorAll('sfl-segmented button')].find(
+          b => b.textContent?.trim() === label,
+        ),
+      );
+    expect(areas()).toEqual(['PUBLIC', 'ADMIN']);
+    expect(el.querySelector('[data-area]')?.textContent).toMatch(
+      /Public\s+\d+ of \d+ on/,
+    );
+
+    area('Admin');
+    expect(titles('h2')).toEqual(['Admin']);
+    pick('On or off', 'off');
+    expect(names()).toEqual(['FF_ADMIN_PAGE_TAGS']);
+    area('Public');
+    expect(names()).toEqual(['FF_PUBLIC_PAGE_TAGS']);
+    click(el.querySelector('[data-reset]'));
+    expect(areas()).toEqual(['PUBLIC', 'ADMIN']);
+  });
+
+  it('a page that needs two flags says which one is still off (S10.217)', () => {
+    const { row } = setup(undefined, [
+      flag('FF_PUBLIC_PAGE_PLAYERS', { enabled: false }),
+      flag('FF_PUBLIC_PLAYERS_RANKING', { enabled: false }),
+    ]);
+    expect(row('FF_PUBLIC_PAGE_PLAYERS').textContent).toMatch(
+      /also needs “.+”, it is off/,
+    );
+  });
+
+  it('first only the admin tries a feature, then everyone gets it (S10.217)', () => {
+    const set = vi.fn((key: string, input: object) =>
+      of({ ...flag(key), ...input }),
+    );
+    const { row, click, pick, names } = setup(set, [
+      flag('FF_PUBLIC_PAGE_TAGS', { enabled: false }),
+    ]);
+    expect(row('FF_PUBLIC_PAGE_GAMES').querySelector('[data-try]')).toBeNull();
+    expect(
+      row('FF_PUBLIC_PAGE_GAMES').querySelector('[data-everyone]'),
+    ).toBeNull();
+
+    const button = (name: string) =>
+      row('FF_PUBLIC_PAGE_TAGS').querySelector(name);
+    click(button('[data-try]'));
+    expect(set).toHaveBeenLastCalledWith('FF_PUBLIC_PAGE_TAGS', {
+      enabled: true,
+      audience: 'ADMIN',
+    });
+    expect(button('[data-try]')).toBeNull();
+    pick('On or off', 'trial');
+    expect(names()).toEqual(['FF_PUBLIC_PAGE_TAGS']);
+
+    pick('On or off', 'all');
+    click(button('[data-everyone]'));
+    expect(set).toHaveBeenLastCalledWith('FF_PUBLIC_PAGE_TAGS', {
+      enabled: true,
+      audience: 'EVERYONE',
+    });
+    expect(button('[data-everyone]')).toBeNull();
   });
 
   it('warns about a block with made up data', () => {
     const { row } = setup();
 
-    expect(row('FF_VOTE_PAGE').textContent).toContain('made up data');
-    expect(row('FF_PAGE_GAMES').textContent).not.toContain('made up data');
+    expect(row('FF_PUBLIC_VOTE_PAGE').textContent).toContain('made up data');
+    expect(row('FF_PUBLIC_PAGE_GAMES').textContent).not.toContain(
+      'made up data',
+    );
   });
 
   it('the search finds a flag by its name and by what it is', () => {
     const { el, names, search } = setup();
 
     search('page tags');
-    expect(names()).toContain('FF_PAGE_TAGS');
-    expect(names()).not.toContain('FF_PAGE_GAMES');
+    expect(names()).toContain('FF_PUBLIC_PAGE_TAGS');
+    expect(names()).not.toContain('FF_PUBLIC_PAGE_GAMES');
     search('scoreboard');
-    expect(names()).toContain('FF_GAME_SCOREBOARD');
+    expect(names()).toContain('FF_PUBLIC_GAME_SCOREBOARD');
     search('zzz');
     expect(names()).toEqual([]);
     expect(el.textContent).toContain('No flag');

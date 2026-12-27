@@ -420,11 +420,11 @@ export class AvatarComponent {
   readonly accent = input(false);
   /** A photo: the own one or what Google said; the initials stay as a fallback. */
   readonly src = input<string | null>(null);
-  /** The person has died: the ribbon at the corner, with `FF_MEMORIAL_RIBBON`. */
+  /** The person has died: the ribbon at the corner, with `FF_PUBLIC_MEMORIAL_RIBBON`. */
   readonly deceased = input(false);
   private readonly features = inject(FeatureService);
   protected readonly marked = computed(
-    () => this.deceased() && this.features.isOn('FF_MEMORIAL_RIBBON'),
+    () => this.deceased() && this.features.isOn('FF_PUBLIC_MEMORIAL_RIBBON'),
   );
   protected readonly markSize = computed(() =>
     Math.round(Math.min(32, Math.max(18, this.size() * 0.3))),

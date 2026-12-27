@@ -50,7 +50,8 @@ export class SeasonCloseBannerComponent {
   private readonly auth = inject(AuthService);
   private readonly allowed = computed(
     () =>
-      this.features.isOn('FF_SEASON_CLOSE') && this.auth.can('season.close'),
+      this.features.isOn('FF_ADMIN_PAGE_SEASON_CLOSE') &&
+      this.auth.can('season.close'),
   );
   protected readonly label = seasonLabel;
 

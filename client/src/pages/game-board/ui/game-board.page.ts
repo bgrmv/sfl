@@ -47,7 +47,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
  * Game page of the design. LIVE: the score with MVP and the facts, the goals in order with the course
  * of the score and the kinds, the forecast, the duel of the captains, squads and the story (GamesStore +
  * PlayersStore, `GET /games/duel`); a game ahead shows its captains only. DUMMY: the line-up map
- * (`FF_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
+ * (`FF_PUBLIC_GAME_MAP`); the photos and the comments are LIVE (MediaService, CommentsService).
  */
 @Component({
   selector: 'sfl-game-board-page',
@@ -275,6 +275,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         >
           @if (unpublished() && canEdit()) {
             <a
+              *sflPage="['/admin/wizard', season(), number()]"
               sflBtn
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
@@ -288,8 +289,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         </p>
         @if (d.expected; as expected) {
           <sfl-section
-            *sflFeature="'FF_GAME_FORECAST'"
-            flag="FF_GAME_FORECAST"
+            *sflFeature="'FF_PUBLIC_GAME_FORECAST'"
+            flag="FF_PUBLIC_GAME_FORECAST"
             [title]="t().sections.forecast"
           >
             <sfl-system-switch [season]="season()" />
@@ -305,8 +306,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           </sfl-section>
         }
         <sfl-section
-          *sflFeature="'FF_GAME_DUEL'"
-          flag="FF_GAME_DUEL"
+          *sflFeature="'FF_PUBLIC_GAME_DUEL'"
+          flag="FF_PUBLIC_GAME_DUEL"
           [title]="t().sections.duel"
         >
           <sfl-system-switch [season]="season()" />
@@ -336,6 +337,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           </a>
           @if (unpublished() && canEdit()) {
             <a
+              *sflPage="['/admin/wizard', season(), number()]"
               sflBtn
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
@@ -352,6 +354,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         >
           @if (canEdit()) {
             <a
+              *sflPage="['/admin/wizard', season(), number()]"
               sflBtn
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
@@ -375,7 +378,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         <!-- The score, the halves, the MVPs and what stands out (S10.182) -->
         <sfl-scoreboard
-          *sflFeature="'FF_GAME_SCOREBOARD'"
+          *sflFeature="'FF_PUBLIC_GAME_SCOREBOARD'"
           [aName]="v.a.name"
           [bName]="v.b.name"
           [aPerson]="v.a.captainId"
@@ -426,7 +429,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           }
           @if (v.mvp.length) {
             <section
-              *sflFeature="'FF_GAME_MVP'"
+              *sflFeature="'FF_PUBLIC_GAME_MVP'"
               class="stars"
               aria-label="MVP"
             >
@@ -484,8 +487,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         <!-- The order of the sections: S10.150, S10.149, S10.182 -->
         @if (v.forecast; as f) {
           <sfl-section
-            *sflFeature="'FF_GAME_FORECAST'"
-            flag="FF_GAME_FORECAST"
+            *sflFeature="'FF_PUBLIC_GAME_FORECAST'"
+            flag="FF_PUBLIC_GAME_FORECAST"
             [title]="t().sections.reality"
           >
             <sfl-system-switch [season]="season()" />
@@ -502,9 +505,9 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           </sfl-section>
         }
         <sfl-section
-          *sflFeature="'FF_GAME_EVENTS'"
+          *sflFeature="'FF_PUBLIC_GAME_EVENTS'"
           class="panel"
-          flag="FF_GAME_EVENTS"
+          flag="FF_PUBLIC_GAME_EVENTS"
           [title]="t().sections.course"
         >
           @if (v.timeline.length) {
@@ -550,9 +553,9 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           <div class="k-grid charts">
             @if (v.timeline.length) {
               <sfl-section
-                *sflFeature="'FF_GAME_GOAL_CHART'"
+                *sflFeature="'FF_PUBLIC_GAME_GOAL_CHART'"
                 class="panel"
-                flag="FF_GAME_GOAL_CHART"
+                flag="FF_PUBLIC_GAME_GOAL_CHART"
                 [title]="t().sections.score"
               >
                 <sfl-score-steps
@@ -568,9 +571,9 @@ import { GAME_PAGE_TEXTS } from '../i18n';
               </sfl-section>
             }
             <sfl-section
-              *sflFeature="'FF_GAME_GOAL_KINDS'"
+              *sflFeature="'FF_PUBLIC_GAME_GOAL_KINDS'"
               class="panel"
-              flag="FF_GAME_GOAL_KINDS"
+              flag="FF_PUBLIC_GAME_GOAL_KINDS"
               [title]="t().sections.kinds"
             >
               <sfl-paired-bars
@@ -589,8 +592,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         @if (duel(); as d) {
           <sfl-section
-            *sflFeature="'FF_GAME_DUEL'"
-            flag="FF_GAME_DUEL"
+            *sflFeature="'FF_PUBLIC_GAME_DUEL'"
+            flag="FF_PUBLIC_GAME_DUEL"
             [title]="t().sections.duel"
           >
             <sfl-system-switch [season]="season()" />
@@ -607,11 +610,11 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         }
 
         <sfl-section
-          *sflFeature="'FF_GAME_MAP'"
-          flag="FF_GAME_MAP"
+          *sflFeature="'FF_PUBLIC_GAME_MAP'"
+          flag="FF_PUBLIC_GAME_MAP"
           [title]="t().sections.map"
         >
-          <!-- DUMMY (FF_GAME_MAP): positions on the pitch (x, y) are not stored (S10.38) -->
+          <!-- DUMMY (FF_PUBLIC_GAME_MAP): positions on the pitch (x, y) are not stored (S10.38) -->
           <sfl-pitch [players]="lineup" />
           <p class="k-hint">
             {{ t().mapHint }}
@@ -619,8 +622,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
         </sfl-section>
 
         <sfl-section
-          *sflFeature="'FF_GAME_SQUADS'"
-          flag="FF_GAME_SQUADS"
+          *sflFeature="'FF_PUBLIC_GAME_SQUADS'"
+          flag="FF_PUBLIC_GAME_SQUADS"
           [title]="t().sections.squads"
         >
           <div class="squads">
@@ -687,7 +690,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                         }
                         @if (!p.captain) {
                           <span
-                            *sflFeature="'FF_GAME_PICK_ORDER'"
+                            *sflFeature="'FF_PUBLIC_GAME_PICK_ORDER'"
                             data-pick
                           >
                             {{ t().pick(p.pick) }}
@@ -731,8 +734,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         @if (v.story) {
           <sfl-section
-            *sflFeature="'FF_GAME_STORY'"
-            flag="FF_GAME_STORY"
+            *sflFeature="'FF_PUBLIC_GAME_STORY'"
+            flag="FF_PUBLIC_GAME_STORY"
             [title]="t().sections.story"
           >
             <sfl-game-story
@@ -753,9 +756,9 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         @if (v.fans.length) {
           <sfl-section
-            *sflFeature="'FF_GAME_FANS'"
+            *sflFeature="'FF_PUBLIC_GAME_FANS'"
             class="panel"
-            flag="FF_GAME_FANS"
+            flag="FF_PUBLIC_GAME_FANS"
             [title]="t().sections.fans(v.fans.length)"
           >
             <ul
@@ -800,8 +803,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         @if (photos().length) {
           <sfl-section
-            *sflFeature="'FF_GAME_MEDIA'"
-            flag="FF_GAME_MEDIA"
+            *sflFeature="'FF_PUBLIC_GAME_MEDIA'"
+            flag="FF_PUBLIC_GAME_MEDIA"
             [title]="t().sections.media"
           >
             <sfl-photo-grid
@@ -821,8 +824,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
 
         @if (v.published) {
           <sfl-section
-            *sflFeature="'FF_GAME_COMMENTS'"
-            flag="FF_GAME_COMMENTS"
+            *sflFeature="'FF_PUBLIC_GAME_COMMENTS'"
+            flag="FF_PUBLIC_GAME_COMMENTS"
             [title]="t().sections.comments"
           >
             @if (gameId(); as id) {
@@ -913,7 +916,7 @@ export class GameBoardPageComponent {
   protected readonly photos = toSignal(
     toObservable(
       computed(() =>
-        this.features.isOn('FF_GAME_MEDIA') ? this.gameId() : undefined,
+        this.features.isOn('FF_PUBLIC_GAME_MEDIA') ? this.gameId() : undefined,
       ),
     ).pipe(
       switchMap(gameId =>
@@ -927,7 +930,9 @@ export class GameBoardPageComponent {
   private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+    toObservable(
+      computed(() => this.features.isOn('FF_PUBLIC_PAGE_TAGS')),
+    ).pipe(
       switchMap(on =>
         on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
       ),
@@ -1027,7 +1032,9 @@ export class GameBoardPageComponent {
 
   private readonly gameService = inject(GameService);
   private readonly features = inject(FeatureService);
-  private readonly duelOn = computed(() => this.features.isOn('FF_GAME_DUEL'));
+  private readonly duelOn = computed(() =>
+    this.features.isOn('FF_PUBLIC_GAME_DUEL'),
+  );
   /** The address to ask the duel of: a published game or a Saturday that has not passed. */
   private readonly duelOf = computed(() => {
     if (!this.duelOn() || this.loading() || this.failed()) return '';

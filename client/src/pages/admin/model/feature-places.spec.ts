@@ -17,17 +17,27 @@ describe('where each flag hangs (S10.171)', () => {
 
   it('the flag of a page leads to that page', () => {
     // These two pages need the address of a game and of a player
-    const byAddress = ['FF_PAGE_GAME', 'FF_PAGE_PLAYER', 'FF_PAGE_LEGACY'];
+    const byAddress = [
+      'FF_PUBLIC_PAGE_GAME',
+      'FF_PUBLIC_PAGE_PLAYER',
+      'FF_PUBLIC_PAGE_LEGACY',
+    ];
     for (const key of FEATURE_KEYS) {
       const { link } = FEATURE_PLACES[key];
-      if (!key.startsWith('FF_PAGE_') || !link || byAddress.includes(key))
+      if (
+        !key.startsWith('FF_PUBLIC_PAGE_') ||
+        !link ||
+        byAddress.includes(key)
+      )
         continue;
       expect(flagsOfPage(link), key).toContain(key);
     }
   });
 
   it('names the other flag of the same page', () => {
-    expect(partnersOf('FF_PAGE_RULES')).toEqual(['FF_RULES_PAGE']);
-    expect(partnersOf('FF_GAME_MVP')).toEqual([]);
+    expect(partnersOf('FF_PUBLIC_PAGE_RULES')).toEqual([
+      'FF_PUBLIC_RULES_PAGE',
+    ]);
+    expect(partnersOf('FF_PUBLIC_GAME_MVP')).toEqual([]);
   });
 });

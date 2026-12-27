@@ -39,7 +39,7 @@ const setup = (roles: string[] | null) =>
 async function renderOldMenu() {
   const fixture = render(null);
   TestBed.inject(FeatureState).follow(
-    of({ on: [], off: ['FF_SHELL_MENU_MORE'] }),
+    of({ on: [], off: ['FF_PUBLIC_SHELL_MENU_MORE'] }),
     'guest',
   );
   await fixture.whenStable();
@@ -88,7 +88,11 @@ describe('AppComponent: the menu follows the flags of the person (S8.29)', () =>
     TestBed.inject(FeatureState).follow(
       of({
         on: [],
-        off: ['FF_SHELL_MENU_MORE', 'FF_PAGE_TAGS', 'FF_PAGE_STATS'],
+        off: [
+          'FF_PUBLIC_SHELL_MENU_MORE',
+          'FF_PUBLIC_PAGE_TAGS',
+          'FF_PUBLIC_PAGE_STATS',
+        ],
       }),
       'guest',
     );
@@ -135,8 +139,8 @@ describe('AppComponent: the choice of the language (S10.203)', () => {
         await fixture.whenStable();
         return el.querySelector('header sfl-language-menu');
       };
-      expect(await flag([], ['FF_SHELL_LANGUAGE'])).toBeNull();
-      expect(await flag(['FF_SHELL_LANGUAGE'], [])).not.toBeNull();
+      expect(await flag([], ['FF_PUBLIC_SHELL_LANGUAGE'])).toBeNull();
+      expect(await flag(['FF_PUBLIC_SHELL_LANGUAGE'], [])).not.toBeNull();
     },
   );
 });
@@ -160,7 +164,7 @@ describe('AppComponent: the footer (S10.174)', () => {
     expect(el.querySelector('footer')).not.toBeNull();
 
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_SHELL_FOOTER'] }),
+      of({ on: [], off: ['FF_PUBLIC_SHELL_FOOTER'] }),
       'guest',
     );
     await fixture.whenStable();

@@ -15,7 +15,7 @@
 - **Устаревший итог.** Вместе с итогом хранится отпечаток опубликованных матчей (у турнира ещё и участников). Данные изменились — дело снова `open` и `stale`.
 - **Сервер** — `server-nest/src/entities/seasons/`. `GET /seasons/closing` (право `games.confirm`): рабочий сезон и сезон, который ждёт закрытия. Остальное под `season.close`: `GET` и `POST /seasons/:season/closing`, `POST …/closing/reopen`, `POST …/closing/tasks/:key`, `PUT` и `DELETE …/closing/tasks/:key/skip`.
 - **Запрет правок** — `SeasonLockService.assertOpen`: `409` на создание, правку, перенос, подтверждение, отзыв и восстановление матча, на аренду правки и на участников турнира закрытого сезона.
-- **Клиент** — страница `/admin/season-close`, плашка `SeasonCloseBannerComponent` на Games, Overview и в мастере у последнего матча сезона, `SeasonClosingState`. Флаг `FF_SEASON_CLOSE`.
+- **Клиент** — страница `/admin/season-close`, плашка `SeasonCloseBannerComponent` на Games, Overview и в мастере у последнего матча сезона, `SeasonClosingState`. Флаг `FF_ADMIN_PAGE_SEASON_CLOSE`.
 - **Следующий сезон** начинается сам в первую субботу. Дело, выполненное раньше (между последней субботой ноября и первой декабря), переключает рабочий сезон админки у всех.
 
 ## Данные и миграции

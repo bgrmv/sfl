@@ -40,7 +40,7 @@
 6. **Версии не зафиксированы в историях.** Целевые версии определяются в [S1.1](E01-dependency-upgrades/S1.1.md) на момент выполнения.
 7. **Сначала локальная работа, сборка, деплой и CI/CD в конец** (решение 2026-11-12). Всё, что относится к Docker-образу, SSR-сборке, хостингу на MVPS, переключению с Azure и CI/CD, получило приоритет P4 и сгруппировано в разделе «Порядок работ». Первыми идут аудиты, безопасность, обновление зависимостей, оптимизация и дизайн, и все они проверяются локально командой `pnpm check` ([S2.8](E02-tests-ci/S2.8.md)), а не CI.
 
-8. **Прод на Azure не обновляется** (зафиксировано 2026-11-12). CI и деплой на MVPS работают с ноября–декабря 2026 ([S2.1](E02-tests-ci/S2.1.md), [S7.6](E07-vps-hosting/S7.6.md)). Предыдущий проект на Azure больше не обновляется и будет закрыт ([S6.8](E06-data-migration/S6.8.md)). Поэтому исправления эпика 0 на Azure не выкатываются, а ручные AC про логи и пользователей Azure ([S0.2](E00-security-hotfix/S0.2.md)) устарели. Истории про «обновить» существующие workflow ([S1.3](E01-dependency-upgrades/S1.3.md)) теперь надо понимать как «создать с нуля» в рамках CI/CD (P4).
+8. **Прод на Azure не обновляется** (зафиксировано 2026-11-12). CI и деплой на MVPS работают с ноября–декабря 2026 ([S2.1](E02-tests-ci/S2.1.md), [S7.6](E07-vps-hosting/S7.6.md)). Предыдущий проект на Azure владелец удалил 2026-12-27 ([S6.8](E06-data-migration/S6.8.md)). Поэтому исправления эпика 0 на Azure не выкатываются, а ручные AC про логи и пользователей Azure ([S0.2](E00-security-hotfix/S0.2.md)) устарели. Истории про «обновить» существующие workflow ([S1.3](E01-dependency-upgrades/S1.3.md)) теперь надо понимать как «создать с нуля» в рамках CI/CD (P4).
 
 ## Открытые вопросы к команде
 
@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3          |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 214 (отменено: 24) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 216 (отменено: 24) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4          |
-| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         17         |
+| Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         18         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  20 (отменено: 1)  |
 
-Всего историй: 421, из них отменено: 45.
+Всего историй: 424, из них отменено: 45.
 
 ---
 
@@ -252,7 +252,7 @@ flowchart LR
 |   ⛔   | [S6.4](E06-data-migration/S6.4.md)   | Сверка данных после переноса                        |     —     |   —    | —                                                                                                                                                                |
 |   ⛔   | [S6.5](E06-data-migration/S6.5.md)   | Перенос пользователей в Supabase Auth               |     —     |   —    | —                                                                                                                                                                |
 |   ⛔   | [S6.6](E06-data-migration/S6.6.md)   | Репетиции миграции на staging                       |     —     |   —    | —                                                                                                                                                                |
-|   ❌   | [S6.7](E06-data-migration/S6.7.md)   | Переключение с Azure на MVPS и план отката          |    P4     |   M    | [S7.3](E07-vps-hosting/S7.3.md), [S7.5](E07-vps-hosting/S7.5.md), [S7.6](E07-vps-hosting/S7.6.md), [S7.8](E07-vps-hosting/S7.8.md), [S2.6](E02-tests-ci/S2.6.md) |
+|   ✅   | [S6.7](E06-data-migration/S6.7.md)   | Переключение с Azure на MVPS и план отката          |    P4     |   M    | [S7.3](E07-vps-hosting/S7.3.md), [S7.5](E07-vps-hosting/S7.5.md), [S7.6](E07-vps-hosting/S7.6.md), [S7.8](E07-vps-hosting/S7.8.md), [S2.6](E02-tests-ci/S2.6.md) |
 |   ❌   | [S6.8](E06-data-migration/S6.8.md)   | Отключение Azure                                    |    P4     |   S    | [S6.7](E06-data-migration/S6.7.md)                                                                                                                               |
 |   ❌   | [S6.9](E06-data-migration/S6.9.md)   | Перенос MongoDB из Atlas в compose на MVPS          |    P4     |   M    | [S6.8](E06-data-migration/S6.8.md), [S7.8](E07-vps-hosting/S7.8.md)                                                                                              |
 |   ✅   | [S6.10](E06-data-migration/S6.10.md) | Автоматический дамп базы по расписанию              |    P2     |   S    | [S6.1](E06-data-migration/S6.1.md)                                                                                                                               |
@@ -262,7 +262,7 @@ flowchart LR
 
 | Статус | ID                                | История                                                     | Приоритет | Размер | Зависит от                                                                                          |
 | :----: | --------------------------------- | ----------------------------------------------------------- | :-------: | :----: | --------------------------------------------------------------------------------------------------- |
-|   ❌   | [S7.1](E07-vps-hosting/S7.1.md)   | Один Docker-образ приложения                                |    P4     |   S    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.6](E03-architecture/S3.6.md)                           |
+|   ✅   | [S7.1](E07-vps-hosting/S7.1.md)   | Один Docker-образ приложения                                |    P4     |   S    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.6](E03-architecture/S3.6.md)                           |
 |   ❌   | [S7.2](E07-vps-hosting/S7.2.md)   | Docker Compose для staging и prod                           |    P4     |   S    | [S7.1](E07-vps-hosting/S7.1.md), [S4.1](E04-migration-design/S4.1.md)                               |
 |   ❌   | [S7.3](E07-vps-hosting/S7.3.md)   | Домен и HTTPS через Caddy                                   |    P4     |   S    | [S7.2](E07-vps-hosting/S7.2.md), [S7.9](E07-vps-hosting/S7.9.md), ответ на открытый вопрос 5        |
 |   ❌   | [S7.4](E07-vps-hosting/S7.4.md)   | Заголовки безопасности                                      |    P4     |   S    | [S7.3](E07-vps-hosting/S7.3.md)                                                                     |
@@ -325,7 +325,7 @@ flowchart LR
 | Статус | ID                                | История                                                           | Приоритет | Размер | Зависит от                      |
 | :----: | --------------------------------- | ----------------------------------------------------------------- | :-------: | :----: | ------------------------------- |
 |   ❌   | [S9.1](E09-observability/S9.1.md) | Отслеживание ошибок клиента                                       |    P4     |   S    | [S7.1](E07-vps-hosting/S7.1.md) |
-|   ❌   | [S9.2](E09-observability/S9.2.md) | Логи, доступность и алерты                                        |    P4     |   S    | [S7.6](E07-vps-hosting/S7.6.md) |
+|   ✅   | [S9.2](E09-observability/S9.2.md) | Логи, доступность и алерты                                        |    P4     |   S    | [S7.6](E07-vps-hosting/S7.6.md) |
 |   ✅   | [S9.3](E09-observability/S9.3.md) | Сервер в админке: диск, память, процессор, место под фото и видео |    P2     |   M    | [S15.12](E15-media/S15.12.md)   |
 
 ## Эпик 10 — Продуктовые фичи
@@ -543,11 +543,13 @@ flowchart LR
 |   ✅   | [S10.208](E10-product-features/S10.208.md) | Страница флагов, удобная с телефона: дерево, поиск словами, фильтры                             |    P1     |   M    | [S10.171](E10-product-features/S10.171.md)                                                                                                                                                                       |
 |   ✅   | [S10.209](E10-product-features/S10.209.md) | Меню админки на телефоне под кнопкой                                                            |    P1     |   S    | —                                                                                                                                                                                                                |
 |   ✅   | [S10.213](E10-product-features/S10.213.md) | Ввод голов матча без «Save goal» и без лишних людей в списках                                   |    P2     |   M    | [S10.85](E10-product-features/S10.85.md), [S10.144](E10-product-features/S10.144.md)                                                                                                                             |
+|   ✅   | [S10.216](E10-product-features/S10.216.md) | Captains: личные встречи видны у каждого капитана                                               |    P1     |   S    | [S10.190](E10-product-features/S10.190.md)                                                                                                                                                                       |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 |   ✅   | [S10.210](E10-product-features/S10.210.md) | Перевод: матчи и страница матча                                                                 |    P2     |   M    | [S10.204](E10-product-features/S10.204.md)                                                                                                                                                                       |
 |   ✅   | [S10.211](E10-product-features/S10.211.md) | Перевод: статистика, игроки, страница игрока                                                    |    P2     |   M    | [S10.210](E10-product-features/S10.210.md)                                                                                                                                                                       |
 |   ✅   | [S10.212](E10-product-features/S10.212.md) | Перевод: капитаны и сравнение                                                                   |    P2     |   M    | [S10.211](E10-product-features/S10.211.md)                                                                                                                                                                       |
+|   ✅   | [S10.217](E10-product-features/S10.217.md) | Флаги с приставкой ADMIN или PUBLIC                                                             |    P1     |   M    | [S10.171](E10-product-features/S10.171.md), [S10.208](E10-product-features/S10.208.md)                                                                                                                           |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 
@@ -601,6 +603,7 @@ flowchart LR
 |   ✅   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
 |   ✅   | [S13.16](E13-security-review/S13.16.md) | OpenAPI описывает тела, ответы и открытые маршруты             |    P3     |   M    | —                                       |
 |   ✅   | [S13.17](E13-security-review/S13.17.md) | Лимиты запросов обходились формой адреса                       |    P2     |   S    | —                                       |
+|   ❌   | [S13.18](E13-security-review/S13.18.md) | Тревога, если сайт, база, диск или копия базы не в порядке     |    P1     |   S    | [S9.2](E09-observability/S9.2.md)       |
 
 ## Эпик 14 — Теги
 

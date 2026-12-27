@@ -9,7 +9,7 @@
 
 ## Как устроено
 
-- **Какой язык:** выбор человека → первый язык браузера, который есть у сайта → английский. Чистая функция `pickLanguage` (`client/src/shared/i18n/language.ts`). Флаг `FF_SHELL_LANGUAGE` выключен — у всех английский.
+- **Какой язык:** выбор человека → первый язык браузера, который есть у сайта → английский. Чистая функция `pickLanguage` (`client/src/shared/i18n/language.ts`). Флаг `FF_PUBLIC_SHELL_LANGUAGE` выключен — у всех английский.
 - **Кто меняет:** `LanguageStore` (`shared/store/language.store.ts`). Сначала загружает тексты всех частей, потом меняет язык, `lang` у `html` и заголовок вкладки. Нет сети — остаётся прежний язык.
 - **Переключатель:** `features/language-switch`: кнопка в шапке, список в настройках профиля (там есть «As in the browser»).
 - **Тексты:** `defineTexts` (`shared/i18n/texts.ts`), словари шапки, меню, подвала и заголовков вкладок — `shared/i18n/shell/{en,lv,ru}.ts`. Термины — из [GLOSSARY.md](../../GLOSSARY.md), «Названия на трёх языках».
@@ -46,7 +46,7 @@
 
 ## Как проверить
 
-В `client/`: `pnpm exec ng test --watch=false --include "src/shared/i18n/**/*.spec.ts"`, `language.store.spec.ts`, `dates.spec.ts`, `page-title.spec.ts`. Руками: включить `FF_SHELL_LANGUAGE` в dev и открыть сайт в браузере с русским или латышским языком.
+В `client/`: `pnpm exec ng test --watch=false --include "src/shared/i18n/**/*.spec.ts"`, `language.store.spec.ts`, `dates.spec.ts`, `page-title.spec.ts`. Руками: включить `FF_PUBLIC_SHELL_LANGUAGE` в dev и открыть сайт в браузере с русским или латышским языком.
 
 ## История
 

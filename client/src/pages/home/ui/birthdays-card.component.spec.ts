@@ -75,7 +75,7 @@ describe('Birthdays on the home page (S10.180)', () => {
       true,
     );
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_PAGE_PLAYER', 'FF_PAGE_PROFILE'] }),
+      of({ on: [], off: ['FF_PUBLIC_PAGE_PLAYER', 'FF_PUBLIC_PAGE_PROFILE'] }),
       'me',
     );
     await fixture.whenStable();

@@ -297,7 +297,10 @@ export const routes: Routes = [
       {
         path: 'wizard',
         title: 'New game',
-        canActivate: [permissionGuard('games.edit')],
+        canActivate: [
+          permissionGuard('games.edit'),
+          pageGuard('/admin/wizard'),
+        ],
         // Changes that cannot be saved are not lost silently (S10.144)
         canDeactivate: [canLeaveGuard],
         loadComponent: () =>
@@ -307,7 +310,10 @@ export const routes: Routes = [
         path: 'wizard/:season/:number',
         title: 'Edit game',
         // Who only checks games opens a saved one too, read only (S10.157)
-        canActivate: [permissionGuard('games.edit', 'games.confirm')],
+        canActivate: [
+          permissionGuard('games.edit', 'games.confirm'),
+          pageGuard('/admin/wizard/:season/:number'),
+        ],
         // Changes that cannot be saved are not lost silently (S10.144)
         canDeactivate: [canLeaveGuard],
         loadComponent: () =>

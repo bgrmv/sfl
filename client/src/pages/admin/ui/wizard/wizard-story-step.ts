@@ -84,7 +84,7 @@ import { WizardTagsComponent } from './wizard-tags';
   `,
   template: `
     <!-- First on the step: under the long text of the story nobody found them -->
-    <sfl-wizard-tags *sflFeature="'FF_WIZARD_TAGS'" />
+    <sfl-wizard-tags *sflFeature="'FF_ADMIN_WIZARD_TAGS'" />
     <p class="lead">
       Optional. The story of the match: how it went, the moments, the mood.
       Public with the game, the first thing people read; goals and assists
@@ -131,7 +131,7 @@ import { WizardTagsComponent } from './wizard-tags';
       </span>
     </div>
     <div
-      *sflFeature="'FF_GAME_FANS'"
+      *sflFeature="'FF_PUBLIC_GAME_FANS'"
       class="k-field fans"
       role="group"
       aria-labelledby="wz-fans-h"
@@ -275,7 +275,8 @@ export class WizardStoryStepComponent {
 
   constructor() {
     this.w.loadStoryAuthors();
-    if (inject(FeatureService).isOn('FF_GAME_FANS')) this.w.loadFanOptions();
+    if (inject(FeatureService).isOn('FF_PUBLIC_GAME_FANS'))
+      this.w.loadFanOptions();
   }
 
   protected add(option: string | null) {

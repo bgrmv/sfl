@@ -147,7 +147,7 @@ const FIRST_GAMES = 8;
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_SEASON_CLOSE'"
+      *sflFeature="'FF_ADMIN_PAGE_SEASON_CLOSE'"
     >
       <sfl-page-head
         [title]="'Close season ' + (chosen() ? label(chosen()!) : '')"

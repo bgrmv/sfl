@@ -161,8 +161,8 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
         }
       } @else {
         <sfl-card
-          *sflFeature="'FF_PLAYERS_RANKING'"
-          flag="FF_PLAYERS_RANKING"
+          *sflFeature="'FF_PUBLIC_PLAYERS_RANKING'"
+          flag="FF_PUBLIC_PLAYERS_RANKING"
         >
           <div class="k-row">
             <ng-container [ngTemplateOutlet]="scope" />
@@ -550,7 +550,7 @@ export class PlayersBoardPageComponent {
   private readonly features = inject(FeatureService);
   /** The look of S10.198: people by position; the numbers stay in Statistics. */
   protected readonly peopleOn = computed(() =>
-    this.features.isOn('FF_PLAYERS_PEOPLE'),
+    this.features.isOn('FF_PUBLIC_PLAYERS_PEOPLE'),
   );
   private readonly keys = computed(
     (): readonly (typeof PEOPLE_ADDRESS)[number][] =>

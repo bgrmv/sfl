@@ -99,7 +99,7 @@ describe('The theme of the site (S10.50)', () => {
   it('dark for everybody while the switch is off, the choice is not lost', () => {
     localStorage.setItem(THEME_KEY, 'light');
     TestBed.inject(FeatureState).follow(
-      of({ on: [], off: ['FF_SHELL_THEME_SWITCH'] }),
+      of({ on: [], off: ['FF_PUBLIC_SHELL_THEME_SWITCH'] }),
       'guest',
     );
     TestBed.inject(ThemeStore);

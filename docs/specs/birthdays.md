@@ -20,7 +20,7 @@
 - **Для всех** — `GET /players/birthdays`: `{ playerId, on, inDays, turns? }`. Года рождения нет, скрытые не попадают и в виде числа. Имя клиент берёт из списка игроков, поэтому правила показа имён (S10.95, S10.168) действуют и здесь.
 - **Кого нет:** не согласившихся, заблокированных, архивных, умерших (`maySignIn`), людей без игрока.
 - **Согласие привязано к дате:** убрали дату (сам человек или организатор) — выбор стирается; при слиянии записей он переходит только вместе с датой; обезличивание стирает оба.
-- **Клиент** — [birthday-card.component.ts](../../client/src/pages/profile/ui/birthday-card.component.ts) (`FF_PROFILE_BIRTHDAY`, только у кого есть игрок) и [birthdays-card.component.ts](../../client/src/pages/home/ui/birthdays-card.component.ts) (`FF_HOME_BIRTHDAYS`). Стартовое значение обоих флагов — включено; `FF_HOME_BIRTHDAYS` старше S10.171, поэтому в базе, куда он уже попал выключенным, его включает владелец на странице «Feature flags» ([ADR 0038](../adr/0038-every-feature-flag-lives-in-the-database.md)).
+- **Клиент** — [birthday-card.component.ts](../../client/src/pages/profile/ui/birthday-card.component.ts) (`FF_PUBLIC_PROFILE_BIRTHDAY`, только у кого есть игрок) и [birthdays-card.component.ts](../../client/src/pages/home/ui/birthdays-card.component.ts) (`FF_PUBLIC_HOME_BIRTHDAYS`). Стартовое значение обоих флагов — включено; `FF_PUBLIC_HOME_BIRTHDAYS` старше S10.171, поэтому в базе, куда он уже попал выключенным, его включает владелец на странице «Feature flags» ([ADR 0038](../adr/0038-every-feature-flag-lives-in-the-database.md)).
 
 ## Данные и миграции
 
@@ -33,7 +33,7 @@
 | 1   | Игрок без входа на сайт не может согласиться                                                   | его не поздравят                                   | низкая      | согласие через организатора, [S10.44](../backlog/E10-product-features/S10.44.md)         | владелец   |
 | 2   | Организатор может поправить дату у того, кто уже согласился, и показ продолжится с новой датой | на главной окажется дата, которую человек не видел | низкая      | сообщать человеку об изменении ([S10.159](../backlog/E10-product-features/S10.159.md))   | владелец   |
 | 3   | Расчёт: день считается по UTC, поэтому поздравление появляется в 2–3 часа ночи по Риге         | ночью виден вчерашний день                         | низкая      | ничего, пока вся лига считает дни по UTC                                                 | —          |
-| 4   | Календарь (`FF_CALENDAR_EVENTS`, выключен) показывает выдуманный день рождения                 | —                                                  | низкая      | подключить `GET /players/birthdays`, [S10.44](../backlog/E10-product-features/S10.44.md) | агент      |
+| 4   | Календарь (`FF_PUBLIC_CALENDAR_EVENTS`, выключен) показывает выдуманный день рождения          | —                                                  | низкая      | подключить `GET /players/birthdays`, [S10.44](../backlog/E10-product-features/S10.44.md) | агент      |
 
 ## Открытые вопросы
 

@@ -179,7 +179,7 @@ export class PersonNameComponent {
   protected readonly hasTip = computed(() => {
     const { name, nickname, surname } = this.hint();
     return (
-      this.features.isOn('FF_DESIGN_PERSON_NAME_TIP') &&
+      this.features.isOn('FF_PUBLIC_DESIGN_PERSON_NAME_TIP') &&
       [name, nickname, surname].filter(Boolean).length > 1
     );
   });

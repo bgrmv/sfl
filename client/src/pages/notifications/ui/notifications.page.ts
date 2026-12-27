@@ -296,7 +296,7 @@ export class NotificationsPageComponent {
   private readonly notify = injectNotifier();
   private readonly features = inject(FeatureService);
   private readonly gamePageOn = computed(() =>
-    this.features.isOn('FF_PAGE_GAME'),
+    this.features.isOn('FF_PUBLIC_PAGE_GAME'),
   );
 
   private readonly address = toSignal(inject(ActivatedRoute).queryParamMap);

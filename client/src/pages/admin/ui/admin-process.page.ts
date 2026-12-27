@@ -54,7 +54,7 @@ type Week = QueueWeeks['weeks'][number];
 
 /**
  * Process games (S10.40): the past Saturdays since 2011 on the way to the statistics. LIVE
- * (FF_ADMIN_PROCESS). The seasons before are an archive: they are counted, nothing waits in them.
+ * (FF_ADMIN_PAGE_PROCESS). The seasons before are an archive: they are counted, nothing waits in them.
  */
 @Component({
   selector: 'sfl-admin-process-page',
@@ -162,7 +162,7 @@ type Week = QueueWeeks['weeks'][number];
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_PROCESS'"
+      *sflFeature="'FF_ADMIN_PAGE_PROCESS'"
     >
       <sfl-page-head
         title="Process games"
@@ -380,6 +380,7 @@ type Week = QueueWeeks['weeks'][number];
                   }
                 } @else {
                   <a
+                    *sflPage="['/admin/wizard', w.season, w.number]"
                     sflBtn
                     size="sm"
                     variant="ghost"

@@ -58,10 +58,10 @@ import { CaptainsWinsComponent } from './captains-wins';
 const NO_TOURNAMENT = { playerIds: [], calendar: [] };
 
 /**
- * Captains. LIVE (FF_CAPTAINS_RANKING): the captains of the league and their record as captain
- * (PlayersStatsStore). The captains tournament (FF_CAPTAINS_TOURNAMENT, S10.136) from the games
- * of the season: the next pairs and the final series (`FF_CAPTAINS_NEXT_DAY`), the table of
- * everyone against everyone (`FF_CAPTAINS_MATRIX`), the view "Calendar" with the forecast (S10.137).
+ * Captains. LIVE (FF_PUBLIC_CAPTAINS_RANKING): the captains of the league and their record as captain
+ * (PlayersStatsStore). The captains tournament (FF_PUBLIC_CAPTAINS_TOURNAMENT, S10.136) from the games
+ * of the season: the next pairs and the final series (`FF_PUBLIC_CAPTAINS_NEXT_DAY`), the table of
+ * everyone against everyone (`FF_PUBLIC_CAPTAINS_MATRIX`), the view "Calendar" with the forecast (S10.137).
  */
 @Component({
   selector: 'sfl-captains-board-page',
@@ -287,10 +287,10 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
         @if (
           cup.pairs.length || cup.champion || (staff() && cup.unknown.length)
         ) {
-          <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
+          <ng-container *sflFeature="'FF_PUBLIC_CAPTAINS_TOURNAMENT'">
             @if (duelOn()) {
               <sfl-captains-next
-                *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
+                *sflFeature="'FF_PUBLIC_CAPTAINS_NEXT_DAY'"
                 [title]="
                   cup.pairs.length
                     ? t().next.title(nextDay())
@@ -324,8 +324,8 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
               </sfl-captains-next>
             } @else {
               <sfl-card
-                *sflFeature="'FF_CAPTAINS_NEXT_DAY'"
-                flag="FF_CAPTAINS_NEXT_DAY"
+                *sflFeature="'FF_PUBLIC_CAPTAINS_NEXT_DAY'"
+                flag="FF_PUBLIC_CAPTAINS_NEXT_DAY"
                 tone="score"
                 [title]="
                   cup.stage === 'regular'
@@ -397,8 +397,8 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
 
       @if (view() === 'calendar') {
         <sfl-card
-          *sflFeature="'FF_CAPTAINS_TOURNAMENT'"
-          flag="FF_CAPTAINS_TOURNAMENT"
+          *sflFeature="'FF_PUBLIC_CAPTAINS_TOURNAMENT'"
+          flag="FF_PUBLIC_CAPTAINS_TOURNAMENT"
           [title]="t().calendar.title(season())"
         >
           @if (key() === 'all') {
@@ -546,7 +546,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
         <div [class.cb-two]="duelOn() && view() === 'cards'">
           @if (duelOn() || rankingOn()) {
             <sfl-card
-              flag="FF_CAPTAINS_RANKING"
+              flag="FF_PUBLIC_CAPTAINS_RANKING"
               [title]="
                 duelOn()
                   ? t().ranking.title(season())
@@ -739,7 +739,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                     <tbody>
                       @for (r of rows(); track r.id; let i = $index) {
                         <tr>
-                          <td>{{ r.rank }}</td>
+                          <td>{{ r.enough ? r.rank : '–' }}</td>
                           <td>
                             <a [routerLink]="['/players', r.id] | sflPage">
                               <sfl-person-name
@@ -777,10 +777,10 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
             </sfl-card>
           }
           <div class="cb-column">
-            <ng-container *sflFeature="'FF_CAPTAINS_TOURNAMENT'">
+            <ng-container *sflFeature="'FF_PUBLIC_CAPTAINS_TOURNAMENT'">
               <sfl-card
-                *sflFeature="'FF_CAPTAINS_MATRIX'"
-                flag="FF_CAPTAINS_MATRIX"
+                *sflFeature="'FF_PUBLIC_CAPTAINS_MATRIX'"
+                flag="FF_PUBLIC_CAPTAINS_MATRIX"
                 [title]="t().pairs.title(season())"
               >
                 @if (key() === 'all') {
@@ -821,10 +821,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                       }
                     </p>
                     @if (duelOn()) {
-                      <sfl-captains-pairs
-                        [rows]="cup.rows"
-                        [met]="cup.met"
-                      />
+                      <sfl-captains-pairs [rows]="cup.rows" />
                     } @else {
                       <div class="k-scroll cb-matrix-wrap">
                         <table class="cb-matrix">
@@ -1097,14 +1094,14 @@ export class CaptainsBoardPageComponent {
   private readonly playersApi = inject(PlayersService);
   private readonly features = inject(FeatureService);
   private readonly tournamentOn = computed(() =>
-    this.features.isOn('FF_CAPTAINS_TOURNAMENT'),
+    this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT'),
   );
-  /** The duel, the bars and each pair once (S10.190); off: the former page. */
+  /** The duel, the bars and the head to head by captain (S10.190, S10.216); off: the former page. */
   protected readonly duelOn = computed(() =>
-    this.features.isOn('FF_CAPTAINS_DUEL'),
+    this.features.isOn('FF_PUBLIC_CAPTAINS_DUEL'),
   );
   protected readonly rankingOn = computed(() =>
-    this.features.isOn('FF_CAPTAINS_RANKING'),
+    this.features.isOn('FF_PUBLIC_CAPTAINS_RANKING'),
   );
   private readonly today = new Date();
   private readonly currentSeason = seasonOf(this.today);

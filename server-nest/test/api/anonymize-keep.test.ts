@@ -101,7 +101,7 @@ function fixture() {
       ],
     },
   ]);
-  write('features', [{ _id: 'FF_PAGE_TAGS', audience: 'NOBODY' }]);
+  write('features', [{ _id: 'FF_PUBLIC_PAGE_TAGS', audience: 'NOBODY' }]);
   write('audits', [{ _id: 'a1', userId: OWNER, route: '/games' }]);
   return dir;
 }

@@ -26,7 +26,7 @@ describe('API: calendar of the games', () => {
       .send(body);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
   };
-  const PAGE = ['FF_PAGE_CALENDAR', 'FF_CALENDAR_PAGE'];
+  const PAGE = ['FF_PUBLIC_PAGE_CALENDAR', 'FF_PUBLIC_CALENDAR_PAGE'];
   /** The lines of one event, long lines put together again. */
   const eventOf = (ics: string, uid: string) =>
     ics
