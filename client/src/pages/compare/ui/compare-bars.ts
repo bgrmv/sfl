@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
+import { COMPARE_TEXTS } from '../i18n';
 import { barsOf, type CompareRow } from '../model/people-view';
 
 /**
@@ -128,7 +129,7 @@ import { barsOf, type CompareRow } from '../model/people-view';
       <thead class="k-visually-hidden">
         <tr>
           <th scope="col">{{ aName() }}</th>
-          <th scope="col">Measure</th>
+          <th scope="col">{{ t().measure }}</th>
           <th scope="col">{{ bName() }}</th>
         </tr>
       </thead>
@@ -160,7 +161,7 @@ import { barsOf, type CompareRow } from '../model/people-view';
                   >
                     <span>{{ s.text }}</span>
                     @if (r.row.better === s.key) {
-                      <span class="k-visually-hidden">, better</span>
+                      <span class="k-visually-hidden">, {{ t().better }}</span>
                     }
                   </span>
                   <span
@@ -182,15 +183,16 @@ import { barsOf, type CompareRow } from '../model/people-view';
       </tbody>
     </table>
     <p class="k-hint">
-      The better number has a line under it.
+      {{ t().hint }}
       @if (below()) {
-        An empty bar is a number below zero.
+        {{ t().below }}
       }
     </p>
   `,
 })
 export class CompareBarsComponent {
   readonly rows = input.required<readonly CompareRow[]>();
+  protected readonly t = computed(() => COMPARE_TEXTS().bars);
   readonly caption = input.required<string>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
@@ -202,11 +204,11 @@ export class CompareBarsComponent {
         row,
         note:
           row.a === null || row.b === null
-            ? 'no games'
+            ? this.t().noGames
             : row.better === null
-              ? 'level'
+              ? this.t().level
               : row.lessIsBetter
-                ? 'less is better'
+                ? this.t().less
                 : '',
         sides: [
           { key: 'a', text: row.fa, bar: a, color: 'var(--sfl-team-yellow)' },

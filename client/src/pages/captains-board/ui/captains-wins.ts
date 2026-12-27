@@ -7,6 +7,8 @@ import {
 import { PlayerChipComponent, signed } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import type { LedRecord } from '@features/captains-next';
+import { percentText } from '@shared/i18n';
+import { CAPTAINS_TEXTS } from '../i18n';
 
 export interface CaptainRow extends LedRecord {
   name: string;
@@ -100,7 +102,7 @@ export const RANKED_FROM = 5;
       @if (g.title) {
         <h3>{{ g.title }}</h3>
       }
-      <ol [attr.aria-label]="g.title || 'Captains by win rate'">
+      <ol [attr.aria-label]="g.title || t().byWinRate">
         @for (r of g.rows; track r.id) {
           <li>
             <span class="place">{{ g.title ? '–' : r.rank }}</span>
@@ -117,11 +119,11 @@ export const RANKED_FROM = 5;
               [wraps]="true"
               [deceased]="r.deceased"
             >
-              {{ r.w }} won, {{ r.d }} drawn, {{ r.l }} lost
+              {{ t().record(r.w, r.d, r.l) }}
             </sfl-player-chip>
             <span class="rate">
-              {{ r.rate }}%
-              <span class="k-visually-hidden">won</span>
+              {{ percent(r.rate / 100) }}
+              <span class="k-visually-hidden">{{ t().won }}</span>
             </span>
             <span
               class="bar"
@@ -137,8 +139,7 @@ export const RANKED_FROM = 5;
             <span class="more">
               <span>
                 @if (r.pm !== null) {
-                  1st draft {{ r.first }} · 2nd draft {{ r.second }} · +/−
-                  {{ signed(r.pm) }}
+                  {{ t().drafts(r.first, r.second, signed(r.pm)) }}
                 }
               </span>
               <sfl-form-dots
@@ -155,11 +156,13 @@ export const RANKED_FROM = 5;
 export class CaptainsWinsComponent {
   readonly rows = input.required<readonly CaptainRow[]>();
   protected readonly signed = signed;
+  protected readonly percent = percentText;
+  protected readonly t = computed(() => CAPTAINS_TEXTS().ranking);
   protected readonly groups = computed(() =>
     [
       { title: '', rows: this.rows().filter(r => r.games >= RANKED_FROM) },
       {
-        title: `Fewer than ${RANKED_FROM} games as captain`,
+        title: this.t().fewer(RANKED_FROM),
         rows: this.rows().filter(r => r.games < RANKED_FROM),
       },
     ].filter(g => g.rows.length),

@@ -7,8 +7,11 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { KIT } from '@shared/ui/kit';
 import { EnumPlayerPosition } from '@sfl/domain';
+import { COMPARE_TEXTS } from '../i18n';
 import {
   formatPoints,
   pointsInGame,
@@ -26,8 +29,8 @@ import {
       *sflFeature="'FF_COMPARE_SYSTEMS'"
     >
       <sfl-page-head
-        title="Two systems, side by side"
-        lead="What is counted in each rating. Most of the points are the same; the difference is the result of the game and own goals."
+        [title]="t().title"
+        [lead]="t().lead"
       >
         <label class="k-check">
           <input
@@ -35,17 +38,16 @@ import {
             [checked]="onlyDiff()"
             (change)="onlyDiff.set(!onlyDiff())"
           />
-          Show only differences
+          {{ t().onlyDifferences }}
         </label>
       </sfl-page-head>
       <div class="k-grid">
         <sfl-card
           flag="FF_COMPARE_SYSTEMS"
-          title="Ancient (default)"
+          [title]="t().ancientDefault"
         >
           <p class="k-small">
-            Points of the player only; the result of the game does not change
-            them.
+            {{ t().ancientText }}
           </p>
           <a
             *sflPage="'/scoring'"
@@ -53,39 +55,37 @@ import {
             variant="ghost"
             routerLink="/scoring"
           >
-            Read how points work
+            {{ t().read }}
           </a>
         </sfl-card>
         <sfl-card
           flag="FF_COMPARE_SYSTEMS"
-          title="Positional"
+          [title]="l().systems.Positional"
         >
           <p class="k-small">
-            Adds a bonus or a penalty for the result, depending on the position.
-            It exists from the season S26/27 only: earlier seasons had no
-            positions and are counted in the ancient system alone.
+            {{ t().positionalText }}
           </p>
         </sfl-card>
       </div>
       <div class="k-row">
         <sfl-system-switch season="all" />
         <span class="k-small">
-          Scoring in the tables:
-          <b>{{ rating.system() }}</b>
+          {{ t().now }}
+          <b>{{ l().systems[rating.system()] }}</b>
         </span>
       </div>
       <sfl-card flag="FF_COMPARE_SYSTEMS">
         <div class="k-scroll">
           <table class="k-table">
             <caption class="k-visually-hidden">
-              Metrics of the two rating systems
+              {{ t().caption }}
             </caption>
             <thead>
               <tr>
-                <th>Metric</th>
-                <th class="r">Ancient</th>
-                <th class="r">Positional</th>
-                <th>Tag</th>
+                <th>{{ t().metric }}</th>
+                <th class="r">{{ l().systems.Ancient }}</th>
+                <th class="r">{{ l().systems.Positional }}</th>
+                <th>{{ t().tag }}</th>
               </tr>
             </thead>
             <tbody>
@@ -96,7 +96,7 @@ import {
                   <td class="r">{{ r.positional }}</td>
                   <td>
                     <sfl-badge [tone]="r.same ? 'muted' : 'accent'">
-                      {{ r.same ? 'same' : 'differs' }}
+                      {{ r.same ? t().same : t().differs }}
                     </sfl-badge>
                   </td>
                 </tr>
@@ -107,31 +107,29 @@ import {
       </sfl-card>
       <sfl-card
         flag="FF_COMPARE_SYSTEMS"
-        title="Try it: the same game in both systems"
+        [title]="t().tryIt"
         data-testid="try-it"
       >
-        <p>
-          A defender gave
-          <b>1 assist</b>
-          , no goals. His team
-          <b>won</b>
-          .
-        </p>
+        <p>{{ t().game }}</p>
         <div class="k-grid-sm">
           <sfl-stat
-            label="Ancient"
-            [value]="won.ancient"
+            [label]="l().systems.Ancient"
+            [value]="n(won.ancient)"
           />
           <sfl-stat
-            label="Positional"
-            [value]="won.positional"
+            [label]="l().systems.Positional"
+            [value]="n(won.positional)"
             [accent]="true"
           />
         </div>
         <p class="k-hint">
-          A defender who only gave one assist earns {{ won.ancient }} in the
-          ancient system, and {{ won.positional }} in the positional one after a
-          win. After a loss it would be {{ lost }}.
+          {{
+            t().outcome(
+              n(won.ancient),
+              n(won.positional),
+              points(lost.positional)
+            )
+          }}
         </p>
       </sfl-card>
     </div>
@@ -140,12 +138,16 @@ import {
 export class CompareSystemsPageComponent {
   protected readonly rating = inject(RatingSystemStore);
   protected readonly onlyDiff = signal(false);
-  private readonly table = systemsTable();
+  private readonly table = computed(() => systemsTable());
+  protected readonly t = computed(() => COMPARE_TEXTS().systems);
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly n = numberText;
+  protected readonly points = formatPoints;
   protected readonly rows = computed(() =>
-    this.table.filter(r => !this.onlyDiff() || !r.same),
+    this.table().filter(r => !this.onlyDiff() || !r.same),
   );
   protected readonly won = this.example('won');
-  protected readonly lost = formatPoints(this.example('lost').positional);
+  protected readonly lost = this.example('lost');
 
   private example(result: 'won' | 'lost') {
     return pointsInGame(EnumPlayerPosition.Defender, result, { assists: 1 });

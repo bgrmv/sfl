@@ -71,9 +71,8 @@ export class PreferencesStore {
     this.save({ lastSeason }).subscribe({ error: () => undefined });
   }
 
-  /** `Table` or `Cards` as the switches of the pages name them; `own` is the page's default. */
-  view(own: 'Table' | 'Cards'): 'Table' | 'Cards' {
-    const { view } = this.current();
-    return view ? (view === 'cards' ? 'Cards' : 'Table') : own;
+  /** The view a person chose; `own` is the page's default. */
+  view(own: 'table' | 'cards'): 'table' | 'cards' {
+    return this.current().view ?? own;
   }
 }

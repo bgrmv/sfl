@@ -1,5 +1,6 @@
 export { nextDuel, type LedRecord, type NextDuel } from './model/next-duel';
 export {
+  roundName,
   setupOf,
   tournamentView,
   type CellTone,

@@ -1,4 +1,6 @@
-import { tournamentView } from './tournament-view';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
+import { roundName, tournamentView } from './tournament-view';
 
 const game = (
   number: number,
@@ -145,5 +147,39 @@ describe('tournamentView with entrants (S10.138)', () => {
     expect(v.regularGames).toBe(45);
     expect(v.playoffSize).toBe(2);
     expect(v.rows).toHaveLength(3);
+  });
+});
+
+describe('the tournament in the language of the page (S10.212)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it.each([
+    [
+      'ru',
+      '1 матч',
+      'Falcon — Wolf: победы 1, ничьи 0, поражения 0',
+      'Wolf и Lynx ещё не встречались',
+      'Полуфиналы',
+    ],
+    [
+      'lv',
+      '1 spēle',
+      'Falcon pret Wolf: uzvaras – 1, neizšķirti – 0, zaudējumi – 0',
+      'Wolf un Lynx vēl nav tikušies',
+      'Pusfināli',
+    ],
+  ] as const)('%s', async (language, sub, label, notMet, round) => {
+    showLanguage(language);
+    await loadTexts(language);
+    const v = tournamentView({
+      games: [game(1, 'a', 'b', 3, 1), game(2, 'a', 'c', 2, 1)],
+      recentCaptains: [],
+      players,
+      current: false,
+    });
+    const cells = v.rows.flatMap(x => x.cells);
+    expect(cells.find(c => c.label === label)?.sub).toBe(sub);
+    expect(cells.map(c => c.label)).toContain(notMet);
+    expect(roundName('Semifinals')).toBe(round);
   });
 });

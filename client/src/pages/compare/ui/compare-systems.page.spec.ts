@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FEATURES } from '@shared/config/feature-flags';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CompareSystemsPageComponent } from './compare-systems.page';
 
@@ -59,5 +61,16 @@ describe('CompareSystemsPageComponent (S10.70)', () => {
     expect(store.system()).toBe('Positional');
     press('Ancient');
     expect(store.system()).toBe('Ancient');
+  });
+
+  it('speaks the language of the page (S10.212)', async () => {
+    showLanguage('lv');
+    await loadTexts('lv');
+    const { el } = render();
+    expect(text(el.querySelector('[data-row="draw"]'))).toContain('+0,5');
+    expect(text(el.querySelector('[data-row="result-GK"] td'))).toBe(
+      'Uzvara / zaudējums, vārtsargs',
+    );
+    showLanguage('en');
   });
 });

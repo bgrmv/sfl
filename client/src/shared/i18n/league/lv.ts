@@ -1,8 +1,8 @@
-import { plural } from '../words';
+import { numberText, plural } from '../words';
 import type { LeagueTexts } from './en';
 
 const count = (n: number, zero: string, one: string, other: string) =>
-  `${n} ${plural('lv', n, { zero, one, other })}`;
+  `${numberText(n)} ${plural('lv', n, { zero, one, other })}`;
 
 export const LV: LeagueTexts = {
   game: number => `${number}. spēle`,
@@ -45,7 +45,7 @@ export const LV: LeagueTexts = {
   },
   medals: { 1: 'Zelts', 2: 'Sudrabs', 3: 'Bronza' },
   mvpMedals: { 1: 'MVP zelts', 2: 'MVP sudrabs', 3: 'MVP bronza' },
-  nextSaturday: day => `Tuvākā sestdiena: ${day}.`,
+  nextSaturday: day => `Nākamā sestdiena: ${day}.`,
   players: n => count(n, 'spēlētāju', 'spēlētājs', 'spēlētāji'),
   points: n => count(n, 'punktu', 'punkts', 'punkti'),
   allTime: { name: 'Visas sezonas', inline: 'visas sezonas' },
