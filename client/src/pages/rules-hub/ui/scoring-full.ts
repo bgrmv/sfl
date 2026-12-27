@@ -278,7 +278,7 @@ export const ISSUE_GROUPS = (
   .filter(g => g.items.length);
 
 /**
- * The page as it was before S10.196, shown while FF_SCORING_SHORT is off.
+ * The page as it was before S10.196, shown while FF_PUBLIC_SCORING_SHORT is off.
  * Texts mirror GLOSSARY.md and docs/specs/halves.md; numbers come from @sfl/domain.
  */
 @Component({
@@ -680,7 +680,7 @@ export const ISSUE_GROUPS = (
     <div
       class="k-page"
       lang="ru"
-      *sflFeature="'FF_SCORING_PAGE'"
+      *sflFeature="'FF_PUBLIC_SCORING_PAGE'"
     >
       <sfl-rules-tabs />
       <sfl-page-head
@@ -718,7 +718,7 @@ export const ISSUE_GROUPS = (
       </div>
 
       <sfl-card
-        flag="FF_SCORING_PAGE"
+        flag="FF_PUBLIC_SCORING_PAGE"
         title="Исход матча · решено 21.12.2026 (QP-02)"
         data-testid="qp-02"
       >
@@ -783,7 +783,7 @@ export const ISSUE_GROUPS = (
       </sfl-card>
 
       <sfl-card
-        flag="FF_SCORING_PAGE"
+        flag="FF_PUBLIC_SCORING_PAGE"
         title="Как считается сейчас · известные проблемы"
         data-testid="known-issues"
       >
@@ -897,7 +897,7 @@ export const ISSUE_GROUPS = (
       </sfl-card>
 
       <sfl-card
-        flag="FF_SCORING_PAGE"
+        flag="FF_PUBLIC_SCORING_PAGE"
         title="Что сколько даёт"
         data-testid="rules"
       >
@@ -1190,7 +1190,7 @@ export const ISSUE_GROUPS = (
       </sfl-card>
 
       <sfl-card
-        flag="FF_SCORING_PAGE"
+        flag="FF_PUBLIC_SCORING_PAGE"
         title="Примеры: проверьте сами"
         data-testid="halves"
       >
@@ -1260,7 +1260,7 @@ export const ISSUE_GROUPS = (
 
       @let f = forecast();
       <sfl-card
-        flag="FF_SCORING_PAGE"
+        flag="FF_PUBLIC_SCORING_PAGE"
         title="Прогноз и реальный %"
         data-testid="forecast"
       >
@@ -1298,7 +1298,7 @@ export const ISSUE_GROUPS = (
         <p
           class="k-small strength-in-stats"
           data-testid="strength-in-stats"
-          *sflFeature="'FF_STATS_STRENGTH'"
+          *sflFeature="'FF_PUBLIC_STATS_STRENGTH'"
         >
           Силу каждого игрока видно в
           <a [routerLink]="'/stats' | sflPage">STATS</a>

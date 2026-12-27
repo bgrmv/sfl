@@ -54,7 +54,7 @@ interface Around {
 const NOBODY = { playerIds: [], calendar: [] };
 
 /**
- * Home by what people come for (S10.199, `FF_HOME_LAYOUT`): the last game, the captains of the
+ * Home by what people come for (S10.199, `FF_PUBLIC_HOME_LAYOUT`): the last game, the captains of the
  * next Saturday, the season, who leads, the games before. Only what the league has recorded.
  */
 @Component({
@@ -430,7 +430,7 @@ export class HomeLayoutComponent {
       !around ||
       this.loading() ||
       !this.players().length ||
-      !this.features.isOn('FF_CAPTAINS_TOURNAMENT')
+      !this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT')
     )
       return null;
     const games = this.real();

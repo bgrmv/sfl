@@ -41,7 +41,7 @@ function render(next: typeof RELEASE_NOTES.next = []) {
     ],
   });
   TestBed.inject(FeatureState).follow(
-    of({ on: [], off: ['FF_RELEASES_FOR_PEOPLE'] }),
+    of({ on: [], off: ['FF_PUBLIC_RELEASES_FOR_PEOPLE'] }),
     'me',
   );
   const fixture = TestBed.createComponent(ReleasesPageComponent);
@@ -56,7 +56,7 @@ function render(next: typeof RELEASE_NOTES.next = []) {
   return { el, click, text: () => el.textContent ?? '' };
 }
 
-describe('ReleasesPageComponent without FF_RELEASES_FOR_PEOPLE', () => {
+describe('ReleasesPageComponent without FF_PUBLIC_RELEASES_FOR_PEOPLE', () => {
   it('leads every change to its story in the repository', () => {
     const link = render().el.querySelector<HTMLAnchorElement>('li a');
     expect(link?.textContent?.trim()).toBe('S10.1');

@@ -38,7 +38,7 @@
       </a>
     }
 
-    @if (isOn('FF_SHELL_MENU_MORE')) {
+    @if (isOn('FF_PUBLIC_SHELL_MENU_MORE')) {
       <sfl-site-menu [url]="url()" />
     } @else {
       <button
@@ -85,16 +85,16 @@
         }
         <!-- A phone has no room for one more button in the header -->
         <sfl-theme-switch
-          *sflFeature="'FF_SHELL_THEME_SWITCH'"
+          *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'"
           class="nav-theme"
         />
       </nav>
     }
 
     <div class="side">
-      <!-- DUMMY (FF_SHELL_SEARCH): the search does not query players and games yet -->
+      <!-- DUMMY (FF_PUBLIC_SHELL_SEARCH): the search does not query players and games yet -->
       <div
-        *sflFeature="'FF_SHELL_SEARCH'"
+        *sflFeature="'FF_PUBLIC_SHELL_SEARCH'"
         class="search"
         role="search"
       >
@@ -110,9 +110,9 @@
       </div>
 
       <sfl-game-note-bar />
-      <sfl-language-menu *sflFeature="'FF_SHELL_LANGUAGE'" />
+      <sfl-language-menu *sflFeature="'FF_PUBLIC_SHELL_LANGUAGE'" />
       @if (userSignal()) {
-        <sfl-notification-bell *sflFeature="'FF_NOTIFICATIONS'" />
+        <sfl-notification-bell *sflFeature="'FF_PUBLIC_NOTIFICATIONS'" />
         <!-- The theme of a signed-in person is in the account menu: the header is full -->
         <sfl-user-menu />
       } @else {
@@ -122,7 +122,7 @@
         >
           {{ t().signIn }}
         </a>
-        <sfl-theme-menu *sflFeature="'FF_SHELL_THEME_SWITCH'" />
+        <sfl-theme-menu *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'" />
       }
     </div>
   </header>
@@ -156,7 +156,7 @@
 
 @if (!adminArea()) {
   <sfl-footer
-    *sflFeature="'FF_SHELL_FOOTER'"
+    *sflFeature="'FF_PUBLIC_SHELL_FOOTER'"
     [class.waits]="!settled()"
   />
 }

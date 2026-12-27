@@ -12,7 +12,7 @@ import { AdminClaimsQueue } from '../model/claims-queue';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /**
- * "This is me" claims (S10.91, ADR 0027). LIVE (FF_ADMIN_CLAIMS): the person as
+ * "This is me" claims (S10.91, ADR 0027). LIVE (FF_ADMIN_PAGE_CLAIMS): the person as
  * registered and as Google says, next to the player; Approve merges the person
  * into the user of the player, Turn down needs a reason the person sees.
  */
@@ -23,14 +23,14 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_CLAIMS'"
+      *sflFeature="'FF_ADMIN_PAGE_CLAIMS'"
     >
       <sfl-page-head
         title="Player claims"
         lead='People who say "This is me" about a player. Approve links the account to the player; the person signs in again.'
       />
       <sfl-card
-        flag="FF_ADMIN_CLAIMS"
+        flag="FF_ADMIN_PAGE_CLAIMS"
         [title]="'Waiting · ' + queue().length"
       >
         @if (loading()) {

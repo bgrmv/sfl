@@ -82,7 +82,7 @@ import { dayText } from '@shared/lib/dates';
   template: `
     <div
       class="k-page k-page--narrow"
-      *sflFeature="'FF_ADMIN_PROCESS'"
+      *sflFeature="'FF_ADMIN_PAGE_PROCESS'"
     >
       <a
         *sflPage="'/admin/process'"
@@ -127,7 +127,11 @@ import { dayText } from '@shared/lib/dates';
       } @else if (taken()) {
         <p class="k-callout">
           The game of {{ dayText() }} is already past the note.
-          <a [routerLink]="['/admin/wizard', week().season, week().number]">
+          <a
+            [routerLink]="
+              ['/admin/wizard', week().season, week().number] | sflPage
+            "
+          >
             Open it in the wizard
           </a>
         </p>

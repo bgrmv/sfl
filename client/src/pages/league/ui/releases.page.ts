@@ -104,7 +104,7 @@ const KIND_TONES = {
     }
   `,
   template: `
-    @if (features.isOn('FF_RELEASES_FOR_PEOPLE')) {
+    @if (features.isOn('FF_PUBLIC_RELEASES_FOR_PEOPLE')) {
       <sfl-releases-digest />
     } @else {
       <div class="k-page">
@@ -208,7 +208,7 @@ const KIND_TONES = {
           <div class="stack">
             @if (next.length > 0) {
               <sfl-card
-                *sflFeature="'FF_RELEASES_NEXT'"
+                *sflFeature="'FF_PUBLIC_RELEASES_NEXT'"
                 title="What is next"
               >
                 <ul class="k-list">

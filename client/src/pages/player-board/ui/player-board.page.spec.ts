@@ -43,9 +43,10 @@ function open(
         useValue: {
           ...FEATURES,
           ...Object.fromEntries(
-            [...off, ...(summary ? [] : (['FF_PLAYER_SUMMARY'] as const))].map(
-              flag => [flag, { ...FEATURES[flag], enabled: false }],
-            ),
+            [
+              ...off,
+              ...(summary ? [] : (['FF_PUBLIC_PLAYER_SUMMARY'] as const)),
+            ].map(flag => [flag, { ...FEATURES[flag], enabled: false }]),
           ),
         },
       },
@@ -251,7 +252,7 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
       open(null, [captain], service).el.querySelector('a[href="/compare"]'),
     ).not.toBeNull();
     TestBed.resetTestingModule();
-    const { el } = open(null, [captain], service, ['FF_PAGE_COMPARE']);
+    const { el } = open(null, [captain], service, ['FF_PUBLIC_PAGE_COMPARE']);
     expect(el.querySelector('h1')?.textContent).toContain('Boris');
     expect(el.querySelector('a[href="/compare"]')).toBeNull();
   });
@@ -267,7 +268,7 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
   it('the captain tab counts each season in its own system and has no draft of the player', () => {
     localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
     const { el, detect } = open(null, [captain], service, [
-      'FF_PLAYER_CAPTAIN_H2_H',
+      'FF_PUBLIC_PLAYER_CAPTAIN_H2_H',
     ]);
     button(el, 'As captain')!.click();
     detect();
@@ -281,8 +282,8 @@ describe('PlayerBoardPageComponent: header, seasons and the captain tab (S10.29)
 
   it('there is no captain tab when nothing is on in it', () => {
     const { el } = open(null, [captain], service, [
-      'FF_PLAYER_CAPTAIN_TAB',
-      'FF_PLAYER_CAPTAIN_H2_H',
+      'FF_PUBLIC_PLAYER_CAPTAIN_TAB',
+      'FF_PUBLIC_PLAYER_CAPTAIN_H2_H',
     ]);
     expect(button(el, 'Player')).toBeDefined();
     expect(button(el, 'As captain')).toBeUndefined();
@@ -439,7 +440,11 @@ describe('PlayerBoardPageComponent: how the player plays (S10.58)', () => {
       null,
       players,
       { profile, seasonGames: () => of(null) },
-      ['FF_PLAYER_RADAR', 'FF_PLAYER_TEAMS', 'FF_PLAYER_RIVALS'],
+      [
+        'FF_PUBLIC_PLAYER_RADAR',
+        'FF_PUBLIC_PLAYER_TEAMS',
+        'FF_PUBLIC_PLAYER_RIVALS',
+      ],
     );
     detect();
     expect(profile).not.toHaveBeenCalled();
@@ -555,7 +560,7 @@ describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
   });
 
   it('without the page of a game the games are not links', () => {
-    const { el } = show(['FF_PAGE_GAME']);
+    const { el } = show(['FF_PUBLIC_PAGE_GAME']);
     expect(el.querySelectorAll('.columns .cell')).toHaveLength(12);
     expect(el.querySelector('.columns a[href]')).toBeNull();
   });

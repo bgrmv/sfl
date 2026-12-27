@@ -408,7 +408,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                     Archive
                   </button>
                   <button
-                    *sflFeature="'FF_MEMORIAL_RIBBON'"
+                    *sflFeature="'FF_PUBLIC_MEMORIAL_RIBBON'"
                     sflBtn
                     variant="ghost"
                     type="button"

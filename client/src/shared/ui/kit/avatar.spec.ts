@@ -35,12 +35,14 @@ describe('sfl-avatar: the ribbon of a person who died (S8.32)', () => {
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('without FF_MEMORIAL_RIBBON nothing marks the picture', () => {
+  it('without FF_PUBLIC_MEMORIAL_RIBBON nothing marks the picture', () => {
     TestBed.configureTestingModule({
       providers: [
         {
           provide: FEATURE_FLAGS,
-          useValue: { FF_MEMORIAL_RIBBON: { enabled: false, dummy: false } },
+          useValue: {
+            FF_PUBLIC_MEMORIAL_RIBBON: { enabled: false, dummy: false },
+          },
         },
       ],
     });

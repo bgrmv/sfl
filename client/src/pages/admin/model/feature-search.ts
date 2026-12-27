@@ -1,3 +1,4 @@
+import { formerFlagName } from '@sfl/schemas';
 import type { FeatureKey } from '@shared/config/feature-flags';
 import { FEATURE_PLACES } from './feature-places';
 import { featureTitle, pageOf } from './feature-tree';
@@ -64,6 +65,8 @@ const SAME: readonly (readonly [start: string, hint: string])[] = [
   ['регистрац', 'registration'],
   ['приглашен', 'invitation'],
   ['админ', 'admin'],
+  ['публичн', 'public'],
+  ['сайт', 'public'],
   ['мастер', 'wizard'],
   ['пользовател', 'user'],
   ['прав', 'rights'],
@@ -106,7 +109,7 @@ export function featureText(key: FeatureKey, needs: string): string {
   // People call the page of a player his profile
   const alias = page?.path === '/players/:id' ? 'profile' : '';
   return wordsOf(
-    `${key} ${page?.title} ${alias} ${featureTitle(key)} ${own} ${link} ${kind}`,
+    `${key} ${formerFlagName(key) ?? ''} ${page?.title} ${alias} ${featureTitle(key)} ${own} ${link} ${kind}`,
   ).join(' ');
 }
 

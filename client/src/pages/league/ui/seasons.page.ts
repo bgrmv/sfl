@@ -28,9 +28,9 @@ import { seasonCards } from '../model/season-cards';
 import { SeasonCardComponent } from './season-card';
 
 /**
- * Seasons. FF_SEASONS_CARDS: every season as a card (S10.193). With the flag off, the look before:
- * LIVE (FF_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
- * from PlayersStatsStore. DUMMY: yellow against red and the hall of fame (`FF_SEASONS_FAME`).
+ * Seasons. FF_PUBLIC_SEASONS_CARDS: every season as a card (S10.193). With the flag off, the look before:
+ * LIVE (FF_PUBLIC_SEASONS_PAGE): season numbers, top three, awards and the seasons compared come
+ * from PlayersStatsStore. DUMMY: yellow against red and the hall of fame (`FF_PUBLIC_SEASONS_FAME`).
  */
 @Component({
   selector: 'sfl-seasons-page',
@@ -88,9 +88,9 @@ import { SeasonCardComponent } from './season-card';
           (changed)="picked.set(keyOf($event))"
         />
         <sfl-system-switch [season]="key()" />
-        <ng-container *sflFeature="'FF_SEASONS_PAGE'">
+        <ng-container *sflFeature="'FF_PUBLIC_SEASONS_PAGE'">
           <sfl-card
-            flag="FF_SEASONS_PAGE"
+            flag="FF_PUBLIC_SEASONS_PAGE"
             tone="score"
             [title]="'Season ' + current()"
           >
@@ -113,7 +113,7 @@ import { SeasonCardComponent } from './season-card';
 
           <div class="k-grid">
             <sfl-card
-              flag="FF_SEASONS_PAGE"
+              flag="FF_PUBLIC_SEASONS_PAGE"
               title="Top three"
             >
               <ul class="k-list">
@@ -141,7 +141,7 @@ import { SeasonCardComponent } from './season-card';
               </ul>
             </sfl-card>
             <sfl-card
-              flag="FF_SEASONS_PAGE"
+              flag="FF_PUBLIC_SEASONS_PAGE"
               title="Awards of the season"
             >
               <ul class="k-list">
@@ -167,7 +167,7 @@ import { SeasonCardComponent } from './season-card';
               </ul>
             </sfl-card>
             <sfl-card
-              flag="FF_SEASONS_PAGE"
+              flag="FF_PUBLIC_SEASONS_PAGE"
               title="Seasons compared"
             >
               <div class="k-scroll">
@@ -222,11 +222,11 @@ import { SeasonCardComponent } from './season-card';
 
       @if (!cardsOn()) {
         <sfl-card
-          *sflFeature="'FF_SEASONS_FAME'"
-          flag="FF_SEASONS_FAME"
+          *sflFeature="'FF_PUBLIC_SEASONS_FAME'"
+          flag="FF_PUBLIC_SEASONS_FAME"
           title="Yellow against Red and the hall of fame"
         >
-          <!-- DUMMY (FF_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
+          <!-- DUMMY (FF_PUBLIC_SEASONS_FAME): wins by colour and the records since 1980 are made up -->
           <sfl-split-bar
             [a]="5"
             [b]="5"
@@ -261,7 +261,7 @@ export class SeasonsPageComponent {
   private readonly features = inject(FeatureService);
   private readonly chosen = inject(RatingSystemStore).system;
   protected readonly cardsOn = computed(() =>
-    this.features.isOn('FF_SEASONS_CARDS'),
+    this.features.isOn('FF_PUBLIC_SEASONS_CARDS'),
   );
   /** `null`: on its way. Without the answer the cards only lose the bar of the drafts. */
   private readonly drafts = toSignal(

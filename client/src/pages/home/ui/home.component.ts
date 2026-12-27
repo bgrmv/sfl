@@ -50,7 +50,7 @@ import { HomeLayoutComponent } from './home-layout';
 import { HOME_TEXTS } from '../i18n';
 
 /**
- * Home of the "Табло" design. With `FF_HOME_LAYOUT` the blocks people come for stand together
+ * Home of the "Табло" design. With `FF_PUBLIC_HOME_LAYOUT` the blocks people come for stand together
  * (S10.199) and the flags of the blocks they replace are not read. Without it each block has a flag in `@shared/config/feature-flags` (`home.*`).
  * LIVE: next Saturday, last game, season numbers, top of the season, form, mini calendar,
  * captains, latest games, photos, birthdays. DUMMY: captains of the day and RSVP, hot feed, memories,
@@ -339,11 +339,13 @@ export class HomeComponent {
   protected readonly focus = PLAYERS[2];
   private readonly features = inject(FeatureService);
   protected readonly layoutOn = computed(() =>
-    this.features.isOn('FF_HOME_LAYOUT'),
+    this.features.isOn('FF_PUBLIC_HOME_LAYOUT'),
   );
   private readonly mediaService = inject(MediaService);
   protected readonly photos = toSignal(
-    toObservable(computed(() => this.features.isOn('FF_HOME_PHOTOS'))).pipe(
+    toObservable(
+      computed(() => this.features.isOn('FF_PUBLIC_HOME_PHOTOS')),
+    ).pipe(
       switchMap(on =>
         on
           ? this.mediaService

@@ -26,7 +26,7 @@ import { ACCESS_TEXTS } from '../../i18n';
           {{ t().newHere }}
         </p>
       } @else if (registrationOpen() === false) {
-        <sfl-access-request *sflFeature="'FF_SIGN_IN_REQUEST'" />
+        <sfl-access-request *sflFeature="'FF_PUBLIC_SIGN_IN_REQUEST'" />
       }
     </sfl-sign-in>
   `,

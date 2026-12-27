@@ -52,7 +52,7 @@ interface PlayerOption {
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_CONNECT'"
+      *sflFeature="'FF_ADMIN_PAGE_CONNECT'"
     >
       <sfl-page-head
         title="Connect accounts"
@@ -74,7 +74,7 @@ interface PlayerOption {
       </div>
 
       <sfl-card
-        flag="FF_ADMIN_CONNECT"
+        flag="FF_ADMIN_PAGE_CONNECT"
         title="Create a link"
       >
         <div class="k-field">
@@ -164,7 +164,7 @@ interface PlayerOption {
 
       @if (fresh(); as link) {
         <sfl-card
-          flag="FF_ADMIN_CONNECT"
+          flag="FF_ADMIN_PAGE_CONNECT"
           title="Link is ready"
         >
           <b
@@ -210,7 +210,7 @@ interface PlayerOption {
       }
 
       <sfl-card
-        flag="FF_ADMIN_CONNECT"
+        flag="FF_ADMIN_PAGE_CONNECT"
         title="Links"
       >
         <sfl-segmented

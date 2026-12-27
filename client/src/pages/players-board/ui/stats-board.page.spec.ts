@@ -72,7 +72,7 @@ const answer = (
   players,
 });
 
-describe('StatsBoardPageComponent (S10.30), the former look: FF_STATS_LEADERS is off', () => {
+describe('StatsBoardPageComponent (S10.30), the former look: FF_PUBLIC_STATS_LEADERS is off', () => {
   let range: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -85,7 +85,10 @@ describe('StatsBoardPageComponent (S10.30), the former look: FF_STATS_LEADERS is
           provide: FEATURE_FLAGS,
           useValue: {
             ...FEATURES,
-            FF_STATS_LEADERS: { ...FEATURES.FF_STATS_LEADERS, enabled: false },
+            FF_PUBLIC_STATS_LEADERS: {
+              ...FEATURES.FF_PUBLIC_STATS_LEADERS,
+              enabled: false,
+            },
           },
         },
       ],

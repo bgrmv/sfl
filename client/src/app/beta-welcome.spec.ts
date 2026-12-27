@@ -87,7 +87,7 @@ describe('The welcome window about the beta (S10.173)', () => {
 
   it('lists the pages of the menu that are on for the person, no others', async () => {
     const { state, settle } = await open('/home', {
-      off: ['FF_PAGE_TAGS', 'FF_PAGE_COMPARE'],
+      off: ['FF_PUBLIC_PAGE_TAGS', 'FF_PUBLIC_PAGE_COMPARE'],
     });
     expect(links()).toContain('/games');
     expect(links()).toContain('/stats');
@@ -96,7 +96,7 @@ describe('The welcome window about the beta (S10.173)', () => {
     // The person is already on the site: Home is not news
     expect(links()).not.toContain('/home');
 
-    state.follow(of({ on: [], off: ['FF_PAGE_STATS'] }), 'guest');
+    state.follow(of({ on: [], off: ['FF_PUBLIC_PAGE_STATS'] }), 'guest');
     await settle();
     expect(links()).not.toContain('/stats');
     expect(links()).toContain('/tags');
@@ -139,7 +139,7 @@ describe('The welcome window about the beta (S10.173)', () => {
   });
 
   it('waits for the choice of the owner and obeys it', async () => {
-    await open('/home', { off: ['FF_SHELL_BETA_WELCOME'] });
+    await open('/home', { off: ['FF_PUBLIC_SHELL_BETA_WELCOME'] });
     expect(dialog()).toBeNull();
 
     // The answer of the server is on its way: nothing flashes
@@ -157,7 +157,7 @@ describe('The welcome window about the beta (S10.173)', () => {
       of({
         on: [],
         off: Object.keys(state.flags()).filter(
-          k => k !== 'FF_SHELL_BETA_WELCOME',
+          k => k !== 'FF_PUBLIC_SHELL_BETA_WELCOME',
         ),
       }),
       'guest',

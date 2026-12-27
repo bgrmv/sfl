@@ -275,7 +275,7 @@ const PLANS_SHOWN = 5;
         <div class="day">
           @if (next.length > 0) {
             <sfl-card
-              *sflFeature="'FF_RELEASES_NEXT'"
+              *sflFeature="'FF_PUBLIC_RELEASES_NEXT'"
               title="Coming next"
             >
               <ul class="k-list">

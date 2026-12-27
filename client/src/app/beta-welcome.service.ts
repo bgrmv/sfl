@@ -20,7 +20,7 @@ export class BetaWelcomeService {
     () =>
       this.flagsKnown() &&
       !this.seen() &&
-      this.features.flags().FF_SHELL_BETA_WELCOME.enabled,
+      this.features.flags().FF_PUBLIC_SHELL_BETA_WELCOME.enabled,
   );
 
   constructor() {

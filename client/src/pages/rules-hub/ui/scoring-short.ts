@@ -182,7 +182,7 @@ import { ScoringDetailsComponent } from './scoring-details';
   template: `
     <div
       class="k-page"
-      *sflFeature="'FF_SCORING_PAGE'"
+      *sflFeature="'FF_PUBLIC_SCORING_PAGE'"
     >
       <sfl-rules-tabs />
       <sfl-page-head
@@ -219,7 +219,7 @@ import { ScoringDetailsComponent } from './scoring-details';
 
       @let e = example();
       <sfl-card
-        flag="FF_SCORING_SHORT"
+        flag="FF_PUBLIC_SCORING_SHORT"
         data-testid="example"
         [title]="e && !e.game ? 'An example' : 'A real example'"
         [link]="gameLink()"
@@ -260,7 +260,7 @@ import { ScoringDetailsComponent } from './scoring-details';
       <div class="answers">
         @for (a of answers(); track a.id) {
           <sfl-card
-            flag="FF_SCORING_SHORT"
+            flag="FF_PUBLIC_SCORING_SHORT"
             [title]="a.title"
             [attr.data-answer]="a.id"
           >
@@ -276,7 +276,7 @@ import { ScoringDetailsComponent } from './scoring-details';
         }
       </div>
 
-      <sfl-card flag="FF_SCORING_SHORT">
+      <sfl-card flag="FF_PUBLIC_SCORING_SHORT">
         <div class="organisers">
           <div>
             <strong id="points-details-title">Details for organisers</strong>

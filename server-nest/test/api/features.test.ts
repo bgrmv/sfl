@@ -1,6 +1,6 @@
 // Who sees a feature is kept in the database and changed only on the site (S8.29, S10.171, ADR 0038)
 import { getModelToken } from '@nestjs/mongoose';
-import { DEV_FEATURES, FEATURE_KEYS } from '@sfl/schemas';
+import { DEV_FEATURES, FEATURE_KEYS, formerFlagName } from '@sfl/schemas';
 import type { FeatureAudienceRow } from '@sfl/schemas';
 import type { Model } from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { FeatureFlag } from '../../src/entities/features/feature-flag.schema';
 import { FeaturesService } from '../../src/entities/features/features.service';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
-const FLAG = 'FF_PAGE_TAGS';
+const FLAG = 'FF_PUBLIC_PAGE_TAGS';
 
 describe('API: feature flags by role', () => {
   let t: TestApp;
@@ -66,33 +66,38 @@ describe('API: feature flags by role', () => {
     expect(await rows().countDocuments()).toBe(FEATURE_KEYS.length);
 
     const { on, off } = await seen();
-    expect(on).toEqual(FEATURE_KEYS.filter(key => DEV_FEATURES[key]));
-    expect(off).toEqual(FEATURE_KEYS.filter(key => !DEV_FEATURES[key]));
+    // The former names too: a tab opened before the release asks by them (S10.217)
+    const names = (enabled: boolean) =>
+      FEATURE_KEYS.filter(key => DEV_FEATURES[key] === enabled).flatMap(key =>
+        [key, formerFlagName(key)].filter(Boolean),
+      );
+    expect(on).toEqual(names(true));
+    expect(off).toEqual(names(false));
   });
 
   it('a start of the server adds only what is missing: the choice of the owner stays', async () => {
     await patch(FLAG, { enabled: false, audience: 'MODERATOR' });
     const before = await flag(FLAG);
-    await rows().deleteOne({ _id: 'FF_PAGE_GAMES' });
+    await rows().deleteOne({ _id: 'FF_PUBLIC_PAGE_GAMES' });
     await restart();
 
     expect(await flag(FLAG)).toEqual(before);
     expect(await rows().countDocuments()).toBe(FEATURE_KEYS.length);
-    expect(await flag('FF_PAGE_GAMES')).toMatchObject({ enabled: true });
+    expect(await flag('FF_PUBLIC_PAGE_GAMES')).toMatchObject({ enabled: true });
   });
 
   it('a choice made before the switch stood apart is kept (S8.29)', async () => {
     const updatedAt = new Date('2026-12-25T07:00:00Z');
     await rows().deleteMany({});
     await rows().collection.insertMany([
-      { _id: 'FF_PAGE_GAMES', audience: 'NOBODY', updatedAt },
+      { _id: 'FF_PUBLIC_PAGE_GAMES', audience: 'NOBODY', updatedAt },
       { _id: FLAG, audience: 'ADMIN', updatedAt },
     ] as never[]);
     await restart();
 
     const changedAt = updatedAt.toISOString();
-    expect(await flag('FF_PAGE_GAMES')).toEqual({
-      key: 'FF_PAGE_GAMES',
+    expect(await flag('FF_PUBLIC_PAGE_GAMES')).toEqual({
+      key: 'FF_PUBLIC_PAGE_GAMES',
       enabled: false,
       audience: 'EVERYONE',
       changedAt,
@@ -102,6 +107,70 @@ describe('API: feature flags by role', () => {
       enabled: true,
       audience: 'ADMIN',
       changedAt,
+    });
+  });
+
+  describe('the names got the prefixes ADMIN and PUBLIC (S10.217)', () => {
+    const FORMER = 'FF_PAGE_TAGS';
+    const created = new Date('2026-12-25T07:00:00Z');
+    const old = new Date('2026-12-26T07:00:00Z');
+    const choice = { enabled: false, audience: 'EDITOR' as const };
+    const before = () =>
+      rows().create({
+        _id: FORMER,
+        ...choice,
+        createdAt: created,
+        changedAt: old,
+      });
+
+    it('the choice of the owner and its time go over to the new name', async () => {
+      await rows().deleteMany({});
+      await before();
+      await restart();
+
+      expect(await flag(FLAG)).toEqual({
+        key: FLAG,
+        ...choice,
+        changedAt: old.toISOString(),
+      });
+      expect((await rows().findById(FLAG).lean())?.createdAt).toEqual(created);
+      expect((await stored()).map(r => r.key)).not.toContain(FORMER);
+    });
+
+    it('the row of the former name stays and follows: a rollback finds the choice', async () => {
+      await rows().deleteMany({});
+      await before();
+      await restart();
+      await patch(FLAG, { enabled: true, audience: 'ADMIN' });
+
+      expect(await rows().findById(FORMER).lean()).toMatchObject({
+        enabled: true,
+        audience: 'ADMIN',
+      });
+    });
+
+    it('a later start does not take a new choice back; a choice made during a rollback wins', async () => {
+      await rows().deleteMany({});
+      await before();
+      await restart();
+      await patch(FLAG, { enabled: true });
+      await restart();
+      expect(await flag(FLAG)).toMatchObject({ enabled: true });
+
+      await rows().updateOne(
+        { _id: FORMER },
+        { enabled: false, changedAt: new Date(Date.now() + 1000) },
+      );
+      await restart();
+      expect(await flag(FLAG)).toMatchObject({ enabled: false });
+    });
+
+    it('a tab opened before the release reads and turns by the former name', async () => {
+      expect((await patch(FORMER, { enabled: false })).body.data).toMatchObject(
+        { key: FLAG, enabled: false },
+      );
+      const { off } = await seen(bearer(t));
+      expect(off).toEqual(expect.arrayContaining([FLAG, FORMER]));
     });
   });
 
@@ -178,9 +247,9 @@ describe('API: feature flags by role', () => {
   });
 
   it('a flag gives no right: the route behind the feature stays closed', async () => {
-    await setAudience('FF_ADMIN_SERVER', 'EVERYONE');
-    await setAudience('FF_ADMIN_TAGS', 'EVERYONE');
-    expect((await seen(user())).on).toContain('FF_ADMIN_SERVER');
+    await setAudience('FF_ADMIN_PAGE_SERVER', 'EVERYONE');
+    await setAudience('FF_ADMIN_PAGE_TAGS', 'EVERYONE');
+    expect((await seen(user())).on).toContain('FF_ADMIN_PAGE_SERVER');
 
     const get = (token: string) =>
       t.api().get('/rest/permissions').set('Authorization', token);
@@ -197,7 +266,7 @@ describe('API: feature flags by role', () => {
   });
 
   it('a flag takes no right away either', async () => {
-    await turnOff('FF_ADMIN_USERS');
+    await turnOff('FF_ADMIN_PAGE_USERS');
 
     expect(
       (await t.api().get('/rest/users').set('Authorization', moderator(t)))
@@ -206,8 +275,8 @@ describe('API: feature flags by role', () => {
   });
 
   it('the page that turns the flags cannot be hidden: nobody locks the admin out', async () => {
-    expect((await turnOff('FF_ADMIN_PERMISSIONS')).status).toBe(400);
-    expect((await seen(bearer(t))).on).toContain('FF_ADMIN_PERMISSIONS');
+    expect((await turnOff('FF_ADMIN_PAGE_FEATURES')).status).toBe(400);
+    expect((await seen(bearer(t))).on).toContain('FF_ADMIN_PAGE_FEATURES');
   });
 
   it('refuses a name that is not a flag and an audience out of the list', async () => {

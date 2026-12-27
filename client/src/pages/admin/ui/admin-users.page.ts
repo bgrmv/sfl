@@ -70,7 +70,7 @@ type Filter = (typeof FILTERS)[number];
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_USERS'"
+      *sflFeature="'FF_ADMIN_PAGE_USERS'"
     >
       <sfl-page-head
         title="Users and access"
@@ -306,7 +306,7 @@ export class AdminUsersPageComponent {
   protected readonly showRequests = computed(
     () =>
       this.auth.can('access-requests.answer') &&
-      this.features.isOn('FF_SIGN_IN_REQUEST'),
+      this.features.isOn('FF_PUBLIC_SIGN_IN_REQUEST'),
   );
   protected readonly tabs = computed(() => [
     'Accounts',

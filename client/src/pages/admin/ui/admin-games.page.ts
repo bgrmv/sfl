@@ -74,7 +74,7 @@ import { OpenTodosComponent, type TodoClose } from './open-todos';
 import { dayText } from '@shared/lib/dates';
 
 /**
- * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_CONFIRM): one
+ * Games of the working season (S10.120, publication S10.35). LIVE (FF_ADMIN_PAGE_GAMES): one
  * list in three views, a table, a calendar and cards, with the same filters; the missing
  * Saturdays (FF_ADMIN_MISSING) are part of it. Two different people publish a draft.
  */
@@ -288,7 +288,7 @@ const MARKS: readonly GameMark[] = [
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_CONFIRM'"
+      *sflFeature="'FF_ADMIN_PAGE_GAMES'"
     >
       <sfl-page-head
         title="Games"
@@ -296,6 +296,7 @@ const MARKS: readonly GameMark[] = [
       >
         @if (canEdit()) {
           <a
+            *sflPage="'/admin/wizard'"
             sflBtn
             routerLink="/admin/wizard"
           >
@@ -407,6 +408,7 @@ const MARKS: readonly GameMark[] = [
           >
             @if (canEdit()) {
               <a
+                *sflPage="'/admin/wizard'"
                 sflBtn
                 routerLink="/admin/wizard"
               >
@@ -474,6 +476,7 @@ const MARKS: readonly GameMark[] = [
                         @if (!r.game) {
                           @if (canEdit()) {
                             <a
+                              *sflPage="'/admin/wizard'"
                               sflBtn
                               size="sm"
                               variant="secondary"
@@ -522,6 +525,7 @@ const MARKS: readonly GameMark[] = [
                           </a>
                           @if (canEdit() || (r.toVote && isModerator())) {
                             <a
+                              *sflPage="['/admin/wizard', r.season, r.number]"
                               sflBtn
                               size="sm"
                               variant="secondary"
@@ -600,6 +604,7 @@ const MARKS: readonly GameMark[] = [
         />
         @if (canEdit()) {
           <a
+            *sflPage="'/admin/wizard'"
             sflBtn
             variant="secondary"
             routerLink="/admin/wizard"
@@ -617,7 +622,7 @@ const MARKS: readonly GameMark[] = [
     >
       @let g = card(i.game);
       <sfl-card
-        flag="FF_ADMIN_CONFIRM"
+        flag="FF_ADMIN_PAGE_GAMES"
         [title]="'Game ' + g.number + ' · ' + g.date"
         [state]="
           g.mine || g.published
@@ -750,6 +755,7 @@ const MARKS: readonly GameMark[] = [
           }
           @if (!g.published && (canEdit() || isModerator())) {
             <a
+              *sflPage="['/admin/wizard', g.season, g.number]"
               sflBtn
               variant="secondary"
               [routerLink]="['/admin/wizard', g.season, g.number]"

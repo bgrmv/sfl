@@ -2,12 +2,21 @@ import type { FeatureKey } from '@shared/config/feature-flags';
 import type { PagePath } from '@shared/config/page-flags';
 import { FEATURE_PLACES } from './feature-places';
 
+/** Where a flag works, the first word of its name (S10.217). */
+export type FeatureArea = 'PUBLIC' | 'ADMIN';
+
+export const areaOf = (key: FeatureKey): FeatureArea =>
+  key.startsWith('FF_ADMIN_') ? 'ADMIN' : 'PUBLIC';
+
+/** The name without FF_ and the area: PAGE_PLAYERS. */
+const nameOf = (key: FeatureKey) => key.slice(`FF_${areaOf(key)}_`.length);
+
 /** A page of the site with its flags: the page itself, its blocks and their details. */
 export interface FeaturePage {
   readonly title: string;
   /** How FEATURE_PLACES calls the page: left out of the title of a flag that stands under it. */
   readonly called: string;
-  /** The first words of the flags of this page, without FF_; the longest match wins. */
+  /** The first words of the flags of this page, without FF_ and the area; the longest match wins. */
   readonly words: readonly string[];
   /** The address whose own flags must be on, else nobody sees the rest of the page. */
   readonly path?: PagePath;
@@ -15,6 +24,7 @@ export interface FeaturePage {
 
 export interface FeatureSection {
   readonly title: string;
+  readonly area: FeatureArea;
   readonly pages: readonly FeaturePage[];
 }
 
@@ -29,14 +39,16 @@ const page = (
 export const FEATURE_SECTIONS: readonly FeatureSection[] = [
   {
     title: 'On every page',
+    area: 'PUBLIC',
     pages: [
       page('Header, menu, footer', '', 'SHELL'),
       page('Names and look', '', 'DESIGN MEMORIAL'),
     ],
   },
-  { title: 'Home', pages: [page('Home', 'Home', 'HOME')] },
+  { title: 'Home', area: 'PUBLIC', pages: [page('Home', 'Home', 'HOME')] },
   {
     title: 'Games and seasons',
+    area: 'PUBLIC',
     pages: [
       page('Games', 'Games', 'GAMES PAGE_GAMES DESIGN_SEASON_RIBBON', '/games'),
       page(
@@ -54,6 +66,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
   },
   {
     title: 'People and statistics',
+    area: 'PUBLIC',
     pages: [
       page('Statistics', 'Statistics', 'STATS PAGE_STATS', '/stats'),
       page('Players', 'Players', 'PLAYERS PAGE_PLAYERS', '/players'),
@@ -64,6 +77,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
   },
   {
     title: 'Rules and news',
+    area: 'PUBLIC',
     pages: [
       page('Codex', 'Codex', 'RULES PAGE_RULES', '/rules'),
       page('Symbols', 'Symbols', 'PAGE_SYMBOLS', '/rules/symbols'),
@@ -97,6 +111,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
   },
   {
     title: 'Account',
+    area: 'PUBLIC',
     pages: [
       page(
         'My profile',
@@ -115,38 +130,40 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
     ],
   },
   {
-    title: 'Admin',
+    title: 'For the developer',
+    area: 'PUBLIC',
     pages: [
-      page('Overview and menu', 'Admin', 'ADMIN_DASHBOARD ADMIN_SIDEBAR'),
+      page('States', 'States', 'STATES PAGE_STATES', '/states'),
+      page('The old pages', '', 'PAGE_LEGACY', '/legacy'),
+    ],
+  },
+  {
+    title: 'Admin',
+    area: 'ADMIN',
+    pages: [
+      page('Overview and menu', 'Admin', 'PAGE_DASHBOARD DASHBOARD SIDEBAR'),
       page(
         'Games in the admin',
         'Admin',
-        'ADMIN_CONFIRM ADMIN_GAMES ADMIN_MISSING ADMIN_PROCESS ADMIN_TODO ADMIN_SCHEDULE SEASON_CLOSE',
+        'PAGE_GAMES GAMES MISSING PAGE_PROCESS TODO PAGE_SCHEDULE PAGE_SEASON_CLOSE',
       ),
-      page('The wizard of a game', 'The wizard', 'WIZARD ADMIN_HISTORY'),
+      page('The wizard of a game', 'The wizard', 'PAGE_WIZARD WIZARD HISTORY'),
       page(
         'Players in the admin',
         'Admin',
-        'ADMIN_PLAYERS ADMIN_NEW_PLAYER ADMIN_CLAIMS',
+        'PAGE_PLAYERS PAGE_NEW_PLAYER PAGE_CLAIMS',
       ),
       page(
         'Users and rights',
         'Admin',
-        'ADMIN_USERS ADMIN_CONNECT ADMIN_PERMISSIONS',
+        'PAGE_USERS PAGE_CONNECT PAGE_PERMISSIONS PAGE_FEATURES',
       ),
       page(
         'Content in the admin',
         'Admin',
-        'ADMIN_COMMENTS ADMIN_TAGS ADMIN_MEDIA',
+        'PAGE_COMMENTS PAGE_TAGS PAGE_MEDIA',
       ),
-      page('Server and releases', 'Admin', 'ADMIN_SERVER ADMIN_RELEASES'),
-    ],
-  },
-  {
-    title: 'For the developer',
-    pages: [
-      page('States', 'States', 'STATES PAGE_STATES', '/states'),
-      page('The old pages', '', 'PAGE_LEGACY', '/legacy'),
+      page('Server and releases', 'Admin', 'PAGE_SERVER PAGE_RELEASES'),
     ],
   },
 ];
@@ -157,12 +174,16 @@ export const FEATURE_PAGES: readonly FeaturePage[] = FEATURE_SECTIONS.flatMap(
 
 /** The page a flag belongs to, by the first words of its name; the spec keeps none without one. */
 export function pageOf(key: FeatureKey): FeaturePage | undefined {
-  const name = `${key.slice('FF_'.length)}_`;
+  const name = `${nameOf(key)}_`;
+  const area = areaOf(key);
   let best: { page: FeaturePage; length: number } | undefined;
-  for (const page of FEATURE_PAGES) {
-    for (const word of page.words) {
-      if (name.startsWith(`${word}_`) && word.length > (best?.length ?? 0))
-        best = { page, length: word.length };
+  for (const section of FEATURE_SECTIONS) {
+    if (section.area !== area) continue;
+    for (const page of section.pages) {
+      for (const word of page.words) {
+        if (name.startsWith(`${word}_`) && word.length > (best?.length ?? 0))
+          best = { page, length: word.length };
+      }
     }
   }
   return best?.page;
@@ -176,7 +197,7 @@ export function featureTitle(key: FeatureKey): string {
     called && where.startsWith(called)
       ? where.slice(called.length).replace(/^[,:]\s*/, '')
       : kind === 'unused'
-        ? key.slice('FF_'.length).toLowerCase().replaceAll('_', ' ')
+        ? nameOf(key).toLowerCase().replaceAll('_', ' ')
         : where;
   const title = rest.split(/[;:]/)[0].trim();
   return title ? title[0].toUpperCase() + title.slice(1) : 'The page';

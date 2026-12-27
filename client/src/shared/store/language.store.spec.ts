@@ -33,8 +33,8 @@ function setup({
   TestBed.inject(FeatureState).follow(
     of(
       on
-        ? { on: ['FF_SHELL_LANGUAGE'], off: [] }
-        : { on: [], off: ['FF_SHELL_LANGUAGE'] },
+        ? { on: ['FF_PUBLIC_SHELL_LANGUAGE'], off: [] }
+        : { on: [], off: ['FF_PUBLIC_SHELL_LANGUAGE'] },
     ),
     'guest',
   );

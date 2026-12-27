@@ -345,7 +345,7 @@ const PHONE_ONLY: PageHref = '/players';
               </section>
             }
             <sfl-theme-switch
-              *sflFeature="'FF_SHELL_THEME_SWITCH'"
+              *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'"
               class="phone-only"
             />
           </div>

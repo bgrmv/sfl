@@ -230,8 +230,8 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
     TestBed.overrideProvider(FEATURE_FLAGS, {
       useValue: {
         ...FEATURES,
-        FF_DESIGN_PERSON_NAME_TIP: {
-          ...FEATURES.FF_DESIGN_PERSON_NAME_TIP,
+        FF_PUBLIC_DESIGN_PERSON_NAME_TIP: {
+          ...FEATURES.FF_PUBLIC_DESIGN_PERSON_NAME_TIP,
           enabled: false,
         },
       },

@@ -38,7 +38,8 @@ export class PreferencesStore {
   private readonly flags = inject(FeatureState).flags;
 
   readonly enabled = computed(
-    () => this.flags().FF_PROFILE_PREFERENCES.enabled && !!this.auth.user(),
+    () =>
+      this.flags().FF_PUBLIC_PROFILE_PREFERENCES.enabled && !!this.auth.user(),
   );
   private readonly saved = linkedSignal(
     () => this.auth.user()?.preferences ?? NONE,

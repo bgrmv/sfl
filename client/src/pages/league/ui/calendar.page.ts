@@ -17,10 +17,10 @@ import { KIT } from '@shared/ui/kit';
 import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
 
 /**
- * Calendar. LIVE (FF_CALENDAR_PAGE): the Saturdays of the month are computed (the league plays
+ * Calendar. LIVE (FF_PUBLIC_CALENDAR_PAGE): the Saturdays of the month are computed (the league plays
  * every Saturday), the played games come from GamesStore, the skipped weeks and the subscription
  * from the server (S10.185). DUMMY: birthdays, votes and
- * "on this day" entries of the list (`FF_CALENDAR_EVENTS`).
+ * "on this day" entries of the list (`FF_PUBLIC_CALENDAR_EVENTS`).
  */
 @Component({
   selector: 'sfl-calendar-page',
@@ -38,7 +38,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
   template: `
     <div
       class="k-page k-page--wide k-page--tight"
-      *sflFeature="'FF_CALENDAR_PAGE'"
+      *sflFeature="'FF_PUBLIC_CALENDAR_PAGE'"
     >
       <sfl-page-head
         title="Calendar"
@@ -46,7 +46,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
       />
       <div class="k-grid-2">
         <sfl-card
-          flag="FF_CALENDAR_PAGE"
+          flag="FF_PUBLIC_CALENDAR_PAGE"
           [title]="label()"
         >
           <div class="k-row k-between">
@@ -87,7 +87,7 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
           }
         </sfl-card>
         <sfl-card
-          flag="FF_CALENDAR_PAGE"
+          flag="FF_PUBLIC_CALENDAR_PAGE"
           title="Games in your calendar"
         >
           <p>
@@ -157,11 +157,11 @@ import { dayText, monthTitle, utcDay } from '@shared/lib/dates';
           </div>
         </sfl-card>
         <sfl-card
-          *sflFeature="'FF_CALENDAR_EVENTS'"
-          flag="FF_CALENDAR_EVENTS"
+          *sflFeature="'FF_PUBLIC_CALENDAR_EVENTS'"
+          flag="FF_PUBLIC_CALENDAR_EVENTS"
           title="Next 30 days"
         >
-          <!-- DUMMY (FF_CALENDAR_EVENTS): birthdays (S10.44) and ends of votes (S10.35) are made up -->
+          <!-- DUMMY (FF_PUBLIC_CALENDAR_EVENTS): birthdays (S10.44) and ends of votes (S10.35) are made up -->
           <ul class="k-list">
             <li>
               <div style="width: 124px; text-align: center">
@@ -280,7 +280,7 @@ export class CalendarPageComponent {
     this.cursor.update(d => addMonths(d, by));
   }
 
-  // DUMMY (FF_CALENDAR_EVENTS)
+  // DUMMY (FF_PUBLIC_CALENDAR_EVENTS)
   protected readonly upcoming = [
     { day: 19, month: 'November 2026', t: 'Lynx turns 32', s: 'Birthday' },
     {

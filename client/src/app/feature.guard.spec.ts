@@ -16,7 +16,10 @@ describe('pageGuard (S8.29)', () => {
           provide: FEATURE_FLAGS,
           useValue: {
             ...FEATURES,
-            FF_PAGE_TAGS: { ...FEATURES.FF_PAGE_TAGS, enabled: false },
+            FF_PUBLIC_PAGE_TAGS: {
+              ...FEATURES.FF_PUBLIC_PAGE_TAGS,
+              enabled: false,
+            },
           },
         },
       ],
@@ -36,7 +39,7 @@ describe('pageGuard (S8.29)', () => {
 
   it('opens the page the owner switched on for this person', async () => {
     const { state, run } = setup();
-    state.follow(of({ on: ['FF_PAGE_TAGS'], off: [] }), 'admin');
+    state.follow(of({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] }), 'admin');
 
     expect(await run()).toBe('true');
   });
@@ -46,7 +49,7 @@ describe('pageGuard (S8.29)', () => {
     const request = new Subject<Features>();
     state.follow(request, 'admin');
     const result = run();
-    request.next({ on: ['FF_PAGE_TAGS'], off: [] });
+    request.next({ on: ['FF_PUBLIC_PAGE_TAGS'], off: [] });
 
     expect(await result).toBe('true');
   });

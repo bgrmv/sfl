@@ -48,14 +48,14 @@ import { KIT } from '@shared/ui/kit';
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_TAGS'"
+      *sflFeature="'FF_ADMIN_PAGE_TAGS'"
     >
       <sfl-page-head
         title="Tags"
         lead="Keep the list clean: rename, join two tags into one, delete what is not needed. Old names keep working."
       />
       <sfl-card
-        flag="FF_ADMIN_TAGS"
+        flag="FF_ADMIN_PAGE_TAGS"
         [title]="'All tags · ' + tags().length"
       >
         <div class="k-field">

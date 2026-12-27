@@ -12,7 +12,7 @@ import {
 } from '../model/symbols';
 import { RulesTabsComponent } from './rules-tabs';
 
-/** Every icon and mark of the site in one place (FF_PAGE_SYMBOLS): the symbols come from the kit. */
+/** Every icon and mark of the site in one place (FF_PUBLIC_PAGE_SYMBOLS): the symbols come from the kit. */
 @Component({
   selector: 'sfl-symbols-page',
   imports: [RulesTabsComponent, ...KIT],
@@ -66,7 +66,7 @@ import { RulesTabsComponent } from './rules-tabs';
     <div
       class="k-page"
       lang="ru"
-      *sflFeature="'FF_PAGE_SYMBOLS'"
+      *sflFeature="'FF_PUBLIC_PAGE_SYMBOLS'"
     >
       <sfl-rules-tabs />
       <sfl-page-head

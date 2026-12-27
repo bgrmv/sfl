@@ -91,7 +91,10 @@ describe('PlayersBoardPageComponent', () => {
     TestBed.overrideProvider(FEATURE_FLAGS, {
       useValue: {
         ...FEATURES,
-        FF_PLAYERS_PEOPLE: { ...FEATURES.FF_PLAYERS_PEOPLE, enabled: false },
+        FF_PUBLIC_PLAYERS_PEOPLE: {
+          ...FEATURES.FF_PUBLIC_PLAYERS_PEOPLE,
+          enabled: false,
+        },
       },
     });
 

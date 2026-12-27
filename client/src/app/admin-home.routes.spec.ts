@@ -30,8 +30,8 @@ async function openAdminHome(
         provide: FEATURE_FLAGS,
         useValue: {
           ...FEATURES,
-          FF_ADMIN_DASHBOARD: {
-            ...FEATURES.FF_ADMIN_DASHBOARD,
+          FF_ADMIN_PAGE_DASHBOARD: {
+            ...FEATURES.FF_ADMIN_PAGE_DASHBOARD,
             enabled: dashboard,
           },
         },
@@ -56,7 +56,7 @@ describe('the admin dashboard', () => {
   });
 
   it('without Games too the admin still gets to the flags, a moderator to the comments (S10.170)', async () => {
-    const off = ['FF_ADMIN_CONFIRM', 'FF_ADMIN_COMMENTS'];
+    const off = ['FF_ADMIN_PAGE_GAMES', 'FF_ADMIN_PAGE_COMMENTS'];
     expect(await openAdminHome(false, { off })).toBe('/admin/features');
     expect(
       await openAdminHome(false, { off: [off[0]], roles: ['MODERATOR'] }),

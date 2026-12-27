@@ -23,7 +23,7 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
 };
 
 /**
- * Moderation of comments (S10.22, S10.92). LIVE (FF_ADMIN_COMMENTS): the queue of
+ * Moderation of comments (S10.22, S10.92). LIVE (FF_ADMIN_PAGE_COMMENTS): the queue of
  * comments that wait, with what the automatic stage marked; approve, reject,
  * delete. The text is shown as plain text.
  */
@@ -34,14 +34,14 @@ export const FLAG_LABELS: Record<CommentFlag, string> = {
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_COMMENTS'"
+      *sflFeature="'FF_ADMIN_PAGE_COMMENTS'"
     >
       <sfl-page-head
         title="Comments"
         lead="Comments of signed-in people wait here until you approve them. Visitors see only the approved ones."
       />
       <sfl-card
-        flag="FF_ADMIN_COMMENTS"
+        flag="FF_ADMIN_PAGE_COMMENTS"
         [sflKeepPlace]="queue()"
         [title]="'Waiting for review · ' + queue().length"
       >

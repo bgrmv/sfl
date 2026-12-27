@@ -23,7 +23,7 @@ import { describeAction } from '../model/describe-action';
 import { dateTimeText, weekdayText } from '@shared/lib/dates';
 
 /**
- * Overview (board Dashboard). LIVE (FF_ADMIN_DASHBOARD): the next Saturday, games to publish, the
+ * Overview (board Dashboard). LIVE (FF_ADMIN_PAGE_DASHBOARD): the next Saturday, games to publish, the
  * season numbers and the goals chart come from GamesStore (provided by the admin layout).
  * LIVE (FF_ADMIN_DASHBOARD_FEED): the comments to review and the log of the actions (S10.21, S10.22).
  */
@@ -139,10 +139,11 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_DASHBOARD'"
+      *sflFeature="'FF_ADMIN_PAGE_DASHBOARD'"
     >
       <sfl-page-head title="Overview">
         <a
+          *sflPage="'/admin/wizard'"
           sflBtn
           routerLink="/admin/wizard"
         >
@@ -177,7 +178,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
 
       <div class="k-grid">
         <sfl-card
-          flag="FF_ADMIN_DASHBOARD"
+          flag="FF_ADMIN_PAGE_DASHBOARD"
           title="Goals per game"
         >
           @if (bars().length) {
@@ -197,7 +198,7 @@ import { dateTimeText, weekdayText } from '@shared/lib/dates';
           }
         </sfl-card>
         <sfl-card
-          flag="FF_ADMIN_DASHBOARD"
+          flag="FF_ADMIN_PAGE_DASHBOARD"
           title="Games of the season"
         >
           <sfl-split-bar

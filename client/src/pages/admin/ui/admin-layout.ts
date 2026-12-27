@@ -610,7 +610,7 @@ const GROUP_ICONS: Record<string, string> = {
           Signed in as {{ user()?.name || user()?.email || 'admin' }}
           <br />
           <a routerLink="/home">Open public site</a>
-          <sfl-theme-switch *sflFeature="'FF_SHELL_THEME_SWITCH'" />
+          <sfl-theme-switch *sflFeature="'FF_PUBLIC_SHELL_THEME_SWITCH'" />
         </div>
       }
     </aside>
@@ -661,7 +661,7 @@ export class AdminLayoutComponent {
 
   private readonly features = inject(FeatureService);
   protected readonly bellOn = computed(() =>
-    this.features.isOn('FF_NOTIFICATIONS'),
+    this.features.isOn('FF_PUBLIC_NOTIFICATIONS'),
   );
   protected readonly canCollapse = computed(() =>
     this.features.isOn('FF_ADMIN_SIDEBAR_COLLAPSE'),
@@ -712,9 +712,12 @@ export class AdminLayoutComponent {
       destroyRef.onDestroy(() => observer.disconnect());
     });
     this.comments.load();
-    if (this.features.isOn('FF_ADMIN_CLAIMS')) this.claims.load();
+    if (this.features.isOn('FF_ADMIN_PAGE_CLAIMS')) this.claims.load();
     // The season to work in is the same for the whole staff (S10.140)
-    if (this.features.isOn('FF_SEASON_CLOSE') && this.auth.can('games.confirm'))
+    if (
+      this.features.isOn('FF_ADMIN_PAGE_SEASON_CLOSE') &&
+      this.auth.can('games.confirm')
+    )
       this.closing.ensure();
     effect(() => this.games.initGamesStore({ season: this.seasons.season() }));
     // A game saved or a season changed: the missing Saturdays of the page Games are asked again
@@ -733,7 +736,8 @@ export class AdminLayoutComponent {
   private readonly queue = inject(ProcessQueueStore);
   protected readonly processOn = computed(
     () =>
-      this.features.isOn('FF_ADMIN_PROCESS') && this.auth.can('games.missing'),
+      this.features.isOn('FF_ADMIN_PAGE_PROCESS') &&
+      this.auth.can('games.missing'),
   );
   /** The past Saturdays since 2011 that wait for their game (S10.40). */
   protected readonly oldGames = computed(
@@ -779,7 +783,7 @@ export class AdminLayoutComponent {
       label: 'Overview',
       icon: 'score',
       href: '/admin',
-      flag: 'FF_ADMIN_DASHBOARD',
+      flag: 'FF_ADMIN_PAGE_DASHBOARD',
       count: 0,
       exact: true,
     },
