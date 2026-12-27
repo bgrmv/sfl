@@ -26,6 +26,7 @@ import {
   rankingRows,
   type PlayerLike,
 } from '@entities/player';
+import { GameCoverComponent, injectCovers } from '@entities/media';
 import {
   CaptainsNextComponent,
   nextDuel,
@@ -61,6 +62,7 @@ const NOBODY = { playerIds: [], calendar: [] };
   selector: 'sfl-home-layout',
   imports: [
     CaptainsNextComponent,
+    GameCoverComponent,
     HomeLastGameComponent,
     HomeSeasonStripComponent,
     RouterLink,
@@ -107,6 +109,7 @@ const NOBODY = { playerIds: [], calendar: [] };
     .before a {
       display: grid;
       gap: 8px;
+      align-content: start;
       height: 100%;
       box-sizing: border-box;
       padding: 14px 16px;
@@ -115,6 +118,10 @@ const NOBODY = { playerIds: [], calendar: [] };
       background: var(--sfl-surface);
       color: var(--sfl-text);
       text-decoration: none;
+    }
+    .before sfl-game-cover {
+      margin: -14px -16px 2px;
+      border-radius: var(--sfl-radius) var(--sfl-radius) 0 0;
     }
     .before a[href]:hover {
       border-color: var(--sfl-accent);
@@ -151,6 +158,10 @@ const NOBODY = { playerIds: [], calendar: [] };
       .before a {
         padding: 10px 12px;
       }
+      .before sfl-game-cover {
+        --cover-ratio: 4 / 3;
+        margin: -10px -12px 2px;
+      }
       .side,
       .medal {
         overflow-wrap: anywhere;
@@ -161,6 +172,7 @@ const NOBODY = { playerIds: [], calendar: [] };
   template: `
     <sfl-home-last-game
       [game]="last()"
+      [cover]="covers().get(last()?.id ?? '')"
       [loading]="loading() || !around()"
       [failed]="failed()"
     />
@@ -311,6 +323,9 @@ const NOBODY = { playerIds: [], calendar: [] };
           @for (g of before(); track g.season + '-' + g.number) {
             <li>
               <a [routerLink]="g.link | sflPage">
+                @if (covers().get(g.id); as c) {
+                  <sfl-game-cover [cover]="c" />
+                }
                 <span class="k-small k-muted">
                   {{ league().game(g.number) }} · {{ g.date }}
                 </span>
@@ -404,6 +419,13 @@ export class HomeLayoutComponent {
   );
   protected readonly before = computed(() =>
     this.last() ? this.newest().slice(1) : [],
+  );
+  protected readonly covers = injectCovers(
+    computed(() =>
+      this.features.isOn('FF_PUBLIC_HOME_COVERS')
+        ? this.newest().map(g => g.id)
+        : [],
+    ),
   );
 
   // ---- the season

@@ -1,3 +1,5 @@
+import { plural } from '@shared/i18n';
+
 export const EN = {
   /** What a photo without a caption is called */
   photo: 'Photo',
@@ -17,6 +19,12 @@ export const EN = {
   people: 'In this photo',
   tags: 'Tags',
   all: 'All photos of the list',
+  /** The number of photos and of videos in the album of a game, for a screen reader */
+  photosCount: (n: number) =>
+    `${n} ${plural('en', n, { one: 'photo', other: 'photos' })}`,
+  videosCount: (n: number) =>
+    `${n} ${plural('en', n, { one: 'video', other: 'videos' })}`,
+  openAll: (n: number) => `Open the whole album, ${n}`,
 };
 
 export type MediaTexts = typeof EN;

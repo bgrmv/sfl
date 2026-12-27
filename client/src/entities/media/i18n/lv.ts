@@ -18,4 +18,7 @@ export const LV: MediaTexts = {
   people: 'Šajā fotogrāfijā',
   tags: 'Tagi',
   all: 'Visas saraksta fotogrāfijas',
+  photosCount: n => `${n} foto`,
+  videosCount: n => `${n} video`,
+  openAll: n => `Atvērt visu albumu: ${n}`,
 };

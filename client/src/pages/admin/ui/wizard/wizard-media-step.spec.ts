@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MediaService } from '@entities/media';
 import type { MediaDTO } from '@sfl/schemas';
-import { of } from 'rxjs';
+import { type Observable, of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { WizardState } from '../../model/wizard.state';
 import { WizardMediaStepComponent } from './wizard-media-step';
@@ -30,14 +30,14 @@ function setup(gameId: string | null, locked = false) {
   const updateGame = vi.fn();
   const w = {
     store: { gameId: signal(gameId), updateGame },
-    locked: signal(locked),
+    mediaLocked: signal(locked),
     mediaCount,
     rows: signal([{ playerId: 'p1' }, { playerId: 'p2' }]),
     nameOf: (id: string) => ({ p1: 'Falcon', p2: 'Viper' })[id] ?? '',
   };
   const media = {
     find: vi.fn(() => of([photo('a', { gameId, playerIds: ['p1'] })])),
-    update: vi.fn((id: string, input: object) =>
+    update: vi.fn((id: string, input: object): Observable<MediaDTO> =>
       of(photo(id, { gameId, ...input })),
     ),
   };
@@ -104,6 +104,36 @@ describe('the step Media of the wizard', () => {
     w.click('Take out of the game, photo 1');
     expect(w.media.update).toHaveBeenCalledWith('a', { gameId: null });
     expect(w.mediaCount()).toBe(0);
+  });
+
+  it('one preview: the first photo until another is chosen; a refusal puts the mark back', () => {
+    const w = setup('g1');
+    w.fixture.componentInstance['items'].set([
+      photo('a', { gameId: 'g1' }),
+      photo('b', { gameId: 'g1' }),
+      photo('c', { gameId: 'g1', status: 'hidden' }),
+    ]);
+    w.fixture.detectChanges();
+    const marks = () =>
+      [...w.el.querySelectorAll<HTMLInputElement>('[type=radio]')].map(
+        r => r.checked,
+      );
+    // A hidden photo cannot be the preview
+    expect(marks()).toEqual([true, false]);
+    const press = () => {
+      w.el.querySelectorAll<HTMLInputElement>('[type=radio]')[1].click();
+      w.fixture.detectChanges();
+    };
+    const answer = new Subject<MediaDTO>();
+    w.media.update.mockReturnValueOnce(answer);
+    press();
+    expect(w.media.update).toHaveBeenCalledWith('b', { cover: true });
+    answer.error(new Error('offline'));
+    w.fixture.detectChanges();
+    expect(marks()).toEqual([true, false]);
+    expect(w.el.querySelector('[role=alert]')).not.toBeNull();
+    press();
+    expect(marks()).toEqual([false, true]);
   });
 
   it('while somebody else edits the game nothing can be added', () => {

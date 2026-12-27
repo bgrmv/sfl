@@ -8,6 +8,7 @@ import {
   provideRouter,
 } from '@angular/router';
 import { GameService, GamesStore } from '@entities/game';
+import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { PreferencesStore } from '@shared/store/preferences.store';
@@ -45,6 +46,7 @@ function render(
   ),
   view = 'table',
   skipped: unknown = of([]),
+  covers: (ids: readonly string[]) => unknown = () => of([]),
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -73,6 +75,7 @@ function render(
             gamesEntities: signal(games),
           },
         },
+        { provide: MediaService, useValue: { covers } },
         { provide: PlayersService, useValue: {} },
         {
           provide: PlayersStore,
@@ -106,6 +109,33 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       /Draft|Published|Skipped|Edit/,
     );
     expect(el.textContent).not.toContain('Create game');
+  });
+
+  it('a poster shows the preview of its game; the table asks for none (S15.21)', () => {
+    const covers = vi.fn((ids: readonly string[]) =>
+      of([
+        {
+          gameId: ids[0],
+          photos: 4,
+          videos: 0,
+          cover: { id: 'm1', kind: 'photo', variants: [] },
+        },
+      ]),
+    );
+    const games = [game(2, 'published'), game(1, 'published')];
+    const draw = (view: string) =>
+      render(games, false, undefined, view, undefined, covers);
+    const el = draw('posters');
+    el.fixture.detectChanges();
+    expect(covers).toHaveBeenCalledWith(['g2', 'g1']);
+    const posters = [...el.querySelectorAll('[data-poster]')];
+    expect(posters.map(p => !!p.querySelector('sfl-game-cover'))).toEqual([
+      true,
+      false,
+    ]);
+    covers.mockClear();
+    draw('table');
+    expect(covers).not.toHaveBeenCalled();
   });
 
   it('names the weeks without a game with the public reason (S10.32)', () => {

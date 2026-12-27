@@ -548,6 +548,8 @@ export const mediaShape = z.object({
   ),
   videoId: z.nullable(z.string()),
   createdAt: z.nullable(z.string()),
+  /** Chosen as the preview of its game (S15.21); at most one in a game. */
+  cover: z.optional(z.boolean()),
   /** Opens the file of a photo that is not public; only for who keeps the photos. */
   key: z.optional(z.string()),
   /** The same file was there already: this is the old record, nothing was added. */
@@ -555,6 +557,19 @@ export const mediaShape = z.object({
 });
 export const mediaSchema = z.looseObject(mediaShape.shape);
 export const mediasSchema = z.array(mediaSchema);
+
+/** How many games `GET /media/covers` answers at once: a season has 53 Saturdays at most. */
+export const MEDIA_COVERS_MAX = 60;
+/** `GET /media/covers`: the preview of each game that has photos or videos (S15.21). */
+export const mediaCoversSchema = z.array(
+  z.object({
+    gameId: z.string(),
+    photos: z.int(),
+    videos: z.int(),
+    /** The chosen one, else the first photo, else the first video. */
+    cover: mediaSchema,
+  }),
+);
 
 const captionText = z
   .string()
@@ -568,7 +583,7 @@ const mediaPlayers = z
 
 /**
  * What goes with the file (`POST /media`, multipart: strings, lists by commas, an empty string
- * means "none") and changes it (`PATCH /media/:id`). With a game the season is the game's.
+ * means "none") and, with `cover`, changes it (`PATCH /media/:id`). With a game the season is the game's.
  */
 export const mediaInputSchema = z.object({
   caption: z.optional(captionText),
@@ -576,6 +591,12 @@ export const mediaInputSchema = z.object({
   season: z.optional(z.nullable(mediaSeason)),
   playerIds: z.optional(mediaPlayers),
   status: z.optional(z.enum(['published', 'hidden'])),
+});
+
+/** `PATCH /media/:id`: what a record can be changed to; `cover` makes it the preview of its game. */
+export const mediaPatchSchema = z.object({
+  ...mediaInputSchema.shape,
+  cover: z.optional(z.boolean()),
 });
 
 /** `POST /media/youtube`: a video by its address (S15.6). */

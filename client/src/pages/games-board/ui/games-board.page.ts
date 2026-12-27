@@ -41,6 +41,7 @@ import {
   gameCard,
   isUnpublished,
 } from '@entities/game';
+import { injectCovers, MediaService } from '@entities/media';
 import { PlayersService, PlayersStore, callName } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { byName } from '@shared/i18n';
@@ -124,7 +125,13 @@ import { GamesSeasonComponent } from './games-season';
       margin-right: 12px;
     }
   `,
-  providers: [GameService, GamesStore, PlayersService, PlayersStore],
+  providers: [
+    GameService,
+    GamesStore,
+    MediaService,
+    PlayersService,
+    PlayersStore,
+  ],
   template: `
     <div
       class="k-page k-compact"
@@ -226,9 +233,15 @@ import { GamesSeasonComponent } from './games-season';
             </button>
           </sfl-state>
         } @else if (shown() === 'posters') {
-          <sfl-games-posters [games]="published()" />
+          <sfl-games-posters
+            [games]="published()"
+            [covers]="covers()"
+          />
         } @else if (shown() === 'season') {
-          <sfl-games-season [games]="whole()" />
+          <sfl-games-season
+            [games]="whole()"
+            [covers]="covers()"
+          />
         } @else if (shown() === 'goals') {
           <sfl-games-course [games]="published()" />
         } @else if (!rows().length) {
@@ -613,6 +626,15 @@ export class GamesBoardPageComponent {
     );
   });
   protected readonly wholeLoading = steadyLoading(this.store.loading);
+  /** Only the views with pictures ask for them (S15.21). */
+  protected readonly covers = injectCovers(
+    computed(() => {
+      if (!this.features.isOn('FF_PUBLIC_GAMES_COVERS')) return [];
+      const shown = this.shown();
+      if (shown === 'posters') return this.published().map(g => g.id);
+      return shown === 'season' ? this.whole().map(g => g.id) : [];
+    }),
+  );
 
   private cards(games: readonly IGameDTO[]) {
     const names = new Map(

@@ -7,7 +7,7 @@ import { MediaService } from '@entities/media';
 import { PlayersStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import type { MediaDTO } from '@sfl/schemas';
-import { of } from 'rxjs';
+import { type Observable, of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminMediaPageComponent } from './admin-media.page';
 
@@ -45,7 +45,9 @@ function setup(initial: MediaDTO[] = [], yes = true) {
     original: vi.fn<(id: string) => unknown>(() =>
       of(new Blob(['x'], { type: 'image/jpeg' })),
     ),
-    update: vi.fn((id: string, input: object) => of(photo(id, input))),
+    update: vi.fn((id: string, input: object): Observable<MediaDTO> =>
+      of(photo(id, input)),
+    ),
     bulk: vi.fn<(input: object) => unknown>(() => of(initial)),
     delete: vi.fn<(id: string) => unknown>(() => of(null)),
   };
@@ -210,6 +212,34 @@ describe('AdminMediaPageComponent', () => {
     expect(w.media.original).toHaveBeenCalledWith('a');
     expect(names).toEqual(['sfl-a.jpg']);
     vi.restoreAllMocks();
+  });
+
+  it('the preview of a game: one at a time, a refusal takes the mark back (S15.21)', () => {
+    const { el, fixture, media } = setup([
+      photo('a', { gameId: 'g1', cover: true }),
+      photo('b', { gameId: 'g1' }),
+      photo('c', { gameId: 'g1', status: 'hidden' }),
+      photo('d'),
+    ]);
+    const boxes = () => [
+      ...el.querySelectorAll<HTMLInputElement>('[aria-label^="Preview"]'),
+    ];
+    const marks = () => boxes().map(b => b.checked);
+    // Neither a hidden photo nor one without a game
+    expect(marks()).toEqual([true, false]);
+    const answer = new Subject<MediaDTO>();
+    media.update.mockReturnValueOnce(answer);
+    boxes()[1].click();
+    fixture.detectChanges();
+    expect(media.update).toHaveBeenCalledWith('b', { cover: true });
+    expect(marks()).toEqual([false, true]);
+    answer.error(new Error('offline'));
+    fixture.detectChanges();
+    expect(marks()).toEqual([true, false]);
+    boxes()[0].click();
+    fixture.detectChanges();
+    expect(media.update).toHaveBeenLastCalledWith('a', { cover: false });
+    expect(marks()).toEqual([false, false]);
   });
 
   it('saves a changed caption at once', () => {

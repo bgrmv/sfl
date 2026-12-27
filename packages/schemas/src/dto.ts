@@ -24,8 +24,10 @@ import type {
   commentShape,
   commentModerationSchema,
   mediaBulkSchema,
+  mediaCoversSchema,
   mediaFoldersSchema,
   mediaInputSchema,
+  mediaPatchSchema,
   mediaSummarySchema,
   SERVER_RANGES,
   serverHistorySchema,
@@ -73,6 +75,12 @@ export type DevSignInInput = z.infer<typeof devSignInSchema>;
 
 export type MediaDTO = z.infer<typeof mediaShape>;
 export type MediaInput = z.input<typeof mediaInputSchema>;
+export type MediaPatch = z.input<typeof mediaPatchSchema>;
+/** The preview of a game with the number of its photos and videos (S15.21). */
+export type GameCover = Omit<
+  z.infer<typeof mediaCoversSchema>[number],
+  'cover'
+> & { cover: MediaDTO };
 export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
 export type YoutubeInput = z.input<typeof youtubeInputSchema>;
 export type MediaFolders = z.infer<typeof mediaFoldersSchema>;

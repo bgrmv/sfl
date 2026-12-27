@@ -6,16 +6,17 @@ import {
   type GameCard,
   type GameSide,
 } from '@entities/game';
+import { GameCoverComponent, type GameCovers } from '@entities/media';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
 
 /**
  * The games as posters (S10.181): the colour is the team that won, a draw has both. The newest
- * game takes the whole width with its scorers.
+ * game takes the whole width with its scorers. A game with photos shows its preview (S15.21).
  */
 @Component({
   selector: 'sfl-games-posters',
-  imports: [RouterLink, GameMvpsComponent, ...KIT],
+  imports: [RouterLink, GameCoverComponent, GameMvpsComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -43,6 +44,12 @@ import { GAMES_TEXTS } from '../i18n';
     a:hover {
       outline: 2px solid var(--sfl-text);
       outline-offset: 2px;
+    }
+    sfl-game-cover {
+      --cover-ratio: 4 / 3;
+    }
+    .hero sfl-game-cover {
+      --cover-ratio: 16 / 9;
     }
     .digits {
       font: 700 76px / 0.95 var(--sfl-font-head);
@@ -121,6 +128,14 @@ import { GAMES_TEXTS } from '../i18n';
       gap: 8px;
       padding: 10px 12px;
     }
+    /* Beside posters with a picture the colour takes its place */
+    .bare .field {
+      flex: 1;
+      align-content: space-between;
+    }
+    .bare .foot {
+      flex: none;
+    }
     .hero .foot {
       flex-flow: row wrap;
       align-items: center;
@@ -144,6 +159,12 @@ import { GAMES_TEXTS } from '../i18n';
       color: var(--sfl-muted);
     }
     @media (min-width: 800px) {
+      sfl-game-cover {
+        --cover-ratio: 16 / 9;
+      }
+      .hero sfl-game-cover {
+        --cover-ratio: 21 / 9;
+      }
       :host {
         grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
         gap: 12px;
@@ -178,6 +199,13 @@ import { GAMES_TEXTS } from '../i18n';
             class="board"
             data-theme="dark"
           >
+            @if (covers().get(g.id); as c) {
+              <sfl-game-cover
+                sizes="(max-width: 1200px) 100vw, 1200px"
+                [cover]="c"
+                [eager]="true"
+              />
+            }
             <span class="halves">
               @for (s of g.sides; track $index) {
                 <span
@@ -221,8 +249,12 @@ import { GAMES_TEXTS } from '../i18n';
         >
           <span
             class="board"
+            [class.bare]="covers().size && !covers().get(g.id)"
             data-theme="dark"
           >
+            @if (covers().get(g.id); as c) {
+              <sfl-game-cover [cover]="c" />
+            }
             <span
               class="field"
               [style.background]="field(g)"
@@ -266,6 +298,7 @@ export class GamesPostersComponent {
   protected readonly league = LEAGUE_TEXTS;
   /** Newest first. */
   readonly games = input.required<readonly GameCard[]>();
+  readonly covers = input<GameCovers>(new Map());
 
   protected lost(g: GameCard, at: number): boolean {
     return g.winner !== null && g.winner !== at;

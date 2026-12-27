@@ -917,6 +917,7 @@ export const PUBLIC = [
   'GET /media',
   'GET /media/:id/file',
   'GET /media/folders',
+  'GET /media/covers',
   'GET /avatars/:key/:size',
   'GET /comments',
   'GET /tags',

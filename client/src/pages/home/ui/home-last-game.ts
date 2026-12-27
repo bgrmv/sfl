@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
+import { GameCoverComponent } from '@entities/media';
+import type { GameCover } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { HOME_TEXTS } from '../i18n';
@@ -8,7 +10,7 @@ import { HOME_TEXTS } from '../i18n';
 /** The last game on the black board of the league (S10.199): the score, who scored, the MVPs. */
 @Component({
   selector: 'sfl-home-last-game',
-  imports: [GameMvpsComponent, RouterLink, ...KIT],
+  imports: [GameCoverComponent, GameMvpsComponent, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'data-theme': 'dark' },
   styles: `
@@ -20,6 +22,12 @@ import { HOME_TEXTS } from '../i18n';
       border-radius: var(--sfl-radius);
       background: var(--sfl-bg);
       color: var(--sfl-text);
+    }
+    /* To the very edges of the board */
+    sfl-game-cover {
+      --cover-ratio: 21 / 9;
+      margin: -24px -24px 0;
+      border-radius: var(--sfl-radius) var(--sfl-radius) 0 0;
     }
     header,
     footer {
@@ -80,6 +88,10 @@ import { HOME_TEXTS } from '../i18n';
         padding: 16px;
         gap: 16px;
       }
+      sfl-game-cover {
+        --cover-ratio: 16 / 9;
+        margin: -16px -16px 0;
+      }
       .game {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
@@ -92,6 +104,13 @@ import { HOME_TEXTS } from '../i18n';
     }
   `,
   template: `
+    @if (game() && cover(); as c) {
+      <sfl-game-cover
+        sizes="(max-width: 1200px) 100vw, 1200px"
+        [cover]="c"
+        [eager]="true"
+      />
+    }
     <header>
       <h2>{{ t().last.title }}</h2>
       @if (game(); as g) {
@@ -171,6 +190,8 @@ import { HOME_TEXTS } from '../i18n';
 })
 export class HomeLastGameComponent {
   readonly game = input<GameCard | null>(null);
+  /** The preview of its album (S15.21). */
+  readonly cover = input<GameCover>();
   readonly loading = input(false);
   readonly failed = input(false);
   protected readonly t = HOME_TEXTS;
