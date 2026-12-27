@@ -8,5 +8,6 @@ import { MongoDumper } from './mongo-dumper';
 @Module({
   imports: [ConfigModule, ScheduleModule.forRoot()],
   providers: [BackupsService, MongoDumper],
+  exports: [BackupsService],
 })
 export class BackupsModule {}

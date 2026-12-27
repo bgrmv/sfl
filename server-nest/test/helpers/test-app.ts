@@ -88,6 +88,9 @@ export async function createTestApp(
     SERVER_SAMPLE_MIN: '0',
     SERVER_DISK_GB: '0',
     BACKUP_ENABLED: 'false',
+    // No test writes to a real chat (S13.18)
+    TELEGRAM_BOT_TOKEN: '',
+    TELEGRAM_CHAT_ID: '',
     // Off as in prod; a test of registration turns it on (S8.20)
     REGISTRATION_OPEN: 'false',
     ...env,

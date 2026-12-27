@@ -19,5 +19,6 @@ import { ServerSample, ServerSampleSchema } from './server-sample.schema';
   ],
   controllers: [ServerLoadController],
   providers: [ServerLoadService],
+  exports: [ServerLoadService],
 })
 export class ServerLoadModule {}
