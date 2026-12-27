@@ -425,6 +425,8 @@ export class SelectComponent {
   readonly filterState = model<SelectFilterState>({});
   readonly label = input.required<string>();
   readonly placeholder = input('Choose');
+  /** Why the list has nobody to offer at all, not because of the search (S10.213). */
+  readonly emptyText = input('');
   readonly error = input('');
   readonly disabled = input(false);
   /** Off: a value is always needed, so there is no "Clear" (the kind of a goal, S10.85). */
@@ -494,6 +496,7 @@ export class SelectComponent {
     if (!this.open()) return '';
     const n = this.flat().length;
     if (n) return `${n} ${n === 1 ? 'option' : 'options'}`;
+    if (!this.options().length && this.emptyText()) return this.emptyText();
     return this.filters().length
       ? 'Nothing matches. Clear the search or switch a filter.'
       : 'Nothing matches. Clear the search.';

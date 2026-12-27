@@ -13,6 +13,8 @@ export interface AutosaveInput {
   valid: boolean;
   changed: boolean;
   saving: boolean;
+  /** The goal order was changed and is not complete, so it is not sent (S10.213). */
+  orderWaits?: boolean;
 }
 
 /**
@@ -38,7 +40,10 @@ export function autosaveLabel(input: AutosaveInput): string {
       ? 'Read only: the game is published'
       : 'Read only: another admin is editing';
   if (input.saving) return 'Saving…';
-  if (!input.changed) return 'All changes saved';
+  if (!input.changed)
+    return input.orderWaits
+      ? 'Saved, except the goal order: it is not complete yet'
+      : 'All changes saved';
   return input.valid
     ? 'Saved on its own in a few seconds'
     : 'Fix the errors to save the changes';
