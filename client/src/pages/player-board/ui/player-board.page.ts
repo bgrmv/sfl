@@ -76,7 +76,7 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { METRIC_TEXTS } from '@shared/i18n/metrics';
 import { PLAYER_PAGE_TEXTS } from '../i18n';
 
-/** Not real: the block needs the captains of every game (FF_PLAYER_CAPTAIN_H2_H). */
+/** Not real: the block needs the captains of every game (FF_PUBLIC_PLAYER_CAPTAIN_H2_H). */
 const MADE_UP_RIVALS = [
   { name: 'Wolf', games: 8, record: '4–1–3', diff: '+2' }, // i18n-same
   { name: 'Tank', games: 7, record: '3–2–2', diff: '+1' }, // i18n-same
@@ -91,7 +91,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
  * Player page of the design. LIVE: header, numbers, points per game, form, sources of points,
  * Saturdays of the season, seasons table, results as captain (PlayersStatsStore), radar, positions
  * and team colours, opponents and allies (S10.58). DUMMY: head to head and first picks of a captain
- * (see `FF_PLAYER_CAPTAIN_H2_H`).
+ * (see `FF_PUBLIC_PLAYER_CAPTAIN_H2_H`).
  */
 @Component({
   selector: 'sfl-player-board-page',
@@ -277,7 +277,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           </sfl-player-top>
         } @else {
           <div
-            *sflFeature="'FF_PLAYER_HEADER'"
+            *sflFeature="'FF_PUBLIC_PLAYER_HEADER'"
             class="k-row"
             style="gap: 20px"
           >
@@ -479,8 +479,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             </div>
           } @else {
             <sfl-section
-              *sflFeature="'FF_PLAYER_NUMBERS'"
-              flag="FF_PLAYER_NUMBERS"
+              *sflFeature="'FF_PUBLIC_PLAYER_NUMBERS'"
+              flag="FF_PUBLIC_PLAYER_NUMBERS"
               [title]="t().numbers"
             >
               <div class="k-grid-sm">
@@ -518,8 +518,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             </sfl-section>
 
             <sfl-section
-              *sflFeature="'FF_PLAYER_CHARTS'"
-              flag="FF_PLAYER_CHARTS"
+              *sflFeature="'FF_PUBLIC_PLAYER_CHARTS'"
+              flag="FF_PUBLIC_PLAYER_CHARTS"
               [title]="t().charts"
             >
               <div class="k-grid">
@@ -634,7 +634,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             </sfl-section>
 
             <sfl-section
-              *sflFeature="'FF_PLAYER_CHARTS'"
+              *sflFeature="'FF_PUBLIC_PLAYER_CHARTS'"
               [title]="t().sources"
             >
               <div class="k-grid">
@@ -670,8 +670,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
 
           @if (meta()) {
             <sfl-section
-              *sflFeature="'FF_PLAYER_RIVALS'"
-              flag="FF_PLAYER_RIVALS"
+              *sflFeature="'FF_PUBLIC_PLAYER_RIVALS'"
+              flag="FF_PUBLIC_PLAYER_RIVALS"
               [title]="t().rivals.title"
             >
               @if (profileFailed()) {
@@ -760,8 +760,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           }
 
           <sfl-section
-            *sflFeature="'FF_PLAYER_SEASONS'"
-            flag="FF_PLAYER_SEASONS"
+            *sflFeature="'FF_PUBLIC_PLAYER_SEASONS'"
+            flag="FF_PUBLIC_PLAYER_SEASONS"
             [title]="t().seasons"
           >
             <div class="k-scroll">
@@ -880,8 +880,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
           </sfl-section>
         } @else {
           <sfl-section
-            *sflFeature="'FF_PLAYER_CAPTAIN_TAB'"
-            flag="FF_PLAYER_CAPTAIN_TAB"
+            *sflFeature="'FF_PUBLIC_PLAYER_CAPTAIN_TAB'"
+            flag="FF_PUBLIC_PLAYER_CAPTAIN_TAB"
             [title]="t().asCaptain.title"
           >
             <div class="k-grid">
@@ -908,11 +908,11 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             </div>
           </sfl-section>
           <sfl-section
-            *sflFeature="'FF_PLAYER_CAPTAIN_H2_H'"
-            flag="FF_PLAYER_CAPTAIN_H2_H"
+            *sflFeature="'FF_PUBLIC_PLAYER_CAPTAIN_H2_H'"
+            flag="FF_PUBLIC_PLAYER_CAPTAIN_H2_H"
             [title]="t().asCaptain.rivals"
           >
-            <!-- DUMMY (FF_PLAYER_CAPTAIN_H2_H): needs the captains of every game and the draft order -->
+            <!-- DUMMY (FF_PUBLIC_PLAYER_CAPTAIN_H2_H): needs the captains of every game and the draft order -->
             <div class="k-scroll">
               <table class="k-table">
                 <caption class="k-visually-hidden">
@@ -944,8 +944,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
       <ng-template #media>
         @if (photos().length) {
           <sfl-section
-            *sflFeature="'FF_PLAYER_MEDIA'"
-            flag="FF_PLAYER_MEDIA"
+            *sflFeature="'FF_PUBLIC_PLAYER_MEDIA'"
+            flag="FF_PUBLIC_PLAYER_MEDIA"
             [title]="t().media"
           >
             <sfl-photo-grid
@@ -965,8 +965,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
       </ng-template>
       <ng-template #style>
         <sfl-card
-          *sflFeature="'FF_PLAYER_RADAR'"
-          flag="FF_PLAYER_RADAR"
+          *sflFeature="'FF_PUBLIC_PLAYER_RADAR'"
+          flag="FF_PUBLIC_PLAYER_RADAR"
           [sub]="!summaryOn()"
           [title]="t().style"
         >
@@ -986,8 +986,8 @@ type ProfileLoad = Load<PlayerProfileDTO>;
       </ng-template>
       <ng-template #teams>
         <sfl-card
-          *sflFeature="'FF_PLAYER_TEAMS'"
-          flag="FF_PLAYER_TEAMS"
+          *sflFeature="'FF_PUBLIC_PLAYER_TEAMS'"
+          flag="FF_PUBLIC_PLAYER_TEAMS"
           [sub]="!summaryOn()"
           [title]="t().teams"
         >
@@ -1065,21 +1065,23 @@ export class PlayerBoardPageComponent {
   private readonly features = inject(FeatureService);
   /** The look of S10.192: who he is and how he plays first, the rest quieter below. */
   protected readonly summaryOn = computed(() =>
-    this.features.isOn('FF_PLAYER_SUMMARY'),
+    this.features.isOn('FF_PUBLIC_PLAYER_SUMMARY'),
   );
   private readonly chartsOn = computed(
-    () => this.summaryOn() || this.features.isOn('FF_PLAYER_CHARTS'),
+    () => this.summaryOn() || this.features.isOn('FF_PUBLIC_PLAYER_CHARTS'),
   );
   /** The captain tab opens only when a block of it is on. */
   private readonly captainTabOn = computed(
     () =>
-      this.features.isOn('FF_PLAYER_CAPTAIN_TAB') ||
-      this.features.isOn('FF_PLAYER_CAPTAIN_H2_H'),
+      this.features.isOn('FF_PUBLIC_PLAYER_CAPTAIN_TAB') ||
+      this.features.isOn('FF_PUBLIC_PLAYER_CAPTAIN_H2_H'),
   );
   /** The photos of the player; loaded again when another player is opened. */
   protected readonly photos = toSignal(
     toObservable(
-      computed(() => (this.features.isOn('FF_PLAYER_MEDIA') ? this.id() : '')),
+      computed(() =>
+        this.features.isOn('FF_PUBLIC_PLAYER_MEDIA') ? this.id() : '',
+      ),
     ).pipe(
       switchMap(playerId =>
         playerId
@@ -1093,7 +1095,9 @@ export class PlayerBoardPageComponent {
   private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */
   private readonly allTags = toSignal(
-    toObservable(computed(() => this.features.isOn('FF_PAGE_TAGS'))).pipe(
+    toObservable(
+      computed(() => this.features.isOn('FF_PUBLIC_PAGE_TAGS')),
+    ).pipe(
       switchMap(on =>
         on ? this.tagsService.list().pipe(catchError(() => of([]))) : of([]),
       ),
@@ -1323,10 +1327,10 @@ export class PlayerBoardPageComponent {
   private readonly profileOn = computed(
     () =>
       this.summaryOn() ||
-      this.features.isOn('FF_PLAYER_RIVALS') ||
+      this.features.isOn('FF_PUBLIC_PLAYER_RIVALS') ||
       (this.chartsOn() &&
-        (this.features.isOn('FF_PLAYER_RADAR') ||
-          this.features.isOn('FF_PLAYER_TEAMS'))),
+        (this.features.isOn('FF_PUBLIC_PLAYER_RADAR') ||
+          this.features.isOn('FF_PUBLIC_PLAYER_TEAMS'))),
   );
   private readonly profile = toSignal(
     toObservable(

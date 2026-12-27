@@ -69,12 +69,12 @@ describe('session in memory (S8.12)', () => {
 
     auth.setUser(user as never);
     answer([]);
-    expect(features.flags().FF_PAGE_TAGS.enabled).toBe(true);
+    expect(features.flags().FF_PUBLIC_PAGE_TAGS.enabled).toBe(true);
 
     auth.setUser(null);
-    answer(['FF_PAGE_TAGS']);
+    answer(['FF_PUBLIC_PAGE_TAGS']);
     await features.ready();
-    expect(features.flags().FF_PAGE_TAGS.enabled).toBe(false);
+    expect(features.flags().FF_PUBLIC_PAGE_TAGS.enabled).toBe(false);
   });
 
   afterEach(() => {
@@ -127,11 +127,13 @@ describe('session in memory (S8.12)', () => {
             statusText: 'Unauthorized',
           });
       const tagsOn = () =>
-        TestBed.inject(FeatureState).flags().FF_PAGE_TAGS.enabled;
+        TestBed.inject(FeatureState).flags().FF_PUBLIC_PAGE_TAGS.enabled;
 
       it('are asked together with the session, a guest waits for one trip', async () => {
         auth.restoreSession().subscribe();
-        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        http
+          .expectOne(isFeatures)
+          .flush(ok({ on: [], off: ['FF_PUBLIC_PAGE_TAGS'] }));
         // Nobody knows yet who this is
         expect(tagsOn()).toBe(true);
 
@@ -149,7 +151,9 @@ describe('session in memory (S8.12)', () => {
         await Promise.resolve();
         expect(opened).not.toHaveBeenCalled();
 
-        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        http
+          .expectOne(isFeatures)
+          .flush(ok({ on: [], off: ['FF_PUBLIC_PAGE_TAGS'] }));
         await ready;
         expect(tagsOn()).toBe(false);
       });
@@ -174,7 +178,9 @@ describe('session in memory (S8.12)', () => {
         noSession();
 
         auth.setUser(null);
-        http.expectOne(isFeatures).flush(ok({ on: [], off: ['FF_PAGE_TAGS'] }));
+        http
+          .expectOne(isFeatures)
+          .flush(ok({ on: [], off: ['FF_PUBLIC_PAGE_TAGS'] }));
         expect(tagsOn()).toBe(false);
       });
     });

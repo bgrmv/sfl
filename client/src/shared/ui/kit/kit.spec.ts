@@ -14,19 +14,19 @@ import { FormDotsComponent, KIT } from './index';
   imports: [...KIT],
   template: `
     <div
-      *sflFeature="'FF_HOME_VOTE'"
+      *sflFeature="'FF_PUBLIC_HOME_VOTE'"
       id="on"
     >
       vote block
     </div>
     <div
-      *sflFeature="'FF_ADMIN_MEDIA'"
+      *sflFeature="'FF_ADMIN_PAGE_MEDIA'"
       id="off"
     >
       media block
     </div>
     <sfl-card
-      flag="FF_HOME_VOTE"
+      flag="FF_PUBLIC_HOME_VOTE"
       title="Vote"
     >
       body
@@ -75,7 +75,7 @@ describe('feature flags registry', () => {
 describe('sflFeature and kit', () => {
   const flags = {
     ...FEATURES,
-    FF_ADMIN_MEDIA: { enabled: false, dummy: true, needs: 'x' },
+    FF_ADMIN_PAGE_MEDIA: { enabled: false, dummy: true, needs: 'x' },
   } as Record<FeatureKey, unknown>;
 
   it('renders a block only when its flag is enabled', () => {
@@ -87,7 +87,9 @@ describe('sflFeature and kit', () => {
   it('marks a dummy block with a ribbon and its data attribute', () => {
     const el = render(flags);
     expect(el.querySelector('.dummy')?.textContent).toContain('dummy');
-    expect(el.querySelector('[data-dummy="FF_HOME_VOTE"]')).not.toBeNull();
+    expect(
+      el.querySelector('[data-dummy="FF_PUBLIC_HOME_VOTE"]'),
+    ).not.toBeNull();
   });
 
   it('hides the ribbon outside dev mode', () => {

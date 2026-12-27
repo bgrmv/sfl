@@ -26,7 +26,7 @@ import {
   template: `
     <div
       class="k-page"
-      *sflFeature="'FF_COMPARE_SYSTEMS'"
+      *sflFeature="'FF_PUBLIC_COMPARE_SYSTEMS'"
     >
       <sfl-page-head
         [title]="t().title"
@@ -43,7 +43,7 @@ import {
       </sfl-page-head>
       <div class="k-grid">
         <sfl-card
-          flag="FF_COMPARE_SYSTEMS"
+          flag="FF_PUBLIC_COMPARE_SYSTEMS"
           [title]="t().ancientDefault"
         >
           <p class="k-small">
@@ -59,7 +59,7 @@ import {
           </a>
         </sfl-card>
         <sfl-card
-          flag="FF_COMPARE_SYSTEMS"
+          flag="FF_PUBLIC_COMPARE_SYSTEMS"
           [title]="l().systems.Positional"
         >
           <p class="k-small">
@@ -74,7 +74,7 @@ import {
           <b>{{ l().systems[rating.system()] }}</b>
         </span>
       </div>
-      <sfl-card flag="FF_COMPARE_SYSTEMS">
+      <sfl-card flag="FF_PUBLIC_COMPARE_SYSTEMS">
         <div class="k-scroll">
           <table class="k-table">
             <caption class="k-visually-hidden">
@@ -106,7 +106,7 @@ import {
         </div>
       </sfl-card>
       <sfl-card
-        flag="FF_COMPARE_SYSTEMS"
+        flag="FF_PUBLIC_COMPARE_SYSTEMS"
         [title]="t().tryIt"
         data-testid="try-it"
       >

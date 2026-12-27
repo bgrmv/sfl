@@ -9,13 +9,14 @@ import { RouterLink } from '@angular/router';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
 import { GameNoteStore } from '../model/game-note.store';
+import { PageLinkPipe } from '@shared/ui/kit/feature';
 import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { dayText } from '@shared/lib/dates';
 
 /** "Processing: game of 14 November 2015" and the button of its note, in the header (S10.40). */
 @Component({
   selector: 'sfl-game-note-bar',
-  imports: [ButtonDirective, IconComponent, RouterLink],
+  imports: [ButtonDirective, IconComponent, PageLinkPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -67,7 +68,7 @@ import { dayText } from '@shared/lib/dates';
         [attr.aria-label]="t().group"
       >
         <span class="what">
-          <a [routerLink]="['/admin/wizard', g.season, g.number]">
+          <a [routerLink]="['/admin/wizard', g.season, g.number] | sflPage">
             {{ t().game(day()) }}
           </a>
           <button

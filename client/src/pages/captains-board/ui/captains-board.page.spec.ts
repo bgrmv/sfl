@@ -71,7 +71,10 @@ function render(
         provide: FEATURE_FLAGS,
         useValue: {
           ...FEATURES,
-          FF_CAPTAINS_DUEL: { ...FEATURES.FF_CAPTAINS_DUEL, enabled: duel },
+          FF_PUBLIC_CAPTAINS_DUEL: {
+            ...FEATURES.FF_PUBLIC_CAPTAINS_DUEL,
+            enabled: duel,
+          },
         },
       },
     ],

@@ -34,7 +34,7 @@ import { PROFILE_TEXTS } from '../i18n';
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
  * said (read-only, next to them), the linked player and the accounts of
  * services, from `GET /me`; the birthday of a player (S10.180); the preferences
- * (S10.169). DUMMY (FF_PROFILE_PAGE): the data export is S10.33, its button does
+ * (S10.169). DUMMY (FF_PUBLIC_PROFILE_PAGE): the data export is S10.33, its button does
  * nothing yet.
  */
 @Component({
@@ -81,12 +81,12 @@ import { PROFILE_TEXTS } from '../i18n';
           </p>
         }
         <sfl-card
-          *sflFeature="'FF_PROFILE_ACCOUNT'"
-          flag="FF_PROFILE_ACCOUNT"
+          *sflFeature="'FF_PUBLIC_PROFILE_ACCOUNT'"
+          flag="FF_PUBLIC_PROFILE_ACCOUNT"
           [title]="t().about.title"
         >
           <sfl-avatar-editor
-            *sflFeature="'FF_AVATAR_EDIT'"
+            *sflFeature="'FF_PUBLIC_AVATAR_EDIT'"
             [label]="t().about.photo"
             [text]="initialsOf(p.name || '?')"
             [current]="p.avatar"
@@ -196,8 +196,8 @@ import { PROFILE_TEXTS } from '../i18n';
           </div>
         </sfl-card>
         <sfl-card
-          *sflFeature="'FF_PROFILE_PLAYER'"
-          flag="FF_PROFILE_PLAYER"
+          *sflFeature="'FF_PUBLIC_PROFILE_PLAYER'"
+          flag="FF_PUBLIC_PROFILE_PLAYER"
           [title]="t().player.title"
         >
           @if (p.player; as pl) {
@@ -224,8 +224,8 @@ import { PROFILE_TEXTS } from '../i18n';
               {{ t().player.open }}
             </a>
           } @else {
-            <sfl-claim-player *sflFeature="'FF_PROFILE_CLAIM'" />
-            @if (!features.isOn('FF_PROFILE_CLAIM')) {
+            <sfl-claim-player *sflFeature="'FF_PUBLIC_PROFILE_CLAIM'" />
+            @if (!features.isOn('FF_PUBLIC_PROFILE_CLAIM')) {
               <p class="k-muted">
                 {{ t().player.none }}
               </p>
@@ -233,11 +233,11 @@ import { PROFILE_TEXTS } from '../i18n';
           }
         </sfl-card>
         @if (p.player) {
-          <sfl-birthday-card *sflFeature="'FF_PROFILE_BIRTHDAY'" />
+          <sfl-birthday-card *sflFeature="'FF_PUBLIC_PROFILE_BIRTHDAY'" />
         }
         <sfl-card
-          *sflFeature="'FF_PROFILE_SIGN_IN'"
-          flag="FF_PROFILE_SIGN_IN"
+          *sflFeature="'FF_PUBLIC_PROFILE_SIGN_IN'"
+          flag="FF_PUBLIC_PROFILE_SIGN_IN"
           [title]="t().signInCard.title"
         >
           <ul class="k-list">
@@ -264,7 +264,7 @@ import { PROFILE_TEXTS } from '../i18n';
             {{ t().signInCard.hint }}
           </p>
         </sfl-card>
-        <sfl-preferences-card *sflFeature="'FF_PROFILE_PREFERENCES'" />
+        <sfl-preferences-card *sflFeature="'FF_PUBLIC_PROFILE_PREFERENCES'" />
         <sfl-card [title]="t().leave.title">
           @if (isAdmin()) {
             <p class="k-muted">
@@ -308,8 +308,8 @@ import { PROFILE_TEXTS } from '../i18n';
         </sfl-card>
       }
       <sfl-card
-        *sflFeature="'FF_PROFILE_PAGE'"
-        flag="FF_PROFILE_PAGE"
+        *sflFeature="'FF_PUBLIC_PROFILE_PAGE'"
+        flag="FF_PUBLIC_PROFILE_PAGE"
         [title]="t().data.title"
       >
         <p class="k-small k-muted">

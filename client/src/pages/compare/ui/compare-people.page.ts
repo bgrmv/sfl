@@ -54,9 +54,9 @@ type Load =
   | { state: 'ok'; data: PlayersCompareDTO };
 
 /**
- * Compare two players or two captains. FF_COMPARE_PEOPLE: numbers and form from
- * PlayersStatsStore. FF_COMPARE_TOGETHER: their games together and against each other and the
- * captains mode from `GET /stats/compare` (S10.59). FF_COMPARE_BARS: the board with the outcome
+ * Compare two players or two captains. FF_PUBLIC_COMPARE_PEOPLE: numbers and form from
+ * PlayersStatsStore. FF_PUBLIC_COMPARE_TOGETHER: their games together and against each other and the
+ * captains mode from `GET /stats/compare` (S10.59). FF_PUBLIC_COMPARE_BARS: the board with the outcome
  * in words and the paired bars (S10.194); off, the table of numbers.
  */
 @Component({
@@ -125,7 +125,7 @@ type Load =
           />
           <sfl-system-switch [season]="key()" />
           <sfl-segmented
-            *sflFeature="'FF_COMPARE_TOGETHER'"
+            *sflFeature="'FF_PUBLIC_COMPARE_TOGETHER'"
             [label]="t().who"
             [options]="modes"
             [labels]="t().modes"
@@ -156,7 +156,7 @@ type Load =
         } @else {
           <div class="k-grid">
             @for (side of sides(); track side.key) {
-              <sfl-card flag="FF_COMPARE_PEOPLE">
+              <sfl-card flag="FF_PUBLIC_COMPARE_PEOPLE">
                 <ng-container
                   [ngTemplateOutlet]="picker"
                   [ngTemplateOutletContext]="{ $implicit: side }"
@@ -203,7 +203,7 @@ type Load =
             />
           }
           <sfl-card
-            flag="FF_COMPARE_PEOPLE"
+            flag="FF_PUBLIC_COMPARE_PEOPLE"
             [title]="captains() ? t().captainResults : t().numbers"
           >
             @if (bars() && table().length) {
@@ -264,7 +264,7 @@ type Load =
           <div class="k-grid">
             @if (!bars()) {
               <sfl-card
-                flag="FF_COMPARE_PEOPLE"
+                flag="FF_PUBLIC_COMPARE_PEOPLE"
                 [title]="captains() ? t().captainForm : t().form"
               >
                 @for (side of forms(); track side.id) {
@@ -285,8 +285,8 @@ type Load =
               </sfl-card>
             }
             <sfl-card
-              *sflFeature="'FF_COMPARE_TOGETHER'"
-              flag="FF_COMPARE_TOGETHER"
+              *sflFeature="'FF_PUBLIC_COMPARE_TOGETHER'"
+              flag="FF_PUBLIC_COMPARE_TOGETHER"
               [title]="captains() ? t().captainsMeet : t().together"
             >
               @if (meetings(); as m) {
@@ -406,10 +406,10 @@ export class ComparePeoplePageComponent {
     requireSync: true,
   });
   private readonly meetingsOn = computed(() =>
-    this.features.isOn('FF_COMPARE_TOGETHER'),
+    this.features.isOn('FF_PUBLIC_COMPARE_TOGETHER'),
   );
   protected readonly bars = computed(() =>
-    this.features.isOn('FF_COMPARE_BARS'),
+    this.features.isOn('FF_PUBLIC_COMPARE_BARS'),
   );
   protected readonly modes = MODES;
   protected readonly mode = computed<CompareMode>(() =>

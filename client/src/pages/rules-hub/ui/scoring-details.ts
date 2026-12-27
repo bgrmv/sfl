@@ -453,7 +453,7 @@ import { points } from '../model/scoring-short';
         </ol>
         <p
           class="k-small"
-          *sflFeature="'FF_STATS_STRENGTH'"
+          *sflFeature="'FF_PUBLIC_STATS_STRENGTH'"
         >
           The strength of every player is in the group “Strength” of
           <a [routerLink]="'/stats' | sflPage">Statistics</a>

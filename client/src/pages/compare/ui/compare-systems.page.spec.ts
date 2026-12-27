@@ -21,8 +21,8 @@ describe('CompareSystemsPageComponent (S10.70)', () => {
   beforeEach(() => localStorage.clear());
 
   it('shows no made up data: neither this page nor the page of the points', () => {
-    expect(FEATURES.FF_COMPARE_SYSTEMS.dummy).toBe(false);
-    expect(FEATURES.FF_SCORING_PAGE.dummy).toBe(false);
+    expect(FEATURES.FF_PUBLIC_COMPARE_SYSTEMS.dummy).toBe(false);
+    expect(FEATURES.FF_PUBLIC_SCORING_PAGE.dummy).toBe(false);
     expect(render().el.querySelector('[data-dummy]')).toBeNull();
   });
 

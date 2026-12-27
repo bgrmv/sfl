@@ -85,9 +85,18 @@ function render({
         provide: FEATURE_FLAGS,
         useValue: {
           ...FEATURES,
-          FF_HOME_LAYOUT: { ...FEATURES.FF_HOME_LAYOUT, enabled: layout },
-          FF_HOME_LAST_GAME: { ...FEATURES.FF_HOME_LAST_GAME, enabled: true },
-          FF_HOME_CAPTAINS: { ...FEATURES.FF_HOME_CAPTAINS, enabled: true },
+          FF_PUBLIC_HOME_LAYOUT: {
+            ...FEATURES.FF_PUBLIC_HOME_LAYOUT,
+            enabled: layout,
+          },
+          FF_PUBLIC_HOME_LAST_GAME: {
+            ...FEATURES.FF_PUBLIC_HOME_LAST_GAME,
+            enabled: true,
+          },
+          FF_PUBLIC_HOME_CAPTAINS: {
+            ...FEATURES.FF_PUBLIC_HOME_CAPTAINS,
+            enabled: true,
+          },
         },
       },
     ],

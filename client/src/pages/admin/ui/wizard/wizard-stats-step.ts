@@ -104,7 +104,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       </p>
     }
     <sfl-wizard-stats-table />
-    <sfl-wizard-score-check *sflFeature="'FF_WIZARD_SCORE_CHECK'" />
+    <sfl-wizard-score-check *sflFeature="'FF_ADMIN_WIZARD_SCORE_CHECK'" />
   `,
 })
 export class WizardStatsStepComponent {

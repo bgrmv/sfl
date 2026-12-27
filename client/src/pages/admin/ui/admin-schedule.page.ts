@@ -58,7 +58,7 @@ const BADGES: Record<
 
 /**
  * Schedule (S10.32): every Saturday of the working season with its state; a week without a game is
- * marked as skipped with a public reason, or brought back. LIVE (FF_ADMIN_SCHEDULE).
+ * marked as skipped with a public reason, or brought back. LIVE (FF_ADMIN_PAGE_SCHEDULE).
  */
 @Component({
   selector: 'sfl-admin-schedule-page',
@@ -105,7 +105,7 @@ const BADGES: Record<
   template: `
     <div
       class="k-page k-page--admin"
-      *sflFeature="'FF_ADMIN_SCHEDULE'"
+      *sflFeature="'FF_ADMIN_PAGE_SCHEDULE'"
     >
       <sfl-page-head
         title="Schedule"

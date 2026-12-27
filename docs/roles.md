@@ -33,7 +33,7 @@
 
 ## Что видит интерфейс
 
-Интерфейс читает роли из токена (`AuthService.isAdmin`, `isEditor`, `isModerator`, `atLeast(role)`) и открытые человеку действия из `GET /me/permissions` (`AuthService.can(key)`). Админка (`/admin`) открыта модератору и выше (`staffGuard`), и вход в неё в публичной шапке показывается им же: кнопка «Admin dashboard» со значком щита справа, на телефоне только значок рядом с меню; без Overview (`FF_ADMIN_DASHBOARD` выключен, как на проде) `/admin` открывает «Games on review». Меню админки и страницы открываются по действию, которое страница обслуживает (`PAGE_ACCESS` в [admin-layout.ts](../client/src/pages/admin/ui/admin-layout.ts), `permissionGuard(key)` в маршрутах): по умолчанию Модератор видит Overview, «Games on review», «Season games», «Users and access», Comments и Media; Редактор ещё мастер, Missing games, Process games, расписание, игроков, Connect accounts; «Roles and permissions» и Releases — `ADMIN`. Кнопки мастера показываются по `can('games.edit')`, «Revoke publication» — по `can('games.confirm')`. Гость уходит на страницу входа и после неё возвращается на нужную страницу, вошедший без доступа попадает на список матчей.
+Интерфейс читает роли из токена (`AuthService.isAdmin`, `isEditor`, `isModerator`, `atLeast(role)`) и открытые человеку действия из `GET /me/permissions` (`AuthService.can(key)`). Админка (`/admin`) открыта модератору и выше (`staffGuard`), и вход в неё в публичной шапке показывается им же: кнопка «Admin dashboard» со значком щита справа, на телефоне только значок рядом с меню; без Overview (`FF_ADMIN_PAGE_DASHBOARD` выключен, как на проде) `/admin` открывает «Games on review». Меню админки и страницы открываются по действию, которое страница обслуживает (`PAGE_ACCESS` в [admin-layout.ts](../client/src/pages/admin/ui/admin-layout.ts), `permissionGuard(key)` в маршрутах): по умолчанию Модератор видит Overview, «Games on review», «Season games», «Users and access», Comments и Media; Редактор ещё мастер, Missing games, Process games, расписание, игроков, Connect accounts; «Roles and permissions» и Releases — `ADMIN`. Кнопки мастера показываются по `can('games.edit')`, «Revoke publication» — по `can('games.confirm')`. Гость уходит на страницу входа и после неё возвращается на нужную страницу, вошедший без доступа попадает на список матчей.
 
 ## Выдача ролей
 
@@ -43,11 +43,11 @@
 
 Учётную запись не удаляют, у неё есть состояние ([S8.32](backlog/E08-security-privacy/S8.32.md), [спецификация](specs/account-states.md), слова — [GLOSSARY.md](../GLOSSARY.md)).
 
-| Состояние     | Кто ставит и снимает                                                 | Вход   | Показ                                                                                         |
-| ------------- | -------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| активна       | —                                                                    | открыт | обычный                                                                                       |
-| заблокирована | `MODERATOR` и выше, только тех, кто ниже (`users.roles`)             | закрыт | обычный                                                                                       |
-| в архиве      | `ADMIN` (`users.state`); через «Archive» у игрока — `players.delete` | закрыт | нет в списках выбора, есть в матчах и статистике                                              |
-| умер          | только `ADMIN` (`users.state`)                                       | закрыт | чёрная ленточка у аватара, без него у имени (`FF_MEMORIAL_RIBBON`), в списках выбора остаётся |
+| Состояние     | Кто ставит и снимает                                                 | Вход   | Показ                                                                                                |
+| ------------- | -------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| активна       | —                                                                    | открыт | обычный                                                                                              |
+| заблокирована | `MODERATOR` и выше, только тех, кто ниже (`users.roles`)             | закрыт | обычный                                                                                              |
+| в архиве      | `ADMIN` (`users.state`); через «Archive» у игрока — `players.delete` | закрыт | нет в списках выбора, есть в матчах и статистике                                                     |
+| умер          | только `ADMIN` (`users.state`)                                       | закрыт | чёрная ленточка у аватара, без него у имени (`FF_PUBLIC_MEMORIAL_RIBBON`), в списках выбора остаётся |
 
 Порог `users.state` закреплён и на странице «Roles and permissions» не сдвигается. Вернуть человека из архива может только `ADMIN`. Своё состояние менять нельзя, последнего администратора закрыть нельзя.

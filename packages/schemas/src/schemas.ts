@@ -2575,9 +2575,9 @@ export const FEATURE_AUDIENCES = [
 export type FeatureAudience = (typeof FEATURE_AUDIENCES)[number];
 
 /** The flag of the page that turns the flags: hidden, it could not be brought back. */
-export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PERMISSIONS'];
+export const FIXED_FEATURES: readonly string[] = ['FF_ADMIN_PAGE_FEATURES'];
 
-/** `FF_<NAME>`; the server also asks for a flag of the catalog. */
+/** `FF_ADMIN_<NAME>` or `FF_PUBLIC_<NAME>` (S10.217); the server also asks for a flag of the catalog. */
 export const featureFlagSchema = z
   .string()
   .check(z.maxLength(64), z.regex(/^FF_[A-Z0-9]+(_[A-Z0-9]+)*$/));

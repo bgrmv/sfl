@@ -68,7 +68,7 @@ const ADMIN_HOMES: readonly [PagePath, PermissionKey | null][] = [
 ];
 
 /**
- * The admin dashboard without its Overview (`FF_ADMIN_DASHBOARD` off, as on prod)
+ * The admin dashboard without its Overview (`FF_ADMIN_PAGE_DASHBOARD` off, as on prod)
  * would be an empty page: it opens Games, or another page when Games is off too.
  */
 export const adminHomeGuard: CanActivateFn = async () => {
@@ -77,7 +77,7 @@ export const adminHomeGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   await Promise.all([features.ready(), auth.permissionsReady()]);
   const flags = features.flags();
-  if (flags.FF_ADMIN_DASHBOARD.enabled) return true;
+  if (flags.FF_ADMIN_PAGE_DASHBOARD.enabled) return true;
   const home = ADMIN_HOMES.find(
     ([path, action]) =>
       PAGE_FLAGS[path].every(key => flags[key].enabled) &&

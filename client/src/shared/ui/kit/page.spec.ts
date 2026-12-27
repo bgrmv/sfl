@@ -53,9 +53,9 @@ describe('a link to a page that may be off (S10.170)', () => {
 
   it('without the page a button is gone and a name is only text', async () => {
     const el = await setup([
-      'FF_PAGE_RULES',
-      'FF_PAGE_PLAYER',
-      'FF_PAGE_MEDIA',
+      'FF_PUBLIC_PAGE_RULES',
+      'FF_PUBLIC_PAGE_PLAYER',
+      'FF_PUBLIC_PAGE_MEDIA',
     ]);
 
     expect(el.querySelector('#button')).toBeNull();
@@ -65,7 +65,7 @@ describe('a link to a page that may be off (S10.170)', () => {
   });
 
   it('a page with an empty content is off too: both its flags are needed', async () => {
-    const el = await setup(['FF_RULES_PAGE']);
+    const el = await setup(['FF_PUBLIC_RULES_PAGE']);
 
     expect(el.querySelector('#button')).toBeNull();
   });

@@ -1477,7 +1477,7 @@ export class StatsBoardPageComponent {
   private readonly phone = matchMedia('(max-width: 640px)').matches;
   /** One row of settings, the leaders and the short list (S10.189); off: the former page. */
   protected readonly leadersOn = computed(() =>
-    this.features.isOn('FF_STATS_LEADERS'),
+    this.features.isOn('FF_PUBLIC_STATS_LEADERS'),
   );
   protected readonly open = signal(false);
   protected readonly share = shareOf;
@@ -1508,7 +1508,7 @@ export class StatsBoardPageComponent {
     ['/scoring', '/rules'].some(page => isPageOn(this.features, page)),
   );
   protected readonly strengthOn = computed(() =>
-    this.features.isOn('FF_STATS_STRENGTH'),
+    this.features.isOn('FF_PUBLIC_STATS_STRENGTH'),
   );
   protected readonly skeletonColumns = computed(() => {
     const m = METRIC_TEXTS();

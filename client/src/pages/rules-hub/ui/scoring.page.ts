@@ -3,13 +3,13 @@ import { FeatureService } from '@shared/ui/kit';
 import { ScoringFullComponent } from './scoring-full';
 import { ScoringShortComponent } from './scoring-short';
 
-/** How points work: the short page, or the one before it while FF_SCORING_SHORT is off (S10.196). */
+/** How points work: the short page, or the one before it while FF_PUBLIC_SCORING_SHORT is off (S10.196). */
 @Component({
   selector: 'sfl-scoring-page',
   imports: [ScoringFullComponent, ScoringShortComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (features.isOn('FF_SCORING_SHORT')) {
+    @if (features.isOn('FF_PUBLIC_SCORING_SHORT')) {
       <sfl-scoring-short />
     } @else {
       <sfl-scoring-full />

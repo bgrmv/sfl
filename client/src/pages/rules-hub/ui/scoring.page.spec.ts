@@ -92,7 +92,7 @@ describe('How points work, the short page (S10.196)', () => {
   it('keeps the old page while the flag is off', () => {
     const { el, findPublished } = render({
       page: true,
-      off: ['FF_SCORING_SHORT'],
+      off: ['FF_PUBLIC_SCORING_SHORT'],
     });
     expect(el.querySelector('sfl-scoring-full')).not.toBeNull();
     expect(el.querySelector('sfl-scoring-short')).toBeNull();

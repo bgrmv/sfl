@@ -29,7 +29,7 @@ import { HOME_TEXTS } from '../i18n';
   `,
   template: `
     <sfl-card
-      flag="FF_HOME_BIRTHDAYS"
+      flag="FF_PUBLIC_HOME_BIRTHDAYS"
       [title]="t().title"
     >
       @if (!answer()) {
@@ -136,6 +136,6 @@ export class BirthdaysCardComponent {
     this.shown().filter(b => b.inDays > 0),
   );
   protected readonly canShowOwn = computed(
-    () => this.signedIn() && this.features.isOn('FF_PROFILE_BIRTHDAY'),
+    () => this.signedIn() && this.features.isOn('FF_PUBLIC_PROFILE_BIRTHDAY'),
   );
 }

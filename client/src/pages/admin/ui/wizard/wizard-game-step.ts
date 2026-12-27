@@ -196,7 +196,7 @@ import { WizardStoryComponent } from './wizard-story';
             <span>
               Game {{ t.number }} of {{ w.seasonName(t.season) }} is already
               saved on this Saturday. Pick another day or
-              <a [routerLink]="['/admin/wizard', t.season, t.number]">
+              <a [routerLink]="['/admin/wizard', t.season, t.number] | sflPage">
                 open it
               </a>
               .

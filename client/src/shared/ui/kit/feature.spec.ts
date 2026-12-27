@@ -8,7 +8,7 @@ import { FeatureDirective } from './feature';
 @Component({
   imports: [FeatureDirective],
   template: `
-    <input *sflFeature="'FF_PAGE_TAGS'" />
+    <input *sflFeature="'FF_PUBLIC_PAGE_TAGS'" />
   `,
 })
 class HostComponent {}
@@ -23,11 +23,11 @@ describe('*sflFeature follows the choice of the owner (S8.29)', () => {
     const first = input();
     expect(first).not.toBeNull();
 
-    state.follow(of({ on: [], off: ['FF_PAGE_GAMES'] }), 'me');
+    state.follow(of({ on: [], off: ['FF_PUBLIC_PAGE_GAMES'] }), 'me');
     await fixture.whenStable();
     expect(input()).toBe(first);
 
-    state.follow(of({ on: [], off: ['FF_PAGE_TAGS'] }), 'me');
+    state.follow(of({ on: [], off: ['FF_PUBLIC_PAGE_TAGS'] }), 'me');
     await fixture.whenStable();
     expect(input()).toBeNull();
 

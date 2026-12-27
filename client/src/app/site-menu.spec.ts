@@ -77,10 +77,10 @@ describe('The menu of the site (S10.191)', () => {
 
   it('a page that is off is nowhere, a group without pages has no title', async () => {
     const { main, open, group, el } = await setup('/home', [
-      'FF_PAGE_PLAYERS',
-      'FF_PAGE_COMPARE',
-      'FF_PAGE_MEDIA',
-      'FF_PAGE_TAGS',
+      'FF_PUBLIC_PAGE_PLAYERS',
+      'FF_PUBLIC_PAGE_COMPARE',
+      'FF_PUBLIC_PAGE_MEDIA',
+      'FF_PUBLIC_PAGE_TAGS',
     ]);
     open();
     expect(main()).not.toContain('/players');
