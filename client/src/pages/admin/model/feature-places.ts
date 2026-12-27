@@ -178,7 +178,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/stats',
   ),
   FF_PUBLIC_CAPTAINS_DUEL: block(
-    'Captains, the whole look: the duel of the next Saturday, who wins more, each pair once',
+    'Captains, the whole look: the duel of the next Saturday, who wins more, the head to head',
     '/captains',
   ),
   FF_PUBLIC_CAPTAINS_RANKING: block(

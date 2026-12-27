@@ -217,7 +217,7 @@ describe('the view Calendar (S10.137)', () => {
   });
 });
 
-describe('the duel, who wins more, each pair once (S10.190)', () => {
+describe('the duel, who wins more, head to head (S10.190)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
@@ -254,10 +254,10 @@ describe('the duel, who wins more, each pair once (S10.190)', () => {
     ).toEqual(['w', 'l']);
   });
 
-  it('a pair is told once, in the table and in the list of a phone', () => {
+  it('each of the two captains has the pair in their own row (S10.216)', () => {
     const pairs = open().querySelector('sfl-captains-pairs')!;
-    expect(pairs.querySelectorAll('td[data-tone]')).toHaveLength(1);
-    expect([...pairs.querySelectorAll('li')].map(words)).toHaveLength(1);
+    expect(pairs.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(pairs.querySelectorAll('td[data-tone=even]')).toHaveLength(2);
   });
 
   it('the bracket ends with the champion, unknown until the final', () => {
@@ -298,7 +298,9 @@ describe('the duel, who wins more, each pair once (S10.190)', () => {
         ?.selectedOptions[0].textContent,
     ).toContain('S26/27');
     expect(page.querySelector('sfl-captains-wins')).toBeNull();
-    expect(page.querySelectorAll('.k-table tbody tr')).toHaveLength(2);
+    const rows = [...page.querySelectorAll('.k-table tbody tr')];
+    // Under five games: no place, as in the cards (S10.216)
+    expect(rows.map(r => words(r.querySelector('td')))).toEqual(['–', '–']);
     expect(open('Calendar').querySelectorAll('tr[data-played]')).toHaveLength(
       2,
     );

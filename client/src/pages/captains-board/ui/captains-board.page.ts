@@ -739,7 +739,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                     <tbody>
                       @for (r of rows(); track r.id; let i = $index) {
                         <tr>
-                          <td>{{ r.rank }}</td>
+                          <td>{{ r.enough ? r.rank : '–' }}</td>
                           <td>
                             <a [routerLink]="['/players', r.id] | sflPage">
                               <sfl-person-name
@@ -821,10 +821,7 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
                       }
                     </p>
                     @if (duelOn()) {
-                      <sfl-captains-pairs
-                        [rows]="cup.rows"
-                        [met]="cup.met"
-                      />
+                      <sfl-captains-pairs [rows]="cup.rows" />
                     } @else {
                       <div class="k-scroll cb-matrix-wrap">
                         <table class="cb-matrix">
@@ -1099,7 +1096,7 @@ export class CaptainsBoardPageComponent {
   private readonly tournamentOn = computed(() =>
     this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT'),
   );
-  /** The duel, the bars and each pair once (S10.190); off: the former page. */
+  /** The duel, the bars and the head to head by captain (S10.190, S10.216); off: the former page. */
   protected readonly duelOn = computed(() =>
     this.features.isOn('FF_PUBLIC_CAPTAINS_DUEL'),
   );
