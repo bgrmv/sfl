@@ -108,9 +108,36 @@ describe('AdminPlayerPageComponent (S10.106)', () => {
         name: 'Ivan',
         surname: 'Petrov',
         surnameHidden: false,
+        nicknameHidden: false,
         birthDate: null,
       },
     });
+  });
+
+  it('hides the surname of a player without a nickname (S10.218)', () => {
+    const { el, fixture, service } = setup();
+    const nickname = el.querySelector('#pf-nickname') as HTMLInputElement;
+    nickname.value = '';
+    nickname.dispatchEvent(new Event('input'));
+    const tick = (name: string) =>
+      el
+        .querySelector<HTMLInputElement>(`input[formControlName=${name}]`)!
+        .click();
+    tick('surnameHidden');
+    tick('nicknameHidden');
+    fixture.detectChanges();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    expect(service.patch).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        nickname: null,
+        user: expect.objectContaining({
+          surnameHidden: true,
+          nicknameHidden: true,
+        }),
+      }),
+    );
   });
 
   it('the usual position and the first year are changed with Save (S10.184)', () => {

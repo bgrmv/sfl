@@ -33,7 +33,8 @@ import { PlayerProfileFormComponent } from './player-profile-form';
 
 export interface AddedPlayer {
   id: string;
-  nickname: string;
+  /** What to look for him by: the nickname, without one the name and the surname (S10.218). */
+  called: string;
 }
 
 /**
@@ -246,10 +247,12 @@ export class AddPlayerComponent {
       .subscribe(result => {
         this.busy.set(false);
         if (!result.ok) return this.error.set(apiErrorMessage(result.error));
-        const nickname = fields.nickname.trim();
+        const called =
+          fields.nickname.trim() ||
+          `${fields.name.trim()} ${fields.surname.trim()}`;
         const player = result.value[0];
-        if (!more) return this.added.emit({ id: player?.id ?? '', nickname });
-        this.notify.success(`${nickname} is in the league`);
+        if (!more) return this.added.emit({ id: player?.id ?? '', called });
+        this.notify.success(`${called} is in the league`);
         if (player)
           this.league.update(list => [...list, ...knownPeople([player])]);
         // A new object: the form starts again even when it was empty before
@@ -275,7 +278,7 @@ export class AddPlayerComponent {
           list.map(x => (x.id === p.id ? { ...x, archived: false } : x)),
         );
         this.notify.success(`${p.shown} is back from the archive`);
-        this.restored.emit({ id: p.id, nickname: p.nickname });
+        this.restored.emit({ id: p.id, called: p.nickname || p.shown });
       });
   }
 }

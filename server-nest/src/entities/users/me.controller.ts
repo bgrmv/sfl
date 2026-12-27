@@ -16,12 +16,14 @@ import {
   preferencesInputSchema,
   profileInputSchema,
   surnameInputSchema,
+  nicknameInputSchema,
 } from '@sfl/schemas';
 import type {
   BirthdayInput,
   PreferencesInput,
   ProfileInput,
   SurnameInput,
+  NicknameInput,
 } from '@sfl/schemas';
 import type { Request } from 'express';
 import { Roles } from 'src/shared/decorators/roles.decorator';
@@ -95,7 +97,27 @@ export class MeController {
     @Req() req: Request,
     @Body(new ZodValidationPipe(surnameInputSchema)) input: SurnameInput,
   ) {
-    return this.users.setSurnameHidden((req as any).user._id, input.hidden);
+    return this.users.setHidden(
+      (req as any).user._id,
+      'surnameHidden',
+      input.hidden,
+    );
+  }
+
+  /** Shown on the site, or not at all (S10.218). */
+  @Roles()
+  @Put('nickname')
+  @ApiBody({ schema: openApiRef('NicknameInput') })
+  @Answers('Profile')
+  setNickname(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(nicknameInputSchema)) input: NicknameInput,
+  ) {
+    return this.users.setHidden(
+      (req as any).user._id,
+      'nicknameHidden',
+      input.hidden,
+    );
   }
 
   /** How the pages open for the person (S10.169); they come back with the session. */

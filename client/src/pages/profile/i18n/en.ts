@@ -7,15 +7,21 @@ export const EN = {
     title: 'About me',
     photo: 'My photo',
     googlePhoto: 'Use my Google photo',
-    nicknameHint: 'Unique in the league. Shown in the hint at your name.',
+    nicknameHint: 'Optional and unique in the league.',
     from: (service: string) => `From ${service}`,
     readOnly: '(read-only):',
   },
   surname: {
     label: 'My surname on the site',
-    choices: { whole: 'Show', letter: 'Hide' },
+    choices: { show: 'Show', hide: 'Hide' },
     seen: (name: string) =>
       `Everyone sees you as "${name}". The staff always sees the whole surname.`,
+  },
+  nickname: {
+    label: 'My nickname on the site',
+    choices: { show: 'Show', hide: 'Hide' },
+    seen: (name: string) =>
+      `The hint at your name says "${name}". The staff always sees the nickname.`,
   },
   player: {
     title: 'My player',

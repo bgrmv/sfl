@@ -55,7 +55,8 @@ const startYearSchema = z
 // The user to update is taken from the player, never from the body.
 export const UpdatePlayerDTO = z
   .object({
-    nickname: z.string().trim().min(1).optional(),
+    // `null` takes it away: a nickname is not required (S10.218)
+    nickname: z.string().trim().min(1).nullable().optional(),
     // `null` takes the number, the position or the year away (S10.184)
     number: z.number().int().min(1).max(999).nullable().optional(),
     note: noteSchema.optional(),
@@ -71,8 +72,9 @@ export const UpdatePlayerDTO = z
         // Not emptied: a footballer keeps a name and a surname (S10.106)
         name: z.string().trim().min(1).max(60).optional(),
         surname: z.string().trim().min(1).max(60).optional(),
-        // At the request of the person (S10.168)
+        // At the request of the person (S10.168, S10.218)
         surnameHidden: z.boolean().optional(),
+        nicknameHidden: z.boolean().optional(),
         // `null` clears the value: many dates are lost for good (S3.33)
         birthDate: birthDateSchema.nullable().optional(),
         country: z
@@ -96,7 +98,7 @@ export const CreatePlayersDTO = z.object({
     .array(
       z
         .object({
-          nickname: z.string().trim().min(1),
+          nickname: z.string().trim().min(1).optional(),
           number: z.number().int().min(1).max(999).optional(),
           note: noteSchema.optional(),
           position: z.enum(EnumPlayerPosition).optional(),
@@ -117,6 +119,7 @@ export const CreatePlayersDTO = z.object({
               .min(1, 'The last name is required')
               .max(60),
             surnameHidden: z.boolean().optional(),
+            nicknameHidden: z.boolean().optional(),
             birthDate: birthDateSchema.optional(),
           }),
         })

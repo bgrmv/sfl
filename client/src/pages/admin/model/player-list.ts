@@ -14,8 +14,14 @@ import {
 import type { RatingSystemName } from '@shared/store/rating-system.store';
 import { adminPlayerRows, type AdminPlayerRow } from './player-profile';
 
-/** The views of the players of the admin (S10.184). */
-export const PLAYER_VIEWS = ['All', 'Active', 'Captains', 'Archive'] as const;
+/** The views of the players of the admin (S10.184, S10.218). */
+export const PLAYER_VIEWS = [
+  'All',
+  'Active',
+  'Captains',
+  'Archive',
+  'Hidden names',
+] as const;
 export type PlayerView = (typeof PLAYER_VIEWS)[number];
 
 export type PlayerStatus =
@@ -95,6 +101,8 @@ export function inView(row: LeaguePlayerRow, view: PlayerView): boolean {
       return row.captained > 0 || row.entrant;
     case 'Archive':
       return row.status === 'In the archive';
+    case 'Hidden names':
+      return !!row.hidden;
     default:
       return true;
   }

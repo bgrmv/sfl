@@ -9,16 +9,21 @@ export const LV: ProfileTexts = {
     title: 'Par mani',
     photo: 'Mans foto',
     googlePhoto: 'Izmantot manu Google foto',
-    nicknameHint:
-      'Līgā segvārdi neatkārtojas. Tas ir redzams paskaidrojumā pie jūsu vārda.',
+    nicknameHint: 'Segvārds nav obligāts. Līgā segvārdi neatkārtojas.',
     from: service => `No ${service}`,
     readOnly: '(nevar mainīt):',
   },
   surname: {
     label: 'Mans uzvārds vietnē',
-    choices: { whole: 'Rādīt', letter: 'Slēpt' },
+    choices: { show: 'Rādīt', hide: 'Slēpt' },
     seen: name =>
       `Visi jūs redz šādi: “${name}”. Organizatori vienmēr redz pilnu uzvārdu.`,
+  },
+  nickname: {
+    label: 'Mans segvārds vietnē',
+    choices: { show: 'Rādīt', hide: 'Slēpt' },
+    seen: name =>
+      `Paskaidrojumā pie jūsu vārda redzams: ${name}. Organizatori vienmēr redz segvārdu.`,
   },
   player: {
     title: 'Mans spēlētājs',

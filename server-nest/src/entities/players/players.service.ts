@@ -286,7 +286,7 @@ export class PlayersService {
    */
   async createWithUsers(
     inputs: {
-      nickname: string;
+      nickname?: string;
       number?: number;
       note?: string;
       position?: EnumPlayerPosition;
@@ -297,6 +297,7 @@ export class PlayersService {
         name?: string;
         surname?: string;
         surnameHidden?: boolean;
+        nicknameHidden?: boolean;
         birthDate?: Date;
       };
     }[],
@@ -315,7 +316,7 @@ export class PlayersService {
         const user = await this.usersService.createUser({
           ...userBody,
           // The nickname is of the person (S10.155)
-          nickname,
+          ...(nickname ? { nickname } : {}),
           roles: roleIds,
         });
         const entry: { playerId?: string; userId: string } = {

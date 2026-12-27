@@ -183,3 +183,41 @@ describe('nameHint: the hint at a name (S10.95)', () => {
     );
   });
 });
+
+describe('a hidden nickname (S10.218)', () => {
+  const said = (person: NamedPerson, view: NameView) => {
+    const { name, nickname, surname } = nameHint(person, view);
+    return [name, nickname && `«${nickname}»`, surname]
+      .filter(Boolean)
+      .join(' ');
+  };
+
+  it.each([
+    [false, false, 'Ivan Petrov', 'Ivan «Vanya» Petrov', 'Vanya'],
+    [true, false, 'Ivan Petrov', 'Ivan Petrov', ''],
+    [false, true, 'Ivan P.', 'Ivan «Vanya» P.', 'Vanya'],
+    [true, true, 'Ivan P.', 'Ivan P.', ''],
+  ])(
+    'nickname hidden: %s, surname hidden: %s',
+    (nicknameHidden, surnameHidden, name, hint, nickname) => {
+      const who = { ...ivan, nicknameHidden, surnameHidden };
+      expect(displayName(who, 'site')).toBe(name);
+      expect(said(who, 'site')).toBe(hint);
+      expect(publicNickname(who)).toBe(nickname);
+      expect(displayName(who, 'staff')).toBe('Ivan Petrov');
+      expect(said(who, 'staff')).toBe('Ivan «Vanya» Petrov');
+    },
+  );
+
+  it('never stands for a missing name on the site', () => {
+    const who = { ...ivan, nicknameHidden: true };
+    expect(displayName({ ...who, surname: '' }, 'site')).toBe('Ivan');
+    expect(displayName({ ...who, name: '' }, 'site')).toBe('Petrov');
+    expect(displayName({ ...who, name: '', surname: '' }, 'site')).toBe(
+      'Player 7',
+    );
+    expect(displayName({ ...who, name: '', surname: '' }, 'staff')).toBe(
+      'Vanya',
+    );
+  });
+});

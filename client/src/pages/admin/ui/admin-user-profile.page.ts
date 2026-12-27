@@ -232,6 +232,16 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   [value]="nickname()"
                   (input)="nickname.set($any($event.target).value)"
                 />
+                <label class="k-check">
+                  <input
+                    id="user-nickname-hidden"
+                    type="checkbox"
+                    [disabled]="!rights().edit"
+                    [checked]="nicknameHidden()"
+                    (change)="nicknameHidden.set($any($event.target).checked)"
+                  />
+                  Hide the nickname on the site (at the request of the person)
+                </label>
               </div>
               @if (rights().edit) {
                 <div class="profile-actions">
@@ -540,6 +550,7 @@ export class AdminUserProfilePageComponent {
   protected readonly surname = signal('');
   protected readonly surnameHidden = signal(false);
   protected readonly nickname = signal('');
+  protected readonly nicknameHidden = signal(false);
   protected readonly email = signal('');
 
   protected readonly label = roleLabel;
@@ -670,6 +681,7 @@ export class AdminUserProfilePageComponent {
     this.surname.set(profile.surname ?? '');
     this.surnameHidden.set(!!profile.surnameHidden);
     this.nickname.set(profile.nickname ?? '');
+    this.nicknameHidden.set(!!profile.nicknameHidden);
     this.email.set(profile.email ?? '');
   }
 
@@ -689,6 +701,7 @@ export class AdminUserProfilePageComponent {
       name: this.name(),
       surname: this.surname(),
       surnameHidden: this.surnameHidden(),
+      nicknameHidden: this.nicknameHidden(),
       nickname: this.nickname().trim() || null,
       email: this.email().trim() || null,
     });

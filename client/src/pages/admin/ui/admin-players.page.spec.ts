@@ -33,7 +33,7 @@ const players = [
     displayName: 'Newbie',
     wholeName: 'Newbie',
     newcomer: true,
-    user: { name: 'Olga', nickname: 'Newbie' },
+    user: { name: 'Olga', nickname: 'Newbie', nicknameHidden: true },
     metadata: {},
   },
   {
@@ -95,6 +95,24 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
         ?.textContent?.replace(/\s+/g, ' ')
         .trim(),
     ).toBe('Ivan «Twin» Petrov');
+  });
+
+  it('says what the person hid on the site and leaves only such players (S10.218)', () => {
+    const { el, fixture } = setup();
+    const hidden = (id: string) =>
+      el.querySelector(`tr[data-id="${id}"] [data-cell=hidden]`)?.textContent;
+    expect(hidden('b')?.trim()).toBe('Nickname hidden');
+    expect(hidden('a')).toBeUndefined();
+
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find(b => b.textContent?.trim() === 'Hidden names')!
+      .click();
+    fixture.detectChanges();
+    expect(
+      [...el.querySelectorAll('tr[data-id]')].map(r =>
+        r.getAttribute('data-id'),
+      ),
+    ).toEqual(['b']);
   });
 
   it('a player without games in the season has a dash, not zeros', () => {

@@ -757,6 +757,13 @@ export const CLOSED: Case[] = [
     path: () => '/me/surname',
     body: () => ({ hidden: false }),
   },
+  {
+    name: 'PUT /me/nickname',
+    anyRole: true,
+    method: 'put',
+    path: () => '/me/nickname',
+    body: () => ({ hidden: false }),
+  },
   // "This is me" (S10.91)
   {
     name: 'POST /claims',

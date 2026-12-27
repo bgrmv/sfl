@@ -12,6 +12,7 @@ import {
   type PlayerLike,
 } from '@entities/player';
 import type { RatingSystemName } from '@shared/store/rating-system.store';
+import { hiddenNames } from './hidden-names';
 
 /** The fields of Add player and of the card of a player, as text (S10.106). */
 export interface PlayerProfileFields {
@@ -21,6 +22,7 @@ export interface PlayerProfileFields {
   surname: string;
   /** The person asked not to show the surname on the site (S10.168). */
   surnameHidden: boolean;
+  nicknameHidden: boolean;
   birthDate: string;
   note: string;
   /** The usual position: the draft starts from it, the game may say another (S10.184). */
@@ -36,6 +38,7 @@ export const EMPTY_PROFILE: PlayerProfileFields = {
   name: '',
   surname: '',
   surnameHidden: false,
+  nicknameHidden: false,
   birthDate: '',
   note: '',
   position: '',
@@ -54,6 +57,7 @@ interface PlayerWithPerson {
         name?: string;
         surname?: string;
         surnameHidden?: boolean;
+        nicknameHidden?: boolean;
         nickname?: string;
         birthDate?: string;
       }
@@ -69,6 +73,7 @@ export function profileOf(player: PlayerWithPerson): PlayerProfileFields {
     name: user.name ?? '',
     surname: user.surname ?? '',
     surnameHidden: !!user.surnameHidden,
+    nicknameHidden: !!user.nicknameHidden,
     birthDate: user.birthDate ?? '',
     note: player.note ?? '',
     position: player.position ?? '',
@@ -83,6 +88,7 @@ const trimmed = (f: PlayerProfileFields) => ({
   name: f.name.trim(),
   surname: f.surname.trim(),
   surnameHidden: f.surnameHidden,
+  nicknameHidden: f.nicknameHidden,
   birthDate: f.birthDate.trim(),
   note: f.note.trim(),
   position: f.position,
@@ -94,7 +100,7 @@ const trimmed = (f: PlayerProfileFields) => ({
 export function createBodyOf(fields: PlayerProfileFields) {
   const f = trimmed(fields);
   return {
-    nickname: f.nickname,
+    ...(f.nickname ? { nickname: f.nickname } : {}),
     ...(f.number ? { number: Number(f.number) } : {}),
     ...(f.note ? { note: f.note } : {}),
     ...(f.position ? { position: f.position } : {}),
@@ -104,19 +110,20 @@ export function createBodyOf(fields: PlayerProfileFields) {
       name: f.name,
       surname: f.surname,
       ...(f.surnameHidden ? { surnameHidden: true } : {}),
+      ...(f.nicknameHidden ? { nicknameHidden: true } : {}),
       ...(f.birthDate ? { birthDate: f.birthDate } : {}),
     },
   };
 }
 
 /**
- * `PATCH /players/:id`: every field, so a field emptied is cleared: `null` for the birth
+ * `PATCH /players/:id`: every field, so a field emptied is cleared: `null` for the nickname, the birth
  * date, the number, the position and the first year (S10.184).
  */
 export function patchBodyOf(fields: PlayerProfileFields) {
   const f = trimmed(fields);
   return {
-    nickname: f.nickname,
+    nickname: f.nickname || null,
     number: f.number ? Number(f.number) : null,
     note: f.note,
     position: f.position || null,
@@ -126,6 +133,7 @@ export function patchBodyOf(fields: PlayerProfileFields) {
       name: f.name,
       surname: f.surname,
       surnameHidden: f.surnameHidden,
+      nicknameHidden: f.nicknameHidden,
       birthDate: f.birthDate || null,
     },
   };
@@ -140,6 +148,8 @@ export interface AdminPlayerRow {
   no: number | null;
   /** The name, the nickname and the surname of the person, for `sfl-person-name` (S10.154). */
   who: PersonParts;
+  /** What the site does not show of him, in words (S10.218). */
+  hidden: string;
   picture: string | null;
   /** Shown without a picture (S13.10). */
   letters: string;
@@ -168,6 +178,7 @@ export function adminPlayerRows(
       nickname: adminNicknameUnder(p),
       no: p.number ?? null,
       who: personParts(p),
+      hidden: typeof p.user === 'object' ? hiddenNames(p.user) : '',
       picture: pictureOf(p),
       letters: lettersOf(p),
       deceased: isDeceased(p),

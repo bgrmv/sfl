@@ -90,7 +90,7 @@ export interface PlayerLike {
   metadata?: unknown;
   /** Fewer than five games so far (GLOSSARY «Новичок»), said by the server (S10.46). */
   newcomer?: boolean;
-  /** The person: a hidden surname goes to the staff only, with the mark (S10.95, S10.168). */
+  /** The person: a hidden surname or nickname goes to the staff only, with the mark (S10.168, S10.218). */
   user?:
     | {
         name?: string;
@@ -98,6 +98,7 @@ export interface PlayerLike {
         surnameHidden?: boolean;
         /** The nickname of the person (S10.155). */
         nickname?: string;
+        nicknameHidden?: boolean;
         avatar?: string;
         /** The first letters of the name and the surname (S13.10). */
         initials?: string;
@@ -319,8 +320,8 @@ const userOf = (p: Pick<PlayerLike, 'user'>) =>
   typeof p.user === 'object' ? p.user : undefined;
 
 /**
- * The nickname for the pages of everybody: one that says a hidden surname is hidden with it
- * (the owner, 2026-12-25). The staff receives both, so the client hides it itself.
+ * The nickname for the pages of everybody: not a hidden one (S10.218), nor one that says a hidden
+ * surname (the owner, 2026-12-25). The staff receives both, so the client hides it itself.
  */
 export function shownNickname(p: Pick<PlayerLike, 'user'>): string {
   return publicNickname(userOf(p) ?? {});

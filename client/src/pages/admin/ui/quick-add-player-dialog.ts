@@ -14,7 +14,7 @@ export interface QuickAddData {
 }
 
 /**
- * Quick add over the draft (S10.46): the wizard stays under it. Closes with the nickname of
+ * Quick add over the draft (S10.46): the wizard stays under it. Closes with the nickname (or the name) of
  * the player who can be picked now, added or brought back from the archive.
  */
 @Component({
@@ -33,8 +33,8 @@ export interface QuickAddData {
       <sfl-add-player
         [quick]="true"
         [nickname]="data.nickname"
-        (added)="ref.close($event.nickname)"
-        (restored)="ref.close($event.nickname)"
+        (added)="ref.close($event.called)"
+        (restored)="ref.close($event.called)"
       >
         <button
           sflBtn

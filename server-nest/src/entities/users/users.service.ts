@@ -107,6 +107,7 @@ export class UsersService {
     name?: string;
     surname?: string;
     surnameHidden?: boolean;
+    nicknameHidden?: boolean;
     birthDate?: Date;
     roles: string[];
   }) {
@@ -173,6 +174,7 @@ export class UsersService {
       name: user.name ?? '',
       surname: user.surname ?? '',
       nickname: user.nickname ?? null,
+      nicknameHidden: !!user.nicknameHidden,
       surnameHidden: !!user.surnameHidden,
       avatar: user.avatar || null,
       email: user.email ?? null,
@@ -359,9 +361,9 @@ export class UsersService {
       ([key, value]) =>
         !sameValue(
           value,
-          key === 'surnameHidden'
-            ? !!target.surnameHidden
-            : (target as unknown as Record<string, unknown>)[key],
+          // Absent is the same as not hidden
+          (target as unknown as Record<string, unknown>)[key] ??
+            (typeof value === 'boolean' ? false : undefined),
         ),
     );
     if (!changed.length) return;
@@ -404,12 +406,16 @@ export class UsersService {
     return this.profile(id, nameOfPlayer);
   }
 
-  /** The person hides the own surname on the site, or opens it again (S10.168). */
-  async setSurnameHidden(id: string, surnameHidden: boolean): Promise<Profile> {
+  /** The person hides the own surname (S10.168) or nickname (S10.218) on the site, or opens it again. */
+  async setHidden(
+    id: string,
+    what: 'surnameHidden' | 'nicknameHidden',
+    hidden: boolean,
+  ): Promise<Profile> {
     const res = await this.userModel
       .updateOne(
         { _id: new mongoose.Types.UUID(id) },
-        { $set: { surnameHidden } },
+        { $set: { [what]: hidden } },
       )
       .exec();
     if (!res.matchedCount)
@@ -562,6 +568,8 @@ export class UsersService {
       name: u.name ?? '',
       surname: u.surname ?? '',
       nickname: u.nickname,
+      surnameHidden: !!u.surnameHidden,
+      nicknameHidden: !!u.nicknameHidden,
       email: u.email ?? null,
       picture: google(u)?.picture ?? null,
       lastSignInAt: lastSignIn(u),
@@ -865,6 +873,7 @@ export class UsersService {
               identities: '',
               nickname: '',
               surnameHidden: '',
+              nicknameHidden: '',
               preferences: '',
               googleSub: '',
               password: '',
