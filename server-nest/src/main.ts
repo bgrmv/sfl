@@ -10,13 +10,7 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 
 let httpsOptions;
-if (process.env.NODE_ENV === 'production') {
-  // Load SSL certificates provided by Azure
-  // httpsOptions = {
-  //   key: fs.readFileSync('/path/to/azure/key'),
-  //   cert: fs.readFileSync('/path/to/azure/cert'),
-  // };
-} else {
+if (process.env.NODE_ENV !== 'production') {
   // Load local SSL certificates for development
   const keyPath = path.resolve(__dirname, '../..', 'ssl', 'key.pem');
   const certPath = path.resolve(__dirname, '../..', 'ssl', 'cert.pem');
