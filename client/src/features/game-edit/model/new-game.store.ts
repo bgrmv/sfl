@@ -14,7 +14,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import { tapResult } from '@shared/store/tap-result';
 import { toResult } from '@shared/api/to-result';
-import { cloneDeep, omit } from 'lodash-es';
+import { cloneDeep, omit, pickBy } from 'lodash-es';
 import {
   EMPTY,
   Observable,
@@ -38,7 +38,7 @@ import { GameService } from '@entities/game';
 import { IGameDTO, TGameFinal, TPlayerStatisticFinal } from '@entities/game';
 import { validateGameRules } from './game-rules';
 import { INITIAL_NEW_GAME_STATE } from './new-game.state';
-import { isNewGameChanged } from './new-game.compare';
+import { isNewGameChanged, sameOrder } from './new-game.compare';
 import {
   initGameCreation,
   initGameEdition,
@@ -104,6 +104,17 @@ export const NewGameStore = signalStore(
           ])
         : new Map<string, string>(),
     ),
+    /** The order of the goals when the server would take it (S10.27: all or none), else null. */
+    sendableEvents: computed(() => {
+      const { events } = game();
+      if (!events?.length) return null;
+      const broken = gameEventViolations({
+        teams: teamsEntities(),
+        statistics: statisticsEntities(),
+        events,
+      });
+      return broken.length ? null : events;
+    }),
   })),
   withComputed(
     ({
@@ -113,6 +124,7 @@ export const NewGameStore = signalStore(
       game,
       teamsEntities,
       statisticsEntities,
+      sendableEvents,
     }) => {
       /** The game differs from what the server sent last, errors or not (S10.144). */
       const hasChanges = computed(() => {
@@ -123,10 +135,20 @@ export const NewGameStore = signalStore(
           actualGame: game(),
           actualTeams: teamsEntities(),
           actualStatistics: statisticsEntities(),
+          sendableEvents: sendableEvents(),
         });
       });
       return {
         hasChanges,
+        /** The order was changed and is not complete: it stays in the page, not saved (S10.213). */
+        orderWaits: computed(() => {
+          const { events } = game();
+          return (
+            !!events?.length &&
+            !sendableEvents() &&
+            !sameOrder(initialValue()?.events, events)
+          );
+        }),
         /** Changes the server would take: none while the form has errors. */
         isFormChanged: computed(() => !errors().size && hasChanges()),
       };
@@ -156,21 +178,31 @@ export const NewGameStore = signalStore(
     ) => {
       const notify = injectNotifier();
 
-      const orderSendable = (events: GameEvent[]) =>
-        gameEventViolations({
-          teams: store.teamsEntities(),
-          statistics: store.getStatististicsDTOs(),
-          events,
-        }).length === 0;
-      /** The answer of the server to `sent` becomes the state, and nothing is unsaved. */
-      const takeAnswer = (sent: IGameDTO, answer: IGameDTO) => {
+      /**
+       * The answer of the server to `sent` becomes the state. What was changed since the game was
+       * read for the request (`before`) stays and is still unsaved (S10.213).
+       */
+      const takeAnswer = (
+        sent: IGameDTO,
+        answer: IGameDTO,
+        before: TGameFinal,
+      ) => {
+        const saved = normalizeSavedGame(answer);
+        const now = store.game();
         // An order still being placed was not sent: it stays here
-        const local = sent.events ? undefined : store.game().events;
-        const game = {
-          ...normalizeSavedGame(answer),
-          ...(local?.length ? { events: local } : null),
-        };
-        patchState(store, { game, initialValue: cloneDeep(game) });
+        const local = sent.events ? undefined : now.events;
+        const typed = pickBy(
+          now,
+          (value, key) => value !== before[key as keyof TGameFinal],
+        );
+        patchState(store, {
+          game: {
+            ...saved,
+            ...(local?.length ? { events: local } : null),
+            ...typed,
+          },
+          initialValue: cloneDeep(saved),
+        });
       };
       const buildGameDTO = (): IGameDTO => {
         const {
@@ -185,11 +217,11 @@ export const NewGameStore = signalStore(
           storyAuthorId,
           staffNote,
           skipReason,
-          events,
           halfTimeAfter,
           finalScore,
           fanIds,
         } = store.game() as IGameDTO;
+        const events = store.sendableEvents();
         // The accounts of the players of the squads: a fan put into a squad is no longer one
         const playingPlayers = new Set(
           store.getStatististicsDTOs().map(row => row.playerId),
@@ -219,7 +251,7 @@ export const NewGameStore = signalStore(
           // The fans (S10.141): the accounts of the people
           fanIds: (fanIds ?? []).filter(id => !playing.has(id)),
           // All or none (S10.27): an order still being placed stays in the wizard
-          ...(events?.length && orderSendable(events) ? { events } : null),
+          ...(events ? { events } : null),
           // The half-time divider (S10.104): goals of the order before the break
           halfTimeAfter: halfTimeAfter ?? null,
           // The final score written down for the check of the table (S10.85)
@@ -334,6 +366,7 @@ export const NewGameStore = signalStore(
           pipe(
             exhaustMap(() => {
               patchState(store, { saving: true });
+              const before = store.game();
               const dto = buildGameDTO();
               return gameService
                 .update(dto.id!, dto, (store.game() as IGameDTO).version)
@@ -342,7 +375,7 @@ export const NewGameStore = signalStore(
                   tapResult({
                     ok: saved => {
                       patchState(store, { saveFailed: false });
-                      takeAnswer(dto, saved);
+                      takeAnswer(dto, saved, before);
                       notify.success('Game saved');
                       games?.initGamesStore({ season: currentSeason() });
                     },
@@ -366,6 +399,7 @@ export const NewGameStore = signalStore(
           pipe(
             exhaustMap(() => {
               patchState(store, { saving: true });
+              let before = store.game();
               const dto = buildGameDTO();
               const { version } = store.game() as IGameDTO;
               const seen$: Observable<number | undefined> =
@@ -373,7 +407,8 @@ export const NewGameStore = signalStore(
                   ? gameService.update(dto.id!, dto, version).pipe(
                       map(saved => {
                         // Kept also when the vote is refused: the next save needs this version
-                        takeAnswer(dto, saved);
+                        takeAnswer(dto, saved, before);
+                        before = store.game();
                         return saved.version;
                       }),
                     )
@@ -383,7 +418,7 @@ export const NewGameStore = signalStore(
                 toResult(),
                 tapResult({
                   ok: confirmed => {
-                    takeAnswer(dto, confirmed);
+                    takeAnswer(dto, confirmed, before);
                     notify.success(
                       confirmed.status === EnumGameStatus.Published
                         ? 'Game published'

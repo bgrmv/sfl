@@ -218,6 +218,8 @@ export interface SaveStatusInput {
   problem: string | null;
   /** The step where that problem is fixed, when it can be opened. */
   problemStep: number | null;
+  /** The goal order was changed and is not complete, so the server does not have it (S10.213). */
+  orderWaits?: boolean;
 }
 
 export interface SaveStatus {
@@ -275,6 +277,15 @@ export function saveStatus(i: SaveStatusInput): SaveStatus {
             'Pick the Saturday: the game is created on the next step',
           action: i.valid ? null : fix,
         };
+  }
+  if (!i.changed && i.orderWaits) {
+    return {
+      state: 'invalid',
+      icon: 'warn',
+      label: 'Order not saved',
+      hint: 'The goal order is saved once every goal and assist is placed; the rest is saved',
+      action: fix,
+    };
   }
   if (!i.changed) {
     return {

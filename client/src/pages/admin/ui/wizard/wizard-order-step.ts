@@ -1,10 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   effect,
+  ElementRef,
   inject,
+  Injector,
   untracked,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
@@ -16,7 +19,8 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
 /**
  * Step 5 (board Order): the totals of the statistics are placed in time. The list on the right
  * holds the goals still to place; a placed goal opens as three choices: the team, the scorer,
- * the assists. The order is saved only when every goal and assist is placed (S10.27).
+ * the assists. A choice goes to the order at once, there is no button to save a goal (S10.213);
+ * the server gets the order only when every goal and assist is placed (S10.27).
  */
 @Component({
   selector: 'sfl-wizard-order-step',
@@ -401,10 +405,30 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       background: var(--sfl-surface);
       font-size: var(--sfl-fs-sm);
     }
-    .wz-actions {
+    /* the quiet sign in place of a button (S10.213) */
+    .wz-saved {
       display: flex;
-      gap: 8px;
-      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px var(--sfl-gap);
+      align-items: center;
+      justify-content: space-between;
+      min-height: var(--sfl-target);
+      color: var(--sfl-muted);
+      font-size: var(--sfl-fs-sm);
+    }
+    .wz-sign {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .wz-sign.ok sfl-icon {
+      color: var(--sfl-accent);
+    }
+    .wz-sign.bad {
+      color: var(--sfl-neg);
+    }
+    .wz-editor:focus:not(:focus-visible) {
+      outline: none;
     }
 
     /* the list on the right */
@@ -685,15 +709,19 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                         sflBtn
                         size="sm"
                         type="button"
-                        [variant]="ed.editing() === i ? 'primary' : 'ghost'"
-                        [attr.aria-label]="'Edit goal ' + e.n"
+                        variant="ghost"
+                        [attr.aria-label]="
+                          (ed.editing() === i
+                            ? 'Done with goal '
+                            : 'Edit goal ') + e.n
+                        "
                         [attr.aria-expanded]="ed.editing() === i"
                         [attr.aria-controls]="
                           ed.editing() === i ? 'wz-editor-' + e.n : null
                         "
                         (click)="ed.openGoal(i)"
                       >
-                        {{ ed.editing() === i ? 'Editing' : 'Edit' }}
+                        {{ ed.editing() === i ? 'Done' : 'Edit' }}
                       </button>
                       <button
                         sflBtn
@@ -741,11 +769,22 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 </li>
               }
             }
-            @if (ed.editing() === w.events().length) {
+            @if (ed.adding()) {
               <li class="wz-goal open">
                 <div class="wz-goal-row">
                   <span class="wz-n">{{ w.events().length + 1 }}</span>
                   <b>New goal</b>
+                  <span class="wz-tools">
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      (click)="ed.closeGoal()"
+                    >
+                      Cancel
+                    </button>
+                  </span>
                 </div>
                 <ng-container
                   *ngTemplateOutlet="
@@ -783,7 +822,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
               <button
                 sflBtn
                 type="button"
-                [disabled]="ed.editing() !== null"
+                [disabled]="ed.adding()"
                 (click)="ed.startNew()"
               >
                 Add a goal
@@ -941,6 +980,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       <div
         class="wz-editor"
         aria-live="off"
+        role="group"
+        tabindex="-1"
+        [attr.aria-label]="'Goal ' + (i + 1)"
         [id]="'wz-editor-' + (i + 1)"
       >
         <div class="wz-choices">
@@ -981,9 +1023,11 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
             <sfl-select
               label="Who scored?"
               placeholder="Choose the scorer"
+              emptyText="No goal of the totals is left to place."
+              [error]="ed.scorerMissing()"
               [options]="ed.scorerOptions()"
               [value]="ed.scorerValue()"
-              (valueChange)="ed.setScorer($event)"
+              (valueChange)="pickScorer($event)"
             />
             @if (ed.live() && ed.goalKind() !== 'own') {
               <span
@@ -1035,14 +1079,17 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
               [multiple]="true"
               [options]="ed.passOptions()"
               [values]="ed.goalAssists()"
+              [emptyText]="ed.nobodyPassed()"
               [disabled]="!ed.goalTeam()"
-              (valuesChange)="ed.goalAssists.set([...$event])"
+              (valuesChange)="ed.setAssists($event)"
             />
             <span class="k-hint">
               {{
-                ed.goalKind() === 'own'
-                  ? 'Up to 4 involved players of the team the goal counts for, optional.'
-                  : 'Up to 3 teammates with a free assist, not the scorer.'
+                ed.nobodyPassed()
+                  ? ed.nobodyPassed()
+                  : ed.goalKind() === 'own'
+                    ? 'Up to 4 involved players of the team the goal counts for, optional.'
+                    : 'Up to 3 teammates with a free assist, not the scorer.'
               }}
             </span>
           </div>
@@ -1060,23 +1107,34 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
             </span>
           </p>
         }
-        <div class="wz-actions">
-          <button
-            sflBtn
-            variant="ghost"
-            type="button"
-            (click)="ed.closeGoal()"
+        @let sign = ed.saveSign();
+        <div class="wz-saved">
+          <span
+            class="wz-sign"
+            data-goal-saved
+            [class.ok]="sign.tone === 'ok'"
+            [class.bad]="sign.tone === 'bad'"
           >
-            Cancel
-          </button>
-          <button
-            sflBtn
-            type="button"
-            [disabled]="!ed.canAddGoal()"
-            (click)="ed.saveGoal()"
-          >
-            Save goal {{ i + 1 }}
-          </button>
+            @if (sign.tone === 'ok') {
+              <sfl-icon
+                name="check"
+                [size]="16"
+              />
+            }
+            {{ sign.text }}
+          </span>
+          @if (ed.canUndo()) {
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              [attr.aria-label]="'Undo the changes of goal ' + (i + 1)"
+              (click)="ed.undo()"
+            >
+              Undo
+            </button>
+          }
         </div>
       </div>
     </ng-template>
@@ -1087,7 +1145,6 @@ export class WizardOrderStepComponent {
   protected readonly ed = inject(WizardOrderEditor);
 
   constructor() {
-    this.ed.revalidate();
     // The half-time is there at once, no button to add it (owner 2026-12-21)
     effect(() => {
       if (this.w.halvesNeeded() && this.w.halfTimeAfter() === null)
@@ -1095,8 +1152,25 @@ export class WizardOrderStepComponent {
     });
   }
 
-  /** A goal is tracked by its event, so a moved goal keeps its element and its focus. */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  /** A new goal moves into the list with its scorer: the focus goes there with it. */
+  protected pickScorer(id: string | null) {
+    const wasNew = this.ed.adding();
+    this.ed.setScorer(id);
+    if (!wasNew || this.ed.adding()) return;
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>('.wz-goal.open .wz-editor')
+          ?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
+  /** A goal keeps its element and its focus through a move and through every change of it. */
   protected trackLine(line: SequenceItem) {
-    return line.kind === 'half' ? 'half' : this.w.events()[line.goal];
+    return line.kind === 'half' ? 'half' : this.ed.goalId(line.goal);
   }
 }

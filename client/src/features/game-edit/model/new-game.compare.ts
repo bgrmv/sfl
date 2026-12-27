@@ -1,4 +1,5 @@
 import { isEqual, pick } from 'lodash-es';
+import type { GameEvent } from '@sfl/schemas';
 import {
   IPlayerStatisticDTO,
   TGameFinal,
@@ -50,18 +51,33 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   teamIds: teams.map(team => team.id),
 });
 
+/** The order of the goals without what the server may add to a goal. */
+const orderView = (events: readonly GameEvent[] | null | undefined) =>
+  (events ?? []).map(e =>
+    pick(e, ['n', 'kind', 'teamId', 'authorId', 'assistIds']),
+  );
+
+export const sameOrder = (
+  a: readonly GameEvent[] | null | undefined,
+  b: readonly GameEvent[] | null | undefined,
+) => isEqual(orderView(a), orderView(b));
+
 export function isNewGameChanged({
   initialGame,
   actualGame,
   actualTeams,
   actualStatistics,
+  sendableEvents,
 }: {
   initialGame: TGameFinal;
   actualGame: TGameFinal;
   actualTeams: TTeamFinal[];
   actualStatistics: TPlayerStatisticFinal[];
+  /** The order the server would take; null while it is not complete: not a change to send yet. */
+  sendableEvents?: readonly GameEvent[] | null;
 }): boolean {
   return (
+    (!!sendableEvents && !sameOrder(initialGame.events, sendableEvents)) ||
     !isEqual(
       gameView(initialGame, initialGame.teams),
       gameView(actualGame, actualTeams),
