@@ -145,7 +145,6 @@ export const FORMER_FLAG_NAMES = {
   FF_PUBLIC_PROFILE_CLAIM: 'FF_PROFILE_CLAIM',
   FF_PUBLIC_PAGE_REGISTER: 'FF_PAGE_REGISTER',
   FF_PUBLIC_SIGN_IN_REQUEST: 'FF_SIGN_IN_REQUEST',
-  FF_PUBLIC_PAGE_LEGACY: 'FF_PAGE_LEGACY',
 } as const satisfies Partial<Record<FeatureKey, string>>;
 
 export const formerFlagName = (key: string): string | undefined =>

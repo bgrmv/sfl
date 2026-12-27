@@ -475,7 +475,6 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Sign in, the request for access; the tab Requests in Users',
     '/sign-in',
   ),
-  FF_PUBLIC_PAGE_LEGACY: page('The old pages under /legacy', '/legacy/games'),
 };
 
 /** The flags that must be on together with this one: they open the same page. */

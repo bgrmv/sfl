@@ -40,7 +40,6 @@ export const PAGE_FLAGS = {
   '/connect/failed': ['FF_PUBLIC_PAGE_CONNECT'],
   '/connect/:token': ['FF_PUBLIC_PAGE_CONNECT'],
   '/connected': ['FF_PUBLIC_PAGE_CONNECT'],
-  '/legacy': ['FF_PUBLIC_PAGE_LEGACY'],
 
   '/admin/wizard': ['FF_ADMIN_PAGE_WIZARD'],
   '/admin/wizard/:season/:number': ['FF_ADMIN_PAGE_WIZARD'],

@@ -7,10 +7,8 @@ import { withPlayersQueries } from './players.queries';
 export const PlayersStore = signalStore(
   withPlayersQueries(),
   withPlayersCommands(),
-  withComputed(({ isPending, requestStatus, mutating }) => ({
-    loading: computed(
-      () => isPending() || requestStatus() === 'idle' || mutating(),
-    ),
+  withComputed(({ isPending, requestStatus }) => ({
+    loading: computed(() => isPending() || requestStatus() === 'idle'),
   })),
   withHooks({
     onInit({ load }) {
