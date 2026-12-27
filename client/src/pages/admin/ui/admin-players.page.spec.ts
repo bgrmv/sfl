@@ -81,11 +81,13 @@ describe('AdminPlayersPageComponent (S10.106)', () => {
 
   it('the nickname has the hint with the whole name (S10.95)', () => {
     const { el, fixture } = setup();
-    const nickname = el.querySelector('tr[data-id="a"] sfl-person-name')!;
+    const nickname = el.querySelector(
+      'tr[data-id="a"] .ap-sub sfl-person-name',
+    )!;
     expect(nickname.textContent?.trim()).toBe('Twin');
     expect(nickname.querySelector('.has-tip')).not.toBeNull();
 
-    nickname.dispatchEvent(new Event('mouseenter'));
+    nickname.dispatchEvent(new Event('pointerenter'));
     fixture.detectChanges();
     expect(
       nickname

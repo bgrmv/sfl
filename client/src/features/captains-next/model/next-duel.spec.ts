@@ -51,8 +51,8 @@ describe('nextDuel: the pair of the next Saturday (S10.190)', () => {
     expect(d.meetings).toBe('2–1–0');
     expect(d.reason).toBe('Met 3 times');
     expect(d.spare).toEqual([
-      { first: 'A', second: 'C' },
-      { first: 'C', second: 'B' },
+      { firstId: 'a', secondId: 'c', first: 'A', second: 'C' },
+      { firstId: 'c', secondId: 'b', first: 'C', second: 'B' },
     ]);
   });
 

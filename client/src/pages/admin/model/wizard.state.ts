@@ -60,6 +60,7 @@ import {
   PlayersStatsStore,
   seasonMetadata,
   adminCallName,
+  adminNameOf,
   adminNickname,
 } from '@entities/player';
 import {
@@ -476,7 +477,11 @@ export class WizardState {
 
   readonly summary = computed(() =>
     summarySides(
-      this.teams().map(t => ({ ...t, name: this.teamName(t.id) })),
+      this.teams().map(t => ({
+        ...t,
+        name: this.teamName(t.id),
+        captainId: this.captainOf(t.id),
+      })),
       this.rows(),
     ),
   );
@@ -1814,11 +1819,22 @@ export class WizardState {
   /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
     const captain = this.captainOf(id);
-    if (captain && this.nameOf(captain)) return `Team ${this.nameOf(captain)}`;
+    const name = captain && this.callNameOf(captain);
+    if (name) return `Team ${name}`;
     const at = this.teams().findIndex(t => t.id === id);
     return at < 0 ? '' : teamColorLabel(this.teams()[at].color, at);
   }
+  /** The name of a person: Ivan Petrov (S10.95). */
   nameOf(playerId: string) {
+    const player = this.players().find(p => p.id === playerId);
+    return player ? adminNameOf(player) : '';
+  }
+  /** Everybody by name, for the texts that name people. */
+  readonly named = computed(() =>
+    this.players().map(p => ({ id: p.id, name: adminNameOf(p) })),
+  );
+  /** How the league calls the captain in "Team Vanya" (the owner, 2026-12-22). */
+  private callNameOf(playerId: string) {
     const player = this.players().find(p => p.id === playerId);
     return player ? adminCallName(player) : '';
   }

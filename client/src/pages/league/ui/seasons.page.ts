@@ -152,7 +152,11 @@ import { SeasonCardComponent } from './season-card';
                       class="k-grow"
                       [routerLink]="['/players', a.id] | sflPage"
                     >
-                      {{ a.name }}
+                      <sfl-person-name
+                        [of]="a.id"
+                        [text]="a.name"
+                      />
+                      &ngsp;
                       @if (a.deceased) {
                         <sfl-memorial-ribbon />
                       }

@@ -296,6 +296,7 @@ export class PlayersService {
         email?: string;
         name?: string;
         surname?: string;
+        surnameHidden?: boolean;
         birthDate?: Date;
       };
     }[],

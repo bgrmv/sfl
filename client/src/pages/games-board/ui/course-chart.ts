@@ -4,6 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { PersonNameComponent } from '@shared/ui/kit';
 import type { GameCard } from '@entities/game';
 import { GAMES_TEXTS } from '../i18n';
 
@@ -22,6 +23,7 @@ const OUT = 8;
  */
 @Component({
   selector: 'sfl-course-chart',
+  imports: [PersonNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -137,7 +139,13 @@ const OUT = 8;
                   [style.top.%]="s.edge"
                   [style.color]="s.ink"
                 >
-                  <span class="t">{{ s.name }}</span>
+                  <span class="t">
+                    <sfl-person-name
+                      [of]="s.id"
+                      [text]="s.name"
+                    />
+                  </span>
+                  &ngsp;
                   <span class="n">{{ $index + 1 }}</span>
                 </span>
               }
@@ -155,9 +163,14 @@ const OUT = 8;
           }
         </div>
         @if (named()) {
-          <ol aria-hidden="true">
+          <ol>
             @for (s of steps(); track $index) {
-              <li>{{ s.name }}</li>
+              <li>
+                <sfl-person-name
+                  [of]="s.id"
+                  [text]="s.name"
+                />
+              </li>
             }
           </ol>
         }
@@ -204,6 +217,7 @@ export class CourseChartComponent {
       const inside = s.lead * before > 0 && Math.abs(s.lead) < Math.abs(before);
       const above = s.lead > 0 || (s.lead === 0 && s.side === 0);
       return {
+        id: s.id,
         name: s.name,
         edge,
         top: Math.min(edge, zero),

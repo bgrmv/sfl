@@ -36,6 +36,14 @@ export class ProfileService {
       .pipe(checkedResponse(birthdaySchema, 'PUT me/birthday'));
   }
 
+  /** The surname on the site: whole, or its first letter only (S10.168). */
+  setSurnameHidden(hidden: boolean): Observable<Profile> {
+    return this.http.put<unknown>('me/surname', { hidden }).pipe(
+      checkedResponse(profileSchema, 'PUT me/surname'),
+      map(profile => profile as Profile),
+    );
+  }
+
   /** The person leaves (S8.20): the account is anonymized, every session ends. */
   leave(): Observable<unknown> {
     return this.http.delete<unknown>('me');

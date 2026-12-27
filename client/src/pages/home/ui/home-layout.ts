@@ -215,8 +215,12 @@ const NOBODY = { playerIds: [], calendar: [] };
                   class="k-link"
                   [routerLink]="['/players', p.id] | sflPage"
                 >
-                  {{ p.name }}
+                  <sfl-person-name
+                    [of]="p.id"
+                    [text]="p.name"
+                  />
                 </a>
+                &ngsp;
                 <div class="k-small k-muted">
                   {{ league().goals(p.goals) }},
                   {{ league().assists(p.assists) }}
@@ -243,8 +247,12 @@ const NOBODY = { playerIds: [], calendar: [] };
                   class="k-link"
                   [routerLink]="['/players', r.id] | sflPage"
                 >
-                  {{ r.name }}
+                  <sfl-person-name
+                    [of]="r.id"
+                    [text]="r.name"
+                  />
                 </a>
+                &ngsp;
                 <div class="k-small k-muted">{{ t().runs.wins(r.wins) }}</div>
               </span>
               <sfl-form-dots [form]="'W'.repeat(r.wins > 5 ? 5 : r.wins)" />
@@ -271,8 +279,12 @@ const NOBODY = { playerIds: [], calendar: [] };
                   class="k-link"
                   [routerLink]="['/players', c.id] | sflPage"
                 >
-                  {{ c.name }}
+                  <sfl-person-name
+                    [of]="c.id"
+                    [text]="c.name"
+                  />
                 </a>
+                &ngsp;
                 <div class="k-small k-muted">
                   {{ t().captains.record(c.w, c.d, c.l) }}
                 </div>
@@ -311,7 +323,13 @@ const NOBODY = { playerIds: [], calendar: [] };
                       class="dot"
                       [style.background]="s.color"
                     ></span>
-                    <span>{{ s.name }}</span>
+                    <span>
+                      <sfl-person-name
+                        [of]="s.captainId"
+                        [text]="s.name"
+                      />
+                    </span>
+                    &ngsp;
                     <b>{{ s.score }}</b>
                   </span>
                 }
@@ -320,7 +338,10 @@ const NOBODY = { playerIds: [], calendar: [] };
                     @if (m.place) {
                       <sfl-mvp-medal [place]="m.place" />
                     }
-                    {{ m.name }}
+                    <sfl-person-name
+                      [of]="m.id"
+                      [text]="m.name"
+                    />
                   </span>
                 }
               </a>
@@ -373,6 +394,7 @@ export class HomeLayoutComponent {
   private readonly newest = computed(() =>
     lastGames(
       [...(this.around()?.before ?? []), ...this.real()],
+      new Map(this.players().map(p => [p.id, p.displayName])),
       this.teamNames(),
     ),
   );

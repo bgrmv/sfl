@@ -1,11 +1,12 @@
 import { presentPlayer } from './present-player';
 
+/** The names of a person who hid the surname. */
 const names = { displayName: 'Ivan P.', wholeName: 'Ivan Petrov' };
 
 const player = (user: Record<string, unknown>) => ({
   id: 'p1',
   note: 'staff only',
-  user: { id: 'u1', surname: 'Petrov', ...user },
+  user: { id: 'u1', surname: 'Petrov', surnameHidden: true, ...user },
 });
 
 describe('presentPlayer: the picture of a person (S13.10)', () => {
@@ -44,7 +45,12 @@ describe('presentPlayer: the picture of a person (S13.10)', () => {
 
   it('who keeps players gets the record as it is stored', () => {
     const shown = presentPlayer(player({ email: 'a@b.c' }), names, 'keeper');
-    expect(shown.user).toEqual({ id: 'u1', surname: 'Petrov', email: 'a@b.c' });
+    expect(shown.user).toEqual({
+      id: 'u1',
+      surname: 'Petrov',
+      surnameHidden: true,
+      email: 'a@b.c',
+    });
   });
 });
 
@@ -57,7 +63,7 @@ describe('presentPlayer: the nickname of the person (S10.155)', () => {
   });
 });
 
-describe('presentPlayer: the surname stays in the admin area (S10.95)', () => {
+describe('presentPlayer: a hidden surname stays in the admin area (S10.95, S10.168)', () => {
   const ivan = () => player({ name: 'Ivan', nickname: 'Petrov' });
 
   it.each(['guest', 'user'] as const)(
@@ -76,9 +82,25 @@ describe('presentPlayer: the surname stays in the admin area (S10.95)', () => {
       user: {
         name: 'Ivan',
         surname: 'Petrov',
+        surnameHidden: true,
         nickname: 'Petrov',
         initials: 'IP',
       },
+    });
+  });
+
+  it.each([undefined, false])('an open surname is for a guest too', hidden => {
+    expect(
+      presentPlayer(
+        player({ name: 'Ivan', nickname: 'Petrov', surnameHidden: hidden }),
+        names,
+        'guest',
+      ).user,
+    ).toEqual({
+      name: 'Ivan',
+      surname: 'Petrov',
+      nickname: 'Petrov',
+      initials: 'IP',
     });
   });
 

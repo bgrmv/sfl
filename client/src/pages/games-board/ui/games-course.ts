@@ -131,11 +131,13 @@ import { GAMES_TEXTS } from '../i18n';
               <sfl-team-name
                 [style.color]="g.sides[0].color"
                 [name]="g.sides[0].label"
+                [person]="g.sides[0].captainId"
               />
               <span class="score">{{ g.score[0] }}:{{ g.score[1] }}</span>
               <sfl-team-name
                 [style.color]="g.sides[1].color"
                 [name]="g.sides[1].label"
+                [person]="g.sides[1].captainId"
               />
             </span>
           }
@@ -150,7 +152,10 @@ import { GAMES_TEXTS } from '../i18n';
                 [class.lost]="g.winner !== null && g.winner !== $index"
               >
                 <i [style.background]="s.color"></i>
-                <sfl-team-name [name]="s.label" />
+                <sfl-team-name
+                  [name]="s.label"
+                  [person]="s.captainId"
+                />
                 <b>{{ s.score }}</b>
               </span>
             }

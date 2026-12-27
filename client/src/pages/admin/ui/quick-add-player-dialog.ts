@@ -6,7 +6,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { PlayersService } from '@entities/player';
-import { ButtonDirective } from '@shared/ui/kit';
+import { ADMIN_NAMES, ButtonDirective } from '@shared/ui/kit';
 import { AddPlayerComponent } from './add-player';
 
 export interface QuickAddData {
@@ -25,7 +25,7 @@ export interface QuickAddData {
     AddPlayerComponent,
     ButtonDirective,
   ],
-  providers: [PlayersService],
+  providers: [ADMIN_NAMES, PlayersService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Add a player to the league</h2>

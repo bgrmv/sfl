@@ -94,8 +94,12 @@
                 class="k-link"
                 [routerLink]="['/players', m.id] | sflPage"
               >
-                {{ m.name }}
+                <sfl-person-name
+                  [of]="m.id"
+                  [text]="m.name"
+                />
               </a>
+              &ngsp;
               @if (m.place) {
                 <sfl-mvp-medal [place]="m.place" />
               }
@@ -180,8 +184,12 @@
                 class="k-grow"
                 [routerLink]="['/players', p.id] | sflPage"
               >
-                {{ p.name }}
+                <sfl-person-name
+                  [of]="p.id"
+                  [text]="p.name"
+                />
               </a>
+              &ngsp;
               <b class="k-num">{{ p.pts }}</b>
             </li>
           } @empty {
@@ -356,8 +364,12 @@
                 class="k-grow"
                 [routerLink]="['/players', c.id] | sflPage"
               >
-                {{ c.name }}
+                <sfl-person-name
+                  [of]="c.id"
+                  [text]="c.name"
+                />
               </a>
+              &ngsp;
               <span class="k-muted k-small">{{ c.rec }}</span>
               <b class="k-num">{{ c.rate }}%</b>
             </li>

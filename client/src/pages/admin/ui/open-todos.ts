@@ -83,7 +83,11 @@ export interface TodoClose {
             @if (right === 'own') {
               yours: you close it
             } @else {
-              closes: {{ item.createdByName || 'someone' }}
+              closes:
+              <sfl-person-name
+                [of]="item.createdBy"
+                [text]="item.createdByName || 'someone'"
+              />
             }
             @if (answered(item)) {
               ·
@@ -96,7 +100,13 @@ export interface TodoClose {
               aria-label="Replies"
             >
               @for (r of item.replies; track r.id) {
-                <li>{{ r.createdByName || 'someone' }}: {{ r.text }}</li>
+                <li>
+                  <sfl-person-name
+                    [of]="r.createdBy"
+                    [text]="r.createdByName || 'someone'"
+                  />
+                  <span [textContent]="': ' + r.text"></span>
+                </li>
               }
             </ul>
           }

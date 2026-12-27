@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
-import { AvatarComponent } from '@shared/ui/kit';
+import { AvatarComponent, PersonNameComponent } from '@shared/ui/kit';
 import { initials } from '../lib/player-stats';
 
 /**
@@ -14,7 +14,7 @@ import { initials } from '../lib/player-stats';
  */
 @Component({
   selector: 'sfl-player-header',
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, PersonNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -52,11 +52,17 @@ import { initials } from '../lib/player-stats';
       <ng-content select="[header-eyebrow]" />
       @if (level() === 1) {
         <h1>
-          {{ name() }}
+          <sfl-person-name
+            [of]="person()"
+            [text]="name()"
+          />
         </h1>
       } @else {
         <h2>
-          {{ name() }}
+          <sfl-person-name
+            [of]="person()"
+            [text]="name()"
+          />
         </h2>
       }
       <div class="facts k-muted k-small">
@@ -70,6 +76,8 @@ import { initials } from '../lib/player-stats';
 })
 export class PlayerHeaderComponent {
   readonly name = input.required<string>();
+  /** The id of the player, for the hint at the name. */
+  readonly person = input<string | null>(null);
   readonly size = input<56 | 96>(56);
   readonly accent = input(false);
   /** The letters of the person (`lettersOf`); without them, those of the shown name. */

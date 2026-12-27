@@ -192,7 +192,7 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     ]);
     const mvps = [...el.querySelectorAll('tbody .mvp')].map(m => [
       m.querySelector('sfl-mvp-medal')?.getAttribute('aria-label'),
-      m.textContent?.replace(/\s+/g, ' ').trim(),
+      m.querySelector('sfl-person-name')?.textContent?.trim(),
     ]);
     // The medal of the place and its number, not a yellow word (S10.178)
     expect(mvps.map(([medal]) => medal)).toEqual([
@@ -200,11 +200,7 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       'Silver MVP',
       'Bronze MVP',
     ]);
-    expect(mvps.map(([, text]) => text)).toEqual([
-      '1 Lynx',
-      '2 Wolf',
-      '3 Otter',
-    ]);
+    expect(mvps.map(([, text]) => text)).toEqual(['Lynx', 'Wolf', 'Otter']);
   });
 
   it('the MVPs of an old game have no medals: names with commas', () => {

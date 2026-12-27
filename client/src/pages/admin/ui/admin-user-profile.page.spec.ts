@@ -16,6 +16,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   id: 'u1',
   name: 'Ivan',
   surname: 'Petrov',
+  surnameHidden: false,
   nickname: 'Lynx',
   email: 'ivan@gmail.test',
   roles: ['USER'],
@@ -212,6 +213,20 @@ describe('AdminUserProfilePageComponent (S10.96)', () => {
     expect(service.update).toHaveBeenCalledWith(
       'u1',
       expect.objectContaining({ name: 'Ivan Jr', email: 'ivan@gmail.test' }),
+    );
+  });
+
+  it('hides the surname on the site at the request of the person (S10.168)', () => {
+    const { input, button, fixture, service } = setup();
+    expect(input('user-surname-hidden').checked).toBe(false);
+
+    input('user-surname-hidden').click();
+    fixture.detectChanges();
+    button('Save')!.click();
+
+    expect(service.update).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ surname: 'Petrov', surnameHidden: true }),
     );
   });
 

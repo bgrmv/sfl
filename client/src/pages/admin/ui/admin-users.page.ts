@@ -231,11 +231,10 @@ type Filter = (typeof FILTERS)[number];
                               [name]="u.name ?? ''"
                               [nickname]="u.nickname ?? ''"
                               [surname]="u.surname ?? ''"
-                              [focusable]="false"
-                            >
-                              {{ fullName(u) }}
-                            </sfl-person-name>
+                              [text]="fullName(u)"
+                            />
                           </a>
+                          &ngsp;
                           @if (u.id === me()?.id) {
                             <span class="k-muted k-small">· you</span>
                           }

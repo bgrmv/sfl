@@ -19,6 +19,8 @@ export interface PlayerProfileFields {
   number: string;
   name: string;
   surname: string;
+  /** The person asked not to show the surname on the site (S10.168). */
+  surnameHidden: boolean;
   birthDate: string;
   note: string;
   /** The usual position: the draft starts from it, the game may say another (S10.184). */
@@ -33,6 +35,7 @@ export const EMPTY_PROFILE: PlayerProfileFields = {
   number: '',
   name: '',
   surname: '',
+  surnameHidden: false,
   birthDate: '',
   note: '',
   position: '',
@@ -47,7 +50,13 @@ interface PlayerWithPerson {
   positionDetail?: string | null;
   startYear?: number;
   user?:
-    | { name?: string; surname?: string; nickname?: string; birthDate?: string }
+    | {
+        name?: string;
+        surname?: string;
+        surnameHidden?: boolean;
+        nickname?: string;
+        birthDate?: string;
+      }
     | string;
 }
 
@@ -59,6 +68,7 @@ export function profileOf(player: PlayerWithPerson): PlayerProfileFields {
     number: player.number ? String(player.number) : '',
     name: user.name ?? '',
     surname: user.surname ?? '',
+    surnameHidden: !!user.surnameHidden,
     birthDate: user.birthDate ?? '',
     note: player.note ?? '',
     position: player.position ?? '',
@@ -72,6 +82,7 @@ const trimmed = (f: PlayerProfileFields) => ({
   number: f.number.trim(),
   name: f.name.trim(),
   surname: f.surname.trim(),
+  surnameHidden: f.surnameHidden,
   birthDate: f.birthDate.trim(),
   note: f.note.trim(),
   position: f.position,
@@ -92,6 +103,7 @@ export function createBodyOf(fields: PlayerProfileFields) {
     user: {
       name: f.name,
       surname: f.surname,
+      ...(f.surnameHidden ? { surnameHidden: true } : {}),
       ...(f.birthDate ? { birthDate: f.birthDate } : {}),
     },
   };
@@ -113,6 +125,7 @@ export function patchBodyOf(fields: PlayerProfileFields) {
     user: {
       name: f.name,
       surname: f.surname,
+      surnameHidden: f.surnameHidden,
       birthDate: f.birthDate || null,
     },
   };

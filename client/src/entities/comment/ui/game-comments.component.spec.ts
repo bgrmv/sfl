@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { CommentDTO } from '@sfl/schemas';
+import { PersonDirectory } from '@shared/ui/kit';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of, throwError } from 'rxjs';
@@ -62,6 +63,30 @@ describe('GameCommentsComponent', () => {
   it('shows the approved comments and says so when there are none', () => {
     expect(setup([comment()]).el.textContent).toContain('Great game');
     expect(setup([]).el.textContent).toContain('No comments yet.');
+  });
+
+  it('the name of an author who is a player has the hint with the nickname (S10.95)', () => {
+    TestBed.resetTestingModule();
+    const { el, fixture } = setup([
+      comment({ name: 'Ivan P.', playerId: 'p1' }),
+      comment({ id: 'c2', name: 'Anna Ozola' }),
+    ]);
+    TestBed.inject(PersonDirectory).learn([
+      { id: 'p1', user: { name: 'Ivan', nickname: 'Vanya', initials: 'IP' } },
+    ]);
+    fixture.detectChanges();
+    const names = [...el.querySelectorAll('sfl-person-name')];
+    expect(names.map(n => n.textContent?.trim())).toEqual([
+      'Ivan P.',
+      'Anna Ozola',
+    ]);
+    names[0].dispatchEvent(new Event('pointerenter'));
+    names[1].dispatchEvent(new Event('pointerenter'));
+    fixture.detectChanges();
+    const tips = [...el.querySelectorAll('[role="tooltip"]')];
+    expect(tips.map(t => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Ivan «Vanya» P.',
+    ]);
   });
 
   it('the ribbon stands next to the name of an author who died (S8.32)', () => {

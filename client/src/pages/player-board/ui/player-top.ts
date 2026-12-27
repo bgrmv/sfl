@@ -181,7 +181,10 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
           <span class="role">{{ role() }}</span>
         }
         <h1>
-          {{ name() }}
+          <sfl-person-name
+            [of]="person()"
+            [text]="name()"
+          />
         </h1>
         <div class="facts">
           <span>{{ facts() }}</span>
@@ -213,6 +216,8 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
 })
 export class PlayerTopComponent {
   readonly name = input.required<string>();
+  /** The id of the player, for the hint at the name. */
+  readonly person = input<string | null>(null);
   /** Of the name and the surname (S13.10); without them, of the name shown. */
   readonly letters = input('');
   readonly number = input<number | null | undefined>(null);

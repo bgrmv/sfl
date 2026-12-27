@@ -81,7 +81,12 @@ interface PlayerOption {
           <label for="player">Player</label>
           @if (chosen(); as player) {
             <div class="k-row">
-              <sfl-badge tone="accent">{{ player.label }}</sfl-badge>
+              <sfl-badge tone="accent">
+                <sfl-people-text
+                  [text]="player.label"
+                  [people]="[{ id: player.id, name: player.displayName }]"
+                />
+              </sfl-badge>
               <button
                 #change
                 sflBtn
@@ -116,7 +121,10 @@ interface PlayerOption {
                     type="button"
                     (click)="pick(p)"
                   >
-                    {{ p.label }}
+                    <sfl-people-text
+                      [text]="p.label"
+                      [people]="[{ id: p.id, name: p.displayName }]"
+                    />
                   </button>
                 </li>
               } @empty {
@@ -234,7 +242,14 @@ interface PlayerOption {
             <tbody>
               @for (i of shown(); track i.id) {
                 <tr>
-                  <td>{{ nameOf(i.player) }}</td>
+                  <td>
+                    <sfl-person-name
+                      [name]="i.player.name"
+                      [nickname]="i.player.nickname"
+                      [surname]="i.player.surname"
+                      [text]="nameOf(i.player)"
+                    />
+                  </td>
                   <td>{{ day(i.createdAt) }}</td>
                   <td>
                     <sfl-badge [tone]="tone(i)">{{ statusText(i) }}</sfl-badge>

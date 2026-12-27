@@ -9,6 +9,7 @@ import {
   AvatarComponent,
   PageLinkPipe,
   MemorialRibbonComponent,
+  PersonNameComponent,
 } from '@shared/ui/kit';
 import { initials } from '../lib/player-stats';
 
@@ -18,7 +19,13 @@ import { initials } from '../lib/player-stats';
  */
 @Component({
   selector: 'sfl-player-chip',
-  imports: [PageLinkPipe, AvatarComponent, MemorialRibbonComponent, RouterLink],
+  imports: [
+    PageLinkPipe,
+    PersonNameComponent,
+    AvatarComponent,
+    MemorialRibbonComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.wraps]': 'wraps()' },
   styles: `
@@ -63,15 +70,31 @@ import { initials } from '../lib/player-stats';
         @if (playerId(); as id) {
           <a [routerLink]="['/players', id] | sflPage">
             @if (bold()) {
-              <b>{{ name() }}</b>
+              <b>
+                <sfl-person-name
+                  [of]="person() || playerId()"
+                  [text]="name()"
+                />
+              </b>
             } @else {
-              {{ name() }}
+              <sfl-person-name
+                [of]="person() || playerId()"
+                [text]="name()"
+              />
             }
           </a>
         } @else if (bold()) {
-          <b>{{ name() }}</b>
+          <b>
+            <sfl-person-name
+              [of]="person() || playerId()"
+              [text]="name()"
+            />
+          </b>
         } @else {
-          {{ name() }}
+          <sfl-person-name
+            [of]="person() || playerId()"
+            [text]="name()"
+          />
         }
         @if (deceased() && !picture()) {
           <sfl-memorial-ribbon />
@@ -89,6 +112,8 @@ import { initials } from '../lib/player-stats';
 export class PlayerChipComponent {
   readonly name = input.required<string>();
   readonly playerId = input<string | null | undefined>(null);
+  /** The id of a player whose name is not a link: the hint says who he is. */
+  readonly person = input<string | null | undefined>(null);
   readonly number = input<number | null | undefined>(null);
   readonly size = input(32);
   readonly accent = input(false);

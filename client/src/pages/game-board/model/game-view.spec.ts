@@ -291,14 +291,17 @@ describe('gameView: the feed of the goals and the MVP (S10.150)', () => {
       author: 'Anna',
       authorId: 'a',
       kind: 'header',
-      assists: ['Tom', 'Ivo'],
+      assists: [
+        { id: 't', name: 'Tom' },
+        { id: 'i', name: 'Ivo' },
+      ],
       assistLabel: 'assists',
       assistDouble: true,
       delta: '+2',
     });
     expect(v.timeline[1]).toMatchObject({
       kind: 'own goal',
-      assists: ['Xan'],
+      assists: [{ id: 'x', name: 'Xan' }],
       assistLabel: 'with',
       assistDouble: false,
       delta: '−1',

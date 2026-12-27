@@ -20,7 +20,8 @@ import { PLAYER_NOTE_MAX, PLAYER_START_YEAR_MIN } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import type { PlayerProfileFields } from '../model/player-profile';
 
-type Field = keyof PlayerProfileFields;
+/** The fields that may be wrong: a tick is always right. */
+type Field = Exclude<keyof PlayerProfileFields, 'surnameHidden'>;
 
 /** Digits only, 1 to 999; empty is fine: the number on the shirt is optional. */
 const SHIRT = [
@@ -276,6 +277,25 @@ const MESSAGES: Record<Field, Record<string, string>> = {
               <span class="pf-error">{{ shown().surname }}</span>
             }
           </div>
+          @if (shows('surnameHidden')) {
+            <div class="k-field">
+              <label class="k-check">
+                <input
+                  type="checkbox"
+                  aria-describedby="pf-hidden-hint"
+                  formControlName="surnameHidden"
+                />
+                Hide the last name on the site
+              </label>
+              <span
+                id="pf-hidden-hint"
+                class="k-hint"
+              >
+                At the request of the person: everyone but the staff sees its
+                first letter only, "Ivan P."
+              </span>
+            </div>
+          }
           @if (shows('birthDate')) {
             <div class="k-field">
               <label for="pf-birth">Date of birth</label>
@@ -299,8 +319,8 @@ const MESSAGES: Record<Field, Record<string, string>> = {
             </div>
           }
           <p class="k-hint">
-            Everyone sees the first name and the first letter of the last name.
-            The whole last name and the birth date are seen only by the staff.
+            Everyone sees the first name and the last name. The birth date is
+            seen only by the staff, unless the person chose to show it.
           </p>
         </sfl-card>
       </div>
@@ -356,6 +376,7 @@ export class PlayerProfileFormComponent {
       nonNullable: true,
       validators: REQUIRED_TEXT,
     }),
+    surnameHidden: new FormControl(false, { nonNullable: true }),
     birthDate: new FormControl('', {
       nonNullable: true,
       validators: [birthDay],
@@ -389,7 +410,7 @@ export class PlayerProfileFormComponent {
   }
 
   /** A field with something in it is never hidden: it is sent, and it may be wrong. */
-  protected shows(field: 'note' | 'birthDate') {
+  protected shows(field: 'note' | 'birthDate' | 'surnameHidden') {
     this.events();
     return !this.quick() || !!this.form.controls[field].value;
   }

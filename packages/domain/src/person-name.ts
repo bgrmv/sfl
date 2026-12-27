@@ -4,12 +4,14 @@ export interface NamedPerson {
   name?: string | null;
   surname?: string | null;
   nickname?: string | null;
+  /** The person asked not to show the surname on the site (S10.168); none: it is open. */
+  surnameHidden?: boolean | null;
   /** The shirt number: tells namesakes apart. */
   number?: number | null;
 }
 
-/** `whole`: the surname is shown, the admin area; `initial`: only its first letter, everywhere else. */
-export type NameView = 'whole' | 'initial';
+/** `staff`: the admin area, always the whole surname; `site`: only its first letter when it is hidden. */
+export type NameView = 'staff' | 'site';
 
 const clean = (text?: string | null) => text?.trim() ?? '';
 const initial = (text: string) => `${[...text][0].toLocaleUpperCase()}.`;
@@ -45,13 +47,14 @@ const words = (text: string) =>
   );
 
 /**
- * The nickname to show where the surname is hidden: one that says the surname ("Petrov",
+ * The nickname for the site: where the surname is hidden, one that says it ("Petrov",
  * "Петров 7") is hidden with it (the owner, 2026-12-25). Empty: nothing to show.
  */
 export function publicNickname(
-  person: Pick<NamedPerson, 'nickname' | 'surname'>,
+  person: Pick<NamedPerson, 'nickname' | 'surname' | 'surnameHidden'>,
 ): string {
   const nickname = clean(person.nickname);
+  if (!person.surnameHidden) return nickname;
   const surname = words(clean(person.surname)).join(' ');
   return surname && ` ${words(nickname).join(' ')} `.includes(` ${surname} `)
     ? ''
@@ -65,13 +68,13 @@ export function publicNickname(
 export function displayName(person: NamedPerson, view: NameView): string {
   const name = clean(person.name);
   const surname = clean(person.surname);
+  const hidden = view === 'site' && person.surnameHidden;
   if (name && surname) {
-    return `${name} ${view === 'whole' ? surname : initial(surname)}`;
+    return `${name} ${hidden ? initial(surname) : surname}`;
   }
-  const known =
-    view === 'whole'
-      ? clean(person.nickname) || name || surname
-      : publicNickname(person) || name;
+  const known = hidden
+    ? publicNickname(person) || name
+    : clean(person.nickname) || name || surname;
   if (known) return known;
   const label = person.number ?? person.id.slice(-4);
   return surname ? `Player ${label}` : `Former player ${label}`;
@@ -105,4 +108,35 @@ export function displayNames(
         : shown,
     ]),
   );
+}
+
+/** `Ivan «Vanya» Petrov` in parts; an empty one is not shown. */
+export interface NameHint {
+  name: string;
+  nickname: string;
+  surname: string;
+}
+
+/**
+ * The parts of the hint at a name. A nickname made of the same words as the name and the surname
+ * says nothing new and is left out. A hidden surname on the site is "P.", and a nickname that
+ * tells it is left out. A surname that did not come (`surnameLetter` did) stays a letter in both views.
+ */
+export function nameHint(
+  person: Omit<NamedPerson, 'id' | 'number'> & { surnameLetter?: string },
+  view: NameView,
+): NameHint {
+  const name = clean(person.name);
+  const surname = clean(person.surname);
+  const letter = surname || clean(person.surnameLetter);
+  const hidden = view === 'site' && person.surnameHidden;
+  const nickname = hidden ? publicNickname(person) : clean(person.nickname);
+  const known = new Set([...words(name), ...words(surname)]);
+  const said = words(nickname);
+  const repeats = said.length > 0 && said.every(word => known.has(word));
+  return {
+    name,
+    nickname: repeats ? '' : nickname,
+    surname: surname && !hidden ? surname : letter ? initial(letter) : '',
+  };
 }

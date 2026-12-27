@@ -159,10 +159,46 @@ describe('API: own profile /me (S10.90)', () => {
     expect(user.surname).toBe('Plain');
   });
 
+  it('the person hides the own surname on the site and opens it again (S10.168)', async () => {
+    const { player, userId, token } = await playerAccount();
+    const hide = (hidden: unknown) =>
+      t
+        .api()
+        .put('/rest/me/surname')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ hidden });
+    const seen = async () =>
+      (await t.api().get(`/rest/players/${player.id}`)).body.data.displayName;
+
+    const open = await hide(false);
+    expect(open.status).toBe(200);
+    expect(open.body.data.surnameHidden).toBe(false);
+    expect(open.body.data.player.displayName).toMatch(/^Test Secret/);
+    expect(await seen()).toMatch(/^Test Secret/);
+
+    const hidden = await hide(true);
+    expect(hidden.body.data).toMatchObject({
+      surname: 'Secret',
+      surnameHidden: true,
+      player: { displayName: expect.stringMatching(/^Test S\./) },
+    });
+    expect(await seen()).toMatch(/^Test S\./);
+
+    // The other fields are saved without a word about it, so it stays hidden
+    await patch(token, { name: 'Test', surname: 'Secret', nickname: null });
+    const stored = await t
+      .model('User')
+      .findById(new Types.UUID(userId))
+      .lean();
+    expect(stored.surnameHidden).toBe(true);
+    expect((await hide('yes')).status).toBe(400);
+  });
+
   it('answers 401 without a token', async () => {
     expect((await t.api().get('/rest/me')).status).toBe(401);
     expect((await t.api().patch('/rest/me').send({ name: 'X' })).status).toBe(
       401,
     );
+    expect((await t.api().put('/rest/me/surname').send({})).status).toBe(401);
   });
 });

@@ -8,9 +8,15 @@ import type { ScoreSides } from '../lib/team-label';
   imports: [TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sfl-team-name [name]="of().a" />
+    <sfl-team-name
+      [name]="of().a"
+      [person]="of().aId"
+    />
     &ngsp;{{ of().score }}&ngsp;
-    <sfl-team-name [name]="of().b" />
+    <sfl-team-name
+      [name]="of().b"
+      [person]="of().bId"
+    />
   `,
 })
 export class ScoreLineComponent {

@@ -11,7 +11,10 @@ export const isSuccess = (status: number) => status >= 200 && status < 300;
 
 let counter = 0;
 
-/** Creates players through the API, returns them with populated users. */
+/**
+ * Creates players through the API, returns them with populated users. All of them hide the surname
+ * (S10.168), so "Secret" in an answer for a visitor is a leak.
+ */
 export async function createPlayers(t: TestApp, count: number) {
   const body = Array.from({ length: count }, () => {
     counter += 1;
@@ -32,6 +35,12 @@ export async function createPlayers(t: TestApp, count: number) {
     .post('/rest/players')
     .set('Authorization', bearer(t))
     .send({ players: body });
+  await t
+    .model('User')
+    .updateMany(
+      { nickname: { $in: body.map(p => p.nickname) } },
+      { surnameHidden: true },
+    );
 
   // The nickname is of the person (S10.95): the answer has it under `user`
   return (res.body.data as { id: string; user: { nickname: string } }[]).map(

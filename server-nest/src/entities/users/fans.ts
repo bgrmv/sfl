@@ -3,8 +3,9 @@ import { fanTallies, rankFans, type FanTally } from '@sfl/domain';
 import type { FanInput, FanOption, GameFan, TopFan } from '@sfl/schemas';
 import { Connection, Types } from 'mongoose';
 
-import { CHOOSABLE, FORMER_USER } from './story-authors';
-import { visitorName } from './visitor-name';
+import { playersOf } from './players-of';
+import { CHOOSABLE } from './story-authors';
+import { FORMER_USER, PERSON_NAME_FIELDS, visitorName } from './visitor-name';
 
 /** A fan of a published game this long ago is in the group Recent (GLOSSARY: Болельщик). */
 const RECENT_MONTHS = 6;
@@ -14,6 +15,7 @@ interface PersonDoc {
   name?: string;
   surname?: string;
   nickname?: string;
+  surnameHidden?: boolean | null;
   email?: string | null;
   roles?: unknown[];
   blockedAt?: Date | null;
@@ -31,19 +33,9 @@ export interface FanPerson {
 const uuids = (ids: readonly string[]) =>
   [...new Set(ids.filter(Boolean))].map(id => new Types.UUID(id));
 
-/** The players of the people, by the id of the account. Not `lean()`: a UUID reads as binary. */
-async function playersOf(connection: Connection, userIds: unknown[]) {
-  if (!userIds.length) return new Map<string, string>();
-  const players = await connection
-    .model('Player')
-    .find({ user: { $in: userIds } }, 'user')
-    .exec();
-  return new Map(players.map((p: any) => [String(p.user), String(p._id)]));
-}
-
 /**
  * The people of many games at once (S10.141): one read of the accounts and one of the players.
- * The public name is "Anna O." (`displayName`): never the whole surname; the page names a player
+ * The public name is `visitorName`: a hidden surname is never whole (S10.168); the page names a player
  * by the list of players it has. A deleted account is a former user.
  */
 export async function peopleOf(
@@ -54,7 +46,7 @@ export async function peopleOf(
   if (!keys.length) return new Map();
   const users = (await connection
     .model('User')
-    .find({ _id: { $in: keys } }, 'name surname nickname deceasedAt')
+    .find({ _id: { $in: keys } }, `${PERSON_NAME_FIELDS} deceasedAt`)
     .exec()) as unknown as PersonDoc[];
   const players = await playersOf(
     connection,
@@ -195,7 +187,7 @@ export async function fanTalliesOf(
 
 /**
  * The best fans (S10.141): over the career, or in one season. One read of the counted games
- * with fans, the ranking in `@sfl/domain`, then the public names: never a whole surname.
+ * with fans, the ranking in `@sfl/domain`, then the public names (`visitorName`).
  */
 export async function topFans(
   connection: Connection,

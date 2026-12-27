@@ -2487,7 +2487,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       [...w.el.querySelectorAll('.wz-pool-list li b')].map(b =>
         b.textContent!.replace(/\s+/g, ' ').trim(),
       ),
-    ).toEqual(['Comet New']);
+    ).toEqual(['Anna Kalna New']);
     // He is in the league now: the button no longer offers his name
     expect(w.el.querySelector('[data-add-player]')?.textContent).toContain(
       'Add a new player',
@@ -3704,7 +3704,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(byHand()).toEqual(['a']);
   });
 
-  it('a row is called by the nickname only, the person stands in the tooltip', () => {
+  it('a row is called by the shown name, the tooltip has the name, the nickname and the surname (S10.95)', () => {
     const w = setup();
     draft(w);
     beforeMedals(w);
@@ -3713,12 +3713,9 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       e => e.textContent?.trim() === 'P-a',
     )!;
     expect(nick).toBeTruthy();
-    expect(w.el.querySelector('table.wz-stats')?.textContent).not.toContain(
-      'Ivan',
-    );
     nick
       .querySelector('sfl-person-name')!
-      .dispatchEvent(new Event('mouseenter'));
+      .dispatchEvent(new Event('pointerenter'));
     w.fixture.detectChanges();
     expect(
       nick

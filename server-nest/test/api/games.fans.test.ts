@@ -170,7 +170,7 @@ describe('API: the fans of a game', () => {
     expect(res.body.data.fanIds).toEqual([watcher.userId, userId]);
     expect(res.body.data.fans).toEqual([
       { userId: watcher.userId, name: 'Test S.', playerId: watcher.id },
-      { userId, name: 'Ilze K.', playerId: null },
+      { userId, name: 'Ilze Kalna', playerId: null },
     ]);
     // The author of the story is a fan of this very game
     expect(res.body.data.storyAuthorFan).toBe(true);
@@ -181,8 +181,11 @@ describe('API: the fans of a game', () => {
     expect(stored.fanSince).toBeUndefined();
   });
 
-  it('the public sees the fans of a published game, never a whole surname', async () => {
+  it('the public sees the fans of a published game, never a hidden surname', async () => {
     const fan = (await newFan('Rasma', 'Liepa')).body.data as Option;
+    await t
+      .model('User')
+      .updateOne({ _id: new Types.UUID(fan.userId) }, { surnameHidden: true });
     const created = await postGame(
       t,
       gameBody(ids, {
@@ -348,12 +351,14 @@ describe('API: the fans of a game', () => {
     }[];
     const place = (id: string) => rows.findIndex(r => r.userId === id);
     expect(rows[place(ann.userId)]).toMatchObject({
-      name: 'Anna T.',
+      name: 'Anna Topfan',
       games: 3,
     });
-    expect(rows[place(bob.userId)]).toMatchObject({ name: 'Bob T.', games: 1 });
+    expect(rows[place(bob.userId)]).toMatchObject({
+      name: 'Bob Topfan',
+      games: 1,
+    });
     expect(place(ann.userId)).toBeLessThan(place(bob.userId));
-    expect(JSON.stringify(rows)).not.toContain('Topfan');
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i - 1].games).toBeGreaterThanOrEqual(rows[i].games);
     }

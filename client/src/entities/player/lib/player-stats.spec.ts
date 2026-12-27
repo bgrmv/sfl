@@ -588,12 +588,17 @@ describe('nicknameUnder: the line under the name (S10.95)', () => {
   });
 });
 
-describe('the names outside the admin area hide the surname (S10.95)', () => {
+describe('the names outside the admin area keep a hidden surname hidden (S10.95, S10.168)', () => {
   const staffSees = {
     id: 'a',
     displayName: 'Ivan P.',
     wholeName: 'Ivan Petrov',
-    user: { name: 'Ivan', surname: 'Petrov', nickname: 'Vanya' },
+    user: {
+      name: 'Ivan',
+      surname: 'Petrov',
+      surnameHidden: true,
+      nickname: 'Vanya',
+    },
   };
   const bySurname = {
     ...staffSees,
@@ -611,6 +616,9 @@ describe('the names outside the admin area hide the surname (S10.95)', () => {
   it('a nickname equal to the surname is not shown, even when the staff looks', () => {
     expect(callName(bySurname)).toBe('Ivan P.');
     expect(nicknameUnder(bySurname)).toBe('');
+    // Open: the nickname is as the person wrote it
+    const open = { ...bySurname.user, surnameHidden: false };
+    expect(callName({ ...bySurname, user: open })).toBe('Petrov');
   });
 
   it('the admin area shows everything', () => {

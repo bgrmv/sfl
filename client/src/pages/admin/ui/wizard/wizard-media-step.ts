@@ -124,7 +124,11 @@ import { WizardState } from '../../model/wizard.state';
                           change(m, { playerIds: without(m.playerIds, id) })
                         "
                       >
-                        {{ w.nameOf(id) }} ×
+                        <sfl-person-name
+                          [of]="id"
+                          [text]="w.nameOf(id)"
+                        />
+                        &ngsp;×
                       </button>
                     }
                   </div>
@@ -172,9 +176,11 @@ export class WizardMediaStepComponent {
   }));
   /** Who played the game: nobody else is offered. */
   private readonly squad = computed<SelectOption[]>(() =>
-    this.w
-      .rows()
-      .map(r => ({ id: r.playerId, label: this.w.nameOf(r.playerId) })),
+    this.w.rows().map(r => ({
+      id: r.playerId,
+      label: this.w.nameOf(r.playerId),
+      person: r.playerId,
+    })),
   );
   protected readonly url = mediaUrl;
 

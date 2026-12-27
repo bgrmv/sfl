@@ -23,6 +23,8 @@ export interface CalendarInput extends TournamentInput {
 export interface PlayedRow {
   /** The place in the queue; a match of the play-off is named by its round. */
   label: string;
+  firstId: string;
+  secondId: string;
   first: string;
   second: string;
   score: string;
@@ -33,6 +35,8 @@ export interface PlayedRow {
 
 export interface AheadRow {
   order: number;
+  firstId: string;
+  secondId: string;
   first: string;
   second: string;
   /** From the calendar of the organizer, not from the rule of the pairs. */
@@ -60,6 +64,8 @@ export function calendarView(input: CalendarInput) {
   );
   const row = (label: string, g: (typeof regular)[number]): PlayedRow => ({
     label,
+    firstId: g.first,
+    secondId: g.second,
     first: name(g.first),
     second: name(g.second),
     score: `${g.scoreFirst}:${g.scoreSecond}`,
@@ -108,6 +114,8 @@ export function calendarView(input: CalendarInput) {
   const fit = projected.length - (saturdays?.short ?? 0);
   const ahead = projected.map((g, i): AheadRow => ({
     order: g.order,
+    firstId: g.first,
+    secondId: g.second,
     first: name(g.first),
     second: name(g.second),
     planned: g.calendar !== null,

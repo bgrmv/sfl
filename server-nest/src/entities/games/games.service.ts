@@ -177,6 +177,9 @@ export class GamesService {
       ...(authors.get(idOf(g))?.deceased
         ? { storyAuthorDeceased: true }
         : null),
+      ...(authors.get(idOf(g))?.playerId
+        ? { storyAuthorPlayerId: authors.get(idOf(g))!.playerId }
+        : null),
       // A fan belongs to a game: the author is marked when he is a fan of this one
       storyAuthorFan: !!idOf(g) && !!fansOf(g)?.includes(idOf(g)),
       ...(fansOf(g) ? { fans: namedFans(fansOf(g)!, people) } : null),

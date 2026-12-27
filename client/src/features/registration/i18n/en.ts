@@ -2,7 +2,7 @@ export const EN = {
   title: 'Create your account',
   google: 'Google account:',
   whoSees:
-    'Your name and the first letter of your surname are shown next to your comments; the whole surname is seen only by the staff.',
+    'Your name and surname are shown on the site, for example next to your comments. You can hide the surname in your profile: then only its first letter is shown.',
   suggests: (name: string) => `Google suggests: ${name}`,
   use: 'Use it',
   agree: 'I agree to the',

@@ -128,7 +128,12 @@ export interface BoardSide {
             [named]="true"
           />
           <div class="who">
-            <h2>{{ s.side.name }}</h2>
+            <h2>
+              <sfl-person-name
+                [of]="s.side.id"
+                [text]="s.side.name"
+              />
+            </h2>
             @if (s.side.form) {
               <sfl-form-dots
                 [form]="s.side.form"
@@ -144,7 +149,10 @@ export interface BoardSide {
         class="summary"
         data-summary
       >
-        {{ text }}
+        <sfl-people-text
+          [text]="text"
+          [people]="[a(), b()]"
+        />
       </p>
     }
   `,

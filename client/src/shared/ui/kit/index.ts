@@ -36,7 +36,9 @@ export * from './layout';
 export * from './keep-place';
 export * from './info-tip';
 export * from './name-tip';
+export * from './person-directory';
 export * from './person-name';
+export * from './people-text';
 export * from './picture-url';
 export * from './fan-mark';
 export * from './memorial-ribbon';
@@ -47,6 +49,7 @@ import { HeightVarDirective, ScrollEdgesDirective } from './layout';
 import { InfoTipComponent } from './info-tip';
 import { NameTipComponent } from './name-tip';
 import { PersonNameComponent } from './person-name';
+import { PeopleTextComponent } from './people-text';
 import {
   AvatarComponent,
   BadgeComponent,
@@ -116,6 +119,7 @@ export const KIT = [
   KeepPlaceDirective,
   InfoTipComponent,
   PersonNameComponent,
+  PeopleTextComponent,
   NameTipComponent,
   StatChipsComponent,
   SystemSwitchComponent,

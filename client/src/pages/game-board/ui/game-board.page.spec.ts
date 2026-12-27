@@ -718,7 +718,8 @@ describe('GameBoardPageComponent: the story of the game (S10.39)', () => {
   it('a short story is shown whole, by paragraphs, with its author and no button', () => {
     const el = render(
       withStory('A windy day.\n\nA late winner.', {
-        storyAuthor: 'Ivo P. (Ivo11)',
+        storyAuthor: 'Ivo Petrov',
+        storyAuthorPlayerId: 'ivo',
       }),
     );
     expect(
@@ -728,7 +729,12 @@ describe('GameBoardPageComponent: the story of the game (S10.39)', () => {
     ).toEqual(['A windy day.', 'A late winner.']);
     expect(
       block(el)!.querySelector('[data-story-author]')?.textContent,
-    ).toMatch(/Written by\s+Ivo P\. \(Ivo11\)/);
+    ).toMatch(/Written by\s+Ivo Petrov/);
+    expect(
+      block(el)!
+        .querySelector('[data-story-author] sfl-person-name')
+        ?.textContent?.trim(),
+    ).toBe('Ivo Petrov');
     expect(toggle(el)).toBeNull();
   });
 

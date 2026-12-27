@@ -366,6 +366,8 @@ export async function mergeUsers(
         if (filled.birthDate && source.birthdayVisibility) {
           filled.birthdayVisibility = source.birthdayVisibility;
         }
+        // Hidden by either of the two stays hidden (S10.168)
+        if (source.surnameHidden) filled.surnameHidden = true;
         await connection
           .model('User')
           .updateOne(

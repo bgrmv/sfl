@@ -12,6 +12,7 @@ const fields = {
   number: '14',
   name: 'Ivan',
   surname: 'Petrov',
+  surnameHidden: false,
   birthDate: '1991-03-02',
   note: ' The tall one ',
   position: 'DEF',
@@ -77,8 +78,23 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       position: null,
       positionDetail: null,
       startYear: null,
-      user: { name: 'Ivan', surname: 'Petrov', birthDate: null },
+      user: {
+        name: 'Ivan',
+        surname: 'Petrov',
+        surnameHidden: false,
+        birthDate: null,
+      },
     });
+  });
+
+  it('a surname hidden at the request of the person (S10.168)', () => {
+    const hidden = { ...fields, surnameHidden: true };
+    expect(
+      profileOf({ user: { surname: 'Petrov', surnameHidden: true } })
+        .surnameHidden,
+    ).toBe(true);
+    expect(createBodyOf(hidden).user.surnameHidden).toBe(true);
+    expect(patchBodyOf(hidden).user.surnameHidden).toBe(true);
   });
 
   it('the rows: everybody, the numbers of the season, zeros for who did not play', () => {

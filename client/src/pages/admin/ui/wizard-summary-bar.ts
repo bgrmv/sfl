@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { IconComponent } from '@shared/ui/kit';
+import { IconComponent, TeamNameComponent } from '@shared/ui/kit';
 import type { SummarySide } from '../model/wizard-summary';
 
 /**
@@ -9,7 +9,7 @@ import type { SummarySide } from '../model/wizard-summary';
  */
 @Component({
   selector: 'sfl-wizard-summary-bar',
-  imports: [IconComponent],
+  imports: [IconComponent, TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -134,7 +134,12 @@ import type { SummarySide } from '../model/wizard-summary';
             [size]="34"
           />
           <div class="info">
-            <div class="name">{{ s.name }}</div>
+            <div class="name">
+              <sfl-team-name
+                [name]="s.name"
+                [person]="s.captainId"
+              />
+            </div>
             <ul [attr.aria-label]="'Numbers of ' + s.name">
               <li>
                 <sfl-icon

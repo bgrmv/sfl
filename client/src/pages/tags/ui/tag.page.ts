@@ -143,7 +143,10 @@ const FIRST = 12;
               @for (x of p.players; track x.id) {
                 <li>
                   <a [routerLink]="['/players', x.id] | sflPage">
-                    {{ x.displayName }}
+                    <sfl-person-name
+                      [of]="x.id"
+                      [text]="x.displayName"
+                    />
                   </a>
                 </li>
               }

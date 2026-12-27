@@ -342,18 +342,32 @@ type SectionId = 'required' | GameTodoKind;
           }
           <span class="meta">
             @if (item.place) {
-              <span class="place">{{ item.place }}</span>
+              <span class="place">
+                <sfl-people-text
+                  [text]="item.place"
+                  [people]="w.named()"
+                />
+              </span>
               ·
             }
             @if (item.doneAt) {
-              closed by {{ item.doneByName || 'someone' }}
+              closed by
+              <sfl-person-name
+                [of]="item.doneBy"
+                [text]="item.doneByName || 'someone'"
+              />
+              &ngsp;
               @if (item.doneReason) {
                 : {{ item.doneReason }}
               }
             } @else if (right === 'own') {
               yours: you close it
             } @else {
-              closes: {{ item.createdByName || 'someone' }}
+              closes:
+              <sfl-person-name
+                [of]="item.createdBy"
+                [text]="item.createdByName || 'someone'"
+              />
             }
             @if (t.answered(item)) {
               ·
@@ -382,7 +396,12 @@ type SectionId = 'required' | GameTodoKind;
               @for (r of item.replies; track r.id) {
                 <li>
                   {{ r.text }}
-                  <span class="meta">{{ r.createdByName || 'someone' }}</span>
+                  <span class="meta">
+                    <sfl-person-name
+                      [of]="r.createdBy"
+                      [text]="r.createdByName || 'someone'"
+                    />
+                  </span>
                 </li>
               }
             </ul>
@@ -492,7 +511,12 @@ type SectionId = 'required' | GameTodoKind;
               name="flag"
               [size]="14"
             />
-            About: {{ placeOf(a) }}
+            About:
+            <sfl-people-text
+              [text]="placeOf(a)"
+              [people]="w.named()"
+            />
+            &ngsp;
             <button
               sflBtn
               size="sm"

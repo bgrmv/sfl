@@ -58,12 +58,14 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
       'Note',
       'First name',
       'Last name',
+      'Hide the last name on the site',
       'Date of birth',
     ]);
     for (const input of el.querySelectorAll('input, textarea'))
       expect(
         input.getAttribute('aria-label') ??
-          el.querySelector(`label[for="${input.id}"]`),
+          el.querySelector(`label[for="${input.id}"]`) ??
+          input.closest('label'),
       ).not.toBeNull();
   });
 

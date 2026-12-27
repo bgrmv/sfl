@@ -172,7 +172,10 @@ const FIRST = 6;
                 <span class="body">
                   <span>
                     <span class="name">
-                      {{ p.name }}
+                      <sfl-person-name
+                        [of]="p.id"
+                        [text]="p.name"
+                      />
                     </span>
                     @if (p.nickname) {
                       <span class="k-muted k-small nickname">

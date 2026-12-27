@@ -750,6 +750,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'SkippedWeek',
       'StatsRange',
       'StoryAuthorOption',
+      'SurnameInput',
       'Tag',
       'TagInput',
       'TagListInput',
