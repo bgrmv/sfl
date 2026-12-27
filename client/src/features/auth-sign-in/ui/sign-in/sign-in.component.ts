@@ -13,6 +13,15 @@ import { safeReturnUrl } from '@shared/auth/return-url';
 import { finalize } from 'rxjs';
 import { environment } from '@environment/environment';
 import { ButtonDirective, PageDirective, PageLinkPipe } from '@shared/ui/kit';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { SIGN_IN_TEXTS } from '../../i18n';
+
+/** Seen only by a developer, never on the site. */
+const DEV = {
+  button: 'Dev sign-in (first admin)', // i18n-same
+  hint: 'Local development only: no Google, no password.', // i18n-same
+  refused: 'Dev sign-in works only on a local server.', // i18n-same
+};
 
 /**
  * Google is the only way in (S8.19, ADR 0026): the person signs in with the
@@ -33,8 +42,14 @@ export class SignInComponent {
 
   private readonly authService = inject(AuthService);
 
+  protected readonly t = SIGN_IN_TEXTS;
+
+  protected readonly words = ACCOUNT_TEXTS;
+
   /** The page of Google; the browser leaves the app and comes back signed in. */
   readonly googleUrl = this.authService.googleSignInUrl();
+
+  protected readonly dev = DEV;
 
   readonly devSignIn = environment.devSignIn;
 
@@ -74,7 +89,5 @@ export class SignInComponent {
 
 /** What the person on the page needs to read; the details stay in the console. */
 function signInErrorMessage(error: ApiError): string {
-  return error.code === 'NOT_FOUND'
-    ? 'Dev sign-in works only on a local server.'
-    : apiErrorMessage(error);
+  return error.code === 'NOT_FOUND' ? DEV.refused : apiErrorMessage(error);
 }

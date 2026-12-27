@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RegisterFormComponent } from '@features/registration';
+import {
+  REGISTRATION_TEXTS,
+  RegisterFormComponent,
+} from '@features/registration';
 import { KIT } from '@shared/ui/kit';
 
 /** The page Google sends a new person to when registration is open (S8.20). */
@@ -13,8 +16,8 @@ import { KIT } from '@shared/ui/kit';
       style="max-width:520px"
     >
       <sfl-page-head
-        title="Welcome to the league"
-        lead="One step left: tell us who you are."
+        [title]="t().page.title"
+        [lead]="t().page.lead"
       />
       <sfl-card>
         <sfl-register-form />
@@ -22,4 +25,6 @@ import { KIT } from '@shared/ui/kit';
     </div>
   `,
 })
-export class RegisterPageComponent {}
+export class RegisterPageComponent {
+  protected readonly t = REGISTRATION_TEXTS;
+}

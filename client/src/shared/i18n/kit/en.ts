@@ -67,6 +67,7 @@ export const EN = {
     course: (a: string, b: string, scores: string) =>
       `${a} against ${b}, the score after each goal: ${scores}`,
   },
+  date: { day: 'Day', month: 'Month', year: 'Year' },
   month: {
     label: 'Month calendar',
     /** From Monday to Sunday */

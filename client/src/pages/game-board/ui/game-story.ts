@@ -8,6 +8,7 @@ import {
 import { paragraphsOf, textPreview } from '@entities/game';
 import { FanMarkComponent, MemorialRibbonComponent } from '@shared/ui/kit';
 import { GAME_PAGE_TEXTS } from '../i18n';
+import { authorText } from '@shared/i18n/league/author-text';
 
 /** About six lines on a desktop: a longer story opens by the button. */
 const PREVIEW = 400;
@@ -56,7 +57,7 @@ const PREVIEW = 400;
         class="k-hint"
         data-story-author
       >
-        {{ t().writtenBy(author()) }}
+        {{ t().writtenBy(authorText(author())) }}
         @if (authorDeceased()) {
           <sfl-memorial-ribbon [size]="14" />
         }
@@ -88,6 +89,7 @@ const PREVIEW = 400;
   `,
 })
 export class GameStoryComponent {
+  protected readonly authorText = authorText;
   protected readonly t = GAME_PAGE_TEXTS;
   readonly text = input.required<string>();
   readonly author = input('');

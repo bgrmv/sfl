@@ -1,7 +1,9 @@
+import { loadTexts } from '@shared/i18n';
+import { showLanguage } from '@shared/i18n/language';
 import { TestBed } from '@angular/core/testing';
 import type { Birthday, BirthdayInput } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProfileService } from '../api/profile.service';
 import { BirthdayCardComponent } from './birthday-card.component';
 
@@ -138,5 +140,32 @@ describe('Birthday in the profile (S10.180)', () => {
     expect(el.querySelector('[role="alert"]')).not.toBeNull();
     expect(chosen()).toBe('With age');
     expect(button('Save').disabled).toBe(false);
+  });
+
+  describe('in the language of the page (S10.205)', () => {
+    afterEach(() => showLanguage('en'));
+
+    it('the choice and the months are the same under other words', async () => {
+      const { el, chosen, button, click, setBirthday, submit } = setup({
+        birthDate: '1991-03-02',
+        visibility: 'day',
+      });
+      showLanguage('ru');
+      await loadTexts('ru');
+      TestBed.tick();
+      expect(chosen()).toBe('День и месяц');
+      expect(
+        el
+          .querySelector<HTMLSelectElement>('#birthday-date-month')!
+          .selectedOptions[0].textContent!.trim(),
+      ).toBe('Март');
+      click('С возрастом');
+      expect(button('Сохранить').disabled).toBe(false);
+      submit();
+      expect(setBirthday).toHaveBeenCalledWith({
+        birthDate: '1991-03-02',
+        visibility: 'age',
+      });
+    });
   });
 });

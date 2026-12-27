@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 
 /** Page not found, 404 of the design. */
 @Component({
@@ -24,16 +25,16 @@ import { KIT } from '@shared/ui/kit';
         />
         4
       </div>
-      <h1>Offside. No such page.</h1>
+      <h1>{{ t().notFound.title }}</h1>
       <p class="k-muted">
-        The link is old or the player was removed. Try the list.
+        {{ t().notFound.text }}
       </p>
       <div class="k-row">
         <a
           sflBtn
           routerLink="/home"
         >
-          Home
+          {{ t().menu.pages['/home'] }}
         </a>
         <a
           *sflPage="'/stats'"
@@ -41,13 +42,15 @@ import { KIT } from '@shared/ui/kit';
           variant="ghost"
           routerLink="/stats"
         >
-          All players
+          {{ t().notFound.players }}
         </a>
       </div>
     </div>
   `,
 })
-export class NotFoundPageComponent {}
+export class NotFoundPageComponent {
+  protected readonly t = SHELL_TEXTS;
+}
 
 /** Gallery of block states: loading, empty, error (board "States"). */
 @Component({

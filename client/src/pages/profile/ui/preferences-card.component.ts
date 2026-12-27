@@ -19,22 +19,18 @@ import {
 } from '@shared/store/rating-system.store';
 import { ThemeStore } from '@shared/store/theme.store';
 import { KIT } from '@shared/ui/kit';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
+import { PROFILE_TEXTS } from '../i18n';
 
 /** The options of a switch: the first is the site's own way, kept as no choice at all. */
-const SEASONS = {
-  'Current season': null,
-  'Last opened': 'last',
-  'All time': 'career',
-} as const;
-const VIEWS = {
-  'As the page has it': null,
-  Table: 'table',
-  Cards: 'cards',
-} as const;
-const VALUES = { Total: null, 'Per game': 'game' } as const;
+const SEASONS = { current: null, last: 'last', career: 'career' } as const;
+const VIEWS = { page: null, table: 'table', cards: 'cards' } as const;
+const VALUES = { total: null, game: 'game' } as const;
 
-const labelOf = (options: Record<string, string | null>, value?: string) =>
-  Object.keys(options).find(label => options[label] === value) ??
+const keyOf = (options: Record<string, string | null>, value?: string) =>
+  Object.keys(options).find(key => options[key] === value) ??
   Object.keys(options)[0];
 
 /** How the pages open for me (S10.169). Every switch is saved at once. */
@@ -45,68 +41,70 @@ const labelOf = (options: Record<string, string | null>, value?: string) =>
   template: `
     <sfl-card
       flag="FF_PROFILE_PREFERENCES"
-      title="Preferences"
+      [title]="t().title"
     >
       <p class="k-small k-muted">
-        How the pages open for you, on every device. The switches on the pages
-        still work as before.
+        {{ t().lead }}
       </p>
       <div class="k-field">
-        <span class="k-label">Season</span>
+        <span class="k-label">{{ t().season }}</span>
         <sfl-segmented
-          label="Season"
+          [label]="t().season"
           [options]="seasons"
+          [labels]="t().seasons"
           [value]="season()"
           (changed)="pickSeason($event)"
         />
         <span class="k-hint">
-          Games has no all-time list: there it opens the current season.
+          {{ t().seasonHint }}
         </span>
       </div>
       <div class="k-field">
-        <span class="k-label">View of lists</span>
+        <span class="k-label">{{ t().view }}</span>
         <sfl-segmented
-          label="View of lists"
+          [label]="t().view"
           [options]="views"
+          [labels]="t().views"
           [value]="view()"
           (changed)="pickView($event)"
         />
       </div>
       <div class="k-field">
-        <span class="k-label">Numbers in Statistics</span>
+        <span class="k-label">{{ t().values }}</span>
         <sfl-segmented
-          label="Numbers in Statistics"
+          [label]="t().values"
           [options]="values"
+          [labels]="t().valueNames"
           [value]="value()"
           (changed)="pickValues($event)"
         />
       </div>
       <div class="k-field">
-        <span class="k-label">Scoring system</span>
+        <span class="k-label">{{ t().system }}</span>
         <sfl-segmented
-          label="Scoring system"
+          [label]="t().system"
           [options]="systems"
+          [labels]="league().systems"
           [value]="rating.system()"
           (changed)="pickSystem($any($event))"
         />
         <span class="k-hint">
-          Seasons before S26/27 have only Ancient. The switch at a table changes
-          this too.
+          {{ t().systemHint }}
         </span>
       </div>
       <div
         *sflFeature="'FF_SHELL_THEME_SWITCH'"
         class="k-field"
       >
-        <span class="k-label">Theme</span>
+        <span class="k-label">{{ shell().theme.name }}</span>
         <sfl-theme-switch />
-        <span class="k-hint">Auto: as your device has it.</span>
+        <span class="k-hint">{{ t().themeHint }}</span>
       </div>
       <div
         *sflFeature="'FF_SHELL_LANGUAGE'"
         class="k-field"
       >
-        <span class="k-label">Language</span>
+        <span class="k-label">{{ shell().language.name }}</span>
         <sfl-language-switch withBrowser />
       </div>
       <div class="k-row">
@@ -117,13 +115,13 @@ const labelOf = (options: Record<string, string | null>, value?: string) =>
           [disabled]="untouched()"
           (click)="reset()"
         >
-          Reset to defaults
+          {{ t().reset }}
         </button>
         <span
           class="k-muted k-small"
           role="status"
         >
-          {{ saved() ? 'Saved' : '' }}
+          {{ saved() ? words().saved : '' }}
         </span>
       </div>
       @if (error()) {
@@ -143,6 +141,11 @@ export class PreferencesCardComponent {
   private readonly theme = inject(ThemeStore);
   private readonly language = inject(LanguageStore);
 
+  protected readonly t = computed(() => PROFILE_TEXTS().preferences);
+  protected readonly words = ACCOUNT_TEXTS;
+  protected readonly shell = SHELL_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
+
   protected readonly seasons = Object.keys(SEASONS);
   protected readonly views = Object.keys(VIEWS);
   protected readonly values = Object.keys(VALUES);
@@ -150,11 +153,11 @@ export class PreferencesCardComponent {
 
   private readonly current = this.store.current;
   protected readonly season = computed(() =>
-    labelOf(SEASONS, this.current().season),
+    keyOf(SEASONS, this.current().season),
   );
-  protected readonly view = computed(() => labelOf(VIEWS, this.current().view));
+  protected readonly view = computed(() => keyOf(VIEWS, this.current().view));
   protected readonly value = computed(() =>
-    labelOf(VALUES, this.current().values),
+    keyOf(VALUES, this.current().values),
   );
   protected readonly untouched = computed(
     () =>
@@ -167,16 +170,16 @@ export class PreferencesCardComponent {
   protected readonly saved = signal(false);
   protected readonly error = signal('');
 
-  protected pickSeason(label: string) {
-    this.save({ season: SEASONS[label as keyof typeof SEASONS] });
+  protected pickSeason(key: string) {
+    this.save({ season: SEASONS[key as keyof typeof SEASONS] });
   }
 
-  protected pickView(label: string) {
-    this.save({ view: VIEWS[label as keyof typeof VIEWS] });
+  protected pickView(key: string) {
+    this.save({ view: VIEWS[key as keyof typeof VIEWS] });
   }
 
-  protected pickValues(label: string) {
-    this.save({ values: VALUES[label as keyof typeof VALUES] });
+  protected pickValues(key: string) {
+    this.save({ values: VALUES[key as keyof typeof VALUES] });
   }
 
   protected pickSystem(system: RatingSystemName) {

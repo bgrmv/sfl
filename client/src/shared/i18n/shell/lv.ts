@@ -119,6 +119,20 @@ export const LV: ShellTexts = {
     follow: 'Sekojiet mums',
     news: 'Kas jauns',
   },
+  welcome: {
+    title: 'Laipni lūdzam SFL',
+    beta: 'Beta',
+    what: 'Šī ir mūsu sestdienu futbola līgas vietnes beta versija.',
+    state:
+      'Mēs vietni vēl veidojam un daudz ko pārbaudām. Kaut kas var vēl nedarboties vai rādīt kļūdas.',
+    list: 'Kas jau darbojas',
+    close: 'Skaidrs',
+  },
+  notFound: {
+    title: 'Aizmugure! Šādas lapas nav.',
+    text: 'Saite ir novecojusi vai spēlētājs ir dzēsts. Pameklējiet sarakstā.',
+    players: 'Visi spēlētāji',
+  },
   titles: {
     Home: 'Sākums',
     'Sign In': 'Pieslēgšanās',

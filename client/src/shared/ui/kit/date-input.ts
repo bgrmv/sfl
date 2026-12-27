@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   forwardRef,
   input,
   linkedSignal,
@@ -10,6 +11,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 import { monthName } from '../../lib/dates';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 interface Parts {
   day: string;
@@ -64,8 +66,8 @@ function partsOf(iso: string): Parts {
         inputmode="numeric"
         maxlength="2"
         autocomplete="off"
-        placeholder="Day"
-        aria-label="Day"
+        [placeholder]="t().date.day"
+        [attr.aria-label]="t().date.day"
         [id]="inputId()"
         [value]="parts().day"
         [disabled]="disabled()"
@@ -74,7 +76,7 @@ function partsOf(iso: string): Parts {
       />
       <select
         class="k-select"
-        aria-label="Month"
+        [attr.aria-label]="t().date.month"
         [id]="inputId() + '-month'"
         [disabled]="disabled()"
         [attr.aria-invalid]="invalid()"
@@ -84,9 +86,9 @@ function partsOf(iso: string): Parts {
           value=""
           [selected]="!parts().month"
         >
-          Month
+          {{ t().date.month }}
         </option>
-        @for (m of months; track m.value) {
+        @for (m of months(); track m.value) {
           <option
             [value]="m.value"
             [selected]="m.value === parts().month"
@@ -100,8 +102,8 @@ function partsOf(iso: string): Parts {
         inputmode="numeric"
         maxlength="4"
         autocomplete="off"
-        placeholder="Year"
-        aria-label="Year"
+        [placeholder]="t().date.year"
+        [attr.aria-label]="t().date.year"
         [id]="inputId() + '-year'"
         [value]="parts().year"
         [disabled]="disabled()"
@@ -121,10 +123,13 @@ export class DateInputComponent implements ControlValueAccessor {
   /** A changed value, once the focus leaves the three parts. */
   readonly committed = output<string>();
 
-  protected readonly months = Array.from({ length: 12 }, (_, i) => ({
-    value: String(i + 1).padStart(2, '0'),
-    name: monthName(i),
-  }));
+  protected readonly t = KIT_TEXTS;
+  protected readonly months = computed(() =>
+    Array.from({ length: 12 }, (_, i) => ({
+      value: String(i + 1).padStart(2, '0'),
+      name: monthName(i),
+    })),
+  );
   protected readonly disabled = signal(false);
   /** As typed: "05" stays "05" while its own value comes back. */
   protected readonly parts = linkedSignal<string, Parts>({

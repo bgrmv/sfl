@@ -42,5 +42,6 @@ export const RU: LeagueTexts = {
   nextSaturday: day => `Ближайшая суббота: ${day}.`,
   players: n => count(n, 'игрок', 'игрока', 'игроков'),
   points: n => count(n, 'очко', 'очка', 'очков'),
+  formerUser: 'Бывший участник',
   allTime: { name: 'Все сезоны', inline: 'все сезоны' },
 };

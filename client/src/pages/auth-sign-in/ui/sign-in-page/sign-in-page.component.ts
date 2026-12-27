@@ -6,6 +6,7 @@ import { FeatureDirective } from '@shared/ui/kit';
 import { catchError, map, of } from 'rxjs';
 
 import { AccessRequestComponent } from '../access-request/access-request.component';
+import { ACCESS_TEXTS } from '../../i18n';
 
 /**
  * The sign-in page. When registration is open (S8.20) a new person simply
@@ -22,8 +23,7 @@ import { AccessRequestComponent } from '../access-request/access-request.compone
           class="k-hint"
           data-testid="registration-hint"
         >
-          New here? Continue with Google: you will create an account in one
-          step.
+          {{ t().newHere }}
         </p>
       } @else if (registrationOpen() === false) {
         <sfl-access-request *sflFeature="'FF_SIGN_IN_REQUEST'" />
@@ -34,6 +34,7 @@ import { AccessRequestComponent } from '../access-request/access-request.compone
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignInPageComponent {
+  protected readonly t = ACCESS_TEXTS;
   /** `undefined` while asking: neither the hint nor the form flashes. */
   protected readonly registrationOpen = toSignal(
     inject(RegistrationService)

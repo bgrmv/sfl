@@ -10,6 +10,8 @@ import { apiErrorMessage, formIssueText } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { ButtonDirective } from '@shared/ui/kit';
 import { AccessRequestService } from '../../api/access-request.service';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { ACCESS_TEXTS } from '../../i18n';
 
 /**
  * "No access yet?" under "Continue with Google" (S8.26): the name and the
@@ -26,8 +28,7 @@ import { AccessRequestService } from '../../api/access-request.service';
         class="k-callout"
         role="status"
       >
-        Thank you. When the administrator lets you in, sign in with Google under
-        {{ sentTo() }}.
+        {{ t().sent(sentTo()) }}
       </p>
     } @else if (!open()) {
       <button
@@ -36,7 +37,7 @@ import { AccessRequestService } from '../../api/access-request.service';
         type="button"
         (click)="open.set(true)"
       >
-        No access yet? Request it
+        {{ t().open }}
       </button>
     } @else {
       <form
@@ -47,10 +48,10 @@ import { AccessRequestService } from '../../api/access-request.service';
           id="access-request-title"
           class="k-label"
         >
-          Request access
+          {{ t().title }}
         </h2>
         <div class="k-field">
-          <label for="request-name">Name</label>
+          <label for="request-name">{{ words().name }}</label>
           <input
             id="request-name"
             class="k-input"
@@ -61,7 +62,7 @@ import { AccessRequestService } from '../../api/access-request.service';
           />
         </div>
         <div class="k-field">
-          <label for="request-surname">Surname</label>
+          <label for="request-surname">{{ words().surname }}</label>
           <input
             id="request-surname"
             class="k-input"
@@ -72,7 +73,7 @@ import { AccessRequestService } from '../../api/access-request.service';
           />
         </div>
         <div class="k-field">
-          <label for="request-nickname">Nickname (if you have one)</label>
+          <label for="request-nickname">{{ t().nickname }}</label>
           <input
             id="request-nickname"
             class="k-input"
@@ -82,7 +83,7 @@ import { AccessRequestService } from '../../api/access-request.service';
           />
         </div>
         <div class="k-field">
-          <label for="request-email">Your Google address</label>
+          <label for="request-email">{{ t().address }}</label>
           <input
             id="request-email"
             class="k-input"
@@ -93,8 +94,7 @@ import { AccessRequestService } from '../../api/access-request.service';
             (input)="email.set($any($event.target).value)"
           />
           <span class="k-hint">
-            Seen only by the administrator. You will sign in with Google under
-            it.
+            {{ t().addressHint }}
           </span>
         </div>
         @if (error()) {
@@ -110,7 +110,7 @@ import { AccessRequestService } from '../../api/access-request.service';
           type="submit"
           [disabled]="sending() || !ready()"
         >
-          {{ sending() ? 'Sending…' : 'Send the request' }}
+          {{ sending() ? t().sending : t().send }}
         </button>
       </form>
     }
@@ -119,6 +119,8 @@ import { AccessRequestService } from '../../api/access-request.service';
 export class AccessRequestComponent {
   private readonly requests = inject(AccessRequestService);
 
+  protected readonly t = ACCESS_TEXTS;
+  protected readonly words = ACCOUNT_TEXTS;
   protected readonly open = signal(false);
   protected readonly name = signal('');
   protected readonly surname = signal('');
