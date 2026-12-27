@@ -13,6 +13,7 @@ const fields = {
   name: 'Ivan',
   surname: 'Petrov',
   surnameHidden: false,
+  nicknameHidden: false,
   birthDate: '1991-03-02',
   note: ' The tall one ',
   position: 'DEF',
@@ -63,6 +64,20 @@ describe('the profile of a player in the admin area (S10.106)', () => {
     ).toEqual({ nickname: 'Kid', user: { name: 'Ivan', surname: 'Petrov' } });
   });
 
+  it('a nickname is not required; the hidden one is sent with its mark (S10.218)', () => {
+    const named = { ...EMPTY_PROFILE, name: 'Ivan', surname: 'Petrov' };
+    expect(createBodyOf(named)).toEqual({
+      user: { name: 'Ivan', surname: 'Petrov' },
+    });
+    expect(patchBodyOf({ ...named, nickname: ' ' }).nickname).toBeNull();
+    const hidden = { ...named, nickname: 'Twin', nicknameHidden: true };
+    expect(createBodyOf(hidden).user).toMatchObject({ nicknameHidden: true });
+    expect(patchBodyOf(hidden).user).toMatchObject({ nicknameHidden: true });
+    expect(
+      profileOf({ user: { nickname: 'Twin', nicknameHidden: true } }),
+    ).toMatchObject({ nickname: 'Twin', nicknameHidden: true });
+  });
+
   it('a change sends every field, so an emptied one is cleared', () => {
     expect(
       patchBodyOf({
@@ -82,6 +97,7 @@ describe('the profile of a player in the admin area (S10.106)', () => {
         name: 'Ivan',
         surname: 'Petrov',
         surnameHidden: false,
+        nicknameHidden: false,
         birthDate: null,
       },
     });
@@ -135,6 +151,7 @@ describe('the profile of a player in the admin area (S10.106)', () => {
       picture: 'avatars/admin',
       no: 14,
       who: { name: 'Ivan', nickname: 'Twin', surname: 'Petrov' },
+      hidden: '',
       letters: 'IP',
       deceased: false,
       archived: false,
@@ -147,6 +164,7 @@ describe('the profile of a player in the admin area (S10.106)', () => {
     });
     expect(rows[1]).toMatchObject({
       who: { name: '', nickname: '', surname: '' },
+      hidden: '',
       picture: null,
       letters: 'NE',
       games: 0,

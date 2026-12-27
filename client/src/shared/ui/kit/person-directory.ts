@@ -7,6 +7,8 @@ export interface KnownPerson {
   /** Only when the server sent it: a hidden one goes to the staff alone (S10.168). */
   surname?: string;
   surnameHidden?: boolean;
+  /** The same for the nickname (S10.218). */
+  nicknameHidden?: boolean;
   surnameLetter?: string;
 }
 
@@ -21,6 +23,7 @@ interface SentUser {
   nickname?: string;
   surname?: string;
   surnameHidden?: boolean;
+  nicknameHidden?: boolean;
   initials?: string;
 }
 
@@ -37,12 +40,13 @@ export class PersonDirectory {
     for (const { id, user } of players) {
       if (!user || typeof user !== 'object') continue;
       const sent = user as SentUser;
-      const { name, nickname, surname, surnameHidden, initials } = sent;
+      const { name, nickname, surname, initials } = sent;
       const person = {
         name,
         nickname,
         surname,
-        surnameHidden,
+        surnameHidden: sent.surnameHidden,
+        nicknameHidden: sent.nicknameHidden,
         surnameLetter: initials && [...initials][1],
       };
       known.set(id, person);

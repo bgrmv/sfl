@@ -54,10 +54,8 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
       >;
     }
   >({
-    nickname: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    // Not required (S10.218)
+    nickname: new FormControl('', { nonNullable: true }),
     // No number by default: the shirt number is optional (S10.106); digits only, 1 to 999
     number: new FormControl<number | null>(null, {
       validators: [
@@ -108,6 +106,8 @@ export class CreatePlayerDialogComponent implements OnInit, AfterViewInit {
     const number = String(player.number ?? '').trim();
     if (number) player.number = Number(number);
     else delete player.number;
+    const named = player as { nickname?: string };
+    named.nickname = named.nickname?.trim() || undefined;
     const email = player.user.email?.trim().toLowerCase();
     if (email) player.user.email = email;
     else delete player.user.email;

@@ -152,6 +152,44 @@ describe('API: the profile of a player for the staff (S10.106)', () => {
     expect(guest.body.data.user.nickname).toBe('Tall');
   });
 
+  it('a nickname is not required: several players without one, and it can be taken away (S10.218)', async () => {
+    const res = await t
+      .api()
+      .post('/rest/players')
+      .set('Authorization', bearer(t))
+      .send({
+        players: ['First', 'Second'].map(name => ({
+          number: 5,
+          user: { name, surname: 'Unnamed' },
+        })),
+      });
+    expect(isSuccess(res.status)).toBe(true);
+    const ids: string[] = res.body.data.map((p: { id: string }) => p.id);
+    const change = (id: string, body: object) =>
+      t
+        .api()
+        .patch(`/rest/players/${id}`)
+        .set('Authorization', bearer(t))
+        .send(body);
+
+    for (const [i, id] of ids.entries()) {
+      expect((await change(id, { nickname: `Given ${i}` })).status).toBe(200);
+      const cleared = await change(id, {
+        nickname: null,
+        user: { surnameHidden: true },
+      });
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.data.displayName).toMatch(/^(First|Second) U\.$/);
+      const player = await t.model('Player').findById(id).lean();
+      const user = await t.model('User').findById(player.user).lean();
+      expect(user).not.toHaveProperty('nickname');
+    }
+    // A body without a word about it keeps the nickname
+    await change(ids[0], { nickname: 'Kept' });
+    const kept = await change(ids[0], { number: 6 });
+    expect(kept.body.data.user.nickname).toBe('Kept');
+  });
+
   it('a nickname another person has is refused with 409, nothing changes (S10.155)', async () => {
     const other = await t
       .api()

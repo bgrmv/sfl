@@ -72,3 +72,4 @@
 | [0041](0041-own-typed-dictionaries-over-intl.md)                  | Перевод: свои словари поверх Intl, без библиотеки                                 | принято                         |
 | [0042](0042-surname-open-and-hidden-by-choice.md)                 | Фамилия открыта всем, скрыть её может сам человек                                 | принято                         |
 | [0043](0043-flag-names-start-with-their-area.md)                  | Имя флага начинается с ADMIN или PUBLIC, переключения переезжают при старте       | принято                         |
+| [0044](0044-nickname-optional-and-hidden-by-choice.md)            | Ник не обязателен, скрыть его может сам человек                                   | принято, дополняет ADR 0042     |

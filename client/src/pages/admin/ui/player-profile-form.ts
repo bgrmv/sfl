@@ -21,7 +21,10 @@ import { KIT } from '@shared/ui/kit';
 import type { PlayerProfileFields } from '../model/player-profile';
 
 /** The fields that may be wrong: a tick is always right. */
-type Field = Exclude<keyof PlayerProfileFields, 'surnameHidden'>;
+type Field = Exclude<
+  keyof PlayerProfileFields,
+  'surnameHidden' | 'nicknameHidden'
+>;
 
 /** Digits only, 1 to 999; empty is fine: the number on the shirt is optional. */
 const SHIRT = [
@@ -62,7 +65,6 @@ const REQUIRED_TEXT = [
 /** The message of the first error of a control, in the words of the screen. */
 const MESSAGES: Record<Field, Record<string, string>> = {
   nickname: {
-    required: 'The nickname is required',
     maxlength: 'Up to 60 characters',
   },
   number: {
@@ -141,7 +143,6 @@ const MESSAGES: Record<Field, Record<string, string>> = {
                 id="pf-nickname"
                 class="k-input"
                 autocomplete="off"
-                aria-required="true"
                 [attr.aria-invalid]="!!shown().nickname"
                 [attr.aria-describedby]="'pf-nickname-hint'"
                 formControlName="nickname"
@@ -153,9 +154,26 @@ const MESSAGES: Record<Field, Record<string, string>> = {
                 @if (shown().nickname) {
                   <span class="pf-error">{{ shown().nickname }}</span>
                 } @else {
-                  Shown on the site. Required.
+                  Optional. Names the team of a captain: "Team Vanya".
                 }
               </span>
+              @if (shows('nicknameHidden')) {
+                <label class="k-check">
+                  <input
+                    id="pf-nickname-hidden"
+                    type="checkbox"
+                    aria-describedby="pf-nickname-hidden-hint"
+                    formControlName="nicknameHidden"
+                  />
+                  Hide the nickname on the site
+                </label>
+                <span
+                  id="pf-nickname-hidden-hint"
+                  class="k-hint"
+                >
+                  At the request of the person: only the staff sees it.
+                </span>
+              }
             </div>
             <div class="k-field">
               <label for="pf-number">Number on the shirt</label>
@@ -368,7 +386,7 @@ export class PlayerProfileFormComponent {
   protected readonly form = new FormGroup({
     nickname: new FormControl('', {
       nonNullable: true,
-      validators: [...REQUIRED_TEXT],
+      validators: [Validators.maxLength(60)],
     }),
     number: new FormControl('', { nonNullable: true, validators: SHIRT }),
     name: new FormControl('', { nonNullable: true, validators: REQUIRED_TEXT }),
@@ -377,6 +395,7 @@ export class PlayerProfileFormComponent {
       validators: REQUIRED_TEXT,
     }),
     surnameHidden: new FormControl(false, { nonNullable: true }),
+    nicknameHidden: new FormControl(false, { nonNullable: true }),
     birthDate: new FormControl('', {
       nonNullable: true,
       validators: [birthDay],
@@ -410,7 +429,9 @@ export class PlayerProfileFormComponent {
   }
 
   /** A field with something in it is never hidden: it is sent, and it may be wrong. */
-  protected shows(field: 'note' | 'birthDate' | 'surnameHidden') {
+  protected shows(
+    field: 'note' | 'birthDate' | 'surnameHidden' | 'nicknameHidden',
+  ) {
     this.events();
     return !this.quick() || !!this.form.controls[field].value;
   }
@@ -435,7 +456,7 @@ export class PlayerProfileFormComponent {
       const errors = control.errors;
       if (!errors || !(control.touched || this.sent())) continue;
       const key = Object.keys(errors)[0];
-      // A nickname of spaces fails the pattern: it is as good as none
+      // A name of spaces fails the pattern: it is as good as none
       out[field] =
         MESSAGES[field][key] ??
         (key === 'pattern' ? MESSAGES[field]['required'] : '');

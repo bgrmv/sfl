@@ -84,13 +84,14 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
     });
   });
 
-  it('an empty nickname shows the message and does not close', async () => {
-    const { type, ok, close, el } = setup();
+  it('an emptied nickname closes as null: it is not required (S10.218)', async () => {
+    const { type, ok, close } = setup();
     await type('Nickname', '');
     await ok();
 
-    expect(close).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('Nickname is required');
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({ nickname: null }),
+    );
   });
 
   it('a bad email and a number out of range show their messages', async () => {
@@ -106,9 +107,9 @@ describe('PlayerEditDialogComponent (signal forms pilot)', () => {
 
   it('Mat form field marks an invalid field after it was touched', async () => {
     const { type, el } = setup();
-    await type('Nickname', '');
+    await type('Number', '1000');
 
-    const field = el.querySelector('mat-form-field')!;
+    const field = el.querySelectorAll('mat-form-field')[1];
     expect(field.classList.contains('mat-form-field-invalid')).toBe(true);
   });
 

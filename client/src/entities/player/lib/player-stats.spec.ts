@@ -7,6 +7,7 @@ import {
   adminNicknameUnder,
   callName,
   nicknameUnder,
+  shownNickname,
   withNumber,
   lettersOf,
   pictureOf,
@@ -714,5 +715,27 @@ describe('the numbers of a player in Russian (S10.211)', () => {
 
   it('a half keeps its sign and gets a comma', () => {
     expect([0.5, -0.5, 0].map(signed)).toEqual(['+0,5', '-0,5', '0']);
+  });
+});
+
+describe('a hidden nickname outside the admin area (S10.218)', () => {
+  const player = {
+    id: 'a',
+    displayName: 'Ivan Petrov',
+    wholeName: 'Ivan Petrov',
+    user: {
+      name: 'Ivan',
+      surname: 'Petrov',
+      nickname: 'Vanya',
+      nicknameHidden: true,
+    },
+  };
+
+  it('the staff reads it in the admin area only', () => {
+    expect(shownNickname(player)).toBe('');
+    expect(nicknameUnder(player)).toBe('');
+    expect(callName(player)).toBe('Ivan Petrov');
+    expect(adminNicknameUnder(player)).toBe('Vanya');
+    expect(adminCallName(player)).toBe('Vanya');
   });
 });

@@ -44,6 +44,7 @@ export async function playerNames(
     surname: row.user?.surname,
     nickname: row.user?.nickname,
     surnameHidden: row.user?.surnameHidden,
+    nicknameHidden: row.user?.nicknameHidden,
   }));
   const shown = displayNames(people, 'site');
   const whole = displayNames(people, 'staff');

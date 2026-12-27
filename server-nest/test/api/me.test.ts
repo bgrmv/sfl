@@ -194,11 +194,46 @@ describe('API: own profile /me (S10.90)', () => {
     expect((await hide('yes')).status).toBe(400);
   });
 
+  it('the person hides the own nickname on the site and shows it again (S10.218)', async () => {
+    const { player, token } = await playerAccount();
+    const nickname = 'Own nickname 218';
+    await patch(token, { name: 'Test', surname: 'Secret', nickname });
+    const hide = (hidden: unknown) =>
+      t
+        .api()
+        .put('/rest/me/nickname')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ hidden });
+    const seen = async () =>
+      (await t.api().get(`/rest/players/${player.id}`)).body.data.user.nickname;
+
+    expect(await seen()).toBe(nickname);
+    const hidden = await hide(true);
+    expect(hidden.status).toBe(200);
+    // The own profile still says it, with the choice
+    expect(hidden.body.data).toMatchObject({ nickname, nicknameHidden: true });
+    expect(await seen()).toBeUndefined();
+
+    // Another nickname is saved without a word about the choice, so it stays hidden
+    const renamed = await patch(token, {
+      name: 'Test',
+      surname: 'Secret',
+      nickname: 'Next nickname 218',
+    });
+    expect(renamed.body.data.nicknameHidden).toBe(true);
+    expect(await seen()).toBeUndefined();
+
+    expect((await hide(false)).body.data.nicknameHidden).toBe(false);
+    expect(await seen()).toBe('Next nickname 218');
+    expect((await hide('yes')).status).toBe(400);
+  });
+
   it('answers 401 without a token', async () => {
     expect((await t.api().get('/rest/me')).status).toBe(401);
     expect((await t.api().patch('/rest/me').send({ name: 'X' })).status).toBe(
       401,
     );
     expect((await t.api().put('/rest/me/surname').send({})).status).toBe(401);
+    expect((await t.api().put('/rest/me/nickname').send({})).status).toBe(401);
   });
 });

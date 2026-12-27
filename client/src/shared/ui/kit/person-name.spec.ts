@@ -184,6 +184,21 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
     expect(words(alone.tip())).toBe('Ivan «Vanya» P.');
   });
 
+  it('a hidden nickname is not in the hint outside the admin area, even when it came to the staff (S10.218)', () => {
+    const user = {
+      name: 'Ivan',
+      surname: 'Petrov',
+      nickname: 'Vanya',
+      nicknameHidden: true,
+    };
+    const site = player(user).alone;
+    site.act(hover());
+    expect(words(site.tip())).toBe('Ivan Petrov');
+    const admin = player(user, 'admin').alone;
+    admin.act(hover());
+    expect(words(admin.tip())).toBe('Ivan «Vanya» Petrov');
+  });
+
   it('a surname the server kept back is known by its letter', () => {
     const { alone } = player({ name: 'Ivan', initials: 'IP' });
     alone.act(hover());

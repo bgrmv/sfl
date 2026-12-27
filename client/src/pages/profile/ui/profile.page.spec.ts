@@ -18,6 +18,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   surname: 'Petrov',
   surnameHidden: false,
   nickname: null,
+  nicknameHidden: false,
   email: 'ivan@gmail.test',
   roles: ['USER'],
   identities: [
@@ -44,6 +45,7 @@ function setup(
     leave?: ReturnType<typeof vi.fn>;
     preferences?: boolean;
     setSurnameHidden?: ReturnType<typeof vi.fn>;
+    setNicknameHidden?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
   const signOut = vi.fn(() => of(null));
@@ -80,6 +82,7 @@ function setup(
             update,
             leave: extra.leave,
             setSurnameHidden: extra.setSurnameHidden,
+            setNicknameHidden: extra.setNicknameHidden,
             birthday: () => of({ birthDate: null, visibility: 'hidden' }),
           },
         },
@@ -204,13 +207,18 @@ describe('ProfilePageComponent (S10.90)', () => {
 
   describe('my surname on the site (S10.168)', () => {
     const press = (page: ReturnType<typeof setup>, text: string) => {
-      [...page.el.querySelectorAll<HTMLElement>('sfl-surname-choice button')]
+      [
+        ...page.el.querySelectorAll<HTMLElement>(
+          'sfl-name-choice[part=surname] button',
+        ),
+      ]
         .find(b => b.textContent?.trim() === text)!
         .click();
       page.fixture.detectChanges();
     };
     const seen = (page: ReturnType<typeof setup>) =>
-      page.el.querySelector('sfl-surname-choice [role="status"]')?.textContent;
+      page.el.querySelector('sfl-name-choice[part=surname] [role="status"]')
+        ?.textContent;
 
     it('open until I hide it; saved at once, what I was typing stays', () => {
       const setSurnameHidden = vi.fn((surnameHidden: boolean) =>
@@ -236,14 +244,50 @@ describe('ProfilePageComponent (S10.90)', () => {
       });
       press(page, 'Hide');
       expect(
-        page.el.querySelector('sfl-surname-choice [role="alert"]'),
+        page.el.querySelector('sfl-name-choice[part=surname] [role="alert"]'),
       ).not.toBeNull();
       expect(seen(page)).toContain('"Ivan Petrov"');
     });
 
     it('nothing to hide without a surname', () => {
       const { el } = setup(profile({ surname: '' }));
-      expect(el.querySelector('sfl-surname-choice')).toBeNull();
+      expect(el.querySelector('sfl-name-choice[part=surname]')).toBeNull();
+    });
+  });
+
+  describe('my nickname on the site (S10.218)', () => {
+    const choice = (page: ReturnType<typeof setup>) =>
+      page.el.querySelector('sfl-name-choice[part=nickname]');
+
+    it('shown until I hide it; saved at once, the example is the hint at my name', () => {
+      const setNicknameHidden = vi.fn((nicknameHidden: boolean) =>
+        of(profile({ nickname: 'Vanya', nicknameHidden })),
+      );
+      const page = setup(profile({ nickname: 'Vanya' }), vi.fn(), {
+        setNicknameHidden,
+      });
+      const seen = () =>
+        choice(page)?.querySelector('[role="status"]')?.textContent;
+      const press = (text: string) => {
+        [...choice(page)!.querySelectorAll<HTMLElement>('button')]
+          .find(b => b.textContent?.trim() === text)!
+          .click();
+        page.fixture.detectChanges();
+      };
+      expect(seen()).toContain('"Ivan «Vanya» Petrov"');
+
+      press('Hide');
+      expect(setNicknameHidden).toHaveBeenCalledWith(true);
+      expect(seen()).toContain('"Ivan Petrov"');
+      expect(page.field('profile-nickname').value).toBe('Vanya');
+
+      press('Show');
+      expect(setNicknameHidden).toHaveBeenLastCalledWith(false);
+      expect(seen()).toContain('"Ivan «Vanya» Petrov"');
+    });
+
+    it('nothing to hide without a nickname', () => {
+      expect(choice(setup(profile()))).toBeNull();
     });
   });
 

@@ -240,16 +240,19 @@ describe('mergeUsers (S8.22)', () => {
     });
   });
 
-  it('a surname hidden in either account stays hidden (S10.168)', async () => {
+  it.each([
+    ['surname', 'surnameHidden', 'S10.168'],
+    ['nickname', 'nicknameHidden', 'S10.218'],
+  ])('a %s hidden in either account stays hidden (%s, %s)', async (_, key) => {
     const merged = async (from: object, target: object) => {
       const into = await makeUser({ name: 'Kept', ...target });
       await merge(await makeUser({ name: 'Gone', ...from }), into);
       const user = await t.model('User').findById(new Types.UUID(into)).lean();
-      return user.surnameHidden;
+      return user[key];
     };
-    const hidden = { surnameHidden: true };
+    const hidden = { [key]: true };
     expect(await merged(hidden, {})).toBe(true);
-    expect(await merged(hidden, { surnameHidden: false })).toBe(true);
+    expect(await merged(hidden, { [key]: false })).toBe(true);
     expect(await merged({}, hidden)).toBe(true);
     expect(await merged({}, {})).toBeUndefined();
   });

@@ -44,6 +44,14 @@ export class ProfileService {
     );
   }
 
+  /** The nickname on the site: shown, or not at all (S10.218). */
+  setNicknameHidden(hidden: boolean): Observable<Profile> {
+    return this.http.put<unknown>('me/nickname', { hidden }).pipe(
+      checkedResponse(profileSchema, 'PUT me/nickname'),
+      map(profile => profile as Profile),
+    );
+  }
+
   /** The person leaves (S8.20): the account is anonymized, every session ends. */
   leave(): Observable<unknown> {
     return this.http.delete<unknown>('me');

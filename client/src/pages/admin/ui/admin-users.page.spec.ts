@@ -14,6 +14,8 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
   name: 'Ivan',
   surname: 'Petrov',
   nickname: 'Lynx',
+  surnameHidden: false,
+  nicknameHidden: false,
   email: 'ivan@gmail.test',
   picture: null,
   lastSignInAt: '2026-12-01T10:00:00.000Z',
@@ -94,6 +96,19 @@ describe('AdminUsersPageComponent (S10.96)', () => {
     );
     expect(el.textContent).toContain('1 December 2026');
     expect(el.querySelector('tbody input[type=checkbox]')).toBeNull();
+  });
+
+  it('says what the person hid on the site and leaves only such people (S10.218)', () => {
+    const { el, press, names } = setup([
+      row(),
+      row({ id: 'u2', name: 'Olga', nicknameHidden: true }),
+      row({ id: 'u3', name: 'Zane', surnameHidden: true }),
+    ]);
+    expect(el.textContent).toContain('Nickname hidden');
+    expect(el.textContent).toContain('Surname hidden');
+
+    press('Hidden names');
+    expect(names()).toEqual(['Olga Petrov', 'Zane Petrov']);
   });
 
   it('the name opens the profile', () => {

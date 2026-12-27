@@ -621,14 +621,14 @@ export class WizardState {
     return /\p{L}/u.test(typed) && !known ? typed : '';
   });
   /** He has not played lately, so he is "rare": the draft shows him anyway, found by the search. */
-  offerAdded(nickname: string) {
+  offerAdded(called: string) {
     this.entrantsApi
       .find()
       .pipe(toResult(), takeUntilDestroyed(this.destroyRef))
       .subscribe(result => {
         if (!result.ok) {
           this.notify.fail(
-            `${nickname} is in the league, but the list was not loaded: open the page again`,
+            `${called} is in the league, but the list was not loaded: open the page again`,
           );
           return;
         }
@@ -637,7 +637,7 @@ export class WizardState {
         this.stats.load();
         this.playerFilters.set({ active: EVERYBODY });
         this.pos.set([]);
-        this.query.set(nickname);
+        this.query.set(called);
       });
   }
   readonly rareCount = computed(() =>

@@ -9,16 +9,21 @@ export const RU: ProfileTexts = {
     title: 'Обо мне',
     photo: 'Моё фото',
     googlePhoto: 'Взять фото из Google',
-    nicknameHint:
-      'В лиге ник не повторяется. Он виден в подсказке у вашего имени.',
+    nicknameHint: 'Ник не обязателен. В лиге он не повторяется.',
     from: service => `Из ${service}`,
     readOnly: '(изменить нельзя):',
   },
   surname: {
     label: 'Моя фамилия на сайте',
-    choices: { whole: 'Показывать', letter: 'Скрыть' },
+    choices: { show: 'Показывать', hide: 'Скрыть' },
     seen: name =>
       `Все видят вас так: «${name}». Организаторы всегда видят фамилию целиком.`,
+  },
+  nickname: {
+    label: 'Мой ник на сайте',
+    choices: { show: 'Показывать', hide: 'Скрыть' },
+    seen: name =>
+      `Подсказка у вашего имени: ${name}. Организаторы всегда видят ник.`,
   },
   player: {
     title: 'Мой игрок',

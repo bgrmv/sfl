@@ -74,6 +74,7 @@ export class PlayerEditDialogComponent {
       // An empty email takes the address away: the person no longer signs in under it (S8.19)
       this.dialogRef.close({
         ...value,
+        nickname: value.nickname || null,
         user: { ...value.user, email: value.user.email || null },
       });
     });

@@ -59,20 +59,21 @@ const STORED = [
               <b>Account.</b>
               Everyone sees your name, your surname, your nickname and your
               picture; without a picture, the first letters of the name and the
-              surname. You can hide the surname at any time in your profile, or
-              ask the league administrator to do it: then everyone sees only its
-              first letter, a nickname that is your surname is not shown either,
-              and the whole surname is seen only by the league staff in the
-              admin area. The Google address you sign in with is seen only by
-              the league administrator and is not sent to other visitors. Your
-              birth date is seen by you and by the staff who keep the list of
-              players; the site tells it to everyone only if you choose so in
-              your profile: the day and the month, or your age too, a week
-              before the day. A country can be stored; nobody sees it. The
-              league keeps no passwords: you sign in with Google, and of your
-              Google account only its address and its id are stored. How the
-              pages open for you (the preferences of your profile) is kept with
-              the account and seen by you alone.
+              surname. You can hide the surname, the nickname or both at any
+              time in your profile, or ask the league administrator to do it;
+              nobody asks why. Of a hidden surname everyone sees only the first
+              letter, and a nickname that is your surname is not shown either. A
+              hidden nickname is not shown at all. The league staff still sees
+              both in the admin area. The Google address you sign in with is
+              seen only by the league administrator and is not sent to other
+              visitors. Your birth date is seen by you and by the staff who keep
+              the list of players; the site tells it to everyone only if you
+              choose so in your profile: the day and the month, or your age too,
+              a week before the day. A country can be stored; nobody sees it.
+              The league keeps no passwords: you sign in with Google, and of
+              your Google account only its address and its id are stored. How
+              the pages open for you (the preferences of your profile) is kept
+              with the account and seen by you alone.
             </li>
             <li>
               <b>Request for access.</b>
