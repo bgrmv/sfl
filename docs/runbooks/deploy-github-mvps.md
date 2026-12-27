@@ -272,6 +272,8 @@ docker compose --env-file .env --env-file .deploy.env up -d --wait
 
 ### Диагностика
 
+Пришло сообщение в Telegram — что оно значит и что делать, написано в [alerts.md](alerts.md).
+
 ```bash
 docker compose -f /opt/sfl/prod/docker-compose.yml ps
 docker compose -f /opt/sfl/prod/docker-compose.yml logs --tail=100 app

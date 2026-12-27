@@ -191,4 +191,20 @@ describe('dumps by schedule (S6.10)', () => {
     await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1));
     expect(dump).not.toHaveBeenCalled();
   });
+
+  it('knows when the last dump was made, or that there is none (S13.18)', async () => {
+    const service = await start({ BACKUP_ENABLED: false });
+    expect(await service.lastDump()).toBeNull();
+    for (const day of ['08', '15'])
+      await writeFile(join(dir, `sfl-2026-12-${day}-000000.archive.gz`), 'old');
+    expect(await service.lastDump()).toEqual(new Date('2026-12-15T00:00:00Z'));
+  });
+
+  it('a folder that is not there yet holds no dump (S13.18)', async () => {
+    const service = await start({
+      BACKUP_ENABLED: false,
+      BACKUP_DIR: join(dir, 'none'),
+    });
+    expect(await service.lastDump()).toBeNull();
+  });
 });

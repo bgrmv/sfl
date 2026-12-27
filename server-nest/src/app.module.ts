@@ -8,6 +8,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerModule, seconds } from '@nestjs/throttler';
 import { join } from 'node:path';
 import configuration from './config/configuration';
+import { AlertsModule } from './entities/alerts/alerts.module';
 import { AuditInterceptor } from './entities/audit/audit.interceptor';
 import { AuditModule } from './entities/audit/audit.module';
 import { AuthModule } from './entities/auth';
@@ -169,6 +170,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     SeasonsModule,
     ServerLoadModule,
     BackupsModule,
+    AlertsModule,
     AuditModule,
     ChartsModule,
     StatsModule,
