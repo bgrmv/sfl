@@ -150,7 +150,7 @@ node .devcontainer/db-restore.cjs _dumps/prod-<date>-anonymized --drop
 
 Sign in with "Dev sign-in" (the first ADMIN of the copy) or by the id of any account; nobody has an email or a password. The script prints counts, never values, and checks that no personal value of the input is left in the output (exit code 2 if one is). The result stays in `_dumps/` (ignored by git): look at it yourself before you decide to share it.
 
-The same set feeds the golden-master test of the statistics ([S2.2](backlog/E02-tests-ci/S2.2.md)): `cd server-nest && pnpm exec vitest run test/golden`. It calculates the metadata of every game and player again with the real code, writes the differences from the stored values to `golden-report.json` and compares the result with `golden-baseline.json` (both next to the dump; the baseline is created on the first run, delete it to accept a deliberate change of the rules). Without the dump the test is skipped. The path is `SFL_GOLDEN_DIR`.
+The same set feeds the golden-master test of the statistics ([S2.2](backlog/E02-tests-ci/S2.2.md)): `cd server-nest && pnpm exec vitest run test/golden`. It calculates the metadata of every game and player again with the real code, writes the differences from the stored values to `golden-report.json` and compares the result with `golden-baseline.json` (both next to the dump; the baseline is created on the first run, delete it to accept a deliberate change of the rules). It takes the newest `_dumps/prod-*-anonymized`, or the folder of `SFL_GOLDEN_DIR`. The first run on a new copy only writes the baseline. Without a copy the test is skipped and prints `the statistics are NOT checked` ([S2.11](backlog/E02-tests-ci/S2.11.md)).
 
 ### Without the dev-container
 

@@ -111,22 +111,22 @@ flowchart LR
 | ----------------------------------------------- | ---------------------------------------------------- | :---------------: |
 | Эпик 0 — Hotfix безопасности текущего прода     | [E00-security-hotfix/](E00-security-hotfix/)         |  7 (отменено: 1)  |
 | Эпик 1 — Обновление зависимостей и инструментов | [E01-dependency-upgrades/](E01-dependency-upgrades/) | 14 (отменено: 2)  |
-| Эпик 2 — Тесты и CI                             | [E02-tests-ci/](E02-tests-ci/)                       |        10         |
+| Эпик 2 — Тесты и CI                             | [E02-tests-ci/](E02-tests-ci/)                       |        11         |
 | Эпик 3 — Улучшение архитектуры                  | [E03-architecture/](E03-architecture/)               |        33         |
 | Эпик 4 — Spike и проектирование переезда        | [E04-migration-design/](E04-migration-design/)       |  4 (отменено: 1)  |
 | Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       | 9 (все отменены)  |
 | Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           | 11 (отменено: 5)  |
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
-| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        34         |
+| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3         |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 169 (отменено: 3) |
-| Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        14         |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 208 (отменено: 3) |
+| Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        17         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 389, из них отменено: 23.
+Всего историй: 414, из них отменено: 23.
 
 ---
 
@@ -175,6 +175,7 @@ flowchart LR
 |   ✅   | [S2.8](E02-tests-ci/S2.8.md)   | Единая локальная команда проверки               |    P1     |   S    | [S1.2](E01-dependency-upgrades/S1.2.md)                               |
 |   ✅   | [S2.9](E02-tests-ci/S2.9.md)   | Серверные тесты вдвое быстрее                   |    P1     |   S    | [S2.8](E02-tests-ci/S2.8.md), [S2.4](E02-tests-ci/S2.4.md)            |
 |   ✅   | [S2.10](E02-tests-ci/S2.10.md) | Клиентские тесты без таймаутов под нагрузкой    |    P1     |   S    | [S2.5](E02-tests-ci/S2.5.md), [S2.8](E02-tests-ci/S2.8.md)            |
+|   ✅   | [S2.11](E02-tests-ci/S2.11.md) | Сверка статистики не пропускается молча         |    P2     |   S    | [S2.2](E02-tests-ci/S2.2.md)                                          |
 
 ## Эпик 3 — Улучшение архитектуры
 
@@ -538,6 +539,7 @@ flowchart LR
 |   ✅   | [S10.206](E10-product-features/S10.206.md) | Сообщения сервера и уведомления на языке человека                                               |    P2     |   M    | [S10.202](E10-product-features/S10.202.md)                                                                                                                                                                       |
 |   ❌   | [S10.207](E10-product-features/S10.207.md) | Перевод админки                                                                                 |    P3     |   L    | [S10.204](E10-product-features/S10.204.md), [S10.206](E10-product-features/S10.206.md)                                                                                                                           |
 |   ✅   | [S10.208](E10-product-features/S10.208.md) | Страница флагов, удобная с телефона: дерево, поиск словами, фильтры                             |    P1     |   M    | [S10.171](E10-product-features/S10.171.md)                                                                                                                                                                       |
+|   ✅   | [S10.209](E10-product-features/S10.209.md) | Меню админки на телефоне под кнопкой                                                            |    P1     |   S    | —                                                                                                                                                                                                                |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 |   ❌   | [S10.210](E10-product-features/S10.210.md) | Перевод: матчи и страница матча                                                                 |    P2     |   M    | [S10.204](E10-product-features/S10.204.md)                                                                                                                                                                       |
@@ -591,11 +593,11 @@ flowchart LR
 |   ✅   | [S13.10](E13-security-review/S13.10.md) | Gravatar в публичной карточке                                  |    P3     |   S    | —                                       |
 |   ❌   | [S13.11](E13-security-review/S13.11.md) | Чек-лист безопасности для владельца                            |    P1     |   S    | —                                       |
 |   ❌   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
-|   ✅   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав                                 |    P4     |   S    | —                                       |
+|   ✅   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав, доверие только Caddy           |    P4     |   S    | —                                       |
 |   ✅   | [S13.14](E13-security-review/S13.14.md) | Учётные записи: второй проход                                  |    P1     |   S    | —                                       |
 |   ✅   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
 |   ✅   | [S13.16](E13-security-review/S13.16.md) | OpenAPI описывает тела, ответы и открытые маршруты             |    P3     |   M    | —                                       |
-|   ✅   | [S13.17](E13-security-review/S13.17.md) | Лимиты запросов                                                |    P2     |   S    | —                                       |
+|   ✅   | [S13.17](E13-security-review/S13.17.md) | Лимиты запросов обходились формой адреса                       |    P2     |   S    | —                                       |
 
 ## Эпик 14 — Теги
 
