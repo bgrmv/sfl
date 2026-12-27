@@ -120,9 +120,9 @@ export const LV: KitTexts = {
     count: n => `Izvēlēti: ${n}`,
     options: n =>
       `${n} ${plural('lv', n, { zero: 'variantu', one: 'variants', other: 'varianti' })}`,
-    nothing: 'Nekas nav atrasts. Notīriet meklēšanu.',
+    nothing: 'Nekas nav atrasts. Izdzēsiet meklējamo tekstu.',
     nothingFiltered:
-      'Nekas nav atrasts. Notīriet meklēšanu vai pārslēdziet filtru.',
+      'Nekas nav atrasts. Izdzēsiet meklējamo tekstu vai pārslēdziet filtru.',
     turn: (filter, now) => `${filter}: ${now}, nospiediet, lai pārslēgtu`,
   },
   position: {
@@ -131,6 +131,6 @@ export const LV: KitTexts = {
     direction: 'Virziens',
     chooseDirection: 'Izvēlieties virzienu',
     choosePosition: 'Izvēlieties pozīciju',
-    nobody: 'Bez',
+    nobody: 'Nav',
   },
 };

@@ -32,7 +32,7 @@ export const RU: PlayerTexts = {
     up: places => `Вверх на ${places}`,
     down: places => `Вниз на ${places}`,
   },
-  traits: { active: 'Активный', recentCaptain: 'Недавно был капитаном' },
+  traits: { active: 'Активный', recentCaptain: 'Недавний капитан' },
   groups: { recent: 'Недавние', others: 'Остальные' },
   cards: {
     perDay: n => `${n} за матч`,

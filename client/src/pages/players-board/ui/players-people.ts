@@ -96,12 +96,15 @@ const FIRST = 6;
       font: 600 19px/1.2 var(--sfl-font-head);
       overflow-wrap: anywhere;
     }
+    /* A long word goes to the next line, it is not cut by the edge of the card */
     .sums {
       display: flex;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 6px 14px;
     }
     .sums span {
       display: grid;
+      white-space: nowrap;
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-xs);
     }
@@ -125,7 +128,7 @@ const FIRST = 6;
         padding: 10px;
       }
       .sums {
-        gap: 10px;
+        gap: 6px 10px;
       }
     }
   `,

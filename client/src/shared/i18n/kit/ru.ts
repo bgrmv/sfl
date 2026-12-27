@@ -129,6 +129,6 @@ export const RU: KitTexts = {
     direction: 'Направление',
     chooseDirection: 'Выберите направление',
     choosePosition: 'Выберите позицию',
-    nobody: 'Без',
+    nobody: 'Нет',
   },
 };
