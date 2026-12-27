@@ -41,6 +41,9 @@ import { FeatureService, KIT } from '@shared/ui/kit';
 import { lastGames, seasonStrip, winRuns } from '../model/home-view';
 import { HomeLastGameComponent } from './home-last-game';
 import { HomeSeasonStripComponent } from './home-season-strip';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { HOME_TEXTS } from '../i18n';
+import { percentText } from '@shared/i18n';
 
 interface Around {
   /** The season before: who captained lately, and the last game while the new one has none. */
@@ -49,8 +52,6 @@ interface Around {
   skipped: SkippedWeek[];
 }
 const NOBODY = { playerIds: [], calendar: [] };
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
  * Home by what people come for (S10.199, `FF_HOME_LAYOUT`): the last game, the captains of the
@@ -165,7 +166,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     />
 
     <sfl-captains-next
-      [title]="'Next Saturday · ' + nextDay"
+      [title]="t().next.title(nextDay())"
       [stage]="stage()"
       [duel]="duel()"
     >
@@ -175,40 +176,32 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
         class="k-link k-small more"
         routerLink="/captains"
       >
-        Captains
+        {{ t().next.link }}
       </a>
       @if (!duel()) {
         <p class="k-small k-muted">
           @if (skippedNext(); as s) {
-            No game this Saturday{{ s.reason ? ': ' + s.reason : '' }}.
+            {{ t().next.skipped }}{{ s.reason ? ': ' + s.reason : '' }}.
           } @else {
-            The two captains of the Saturday will be here when the captains
-            tournament has a pair to suggest.
+            {{ t().next.empty }}
           }
         </p>
       }
     </sfl-captains-next>
 
     <sfl-card
-      [title]="
-        seasonName() +
-        ': ' +
-        strip().played +
-        ' of ' +
-        strip().total +
-        ' Saturdays'
-      "
+      [title]="t().season.title(seasonName(), strip().played, strip().total)"
       link="/games"
-      linkLabel="All games"
+      [linkLabel]="t().season.link"
     >
       <sfl-home-season-strip [strip]="strip()" />
     </sfl-card>
 
     <div class="lists">
       <sfl-card
-        title="Top of the season"
+        [title]="t().top.title"
         link="/stats"
-        linkLabel="Statistics"
+        [linkLabel]="t().top.link"
       >
         @if (key(); as k) {
           <sfl-system-switch [season]="k" />
@@ -225,22 +218,22 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
                   {{ p.name }}
                 </a>
                 <div class="k-small k-muted">
-                  {{ plural(p.goals, 'goal') }},
-                  {{ plural(p.assists, 'assist') }}
+                  {{ league().goals(p.goals) }},
+                  {{ league().assists(p.assists) }}
                 </div>
               </span>
               <span class="big points">{{ p.pts }}</span>
             </li>
           } @empty {
-            <li class="k-muted">{{ empty('The five with most points') }}</li>
+            <li class="k-muted">{{ empty(t().top.empty) }}</li>
           }
         </ul>
       </sfl-card>
 
       <sfl-card
-        title="On a run"
+        [title]="t().runs.title"
         link="/players"
-        linkLabel="Players"
+        [linkLabel]="t().runs.link"
       >
         <ul class="k-list">
           @for (r of runs(); track r.id) {
@@ -252,22 +245,22 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
                 >
                   {{ r.name }}
                 </a>
-                <div class="k-small k-muted">{{ r.wins }} wins in a row</div>
+                <div class="k-small k-muted">{{ t().runs.wins(r.wins) }}</div>
               </span>
               <sfl-form-dots [form]="'W'.repeat(r.wins > 5 ? 5 : r.wins)" />
             </li>
           } @empty {
             <li class="k-muted">
-              {{ empty('Who won two games in a row or more') }}
+              {{ empty(t().runs.empty) }}
             </li>
           }
         </ul>
       </sfl-card>
 
       <sfl-card
-        title="Captains"
+        [title]="t().captains.title"
         link="/captains"
-        linkLabel="Captains"
+        [linkLabel]="t().captains.link"
       >
         <ul class="k-list">
           @for (c of captains(); track c.id) {
@@ -281,33 +274,33 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
                   {{ c.name }}
                 </a>
                 <div class="k-small k-muted">
-                  {{ c.w }} won, {{ c.d }} drawn, {{ c.l }} lost
+                  {{ t().captains.record(c.w, c.d, c.l) }}
                 </div>
               </span>
-              <span class="big">{{ c.rate }}%</span>
+              <span class="big">{{ percent(c.rate / 100) }}</span>
             </li>
           } @empty {
-            <li class="k-muted">{{ empty('Who wins more as captain') }}</li>
+            <li class="k-muted">{{ empty(t().captains.empty) }}</li>
           }
         </ul>
         @if (someNew()) {
-          <p class="k-hint">– led fewer than 5 games, no place yet</p>
+          <p class="k-hint">{{ t().captains.few }}</p>
         }
       </sfl-card>
     </div>
 
     @if (before().length) {
       <sfl-section
-        title="Games before it"
+        [title]="t().before.title"
         link="/games"
-        linkLabel="All games"
+        [linkLabel]="t().before.link"
       >
         <ul class="before">
           @for (g of before(); track g.season + '-' + g.number) {
             <li>
               <a [routerLink]="g.link | sflPage">
                 <span class="k-small k-muted">
-                  Game {{ g.number }} · {{ g.date }}
+                  {{ league().game(g.number) }} · {{ g.date }}
                 </span>
                 @for (s of g.sides; track $index) {
                   <span
@@ -351,7 +344,9 @@ export class HomeLayoutComponent {
   private readonly playersApi = inject(PlayersService);
   private readonly features = inject(FeatureService);
   private readonly chosen = inject(RatingSystemStore).system;
-  protected readonly plural = plural;
+  protected readonly t = HOME_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
+  protected readonly percent = percentText;
 
   /** Without it Home still opens: every part is worth showing alone. */
   protected readonly around = signal<Around | null>(null);
@@ -404,7 +399,9 @@ export class HomeLayoutComponent {
   );
 
   // ---- the next Saturday
-  protected readonly nextDay = dayText(nextSaturday(new Date()));
+  protected readonly nextDay = computed(() =>
+    dayText(nextSaturday(new Date())),
+  );
   private readonly tournament = computed(() => {
     const around = this.around();
     if (
@@ -454,10 +451,11 @@ export class HomeLayoutComponent {
   protected readonly stage = computed(() => {
     const t = this.tournament();
     if (!t || !this.duel()) return '';
+    const { next } = HOME_TEXTS();
     return t.stage === 'regular'
-      ? `Game ${t.regularPlayed + 1} of ${t.regularGames} of the regular stage`
+      ? next.regular(t.regularPlayed + 1, t.regularGames)
       : t.stage === 'playoff'
-        ? 'Play-off'
+        ? next.playoff
         : '';
   });
 
@@ -490,9 +488,7 @@ export class HomeLayoutComponent {
     this.captains().some(c => !c.enough),
   );
 
-  protected empty(what: string): string {
-    return this.players().length
-      ? `${what} will be here after the first published games.`
-      : 'Loading…';
+  protected empty(text: string): string {
+    return this.players().length ? text : this.t().loading;
   }
 }

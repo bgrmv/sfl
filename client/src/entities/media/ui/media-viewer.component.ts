@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import type { MediaDTO } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { mediaBox, mediaSrcset, mediaUrl } from '../lib/media-url';
+import { MEDIA_TEXTS } from '../i18n';
 
 /** Names by id: the viewer knows neither players nor tags, the page that opens it does. */
 export type MediaNames = ReadonlyMap<string, { label: string; link: string[] }>;
@@ -139,7 +140,7 @@ export const NO_NAMES: MediaNames = new Map();
             autofocus
             (click)="dialog.close()"
           >
-            Close
+            {{ t().close }}
           </button>
         </div>
         <div class="stage">
@@ -156,7 +157,7 @@ export const NO_NAMES: MediaNames = new Map();
               <button
                 class="cover"
                 type="button"
-                [attr.aria-label]="'Play ' + title(m)"
+                [attr.aria-label]="t().playIt(title(m))"
                 (click)="playing.set(true)"
               >
                 <ng-container [ngTemplateOutlet]="picture" />
@@ -190,13 +191,13 @@ export const NO_NAMES: MediaNames = new Map();
             [disabled]="at() === 0"
             (click)="go(-1)"
           >
-            Previous
+            {{ t().previous }}
           </button>
           <span
             class="k-small k-muted"
             role="status"
           >
-            {{ at() + 1 }} of {{ items().length }}
+            {{ t().at(at() + 1, items().length) }}
           </span>
           <button
             sflBtn
@@ -205,7 +206,7 @@ export const NO_NAMES: MediaNames = new Map();
             [disabled]="at() === items().length - 1"
             (click)="go(1)"
           >
-            Next
+            {{ t().next }}
           </button>
           @if (m.videoId) {
             @if (!playing()) {
@@ -214,7 +215,7 @@ export const NO_NAMES: MediaNames = new Map();
                 type="button"
                 (click)="playing.set(true)"
               >
-                Play
+                {{ t().play }}
               </button>
             }
             <!-- When the browser does not let the player in -->
@@ -225,7 +226,7 @@ export const NO_NAMES: MediaNames = new Map();
               rel="noopener"
               [href]="'https://youtu.be/' + m.videoId"
             >
-              Open on YouTube
+              {{ t().onYouTube }}
             </a>
           } @else {
             <a
@@ -234,7 +235,7 @@ export const NO_NAMES: MediaNames = new Map();
               [href]="url(m, 2560)"
               [attr.download]="'sfl-' + m.id + '.webp'"
             >
-              Download
+              {{ t().download }}
             </a>
           }
           <button
@@ -243,12 +244,12 @@ export const NO_NAMES: MediaNames = new Map();
             type="button"
             (click)="copyLink(m)"
           >
-            {{ copied() ? 'Copied' : 'Copy link' }}
+            {{ copied() ? t().copied : t().copy }}
           </button>
         </div>
         @if (named(m.playerIds, people()); as list) {
           @if (list.length) {
-            <h3 class="k-label">In this photo</h3>
+            <h3 class="k-label">{{ t().people }}</h3>
             <ul data-viewer-people>
               @for (x of list; track x.label) {
                 <li>
@@ -265,7 +266,7 @@ export const NO_NAMES: MediaNames = new Map();
         }
         @if (named(m.tagIds, tags()); as list) {
           @if (list.length) {
-            <h3 class="k-label">Tags</h3>
+            <h3 class="k-label">{{ t().tags }}</h3>
             <ul data-viewer-tags>
               @for (x of list; track x.label) {
                 <li>
@@ -284,7 +285,7 @@ export const NO_NAMES: MediaNames = new Map();
           <div
             class="strip"
             role="group"
-            aria-label="All photos of the list"
+            [attr.aria-label]="t().all"
           >
             @for (x of items(); track x.id; let i = $index) {
               <button
@@ -340,6 +341,7 @@ export class MediaViewerComponent {
     );
   });
 
+  protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
   protected readonly box = mediaBox;
@@ -352,7 +354,7 @@ export class MediaViewerComponent {
   }
 
   protected title(m: MediaDTO) {
-    return m.caption || (m.kind === 'video' ? 'Video' : 'Photo');
+    return m.caption || (m.kind === 'video' ? this.t().video : this.t().photo);
   }
 
   protected go(step: number) {

@@ -10,6 +10,7 @@ import {
 } from '@sfl/domain';
 import type { TournamentEntrants } from '@sfl/schemas';
 import { isDeceased, pairReason } from '@entities/player';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 type GameLike = Parameters<typeof tournamentGames>[0][number];
 
@@ -93,7 +94,7 @@ export function tournamentView(input: TournamentInput) {
     players.filter(p => isDeceased(p as never)).map(p => p.id),
   );
   const name = (id: string | null) =>
-    id ? (shown.get(id) ?? 'Unknown') : 'TBD';
+    id ? (shown.get(id) ?? LEAGUE_TEXTS().unknown) : 'TBD';
   // The rows go as the standings: the leader first, who never captained last
   const order = state.standings.map(s => s.id);
   const rows = order.map(a => ({

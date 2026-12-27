@@ -12,6 +12,7 @@ import { PlayersService } from '@entities/player';
 import { toResult } from '@shared/api/to-result';
 import { weekdayText } from '@shared/lib/dates';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { HOME_TEXTS } from '../i18n';
 
 /** Greetings on the day and a week before it, of the players who agreed (S10.180). */
 @Component({
@@ -29,15 +30,15 @@ import { FeatureService, KIT } from '@shared/ui/kit';
   template: `
     <sfl-card
       flag="FF_HOME_BIRTHDAYS"
-      title="Birthdays"
+      [title]="t().title"
     >
       @if (!answer()) {
         <sfl-state kind="loading" />
       } @else if (!answer()!.ok) {
         <sfl-state
           kind="error"
-          title="Birthdays did not load"
-          text="Open the page again a little later."
+          [title]="t().failed"
+          [text]="t().later"
         />
       } @else {
         @for (b of today(); track b.playerId) {
@@ -46,15 +47,15 @@ import { FeatureService, KIT } from '@shared/ui/kit';
               class="k-link"
               [routerLink]="['/players', b.playerId] | sflPage"
             >
-              Happy birthday, {{ b.name }}!
+              {{ t().happy(b.name) }}
             </a>
             @if (b.turns) {
-              Turns {{ b.turns }} today.
+              {{ t().turnsToday(b.turns) }}
             }
           </p>
         }
         @if (ahead().length) {
-          <span class="k-eyebrow">In the coming week</span>
+          <span class="k-eyebrow">{{ t().week }}</span>
           <ul class="k-list">
             @for (b of ahead(); track b.playerId) {
               <li class="row">
@@ -68,7 +69,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
                   <div class="k-muted k-small">
                     {{ b.date }}
                     @if (b.turns) {
-                      · turns {{ b.turns }}
+                      · {{ t().turns(b.turns) }}
                     }
                   </div>
                 </span>
@@ -78,8 +79,8 @@ import { FeatureService, KIT } from '@shared/ui/kit';
           </ul>
         } @else if (!today().length) {
           <sfl-state
-            title="No birthdays in the coming week"
-            text="A greeting appears here a week before the day, for players who chose to show it."
+            [title]="t().empty"
+            [text]="t().emptyText"
           />
         }
         @if (canShowOwn()) {
@@ -88,7 +89,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
             class="k-link k-small"
             routerLink="/profile"
           >
-            Show my birthday
+            {{ t().own }}
           </a>
         }
       }
@@ -100,6 +101,7 @@ export class BirthdaysCardComponent {
   readonly names = input.required<MediaNames>();
   readonly signedIn = input(false);
 
+  protected readonly t = computed(() => HOME_TEXTS().birthdays);
   private readonly features = inject(FeatureService);
   protected readonly answer = toSignal(
     inject(PlayersService).birthdays().pipe(toResult()),
@@ -116,7 +118,8 @@ export class BirthdaysCardComponent {
               ...b,
               name: person.label,
               date: weekdayText(b.on),
-              when: b.inDays === 1 ? 'Tomorrow' : `In ${b.inDays} days`,
+              when:
+                b.inDays === 1 ? this.t().tomorrow : this.t().inDays(b.inDays),
             },
           ]
         : [];

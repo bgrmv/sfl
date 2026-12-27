@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { METRICS, metricRule, type MetricKey } from './metric-catalog';
+import {
+  METRICS,
+  metricInfo,
+  metricRule,
+  type MetricKey,
+} from './metric-catalog';
 
 describe('the catalog of the metrics (S10.109)', () => {
   const entries = Object.entries(METRICS) as [
@@ -17,7 +22,7 @@ describe('the catalog of the metrics (S10.109)', () => {
         'description',
         'example',
       ] as const) {
-        expect(m[field], `${key}.${field}`).not.toBe('');
+        expect(metricInfo(key)[field], `${key}.${field}`).not.toBe('');
       }
     }
   });
@@ -31,11 +36,13 @@ describe('the catalog of the metrics (S10.109)', () => {
   });
 
   it('LR is called Balance: the outcome as a number (owner 2026-12-21)', () => {
-    expect(METRICS.balance.short).toBe('Balance');
-    expect(METRICS.balance.description).toContain('outcome as a number');
-    expect(METRICS.balance.description).toContain('Formerly LR');
+    expect(metricInfo('balance').short).toBe('Balance');
+    expect(metricInfo('balance').description).toContain('outcome as a number');
+    expect(metricInfo('balance').description).toContain('Formerly LR');
     expect(METRICS.balance.ru?.short).toBe('Баланс');
-    expect(METRICS.plusMinus.description).toContain('how big the outcome was');
+    expect(metricInfo('plusMinus').description).toContain(
+      'how big the outcome was',
+    );
   });
 
   it('the injury is an outcome of the positional system only, from S26/27', () => {

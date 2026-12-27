@@ -1,4 +1,5 @@
 import { teamColorLabel } from '@entities/team/@x/game';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 interface GameWithTeams {
   teams: readonly { id: string; name: string; color?: string | null }[];
   statistics: readonly {
@@ -22,6 +23,7 @@ export function teamLabels(
   game: GameWithTeams,
   nameOf: (playerId: string) => string | undefined,
 ): Map<string, string> {
+  const { teamPrefix } = LEAGUE_TEXTS();
   return new Map(
     game.teams.map((team, place) => {
       const captain = game.statistics.find(
@@ -30,7 +32,7 @@ export function teamLabels(
       const name = captain && nameOf(captain.playerId);
       return [
         team.id,
-        name ? `Team ${name}` : teamColorLabel(team.color, place),
+        name ? `${teamPrefix}${name}` : teamColorLabel(team.color, place),
       ];
     }),
   );

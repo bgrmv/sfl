@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { teamColorVar } from '@entities/team';
 import { KIT } from '@shared/ui/kit';
 import type { NextDuel } from '../model/next-duel';
+import { CAPTAINS_NEXT_TEXTS } from '../i18n';
 
 /**
  * The two captains of the next Saturday face to face, on the black board of the league (S10.190).
@@ -71,7 +72,7 @@ import type { NextDuel } from '../model/next-duel';
       color: var(--sfl-muted);
     }
     .name {
-      font: 700 clamp(22px, 4.4vw, 48px) / 1.05 var(--sfl-font-head);
+      font: 700 clamp(22px, 4.4vw, 48px) / 1.15 var(--sfl-font-head);
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }
@@ -156,7 +157,7 @@ import type { NextDuel } from '../model/next-duel';
     @if (duel(); as d) {
       <ul
         class="duel"
-        aria-label="Suggested captains of the next Saturday"
+        [attr.aria-label]="t().label"
       >
         @for (s of d.sides; track s.id; let i = $index) {
           @if (i) {
@@ -185,9 +186,9 @@ import type { NextDuel } from '../model/next-duel';
               <span class="record">
                 @if (s.record) {
                   <b>{{ s.record }}</b>
-                  as captain
+                  {{ t().asCaptain }}
                 } @else {
-                  First game as captain
+                  {{ t().firstGame }}
                 }
               </span>
               @if (s.form) {
@@ -204,13 +205,13 @@ import type { NextDuel } from '../model/next-duel';
         <p>
           @if (d.meetings) {
             <b>{{ d.sides[0].name }} {{ d.meetings }} {{ d.sides[1].name }}</b>
-            this season ·
+            {{ t().thisSeason }} ·
           }
           {{ d.reason }}
         </p>
         @if (d.spare.length) {
           <div class="k-small">
-            <p class="k-muted">If one of them does not come:</p>
+            <p class="k-muted">{{ t().spare }}</p>
             <ul class="spare">
               @for (p of d.spare; track $index) {
                 <li>{{ p.first }} – {{ p.second }}{{ $last ? '' : ',' }}</li>
@@ -228,4 +229,5 @@ export class CaptainsNextComponent {
   readonly duel = input<NextDuel | null>(null);
   /** The colours of the next game are not known: by the place, as everywhere. */
   protected readonly color = teamColorVar;
+  protected readonly t = CAPTAINS_NEXT_TEXTS;
 }

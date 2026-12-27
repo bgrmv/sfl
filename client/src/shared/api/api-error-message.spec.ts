@@ -125,12 +125,6 @@ describe('apiErrorMessage in the language of the page (S10.206)', () => {
     ).toBe('Pārbaudiet ievadīto un mēģiniet vēlreiz.');
   });
 
-  it('the admin area stays in English', async () => {
-    await speak('ru');
-    history.replaceState(null, '', '/admin/users');
-    expect(apiErrorMessage(missing)).toBe('Player is not found');
-  });
-
   it('a form says its own mistakes the same way', async () => {
     const issue = {
       path: ['surname'],

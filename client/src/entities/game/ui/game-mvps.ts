@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
 import type { GameCard } from '../lib/game-card';
+import { GAME_TEXTS } from '../i18n';
 
 /** The MVPs of a game, each with their own medal, gold first (S10.165, S10.178). */
 @Component({
@@ -34,10 +35,11 @@ import type { GameCard } from '../lib/game-card';
         {{ m.name }}
       </span>
     } @empty {
-      <span class="none">No MVP</span>
+      <span class="none">{{ t().noMvp }}</span>
     }
   `,
 })
 export class GameMvpsComponent {
   readonly mvps = input.required<GameCard['mvps']>();
+  protected readonly t = GAME_TEXTS;
 }

@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { PlayersService } from '@entities/player';
 import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
-import { METRICS } from '@shared/config/metric-catalog';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { MIN_LOADING_MS } from '@shared/ui/kit';
 import { of, throwError } from 'rxjs';
@@ -147,7 +147,7 @@ describe('PlayersBoardPageComponent', () => {
     const labels = heads.map(th =>
       th.querySelector('button.sort')?.textContent?.trim(),
     );
-    const known = Object.values(METRICS).map(m => `About ${m.name}`);
+    const known = Object.values(METRIC_TEXTS()).map(m => `About ${m.name}`);
     heads.forEach((th, i) => {
       if (labels[i] === 'Player') return;
       const hint = th.querySelector('sfl-metric-hint button');

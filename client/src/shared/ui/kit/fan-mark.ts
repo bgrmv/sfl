@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { FeatureService } from './feature';
 import { IconComponent } from './icon';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 /**
  * The mark of a fan next to a name (S10.141, GLOSSARY: Болельщик): the scarf. Alone it is an
@@ -52,8 +54,8 @@ import { IconComponent } from './icon';
     } @else if (on()) {
       <span
         role="img"
-        aria-label="Fan"
-        title="Fan"
+        [attr.aria-label]="t().fan"
+        [attr.title]="t().fan"
         data-fan-mark
       >
         <sfl-icon
@@ -67,6 +69,7 @@ import { IconComponent } from './icon';
 export class FanMarkComponent {
   /** The words of the badge; empty: the icon alone, named "Fan". */
   readonly text = input('');
+  protected readonly t = KIT_TEXTS;
   readonly size = input(16);
   private readonly features = inject(FeatureService);
   protected readonly on = computed(() => this.features.isOn('FF_GAME_FANS'));
@@ -74,5 +77,5 @@ export class FanMarkComponent {
 
 /** The words of the badge of a fan (S10.141): the games he came to, `Fan · 1 game`. */
 export function fanGamesText(games: number): string {
-  return `Fan · ${games} ${games === 1 ? 'game' : 'games'}`;
+  return `${KIT_TEXTS().fan} · ${LEAGUE_TEXTS().games(games)}`;
 }

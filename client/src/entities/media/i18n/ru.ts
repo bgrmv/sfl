@@ -1,0 +1,21 @@
+import type { MediaTexts } from './en';
+
+export const RU: MediaTexts = {
+  photo: 'Фото',
+  video: 'Видео',
+  empty: 'Фотографий пока нет.',
+  open: title => `Открыть: ${title}`,
+  play: 'Смотреть',
+  playIt: title => `Смотреть: ${title}`,
+  close: 'Закрыть',
+  previous: 'Назад',
+  next: 'Дальше',
+  at: (place, all) => `${place} из ${all}`,
+  onYouTube: 'Открыть на YouTube',
+  download: 'Скачать',
+  copy: 'Скопировать ссылку',
+  copied: 'Скопировано',
+  people: 'На этом фото',
+  tags: 'Теги',
+  all: 'Все фото из списка',
+};
