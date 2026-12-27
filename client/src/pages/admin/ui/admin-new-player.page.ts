@@ -34,7 +34,7 @@ const MODES = ['Full profile', 'Quick add'] as const;
       </a>
       <sfl-page-head
         title="Add player"
-        lead="A newcomer or a player from the old notes. The nickname, the first and the last name are required; the rest helps to tell namesakes apart."
+        lead="A newcomer or a player from the old notes. The first and the last name are required; the rest helps to tell namesakes apart."
       />
       <sfl-segmented
         label="How much to fill in"

@@ -151,6 +151,7 @@ export class InvitationsService {
       surname?: string;
       nickname?: string;
       surnameHidden?: boolean;
+      nicknameHidden?: boolean;
     };
 
     return {

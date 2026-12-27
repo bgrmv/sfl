@@ -184,6 +184,8 @@ export const playerUserShape = z.object({
   nickname: z.optional(z.string()),
   /** The surname is hidden on the site (S10.168); told only with the surname itself. */
   surnameHidden: z.optional(z.boolean()),
+  /** The nickname is hidden on the site (S10.218); told only with the nickname itself. */
+  nicknameHidden: z.optional(z.boolean()),
   avatar: z.optional(z.string()),
   /** `ИП`: the first letters of the name and the surname, shown without a picture (S13.10). */
   initials: z.optional(z.string()),
@@ -477,7 +479,8 @@ export const seasonsDraftsSchema = z.array(seasonDraftsSchema);
  * `validateStandardSchema`; the messages are the ones shown under the field.
  */
 export const playerEditFormSchema = z.object({
-  nickname: z.string().check(z.trim(), z.minLength(1, 'Nickname is required')),
+  /** Empty: none, it is not required (S10.218). */
+  nickname: z.string().check(z.trim()),
   number: z
     .int('Number is from 1 to 999')
     .check(
@@ -1959,6 +1962,10 @@ export type ProfileInput = z.infer<typeof profileInputSchema>;
 export const surnameInputSchema = z.object({ hidden: z.boolean() });
 export type SurnameInput = z.infer<typeof surnameInputSchema>;
 
+/** The own nickname on the site (S10.218): `PUT /me/nickname`. */
+export const nicknameInputSchema = z.object({ hidden: z.boolean() });
+export type NicknameInput = z.infer<typeof nicknameInputSchema>;
+
 // ---- Birthdays (S10.180) -----------------------------------------------------------
 
 /** Who is told the birthday: nobody, or everybody the day and the month, or with the age. */
@@ -2089,6 +2096,8 @@ export const profileSchema = z.object({
   /** The site shows only the first letter of the surname (S10.168). */
   surnameHidden: z.boolean(),
   nickname: z.nullable(z.string()),
+  /** The site does not show the nickname (S10.218). */
+  nicknameHidden: z.boolean(),
   email: z.nullable(z.string()),
   roles: z.array(z.string()),
   /** The own photo: `avatars/<key>`, or an address (S15.4). */
@@ -2121,6 +2130,9 @@ export const adminUserSchema = z.object({
   name: z.string(),
   surname: z.string(),
   nickname: z.optional(z.string()),
+  /** What the person hid on the site (S10.168, S10.218). */
+  surnameHidden: z.boolean(),
+  nicknameHidden: z.boolean(),
   /** The Google address the person signs in under. */
   email: z.nullable(z.string()),
   /** The photo Google gave at the last sign-in. */
@@ -2163,8 +2175,9 @@ export type UserInviteInput = z.infer<typeof userInviteInputSchema>;
 
 /** An admin changes the own fields of a person and the address; `null` takes the address away (S10.93). */
 export const adminUserUpdateInputSchema = z.extend(profileInputSchema, {
-  /** At the request of the person (S10.168); left out, it stays as it is. */
+  /** At the request of the person (S10.168, S10.218); left out, it stays as it is. */
   surnameHidden: z.optional(z.boolean()),
+  nicknameHidden: z.optional(z.boolean()),
   email: z.nullable(googleEmail),
 });
 export type AdminUserUpdateInput = z.infer<typeof adminUserUpdateInputSchema>;

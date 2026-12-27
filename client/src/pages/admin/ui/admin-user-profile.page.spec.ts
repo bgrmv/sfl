@@ -18,6 +18,7 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   surname: 'Petrov',
   surnameHidden: false,
   nickname: 'Lynx',
+  nicknameHidden: false,
   email: 'ivan@gmail.test',
   roles: ['USER'],
   identities: [
@@ -40,6 +41,8 @@ const row = (over: Partial<AdminUser> = {}): AdminUser => ({
   id: 'u1',
   name: 'Ivan',
   surname: 'Petrov',
+  surnameHidden: false,
+  nicknameHidden: false,
   email: 'ivan@gmail.test',
   picture: null,
   lastSignInAt: '2026-12-01T10:00:00.000Z',
@@ -227,6 +230,20 @@ describe('AdminUserProfilePageComponent (S10.96)', () => {
     expect(service.update).toHaveBeenCalledWith(
       'u1',
       expect.objectContaining({ surname: 'Petrov', surnameHidden: true }),
+    );
+  });
+
+  it('hides the nickname on the site at the request of the person (S10.218)', () => {
+    const { input, button, fixture, service } = setup();
+    expect(input('user-nickname-hidden').checked).toBe(false);
+
+    input('user-nickname-hidden').click();
+    fixture.detectChanges();
+    button('Save')!.click();
+
+    expect(service.update).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ nickname: 'Lynx', nicknameHidden: true }),
     );
   });
 

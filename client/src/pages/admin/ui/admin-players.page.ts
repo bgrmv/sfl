@@ -246,6 +246,15 @@ import {
                               New
                             </sfl-badge>
                           }
+                          @if (p.hidden) {
+                            <sfl-badge
+                              data-cell="hidden"
+                              tone="muted"
+                              title="The site does not show it to visitors"
+                            >
+                              {{ p.hidden }}
+                            </sfl-badge>
+                          }
                         </a>
                         @if (p.nickname || p.note) {
                           <span

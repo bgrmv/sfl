@@ -234,6 +234,18 @@ describe('adding a player (S10.46)', () => {
     expect(el.textContent).toContain('were not loaded');
   });
 
+  it('without a nickname the draft looks for the new player by his name (S10.218)', () => {
+    const { type, press, create, close } = setup({ dialog: 'Comet' });
+    type('pf-nickname', '');
+    type('pf-name', 'Anna');
+    type('pf-surname', 'Kalna');
+    press('Add player');
+    expect(create).toHaveBeenCalledWith({
+      user: { name: 'Anna', surname: 'Kalna' },
+    });
+    expect(close).toHaveBeenCalledWith('Anna Kalna');
+  });
+
   it('the window of the draft starts with the name searched and closes with the player', () => {
     const { el, input, type, press, create, close, navigate } = setup({
       dialog: 'Comet',

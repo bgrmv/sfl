@@ -925,8 +925,8 @@ export class WizardDraftStepComponent {
         },
       )
       .afterClosed()
-      .subscribe(nickname => {
-        if (nickname) this.w.offerAdded(nickname);
+      .subscribe(called => {
+        if (called) this.w.offerAdded(called);
         this.search()?.nativeElement.focus();
       });
   }

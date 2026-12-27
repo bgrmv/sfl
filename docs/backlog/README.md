@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3          |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 216 (отменено: 24) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 218 (отменено: 24) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4          |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         18         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  20 (отменено: 1)  |
 
-Всего историй: 424, из них отменено: 45.
+Всего историй: 426, из них отменено: 45.
 
 ---
 
@@ -550,6 +550,7 @@ flowchart LR
 |   ✅   | [S10.211](E10-product-features/S10.211.md) | Перевод: статистика, игроки, страница игрока                                                    |    P2     |   M    | [S10.210](E10-product-features/S10.210.md)                                                                                                                                                                       |
 |   ✅   | [S10.212](E10-product-features/S10.212.md) | Перевод: капитаны и сравнение                                                                   |    P2     |   M    | [S10.211](E10-product-features/S10.211.md)                                                                                                                                                                       |
 |   ✅   | [S10.217](E10-product-features/S10.217.md) | Флаги с приставкой ADMIN или PUBLIC                                                             |    P1     |   M    | [S10.171](E10-product-features/S10.171.md), [S10.208](E10-product-features/S10.208.md)                                                                                                                           |
+|   ✅   | [S10.218](E10-product-features/S10.218.md) | Мой ник на сайте: показать или скрыть, обе галочки видны в админке                              |    P1     |   M    | [S10.168](E10-product-features/S10.168.md)                                                                                                                                                                       |
 |   ✅   | [S10.219](E10-product-features/S10.219.md) | Удалить старые страницы `/legacy`                                                               |    P2     |   S    | [S10.106](E10-product-features/S10.106.md), [S10.181](E10-product-features/S10.181.md)                                                                                                                           |
 
 ## Эпик 11 — DX, документация, чистота репозитория

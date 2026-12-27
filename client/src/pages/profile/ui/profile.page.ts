@@ -27,7 +27,7 @@ import { PreferencesCardComponent } from './preferences-card.component';
 import { ProfileService } from '../api/profile.service';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 import { ACCOUNT_TEXTS } from '@shared/i18n/account';
-import { SurnameChoiceComponent } from './surname-choice.component';
+import { NameChoiceComponent } from './name-choice.component';
 import { PROFILE_TEXTS } from '../i18n';
 
 /**
@@ -46,7 +46,7 @@ import { PROFILE_TEXTS } from '../i18n';
     RouterLink,
     ClaimPlayerComponent,
     PreferencesCardComponent,
-    SurnameChoiceComponent,
+    NameChoiceComponent,
     ...KIT,
   ],
   providers: [ProfileService],
@@ -161,7 +161,15 @@ import { PROFILE_TEXTS } from '../i18n';
             </div>
           </form>
           @if (p.surname) {
-            <sfl-surname-choice
+            <sfl-name-choice
+              part="surname"
+              [profile]="p"
+              (saved)="profile.set($event)"
+            />
+          }
+          @if (p.nickname) {
+            <sfl-name-choice
+              part="nickname"
               [profile]="p"
               (saved)="profile.set($event)"
             />

@@ -19,6 +19,7 @@ export interface IUser {
   /** The nickname of the person (S10.90, S10.155). */
   nickname?: string;
   surnameHidden?: boolean;
+  nicknameHidden?: boolean;
   preferences?: UserPreferences;
   blockedAt?: Date;
   archivedAt?: Date;
@@ -115,6 +116,10 @@ export class User implements IUser {
    */
   @Prop({ type: Boolean })
   surnameHidden?: boolean;
+
+  /** The site does not show the nickname (S10.218), asked for as above. Absent: it is shown. */
+  @Prop({ type: Boolean })
+  nicknameHidden?: boolean;
 
   /** ISO 3166-1 alpha-2, e.g. `LV`. */
   @Prop({ type: String, match: /^[A-Z]{2}$/ })

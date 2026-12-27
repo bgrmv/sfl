@@ -19,10 +19,18 @@ import {
 } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { UsersAdminService } from '../api/users-admin.service';
+import { hiddenNames } from '../model/hidden-names';
 import { roleLabel, STATE_LABEL } from '../model/account-rights';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
-const FILTERS = ['All', 'Staff', 'Blocked', 'Closed', 'No Google'] as const;
+const FILTERS = [
+  'All',
+  'Staff',
+  'Blocked',
+  'Closed',
+  'No Google',
+  'Hidden names',
+] as const;
 type Filter = (typeof FILTERS)[number];
 
 /**
@@ -263,6 +271,14 @@ type Filter = (typeof FILTERS)[number];
                             Blocked
                           </sfl-badge>
                         }
+                        @if (hidden(u); as words) {
+                          <sfl-badge
+                            tone="muted"
+                            title="The site does not show it to visitors"
+                          >
+                            {{ words }}
+                          </sfl-badge>
+                        }
                         @if (!u.lastSignInAt) {
                           <sfl-badge tone="muted">Not signed in yet</sfl-badge>
                         }
@@ -334,7 +350,9 @@ export class AdminUsersPageComponent {
               ? u.state === 'archived' || u.state === 'deceased'
               : filter === 'No Google'
                 ? !u.hasGoogle
-                : true,
+                : filter === 'Hidden names'
+                  ? !!hiddenNames(u)
+                  : true,
       )
       .filter(
         u =>
@@ -372,6 +390,7 @@ export class AdminUsersPageComponent {
   }
 
   protected label = roleLabel;
+  protected readonly hidden = hiddenNames;
   protected rank = (u: AdminUser) => rankOf(u.roles);
 
   protected fullName(u: AdminUser): string {

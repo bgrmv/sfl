@@ -69,8 +69,8 @@ import { PermissionsService } from '../permissions/permissions.service';
 import { refusal } from 'src/shared/utils/refusal';
 
 export class PlayerCreationDTO {
-  @ApiProperty({ required: true, type: String })
-  nickname: string;
+  @ApiProperty({ required: false, type: String })
+  nickname?: string;
   number: number;
 
   @ApiProperty({ required: true })
@@ -284,7 +284,7 @@ export class PlayersController {
     // The nickname is of the person (S10.155)
     await this.usersService.patchPerson(
       person.userId,
-      { ...userBody, ...(nickname ? { nickname } : {}) },
+      { ...userBody, ...(nickname === undefined ? {} : { nickname }) },
       actorOf(req),
     );
     const updatedPlayer = await this.playersService.patch(id, playerBody);

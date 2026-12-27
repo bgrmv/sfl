@@ -32,6 +32,7 @@ type UserRow = {
   surname?: string;
   nickname?: string;
   surnameHidden?: boolean;
+  nicknameHidden?: boolean;
   email?: string;
   identities?: {
     provider: string;
@@ -257,7 +258,7 @@ export class PlayerClaimsService {
             names.get(String(c.playerId))?.[
               staff ? 'wholeName' : 'displayName'
             ] ?? '',
-          nickname: hidden ? publicNickname(pu ?? {}) : (pu?.nickname ?? ''),
+          nickname: staff ? (pu?.nickname ?? '') : publicNickname(pu ?? {}),
           number: p?.number ?? null,
           name: pu?.name || null,
           surname: hidden ? null : pu?.surname || null,

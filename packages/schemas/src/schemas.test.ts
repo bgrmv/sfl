@@ -650,6 +650,11 @@ describe('playerEditFormSchema (the form of the player dialog, S3.16)', () => {
     expect(parsed.success).toBe(true);
   });
 
+  it('accepts a player without a nickname (S10.218)', () => {
+    const parsed = playerEditFormSchema.safeParse({ ...ok, nickname: '  ' });
+    expect(parsed.data?.nickname).toBe('');
+  });
+
   it('accepts a player and trims the texts', () => {
     const parsed = playerEditFormSchema.safeParse(ok);
     expect(parsed.success).toBe(true);
@@ -657,7 +662,6 @@ describe('playerEditFormSchema (the form of the player dialog, S3.16)', () => {
   });
 
   it.each([
-    ['an empty nickname', { ...ok, nickname: '  ' }, 'Nickname is required'],
     ['number 0', { ...ok, number: 0 }, 'Number is from 1 to 999'],
     ['number 1000', { ...ok, number: 1000 }, 'Number is from 1 to 999'],
     ['a fraction', { ...ok, number: 1.5 }, 'Number is from 1 to 999'],
@@ -718,6 +722,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'MediaSummary',
       'MissingGames',
       'MyPermissions',
+      'NicknameInput',
       'NotificationCounts',
       'NotificationPage',
       'NotificationReadAll',

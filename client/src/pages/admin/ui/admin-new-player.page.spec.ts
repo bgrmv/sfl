@@ -53,6 +53,7 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     );
     expect(labels).toEqual([
       'Nickname',
+      'Hide the nickname on the site',
       'Number on the shirt',
       'In the league since',
       'Note',
@@ -91,20 +92,19 @@ describe('AdminNewPlayerPageComponent (S10.106)', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/players', 'p1']);
   });
 
-  it('Add player opens only when the form is right (nickname, first and last name); a field says why once left', () => {
+  it('Add player opens only when the form is right (first and last name); a field says why once left', () => {
     const { el, type, leave, button } = setup();
 
     expect(button().disabled).toBe(true);
-    expect(el.textContent).not.toContain('The nickname is required');
+    expect(el.textContent).not.toContain('The first name is required');
     leave('pf-nickname');
-    expect(el.textContent).toContain('The nickname is required');
     expect(el.querySelector('#pf-nickname')?.getAttribute('aria-invalid')).toBe(
+      'false',
+    );
+    leave('pf-name');
+    expect(el.querySelector('#pf-name')?.getAttribute('aria-invalid')).toBe(
       'true',
     );
-
-    type('pf-nickname', 'Twin');
-    expect(button().disabled).toBe(true);
-    leave('pf-name');
     leave('pf-surname');
     expect(el.textContent).toContain('The first name is required');
     expect(el.textContent).toContain('The last name is required');

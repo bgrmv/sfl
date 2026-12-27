@@ -1261,6 +1261,45 @@
         "tags": ["me"]
       }
     },
+    "/rest/me/nickname": {
+      "put": {
+        "operationId": "MeController_setNickname",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NicknameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["me"]
+      }
+    },
     "/rest/me/preferences": {
       "patch": {
         "operationId": "MeController_updatePreferences",
@@ -2086,6 +2125,7 @@
                 "type": "object",
                 "properties": {
                   "nickname": {
+                    "nullable": true,
                     "type": "string",
                     "minLength": 1
                   },
@@ -2145,6 +2185,9 @@
                         "maxLength": 60
                       },
                       "surnameHidden": {
+                        "type": "boolean"
+                      },
+                      "nicknameHidden": {
                         "type": "boolean"
                       },
                       "birthDate": {
@@ -7197,6 +7240,9 @@
               "surnameHidden": {
                 "type": "boolean"
               },
+              "nicknameHidden": {
+                "type": "boolean"
+              },
               "avatar": {
                 "type": "string"
               },
@@ -7229,7 +7275,7 @@
             "type": "object"
           }
         },
-        "required": ["nickname", "user"]
+        "required": ["user"]
       },
       "HealthDto": {
         "type": "object",
@@ -8990,6 +9036,9 @@
                       "type": "string"
                     },
                     "surnameHidden": {
+                      "type": "boolean"
+                    },
+                    "nicknameHidden": {
                       "type": "boolean"
                     },
                     "avatar": {
@@ -11018,6 +11067,12 @@
           "nickname": {
             "type": "string"
           },
+          "surnameHidden": {
+            "type": "boolean"
+          },
+          "nicknameHidden": {
+            "type": "boolean"
+          },
           "email": {
             "nullable": true,
             "type": "string"
@@ -11066,6 +11121,8 @@
           "id",
           "name",
           "surname",
+          "surnameHidden",
+          "nicknameHidden",
           "email",
           "picture",
           "lastSignInAt",
@@ -12478,6 +12535,9 @@
             "nullable": true,
             "type": "string"
           },
+          "nicknameHidden": {
+            "type": "boolean"
+          },
           "email": {
             "nullable": true,
             "type": "string"
@@ -12562,6 +12622,7 @@
           "surname",
           "surnameHidden",
           "nickname",
+          "nicknameHidden",
           "email",
           "roles",
           "avatar",
@@ -12591,6 +12652,15 @@
           }
         },
         "required": ["name", "surname", "nickname"]
+      },
+      "NicknameInput": {
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": ["hidden"]
       },
       "SurnameInput": {
         "type": "object",
@@ -12878,6 +12948,9 @@
             "maxLength": 30
           },
           "surnameHidden": {
+            "type": "boolean"
+          },
+          "nicknameHidden": {
             "type": "boolean"
           },
           "email": {

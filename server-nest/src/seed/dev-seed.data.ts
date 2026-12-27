@@ -23,6 +23,8 @@ export interface SeedPlayer {
   injuredAfterWeek?: number;
   /** The surname is a letter on the site (S10.168). */
   surnameHidden?: boolean;
+  /** The nickname is not shown on the site (S10.218). */
+  nicknameHidden?: boolean;
 }
 
 const p = (
@@ -35,7 +37,7 @@ const p = (
   to: number,
   extra: Pick<
     SeedPlayer,
-    'captain' | 'injuredAfterWeek' | 'surnameHidden'
+    'captain' | 'injuredAfterWeek' | 'surnameHidden' | 'nicknameHidden'
   > = {},
 ): SeedPlayer => ({
   nickname,
@@ -85,7 +87,10 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   p('Vlad', 'Владислав', 'Крылов', MID, 'core', 2024, 2027, {
     captain: true,
   }),
-  p('Andy', 'Andrejs', 'Krūmiņš', MID, 'core', 2024, 2027, { captain: true }),
+  p('Andy', 'Andrejs', 'Krūmiņš', MID, 'core', 2024, 2027, {
+    captain: true,
+    nicknameHidden: true,
+  }),
   p('Tolik', 'Анатолий', 'Белов', MID, 'regular', 2024, 2027),
   p('Sam', 'Samuel', 'Clarke', MID, 'core', 2024, 2027),
   p('Ilya', 'Илья', 'Морозов', MID, 'regular', 2024, 2027),
