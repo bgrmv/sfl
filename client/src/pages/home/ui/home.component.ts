@@ -47,6 +47,7 @@ import { FeatureService, KIT } from '@shared/ui/kit';
 import { dayText, monthTitle, weekdayText } from '@shared/lib/dates';
 import { BirthdaysCardComponent } from './birthdays-card.component';
 import { HomeLayoutComponent } from './home-layout';
+import { HOME_TEXTS } from '../i18n';
 
 /**
  * Home of the "Табло" design. With `FF_HOME_LAYOUT` the blocks people come for stand together
@@ -81,6 +82,7 @@ export class HomeComponent {
   protected readonly players = inject(PlayersStatsStore);
   readonly signedIn = computed(() => !!this.auth.user());
 
+  protected readonly t = HOME_TEXTS;
   protected readonly today = new Date();
   protected readonly season = seasonOf(this.today);
   protected readonly seasonName = seasonLabel(this.season);
@@ -363,11 +365,11 @@ export class HomeComponent {
   protected readonly comments = COMMENTS;
   protected readonly vote = VOTES[0];
   protected readonly tiles = [
-    ['Rules', '/rules', 'The codex of the league'],
-    ['How points work', '/scoring', 'Two rating systems'],
-    ['Seasons', '/seasons', 'Awards and hall of fame'],
-    ['Captains', '/captains', 'Who picks first'],
-    ['Photo and video', '/media', 'The album'],
-    ['History', '/history', 'Since 1980'],
+    '/rules',
+    '/scoring',
+    '/seasons',
+    '/captains',
+    '/media',
+    '/history',
   ] as const;
 }

@@ -6,6 +6,8 @@ import {
   type GameCard,
   type GameSide,
 } from '@entities/game';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAMES_TEXTS } from '../i18n';
 
 /**
  * The games as posters (S10.181): the colour is the team that won, a draw has both. The newest
@@ -95,9 +97,6 @@ import {
       grid-column: 1 / -1;
       justify-content: space-between;
       gap: 0 8px;
-    }
-    .field > .when > span {
-      white-space: nowrap;
     }
     .field > :nth-child(odd):not(.when) {
       text-align: right;
@@ -201,9 +200,11 @@ import {
                 <span class="note">{{ g.note }}</span>
               }
               @if (g.draft) {
-                <sfl-badge tone="outline">Draft</sfl-badge>
+                <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
               }
-              <span class="when">Game {{ g.number }}, {{ g.date }}</span>
+              <span class="when">
+                {{ league().game(g.number) }}, {{ g.date }}
+              </span>
             </span>
           </span>
         </a>
@@ -223,7 +224,7 @@ import {
             >
               <span class="when">
                 <span>{{ g.date }}</span>
-                <span>Game {{ g.number }}</span>
+                <span>{{ league().game(g.number) }}</span>
               </span>
               @for (s of g.sides; track $index) {
                 <span [class.lost]="lost(g, $index)">
@@ -237,7 +238,7 @@ import {
             <span class="foot">
               <sfl-game-mvps [mvps]="g.mvps" />
               @if (g.draft) {
-                <sfl-badge tone="outline">Draft</sfl-badge>
+                <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
               }
               @if (g.note) {
                 <span class="note">{{ g.note }}</span>
@@ -250,6 +251,8 @@ import {
   `,
 })
 export class GamesPostersComponent {
+  protected readonly t = GAMES_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
   /** Newest first. */
   readonly games = input.required<readonly GameCard[]>();
 

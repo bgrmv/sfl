@@ -1,0 +1,42 @@
+import { plural } from '../words';
+import type { LeagueTexts } from './en';
+
+const count = (n: number, one: string, few: string, many: string) =>
+  `${n} ${plural('ru', n, { one, few, many, other: few })}`;
+
+export const RU: LeagueTexts = {
+  game: number => `Матч ${number}`,
+  teamPrefix: 'Команда ',
+  colors: { yellow: 'Жёлтые', red: 'Красные' },
+  outcomes: {
+    W: { letter: 'В', name: 'Победа' },
+    D: { letter: 'Н', name: 'Ничья' },
+    L: { letter: 'П', name: 'Поражение' },
+  },
+  systems: { Ancient: 'Старая система', Positional: 'Новая система' },
+  unknown: 'Неизвестный игрок',
+  goals: n => count(n, 'гол', 'гола', 'голов'),
+  assists: n => count(n, 'передача', 'передачи', 'передач'),
+  games: n => count(n, 'матч', 'матча', 'матчей'),
+  positions: {
+    none: 'Без позиции',
+    GK: 'Вратарь',
+    DEF: 'Защитник',
+    DS: 'Морской защитник',
+    DC: 'Центральный защитник',
+    DD: 'Дюнный защитник',
+    MID: 'Полузащитник',
+    MS: 'Морской полузащитник',
+    MH: 'Опорный полузащитник',
+    MC: 'Центральный полузащитник',
+    MA: 'Атакующий полузащитник',
+    MD: 'Дюнный полузащитник',
+    FWD: 'Нападающий',
+    FS: 'Морской нападающий',
+    FC: 'Центральный нападающий',
+    FD: 'Дюнный нападающий',
+  },
+  medals: { 1: 'Золото', 2: 'Серебро', 3: 'Бронза' },
+  mvpMedals: { 1: 'Золото MVP', 2: 'Серебро MVP', 3: 'Бронза MVP' },
+  nextSaturday: day => `Ближайшая суббота: ${day}.`,
+};

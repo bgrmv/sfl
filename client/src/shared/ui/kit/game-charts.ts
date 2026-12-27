@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { TeamNameComponent } from './team-name';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 
 /** The names of two teams with their colours: the key of a chart of a game. */
 @Component({
@@ -214,7 +215,7 @@ const HEIGHT = 160;
           data-half-time
           [style.left.%]="percent(breakAfter()! + 0.5)"
         >
-          <span>Half-time</span>
+          <span>{{ t().charts.halfTime }}</span>
         </span>
       }
       @if (active(); as n) {
@@ -232,14 +233,15 @@ const HEIGHT = 160;
         <span>{{ s.text }}</span>
         <b class="k-num">{{ s.a }} : {{ s.b }}</b>
       } @else {
-        <span>Start</span>
-        <span>Goals in order</span>
-        <span>End</span>
+        <span>{{ t().charts.start }}</span>
+        <span>{{ t().charts.inOrder }}</span>
+        <span>{{ t().charts.end }}</span>
       }
     </div>
   `,
 })
 export class ScoreStepsComponent {
+  protected readonly t = KIT_TEXTS;
   readonly steps = input.required<readonly ScoreStep[]>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();
@@ -267,10 +269,11 @@ export class ScoreStepsComponent {
     );
   });
   protected readonly summary = computed(() => {
+    const { charts } = KIT_TEXTS();
     const scores = this.steps().map(s => `${s.a} : ${s.b}`);
     const half = this.breakAfter();
-    if (half !== null) scores.splice(half, 0, 'half-time');
-    return `${this.aName()} against ${this.bName()}, the score after each goal: ${scores.join(', ')}`;
+    if (half !== null) scores.splice(half, 0, charts.halfTime);
+    return charts.course(this.aName(), this.bName(), scores.join(', '));
   });
 
   /** Who leads after each goal: the field between the two lines, till the next goal or the end. */
@@ -416,10 +419,9 @@ export class PairedBarsComponent {
   protected readonly max = computed(() =>
     Math.max(1, ...this.rows().flatMap(r => [r.a, r.b])),
   );
-  protected readonly summary = computed(
-    () =>
-      `${this.label()}, ${this.aName()} and ${this.bName()}: ${this.rows()
-        .map(r => `${r.label} ${r.a} and ${r.b}`)
-        .join(', ')}`,
-  );
+  protected readonly summary = computed(() => {
+    const { and } = KIT_TEXTS().charts;
+    const rows = this.rows().map(r => `${r.label} ${and(r.a, r.b)}`);
+    return `${this.label()}, ${and(this.aName(), this.bName())}: ${rows.join(', ')}`;
+  });
 }

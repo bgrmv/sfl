@@ -1,4 +1,5 @@
 import { byName } from '@shared/i18n';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { signal } from '@angular/core';
 
 export type SortDir = 'asc' | 'desc';
@@ -17,7 +18,13 @@ export interface FilterField {
    * from the data. A row value may be a list: `is` means it has the value (S10.102).
    */
   options?: readonly string[] | (() => readonly string[]);
+  /** The words of a value that is a key (`draw`); without it the value is shown as it is. */
+  nameOf?: (value: string) => string;
 }
+
+/** A value of a `choice` as people read it. */
+export const optionName = (field: FilterField, value: string): string =>
+  field.nameOf?.(value) ?? value;
 
 /** The values a `choice` field offers. */
 export const optionsOf = (field: FilterField): readonly string[] =>
@@ -33,16 +40,22 @@ export interface Filter {
   value: string;
 }
 
-export const OP_LABEL: Record<FilterOp, string> = {
-  is: 'is',
-  isNot: 'is not',
-  contains: 'contains',
-  notContains: 'does not contain',
-  gte: '≥',
-  lte: '≤',
-  gt: '>',
-  lt: '<',
-};
+/** A condition in words of the page, a comparison of numbers as its sign. */
+export function opLabel(op: FilterOp): string {
+  const words = KIT_TEXTS().table;
+  switch (op) {
+    case 'gte':
+      return '≥';
+    case 'lte':
+      return '≤';
+    case 'gt':
+      return '>';
+    case 'lt':
+      return '<';
+    default:
+      return words[op];
+  }
+}
 
 export const OPS: Record<FieldType, FilterOp[]> = {
   text: ['contains', 'notContains', 'is', 'isNot'],

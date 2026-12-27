@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { PageLinkPipe } from './feature';
 import { BadgeComponent } from './primitives';
 import { ShirtComponent } from './shirt';
@@ -181,8 +182,8 @@ export interface GoalFeedHalf {
               [ngTemplateOutlet]="list"
               [ngTemplateOutletContext]="{
                 goals: byHalf()[i],
-                label: 'Goals of the ' + h.title,
-                empty: 'No goals in this half.',
+                label: t().goals.ofHalf(h.title),
+                empty: t().goals.noneInHalf,
               }"
             />
           </section>
@@ -193,8 +194,8 @@ export interface GoalFeedHalf {
         [ngTemplateOutlet]="list"
         [ngTemplateOutletContext]="{
           goals: goals(),
-          label: 'Goals in the order they were scored',
-          empty: 'No goals recorded.',
+          label: t().goals.inOrder,
+          empty: t().goals.none,
         }"
       />
     }
@@ -236,12 +237,14 @@ export interface GoalFeedHalf {
                   &ngsp;
                   <span
                     class="delta k-small"
-                    title="Points of the author for the goal"
+                    [title]="t().goals.points"
                     [class.minus]="g.delta.startsWith('−')"
                     [class.zero]="g.delta === '0'"
                   >
                     {{ g.delta }}
-                    <span class="k-visually-hidden">points for the author</span>
+                    <span class="k-visually-hidden">
+                      {{ t().goals.forAuthor }}
+                    </span>
                   </span>
                 </span>
                 <span class="k-small k-muted">
@@ -253,11 +256,13 @@ export interface GoalFeedHalf {
                     &ngsp;
                     <span
                       class="double"
-                      title="An assist before a header counts double"
+                      [title]="t().goals.doubleHint"
                       data-double
                     >
                       ×2
-                      <span class="k-visually-hidden">counts double</span>
+                      <span class="k-visually-hidden">
+                        {{ t().goals.double }}
+                      </span>
                     </span>
                   }
                 </span>
@@ -281,6 +286,7 @@ export interface GoalFeedHalf {
   `,
 })
 export class GoalFeedComponent {
+  protected readonly t = KIT_TEXTS;
   readonly goals = input.required<readonly GoalFeedRow[]>();
   /** The two halves with their scores, when the half-time is known. */
   readonly halves = input<readonly GoalFeedHalf[] | null>(null);
@@ -317,7 +323,7 @@ export interface GoalLegendItem {
     }
   `,
   template: `
-    <ul aria-label="Legend">
+    <ul [attr.aria-label]="t().goals.legend">
       @for (l of items(); track l.term) {
         <li>
           <b>{{ l.term }}</b>
@@ -328,5 +334,6 @@ export interface GoalLegendItem {
   `,
 })
 export class GoalLegendComponent {
+  protected readonly t = KIT_TEXTS;
   readonly items = input.required<readonly GoalLegendItem[]>();
 }

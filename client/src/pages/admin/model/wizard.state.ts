@@ -91,7 +91,7 @@ import {
   draftPicks,
   type LeagueActivity,
 } from '@sfl/domain';
-import { OP_LABEL } from '@shared/lib/table-query';
+import { opLabel } from '@shared/lib/table-query';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
 import {
@@ -655,7 +655,7 @@ export class WizardState {
     ...PLAYER_FILTERS.filter(f => {
       const choice = this.playerFilters()[f.key];
       return choice?.on && !(f.key === 'active' && choice.op === 'is');
-    }).map(f => `${f.label} ${OP_LABEL[this.playerFilters()[f.key].op]}`),
+    }).map(f => `${f.label} ${opLabel(this.playerFilters()[f.key].op)}`),
     ...(this.hasPositions() ? this.pos() : []),
   ]);
   readonly panelFilterOn = computed(() => this.panelFilters().length > 0);

@@ -4,6 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 /**
  * The name of a team (GLOSSARY: Команда): in "Team Andy" the word is quiet and the captain stands
@@ -27,7 +28,7 @@ import {
     @if (captain(); as name) {
       <span
         class="word"
-        [textContent]="'Team '"
+        [textContent]="t().teamPrefix"
       ></span>
       <span
         class="captain"
@@ -40,9 +41,13 @@ import {
   `,
 })
 export class TeamNameComponent {
-  /** As `teamLabels` gives it: "Team <captain>" or the colour. */
+  /** As `teamLabels` gives it in the language of the page: "Team <captain>" or the colour. */
   readonly name = input.required<string>();
-  protected readonly captain = computed(() =>
-    this.name().startsWith('Team ') ? this.name().slice(5) : '',
-  );
+  protected readonly t = LEAGUE_TEXTS;
+  protected readonly captain = computed(() => {
+    const prefix = this.t().teamPrefix;
+    return this.name().startsWith(prefix)
+      ? this.name().slice(prefix.length)
+      : '';
+  });
 }

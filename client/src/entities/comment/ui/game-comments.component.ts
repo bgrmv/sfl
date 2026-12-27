@@ -16,6 +16,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { catchError, of, switchMap } from 'rxjs';
 import { CommentsService } from '../api/comments.service';
 import { dayText } from '@shared/lib/dates';
+import { COMMENT_TEXTS } from '../i18n';
 
 /**
  * The comments of a game: the approved ones as plain text (the template
@@ -45,7 +46,7 @@ import { dayText } from '@shared/lib/dates';
         }
       </ul>
     } @else {
-      <p class="k-muted">No comments yet.</p>
+      <p class="k-muted">{{ t().none }}</p>
     }
 
     @if (auth.user()) {
@@ -54,7 +55,7 @@ import { dayText } from '@shared/lib/dates';
         (submit)="$event.preventDefault(); send()"
       >
         <div class="k-field">
-          <label [attr.for]="id + '-text'">Comment</label>
+          <label [attr.for]="id + '-text'">{{ t().text }}</label>
           <textarea
             [id]="id + '-text'"
             class="k-textarea"
@@ -76,7 +77,7 @@ import { dayText } from '@shared/lib/dates';
             class="k-hint"
             role="status"
           >
-            Thank you. Your comment will appear after the moderator checks it.
+            {{ t().thanks }}
           </p>
         }
         <button
@@ -84,7 +85,7 @@ import { dayText } from '@shared/lib/dates';
           type="submit"
           [disabled]="sending() || !ready()"
         >
-          {{ sending() ? 'Sending…' : 'Send for review' }}
+          {{ sending() ? t().sending : t().send }}
         </button>
       </form>
     } @else {
@@ -94,9 +95,9 @@ import { dayText } from '@shared/lib/dates';
           routerLink="/sign-in"
           [queryParams]="{ returnUrl: router.url }"
         >
-          Sign in
+          {{ t().signIn }}
         </a>
-        to comment.
+        {{ t().toComment }}
       </p>
     }
   `,
@@ -108,6 +109,7 @@ import { dayText } from '@shared/lib/dates';
   `,
 })
 export class GameCommentsComponent {
+  protected readonly t = COMMENT_TEXTS;
   readonly gameId = input.required<string>();
 
   private readonly service = inject(CommentsService);

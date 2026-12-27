@@ -1,5 +1,5 @@
 <div class="k-page k-page--wide k-compact">
-  <h1 class="k-visually-hidden">SFL, amateur football league</h1>
+  <h1 class="k-visually-hidden">{{ t().title }}</h1>
   @if (layoutOn()) {
     <sfl-home-layout
       [games]="games.gamesEntities()"
@@ -415,9 +415,9 @@
     <sfl-card
       *sflFeature="'FF_HOME_PHOTOS'"
       flag="FF_HOME_PHOTOS"
-      title="Fresh photos"
+      [title]="t().photos.title"
       link="/media"
-      linkLabel="Album"
+      [linkLabel]="t().photos.link"
     >
       <sfl-photo-grid
         [photos]="photos()"
@@ -494,17 +494,17 @@
       id="ex"
       style="margin-bottom: 12px"
     >
-      Explore
+      {{ t().explore.title }}
     </h2>
     <div class="k-grid-sm">
-      @for (x of tiles; track x[1]) {
+      @for (x of tiles; track x) {
         <a
           class="tile"
-          *sflPage="x[1]"
-          [routerLink]="x[1]"
+          *sflPage="x"
+          [routerLink]="x"
         >
-          <b class="k-head">{{ x[0] }} →</b>
-          <div class="k-muted k-small">{{ x[2] }}</div>
+          <b class="k-head">{{ t().explore.pages[x][0] }} →</b>
+          <div class="k-muted k-small">{{ t().explore.pages[x][1] }}</div>
         </a>
       }
     </div>
@@ -514,20 +514,19 @@
     <section
       *sflFeature="'FF_HOME_JOIN'"
       class="join"
-      aria-label="Join"
+      [attr.aria-label]="t().join.label"
     >
       <div>
-        <h2>Sign in to make it yours</h2>
+        <h2>{{ t().join.title }}</h2>
         <p>
-          Link your player, vote on the rules, add your birthday and get a
-          reminder before the draft.
+          {{ t().join.text }}
         </p>
       </div>
       <a
         sflBtn
         routerLink="/sign-in"
       >
-        Sign in
+        {{ t().join.signIn }}
       </a>
     </section>
   }

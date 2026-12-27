@@ -1,3 +1,5 @@
+import { loadTexts } from '@shared/i18n/texts';
+import { showLanguage } from '@shared/i18n/language';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -11,7 +13,7 @@ import { AuthService } from '@shared/auth/auth.service';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of, throwError } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GamesBoardPageComponent } from './games-board.page';
 
 const season = seasonOf(new Date());
@@ -328,7 +330,7 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       el.fixture.detectChanges();
       return el.querySelectorAll('tbody tr td:first-child').length;
     };
-    const parts = ['draw', 'by one goal', 'by two or more'].map(count);
+    const parts = ['draw', 'one', 'more'].map(count);
     expect(parts.reduce((a, b) => a + b, 0)).toBe(2);
     expect(count('')).toBe(2);
   });
@@ -517,5 +519,29 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
       render(list, false, undefined, 'goals').querySelector('.named.many');
     expect(many([long])?.querySelectorAll('li')).toHaveLength(20);
     expect(many([games[1]])).toBeNull();
+  });
+});
+
+describe('the list of games in another language (S10.210)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it('a chosen filter and the view stay when the language changes', async () => {
+    const el = render([game(1, 'published'), game(2, 'published')]);
+    const result = () =>
+      el.querySelectorAll<HTMLSelectElement>(
+        'sfl-ready-filters [role="group"] select',
+      )[1];
+    result().value = 'more';
+    result().dispatchEvent(new Event('change'));
+    showLanguage('ru');
+    await loadTexts('ru');
+    el.fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent).toContain('Матчи');
+    expect(result().value).toBe('more');
+    expect(result().selectedOptions[0].textContent?.trim()).toBe(
+      'Исход: разница в два и больше',
+    );
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(el.querySelector('tbody')?.textContent).toContain('Матч 2');
   });
 });

@@ -9,6 +9,7 @@ import { SHELL_TEXTS } from '@shared/i18n/shell';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LANGUAGE_KEY, LanguageStore } from './language.store';
+import { Router } from '@angular/router';
 
 function setup({
   on = true,
@@ -62,6 +63,22 @@ describe('LanguageStore (S10.202)', () => {
     await setup({ on: false }).ready();
     expect(language()).toBe('en');
     expect(page()).toBe('en');
+  });
+
+  it('the admin area is in English, the way back returns the language (S10.204)', async () => {
+    const store = setup();
+    TestBed.inject(Router).resetConfig([
+      { path: 'admin/users', children: [] },
+      { path: 'home', children: [] },
+    ]);
+    await store.ready();
+    expect(language()).toBe('ru');
+    await TestBed.inject(Router).navigateByUrl('/admin/users');
+    await vi.waitFor(() => expect(language()).toBe('en'));
+    expect(page()).toBe('en');
+    expect(store.choice()).toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/home');
+    await vi.waitFor(() => expect(language()).toBe('ru'));
   });
 
   it('a choice changes the page without a reload', async () => {

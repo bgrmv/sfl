@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { loadTexts } from '@shared/i18n/texts';
+import { showLanguage } from '@shared/i18n/language';
+import { afterEach, describe, expect, it } from 'vitest';
 import { scoreTimeline } from '@sfl/domain';
 import {
   contribution,
@@ -135,7 +137,7 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
     );
     expect(by(yellow, 'a').transfer).toBe('');
     expect(by(red, 'x')).toMatchObject({
-      medal: 'Gold',
+      medal: 'Gold MVP',
       medalPlace: 1,
       halves: 'GK → DEF',
       captain: true,
@@ -149,7 +151,7 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
         did: '',
         name: 'Xan',
         place: 1,
-        medal: 'Gold',
+        medal: 'Gold MVP',
         reason: '',
         deceased: false,
       },
@@ -448,5 +450,31 @@ describe('the forecast of a game (S10.149)', () => {
 
   it('is absent in a game without a snapshot', () => {
     expect(gameView(game({ metadata: {} }), new Map()).forecast).toBeNull();
+  });
+});
+
+describe('the game in the language of the page (S10.210)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it('the goals, the halves, the medal and the transfer are in Russian', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    const v = gameView(
+      game({ events: [{ ...goal(1, 'Y', 'a', 'head'), assistIds: ['t'] }] }),
+      names,
+      'Positional',
+    );
+    expect(v.timeline[0]).toMatchObject({
+      kind: 'гол головой',
+      assistLabel: 'передача:',
+      team: 'Команда Anna',
+    });
+    expect(v.squads[0].draft).toBe('Первый драфт');
+    const players = v.squads.flatMap(s => s.players);
+    expect(players.find(p => p.id === 'x')?.medal).toBe('Золото MVP');
+    expect(players.map(p => p.transfer).filter(Boolean)).toEqual([
+      'Перешёл · здесь 1\u2011й\u00A0тайм',
+      'Перешёл · здесь 2\u2011й\u00A0тайм',
+    ]);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { paragraphsOf, textPreview } from '@entities/game';
 import { FanMarkComponent, MemorialRibbonComponent } from '@shared/ui/kit';
+import { GAME_PAGE_TEXTS } from '../i18n';
 
 /** About six lines on a desktop: a longer story opens by the button. */
 const PREVIEW = 400;
@@ -55,7 +56,7 @@ const PREVIEW = 400;
         class="k-hint"
         data-story-author
       >
-        Written by {{ author() }}
+        {{ t().writtenBy(author()) }}
         @if (authorDeceased()) {
           <sfl-memorial-ribbon [size]="14" />
         }
@@ -81,12 +82,13 @@ const PREVIEW = 400;
         [attr.aria-expanded]="open()"
         (click)="open.set(!open())"
       >
-        {{ open() ? 'Show less' : 'Read the whole story' }}
+        {{ open() ? t().less : t().whole }}
       </button>
     }
   `,
 })
 export class GameStoryComponent {
+  protected readonly t = GAME_PAGE_TEXTS;
   readonly text = input.required<string>();
   readonly author = input('');
   readonly authorFan = input(false);

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { TeamNameComponent } from './team-name';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 function render(name: string) {
   const fixture = TestBed.createComponent(TeamNameComponent);
@@ -21,5 +23,13 @@ describe('sfl-team-name (S10.182)', () => {
     const el = render('Yellow');
     expect(text(el)).toBe('Yellow');
     expect(el.querySelector('[data-captain]')).toBeNull();
+  });
+
+  it('the word of the page is as quiet as the English one (S10.204)', async () => {
+    await loadTexts('ru');
+    showLanguage('ru');
+    const el = render('Команда Oleg');
+    expect(text(el.querySelector('[data-captain]'))).toBe('Oleg');
+    showLanguage('en');
   });
 });

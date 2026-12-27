@@ -210,6 +210,7 @@ pnpm dev:client:prod-data https://<адрес прода>
 5. Даты — `sflDate` и `@shared/lib/dates`, числа — `numberText`, проценты — `percentText`, сортировка имён — `byName`.
 6. В тесте страницы проверьте словари: `expect(textProblems(EN, LV)).toEqual([])`. Пропущенный и лишний ключ не даст собрать сайт.
 7. Новый `title` маршрута добавьте в `titles` словаря `shell`: это проверяет `page-title.spec.ts`.
+8. Перевели страницу — добавьте её файлы в `TRANSLATED` в `client/scripts/untranslated.mjs`: шаг `client:languages` найдёт оставшийся в них английский текст. Проверить любой файл: `node scripts/untranslated.mjs src/pages/games-board` в `client/`.
 
 Не переводятся имена, ники, SFL, BMW, HONDA, MVP, теги и тексты, которые пишут люди. Админка переводится последней ([S10.207](backlog/E10-product-features/S10.207.md)).
 

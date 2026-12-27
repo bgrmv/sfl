@@ -5,6 +5,8 @@ import { dayText } from '@shared/lib/dates';
 import type { IGameDTO } from '../model/game';
 import { EnumGameStatus } from '../model/game-status';
 import { teamLabels } from './team-label';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAME_TEXTS } from '../i18n';
 
 export interface GameSide {
   /** "Team Andy", or the colour of a team without a captain. */
@@ -59,20 +61,24 @@ function scorersOf(
   teamId: string | undefined,
   nameOf: (id: string) => string,
 ): string {
+  const words = GAME_TEXTS().scorers;
   const rows = game.statistics.flatMap(s => {
     const own = s.goalsByOwn ?? 0;
     if (s.teamId !== teamId)
       // An own goal counts for the other team (GLOSSARY: Автогол)
       return own
-        ? [{ text: `${nameOf(s.playerId)} (own goal)`, goals: 0 }]
+        ? [{ text: `${nameOf(s.playerId)} (${words.own})`, goals: 0 }]
         : [];
     const head = s.goalsByHead ?? 0;
     const penalty = s.goalsByPenalty ?? 0;
     const goals = (s.goalsByFoot ?? 0) + head + penalty;
     if (!goals) return [];
     const count = (n: number, word: string) =>
-      n ? [n === goals && n === 1 ? word : `${n} ${word}`] : [];
-    const kinds = [...count(head, 'header'), ...count(penalty, 'pen.')];
+      n ? [n === goals && n === 1 ? word : `${n}\u00A0${word}`] : [];
+    const kinds = [
+      ...count(head, words.head),
+      ...count(penalty, words.penalty),
+    ];
     return [
       {
         text:
@@ -93,7 +99,9 @@ export function gameCard(
   game: IGameDTO,
   names: ReadonlyMap<string, string>,
 ): GameCard {
-  const nameOf = (id: string) => names.get(id) ?? 'Unknown';
+  const t = GAME_TEXTS();
+  const league = LEAGUE_TEXTS();
+  const nameOf = (id: string) => names.get(id) ?? league.unknown;
   const meta = game.metadata ?? {};
   const statistics = game.statistics ?? [];
   const aId =
@@ -114,7 +122,9 @@ export function gameCard(
     const label = (id && labels.get(id)) || '?';
     return {
       label,
-      name: label.replace(/^Team /, ''),
+      name: label.startsWith(league.teamPrefix)
+        ? label.slice(league.teamPrefix.length)
+        : label,
       color,
       ink: color.replace('--sfl-', '--sfl-on-'),
       score: score[at],
@@ -163,11 +173,11 @@ export function gameCard(
     comeback,
     note:
       comeback >= COMEBACK_NOTED
-        ? `Comeback from ${worst}`
+        ? t.comeback(worst ?? '')
         : winner === null
-          ? 'Draw'
+          ? t.draw
           : Math.min(...score) === 0
-            ? 'Clean sheet'
+            ? t.cleanSheet
             : '',
   };
 }

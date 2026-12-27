@@ -1,5 +1,6 @@
 import { isSameDay } from 'date-fns';
 import { nextSaturday } from '@shared/lib/dates/saturdays';
+import { GAME_TEXTS } from '../i18n';
 
 /**
  * The stage of a game, one word everywhere (S10.145): Next, No game yet, Draft, On review,
@@ -39,40 +40,18 @@ export interface GameStageLook {
   hint: string;
 }
 
-export const GAME_STAGES: Record<GameStage, GameStageLook> = {
-  next: {
-    icon: 'flag',
-    label: 'Next',
-    hint: 'The next game day: the game is not created yet',
-  },
-  later: {
-    icon: 'calendar',
-    label: 'No game yet',
-    hint: 'A Saturday after the next one: the game is not created yet',
-  },
-  missing: {
-    icon: 'missing',
-    label: 'No record',
-    hint: 'A passed Saturday without a saved game',
-  },
-  draft: {
-    icon: 'pencil',
-    label: 'Draft',
-    hint: "Being filled; the creator's Confirm sends it to review",
-  },
-  review: {
-    icon: 'hourglass',
-    label: 'On review',
-    hint: 'Waits for the confirmation of another person, which publishes it',
-  },
-  published: {
-    icon: 'check-circle',
-    label: 'Published',
-    hint: 'Counts in the ratings; revoke it to change it',
-  },
-  skipped: {
-    icon: 'skipped',
-    label: 'Skipped',
-    hint: 'No game this week: outside every rating',
-  },
+const STAGE_ICONS: Record<GameStage, string> = {
+  next: 'flag',
+  later: 'calendar',
+  missing: 'missing',
+  draft: 'pencil',
+  review: 'hourglass',
+  published: 'check-circle',
+  skipped: 'skipped',
 };
+
+/** The icon and the words of a stage, in the language of the page. */
+export const gameStageLook = (stage: GameStage): GameStageLook => ({
+  icon: STAGE_ICONS[stage],
+  ...GAME_TEXTS().stages[stage],
+});

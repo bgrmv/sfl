@@ -3,8 +3,8 @@ export { GameListStatisticsPipe } from './lib/game-list-statistics.pipe';
 export { gamesCalendarLinks } from './lib/games-calendar-links';
 export { EnumGameStatus } from './model/game-status';
 export {
-  GAME_STAGES,
   gameStage,
+  gameStageLook,
   type GameStage,
   type GameStageInput,
 } from './model/game-stage';

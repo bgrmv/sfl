@@ -4,7 +4,8 @@ import {
   computed,
   input,
 } from '@angular/core';
-import { MVP_MEDAL_NAMES, type MvpPlace } from '@sfl/schemas';
+import type { MvpPlace } from '@sfl/schemas';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { IconComponent } from './icon';
 
 /** The colour of the medal of each place, a token of the theme. */
@@ -52,6 +53,6 @@ export class MvpMedalComponent {
   readonly decorative = input(false);
   protected readonly color = computed(() => MVP_MEDAL_COLORS[this.place()]);
   protected readonly label = computed(
-    () => `${MVP_MEDAL_NAMES[this.place()]} MVP`,
+    () => LEAGUE_TEXTS().mvpMedals[this.place()],
   );
 }

@@ -13,7 +13,6 @@ import {
 import {
   hasPositionalSystem,
   hasPositions,
-  MVP_MEDAL_NAMES,
   type GameDuel,
   type GameForecast,
   type MvpPlace,
@@ -24,6 +23,8 @@ import {
 } from '@shared/store/rating-system.store';
 import type { GoalFeedRow } from '@shared/ui/kit';
 import { weekdayText } from '@shared/lib/dates';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAME_PAGE_TEXTS } from '../i18n';
 
 /** The goals he scored for his own team. */
 const goalsOf = (s: IGameDTO['statistics'][number]) =>
@@ -33,10 +34,10 @@ const goalsOf = (s: IGameDTO['statistics'][number]) =>
 type Sides = readonly [string | undefined, string | undefined];
 
 const KINDS = [
-  { kind: 'goal', label: 'Goal', field: 'goalsByFoot' },
-  { kind: 'head', label: 'Header', field: 'goalsByHead' },
-  { kind: 'penalty', label: 'Penalty', field: 'goalsByPenalty' },
-  { kind: 'own', label: 'Own goal', field: 'goalsByOwn' },
+  { kind: 'goal', field: 'goalsByFoot' },
+  { kind: 'head', field: 'goalsByHead' },
+  { kind: 'penalty', field: 'goalsByPenalty' },
+  { kind: 'own', field: 'goalsByOwn' },
 ] as const;
 
 /**
@@ -48,7 +49,8 @@ export function goalKinds(
   statistics: IGameDTO['statistics'],
   [aTeam]: Sides,
 ): { kind: string; label: string; a: number; b: number }[] {
-  return KINDS.map(({ kind, label, field }) => {
+  const { kinds } = GAME_PAGE_TEXTS();
+  return KINDS.map(({ kind, field }) => {
     let a = 0;
     let b = 0;
     for (const row of statistics) {
@@ -56,7 +58,7 @@ export function goalKinds(
       if (first) a += row[field] ?? 0;
       else b += row[field] ?? 0;
     }
-    return { kind, label, a, b };
+    return { kind, label: kinds[kind], a, b };
   }).filter(k => k.a + k.b > 0);
 }
 
@@ -83,20 +85,15 @@ export interface SquadPlayer {
   medalPlace: MvpPlace | null;
 }
 
-const KIND = {
-  goal: 'goal',
-  head: 'header',
-  penalty: 'penalty',
-  own: 'own goal',
-} as const;
-
-/** With a space that does not break: "1 goal" stays in one line. */
-const count = (n: number, one: string, many = `${one}s`) =>
-  `${n}\u00a0${n === 1 ? one : many}`;
+/** With a space that does not break after the number: "1 goal" stays in one line. */
+const glued = (count: string) => count.replace(' ', '\u00a0');
 
 /** "2 goals, 1 assist", without what is zero. */
 export const contribution = (goals: number, assists: number) =>
-  [goals && count(goals, 'goal'), assists && count(assists, 'assist')]
+  [
+    goals && glued(LEAGUE_TEXTS().goals(goals)),
+    assists && glued(LEAGUE_TEXTS().assists(assists)),
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -113,31 +110,27 @@ export function gameFacts(
   goals: number,
   names: readonly [string, string],
 ): GameFact[] {
+  const { facts: words } = GAME_PAGE_TEXTS();
   const facts: GameFact[] = [];
   const last = course.at(-1);
   // An order that does not add up to the score would tell a game that was not played
   if (last && last.a === final[0] && last.b === final[1]) {
     const worst = worstScore(course);
-    if (worst) facts.push({ text: `Comeback from ${worst[0]}:${worst[1]}` });
+    if (worst) facts.push({ text: words.comeback(`${worst[0]}:${worst[1]}`) });
     const changes = leadChanges(course);
-    if (changes > 1) facts.push({ text: `The lead changed ${changes} times` });
+    if (changes > 1) facts.push({ text: words.leadChanged(changes) });
     const run = longestRun(course);
     if (run && run.goals > 2)
       facts.push({
         team: names[run.side],
-        text: `${run.goals} goals in a row`,
+        text: words.inRow(run.goals),
       });
   }
   if (final[0] !== final[1] && Math.min(...final) === 0)
-    facts.push({ text: 'Clean sheet' });
-  if (goals) facts.push({ text: count(goals, 'goal') });
+    facts.push({ text: words.cleanSheet });
+  if (goals) facts.push({ text: glued(LEAGUE_TEXTS().goals(goals)) });
   return facts;
 }
-
-const INJURY: Record<number, string> = {
-  1: 'Injured in the 1st half',
-  2: 'Injured at half-time or in the 2nd half',
-};
 
 export interface PersonOfGame {
   number?: number | null;
@@ -162,7 +155,9 @@ export function gameView(
   /** How the captains name the teams (`callName`): not the names of the lists. */
   teamNames: ReadonlyMap<string, string> = names,
 ) {
-  const nameOf = (id: string) => names.get(id) ?? 'Unknown';
+  const t = GAME_PAGE_TEXTS();
+  const league = LEAGUE_TEXTS();
+  const nameOf = (id: string) => names.get(id) ?? league.unknown;
   const numberOf = (id: string) => people.get(id)?.number || null;
   const meta = game.metadata ?? {};
   const positions = hasPositions(game.season);
@@ -218,18 +213,18 @@ export function gameView(
         event.kind === 'own'
           ? colorOf(sides[step.side === 0 ? 1 : 0])
           : colorOf(event.teamId),
-      kind: KIND[event.kind],
+      kind: t.kind[event.kind],
       moments: [
-        ...(moments.first === index ? ['First goal'] : []),
-        ...(moments.winning === index ? ['Winning goal'] : []),
+        ...(moments.first === index ? [t.firstGoal] : []),
+        ...(moments.winning === index ? [t.winningGoal] : []),
       ],
       assists,
       assistLabel:
         event.kind === 'own'
-          ? 'with'
+          ? t.with
           : assists.length > 1
-            ? 'assists'
-            : 'assist',
+            ? t.assists
+            : t.assist,
       assistDouble: event.kind === 'head' && assists.length > 0,
       delta:
         event.kind === 'own' ? (positional ? '−1' : '0') : `+${step.weight}`,
@@ -241,15 +236,15 @@ export function gameView(
   const recorded = (kind: string) =>
     hasPositionalSystem(game.season) || kinds.some(k => k.kind === kind);
   const legend = [
-    { term: 'Goal', text: '+1' },
-    { term: 'Header ×2', text: 'counts double everywhere' },
-    ...(recorded('penalty') ? [{ term: 'Penalty', text: '+1' }] : []),
-    { term: 'Assist', text: '+1 for the assister, ×2 before a header' },
+    { term: t.legend.goal, text: '+1' },
+    { term: t.legend.head, text: t.legend.headText },
+    ...(recorded('penalty') ? [{ term: t.legend.penalty, text: '+1' }] : []),
+    { term: t.legend.assist, text: t.legend.assistText },
     ...(recorded('own')
       ? [
           {
-            term: 'Own goal',
-            text: `counts for the opponent, ${positional ? '−1' : 'no points'} for the author`,
+            term: t.legend.own,
+            text: positional ? t.legend.ownText : t.legend.ownTextAncient,
           },
         ]
       : []),
@@ -265,7 +260,7 @@ export function gameView(
   const scores = halvesKnown ? halfScores(game as never) : null;
   const halves = scores
     ? ([0, 1] as const).map(i => ({
-        title: i === 0 ? '1st half' : '2nd half',
+        title: t.halves[i],
         a: scores[i].get(String(aTeam)) ?? 0,
         b: scores[i].get(String(bTeam)) ?? 0,
       }))
@@ -292,19 +287,20 @@ export function gameView(
         rows.reduce((n, s) => n + s.assists, 0),
       ),
       winning?.authorId === playerId && winning.kind !== 'own'
-        ? 'scored the winning goal'
+        ? t.scoredWinning
         : '',
     ]
       .filter(Boolean)
       .join(', ');
   };
+  const injuryOf = (half: number | null | undefined) =>
+    half === 1 || half === 2 ? t.injury[half] : '';
   // A leader is not an MVP by himself, it only says why he may be one (owner 2026-12-18)
   const reasonOf = (playerId: string) => {
-    const by = [
-      ...(meta.mvpByGoalsIds?.includes(playerId) ? ['by goals'] : []),
-      ...(meta.mvpByAssistsIds?.includes(playerId) ? ['by assists'] : []),
-    ];
-    return by.length ? `Leader ${by.join(' and ')}` : '';
+    const goals = meta.mvpByGoalsIds?.includes(playerId);
+    const assists = meta.mvpByAssistsIds?.includes(playerId);
+    if (goals && assists) return t.leader.both;
+    return goals ? t.leader.goals : assists ? t.leader.assists : '';
   };
   const squadOf = (teamId: string | undefined, draft: 1 | 2): SquadPlayer[] =>
     // The squad in the order of the draft (GLOSSARY: «Номер выбора», S10.139)
@@ -336,11 +332,11 @@ export function gameView(
           pick,
           transfer: transfers.has(s.playerId)
             ? here[0]
-              ? 'Transfer · 1st half here'
-              : 'Transfer · 2nd half here'
+              ? t.transfer[0]
+              : t.transfer[1]
             : '',
-          injured: s.injuredInHalf ? (INJURY[s.injuredInHalf] ?? '') : '',
-          medal: medalPlace ? MVP_MEDAL_NAMES[medalPlace] : '',
+          injured: injuryOf(s.injuredInHalf),
+          medal: medalPlace ? league.mvpMedals[medalPlace] : '',
           medalPlace,
         };
       },
@@ -355,10 +351,10 @@ export function gameView(
       name: nameOf(s.playerId),
       team: teamName(s.teamId),
       text: [
-        s.goalsByFoot && `${s.goalsByFoot} goal`,
-        s.goalsByHead && `${s.goalsByHead} header`,
-        s.goalsByPenalty && `${s.goalsByPenalty} penalty`,
-        s.goalsByOwn && `${s.goalsByOwn} own goal`,
+        s.goalsByFoot && t.scored.foot(s.goalsByFoot),
+        s.goalsByHead && t.scored.head(s.goalsByHead),
+        s.goalsByPenalty && t.scored.penalty(s.goalsByPenalty),
+        s.goalsByOwn && t.scored.own(s.goalsByOwn),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -411,7 +407,7 @@ export function gameView(
           name: nameOf(id),
           deceased: deceased.has(id),
           place,
-          medal: place ? MVP_MEDAL_NAMES[place] : '',
+          medal: place ? league.mvpMedals[place] : 'MVP',
           reason: reasonOf(id),
           number: numberOf(id),
           color: colorOf(game.statistics.find(s => s.playerId === id)?.teamId),
@@ -424,13 +420,13 @@ export function gameView(
     squads: [
       {
         title: teamName(aTeam),
-        draft: '1st draft',
+        draft: t.drafts[0],
         color: colorOf(aTeam),
         players: squadOf(aTeam, 1),
       },
       {
         title: teamName(bTeam),
-        draft: '2nd draft',
+        draft: t.drafts[1],
         color: colorOf(bTeam),
         players: squadOf(bTeam, 2),
       },
@@ -464,11 +460,12 @@ export function duelView(
     systemOfSeason(system, duel.season) === 'Positional' && duel.positional
       ? 'positional'
       : 'ancient';
+  const { teamPrefix, unknown } = LEAGUE_TEXTS();
   const captain = (place: 0 | 1) => {
     const { playerId, color } = duel.captains[place];
     return {
-      name: names.get(playerId) ?? 'Unknown',
-      team: `Team ${teamNames.get(playerId) ?? 'Unknown'}`,
+      name: names.get(playerId) ?? unknown,
+      team: `${teamPrefix}${teamNames.get(playerId) ?? unknown}`,
       color: teamColorVar(color, place),
     };
   };

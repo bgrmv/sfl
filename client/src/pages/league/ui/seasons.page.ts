@@ -226,6 +226,8 @@ import { SeasonCardComponent } from './season-card';
           <sfl-split-bar
             [a]="5"
             [b]="5"
+            aLabel="Yellow"
+            bLabel="Red"
           />
           <p class="k-small k-muted">
             The colour is only a bib: the captains decide who wears which.
