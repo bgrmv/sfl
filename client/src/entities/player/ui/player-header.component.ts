@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
-import { AvatarComponent, MemorialRibbonComponent } from '@shared/ui/kit';
+import { AvatarComponent } from '@shared/ui/kit';
 import { initials } from '../lib/player-stats';
 
 /**
@@ -14,7 +14,7 @@ import { initials } from '../lib/player-stats';
  */
 @Component({
   selector: 'sfl-player-header',
-  imports: [AvatarComponent, MemorialRibbonComponent],
+  imports: [AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -46,22 +46,17 @@ import { initials } from '../lib/player-stats';
       [size]="size()"
       [accent]="accent()"
       [src]="src()"
+      [deceased]="deceased()"
     />
     <div class="main">
       <ng-content select="[header-eyebrow]" />
       @if (level() === 1) {
         <h1>
           {{ name() }}
-          @if (deceased()) {
-            <sfl-memorial-ribbon [size]="28" />
-          }
         </h1>
       } @else {
         <h2>
           {{ name() }}
-          @if (deceased()) {
-            <sfl-memorial-ribbon [size]="20" />
-          }
         </h2>
       }
       <div class="facts k-muted k-small">
@@ -82,7 +77,7 @@ export class PlayerHeaderComponent {
   /** The picture of the player; without one, the initials. */
   readonly src = input<string | null>(null);
   readonly level = input<1 | 2>(2);
-  /** The person has died: the ribbon next to the name (S8.32). */
+  /** The person has died: the ribbon at the picture (S8.32). */
   readonly deceased = input(false);
 
   protected readonly ini = computed(

@@ -194,6 +194,7 @@ import { STATS_TEXTS } from '../i18n';
               [text]="r.ini"
               [size]="first ? 64 : 40"
               [src]="r.avatar"
+              [deceased]="r.deceased"
             />
             <div class="who">
               <sfl-player-chip
@@ -201,7 +202,6 @@ import { STATS_TEXTS } from '../i18n';
                 [playerId]="r.id"
                 [name]="r.name"
                 [wraps]="true"
-                [deceased]="r.deceased"
                 [bold]="true"
               >
                 <span class="facts">
@@ -247,13 +247,13 @@ import { STATS_TEXTS } from '../i18n';
               [text]="b.row.ini"
               [size]="32"
               [src]="b.row.avatar"
+              [deceased]="b.row.deceased"
             />
             <sfl-player-chip
               [picture]="false"
               [playerId]="b.row.id"
               [name]="b.row.name"
               [wraps]="true"
-              [deceased]="b.row.deceased"
               [bold]="true"
             >
               {{

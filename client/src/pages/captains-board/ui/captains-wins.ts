@@ -110,6 +110,7 @@ export const RANKED_FROM = 5;
               [text]="r.ini"
               [size]="36"
               [src]="r.avatar"
+              [deceased]="r.deceased"
             />
             <sfl-player-chip
               [picture]="false"
@@ -117,7 +118,6 @@ export const RANKED_FROM = 5;
               [name]="r.name"
               [bold]="true"
               [wraps]="true"
-              [deceased]="r.deceased"
             >
               {{ t().record(r.w, r.d, r.l) }}
             </sfl-player-chip>

@@ -211,14 +211,12 @@ import type { SeasonCard } from '../model/season-cards';
             [text]="p.ini"
             [size]="72"
             [src]="p.avatar"
+            [deceased]="p.deceased"
           />
           <div>
             <p class="k-eyebrow">{{ s.goesOn ? 'Leader' : 'Best player' }}</p>
             <p class="name">
               <a [routerLink]="['/players', p.id] | sflPage">{{ p.name }}</a>
-              @if (p.deceased) {
-                <sfl-memorial-ribbon />
-              }
             </p>
             <p class="k-muted k-small">
               {{ s.points }}

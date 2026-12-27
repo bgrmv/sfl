@@ -104,7 +104,7 @@ export const FEATURE_CATALOG = {
     'The squads in the order of the draft with the number of the pick (S10.139)',
   ),
   FF_MEMORIAL_RIBBON: live(
-    'The black ribbon next to the name of a person who died, everywhere (S8.32)',
+    'The black ribbon at the picture of a person who died, without one at the name (S8.32)',
   ),
   FF_GAME_FANS: live('GamesStore: fans, people with the FAN mark (S10.141)'),
   FF_GAME_STORY: live('GamesStore: description'),

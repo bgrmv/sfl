@@ -152,13 +152,15 @@ describe('the state of the account instead of deletion (S8.32)', () => {
     expect(el.textContent).toContain('Can sign in');
   });
 
-  it('Passed away puts the ribbon next to the name', () => {
+  it('Passed away puts the ribbon at the picture', () => {
     const { el, fixture, service, button } = setup({ answer: true });
-    expect(el.querySelector('header [data-memorial]')).toBeNull();
+    expect(el.querySelector('header sfl-avatar [data-memorial]')).toBeNull();
     button('Passed away')!.click();
     fixture.detectChanges();
     expect(service.setState).toHaveBeenCalledWith('u1', 'deceased');
-    expect(el.querySelector('header [data-memorial]')).not.toBeNull();
+    expect(
+      el.querySelector('header sfl-avatar [data-memorial]'),
+    ).not.toBeNull();
   });
 
   it('nothing is sent without the confirmation', () => {
