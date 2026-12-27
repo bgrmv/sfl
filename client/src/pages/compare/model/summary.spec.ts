@@ -1,5 +1,7 @@
 import type { CaptainResults, PlayerRecord } from '@sfl/schemas';
-import { describe, expect, it } from 'vitest';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
+import { afterEach, describe, expect, it } from 'vitest';
 import { captainsSummary, playersSummary } from './summary';
 
 const who = (name: string, pts: number, goals: number, days = 10) => ({
@@ -88,6 +90,45 @@ describe('captainsSummary (S10.194)', () => {
       }),
     ).toBe(
       'They have not met as captains. Andy has no games as captain: too early to judge.',
+    );
+  });
+});
+
+describe('the outcome in the language of the page (S10.212)', () => {
+  afterEach(() => showLanguage('en'));
+  const names = ['Andy B.', 'Wolf'] as const;
+
+  it('Russian: names are not declined, no doubled full stop after an initial', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    expect(playersSummary(who('Andy B.', 9.5, 1, 2), who('Wolf', 7, 4))).toBe(
+      'По очкам впереди Andy B.: +2,5 очка, по голам — Wolf: +3 гола. Матчи: Andy B. —\u00A02; судить рано.',
+    );
+    expect(
+      captainsSummary(names, {
+        a: captain(3, 2),
+        b: captain(2, 3),
+        meetings: record(2, 1, 0),
+      }),
+    ).toBe(
+      'По проценту побед в роли капитана впереди Andy B.: 60\u00A0% против 40\u00A0%. В личных встречах впереди Andy B.: 2–0.',
+    );
+  });
+
+  it('Latvian', async () => {
+    showLanguage('lv');
+    await loadTexts('lv');
+    expect(playersSummary(who('Andy B.', 8, 5), who('Wolf', 7, 4))).toBe(
+      'Vadībā Andy B.: +1 punkts un +1 vārti.',
+    );
+    expect(
+      captainsSummary(names, {
+        a: captain(0, 0),
+        b: captain(4, 4),
+        meetings: record(0, 0, 0),
+      }),
+    ).toBe(
+      'Kā kapteiņi viņi vēl nav tikušies. Spēles kapteiņa lomā: Andy B. –\u00A00; spriest vēl ir par agru.',
     );
   });
 });

@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
 import type { MatrixCell, MetPair } from '@features/captains-next';
+import { CAPTAINS_TEXTS } from '../i18n';
 
 interface Row {
   id: string;
@@ -102,12 +103,12 @@ interface Row {
     <div class="k-scroll">
       <table>
         <caption class="k-visually-hidden">
-          Each pair of captains once: the record of the captain of the row
+          {{ t().pairs.caption }}
         </caption>
         <thead>
           <tr>
             <th scope="col">
-              <span class="k-visually-hidden">Captain</span>
+              <span class="k-visually-hidden">{{ t().ranking.captain }}</span>
             </th>
             @for (r of rows().slice(1); track r.id) {
               <th scope="col">{{ r.name }}</th>
@@ -132,7 +133,7 @@ interface Row {
                   [attr.aria-label]="c.label"
                 >
                   <span aria-hidden="true">
-                    {{ c.tone === 'none' ? 'to play' : c.text }}
+                    {{ c.tone === 'none' ? t().pairs.toPlay : c.text }}
                   </span>
                 </td>
               }
@@ -141,7 +142,7 @@ interface Row {
         </tbody>
       </table>
     </div>
-    <ul aria-label="Pairs that have met">
+    <ul [attr.aria-label]="t().pairs.list">
       @for (m of met(); track m.aId + m.bId) {
         <li>
           <span>{{ m.a }}</span>
@@ -151,12 +152,12 @@ interface Row {
       }
     </ul>
     <p class="k-hint">
-      Won–drawn–lost by the captain on the left, by the score of the regular
-      stage. Yellow: the left one leads; red outline: the other one.
+      {{ t().pairs.hint }}
     </p>
   `,
 })
 export class CaptainsPairsComponent {
+  protected readonly t = CAPTAINS_TEXTS;
   readonly rows = input.required<readonly Row[]>();
   readonly met = input.required<readonly MetPair[]>();
   /** The upper half of the table; the last captain has nobody left. */

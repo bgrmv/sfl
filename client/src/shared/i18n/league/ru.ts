@@ -1,8 +1,8 @@
-import { plural } from '../words';
+import { numberText, plural } from '../words';
 import type { LeagueTexts } from './en';
 
 const count = (n: number, one: string, few: string, many: string) =>
-  `${n} ${plural('ru', n, { one, few, many, other: few })}`;
+  `${numberText(n)} ${plural('ru', n, { one, few, many, other: few })}`;
 
 export const RU: LeagueTexts = {
   game: number => `Матч ${number}`,

@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { seasonOf } from '@sfl/domain';
 import { GameService } from '@entities/game';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { of, throwError, type Observable } from 'rxjs';
@@ -252,7 +254,7 @@ describe('the duel, who wins more, each pair once (S10.190)', () => {
 
   it('the bracket ends with the champion, unknown until the final', () => {
     const fixture = TestBed.createComponent(CaptainsBracketComponent);
-    const side = (name: string, seed: number | null, won = false) => ({
+    const side = (name: string | null, seed: number | null, won = false) => ({
       name,
       seed,
       won,
@@ -263,7 +265,7 @@ describe('the duel, who wins more, each pair once (S10.190)', () => {
         matches: [
           {
             a: side('Wolf', 1, true),
-            b: side('TBD', null),
+            b: side(null, null),
             score: '3:1',
             game: 52,
           },
@@ -298,5 +300,18 @@ describe('the duel, who wins more, each pair once (S10.190)', () => {
     const note = 'Names of the calendar that match no player';
     expect(open().textContent).not.toContain(note);
     expect(open(undefined, ['MODERATOR']).textContent).toContain(note);
+  });
+
+  it('speaks the language of the page; the views work by their keys (S10.212)', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    const page = open('Календарь');
+    expect(words(page.querySelector('[data-approximate]'))).toContain(
+      'Примерно, меняется каждую неделю.',
+    );
+    expect(words(open().querySelector('sfl-captains-wins li'))).toContain(
+      'победы: 1, ничьи: 0, поражения: 1',
+    );
+    showLanguage('en');
   });
 });

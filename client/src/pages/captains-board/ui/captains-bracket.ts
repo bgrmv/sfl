@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+} from '@angular/core';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { CAPTAINS_TEXTS } from '../i18n';
 
 interface Side {
-  name: string;
+  /** `null`: the winner of the game before, not known yet. */
+  name: string | null;
   seed: number | null;
   won: boolean;
 }
@@ -146,11 +154,13 @@ interface Side {
                     <span class="seed">{{ s.seed }}</span>
                     &ngsp;
                   }
-                  <span>{{ s.name === 'TBD' ? 'Winner' : s.name }}</span>
+                  <span>{{ s.name ?? t().winner }}</span>
                 </div>
               }
               @if (m.score) {
-                <div class="score">Game {{ m.game }} · {{ m.score }}</div>
+                <div class="score">
+                  {{ l().game(m.game ?? '') }} · {{ m.score }}
+                </div>
               }
             </div>
           }
@@ -169,13 +179,15 @@ interface Side {
       class="champion"
       [class.unknown]="!champion()"
     >
-      <span>Champion</span>
+      <span>{{ t().champion }}</span>
       &ngsp;
       <b>{{ champion() ?? '?' }}</b>
     </div>
   `,
 })
 export class CaptainsBracketComponent {
+  protected readonly t = computed(() => CAPTAINS_TEXTS().playoff);
+  protected readonly l = LEAGUE_TEXTS;
   readonly rounds = input.required<
     readonly {
       name: string;

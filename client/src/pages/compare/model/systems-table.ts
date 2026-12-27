@@ -6,6 +6,9 @@ import {
   playerPointsBreakdown,
   type TeamResult,
 } from '@sfl/domain';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { COMPARE_TEXTS } from '../i18n';
 
 type PointsStatistic = Parameters<typeof playerGamePoints>[0];
 
@@ -25,7 +28,7 @@ export interface SystemsPoints {
 /** `+0.5`, `−2`, `0`: points with a sign, a real minus. */
 export function formatPoints(value: number): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return sign + Math.abs(value);
+  return sign + numberText(Math.abs(value));
 }
 
 /**
@@ -61,12 +64,12 @@ export function pointsInGame(
   return { ancient: ancient.totalPoints, positional: positional.totalPoints };
 }
 
-const ROLES: [EnumPlayerPosition, string][] = [
-  [EnumPlayerPosition.Goalkeeper, 'goalkeeper'],
-  [EnumPlayerPosition.Defender, 'defender'],
-  [EnumPlayerPosition.Midfielder, 'midfielder'],
-  [EnumPlayerPosition.Forward, 'forward'],
-];
+const ROLES = [
+  [EnumPlayerPosition.Goalkeeper, 'GK'],
+  [EnumPlayerPosition.Defender, 'DEF'],
+  [EnumPlayerPosition.Midfielder, 'MID'],
+  [EnumPlayerPosition.Forward, 'FWD'],
+] as const;
 
 function row(id: string, metric: string, points: SystemsPoints[]): SystemsRow {
   const text = (system: keyof SystemsPoints) =>
@@ -91,22 +94,22 @@ const action = (
 
 /** What gives how much in each system: every number comes from `@sfl/domain`. */
 export function systemsTable(): SystemsRow[] {
+  const t = COMPARE_TEXTS().systems.rows;
+  const positions = LEAGUE_TEXTS().positions;
   return [
-    action('goal-foot', 'Goal by foot', { goalsByFoot: 1 }),
-    action('goal-head', 'Goal by head', { goalsByHead: 1 }),
-    action('goal-penalty', 'Penalty', { goalsByPenalty: 1 }),
-    action('assist', 'Assist', { assists: 1 }),
-    action('assist-head', 'Assist before a goal by head', { assists: 1 }, 1),
-    action('own-goal', 'Own goal', { goalsByOwn: 1 }),
+    action('goal-foot', t.foot, { goalsByFoot: 1 }),
+    action('goal-head', t.head, { goalsByHead: 1 }),
+    action('goal-penalty', t.penalty, { goalsByPenalty: 1 }),
+    action('assist', t.assist, { assists: 1 }),
+    action('assist-head', t.assistHead, { assists: 1 }, 1),
+    action('own-goal', t.own, { goalsByOwn: 1 }),
     ...ROLES.map(([role, name]) =>
-      row(`result-${role}`, `Win / loss, ${name}`, [
+      row(`result-${role}`, t.result(positions[name].toLowerCase()), [
         pointsInGame(role, 'won'),
         pointsInGame(role, 'lost'),
       ]),
     ),
     // The same for every role: checked by the test
-    row('draw', 'Draw, any position', [
-      pointsInGame(EnumPlayerPosition.Defender, 'draw'),
-    ]),
+    row('draw', t.draw, [pointsInGame(EnumPlayerPosition.Defender, 'draw')]),
   ];
 }

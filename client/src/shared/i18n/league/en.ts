@@ -1,7 +1,7 @@
-import { plural } from '../words';
+import { numberText, plural } from '../words';
 
 const count = (n: number, one: string, other: string) =>
-  `${n} ${plural('en', n, { one, other })}`;
+  `${numberText(n)} ${plural('en', n, { one, other })}`;
 
 export const EN = {
   /** The number as it is, also from the address of the page */

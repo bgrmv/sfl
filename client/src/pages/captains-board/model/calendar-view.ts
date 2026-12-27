@@ -6,8 +6,13 @@ import {
   saturdaysCheck,
   saturdaysOfSeason,
 } from '@sfl/domain';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { dayText, utcDay } from '@shared/lib/dates';
-import { setupOf, type TournamentInput } from '@features/captains-next';
+import {
+  roundName,
+  setupOf,
+  type TournamentInput,
+} from '@features/captains-next';
 
 export interface CalendarInput extends TournamentInput {
   season: number;
@@ -47,11 +52,11 @@ export function calendarView(input: CalendarInput) {
   const regular = regularStage(setup.games, regularGames);
   const { playoff } = captainsTournament(setup.games, pool, { regularGames });
   const names = new Map(players.map(p => [p.id, p.displayName]));
-  const name = (id: string) => names.get(id) ?? 'Unknown';
+  const name = (id: string) => names.get(id) ?? LEAGUE_TEXTS().unknown;
 
   const byNumber = new Map(setup.games.map(g => [g.number, g]));
   const matches = playoff.rounds.flatMap(r =>
-    r.matches.map(m => ({ round: r.name, match: m })),
+    r.matches.map(m => ({ round: roundName(r.name), match: m })),
   );
   const row = (label: string, g: (typeof regular)[number]): PlayedRow => ({
     label,
