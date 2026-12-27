@@ -427,6 +427,8 @@ export class SelectComponent {
   readonly label = input.required<string>();
   /** Empty: "Choose" in the language of the page. */
   readonly placeholder = input('');
+  /** Why the list has nobody to offer at all, not because of the search (S10.213). */
+  readonly emptyText = input('');
   readonly error = input('');
   readonly disabled = input(false);
   /** Off: a value is always needed, so there is no "Clear" (the kind of a goal, S10.85). */
@@ -498,6 +500,7 @@ export class SelectComponent {
     const n = this.flat().length;
     const words = this.t().select;
     if (n) return words.options(n);
+    if (!this.options().length && this.emptyText()) return this.emptyText();
     return this.filters().length ? words.nothingFiltered : words.nothing;
   });
 

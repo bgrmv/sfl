@@ -203,10 +203,14 @@ export const KIND_LABEL: Record<GameEventKind, string> = {
 const ACTIVE_ONLY: SelectFilterState = { active: { on: true, op: 'is' } };
 const EVERYBODY = { on: false, op: 'is' } as const;
 
+/** The place of the step "Goal order". */
+const ORDER_STEP = 4;
+
 /**
  * The state of the match wizard (S10.67), one per page: the steps read and change the same
  * store as the form of a game, so a draft is saved on the server under the lease (S10.54).
  */
+
 @Injectable()
 export class WizardState {
   readonly store = inject(NewGameStore);
@@ -1466,6 +1470,7 @@ export class WizardState {
     // Seen with errors too: `valid` keeps such changes from being sent
     changed: this.store.hasChanges(),
     saving: this.store.saving(),
+    orderWaits: this.store.orderWaits(),
   }));
   /** Nothing is saved while the first change of a game on review waits for an answer (S10.158). */
   private mayAutosave() {
@@ -1488,7 +1493,13 @@ export class WizardState {
           : null);
     const marked = this.marks().findIndex(m => m === 'error');
     const step =
-      problem === null ? null : marked >= 0 && this.open()[marked] ? marked : 0;
+      problem !== null
+        ? marked >= 0 && this.open()[marked]
+          ? marked
+          : 0
+        : this.store.orderWaits()
+          ? ORDER_STEP
+          : null;
     return { problem, step };
   });
 
@@ -1507,6 +1518,7 @@ export class WizardState {
       failed: this.store.saveFailed(),
       problem,
       problemStep: step,
+      orderWaits: this.store.orderWaits(),
     });
   });
 
@@ -1530,6 +1542,12 @@ export class WizardState {
   private readonly unsavedReason = computed(() => {
     const status = this.saveStatus();
     const { problem } = this.saveProblem();
+    if (
+      this.game().id &&
+      status.state !== 'readonly' &&
+      this.store.orderWaits()
+    )
+      return 'The goal order is not complete, so it is not saved: place every goal and assist to keep it.';
     switch (status.state) {
       case 'failed':
         return 'The last save failed: the changes may be lost.';

@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 | 17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |        35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3         |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 208 (отменено: 3) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 212 (отменено: 3) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |        15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4         |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |        17         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7         |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             | 19 (отменено: 1)  |
 
-Всего историй: 414, из них отменено: 23.
+Всего историй: 418, из них отменено: 23.
 
 ---
 
@@ -540,6 +540,7 @@ flowchart LR
 |   ❌   | [S10.207](E10-product-features/S10.207.md) | Перевод админки                                                                                 |    P3     |   L    | [S10.204](E10-product-features/S10.204.md), [S10.206](E10-product-features/S10.206.md)                                                                                                                           |
 |   ✅   | [S10.208](E10-product-features/S10.208.md) | Страница флагов, удобная с телефона: дерево, поиск словами, фильтры                             |    P1     |   M    | [S10.171](E10-product-features/S10.171.md)                                                                                                                                                                       |
 |   ✅   | [S10.209](E10-product-features/S10.209.md) | Меню админки на телефоне под кнопкой                                                            |    P1     |   S    | —                                                                                                                                                                                                                |
+|   ✅   | [S10.213](E10-product-features/S10.213.md) | Ввод голов матча без «Save goal» и без лишних людей в списках                                   |    P2     |   M    | [S10.85](E10-product-features/S10.85.md), [S10.144](E10-product-features/S10.144.md)                                                                                                                             |
 |   ✅   | [S10.96](E10-product-features/S10.96.md)   | «Users and access» как редактор профиля                                                         |    P1     |   M    | [S8.25](E08-security-privacy/S8.25.md)                                                                                                                                                                           |
 |   ✅   | [S10.88](E10-product-features/S10.88.md)   | Позиция: роль и направление, иконки и подсказки                                                 |    P1     |   L    | [S10.28](E10-product-features/S10.28.md), [S10.26](E10-product-features/S10.26.md)                                                                                                                               |
 |   ✅   | [S10.210](E10-product-features/S10.210.md) | Перевод: матчи и страница матча                                                                 |    P2     |   M    | [S10.204](E10-product-features/S10.204.md)                                                                                                                                                                       |
