@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { mvpTally, seasonRecords } from '@sfl/domain';
 import { KIT } from '@shared/ui/kit';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAMES_TEXTS } from '../i18n';
 
 /** The height of the whole drawing without the score line, px; a goal takes its share of it. */
 const PLOT = 300;
@@ -132,6 +134,7 @@ const MVP_ROWS = 5;
       text-transform: uppercase;
     }
     .team small {
+      display: block;
       font-size: var(--sfl-fs-sm);
       color: var(--sfl-muted);
     }
@@ -207,12 +210,10 @@ const MVP_ROWS = 5;
   template: `
     <section
       class="season"
-      aria-label="The goals of the season"
+      [attr.aria-label]="t().goals"
     >
       <p class="legend">
-        Up: the 1st draft, down: the 2nd. A block is a goal, a header is two.
-        Under a column is the number of the game, press it to see the date and
-        the scorers.
+        {{ t().legend }}
       </p>
       <div
         #plot
@@ -274,8 +275,8 @@ const MVP_ROWS = 5;
         data-picked
       >
         <div class="title">
-          Game {{ g.number }}, {{ g.date }}
-          <span>{{ g.draft ? 'Draft' : g.note }}</span>
+          {{ league().game(g.number) }}, {{ g.date }}
+          <span>{{ g.draft ? t().draft : g.note }}</span>
         </div>
         @for (s of g.sides; track $index) {
           <div class="team">
@@ -286,7 +287,7 @@ const MVP_ROWS = 5;
             />
             <div>
               <sfl-team-name [name]="s.label" />
-              <small>{{ s.scorers || 'no goals' }}</small>
+              <small>{{ s.scorers || t().noGoals }}</small>
             </div>
             <b>{{ s.score }}</b>
           </div>
@@ -297,7 +298,7 @@ const MVP_ROWS = 5;
           class="k-link"
           [routerLink]="g.link"
         >
-          Open the game
+          {{ t().open }}
         </a>
       </section>
     }
@@ -307,7 +308,7 @@ const MVP_ROWS = 5;
         class="half"
         data-records
       >
-        <h2>Season records</h2>
+        <h2>{{ t().records }}</h2>
         <ul>
           @for (r of records(); track r.title) {
             <li>
@@ -319,8 +320,13 @@ const MVP_ROWS = 5;
                 <span>
                   <strong>{{ r.title }}</strong>
                   <small>
-                    {{ r.game.sides[0].name }} against
-                    {{ r.game.sides[1].name }}, game {{ r.game.number }}
+                    {{
+                      t().between(
+                        r.game.sides[0].name,
+                        r.game.sides[1].name,
+                        r.game.number
+                      )
+                    }}
                   </small>
                 </span>
               </a>
@@ -334,7 +340,7 @@ const MVP_ROWS = 5;
         class="half"
         data-tally
       >
-        <h2>{{ medals() ? 'MVP medals' : 'MVP of the season' }}</h2>
+        <h2>{{ medals() ? t().mvpMedals : t().mvpOfSeason }}</h2>
         <ul>
           @for (m of mvps(); track m.playerId) {
             <li class="mvp">
@@ -353,7 +359,7 @@ const MVP_ROWS = 5;
                   </span>
                 }
               } @else {
-                {{ m.total }} {{ m.total === 1 ? 'time' : 'times' }}
+                {{ t().times(m.total) }}
               }
             </li>
           }
@@ -363,6 +369,8 @@ const MVP_ROWS = 5;
   `,
 })
 export class GamesSeasonComponent {
+  protected readonly t = GAMES_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
   /** The whole season, oldest first. */
   readonly games = input.required<readonly GameCard[]>();
   protected readonly places = [1, 2, 3] as const;
@@ -401,15 +409,16 @@ export class GamesSeasonComponent {
 
   protected name(g: GameCard): string {
     const [a, b] = g.sides;
-    return `Game ${g.number}, ${g.date}: ${a.label} ${a.score}:${b.score} ${b.label}`;
+    return `${LEAGUE_TEXTS().game(g.number)}, ${g.date}: ${a.label} ${a.score}:${b.score} ${b.label}`;
   }
 
   protected readonly records = computed(() => {
+    const t = GAMES_TEXTS();
     const r = seasonRecords(this.games());
     return [
-      { title: 'Biggest win', game: r.biggestWin },
-      { title: 'Best comeback', game: r.comeback },
-      { title: 'Highest score', game: r.highestScore },
+      { title: t.biggestWin, game: r.biggestWin },
+      { title: t.comeback, game: r.comeback },
+      { title: t.highest, game: r.highestScore },
     ].flatMap(({ title, game }) => (game ? [{ title, game }] : []));
   });
 

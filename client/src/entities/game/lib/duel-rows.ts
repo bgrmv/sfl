@@ -1,4 +1,6 @@
 import type { CaptainSide, SystemDuel } from '@sfl/schemas';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAME_TEXTS } from '../i18n';
 
 export interface DuelRow {
   label: string;
@@ -39,23 +41,28 @@ export function duelRows({ a, b }: Pick<SystemDuel, 'a' | 'b'>): DuelRow[] {
   // Without a game as captain there is no rate and no record to compare
   const led = (pick: (side: CaptainSide) => number) => (side: CaptainSide) =>
     side.captainGames ? pick(side) : null;
+  const { duel } = GAME_TEXTS();
+  const outcomes: Partial<Record<string, { letter: string }>> =
+    LEAGUE_TEXTS().outcomes;
+  // An injury and an unknown outcome are the same sign in every language
+  const letterOf = (outcome: string) => outcomes[outcome]?.letter ?? outcome;
   return [
-    num('Points', s => s.points),
+    num(duel.points, s => s.points),
     num(
-      'Captain points',
+      duel.captainPoints,
       led(s => s.captainPoints),
     ),
-    num('Games as captain', s => s.captainGames),
+    num(duel.captainGames, s => s.captainGames),
     num(
-      'Win rate as captain',
+      duel.winRate,
       led(s => s.rate),
       '%',
     ),
-    words('W · D · L', s =>
+    words(duel.record, s =>
       s.captainGames ? `${s.won} · ${s.draws} · ${s.lost}` : '',
     ),
-    words('Form', s => s.form.join('')),
-    num('Best win streak', s => s.winStreak),
+    words(duel.form, s => s.form.map(o => letterOf(o)).join('')),
+    num(duel.streak, s => s.winStreak),
   ];
 }
 
@@ -66,7 +73,7 @@ export function differenceText(
   bName: string,
 ): string {
   if (difference === null) return '';
-  if (difference === 0) return 'Level on captain points over all time';
-  const points = Math.abs(difference);
-  return `${difference > 0 ? aName : bName} leads by ${points} captain ${points === 1 ? 'point' : 'points'} over all time`;
+  const { duel } = GAME_TEXTS();
+  if (difference === 0) return duel.level;
+  return duel.leads(difference > 0 ? aName : bName, Math.abs(difference));
 }

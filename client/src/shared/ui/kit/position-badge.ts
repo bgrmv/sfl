@@ -4,11 +4,11 @@ import {
   computed,
   input,
 } from '@angular/core';
-import {
-  positionName,
-  type EnumPlayerPosition,
-  type EnumPlayerPositionDetail,
+import type {
+  EnumPlayerPosition,
+  EnumPlayerPositionDetail,
 } from '@sfl/schemas';
+import { positionText } from '@shared/lib/position-text';
 import { PositionTileComponent } from './position-tile';
 
 /**
@@ -54,7 +54,7 @@ import { PositionTileComponent } from './position-tile';
     } @else if (empty()) {
       <span
         class="none"
-        title="No position"
+        [title]="name()"
       >
         {{ empty() }}
       </span>
@@ -75,9 +75,6 @@ export class PositionBadgeComponent {
   readonly empty = input('—');
 
   protected readonly name = computed(() =>
-    positionName(
-      (this.role() ?? null) as EnumPlayerPosition | null,
-      (this.detail() ?? null) as EnumPlayerPositionDetail | null,
-    ),
+    positionText(this.role(), this.detail()),
   );
 }

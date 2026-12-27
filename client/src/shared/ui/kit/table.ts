@@ -17,9 +17,11 @@ import { ButtonDirective } from './primitives';
 let nextTip = 0;
 import {
   OPS,
-  OP_LABEL,
+  opLabel,
+  optionName,
   TableQuery,
   optionsOf,
+  type Filter,
   type FilterOp,
 } from '@shared/lib/table-query';
 import { KIT_TEXTS } from '@shared/i18n/kit';
@@ -228,13 +230,13 @@ export class SortHeaderComponent {
     <form
       class="k-row"
       role="search"
-      aria-label="Table filters"
+      [attr.aria-label]="t().table.filters"
       (submit)="add($event)"
     >
       <select
         class="k-select"
         style="width: auto"
-        aria-label="Filter column"
+        [attr.aria-label]="t().table.column"
         (change)="pickField($any($event.target).value)"
       >
         @for (f of query().fields; track f.key) {
@@ -244,7 +246,7 @@ export class SortHeaderComponent {
       <select
         class="k-select"
         style="width: auto"
-        aria-label="Filter condition"
+        [attr.aria-label]="t().table.condition"
         (change)="op.set($any($event.target).value)"
       >
         @for (o of ops(); track o) {
@@ -260,21 +262,21 @@ export class SortHeaderComponent {
         <select
           class="k-select"
           style="width: auto"
-          aria-label="Filter value"
+          [attr.aria-label]="t().table.value"
           (change)="value.set($any($event.target).value)"
         >
           <option
             value=""
             [selected]="value() === ''"
           >
-            Choose…
+            {{ t().table.choose }}
           </option>
           @for (o of options(); track o) {
             <option
               [value]="o"
               [selected]="o === value()"
             >
-              {{ o }}
+              {{ name(o) }}
             </option>
           }
         </select>
@@ -282,9 +284,9 @@ export class SortHeaderComponent {
         <input
           class="k-input"
           style="width: 160px"
-          aria-label="Filter value"
+          [attr.aria-label]="t().table.value"
           [type]="type() === 'number' ? 'number' : 'text'"
-          placeholder="value"
+          [placeholder]="t().table.enter"
           [value]="value()"
           (input)="value.set($any($event.target).value)"
         />
@@ -295,7 +297,7 @@ export class SortHeaderComponent {
         type="submit"
         [disabled]="value() === ''"
       >
-        Add filter
+        {{ t().table.add }}
       </button>
       @if (query().filters().length) {
         <button
@@ -305,7 +307,7 @@ export class SortHeaderComponent {
           type="button"
           (click)="query().clear()"
         >
-          Clear all
+          {{ t().table.clear }}
         </button>
       }
     </form>
@@ -313,7 +315,7 @@ export class SortHeaderComponent {
       <ul
         class="k-row"
         style="list-style: none; padding: 0; margin: 8px 0 0"
-        aria-label="Active filters"
+        [attr.aria-label]="t().table.active"
       >
         @for (f of query().filters(); track $index) {
           <li
@@ -321,10 +323,10 @@ export class SortHeaderComponent {
             [class.neg]="isNegative(f.op)"
           >
             {{ fieldLabel(f.field) }} {{ label(f.op) }}
-            <b>{{ f.value }}</b>
+            <b>{{ valueName(f) }}</b>
             <button
               type="button"
-              [attr.aria-label]="'Remove filter ' + fieldLabel(f.field)"
+              [attr.aria-label]="t().table.remove(fieldLabel(f.field))"
               (click)="query().remove($index)"
             >
               ×
@@ -349,7 +351,15 @@ export class FilterBarComponent {
   protected readonly type = computed(() => this.current().type);
   protected readonly ops = computed(() => OPS[this.type()]);
   protected readonly options = computed(() => optionsOf(this.current()));
-  protected readonly label = (o: FilterOp) => OP_LABEL[o];
+  protected readonly t = KIT_TEXTS;
+  protected readonly label = opLabel;
+  protected name(value: string): string {
+    return optionName(this.current(), value);
+  }
+  protected valueName({ field, value }: Filter): string {
+    const of = this.query().fields.find(f => f.key === field);
+    return of ? optionName(of, value) : value;
+  }
   protected readonly isNegative = (o: FilterOp) =>
     o === 'isNot' || o === 'notContains' || o === 'lt' || o === 'gt';
   protected readonly fieldLabel = (key: string) =>
@@ -423,7 +433,7 @@ export class FilterBarComponent {
     <div
       class="k-row"
       role="group"
-      aria-label="Filters"
+      [attr.aria-label]="t().table.ready"
     >
       @for (f of lists(); track f.key) {
         <select
@@ -436,21 +446,21 @@ export class FilterBarComponent {
             value=""
             [selected]="!query().picked(f.key)"
           >
-            {{ f.label }}: any
+            {{ t().table.any(f.label) }}
           </option>
-          @for (o of f.values; track o) {
+          @for (o of f.values; track o.value) {
             <option
-              [value]="o"
-              [selected]="o === query().picked(f.key)"
+              [value]="o.value"
+              [selected]="o.value === query().picked(f.key)"
             >
-              {{ f.label }}: {{ o }}
+              {{ f.label }}: {{ o.name }}
             </option>
           }
         </select>
       }
     </div>
     <details>
-      <summary>More filters</summary>
+      <summary>{{ t().table.more }}</summary>
       <sfl-filter-bar [query]="query()" />
     </details>
   `,
@@ -460,8 +470,16 @@ export class ReadyFiltersComponent {
   protected readonly lists = computed(() =>
     this.query()
       .fields.filter(f => f.type === 'choice')
-      .map(f => ({ key: f.key, label: f.label, values: optionsOf(f) })),
+      .map(f => ({
+        key: f.key,
+        label: f.label,
+        values: optionsOf(f).map(value => ({
+          value,
+          name: optionName(f, value),
+        })),
+      })),
   );
+  protected readonly t = KIT_TEXTS;
 }
 
 /** Sort control for card views, where there are no column headers. */
@@ -474,7 +492,7 @@ export class ReadyFiltersComponent {
       class="k-label"
       for="sort-by"
     >
-      Sort by
+      {{ t().table.sortBy }}
     </label>
     <select
       id="sort-by"
@@ -486,7 +504,7 @@ export class ReadyFiltersComponent {
         value=""
         [selected]="!query().sort()"
       >
-        Default
+        {{ t().table.noSort }}
       </option>
       @for (f of query().fields; track f.key) {
         <option
@@ -503,7 +521,9 @@ export class ReadyFiltersComponent {
         size="sm"
         variant="ghost"
         type="button"
-        [attr.aria-label]="s.dir === 'asc' ? 'Ascending' : 'Descending'"
+        [attr.aria-label]="
+          s.dir === 'asc' ? t().table.ascending : t().table.descending
+        "
         (click)="flip()"
       >
         {{ s.dir === 'asc' ? '▲' : '▼' }}
@@ -513,6 +533,7 @@ export class ReadyFiltersComponent {
   host: { class: 'k-row' },
 })
 export class SortSelectComponent {
+  protected readonly t = KIT_TEXTS;
   readonly query = input.required<TableQuery>();
   protected pick(key: string) {
     this.query().sort.set(key ? { key, dir: 'desc' } : null);

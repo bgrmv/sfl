@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { PageLinkPipe, TeamNameComponent } from '@shared/ui/kit';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
 import { CourseChartComponent } from './course-chart';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { GAMES_TEXTS } from '../i18n';
 
 /** How each game went, goal by goal (S10.181): the newest one large, with the names. */
 @Component({
@@ -121,8 +123,8 @@ import { CourseChartComponent } from './course-chart';
           data-theme="dark"
         >
           <span class="line">
-            <span>Game {{ g.number }}, {{ g.date }}</span>
-            <b>{{ g.draft ? 'Draft' : g.note }}</b>
+            <span>{{ league().game(g.number) }}, {{ g.date }}</span>
+            <b>{{ g.draft ? t().draft : g.note }}</b>
           </span>
           @if (first) {
             <span class="versus">
@@ -158,14 +160,15 @@ import { CourseChartComponent } from './course-chart';
       </a>
       @if (first) {
         <p class="how">
-          The colour shows who was ahead after each goal, the height shows by
-          how much. The dotted line is half-time.
+          {{ t().course.how }}
         </p>
       }
     }
   `,
 })
 export class GamesCourseComponent {
+  protected readonly t = GAMES_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
   /** Newest first. */
   readonly games = input.required<readonly GameCard[]>();
 }

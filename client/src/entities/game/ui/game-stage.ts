@@ -5,12 +5,11 @@ import {
   input,
 } from '@angular/core';
 import { IconComponent } from '@shared/ui/kit';
-import { GAME_STAGES, type GameStage } from '../model/game-stage';
+import { GAME_TEXTS } from '../i18n';
+import { gameStageLook, type GameStage } from '../model/game-stage';
 
 /** What the stage asks of the signed-in person: confirm it now, or finish filling it. */
 export type GameStageMine = 'turn' | 'finish' | null;
-
-const MINE_LABEL = { turn: 'Your turn', finish: 'To finish' } as const;
 
 /**
  * The stage of a game as an icon and its word (S10.145), the same in every view; the mark
@@ -103,7 +102,7 @@ const MINE_LABEL = { turn: 'Your turn', finish: 'To finish' } as const;
         class="mine"
         [attr.data-mine]="m"
       >
-        {{ mineLabel[m] }}
+        {{ t().mine[m] }}
       </span>
     }
   `,
@@ -114,6 +113,6 @@ export class GameStageComponent {
   readonly detail = input('');
   readonly mine = input<GameStageMine>(null);
   readonly size = input(16);
-  protected readonly stageLook = computed(() => GAME_STAGES[this.stage()]);
-  protected readonly mineLabel = MINE_LABEL;
+  protected readonly stageLook = computed(() => gameStageLook(this.stage()));
+  protected readonly t = GAME_TEXTS;
 }

@@ -1,3 +1,5 @@
+import { loadTexts } from '@shared/i18n/texts';
+import { language, showLanguage } from '@shared/i18n/language';
 import { describe, expect, it } from 'vitest';
 import {
   OPS,
@@ -5,6 +7,8 @@ import {
   optionsOf,
   applyFilters,
   sortRows,
+  opLabel,
+  optionName,
   type FilterField,
 } from './table-query';
 
@@ -167,5 +171,38 @@ describe('TableQuery.pick: a value from a ready list (S10.189)', () => {
     q.pick('mvp', '');
     expect(q.picked('mvp')).toBe('');
     expect(q.filters()).toHaveLength(2);
+  });
+});
+
+describe('the words of a filter (S10.210)', () => {
+  it('a condition is in the language of the page, a comparison is its sign', async () => {
+    expect(opLabel('isNot')).toBe('is not');
+    showLanguage('ru');
+    await loadTexts('ru');
+    expect(opLabel('isNot')).toBe('не равно');
+    expect(opLabel('gte')).toBe('≥');
+    showLanguage('en');
+  });
+
+  it('a value that is a key keeps the filter when its words change', async () => {
+    const field: FilterField = {
+      key: 'result',
+      label: 'Result',
+      type: 'choice',
+      options: ['draw'],
+      nameOf: () => (language() === 'lv' ? 'neizšķirts' : 'draw'),
+    };
+    const query = new TableQuery([field]);
+    query.pick('result', 'draw');
+    showLanguage('lv');
+    await loadTexts('lv');
+    expect(optionName(field, query.picked('result'))).toBe('neizšķirts');
+    expect(query.apply([{ result: 'draw' }, { result: 'one' }])).toHaveLength(
+      1,
+    );
+    showLanguage('en');
+    expect(optionName({ key: 'x', label: 'X', type: 'choice' }, 'Kris')).toBe(
+      'Kris',
+    );
   });
 });

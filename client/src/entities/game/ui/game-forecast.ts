@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+} from '@angular/core';
 import { KIT } from '@shared/ui/kit';
+import { GAME_TEXTS } from '../i18n';
 
 type Percents = readonly [number, number];
 
@@ -26,7 +32,7 @@ type Percents = readonly [number, number];
   `,
   template: `
     <div data-expected>
-      <h3>Expected before the game</h3>
+      <h3>{{ t().expected }}</h3>
       <sfl-split-bar
         unit="%"
         [a]="expected()[0]"
@@ -39,7 +45,7 @@ type Percents = readonly [number, number];
     </div>
     @if (real(); as r) {
       <div data-real>
-        <h3>Real, by the points of the teams</h3>
+        <h3>{{ t().real }}</h3>
         <sfl-split-bar
           unit="%"
           [a]="r[0]"
@@ -52,12 +58,12 @@ type Percents = readonly [number, number];
       </div>
     }
     <p class="k-hint">
-      An estimate, not a bet: the strength of the players by their careers
-      before the game. Equal squads are 50%.
+      {{ t().hint }}
     </p>
   `,
 })
 export class GameForecastComponent {
+  protected readonly t = computed(() => GAME_TEXTS().forecast);
   readonly expected = input.required<Percents>();
   /** `null`: the game is not played yet. */
   readonly real = input<Percents | null>(null);

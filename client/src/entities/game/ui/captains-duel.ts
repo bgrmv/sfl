@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import type { SystemDuel } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
+import { GAME_TEXTS } from '../i18n';
 import { differenceText, duelRows } from '../lib/duel-rows';
 
 /**
@@ -148,12 +149,12 @@ import { differenceText, duelRows } from '../lib/duel-rows';
     </div>
     <table>
       <caption class="k-visually-hidden">
-        {{ aName() }} and {{ bName() }} compared
+        {{ t().compared(aName(), bName()) }}
       </caption>
       <thead class="k-visually-hidden">
         <tr>
           <th scope="col">{{ aName() }}</th>
-          <th scope="col">Measure</th>
+          <th scope="col">{{ t().measure }}</th>
           <th scope="col">{{ bName() }}</th>
         </tr>
       </thead>
@@ -180,7 +181,7 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="k-hint"
         data-newcomer
       >
-        {{ name }} has no published games before this one.
+        {{ t().newcomer(name) }}
       </p>
     }
     @if (d.meetings.games) {
@@ -188,9 +189,7 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         class="k-muted times"
         data-meetings
       >
-        Met {{ d.meetings.games }}
-        {{ d.meetings.games === 1 ? 'time' : 'times' }} as captains, draws
-        {{ d.meetings.draws }}
+        {{ t().met(d.meetings.games, d.meetings.draws) }}
       </p>
       <div class="met">
         <span>{{ aName() }} {{ d.meetings.aWins }}</span>
@@ -214,16 +213,15 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         ></span>
       </div>
     } @else {
-      <p class="k-muted">First meeting of the two as captains.</p>
+      <p class="k-muted">{{ t().firstMeeting }}</p>
     }
     <p class="k-hint">
-      By the published games before this one. The better value is bold and
-      yellow with a line under it. Captain points are the points a player made
-      in the games where he led a team.
+      {{ t().hint }}
     </p>
   `,
 })
 export class CaptainsDuelComponent {
+  protected readonly t = computed(() => GAME_TEXTS().duel);
   readonly duel = input.required<SystemDuel>();
   readonly aName = input.required<string>();
   readonly bName = input.required<string>();

@@ -193,7 +193,7 @@ describe('GameBoardPageComponent: the report (S10.97, S10.101)', () => {
         td.textContent!.trim(),
       ),
     ).toEqual(['pick 1', 'pick 3']);
-    expect(first.querySelector('li')?.textContent).toContain(', captain');
+    expect(first.querySelector('li')?.textContent).toContain(', Captain');
   });
 
   it('the squads show the tile of the position with its full name from S26/27 (S10.28)', () => {
@@ -380,7 +380,7 @@ describe('GameBoardPageComponent: the course of the game (S10.150)', () => {
   it('the charts say in words what they draw', () => {
     const el = render({ ...game(events), halfTimeAfter: 1 } as never);
     expect(chart(el, 'sfl-score-steps')).toBe(
-      'Team A against Team X, the score after each goal: 2 : 0, half-time, 2 : 1, 3 : 1',
+      'Team A against Team X, the score after each goal: 2 : 0, Half-time, 2 : 1, 3 : 1',
     );
     expect(chart(el, 'sfl-paired-bars')).toBe(
       'Goals by kind, Team A and Team X: Goal 1 and 0, Header 1 and 0, Penalty 0 and 1',

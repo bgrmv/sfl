@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import type { GameCard } from '@entities/game';
+import { GAMES_TEXTS } from '../i18n';
 
 /**
  * The narrowest chart of a phone and of a wide screen, px, and the width of a letter there: they
@@ -179,8 +180,8 @@ export class CourseChartComponent {
 
   protected readonly empty = computed(() =>
     this.game().score.some(n => n > 0)
-      ? 'The order of the goals of this game is not known.'
-      : 'No goals in this game.',
+      ? GAMES_TEXTS().course.unknown
+      : GAMES_TEXTS().course.none,
   );
 
   private readonly range = computed(() => {
@@ -222,11 +223,11 @@ export class CourseChartComponent {
       : null;
   });
 
-  protected readonly summary = computed(
-    () =>
-      'The course of the score: ' +
+  protected readonly summary = computed(() =>
+    GAMES_TEXTS().course.summary(
       this.game()
         .course.map(s => `${s.name} ${s.a}:${s.b}`)
         .join(', '),
+    ),
   );
 }

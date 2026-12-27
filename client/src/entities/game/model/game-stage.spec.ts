@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameStage, GAME_STAGES, type GameStageInput } from './game-stage';
+import { gameStage, gameStageLook, type GameStageInput } from './game-stage';
 
 /** Friday 18 Dec 2026: the next game day is Saturday 19 Dec. */
 const today = new Date(2026, 11, 18, 12);
@@ -34,12 +34,21 @@ describe('gameStage: one word for the stage of a game (S10.145)', () => {
   });
 
   it('every stage has an icon, a word and what it means', () => {
-    for (const s of Object.values(GAME_STAGES)) {
+    const stages = [
+      'next',
+      'later',
+      'missing',
+      'draft',
+      'review',
+      'published',
+      'skipped',
+    ] as const;
+    for (const s of stages.map(gameStageLook)) {
       expect(s.icon).not.toBe('');
       expect(s.label).not.toBe('');
       expect(s.hint).not.toBe('');
     }
-    expect(GAME_STAGES.review.label).toBe('On review');
-    expect(GAME_STAGES.later.label).toBe('No game yet');
+    expect(gameStageLook('review').label).toBe('On review');
+    expect(gameStageLook('later').label).toBe('No game yet');
   });
 });

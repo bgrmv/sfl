@@ -38,7 +38,10 @@ import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { seasonLabel } from '@shared/lib/season-label';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
+import { GAME_PAGE_TEXTS } from '../i18n';
 
 /**
  * Game page of the design. LIVE: the score with MVP and the facts, the goals in order with the course
@@ -242,11 +245,10 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
     <div class="k-page k-page--loose">
       <nav
         class="k-small k-muted"
-        aria-label="Breadcrumb"
+        [attr.aria-label]="t().path"
       >
-        <a [routerLink]="'/games' | sflPage">Games</a>
-        / {{ seasonName() }} / Game
-        {{ number() }}
+        <a [routerLink]="'/games' | sflPage">{{ t().games }}</a>
+        / {{ seasonName() }} / {{ title() }}
       </nav>
 
       @if (loading()) {
@@ -254,22 +256,22 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
       } @else if (failed()) {
         <sfl-state
           kind="error"
-          title="The game did not load"
-          text="The server did not answer. Try again in a minute."
+          [title]="t().failed"
+          [text]="t().failedText"
         >
           <button
             sflBtn
             type="button"
             (click)="load()"
           >
-            Try again
+            {{ t().again }}
           </button>
         </sfl-state>
       } @else if (upcoming(); as d) {
         <!-- A game ahead with its captains named: the announcement (S10.149) -->
         <sfl-page-head
-          [title]="'Game ' + number()"
-          [lead]="d.date + ' · Season ' + seasonName()"
+          [title]="title()"
+          [lead]="t().lead(d.date, seasonName())"
         >
           @if (unpublished() && canEdit()) {
             <a
@@ -277,18 +279,18 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
             >
-              Open in the wizard
+              {{ t().wizard }}
             </a>
           }
         </sfl-page-head>
         <p data-upcoming>
-          Not played yet: {{ d.a.name }} and {{ d.b.name }} are the captains.
+          {{ t().notPlayed(d.a.name, d.b.name) }}
         </p>
         @if (d.expected; as expected) {
           <sfl-section
             *sflFeature="'FF_GAME_FORECAST'"
             flag="FF_GAME_FORECAST"
-            title="Forecast"
+            [title]="t().sections.forecast"
           >
             <sfl-system-switch [season]="season()" />
             <sfl-game-forecast
@@ -303,7 +305,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
         <sfl-section
           *sflFeature="'FF_GAME_DUEL'"
           flag="FF_GAME_DUEL"
-          title="Captains duel"
+          [title]="t().sections.duel"
         >
           <sfl-system-switch [season]="season()" />
           <sfl-captains-duel
@@ -326,7 +328,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
             sflBtn
             routerLink="/games"
           >
-            All games
+            {{ t().allGames }}
           </a>
           @if (unpublished() && canEdit()) {
             <a
@@ -334,15 +336,15 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
             >
-              Open in the wizard
+              {{ t().wizard }}
             </a>
           }
         </sfl-state>
       } @else {
         @let v = view()!;
         <sfl-page-head
-          [title]="'Game ' + number()"
-          [lead]="v.date + ' · Season ' + seasonName()"
+          [title]="title()"
+          [lead]="t().lead(v.date, seasonName())"
         >
           @if (canEdit()) {
             <a
@@ -350,7 +352,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               variant="ghost"
               [routerLink]="['/admin/wizard', season(), number()]"
             >
-              Edit
+              {{ t().edit }}
             </a>
           }
         </sfl-page-head>
@@ -362,8 +364,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           >
             <sfl-game-stage [stage]="s" />
             <span class="k-small k-muted">
-              Not published: it does not count in the ratings. Visitors do not
-              see this game.
+              {{ t().unpublished }}
             </span>
           </p>
         }
@@ -375,8 +376,8 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           [bName]="v.b.name"
           [a]="v.a.score"
           [b]="v.b.score"
-          aSub="1st draft"
-          bSub="2nd draft"
+          [aSub]="t().drafts[0]"
+          [bSub]="t().drafts[1]"
           [aColor]="v.a.color"
           [bColor]="v.b.color"
           [aNumber]="v.a.number"
@@ -399,7 +400,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           @if (v.facts.length) {
             <ul
               class="facts"
-              aria-label="What stands out"
+              [attr.aria-label]="t().sections.facts"
               data-facts
             >
               @for (f of v.facts; track f.text) {
@@ -447,13 +448,13 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                           <sfl-memorial-ribbon />
                         }
                         @if (m.reason) {
-                          <sfl-info-tip [label]="'Why ' + m.name">
+                          <sfl-info-tip [label]="t().why(m.name)">
                             {{ m.reason }}
                           </sfl-info-tip>
                         }
                       </span>
                       <span class="k-small k-muted">
-                        {{ m.medal }} MVP
+                        {{ m.medal }}
                         @if (m.did) {
                           · {{ m.did }}
                         }
@@ -471,7 +472,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           <sfl-section
             *sflFeature="'FF_GAME_FORECAST'"
             flag="FF_GAME_FORECAST"
-            title="Forecast and reality"
+            [title]="t().sections.reality"
           >
             <sfl-system-switch [season]="season()" />
             <sfl-game-forecast
@@ -488,7 +489,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           *sflFeature="'FF_GAME_EVENTS'"
           class="panel"
           flag="FF_GAME_EVENTS"
-          title="How it went"
+          [title]="t().sections.course"
         >
           @if (v.timeline.length) {
             <sfl-goal-feed
@@ -504,12 +505,12 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                   <span class="k-small k-muted">{{ s.text }}</span>
                 </li>
               } @empty {
-                <li class="k-muted">No goals recorded.</li>
+                <li class="k-muted">{{ kit().goals.none }}</li>
               }
             </ul>
             @if (v.scorers.length) {
               <p class="k-hint">
-                The order of goals is not recorded for this game.
+                {{ t().noOrder }}
               </p>
             }
           }
@@ -525,7 +526,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                 *sflFeature="'FF_GAME_GOAL_CHART'"
                 class="panel"
                 flag="FF_GAME_GOAL_CHART"
-                title="Course of the score"
+                [title]="t().sections.score"
               >
                 <sfl-score-steps
                   [steps]="v.steps"
@@ -541,10 +542,10 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               *sflFeature="'FF_GAME_GOAL_KINDS'"
               class="panel"
               flag="FF_GAME_GOAL_KINDS"
-              title="Goals by kind"
+              [title]="t().sections.kinds"
             >
               <sfl-paired-bars
-                label="Goals by kind"
+                [label]="t().sections.kinds"
                 [rows]="v.goalKinds"
                 [aName]="v.a.name"
                 [bName]="v.b.name"
@@ -559,7 +560,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           <sfl-section
             *sflFeature="'FF_GAME_DUEL'"
             flag="FF_GAME_DUEL"
-            title="Captains duel"
+            [title]="t().sections.duel"
           >
             <sfl-system-switch [season]="season()" />
             <sfl-captains-duel
@@ -575,20 +576,19 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
         <sfl-section
           *sflFeature="'FF_GAME_MAP'"
           flag="FF_GAME_MAP"
-          title="Line-up map"
+          [title]="t().sections.map"
         >
           <!-- DUMMY (FF_GAME_MAP): positions on the pitch (x, y) are not stored (S10.38) -->
           <sfl-pitch [players]="lineup" />
           <p class="k-hint">
-            The beach pitch in Jūrmala: the sea is on the north side, the dunes
-            on the south side.
+            {{ t().mapHint }}
           </p>
         </sfl-section>
 
         <sfl-section
           *sflFeature="'FF_GAME_SQUADS'"
           flag="FF_GAME_SQUADS"
-          title="Draft and squads"
+          [title]="t().sections.squads"
         >
           <div class="squads">
             @for (s of v.squads; track s.draft) {
@@ -600,7 +600,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                 <header>
                   <h3><sfl-team-name [name]="s.title" /></h3>
                   <span class="k-small k-muted">
-                    {{ s.draft }} · {{ s.players.length }} players
+                    {{ s.draft }} · {{ t().players(s.players.length) }}
                   </span>
                 </header>
                 <ul class="cards">
@@ -623,10 +623,12 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                         @if (p.captain) {
                           <sfl-badge
                             tone="accent"
-                            title="Captain"
+                            [title]="t().captain"
                           >
                             C
-                            <span class="k-visually-hidden">, captain</span>
+                            <span class="k-visually-hidden">
+                              , {{ t().captain }}
+                            </span>
                           </sfl-badge>
                         }
                         @if (p.medalPlace) {
@@ -646,7 +648,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                             *sflFeature="'FF_GAME_PICK_ORDER'"
                             data-pick
                           >
-                            pick {{ p.pick }}
+                            {{ t().pick(p.pick) }}
                           </span>
                         }
                       </span>
@@ -689,7 +691,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           <sfl-section
             *sflFeature="'FF_GAME_STORY'"
             flag="FF_GAME_STORY"
-            title="Story of the game"
+            [title]="t().sections.story"
           >
             <sfl-game-story
               [text]="v.story"
@@ -701,7 +703,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
         }
 
         @if (tags().length) {
-          <sfl-section title="Tags">
+          <sfl-section [title]="t().sections.tags">
             <sfl-tag-chips [tags]="tags()" />
           </sfl-section>
         }
@@ -711,7 +713,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
             *sflFeature="'FF_GAME_FANS'"
             class="panel"
             flag="FF_GAME_FANS"
-            [title]="'Fans · ' + v.fans.length"
+            [title]="t().sections.fans(v.fans.length)"
           >
             <ul
               class="fans"
@@ -734,7 +736,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                       }
                     </span>
                     <span class="k-small k-muted">
-                      {{ f.games ? fanText(f.games) : 'Fan' }}
+                      {{ f.games ? fanText(f.games) : t().fan }}
                     </span>
                   </span>
                 </li>
@@ -747,7 +749,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           <sfl-section
             *sflFeature="'FF_GAME_MEDIA'"
             flag="FF_GAME_MEDIA"
-            title="Photo and video"
+            [title]="t().sections.media"
           >
             <sfl-photo-grid
               [photos]="photos().slice(0, 12)"
@@ -759,7 +761,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               routerLink="/media"
               [queryParams]="{ season: photos()[0].season, game: gameId() }"
             >
-              All photos of the game
+              {{ t().photos }}
             </a>
           </sfl-section>
         }
@@ -768,7 +770,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
           <sfl-section
             *sflFeature="'FF_GAME_COMMENTS'"
             flag="FF_GAME_COMMENTS"
-            title="Comments"
+            [title]="t().sections.comments"
           >
             @if (gameId(); as id) {
               <sfl-game-comments [gameId]="id" />
@@ -786,7 +788,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
                 ['/games/details', season(), Number(number()) - 1] | sflPage
               "
             >
-              ← Game {{ Number(number()) - 1 }}
+              ← {{ league().game(Number(number()) - 1) }}
             </a>
           } @else {
             <span></span>
@@ -797,7 +799,7 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
               ['/games/details', season(), Number(number()) + 1] | sflPage
             "
           >
-            Game {{ Number(number()) + 1 }} →
+            {{ league().game(Number(number()) + 1) }} →
           </a>
         </div>
       }
@@ -805,6 +807,9 @@ import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
   `,
 })
 export class GameBoardPageComponent {
+  protected readonly t = GAME_PAGE_TEXTS;
+  protected readonly kit = KIT_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
   private readonly games = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   /** The wizard is for an editor or the admin (ADR 0030). */
@@ -817,6 +822,8 @@ export class GameBoardPageComponent {
     Number(this.season()) > 0 ? seasonLabel(this.season()) : this.season(),
   );
   readonly number = input('');
+  /** "Game 5"; a broken address is shown as it is. */
+  protected readonly title = computed(() => LEAGUE_TEXTS().game(this.number()));
   protected readonly Number = Number;
   protected readonly lineup = LINEUP;
   protected readonly fanText = fanGamesText;
@@ -899,20 +906,21 @@ export class GameBoardPageComponent {
   });
   /** Why there is nothing to show at this address. */
   protected readonly missing = computed(() => {
+    const t = GAME_PAGE_TEXTS();
     if (this.stage()) {
       return {
-        title: 'Empty game',
-        text: 'Nothing is filled in yet. Visitors do not see this game.',
+        title: t.empty,
+        text: t.emptyText,
       };
     }
     return this.unpublished()
       ? {
-          title: 'No game this week',
-          text: 'No game was played this Saturday.',
+          title: t.weekOff,
+          text: t.weekOffText,
         }
       : {
-          title: 'Game not found',
-          text: 'This Saturday has no game yet.',
+          title: t.notFound,
+          text: t.notFoundText,
         };
   });
   protected readonly people = computed<MediaNames>(

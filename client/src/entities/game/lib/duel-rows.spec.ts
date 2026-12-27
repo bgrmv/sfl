@@ -1,5 +1,7 @@
+import { loadTexts } from '@shared/i18n/texts';
+import { showLanguage } from '@shared/i18n/language';
 import type { CaptainSide } from '@sfl/schemas';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { differenceText, duelRows } from './duel-rows';
 
 const side = (over: Partial<CaptainSide> = {}): CaptainSide => ({
@@ -61,5 +63,33 @@ describe('differenceText', () => {
     );
     expect(differenceText(0, 'Ann', 'Bob')).toContain('Level');
     expect(differenceText(null, 'Ann', 'Bob')).toBe('');
+  });
+});
+
+describe('the duel in Russian and Latvian (S10.210)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it('the letters of the form are of the language, an injury keeps its sign', async () => {
+    const form = ['W', 'L', 'D', 'I'] as CaptainSide['form'];
+    const rows = () => duelRows({ a: side({ form }), b: side() });
+    showLanguage('ru');
+    await loadTexts('ru');
+    expect(row(rows(), 'Форма')?.a).toBe('ВПНI');
+    showLanguage('lv');
+    await loadTexts('lv');
+    expect(row(rows(), 'Forma')?.a).toBe('UZNI');
+  });
+
+  it('the difference agrees with the number', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    expect(differenceText(-3, 'Anna', 'Xan')).toContain(
+      'Xan впереди на 3 очка',
+    );
+    expect(differenceText(21, 'Anna', 'Xan')).toContain('на 21 очко');
+    showLanguage('lv');
+    await loadTexts('lv');
+    expect(differenceText(21, 'Anna', 'Xan')).toContain('punktu');
+    expect(differenceText(11, 'Anna', 'Xan')).toContain('punktiem');
   });
 });
