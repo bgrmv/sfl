@@ -1,7 +1,7 @@
 import { seasonOf } from '@sfl/domain';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import {
   GamesStore,
   MissingGamesStore,
@@ -128,6 +128,35 @@ describe('AdminLayoutComponent', () => {
       el.querySelector('main')!.style.getPropertyValue('--sfl-main-left'),
     ).toBe('264px');
     rect.mockRestore();
+  });
+
+  it('on a phone the menu is folded behind a button and folds again after a choice (S10.209)', async () => {
+    const el = setup();
+    const aside = el.querySelector('aside')!;
+    const button = el.querySelector<HTMLButtonElement>('[data-phone-menu]')!;
+    const state = () => [
+      button.getAttribute('aria-expanded'),
+      aside.classList.contains('phone-open'),
+    ];
+    expect(button.textContent?.trim()).toBe('Menu');
+    expect(button.getAttribute('aria-controls')).toBe('admin-nav');
+    expect(state()).toEqual(['false', false]);
+
+    button.click();
+    lastFixture.detectChanges();
+    expect(state()).toEqual(['true', true]);
+
+    await TestBed.inject(Router).navigateByUrl('/?page=1');
+    lastFixture.detectChanges();
+    expect(state()).toEqual(['false', false]);
+
+    button.click();
+    lastFixture.detectChanges();
+    aside.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    lastFixture.detectChanges();
+    expect(state()).toEqual(['false', false]);
   });
 
   it('the working season kept in this browser stays chosen in the menu after a reload (S10.103)', () => {

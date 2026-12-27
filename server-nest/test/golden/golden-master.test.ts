@@ -9,23 +9,22 @@
 //   2. with a baseline of the current code, created on the first run: a
 //      refactoring (S3.1, S3.3, S3.5) must not change it.
 //
-// The dump is not in git. Without it the test is skipped; the path comes from
-// SFL_GOLDEN_DIR (default: _dumps/prod-2026-11-12-anonymized in the repository).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// The dump is not in git: the newest copy of _dumps/ is taken, or SFL_GOLDEN_DIR. Without
+// one the test is skipped and says so (S2.11).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { GamesService } from '../../src/entities/games/games.service';
 import { PlayerMetadataService } from '../../src/entities/statistics';
 import { createTestApp, TestApp } from '../helpers/test-app';
+import { findGoldenDir, NO_GOLDEN_DATA, say } from './golden-dir';
 
 const { EJSON } = mongoose.mongo.BSON;
 
-const DIR = resolve(
-  process.env.SFL_GOLDEN_DIR ||
-    join(__dirname, '..', '..', '..', '_dumps', 'prod-2026-11-12-anonymized'),
-);
+const FOUND = findGoldenDir();
+const DIR = FOUND ?? '';
 const BASELINE = join(DIR, 'golden-baseline.json');
 const REPORT = join(DIR, 'golden-report.json');
 
@@ -76,9 +75,9 @@ function diff(stored: Flat, current: Flat) {
   return changed;
 }
 
-describe.skipIf(
-  !existsSync(BASELINE.replace('golden-baseline.json', 'prod.games.json')),
-)('golden master of the statistics (S2.2)', () => {
+if (!FOUND) say(NO_GOLDEN_DATA);
+
+describe.skipIf(!FOUND)('golden master of the statistics (S2.2)', () => {
   let t: TestApp;
   let stored: { games: Record<string, Flat>; players: Record<string, Flat> };
   let current: typeof stored;
@@ -159,11 +158,13 @@ describe.skipIf(
 
   it('the current calculation equals the baseline (it must not change in a refactoring)', () => {
     if (!existsSync(BASELINE)) {
-      mkdirSync(DIR, { recursive: true });
       writeFileSync(BASELINE, JSON.stringify(current, null, 2) + '\n');
-      console.info(`golden: baseline created: ${BASELINE}`);
+      say(
+        `the first run on ${basename(DIR)}: the baseline is written, nothing was compared with it yet`,
+      );
       return;
     }
+    say(`compared with the baseline of ${basename(DIR)}`);
     const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'));
     const changed: Record<string, unknown> = {};
     for (const kind of ['games', 'players'] as const) {

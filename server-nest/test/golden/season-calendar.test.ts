@@ -5,22 +5,23 @@
 // the games of the anonymized snapshot (the same dump as the golden master, see S2.2) and counts
 // how many of them agree with the rule. It asserts nothing: it prints a summary and writes
 // `season-calendar-report.json` (counts only, no names) next to the dump, so the owner can
-// decide between a migration and a list of exceptions. Without the dump the test is skipped.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// decide between a migration and a list of exceptions. Without the dump the test is skipped,
+// the golden master next to it says so (S2.11).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { matchesSeasonCalendar, seasonOf, gameWeek } from '@sfl/domain';
 import mongoose from 'mongoose';
 import { describe, it } from 'vitest';
 
+import { findGoldenDir } from './golden-dir';
+
 const { EJSON } = mongoose.mongo.BSON;
 
-const DIR = resolve(
-  process.env.SFL_GOLDEN_DIR ||
-    join(__dirname, '..', '..', '..', '_dumps', 'prod-2026-11-12-anonymized'),
-);
+const FOUND = findGoldenDir();
+const DIR = FOUND ?? '';
 const GAMES = join(DIR, 'prod.games.json');
 
-describe.skipIf(!existsSync(GAMES))('season calendar vs the history', () => {
+describe.skipIf(!FOUND)('season calendar vs the history', () => {
   it('reports how many games follow the rule', () => {
     const games = (
       EJSON.parse(readFileSync(GAMES, 'utf8'), { relaxed: false }) as any[]

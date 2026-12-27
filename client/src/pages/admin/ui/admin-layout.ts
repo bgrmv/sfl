@@ -13,7 +13,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import {
   GameService,
   GamesStore,
@@ -115,6 +122,7 @@ const GROUP_ICONS: Record<string, string> = {
     ThemeSwitchComponent,
   ],
   providers: [GameService, GamesStore, MissingGamesStore, ProcessQueueStore],
+  host: { '(keydown.escape)': 'foldMenu()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -173,6 +181,21 @@ const GROUP_ICONS: Record<string, string> = {
     .collapse:focus-visible {
       outline: 2px solid var(--sfl-text);
       outline-offset: 2px;
+    }
+    .phone-menu {
+      display: none;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      margin-left: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      background: transparent;
+      color: var(--sfl-text);
+      font: 600 14px var(--sfl-font-body);
+      cursor: pointer;
     }
     /* The rail of icons (S10.134): the names stay for the reader and in the tooltip */
     aside.collapsed {
@@ -418,10 +441,20 @@ const GROUP_ICONS: Record<string, string> = {
       .collapse {
         display: none;
       }
+      /* The menu is longer than the screen: the page comes first (S10.209) */
+      .phone-menu {
+        display: inline-flex;
+      }
+      aside:not(.phone-open) :is(.season, nav, .foot) {
+        display: none;
+      }
     }
   `,
   template: `
-    <aside [class.collapsed]="collapsed()">
+    <aside
+      [class.collapsed]="collapsed()"
+      [class.phone-open]="phoneOpen()"
+    >
       <div
         class="top"
         [class.with-bell]="bellOn()"
@@ -455,6 +488,21 @@ const GROUP_ICONS: Record<string, string> = {
             />
           </button>
         }
+        <button
+          type="button"
+          class="phone-menu"
+          data-phone-menu
+          #menuButton
+          aria-controls="admin-nav"
+          [attr.aria-expanded]="phoneOpen()"
+          (click)="phoneOpen.set(!phoneOpen())"
+        >
+          <sfl-icon
+            name="menu"
+            [size]="20"
+          />
+          Menu
+        </button>
       </div>
       @if (!collapsed()) {
         <div class="season">
@@ -618,6 +666,16 @@ export class AdminLayoutComponent {
   protected readonly collapsed = computed(
     () => this.canCollapse() && this.rail(),
   );
+  /** The menu on a phone: folded, a choice of a page folds it again (S10.209). */
+  protected readonly phoneOpen = signal(false);
+  private readonly menuButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
+  /** Escape: the focus goes back to the button, its link is hidden now. */
+  protected foldMenu(): void {
+    if (!this.phoneOpen()) return;
+    this.phoneOpen.set(false);
+    this.menuButton().nativeElement.focus();
+  }
   protected toggleCollapsed(): void {
     const next = !this.collapsed();
     this.rail.set(next);
@@ -631,6 +689,11 @@ export class AdminLayoutComponent {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe(event => {
+        if (event instanceof NavigationEnd) this.phoneOpen.set(false);
+      });
     afterNextRender(() => {
       const el = this.main().nativeElement;
       const measure = () =>
