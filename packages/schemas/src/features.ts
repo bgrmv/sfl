@@ -144,7 +144,7 @@ export const FEATURE_CATALOG = {
   ),
   FF_PLAYER_SEASONS: live('Statistics by season'),
   FF_CAPTAINS_DUEL: live(
-    'Captains: the duel of the next Saturday, the bars of wins, each pair once (S10.190)',
+    'Captains: the duel of the next Saturday, the bars of wins, the head to head (S10.190)',
   ),
   FF_CAPTAINS_RANKING: live('Record as captain from the player metadata'),
   FF_CAPTAINS_NEXT_DAY: live(
