@@ -77,13 +77,13 @@ import { STATS_TEXTS } from '../i18n';
             [text]="r.ini"
             [size]="36"
             [src]="r.avatar"
+            [deceased]="r.deceased"
           />
           <sfl-player-chip
             [picture]="false"
             [playerId]="r.id"
             [name]="r.name"
             [wraps]="true"
-            [deceased]="r.deceased"
             [bold]="true"
           >
             {{ l().games(r.days) }} · {{ num(r.goals) }} +

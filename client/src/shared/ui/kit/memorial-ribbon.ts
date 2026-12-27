@@ -11,7 +11,7 @@ import { KIT_TEXTS } from '@shared/i18n/kit';
 const LOOP = 'M6.5 21.5 14.6 9c2.4-3.8.6-6.2-2.6-6.2S7 5.2 9.4 9l8.1 12.5';
 
 /**
- * The black ribbon next to the name of a person who died (S8.32, GLOSSARY: Состояние учётной
+ * The black ribbon of a person who died: at the picture (`sfl-avatar`), without one at the name (S8.32, GLOSSARY: Состояние учётной
  * записи). Black with a light edge, so it is seen on the dark theme too. Named "In memory" for
  * screen readers. Shown only with `FF_MEMORIAL_RIBBON`: every place of it follows the one flag.
  */

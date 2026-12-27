@@ -142,6 +142,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
             [text]="initials()"
             [src]="row()?.picture ?? null"
             [size]="64"
+            [deceased]="row()?.state === 'deceased'"
           />
           <div>
             <h1>
@@ -151,10 +152,6 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 [surname]="p.surname ?? ''"
                 [text]="fullName()"
               />
-              &ngsp;
-              @if (row()?.state === 'deceased') {
-                <sfl-memorial-ribbon [size]="22" />
-              }
             </h1>
             <div class="k-row">
               <sfl-role-badge [roles]="p.roles" />

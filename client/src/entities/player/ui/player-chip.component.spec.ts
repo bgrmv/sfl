@@ -45,6 +45,12 @@ import { PlayerChipComponent } from './player-chip.component';
       name="Heron"
       [deceased]="true"
     />
+    <sfl-player-chip
+      id="bare"
+      name="Crane"
+      [picture]="false"
+      [deceased]="true"
+    />
   `,
 })
 class HostComponent {}
@@ -106,7 +112,7 @@ describe('PlayerChipComponent', () => {
     expect(el.textContent).toContain('Falcon');
   });
 
-  it('the ribbon stands next to the name of a person who died (S8.32)', () => {
+  it('the ribbon of a person who died stands at the picture, without one at the name (S8.32)', () => {
     const fixture = TestBed.configureTestingModule({
       providers: [provideRouter([])],
     }).createComponent(HostComponent);
@@ -114,6 +120,10 @@ describe('PlayerChipComponent', () => {
     const marks = [
       ...fixture.nativeElement.querySelectorAll('[data-memorial]'),
     ] as HTMLElement[];
-    expect(marks.map(m => m.closest('sfl-player-chip')!.id)).toEqual(['gone']);
+    expect(marks.map(m => m.closest('sfl-player-chip')!.id)).toEqual([
+      'gone',
+      'bare',
+    ]);
+    expect(marks.map(m => !!m.closest('sfl-avatar'))).toEqual([true, false]);
   });
 });

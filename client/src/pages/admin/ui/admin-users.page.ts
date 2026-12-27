@@ -223,6 +223,7 @@ type Filter = (typeof FILTERS)[number];
                           [text]="initials(u)"
                           [src]="u.picture"
                           [size]="32"
+                          [deceased]="u.state === 'deceased'"
                         />
                         <div>
                           <a [routerLink]="['/admin/users', u.id] | sflPage">
@@ -234,9 +235,6 @@ type Filter = (typeof FILTERS)[number];
                             />
                           </a>
                           &ngsp;
-                          @if (u.state === 'deceased') {
-                            <sfl-memorial-ribbon />
-                          }
                           @if (u.id === me()?.id) {
                             <span class="k-muted k-small">· you</span>
                           }

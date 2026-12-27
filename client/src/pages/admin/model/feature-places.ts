@@ -54,7 +54,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/stats',
   ),
   FF_MEMORIAL_RIBBON: element(
-    'The black ribbon next to the name of a person who died, on every page',
+    'The black ribbon at the picture of a person who died, without one at the name',
     '/stats',
   ),
   FF_NOTIFICATIONS: page(

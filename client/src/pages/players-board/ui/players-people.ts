@@ -68,6 +68,10 @@ const FIRST = 6;
       font-size: 46px !important;
       border-radius: 0;
     }
+    /* The card cuts what stands out of the picture */
+    .picture {
+      --sfl-avatar-mark: 8px;
+    }
     .mark {
       position: absolute;
       top: 8px;
@@ -150,6 +154,7 @@ const FIRST = 6;
                     [text]="p.ini"
                     [size]="180"
                     [src]="p.avatar"
+                    [deceased]="!!p.deceased"
                   />
                   @if (p.no) {
                     <span class="mark number">№ {{ p.no }}</span>
@@ -171,10 +176,6 @@ const FIRST = 6;
                         [of]="p.id"
                         [text]="p.name"
                       />
-                      &ngsp;
-                      @if (p.deceased) {
-                        <sfl-memorial-ribbon />
-                      }
                     </span>
                     @if (p.nickname) {
                       <span class="k-muted k-small nickname">

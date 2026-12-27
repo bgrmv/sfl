@@ -43,8 +43,18 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
       flex: none;
       width: 176px;
       height: 176px;
+      position: relative;
       background: var(--sfl-surface-2);
       border-radius: var(--sfl-radius);
+    }
+    .shirt sfl-memorial-ribbon {
+      position: absolute;
+      right: -7px;
+      bottom: -7px;
+      margin: 0;
+      padding: 1px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-bg);
     }
     .name {
       display: grid;
@@ -151,6 +161,7 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
           [text]="ini()"
           [size]="176"
           [src]="src()"
+          [deceased]="deceased()"
         />
       } @else {
         <span class="shirt">
@@ -160,6 +171,9 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
             [captain]="captain()"
             [size]="136"
           />
+          @if (deceased()) {
+            <sfl-memorial-ribbon [size]="32" />
+          }
         </span>
       }
       <div class="name">
@@ -171,10 +185,6 @@ import { PLAYER_PAGE_TEXTS } from '../i18n';
             [of]="person()"
             [text]="name()"
           />
-          &ngsp;
-          @if (deceased()) {
-            <sfl-memorial-ribbon [size]="28" />
-          }
         </h1>
         <div class="facts">
           <span>{{ facts() }}</span>

@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { FeatureKey } from '@shared/config/feature-flags';
 import { FeatureService, PageDirective } from './feature';
 import { IconComponent } from './icon';
+import { MemorialRibbonComponent } from './memorial-ribbon';
 import { MetricHintComponent } from './metric-hint';
 import { type MetricKey } from '@shared/config/metric-catalog';
 import { type NamedPerson, PeopleTextComponent } from './people-text';
@@ -332,9 +333,14 @@ export class BadgeComponent {
   );
 }
 
-/** A photo in a square, or the initials when there is none or it does not load. */
+/**
+ * A photo in a square, or the initials when there is none or it does not load. A person who died
+ * has the black ribbon at its corner (S8.32); `--sfl-avatar-mark` moves it inside a picture whose
+ * edges are cut.
+ */
 @Component({
   selector: 'sfl-avatar',
+  imports: [MemorialRibbonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -359,13 +365,30 @@ export class BadgeComponent {
       height: 100%;
       object-fit: cover;
     }
+    :host(.marked) {
+      position: relative;
+      overflow: visible;
+    }
+    :host(.marked) img {
+      border-radius: inherit;
+    }
+    sfl-memorial-ribbon {
+      position: absolute;
+      right: var(--sfl-avatar-mark, -7px);
+      bottom: var(--sfl-avatar-mark, -7px);
+      margin: 0;
+      padding: 1px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-bg);
+    }
   `,
   host: {
     '[style.width.px]': 'size()',
     '[style.height.px]': 'size()',
     '[style.font-size.px]': 'size() * 0.38',
     '[class.accent]': 'accent()',
-    'aria-hidden': 'true',
+    '[class.marked]': 'marked()',
+    '[attr.aria-hidden]': 'marked() ? null : "true"',
   },
   template: `
     @if (picture(); as p) {
@@ -381,10 +404,13 @@ export class BadgeComponent {
           (error)="failed.set(p.src)"
         />
       } @else {
-        {{ text() }}
+        <span aria-hidden="true">{{ text() }}</span>
       }
     } @else {
-      {{ text() }}
+      <span aria-hidden="true">{{ text() }}</span>
+    }
+    @if (marked()) {
+      <sfl-memorial-ribbon [size]="markSize()" />
     }
   `,
 })
@@ -394,6 +420,15 @@ export class AvatarComponent {
   readonly accent = input(false);
   /** A photo: the own one or what Google said; the initials stay as a fallback. */
   readonly src = input<string | null>(null);
+  /** The person has died: the ribbon at the corner, with `FF_MEMORIAL_RIBBON`. */
+  readonly deceased = input(false);
+  private readonly features = inject(FeatureService);
+  protected readonly marked = computed(
+    () => this.deceased() && this.features.isOn('FF_MEMORIAL_RIBBON'),
+  );
+  protected readonly markSize = computed(() =>
+    Math.round(Math.min(32, Math.max(18, this.size() * 0.3))),
+  );
   protected readonly picture = computed(() =>
     pictureSource(this.src(), this.size()),
   );

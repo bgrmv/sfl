@@ -121,7 +121,9 @@ describe('AdminUsersPageComponent (S10.96)', () => {
     ]);
     expect(el.textContent).toContain('In the archive');
     expect(el.textContent).toContain('Passed away');
-    expect(el.querySelectorAll('tbody [data-memorial]')).toHaveLength(1);
+    expect(
+      el.querySelectorAll('tbody sfl-avatar [data-memorial]'),
+    ).toHaveLength(1);
     press('Closed');
     expect(names()).toEqual(['Arch', 'Late']);
   });

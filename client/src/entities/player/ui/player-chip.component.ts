@@ -62,6 +62,7 @@ import { initials } from '../lib/player-stats';
         [size]="size()"
         [accent]="accent()"
         [src]="src() ?? null"
+        [deceased]="deceased()"
       />
     }
     <span class="who">
@@ -95,7 +96,7 @@ import { initials } from '../lib/player-stats';
             [text]="name()"
           />
         }
-        @if (deceased()) {
+        @if (deceased() && !picture()) {
           <sfl-memorial-ribbon />
         }
       </span>
@@ -121,7 +122,7 @@ export class PlayerChipComponent {
   readonly picture = input(true);
   /** A long name takes a second line instead of the width of the page (S10.189). */
   readonly wraps = input(false);
-  /** The person has died: the ribbon next to the name (S8.32). */
+  /** The person has died: the ribbon at the picture, without one at the name (S8.32). */
   readonly deceased = input(false);
   /** The letters of the person (`lettersOf`); without them, those of the shown name. */
   readonly letters = input<string | null | undefined>(null);

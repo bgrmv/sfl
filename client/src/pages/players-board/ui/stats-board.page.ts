@@ -1059,6 +1059,7 @@ const WIDE = {
                           [text]="r.ini"
                           [size]="36"
                           [src]="r.avatar"
+                          [deceased]="r.deceased"
                         />
                       </sfl-name-tip>
                     </td>
@@ -1067,7 +1068,6 @@ const WIDE = {
                         [picture]="false"
                         [playerId]="r.id"
                         [name]="r.name"
-                        [deceased]="r.deceased"
                         [number]="r.no"
                         [bold]="true"
                       >

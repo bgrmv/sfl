@@ -30,6 +30,7 @@ import { PlayerHeaderComponent } from './player-header.component';
     <sfl-player-header
       id="small"
       name="Wolf"
+      [deceased]="true"
     />
     <sfl-player-header
       id="empty"
@@ -62,6 +63,12 @@ describe('PlayerHeaderComponent', () => {
     expect((small.querySelector('sfl-avatar') as HTMLElement).style.width).toBe(
       '56px',
     );
+  });
+
+  it('the ribbon of a person who died is at the picture (S8.32)', () => {
+    const el = render();
+    expect(el.querySelectorAll('[data-memorial]')).toHaveLength(1);
+    expect(el.querySelector('#small sfl-avatar [data-memorial]')).toBeTruthy();
   });
 
   it('does not collapse with an empty name', () => {
