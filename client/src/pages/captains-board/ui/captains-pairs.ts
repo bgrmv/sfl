@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { KIT } from '@shared/ui/kit';
-import type { MatrixCell, MetPair } from '@features/captains-next';
+import type { MatrixCell } from '@features/captains-next';
 import { CAPTAINS_TEXTS } from '../i18n';
 
 interface Row {
@@ -16,8 +16,8 @@ interface Row {
 }
 
 /**
- * Head to head, each pair once (S10.190): the upper half of the table on a wide screen, the list
- * of the pairs that met on a phone, where the table would scroll sideways.
+ * Head to head: every captain has all their games in one row (S10.216), so a pair stands twice,
+ * seen from each side. On a phone, where the table would scroll sideways, the same by captain.
  */
 @Component({
   selector: 'sfl-captains-pairs',
@@ -32,12 +32,17 @@ interface Row {
       font-size: var(--sfl-fs-xs);
     }
     th {
-      padding: 4px 2px;
+      padding: 4px 0;
       font-weight: 600;
       text-align: center;
       overflow-wrap: anywhere;
     }
+    /* Many captains: the table scrolls inside the card, the names of the rows stay */
     th[scope='row'] {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--sfl-surface);
       text-align: left;
     }
     td {
@@ -47,6 +52,9 @@ interface Row {
       text-align: center;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+    }
+    td[data-tone='self'] {
+      background: var(--sfl-surface-2);
     }
     [data-tone='none'] {
       border: 1px dashed var(--sfl-border);
@@ -65,27 +73,45 @@ interface Row {
       background: var(--sfl-chip);
     }
     ul {
-      display: none;
-      gap: 4px;
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    li {
+    .phone {
+      display: none;
+    }
+    .phone > li {
       display: grid;
-      grid-template-columns: 1fr 72px 1fr;
+      grid-template-columns: 2fr 3fr;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--sfl-border);
+    }
+    .phone > li:first-child {
+      border-top: 0;
+    }
+    .who {
+      padding-top: 6px;
+      font-weight: 700;
+    }
+    .phone ul {
+      display: grid;
+      gap: 4px;
+    }
+    .phone ul li {
+      display: grid;
+      grid-template-columns: 1fr 72px;
       align-items: center;
       gap: 8px;
-      font-weight: 600;
     }
-    li > :first-child {
-      text-align: right;
-    }
-    li b {
+    .phone b {
       padding: 6px 0;
       border-radius: var(--sfl-radius);
       text-align: center;
       font-variant-numeric: tabular-nums;
+    }
+    .phone [data-tone='none'] {
+      grid-column: 2;
     }
     p {
       margin: 10px 0 0;
@@ -94,23 +120,23 @@ interface Row {
       .k-scroll {
         display: none;
       }
-      ul {
-        display: grid;
+      .phone {
+        display: block;
       }
     }
   `,
   template: `
     <div class="k-scroll">
-      <table>
+      <table [style.min-width.px]="(rows().length + 1) * COLUMN">
         <caption class="k-visually-hidden">
-          {{ t().pairs.caption }}
+          {{ t().pairs.captionAll }}
         </caption>
         <thead>
           <tr>
             <th scope="col">
               <span class="k-visually-hidden">{{ t().ranking.captain }}</span>
             </th>
-            @for (r of rows().slice(1); track r.id) {
+            @for (r of rows(); track r.id) {
               <th scope="col">
                 <sfl-person-name
                   [of]="r.id"
@@ -121,7 +147,7 @@ interface Row {
           </tr>
         </thead>
         <tbody>
-          @for (r of half(); track r.id) {
+          @for (r of rows(); track r.id) {
             <tr>
               <th scope="row">
                 <sfl-person-name
@@ -133,17 +159,16 @@ interface Row {
                   <sfl-memorial-ribbon />
                 }
               </th>
-              @if (r.skip) {
-                <td [attr.colspan]="r.skip"></td>
-              }
               @for (c of r.cells; track $index) {
                 <td
                   [attr.data-tone]="c.tone"
                   [attr.aria-label]="c.label"
                 >
-                  <span aria-hidden="true">
-                    {{ c.tone === 'none' ? t().pairs.toPlay : c.text }}
-                  </span>
+                  @if (c.tone !== 'self') {
+                    <span aria-hidden="true">
+                      {{ c.tone === 'none' ? t().pairs.toPlay : c.text }}
+                    </span>
+                  }
                 </td>
               }
             </tr>
@@ -151,23 +176,40 @@ interface Row {
         </tbody>
       </table>
     </div>
-    <ul [attr.aria-label]="t().pairs.list">
-      @for (m of met(); track m.aId + m.bId) {
+    <ul
+      class="phone"
+      [attr.aria-label]="t().pairs.captionAll"
+    >
+      @for (r of byCaptain(); track r.id) {
         <li>
-          <span>
+          <span class="who">
             <sfl-person-name
-              [of]="m.aId"
-              [text]="m.a"
+              [of]="r.id"
+              [text]="r.name"
             />
+            &ngsp;
+            @if (r.deceased) {
+              <sfl-memorial-ribbon />
+            }
           </span>
-          &ngsp;
-          <b [attr.data-tone]="m.tone">{{ m.text }}</b>
-          <span>
-            <sfl-person-name
-              [of]="m.bId"
-              [text]="m.b"
-            />
-          </span>
+          <ul>
+            @for (m of r.met; track m.id) {
+              <li>
+                <span>
+                  <sfl-person-name
+                    [of]="m.id"
+                    [text]="m.name"
+                  />
+                </span>
+                &ngsp;
+                <b [attr.data-tone]="m.tone">{{ m.text }}</b>
+              </li>
+            } @empty {
+              <li>
+                <b data-tone="none">{{ t().pairs.toPlay }}</b>
+              </li>
+            }
+          </ul>
         </li>
       }
     </ul>
@@ -178,12 +220,26 @@ interface Row {
 })
 export class CaptainsPairsComponent {
   protected readonly t = CAPTAINS_TEXTS;
+  /** A long first name fits in one line. */
+  protected readonly COLUMN = 76;
   readonly rows = input.required<readonly Row[]>();
-  readonly met = input.required<readonly MetPair[]>();
-  /** The upper half of the table; the last captain has nobody left. */
-  protected readonly half = computed(() =>
-    this.rows()
-      .slice(0, -1)
-      .map((r, i) => ({ ...r, skip: i, cells: r.cells.slice(i + 1) })),
-  );
+  /** The same rows for a phone: only the opponents each captain has met. */
+  protected readonly byCaptain = computed(() => {
+    const rows = this.rows();
+    return rows.map(r => ({
+      ...r,
+      met: r.cells.flatMap((c, i) =>
+        c.tone === 'self' || c.tone === 'none'
+          ? []
+          : [
+              {
+                id: rows[i].id,
+                name: rows[i].name,
+                text: c.text,
+                tone: c.tone,
+              },
+            ],
+      ),
+    }));
+  });
 }
