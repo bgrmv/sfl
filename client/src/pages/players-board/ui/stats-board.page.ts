@@ -25,7 +25,7 @@ import {
 import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonLabel, type PlaceShift } from '@sfl/domain';
-import { TableQuery, type Sort } from '@shared/lib/table-query';
+import { namedField, TableQuery, type Sort } from '@shared/lib/table-query';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { AuthService } from '@shared/auth/auth.service';
@@ -62,6 +62,12 @@ import { placeTrends, statsRows } from '../model/stats-rows';
 import { StatsLeadersComponent } from './stats-leaders';
 import { shareOf, StatsLinesComponent } from './stats-lines';
 import { strengths, withStrength } from '../model/stats-strength';
+import type { MetricKey } from '@shared/config/metric-catalog';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
+import { STATS_TEXTS } from '../i18n';
 
 type Load =
   | { state: 'loading' }
@@ -69,7 +75,7 @@ type Load =
   | { state: 'error' };
 
 /** From the whole to the part: the career, then a season (owner 2026-12-22). */
-const SCOPES: Record<string, Scope> = { Career: 'career', Season: 'season' };
+const SCOPES: readonly Scope[] = ['career', 'season'];
 const PAGE = 50;
 /** A pause in typing before the search runs. */
 export const SEARCH_DELAY_MS = 300;
@@ -575,7 +581,7 @@ const WIDE = {
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
-        title="Statistics"
+        [title]="t().statistics"
         [lead]="lead()"
       >
         @if (!leadersOn()) {
@@ -596,11 +602,11 @@ const WIDE = {
         @if (leadersOn()) {
           <section
             class="settings"
-            aria-label="Settings"
+            [attr.aria-label]="t().settings"
           >
             <select
               class="k-select"
-              aria-label="Season"
+              [attr.aria-label]="t().season"
               data-testid="stats-period"
               (change)="pickPeriod($any($event.target).value)"
             >
@@ -608,7 +614,7 @@ const WIDE = {
                 value="career"
                 [selected]="q().scope === 'career'"
               >
-                All time
+                {{ l().allTime.name }}
               </option>
               @for (s of seasons; track s) {
                 <option
@@ -635,7 +641,7 @@ const WIDE = {
                 name="filter"
                 [size]="16"
               />
-              Filters
+              {{ t().filters }}
               @if (active().length; as n) {
                 <b>{{ n }}</b>
               }
@@ -644,7 +650,7 @@ const WIDE = {
           <section
             id="stats-filters"
             class="filters"
-            aria-label="Filters"
+            [attr.aria-label]="t().filters"
             [hidden]="!open()"
           >
             @if (open()) {
@@ -653,7 +659,7 @@ const WIDE = {
                   class="zone-title"
                   id="more-games"
                 >
-                  Games
+                  {{ t().games }}
                 </span>
                 <div
                   class="controls"
@@ -670,7 +676,7 @@ const WIDE = {
                   class="zone-title"
                   id="more-players"
                 >
-                  Players
+                  {{ t().players }}
                 </span>
                 <div
                   class="controls"
@@ -682,12 +688,11 @@ const WIDE = {
                 </div>
               </div>
               <p class="zone rule">
-                <span class="zone-title">Points</span>
+                <span class="zone-title">{{ t().points }}</span>
                 <span>
                   {{ systemRule() }}
                   @if (mixed(); as m) {
-                    Here it counts {{ m.positional }} of {{ m.games }} games,
-                    those from S26/27.
+                    {{ t().mixed(m.positional, m.games) }}
                   }
                 </span>
               </p>
@@ -696,13 +701,13 @@ const WIDE = {
           @if (active().length) {
             <ul
               class="chips"
-              aria-label="Active filters"
+              [attr.aria-label]="t().activeFilters"
             >
               @for (f of active(); track f.key) {
                 <li>
                   <button
                     type="button"
-                    [attr.aria-label]="'Remove filter: ' + f.label"
+                    [attr.aria-label]="t().off.remove(f.label)"
                     (click)="set(f.off)"
                   >
                     {{ f.label }}
@@ -715,14 +720,14 @@ const WIDE = {
         } @else {
           <section
             class="filters"
-            aria-label="Filters"
+            [attr.aria-label]="t().filters"
           >
             <div class="zone">
               <span
                 class="zone-title"
                 id="zone-system"
               >
-                System
+                {{ t().system }}
               </span>
               <div
                 class="controls"
@@ -732,20 +737,21 @@ const WIDE = {
                 @if (positional()) {
                   <ng-container *ngTemplateOutlet="systemTpl" />
                 } @else {
-                  <span class="fixed"><b>Ancient</b></span>
+                  <span class="fixed">
+                    <b>{{ l().systems.Ancient }}</b>
+                  </span>
                 }
                 <span
                   class="rule"
                   data-testid="stats-rules"
                 >
-                  <sfl-info-tip [label]="'About the ' + system() + ' system'">
+                  <sfl-info-tip [label]="t().aboutSystem[system()]">
                     {{ systemRule() }}
                     @if (!positional()) {
-                      The positional system exists from S26/27.
+                      {{ t().fromSeason }}
                     }
                     @if (mixed(); as m) {
-                      Here it counts {{ m.positional }} of {{ m.games }} games,
-                      those from S26/27.
+                      {{ t().mixed(m.positional, m.games) }}
                     }
                   </sfl-info-tip>
                 </span>
@@ -757,7 +763,7 @@ const WIDE = {
                 class="zone-title"
                 id="zone-games"
               >
-                Games
+                {{ t().games }}
               </span>
               <div
                 class="controls"
@@ -765,14 +771,15 @@ const WIDE = {
                 aria-labelledby="zone-games"
               >
                 <sfl-segmented
-                  label="Mode"
+                  [label]="t().mode"
+                  [labels]="t().scopes"
                   [options]="scopeOptions"
-                  [value]="q().scope === 'career' ? 'Career' : 'Season'"
-                  (changed)="go(withScope(q(), scopes[$event]))"
+                  [value]="q().scope"
+                  (changed)="go(withScope(q(), $any($event)))"
                 />
                 @if (q().scope === 'season') {
                   <label class="inline">
-                    Season
+                    {{ t().season }}
                     <select
                       class="k-select"
                       (change)="go(withSeason(q(), +$any($event.target).value))"
@@ -792,9 +799,8 @@ const WIDE = {
                 <ng-container *ngTemplateOutlet="draftsTpl" />
                 <span class="count">
                   <ng-container *ngTemplateOutlet="numbersTpl" />
-                  <sfl-info-tip label="About total and per game">
-                    Total: the sums of the chosen games. Per game: every number
-                    divided by the games played, the place by points per game.
+                  <sfl-info-tip [label]="t().aboutValues">
+                    {{ t().valuesHint }}
                   </sfl-info-tip>
                   <ng-container *ngTemplateOutlet="minTpl" />
                 </span>
@@ -806,7 +812,7 @@ const WIDE = {
                 class="zone-title"
                 id="zone-players"
               >
-                Players
+                {{ t().players }}
               </span>
               <div
                 class="controls"
@@ -828,9 +834,8 @@ const WIDE = {
           role="status"
           data-testid="drafts-note"
         >
-          <b>Preview.</b>
-          Includes {{ n }} unpublished {{ n === 1 ? 'game' : 'games' }}: not the
-          official ranking.
+          <b>{{ t().preview }}</b>
+          {{ t().previewText(n) }}
         </p>
       }
 
@@ -848,22 +853,22 @@ const WIDE = {
       @if (failed()) {
         <sfl-state
           kind="error"
-          title="Statistics are not available"
-          text="The server did not answer. Try again in a minute."
+          [title]="t().statsFailed"
+          [text]="t().statsFailedText"
         />
       } @else if (loading()) {
         <sfl-state
           kind="loading"
-          title="Loading statistics…"
+          [title]="t().loadingStats"
           [rows]="8"
-          [columns]="q().view === 'table' ? skeletonColumns : []"
+          [columns]="q().view === 'table' ? skeletonColumns() : []"
         />
       } @else if (!rows().length) {
         @if (narrowed()) {
           <sfl-state
             icon="search"
-            title="No players match"
-            text="Nobody fits these games and filters."
+            [title]="t().noMatch"
+            [text]="t().noFit"
           >
             <button
               sflBtn
@@ -871,16 +876,13 @@ const WIDE = {
               type="button"
               (click)="set(WIDE)"
             >
-              Show everyone
+              {{ t().showEveryone }}
             </button>
           </sfl-state>
         } @else {
           <sfl-state
-            title="No players yet"
-            [text]="
-              'The table appears here after the first published game. ' +
-              nextSaturday
-            "
+            [title]="t().none"
+            [text]="t().noneText(nextSaturday())"
           >
             @if (q().scope === 'season') {
               <button
@@ -889,7 +891,7 @@ const WIDE = {
                 type="button"
                 (click)="set({ scope: 'career' })"
               >
-                Show all time
+                {{ t().showAllTime }}
               </button>
             }
           </sfl-state>
@@ -915,19 +917,23 @@ const WIDE = {
                     [query]="tq"
                     rowspan="2"
                     class="c pin pin-rank"
-                    title="Place: by the points of the chosen system, equal points share it"
+                    [title]="t().columns.placeHint"
                   >
                     <sfl-icon
                       name="podium"
                       [size]="18"
                     />
-                    <span class="k-visually-hidden">Place</span>
+                    <span class="k-visually-hidden">
+                      {{ t().columns.place }}
+                    </span>
                   </th>
                   <th
                     rowspan="2"
                     class="pin pin-photo"
                   >
-                    <span class="k-visually-hidden">Picture</span>
+                    <span class="k-visually-hidden">
+                      {{ t().columns.picture }}
+                    </span>
                   </th>
                   <th
                     sflSortKey="name"
@@ -935,19 +941,19 @@ const WIDE = {
                     rowspan="2"
                     class="player"
                   >
-                    Player
+                    {{ t().columns.player }}
                   </th>
                   <th
                     rowspan="2"
                     class="pin pin-cap"
                   >
-                    <span class="k-visually-hidden">Captain</span>
+                    <span class="k-visually-hidden">{{ t().captain }}</span>
                   </th>
                   <th
                     class="c"
                     rowspan="2"
                   >
-                    Form
+                    {{ m().form.short }}
                   </th>
                   <th
                     sflSortKey="days"
@@ -956,14 +962,14 @@ const WIDE = {
                     rowspan="2"
                     class="c"
                   >
-                    Games
+                    {{ t().columns.games }}
                   </th>
                   <th
                     scope="colgroup"
                     class="c group"
                     [attr.colspan]="goalColumns().length"
                   >
-                    Goals
+                    {{ m().goals.short }}
                   </th>
                   @for (c of columns; track c.key) {
                     <th
@@ -974,7 +980,7 @@ const WIDE = {
                       [attr.colspan]="c.key === 'pts' ? 2 : null"
                       class="c"
                     >
-                      {{ c.label }}
+                      {{ name(c) }}
                     </th>
                   }
                   @if (strengthOn()) {
@@ -983,9 +989,9 @@ const WIDE = {
                       class="c group"
                       data-testid="strength-group"
                       [attr.colspan]="wholeCareer() ? 1 : 2"
-                      title="Expected points per game: the forecast of a game stands on it"
+                      [title]="t().columns.strengthHint"
                     >
-                      Strength
+                      {{ t().columns.strength }}
                     </th>
                   }
                 </tr>
@@ -998,7 +1004,7 @@ const WIDE = {
                       class="c"
                       [class.kind-total]="c.key === 'goals'"
                     >
-                      {{ c.label }}
+                      {{ name(c) }}
                     </th>
                   }
                   @if (strengthOn()) {
@@ -1009,13 +1015,13 @@ const WIDE = {
                         metric="strength"
                         class="c"
                         data-strength="period"
-                        title="Strength in the period"
+                        [title]="m().strength.name"
                       >
                         <sfl-icon
                           name="season"
                           [size]="16"
                         />
-                        <span class="k-visually-hidden">Season</span>
+                        <span class="k-visually-hidden">{{ t().season }}</span>
                       </th>
                     }
                     <th
@@ -1024,13 +1030,15 @@ const WIDE = {
                       metric="strengthCareer"
                       class="c"
                       data-strength="career"
-                      title="Strength in the career"
+                      [title]="m().strengthCareer.name"
                     >
                       <sfl-icon
                         name="career"
                         [size]="16"
                       />
-                      <span class="k-visually-hidden">Career</span>
+                      <span class="k-visually-hidden">
+                        {{ t().scopes.career }}
+                      </span>
                     </th>
                   }
                 </tr>
@@ -1077,7 +1085,7 @@ const WIDE = {
                         >
                           C
                         </span>
-                        <span class="k-visually-hidden">Captain</span>
+                        <span class="k-visually-hidden">{{ t().captain }}</span>
                       }
                     </td>
                     <td class="c">
@@ -1092,15 +1100,15 @@ const WIDE = {
                         class="c goal"
                         [class.kind-total]="c.key === 'goals'"
                       >
-                        {{ r[c.key] }}
+                        {{ num(r[c.key]) }}
                       </td>
                     }
-                    <td class="c">{{ r.assists }}</td>
+                    <td class="c">{{ num(r.assists) }}</td>
                     <td class="c">{{ signed(r.pm) }}</td>
                     <td class="c">{{ signed(r.lr) }}</td>
-                    <td class="c">{{ r.mvp }}</td>
+                    <td class="c">{{ num(r.mvp) }}</td>
                     <td class="pts">
-                      {{ r.pts }}
+                      {{ num(r.pts) }}
                       @if (leadersOn()) {
                         <span
                           class="meter"
@@ -1160,10 +1168,10 @@ const WIDE = {
               [playerId]="r.id"
               [name]="r.name"
               [letters]="r.ini"
-              [value]="r.pts"
+              [value]="num(r.pts)"
             >
               <div class="k-muted k-small">
-                {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} games
+                {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ l().games(r.days) }}
                 @if (r.role) {
                   · {{ r.role }}
                 }
@@ -1175,8 +1183,9 @@ const WIDE = {
                 [injured]="r.formInjured"
               />
               <div class="k-small">
-                Goals {{ r.goals }} · Assists {{ r.assists }} · +/−
-                {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
+                {{ m().goals.short }} {{ num(r.goals) }} ·
+                {{ m().assists.short }} {{ num(r.assists) }} · +/−
+                {{ signed(r.pm) }} · {{ m().balance.short }} {{ signed(r.lr) }}
               </div>
             </sfl-rating-card>
           }
@@ -1186,7 +1195,7 @@ const WIDE = {
       @if (!loading() && !failed() && rows().length) {
         <div class="more">
           <span class="k-muted k-small">
-            Showing {{ shown().length }} of {{ rows().length }}
+            {{ t().showing(shown().length, rows().length) }}
           </span>
           @if (shown().length < rows().length) {
             <button
@@ -1195,24 +1204,20 @@ const WIDE = {
               type="button"
               (click)="more()"
             >
-              Show more
+              {{ t().showMore }}
             </button>
           }
         </div>
       }
       <p class="k-hint">
-        Only published games count. The small mark at the points is the move of
-        the place since the previous game: ▲ up, ▼ down, NEW without a place
-        before it. Form: the last five outcomes, W win, D draw, L loss, ✚
-        injured. The place follows the points: equal points share a place, and
-        the next one counts everybody above (1, 2, 2, 4). The search keeps it.
+        {{ t().tableHint }}
       </p>
     </div>
 
     <ng-template #rangeTpl>
       @if (options().length) {
         <label class="inline">
-          From
+          {{ t().from }}
           <select
             class="k-select"
             data-testid="stats-from"
@@ -1222,7 +1227,7 @@ const WIDE = {
               value=""
               [selected]="!q().from"
             >
-              First game
+              {{ t().firstGame }}
             </option>
             <ng-container
               *ngTemplateOutlet="games; context: { $implicit: fromKey() }"
@@ -1230,7 +1235,7 @@ const WIDE = {
           </select>
         </label>
         <label class="inline">
-          to
+          {{ t().to }}
           <select
             class="k-select"
             data-testid="stats-to"
@@ -1240,7 +1245,7 @@ const WIDE = {
               value=""
               [selected]="!q().to"
             >
-              Last game
+              {{ t().lastGame }}
             </option>
             <ng-container
               *ngTemplateOutlet="games; context: { $implicit: toKey() }"
@@ -1255,7 +1260,7 @@ const WIDE = {
             type="button"
             (click)="set({ from: null, to: null })"
           >
-            All games
+            {{ t().allGames }}
           </button>
         }
       }
@@ -1272,10 +1277,9 @@ const WIDE = {
             [checked]="q().drafts"
             (change)="set({ drafts: $any($event.target).checked })"
           />
-          Drafts
-          <sfl-info-tip label="About drafts">
-            Count the unpublished games too: a preview for the staff. The
-            ranking of the league stays the published games.
+          {{ t().drafts }}
+          <sfl-info-tip [label]="t().aboutDrafts">
+            {{ t().draftsHint }}
           </sfl-info-tip>
         </label>
       }
@@ -1284,7 +1288,7 @@ const WIDE = {
     <ng-template #minTpl>
       @if (q().values === 'game') {
         <label class="inline">
-          Min. games
+          {{ t().minGames }}
           <input
             class="k-input min"
             type="number"
@@ -1293,7 +1297,7 @@ const WIDE = {
             [value]="q().min"
             (change)="pickMin($any($event.target).value)"
           />
-          <sfl-info-tip label="About min. games">
+          <sfl-info-tip [label]="t().aboutMin">
             {{ countHelp() }}
           </sfl-info-tip>
         </label>
@@ -1305,7 +1309,7 @@ const WIDE = {
         <span
           class="position"
           role="group"
-          aria-label="Main position"
+          [attr.aria-label]="t().mainPosition"
         >
           <button
             sflBtn
@@ -1315,11 +1319,13 @@ const WIDE = {
             [attr.aria-pressed]="!q().role"
             (click)="set({ role: null })"
           >
-            All
+            {{ t().all }}
           </button>
           <sfl-position-select
-            label="Main position"
-            [placeholder]="q().role === 'None' ? 'No position' : 'Position'"
+            [label]="t().mainPosition"
+            [placeholder]="
+              q().role === 'None' ? l().positions.none : t().position
+            "
             [value]="pick().role"
             [detail]="pick().detail"
             (picked)="set({ role: toFilter($event) })"
@@ -1334,13 +1340,13 @@ const WIDE = {
           class="k-visually-hidden"
           for="stats-q"
         >
-          Search
+          {{ t().search }}
         </label>
         <input
           id="stats-q"
           class="k-input"
           type="search"
-          placeholder="Search by name or number"
+          [placeholder]="t().searchHint"
           [value]="q().q"
           (input)="search($any($event.target).value)"
           (keydown.enter)="search($any($event.target).value, true)"
@@ -1355,7 +1361,7 @@ const WIDE = {
           [checked]="q().active"
           (change)="set({ active: $any($event.target).checked })"
         />
-        Active only
+        {{ t().activeOnly }}
       </label>
       <label class="k-check">
         <input
@@ -1363,58 +1369,58 @@ const WIDE = {
           [checked]="q().captains"
           (change)="set({ captains: $any($event.target).checked })"
         />
-        Captains
-        <sfl-info-tip label="About captains">
-          Who captained at least one game of the period; with Drafts on, the
-          drafts count too.
+        {{ t().captains }}
+        <sfl-info-tip [label]="t().aboutCaptains">
+          {{ t().captainsHint }}
         </sfl-info-tip>
       </label>
     </ng-template>
 
     <ng-template #numbersTpl>
       <sfl-segmented
-        label="Numbers"
+        [label]="t().numbers"
+        [labels]="t().values"
         [options]="valueOptions"
-        [value]="q().values === 'game' ? 'Per game' : 'Total'"
-        (changed)="
-          go(withValues(q(), $event === 'Per game' ? 'game' : 'total'))
-        "
+        [value]="q().values"
+        (changed)="go(withValues(q(), $any($event)))"
       />
     </ng-template>
 
     <ng-template #viewTpl>
       <sfl-segmented
-        label="View"
+        [label]="t().view"
+        [labels]="t().views"
         [options]="viewOptions"
         [icons]="viewIcons"
-        [value]="q().view === 'cards' ? 'Cards' : 'Table'"
-        (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
+        [value]="q().view"
+        (changed)="set({ view: $any($event) })"
       />
     </ng-template>
 
     <ng-template #rulesTpl>
       <nav
         class="rules-links"
-        aria-label="Rules"
+        [attr.aria-label]="t().rules"
       >
         <a
           *sflPage="'/scoring'"
           routerLink="/scoring"
         >
-          How points work →
+          {{ t().howPoints }} →
         </a>
         <a
           *sflPage="'/rules'"
           routerLink="/rules"
         >
-          Codex →
+          {{ t().codex }} →
         </a>
       </nav>
     </ng-template>
 
     <ng-template #systemTpl>
       <sfl-segmented
-        label="Scoring system"
+        [label]="k().systems"
+        [labels]="l().systems"
         [options]="systemOptions"
         [value]="system()"
         (changed)="pickSystem($any($event))"
@@ -1452,6 +1458,11 @@ const WIDE = {
   `,
 })
 export class StatsBoardPageComponent {
+  protected readonly t = STATS_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly m = METRIC_TEXTS;
+  protected readonly num = numberText;
+  protected readonly k = KIT_TEXTS;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PlayersService);
@@ -1474,7 +1485,12 @@ export class StatsBoardPageComponent {
   protected readonly signed = signed;
   /** Two digits, as the points per game; no strength: a dash. */
   protected strength(value: number | null): string {
-    return value === null ? '—' : value.toFixed(2);
+    return value === null
+      ? '—'
+      : numberText(value, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
   }
   protected readonly label = seasonLabel;
   protected readonly key = roundKey;
@@ -1482,40 +1498,43 @@ export class StatsBoardPageComponent {
   protected readonly withScope = withScope;
   protected readonly withSeason = withSeason;
   protected readonly withValues = withValues;
-  protected readonly scopes = SCOPES;
   protected readonly seasons = seasonsUntil(this.today);
-  protected readonly scopeOptions = Object.keys(SCOPES);
-  protected readonly viewOptions = ['Table', 'Cards'];
-  protected readonly viewIcons = { Table: 'view-table', Cards: 'view-cards' };
+  protected readonly scopeOptions = SCOPES;
+  protected readonly viewOptions = ['table', 'cards'];
+  protected readonly viewIcons = { table: 'view-table', cards: 'view-cards' };
   protected readonly systemOptions: RatingSystem[] = ['Ancient', 'Positional'];
-  protected readonly valueOptions = ['Total', 'Per game'];
+  protected readonly valueOptions = ['total', 'game'];
   protected readonly rulesOn = computed(() =>
     ['/scoring', '/rules'].some(page => isPageOn(this.features, page)),
   );
   protected readonly strengthOn = computed(() =>
     this.features.isOn('FF_STATS_STRENGTH'),
   );
-  protected readonly skeletonColumns = [
-    '#:short',
-    'Player:person',
-    'Form',
-    'Games:num',
-    'Goals:num',
-    'Foot:num',
-    'Head:num',
-    'Assists:num',
-    '+/−:num',
-    'Balance:num',
-    'MVP:num',
-    'Points:num',
-  ];
+  protected readonly skeletonColumns = computed(() => {
+    const m = METRIC_TEXTS();
+    const words = STATS_TEXTS().columns;
+    return [
+      '#:short',
+      `${words.player}:person`,
+      m.form.short,
+      `${words.games}:num`,
+      `${m.goals.short}:num`,
+      `${m.footGoals.short}:num`,
+      `${words.head}:num`,
+      `${m.assists.short}:num`,
+      '+/−:num',
+      `${m.balance.short}:num`,
+      'MVP:num',
+      `${m.points.short}:num`,
+    ];
+  });
   /** The goals by kind under the group Goals: penalties and own goals from S26/27 only. */
   private readonly allGoalColumns = [
-    { key: 'goals', label: 'Total', hint: 'goals' },
-    { key: 'foot', label: 'Foot', hint: 'footGoals' },
-    { key: 'head', label: 'Head', hint: 'headers' },
-    { key: 'pen', label: 'Pen', hint: 'penalties' },
-    { key: 'og', label: 'OG', hint: 'ownGoals' },
+    { key: 'goals', hint: 'goals' },
+    { key: 'foot', hint: 'footGoals' },
+    { key: 'head', hint: 'headers' },
+    { key: 'pen', hint: 'penalties' },
+    { key: 'og', hint: 'ownGoals' },
   ] as const;
   protected readonly goalColumns = computed(() =>
     this.system() === 'Positional'
@@ -1523,12 +1542,18 @@ export class StatsBoardPageComponent {
       : this.allGoalColumns.filter(c => c.key !== 'pen' && c.key !== 'og'),
   );
   protected readonly columns = [
-    { key: 'assists', label: 'Assists', hint: 'assists' },
-    { key: 'pm', label: '+/−', hint: 'plusMinus' },
-    { key: 'lr', label: 'Balance', hint: 'balance' },
-    { key: 'mvp', label: 'MVP', hint: 'mvp' },
-    { key: 'pts', label: 'Points', hint: 'points' },
+    { key: 'assists', hint: 'assists' },
+    { key: 'pm', hint: 'plusMinus' },
+    { key: 'lr', hint: 'balance' },
+    { key: 'mvp', hint: 'mvp' },
+    { key: 'pts', hint: 'points' },
   ] as const;
+  /** The words of a column; under the group Goals the first is the sum, a header is short. */
+  protected name({ key, hint }: { key: string; hint: MetricKey }): string {
+    const words = this.t().columns;
+    if (key === 'goals') return words.total;
+    return key === 'head' ? words.head : this.m()[hint].short;
+  }
 
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
@@ -1603,21 +1628,21 @@ export class StatsBoardPageComponent {
   });
 
   protected readonly tq = new TableQuery([
-    { key: 'name', label: 'Player', type: 'text' },
-    { key: 'days', label: 'Games', type: 'number' },
-    { key: 'goals', label: 'Goals', type: 'number' },
-    { key: 'foot', label: 'Goals by foot', type: 'number' },
-    { key: 'head', label: 'Goals by head', type: 'number' },
-    { key: 'pen', label: 'Penalties', type: 'number' },
-    { key: 'og', label: 'Own goals', type: 'number' },
-    { key: 'assists', label: 'Assists', type: 'number' },
-    { key: 'pm', label: '+/−', type: 'number' },
-    { key: 'lr', label: 'Balance', type: 'number' },
-    { key: 'mvp', label: 'MVP', type: 'number' },
-    { key: 'pts', label: 'Points', type: 'number' },
-    { key: 'rank', label: 'Place', type: 'number' },
-    { key: 'str', label: 'Strength in the period', type: 'number' },
-    { key: 'strC', label: 'Strength in the career', type: 'number' },
+    namedField('name', 'text', () => STATS_TEXTS().columns.player),
+    namedField('days', 'number', () => STATS_TEXTS().columns.games),
+    namedField('goals', 'number', () => METRIC_TEXTS().goals.name),
+    namedField('foot', 'number', () => METRIC_TEXTS().footGoals.name),
+    namedField('head', 'number', () => METRIC_TEXTS().headers.name),
+    namedField('pen', 'number', () => METRIC_TEXTS().penalties.name),
+    namedField('og', 'number', () => METRIC_TEXTS().ownGoals.name),
+    namedField('assists', 'number', () => METRIC_TEXTS().assists.name),
+    namedField('pm', 'number', () => METRIC_TEXTS().plusMinus.short),
+    namedField('lr', 'number', () => METRIC_TEXTS().balance.name),
+    namedField('mvp', 'number', () => METRIC_TEXTS().mvp.name),
+    namedField('pts', 'number', () => METRIC_TEXTS().points.name),
+    namedField('rank', 'number', () => METRIC_TEXTS().place.name),
+    namedField('str', 'number', () => METRIC_TEXTS().strength.name),
+    namedField('strC', 'number', () => METRIC_TEXTS().strengthCareer.name),
   ]);
 
   private readonly ranking = computed(() =>
@@ -1670,7 +1695,9 @@ export class StatsBoardPageComponent {
   });
   /** What makes an empty table: a choice to undo, or no games yet (S10.167). */
   protected readonly WIDE = WIDE;
-  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly nextSaturday = computed(() =>
+    nextSaturdayText(this.today),
+  );
   protected readonly narrowed = computed(() => {
     const q = this.q();
     return (Object.keys(WIDE) as (keyof typeof WIDE)[]).some(
@@ -1707,24 +1734,22 @@ export class StatsBoardPageComponent {
       : null;
   });
   protected readonly countHelp = computed(() =>
-    this.q().min > 0
-      ? `Players with fewer than ${this.q().min} games are left out of the table.`
-      : 'Players with fewer games are left out of the table; 0 counts everyone.',
+    this.q().min > 0 ? this.t().minHint(this.q().min) : this.t().minHintZero,
   );
-  protected readonly systemRule = computed(() =>
-    this.system() === 'Positional'
-      ? 'Positional: goals and assists plus a bonus or a fine for the result, by the role.'
-      : 'Ancient: goals and assists; +/− and balance stand apart.',
-  );
+  protected readonly systemRule = computed(() => this.t().rule[this.system()]);
   protected readonly lead = computed(() => {
     const d = this.data();
     const scope = this.describe();
     return d
-      ? `${this.ranked().length} players · ${d.games} games · ${scope}`
+      ? this.t().lead(
+          this.l().players(this.ranked().length),
+          this.l().games(d.games),
+          scope,
+        )
       : scope;
   });
-  protected readonly caption = computed(
-    () => `Player ranking, ${this.system()} system, ${this.describe()}`,
+  protected readonly caption = computed(() =>
+    this.t().caption(this.l().systems[this.system()], this.describe()),
   );
 
   constructor() {
@@ -1833,16 +1858,18 @@ export class StatsBoardPageComponent {
 
   private describe(): string {
     const q = this.q();
-    const name = q.scope === 'career' ? 'all time' : seasonLabel(q.season);
+    const name =
+      q.scope === 'career' ? this.l().allTime.inline : seasonLabel(q.season);
     if (!q.from && !q.to) return name;
     const find = (key: string) => this.options().find(o => roundKey(o) === key);
     const from = q.from ? find(roundKey(q.from)) : this.options()[0];
     const to = q.to ? find(roundKey(q.to)) : this.options().at(-1);
     const game = (r: RoundOption | undefined) =>
       r
-        ? q.scope === 'career'
-          ? `${seasonLabel(r.season)} game ${r.number}`
-          : `game ${r.number}`
+        ? this.t().gameOf(
+            r.number,
+            q.scope === 'career' ? seasonLabel(r.season) : '',
+          )
         : '…';
     return `${name}, ${game(from)} – ${game(to)}`;
   }

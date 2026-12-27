@@ -19,7 +19,7 @@ const SAME =
   /\b(SFL|VS|MVPs?|BMW|HONDA|Google( Calendar)?|YouTube|Telegram|Instagram|Facebook|GitHub|S\d\d\/\d\d|MB|GB|JPEG|PNG|WebP|HEIC|URL|GK|DEF|MID|FWD)\b/g;
 
 /** Keys of the data that look like words. */
-const KEYS = new Set(['Ancient', 'Positional']);
+const KEYS = new Set(['Ancient', 'Positional', 'None']);
 
 const letters = text => text.replace(SAME, '').replace(/&\w+;/g, '');
 /** Words of a text node: two letters in a row are enough. */
@@ -27,7 +27,8 @@ const isText = text => /[A-Za-z]{2}/.test(letters(text));
 /** A string of the code is prose when it has a capital with a word, or words with a space. */
 const isProse = text =>
   /^[A-Z][a-z]+([ ,.:!?…]|$)/.test(letters(text).trim()) ||
-  /[a-z]{2,}[,:]? [a-z]{2,}/i.test(letters(text));
+  (/[a-z]{2,}[,:]? [a-z]{2,}/i.test(letters(text)) &&
+    !/\b(repeat|minmax)\(/.test(text));
 
 function templateTexts(source, file) {
   const found = [];
@@ -35,8 +36,9 @@ function templateTexts(source, file) {
     found.push(`${kind}: ${text.replace(/\s+/g, ' ').trim()}`);
   const expressions = new (class extends RecursiveAstVisitor {
     visitLiteralPrimitive(ast) {
-      if (typeof ast.value === 'string' && isProse(ast.value))
-        say(ast.value, 'expression');
+      const { value } = ast;
+      if (typeof value === 'string' && isProse(value) && !KEYS.has(value))
+        say(value, 'expression');
     }
   })();
   const { nodes, errors } = parseTemplate(source, file, {
@@ -64,8 +66,24 @@ function templateTexts(source, file) {
   return found;
 }
 
+const EQUALITY = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+]);
+
 /** Strings of the code that are never on the page: imports, keys, errors for a developer. */
 function isInternal(node) {
+  const { parent } = node;
+  // A value that is only compared is never shown: `case 'Enter':`, `x === 'Home'`, `['End'].includes(x)`
+  if (ts.isCaseClause(parent) && parent.expression === node) return true;
+  if (ts.isBinaryExpression(parent) && EQUALITY.has(parent.operatorToken.kind))
+    return true;
+  if (
+    ts.isArrayLiteralExpression(parent) &&
+    ts.isPropertyAccessExpression(parent.parent) &&
+    parent.parent.name.text === 'includes'
+  )
+    return true;
   for (let at = node.parent; at; at = at.parent) {
     if (ts.isImportDeclaration(at) || ts.isExportDeclaration(at)) return true;
     if (ts.isTypeNode(at) || ts.isThrowStatement(at)) return true;
@@ -127,9 +145,14 @@ export const TRANSLATED = [
   'src/entities/game/ui',
   'src/entities/media/ui',
   'src/entities/player/lib/captain-pairs.ts',
+  'src/entities/player/lib/player-options.ts',
+  'src/entities/player/lib/player-stats.ts',
+  'src/entities/player/ui',
   'src/entities/team',
-  'src/features/captains-next/model/next-duel.ts',
+  'src/features/captains-next/model',
   'src/features/captains-next/ui',
+  'src/pages/captains-board',
+  'src/pages/compare',
   'src/pages/game-board',
   'src/pages/games-board',
   'src/pages/home/model',
@@ -138,20 +161,29 @@ export const TRANSLATED = [
   'src/pages/home/ui/home-layout.ts',
   'src/pages/home/ui/home-season-strip.ts',
   'src/pages/notifications',
+  'src/pages/player-board',
+  'src/pages/players-board',
   'src/shared/config/metric-catalog.ts',
   'src/shared/lib/dates/saturdays.ts',
   'src/shared/lib/position-text.ts',
+  'src/shared/lib/season-label.ts',
   'src/shared/lib/table-query.ts',
   'src/shared/ui/kit/charts.ts',
   'src/shared/ui/kit/fan-mark.ts',
+  'src/shared/ui/kit/filter-chips.ts',
   'src/shared/ui/kit/game-charts.ts',
   'src/shared/ui/kit/goal-feed.ts',
   'src/shared/ui/kit/memorial-ribbon.ts',
   'src/shared/ui/kit/metric-hint.ts',
   'src/shared/ui/kit/mvp-medal.ts',
   'src/shared/ui/kit/position-badge.ts',
+  'src/shared/ui/kit/position-choice.ts',
+  'src/shared/ui/kit/position-select.ts',
   'src/shared/ui/kit/ribbon-mark.ts',
   'src/shared/ui/kit/ribbon.ts',
+  'src/shared/ui/kit/season-list.ts',
+  'src/shared/ui/kit/select-options.ts',
+  'src/shared/ui/kit/select.ts',
   'src/shared/ui/kit/shirt.ts',
   'src/shared/ui/kit/system-switch.ts',
   'src/shared/ui/kit/table.ts',

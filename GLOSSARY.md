@@ -365,13 +365,18 @@ _Avoid_: папка, категория
 | Yellow / Red / White team | Жёлтые / Красные / Белые | Dzeltenie / Sarkanie / Baltie      | BMW и HONDA не переводятся                           |
 | Half, 1st half, 2nd half  | Тайм, 1-й тайм, 2-й тайм | Puslaiks, 1. puslaiks, 2. puslaiks |                                                      |
 | Half-time                 | Перерыв                  | Pārtraukums                        | Не «puslaiks»: это сам тайм                          |
-| Score                     | Счёт                     | Rezultāts                          |                                                      |
+| Score                     | Счёт                     | Rezultāts                          | В узкой колонке «Rez.»                               |
 | Schedule                  | Расписание               | Spēļu grafiks                      |                                                      |
 | Calendar                  | Календарь                | Kalendārs                          |                                                      |
 | Round review              | Обзор тура               | Kārtas apskats                     |                                                      |
 | Regular stage             | Регулярный этап          | Regulārais posms                   |                                                      |
 | Play-off                  | Плей-офф                 | Izslēgšanas spēles                 |                                                      |
 | Captains tournament       | Турнир капитанов         | Kapteiņu turnīrs                   |                                                      |
+| Quarterfinals             | Четвертьфиналы           | Ceturtdaļfināli                    |                                                      |
+| Semifinals                | Полуфиналы               | Pusfināli                          |                                                      |
+| Final                     | Финал                    | Fināls                             |                                                      |
+| Champion                  | Чемпион                  | Čempions                           |                                                      |
+| Head to head              | Личные встречи           | Savstarpējās spēles                |                                                      |
 
 ### Статусы матча
 

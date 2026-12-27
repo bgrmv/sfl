@@ -1,3 +1,5 @@
+import { plural } from '../words';
+
 export const EN = {
   loading: 'Loading…',
   options: 'Options',
@@ -111,6 +113,31 @@ export const EN = {
     isNot: 'is not',
     contains: 'contains',
     notContains: 'does not contain',
+  },
+  season: 'Season',
+  select: {
+    choose: 'Choose',
+    clear: (label: string) => `Clear ${label}`,
+    filtersOf: (label: string) => `Filters of ${label}`,
+    chosen: (label: string) => `Chosen, ${label}`,
+    remove: (option: string) => `Remove ${option}`,
+    count: (n: number) => `${n} chosen`,
+    options: (n: number) =>
+      `${n} ${plural('en', n, { one: 'option', other: 'options' })}`,
+    nothing: 'Nothing matches. Clear the search.',
+    nothingFiltered: 'Nothing matches. Clear the search or switch a filter.',
+    /** The name of the button that turns "is" into "is not" */
+    turn: (filter: string, now: string) => `${filter}: ${now}, press to switch`,
+  },
+  position: {
+    label: 'Position',
+    /** Read out for an empty choice */
+    none: 'none',
+    direction: 'Direction',
+    chooseDirection: 'Choose a direction',
+    choosePosition: 'Choose a position',
+    /** The key of "no position" on a narrow button */
+    nobody: 'None',
   },
 };
 

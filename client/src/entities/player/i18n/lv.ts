@@ -23,4 +23,22 @@ export const LV: PlayerTexts = {
     planned: 'pirmais un otrais drafts mijas līdz regulārā posma beigām',
     repeats: 'vienam no viņiem drafts būs tāds pats kā iepriekšējā reizē',
   },
+  shift: {
+    fresh: 'JAUN.',
+    freshName: 'Pirmo reizi tabulā',
+    same: 'Tā pati vieta',
+    up: places => `Uz augšu par ${places}`,
+    down: places => `Uz leju par ${places}`,
+  },
+  traits: { active: 'Aktīvs', recentCaptain: 'Nesens kapteinis' },
+  groups: { recent: 'Nesenie', others: 'Pārējie' },
+  cards: {
+    perDay: n => `vidēji ${n} spēlē`,
+    injured: n => `traumas: ${n}`,
+    first: n => `pirmie: ${n}`,
+    winning: n => `uzvaras vārti: ${n}`,
+    ofGoals: share => `${share} no vārtiem`,
+    ranking: 'tabulā',
+    streak: n => `garākā sērija: ${n}`,
+  },
 };

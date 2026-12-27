@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { PlaceShift } from '@sfl/domain';
+import { PLAYER_TEXTS } from '../i18n';
 
 /**
  * The shift of the place since the previous game: ▲2, ▼1, – or NEW (GLOSSARY «Тренд места»).
@@ -39,15 +40,15 @@ import type { PlaceShift } from '@sfl/domain';
       <span
         class="fresh"
         role="img"
-        aria-label="New in the table"
+        [attr.aria-label]="t().shift.freshName"
       >
-        NEW
+        {{ t().shift.fresh }}
       </span>
     } @else if (s === 0) {
       <span
         class="same"
         role="img"
-        aria-label="Same place"
+        [attr.aria-label]="t().shift.same"
       >
         –
       </span>
@@ -55,7 +56,7 @@ import type { PlaceShift } from '@sfl/domain';
       <span
         class="up"
         role="img"
-        [attr.aria-label]="'Up ' + s"
+        [attr.aria-label]="t().shift.up(s)"
       >
         ▲{{ s }}
       </span>
@@ -63,7 +64,7 @@ import type { PlaceShift } from '@sfl/domain';
       <span
         class="down"
         role="img"
-        [attr.aria-label]="'Down ' + -s"
+        [attr.aria-label]="t().shift.down(-s)"
       >
         ▼{{ -s }}
       </span>
@@ -72,4 +73,5 @@ import type { PlaceShift } from '@sfl/domain';
 })
 export class PlaceShiftComponent {
   readonly shift = input<PlaceShift | undefined>();
+  protected readonly t = PLAYER_TEXTS;
 }

@@ -194,7 +194,7 @@ export const LV: Record<MetricKey, MetricTexts> = {
     short: '#',
     name: 'Vieta',
     description:
-      'Vieta tabulā pēc izvēlētās sistēmas punktiem, ar vienādiem punktiem vieta ir viena; bultiņa rāda izmaiņu kopš iepriekšējās spēles.',
+      'Vieta tabulā pēc izvēlētās sistēmas punktiem, ja punktu skaits ir vienāds, vieta ir kopīga; bultiņa rāda izmaiņu kopš iepriekšējās spēles.',
     example: '▲2: divas vietas augstāk.',
   },
   firstDraft: {

@@ -24,6 +24,7 @@ import {
   rankingRows,
   PlayerHeaderComponent,
 } from '@entities/player';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
 import {
   RatingSystemStore,
@@ -43,6 +44,7 @@ import {
   type CompareMode,
 } from '../model/people-view';
 import { captainsSummary, playersSummary } from '../model/summary';
+import { COMPARE_TEXTS } from '../i18n';
 import { CompareBarsComponent } from './compare-bars';
 import { CompareBoardComponent } from './compare-board';
 
@@ -97,8 +99,8 @@ type Load =
   template: `
     <div class="k-page">
       <sfl-page-head
-        title="Compare"
-        lead="Two players side by side: numbers, form, and the games they played with and against each other."
+        [title]="t().title"
+        [lead]="t().lead"
       >
         @if (!bars()) {
           <button
@@ -107,7 +109,7 @@ type Load =
             type="button"
             (click)="swap()"
           >
-            ⇄ Swap
+            ⇄ {{ t().swap }}
           </button>
         }
       </sfl-page-head>
@@ -116,7 +118,7 @@ type Load =
       } @else {
         <div class="k-row">
           <sfl-segmented
-            label="Season"
+            [label]="k().season"
             [options]="seasons()"
             [value]="season()"
             (changed)="pickSeason($event)"
@@ -124,8 +126,9 @@ type Load =
           <sfl-system-switch [season]="key()" />
           <sfl-segmented
             *sflFeature="'FF_COMPARE_TOGETHER'"
-            label="Who to compare"
+            [label]="t().who"
             [options]="modes"
+            [labels]="t().modes"
             [value]="mode()"
             (changed)="pickMode($event)"
           />
@@ -141,7 +144,7 @@ type Load =
                   (click)="swap()"
                 >
                   ⇄
-                  <span class="swap">Swap</span>
+                  <span class="swap">{{ t().swap }}</span>
                 </button>
               }
               <ng-container
@@ -177,9 +180,13 @@ type Load =
             class="k-hint"
             role="status"
           >
-            {{ absent().join(' and ') }}:
-            {{ captains() ? 'no games as captain' : 'no games' }}
-            in {{ season() }}, so somebody else is shown.
+            {{
+              t().absent(
+                absent().join(', '),
+                key() === 'all' ? '' : season(),
+                captains()
+              )
+            }}
           </p>
         }
 
@@ -193,7 +200,7 @@ type Load =
           }
           <sfl-card
             flag="FF_COMPARE_PEOPLE"
-            [title]="captains() ? 'Results as captain' : 'Numbers'"
+            [title]="captains() ? t().captainResults : t().numbers"
           >
             @if (bars() && table().length) {
               <sfl-compare-bars
@@ -242,8 +249,7 @@ type Load =
                 </tbody>
               </table>
               <p class="k-hint">
-                The leader of each row is in accent; equal numbers have no
-                leader.
+                {{ t().accentHint }}
               </p>
             } @else {
               <ng-container [ngTemplateOutlet]="waiting" />
@@ -253,7 +259,7 @@ type Load =
             @if (!bars()) {
               <sfl-card
                 flag="FF_COMPARE_PEOPLE"
-                [title]="captains() ? 'Form as captain' : 'Form'"
+                [title]="captains() ? t().captainForm : t().form"
               >
                 @for (side of forms(); track side.id) {
                   <div class="k-row">
@@ -269,11 +275,7 @@ type Load =
             <sfl-card
               *sflFeature="'FF_COMPARE_TOGETHER'"
               flag="FF_COMPARE_TOGETHER"
-              [title]="
-                captains()
-                  ? 'Captains against each other'
-                  : 'Together and against each other'
-              "
+              [title]="captains() ? t().captainsMeet : t().together"
             >
               @if (meetings(); as m) {
                 @for (group of m.groups; track group.key) {
@@ -294,7 +296,7 @@ type Load =
                   </div>
                 }
                 @if (m.last.length) {
-                  <h3 class="k-small k-muted">Last games</h3>
+                  <h3 class="k-small k-muted">{{ t().lastGames }}</h3>
                   <ul
                     class="k-list"
                     data-last
@@ -314,8 +316,7 @@ type Load =
                   </ul>
                 }
                 <p class="k-hint">
-                  By the score of the game, the team of {{ a()!.name }} first. A
-                  game where one of the two changed the team is not counted.
+                  {{ t().lastHint }}
                 </p>
               } @else {
                 <ng-container [ngTemplateOutlet]="waiting" />
@@ -324,10 +325,8 @@ type Load =
           </div>
         } @else {
           <sfl-state
-            [title]="
-              captains() ? 'Two captains are needed' : 'Two players are needed'
-            "
-            text="Players appear in the lists once they have published games in the season. Try another season."
+            [title]="t().twoNeeded[mode()]"
+            [text]="t().twoNeededText"
           />
         }
       }
@@ -359,15 +358,15 @@ type Load =
         @if (failed()) {
           <sfl-state
             kind="error"
-            title="This block did not load"
-            text="The server did not answer. Try again in a minute."
+            [title]="t().failed"
+            [text]="t().failedText"
           >
             <button
               sflBtn
               type="button"
               (click)="attempt.set(attempt() + 1)"
             >
-              Try again
+              {{ t().again }}
             </button>
           </sfl-state>
         } @else {
@@ -383,6 +382,8 @@ export class ComparePeoplePageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly features = inject(FeatureService);
+  protected readonly t = COMPARE_TEXTS;
+  protected readonly k = KIT_TEXTS;
   protected readonly loading = this.store.loading;
   private readonly chosen = inject(RatingSystemStore).system;
   /** The system of the season shown: ANCIENT before S26/27 (S10.127). */
@@ -403,10 +404,10 @@ export class ComparePeoplePageComponent {
   protected readonly modes = MODES;
   protected readonly mode = computed<CompareMode>(() =>
     this.meetingsOn() && this.params().get('mode') === 'captains'
-      ? 'Captains'
-      : 'Players',
+      ? 'captains'
+      : 'players',
   );
-  protected readonly captains = computed(() => this.mode() === 'Captains');
+  protected readonly captains = computed(() => this.mode() === 'captains');
 
   private readonly keys = computed(() => [
     ...allSeasons(this.store.playersEntities()),
@@ -434,10 +435,10 @@ export class ComparePeoplePageComponent {
   protected readonly a = computed(() => this.pair()[0]);
   protected readonly b = computed(() => this.pair()[1]);
   protected readonly sides = computed(() => {
-    const who = this.captains() ? 'Captain' : 'Player';
+    const who = COMPARE_TEXTS().side[this.mode()];
     return [
-      { key: 'a', title: `${who} A`, row: this.a() },
-      { key: 'b', title: `${who} B`, row: this.b() },
+      { key: 'a', title: who('A'), row: this.a() },
+      { key: 'b', title: who('B'), row: this.b() },
     ];
   });
   /** Who the address names and the season does not have. */
@@ -516,8 +517,8 @@ export class ComparePeoplePageComponent {
     const [formA, formB] = this.forms();
     return both ? captainRows(both, [formA.streak, formB.streak]) : [];
   });
-  protected readonly caption = computed(() =>
-    this.captains() ? 'Results of two captains' : 'Numbers of two players',
+  protected readonly caption = computed(
+    () => COMPARE_TEXTS().caption[this.mode()],
   );
   /** The two sides of the board; `null` with the flag off or without a pair. */
   protected readonly board = computed(() => {
@@ -542,14 +543,15 @@ export class ComparePeoplePageComponent {
     const c = this.comparison();
     if (!a || !b || !c) return null;
     const names = [a.name, b.name] as const;
+    const t = COMPARE_TEXTS();
     const against = (record: PlayerRecord) => ({
       key: 'against',
-      title: 'Against each other',
+      title: t.against,
       tiles: recordTiles(
         record,
         this.bars()
-          ? [`${a.name} wins`, `${b.name} wins`]
-          : ['A wins', 'B wins'],
+          ? [t.winsOf(a.name), t.winsOf(b.name)]
+          : [t.winsOf('A'), t.winsOf('B')],
       ),
     });
     return this.captains()
@@ -562,8 +564,8 @@ export class ComparePeoplePageComponent {
             against(c.against),
             {
               key: 'together',
-              title: 'In one team',
-              tiles: recordTiles(c.together, ['Wins', 'Losses']),
+              title: t.oneTeam,
+              tiles: recordTiles(c.together, [t.wins, t.losses]),
             },
           ],
           last: meetingRows(c.last, names),
@@ -588,7 +590,7 @@ export class ComparePeoplePageComponent {
     this.go({ season: seasonParam(seasonKeyOf(label)) });
   }
   protected pickMode(mode: string) {
-    this.go({ mode: mode === 'Captains' ? 'captains' : null });
+    this.go({ mode: mode === 'captains' ? 'captains' : null });
   }
   protected choose(side: string, id: string) {
     const [a, b] = this.pair();

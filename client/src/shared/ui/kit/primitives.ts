@@ -715,6 +715,10 @@ export class SegmentedComponent {
       max-width: 35em;
       margin-top: 4px;
     }
+    /* The marks under Ņ, Ķ and Ļ of a Latvian title reach the line below */
+    h1:lang(lv) + .lead {
+      margin-top: 12px;
+    }
   `,
   template: `
     <div>

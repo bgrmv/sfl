@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  activeFilters,
   apiRange,
   effectiveRole,
   effectiveSystem,
@@ -21,6 +22,8 @@ import {
   type RoundOption,
   type StatsQuery,
 } from './stats-query';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 // 22.12.2026 is in S26/27 (the season ends in 2027)
 const TODAY = new Date('2026-12-22T12:00:00Z');
@@ -398,5 +401,40 @@ describe('the preferences of the person (S10.169)', () => {
                 expect(me).toEqual(expected);
                 expect(other).toEqual(expected);
               }
+  });
+});
+
+describe('the filters in words, Russian (S10.211)', () => {
+  beforeEach(async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+  });
+  afterEach(() => showLanguage('en'));
+
+  it('names each filter that acts', () => {
+    const q = {
+      ...base(),
+      scope: 'career' as const,
+      from: { season: 2026, number: 5 },
+      values: 'game' as const,
+      min: 5,
+      active: false,
+    };
+    expect(activeFilters(q).map(f => f.label)).toEqual([
+      'С матча 5, S25/26',
+      'От 5 матчей',
+      'С неактивными',
+    ]);
+  });
+
+  it('a game of the list has its number, date and state', () => {
+    expect(
+      roundLabel({
+        season: 2027,
+        number: 5,
+        date: '2027-01-02T10:00:00.000Z',
+        draft: true,
+      }),
+    ).toBe('Матч 5 · 2 января 2027 · черновик');
   });
 });

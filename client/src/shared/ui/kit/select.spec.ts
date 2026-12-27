@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SelectComponent } from './select';
 import type { SelectOption } from './select-options';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 const OPTIONS: SelectOption[] = [
   { id: '1', label: 'Zed', group: 'Recent', meta: '10/5/6' },
@@ -370,5 +372,23 @@ describe('sfl-select, ARIA (S10.83)', () => {
     expect(el.querySelector('[role="listbox"]')!.getAttribute('tabindex')).toBe(
       '-1',
     );
+  });
+});
+
+describe('sfl-select in Russian (S10.211)', () => {
+  beforeEach(async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+  });
+  afterEach(() => showLanguage('en'));
+
+  it('counts the options with the right form of the word', () => {
+    const { el, input, fixture, type } = setup();
+    input().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    const status = () => el.querySelector('[role="status"]')?.textContent;
+    expect(status()).toContain('4 варианта');
+    type('xyz');
+    expect(status()).toContain('Ничего не найдено. Очистите поиск.');
   });
 });

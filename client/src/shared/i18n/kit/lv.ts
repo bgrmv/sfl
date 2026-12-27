@@ -1,3 +1,5 @@
+import { plural } from '../words';
+
 import type { KitTexts } from './en';
 
 export const LV: KitTexts = {
@@ -107,5 +109,28 @@ export const LV: KitTexts = {
     isNot: 'nav',
     contains: 'satur',
     notContains: 'nesatur',
+  },
+  season: 'Sezona',
+  select: {
+    choose: 'Izvēlieties',
+    clear: label => `Notīrīt: ${label}`,
+    filtersOf: label => `Filtri: ${label}`,
+    chosen: label => `Izvēlēts: ${label}`,
+    remove: option => `Noņemt: ${option}`,
+    count: n => `Izvēlēti: ${n}`,
+    options: n =>
+      `${n} ${plural('lv', n, { zero: 'variantu', one: 'variants', other: 'varianti' })}`,
+    nothing: 'Nekas nav atrasts. Izdzēsiet meklējamo tekstu.',
+    nothingFiltered:
+      'Nekas nav atrasts. Izdzēsiet meklējamo tekstu vai pārslēdziet filtru.',
+    turn: (filter, now) => `${filter}: ${now}, nospiediet, lai pārslēgtu`,
+  },
+  position: {
+    label: 'Pozīcija',
+    none: 'nav izvēlēta',
+    direction: 'Virziens',
+    chooseDirection: 'Izvēlieties virzienu',
+    choosePosition: 'Izvēlieties pozīciju',
+    nobody: 'Nav',
   },
 };

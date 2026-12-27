@@ -1,23 +1,23 @@
 import { PROFILE_MIN_GAMES } from '@sfl/domain';
 import type { RankingRow } from '@entities/player';
 import type { CaptainResults, PlayerRecord } from '@sfl/schemas';
+import { percentText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { COMPARE_TEXTS } from '../i18n';
 import { gamesOf, rate } from './people-view';
 
 type Names = readonly [string, string];
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
 /** Too few games to judge: the same threshold as in the style of a player (GLOSSARY). */
-function fewGames([a, b]: Names, x: number, y: number, as = ''): string {
+function fewGames([a, b]: Names, x: number, y: number, captains = false) {
   const few = [
     { name: a, games: x },
     { name: b, games: y },
   ].filter(s => s.games < PROFILE_MIN_GAMES);
-  if (!few.length) return '';
-  const who = few
-    .map(s => `${s.name} has ${s.games ? count(s.games, 'game') : 'no games'}`)
-    .join(', ');
-  return `${who}${as}: too early to judge.`;
+  const t = COMPARE_TEXTS().summary;
+  return few.length
+    ? t.few(few.map(s => t.has(s.name, s.games)).join(', '), captains)
+    : '';
 }
 
 /** The outcome of two players in words: points and goals, then the points per game. */
@@ -28,18 +28,22 @@ export function playersSummary(
   const pts = a.pts - b.pts;
   const goals = a.goals - b.goals;
   const leader = (diff: number) => (diff > 0 ? a.name : b.name);
-  const by = (diff: number, one: string) => count(Math.abs(diff), one);
+  const t = COMPARE_TEXTS().summary;
+  const by = {
+    points: LEAGUE_TEXTS().points(Math.abs(pts)),
+    goals: LEAGUE_TEXTS().goals(Math.abs(goals)),
+  };
 
   const first =
     !pts && !goals
-      ? 'Level on points and goals.'
+      ? t.level
       : !pts
-        ? `Level on points, ${leader(goals)} leads by ${by(goals, 'goal')}.`
+        ? t.byGoals(leader(goals), by.goals)
         : !goals
-          ? `${leader(pts)} leads by ${by(pts, 'point')}, level on goals.`
+          ? t.byPoints(leader(pts), by.points)
           : pts > 0 === goals > 0
-            ? `${leader(pts)} leads by ${by(pts, 'point')} and ${by(goals, 'goal')}.`
-            : `${leader(pts)} leads by ${by(pts, 'point')}, ${leader(goals)} by ${by(goals, 'goal')}.`;
+            ? t.both(leader(pts), by.points, by.goals)
+            : t.split(leader(pts), by.points, leader(goals), by.goals);
 
   const few = fewGames([a.name, b.name], a.days, b.days);
   if (few) return `${first} ${few}`;
@@ -47,7 +51,7 @@ export function playersSummary(
   // Only when it adds something: the leader on points usually leads per game too
   const perGame = a.pts / a.days - b.pts / b.days;
   return perGame && (!pts || perGame > 0 !== pts > 0)
-    ? `${first} ${leader(perGame)} makes more points per game.`
+    ? `${first} ${t.perGame(leader(perGame))}`
     : first;
 }
 
@@ -60,25 +64,32 @@ export function captainsSummary(
   const [rateA, rateB] = [results.a, results.b].map(c =>
     rate(c.first.won + c.second.won, gamesOf(c)),
   );
+  const t = COMPARE_TEXTS().summary;
   const parts: string[] = [];
-  if (rateA !== null && rateB !== null)
+  if (rateA !== null && rateB !== null) {
+    const [inA, inB] = [rateA, rateB].map(r => percentText(r / 100));
     parts.push(
       rateA === rateB
-        ? `Level on win rate as captain: ${rateA}% each.`
+        ? t.sameRate(inA)
         : rateA > rateB
-          ? `${a} wins more often as captain: ${rateA}% against ${rateB}%.`
-          : `${b} wins more often as captain: ${rateB}% against ${rateA}%.`,
+          ? t.rate(a, inA, inB)
+          : t.rate(b, inB, inA),
     );
+  }
 
   const { games, won, lost } = results.meetings;
   parts.push(
     !games
-      ? 'They have not met as captains.'
+      ? t.notMet
       : won === lost
-        ? `Level against each other in ${count(games, 'game')}.`
-        : `${won > lost ? a : b} leads ${Math.max(won, lost)}–${Math.min(won, lost)} against each other.`,
+        ? t.levelMeetings(games)
+        : t.leadsMeetings(
+            won > lost ? a : b,
+            Math.max(won, lost),
+            Math.min(won, lost),
+          ),
   );
-  const few = fewGames([a, b], x, y, ' as captain');
+  const few = fewGames([a, b], x, y, true);
   if (few) parts.push(few);
   return parts.join(' ');
 }

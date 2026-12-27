@@ -7,10 +7,12 @@ import {
   tournamentGames,
   tournamentSetup,
   type PlayoffMatch,
+  type PlayoffRoundName,
 } from '@sfl/domain';
 import type { TournamentEntrants } from '@sfl/schemas';
 import { isDeceased, pairReason } from '@entities/player';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { CAPTAINS_NEXT_TEXTS } from '../i18n';
 
 type GameLike = Parameters<typeof tournamentGames>[0][number];
 
@@ -54,6 +56,10 @@ export interface MatrixCell {
   tone: CellTone;
 }
 
+/** A round of the play-off in the language of the page; `@sfl/domain` gives its key. */
+export const roundName = (round: PlayoffRoundName): string =>
+  CAPTAINS_NEXT_TEXTS().rounds[round];
+
 /** What the tournament of the season counts; the calendar only of the season that goes on. */
 export function setupOf({
   games,
@@ -93,8 +99,8 @@ export function tournamentView(input: TournamentInput) {
   const gone = new Set(
     players.filter(p => isDeceased(p as never)).map(p => p.id),
   );
-  const name = (id: string | null) =>
-    id ? (shown.get(id) ?? LEAGUE_TEXTS().unknown) : 'TBD';
+  const t = CAPTAINS_NEXT_TEXTS();
+  const name = (id: string) => shown.get(id) ?? LEAGUE_TEXTS().unknown;
   // The rows go as the standings: the leader first, who never captained last
   const order = state.standings.map(s => s.id);
   const rows = order.map(a => ({
@@ -106,7 +112,7 @@ export function tournamentView(input: TournamentInput) {
         return {
           text: '—',
           sub: '',
-          label: 'Same captain',
+          label: t.same,
           tone: 'self',
           edge: 0,
         };
@@ -115,15 +121,15 @@ export function tournamentView(input: TournamentInput) {
         return {
           text: '·',
           sub: '',
-          label: `${name(a)} and ${name(b)} have not met`,
+          label: t.notMet(name(a), name(b)),
           tone: 'none',
           edge: 0,
         };
       return {
         text: `${m.aWins}–${m.draws}–${m.bWins}`,
-        sub: `${m.games} ${m.games === 1 ? 'game' : 'games'}`,
+        sub: LEAGUE_TEXTS().games(m.games),
         edge: Math.max(0, (m.aWins - m.bWins) / m.games),
-        label: `${name(a)} against ${name(b)}: ${m.aWins} wins, ${m.draws} draws, ${m.bWins} losses`,
+        label: t.against(name(a), name(b), m.aWins, m.draws, m.bWins),
         tone: m.aWins > m.bWins ? 'lead' : m.aWins < m.bWins ? 'trail' : 'even',
       };
     }),
@@ -147,12 +153,13 @@ export function tournamentView(input: TournamentInput) {
     ),
   );
   const side = (id: string | null, seed: number | null, m: PlayoffMatch) => ({
-    name: name(id),
+    /** `null`: nobody has won this place yet */
+    name: id ? name(id) : null,
     seed,
     won: Boolean(id) && m.winner === id,
   });
   const bracket = state.playoff.rounds.map(r => ({
-    name: r.name,
+    name: roundName(r.name),
     matches: r.matches.map(m => ({
       a: side(m.a, m.seedA, m),
       b: side(m.b, m.seedB, m),

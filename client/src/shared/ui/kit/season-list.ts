@@ -6,6 +6,8 @@ import {
   model,
 } from '@angular/core';
 import { seasonLabel, seasonStart, weeksInSeason } from '@sfl/domain';
+import { KIT_TEXTS } from '../../i18n/kit';
+import { LEAGUE_TEXTS } from '../../i18n/league';
 import { dayText, utcDay } from '../../lib/dates';
 
 /**
@@ -66,7 +68,7 @@ import { dayText, utcDay } from '../../lib/dates';
       font-variant-numeric: tabular-nums;
     }
   `,
-  host: { role: 'listbox', '[attr.aria-label]': 'label()' },
+  host: { role: 'listbox', '[attr.aria-label]': 'label() || t().season' },
   template: `
     @for (r of rows(); track r.season) {
       <button
@@ -78,7 +80,7 @@ import { dayText, utcDay } from '../../lib/dates';
       >
         <strong>{{ r.label }}</strong>
         <span class="range">{{ r.range }}</span>
-        <span class="weeks">{{ r.weeks }} games</span>
+        <span class="weeks">{{ r.weeks }}</span>
       </button>
     }
   `,
@@ -87,7 +89,9 @@ export class SeasonListComponent {
   readonly seasons = input.required<readonly number[]>();
   /** The season named by the year it ends. */
   readonly value = model<number | null>(null);
-  readonly label = input('Season');
+  /** Empty: "Season" in the language of the page. */
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
 
   protected readonly rows = computed(() =>
     this.seasons().map(season => {
@@ -96,7 +100,7 @@ export class SeasonListComponent {
         season,
         label: seasonLabel(season),
         range: `${dayText(utcDay(seasonStart(season)))} – ${dayText(utcDay(last))}`,
-        weeks: weeksInSeason(season),
+        weeks: LEAGUE_TEXTS().games(weeksInSeason(season)),
       };
     }),
   );

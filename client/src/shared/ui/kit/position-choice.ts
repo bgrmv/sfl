@@ -1,8 +1,5 @@
-import { POSITION_DETAILS, positionCode, positionName } from '@sfl/schemas';
-import type {
-  EnumPlayerPosition,
-  EnumPlayerPositionDetail,
-} from '@sfl/schemas';
+import { POSITION_DETAILS, positionCode } from '@sfl/schemas';
+import { positionText } from '../../lib/position-text';
 
 /** The key of "no position" in a choice of several positions. */
 export const NO_POSITION = 'None';
@@ -29,10 +26,7 @@ export function chosenPosition(key: string): ChosenPosition {
     key,
     role,
     detail,
-    name: positionName(
-      (role || null) as EnumPlayerPosition | null,
-      (detail || null) as EnumPlayerPositionDetail | null,
-    ),
+    name: positionText(role, detail),
   };
 }
 

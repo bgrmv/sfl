@@ -63,9 +63,9 @@ describe('PreferencesStore', () => {
   });
 
   it('a view that is not chosen is the one of the page', () => {
-    expect(setup({}).store.view('Cards')).toBe('Cards');
+    expect(setup({}).store.view('cards')).toBe('cards');
     TestBed.resetTestingModule();
-    expect(setup({ view: 'table' }).store.view('Cards')).toBe('Table');
+    expect(setup({ view: 'table' }).store.view('cards')).toBe('table');
   });
 
   it('a change is seen at once and the answer of the server replaces it', () => {

@@ -36,7 +36,7 @@ export interface SelectFilterChoice {
 /** By the key of a filter; one that is not here is off and says "is". */
 export type SelectFilterState = Readonly<Record<string, SelectFilterChoice>>;
 
-const TRAITS: FilterField = { key: 'traits', label: 'Traits', type: 'choice' };
+const TRAITS: FilterField = { key: 'traits', label: '', type: 'choice' };
 
 /** All the chips that are on must hold, by the same rules as the filters of a table. */
 export function filterByTraits<T extends { traits?: readonly string[] }>(

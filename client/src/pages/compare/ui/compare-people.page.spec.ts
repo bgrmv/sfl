@@ -13,6 +13,8 @@ import {
   type FeatureKey,
 } from '@shared/config/feature-flags';
 import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 import type { SystemComparison } from '@sfl/schemas';
 import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -351,5 +353,22 @@ describe('ComparePeoplePageComponent: the board and the bars (S10.194)', () => {
     expect(text(el)).toContain('The leader of each row is in accent');
     await press('Swap');
     expect(query()).toMatchObject({ a: 'wolf', b: 'anna' });
+  });
+});
+
+describe('ComparePeoplePageComponent in Russian (S10.212)', () => {
+  afterEach(() => showLanguage('en'));
+
+  it('the choice of captains works by its key, the address stays the same', async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+    const { el, press, query } = await open(
+      '/compare?a=wolf&b=lynx&season=all',
+    );
+    await press('Капитаны');
+    expect(query()['mode']).toBe('captains');
+    expect(query()['season']).toBe('all');
+    expect(text(el)).toContain('Забито за матч');
+    expect(text(el.querySelector('caption'))).toBe('Результаты двух капитанов');
   });
 });
