@@ -1,13 +1,10 @@
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import type { MetadataView } from '@entities/player';
-import { describe, expect, it } from 'vitest';
-import {
-  barsOf,
-  figuresOf,
-  ordinal,
-  placeNote,
-  saturdayGames,
-} from './player-summary';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { barsOf, figuresOf, placeNote, saturdayGames } from './player-summary';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 const data = {
   season: 2027,
@@ -60,7 +57,11 @@ describe('player summary (S10.192)', () => {
   });
 
   it('names the place in words', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 113].map(ordinal)).toEqual([
+    expect(
+      [1, 2, 3, 4, 11, 12, 13, 21, 22, 113].map(
+        PLAYER_PAGE_TEXTS().figures.place,
+      ),
+    ).toEqual([
       '1st',
       '2nd',
       '3rd',
@@ -119,5 +120,18 @@ describe('player summary (S10.192)', () => {
       label: 'Points',
       note: 'not in the ranking',
     });
+  });
+});
+
+describe('the summary in Latvian (S10.211)', () => {
+  beforeEach(async () => {
+    showLanguage('lv');
+    await loadTexts('lv');
+  });
+  afterEach(() => showLanguage('en'));
+
+  it('the place is an ordinal number and the points have their form', () => {
+    expect(PLAYER_PAGE_TEXTS().figures.place(3)).toBe('3.');
+    expect(placeNote([{ rank: 1, pts: 21 }], 1, 21)).toBe('21 punkts');
   });
 });

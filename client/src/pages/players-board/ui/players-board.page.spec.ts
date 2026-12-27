@@ -162,7 +162,7 @@ describe('PlayersBoardPageComponent', () => {
       const { el } = await open([anna]);
       expect(range).toHaveBeenCalledTimes(1);
       expect(range).toHaveBeenCalledWith({ from: '2027-1', to: '2027-53' });
-      expect(el.textContent).toContain('1 players · 9 games · S26/27');
+      expect(el.textContent).toContain('1 player · 9 games · S26/27');
     });
 
     it('Career asks for every game, the choice stays in the address', async () => {

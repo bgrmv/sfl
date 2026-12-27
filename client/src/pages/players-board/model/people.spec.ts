@@ -20,10 +20,10 @@ describe('people by position (S10.198)', () => {
 
   it('the usual position goes first, then the one he started in most often', () => {
     const sections = peopleSections(rows, usual, null);
-    expect(sections.map(s => [s.name, s.people.map(p => p.id)])).toEqual([
-      ['Forwards', ['boris', 'dan', 'anna']],
-      ['Goalkeepers', ['eva']],
-      ['Position not set', ['clara']],
+    expect(sections.map(s => [s.key, s.people.map(p => p.id)])).toEqual([
+      ['FWD', ['boris', 'dan', 'anna']],
+      ['GK', ['eva']],
+      ['None', ['clara']],
     ]);
   });
 

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { POSITIONS, PositionSelectComponent } from './position-select';
+import { showLanguage } from '@shared/i18n/language';
+import { loadTexts } from '@shared/i18n/texts';
 
 function setup(value = '', invalid = false) {
   const fixture = TestBed.createComponent(PositionSelectComponent);
@@ -33,12 +35,9 @@ function setup(value = '', invalid = false) {
 }
 
 describe('sfl-position-select (S10.28)', () => {
-  it('lists the four positions of the league with an icon, a code and a name', () => {
+  it('lists the four positions of the league with an icon and a code', () => {
     expect(POSITIONS.map(p => p.code)).toEqual(['GK', 'DEF', 'MID', 'FWD']);
-    for (const p of POSITIONS) {
-      expect(p.icon).toMatch(/^pos-/);
-      expect(p.name.length).toBeGreaterThan(2);
-    }
+    for (const p of POSITIONS) expect(p.icon).toMatch(/^pos-/);
   });
 
   it('shows a placeholder when empty and the icon, code and name when set', () => {
@@ -425,5 +424,27 @@ describe('sfl-position-select (S10.28)', () => {
       m.fixture.detectChanges();
       expect(m.values()).toEqual(['DS', 'MID', 'DC', 'None']);
     });
+  });
+});
+
+describe('sfl-position-select in Russian (S10.211)', () => {
+  beforeEach(async () => {
+    showLanguage('ru');
+    await loadTexts('ru');
+  });
+  afterEach(() => showLanguage('en'));
+
+  it('names the positions, the directions and the lack of a choice', () => {
+    const { button, open } = setup('DEF');
+    expect(button().textContent).toContain('Защитник');
+    open();
+    expect(
+      document
+        .querySelector('[data-code="DEF:SEA"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Морской защитник');
+    expect(setup().button().getAttribute('aria-label')).toBe(
+      'Position of Max: не выбрана',
+    );
   });
 });

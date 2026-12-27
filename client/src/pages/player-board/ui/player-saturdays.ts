@@ -9,13 +9,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 import { barsOf, type SaturdayGame } from '../model/player-summary';
-
-const WORDS: Record<string, string> = {
-  W: 'won',
-  D: 'draw',
-  L: 'lost',
-  I: 'injured',
-};
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
 
 /** A phone shows this many of the last games at first. */
 const LAST = 10;
@@ -178,13 +174,13 @@ const LAST = 10;
         type="button"
         (click)="all.set(true)"
       >
-        Show all {{ cells().length }} games
+        {{ t().showAllGames(cells().length) }}
       </button>
     }
     <p class="k-hint">
-      The number is points. Yellow: a win, red: a loss, grey: the rest.
+      {{ t().saturdaysHint }}
       <ng-container *sflPage="'/games/details/:season/:number'">
-        Press a game to open it.
+        {{ t().openGame }}
       </ng-container>
     </p>
 
@@ -218,22 +214,22 @@ const LAST = 10;
           <span class="miss">–</span>
         } @else {
           <span class="bar"></span>
-          <b>{{ g.points }}</b>
+          <b>{{ num(g.points) }}</b>
         }
       </span>
       <span class="n">{{ g.number }}</span>
-      <span>{{ g.outcome ?? '' }}</span>
+      <span>{{ g.letter }}</span>
     </ng-template>
     <ng-template
       #row
       let-g
     >
-      <span class="n">Game {{ g.number }}</span>
+      <span class="n">{{ l().game(g.number) }}</span>
       @if (g.points === null) {
-        <span class="miss">did not play</span>
+        <span class="miss">{{ t().cell.missed }}</span>
       } @else {
         <span class="plot"><span class="bar"></span></span>
-        <b>{{ g.points }}</b>
+        <b>{{ num(g.points) }}</b>
         <sfl-form-dots [form]="g.outcome ?? ''" />
       }
     </ng-template>
@@ -244,17 +240,24 @@ export class PlayerSaturdaysComponent {
   /** The year the season ends in. */
   readonly season = input.required<string>();
   protected readonly all = signal(false);
+  protected readonly t = PLAYER_PAGE_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly num = numberText;
   protected readonly cells = computed(() => {
     const bars = barsOf(this.games().map(g => g.points));
+    const l = LEAGUE_TEXTS();
+    const t = PLAYER_PAGE_TEXTS();
     return this.games().map((g, i) => ({
       ...g,
       ...bars[i],
+      letter: l.outcomes[g.outcome as 'W']?.letter ?? g.outcome ?? '',
       text:
-        `Game ${g.number}: ` +
+        `${l.game(g.number)}: ` +
         (g.points === null
-          ? 'did not play'
-          : `${g.points} ${g.points === 1 ? 'point' : 'points'}` +
-            (g.outcome && WORDS[g.outcome] ? `, ${WORDS[g.outcome]}` : '')),
+          ? t.cell.missed
+          : [l.points(g.points), t.outcomes[g.outcome as 'W']]
+              .filter(Boolean)
+              .join(', ')),
     }));
   });
   protected readonly rows = computed(() => {

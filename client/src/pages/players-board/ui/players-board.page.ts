@@ -24,7 +24,7 @@ import {
 import { seasonLabel } from '@sfl/domain';
 import type { StatsRangeDTO } from '@sfl/schemas';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
-import { TableQuery } from '@shared/lib/table-query';
+import { namedField, TableQuery } from '@shared/lib/table-query';
 import { PreferencesStore } from '@shared/store/preferences.store';
 import {
   RatingSystemStore,
@@ -43,6 +43,10 @@ import {
 import { placeTrends, statsRows } from '../model/stats-rows';
 import { PEOPLE_POSITIONS, peopleSections } from '../model/people';
 import { PlayersPeopleComponent } from './players-people';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
+import { STATS_TEXTS } from '../i18n';
 
 type Load =
   | { state: 'loading' }
@@ -86,7 +90,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
   template: `
     <div class="k-page k-page--tight">
       <sfl-page-head
-        title="Players"
+        [title]="t().players"
         [lead]="lead()"
       >
         @if (peopleOn()) {
@@ -97,7 +101,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             routerLink="/stats"
             [queryParams]="statsParams()"
           >
-            All numbers in Statistics
+            {{ t().allNumbers }}
           </a>
         }
         <a
@@ -106,7 +110,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
           variant="ghost"
           routerLink="/compare"
         >
-          ⇄ Compare
+          ⇄ {{ t().compare }}
         </a>
       </sfl-page-head>
 
@@ -116,21 +120,21 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
           <ng-container [ngTemplateOutlet]="scope" />
           <select
             class="k-select position"
-            aria-label="Position"
+            [attr.aria-label]="t().position"
             (change)="set({ role: $any($event.target).value || null })"
           >
             <option
               value=""
               [selected]="!query().role"
             >
-              Any position
+              {{ t().anyPosition }}
             </option>
-            @for (p of positions; track p.key) {
+            @for (p of positions; track p) {
               <option
-                [value]="p.key"
-                [selected]="p.key === query().role"
+                [value]="p"
+                [selected]="p === query().role"
               >
-                {{ p.name }}
+                {{ t().sections[p].name }}
               </option>
             }
           </select>
@@ -140,7 +144,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
               [checked]="query().captains"
               (change)="set({ captains: $any($event.target).checked })"
             />
-            Captains
+            {{ t().captains }}
           </label>
           <ng-container [ngTemplateOutlet]="active" />
         </div>
@@ -152,9 +156,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             [all]="!!q().trim() || !!query().role || query().captains"
           />
           <p class="k-hint">
-            Who played more goes first. Form: the last five games by the score,
-            the newest on the right. The position is the usual one, without it
-            the one played most.
+            {{ t().peopleHint }}
           </p>
         }
       } @else {
@@ -166,19 +168,20 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             <ng-container [ngTemplateOutlet]="scope" />
             <span class="k-grow"></span>
             <sfl-segmented
-              label="View"
+              [label]="t().view"
+              [labels]="t().views"
               [options]="views"
-              [value]="view()"
-              (changed)="set({ view: $event === 'Cards' ? 'cards' : 'table' })"
+              [value]="query().view"
+              (changed)="set({ view: $any($event) })"
             />
           </div>
           <div class="k-row">
             <sfl-system-switch [season]="seasonKey()" />
             <span class="k-small">
-              Scoring:
-              <b>{{ system() }}</b>
+              {{ t().scoring }}
+              <b>{{ l().systems[system()] }}</b>
               @if (!hasSystems()) {
-                · the only system before S26/27
+                · {{ t().onlySystem }}
               }
               ·
               <a
@@ -186,7 +189,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                 class="k-link"
                 routerLink="/compare/systems"
               >
-                compare the systems
+                {{ t().compareSystems }}
               </a>
             </span>
           </div>
@@ -195,18 +198,18 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             <ng-container [ngTemplateOutlet]="search" />
           </div>
 
-          @if (view() === 'Cards') {
+          @if (query().view === 'cards') {
             <sfl-sort-select [query]="tq" />
           }
           <sfl-filter-bar [query]="tq" />
 
           @if (problem()) {
             <ng-container [ngTemplateOutlet]="state" />
-          } @else if (view() === 'Table') {
+          } @else if (query().view === 'table') {
             <div class="k-scroll">
               <table class="k-table">
                 <caption class="k-visually-hidden">
-                  Player ranking, {{ system() }} rating system, {{ period() }}
+                  {{ t().caption(l().systems[system()], period()) }}
                 </caption>
                 <thead>
                   <tr>
@@ -221,13 +224,13 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       sflSortKey="name"
                       [query]="tq"
                     >
-                      Player
+                      {{ t().columns.player }}
                     </th>
                     <th
                       sflSortKey="form"
                       [query]="tq"
                     >
-                      Form
+                      {{ m().form.short }}
                       <sfl-metric-hint metric="form" />
                     </th>
                     <th
@@ -235,7 +238,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      Days
+                      {{ m().games.short }}
                       <sfl-metric-hint metric="games" />
                     </th>
                     <th
@@ -243,7 +246,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      Goals
+                      {{ m().goals.short }}
                       <sfl-metric-hint metric="goals" />
                     </th>
                     <th
@@ -251,7 +254,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      Assists
+                      {{ m().assists.short }}
                       <sfl-metric-hint metric="assists" />
                     </th>
                     <th
@@ -259,7 +262,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      OG
+                      {{ m().ownGoals.short }}
                       <sfl-metric-hint metric="ownGoals" />
                     </th>
                     <th
@@ -275,7 +278,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      Balance
+                      {{ m().balance.short }}
                       <sfl-metric-hint metric="balance" />
                     </th>
                     <th
@@ -291,7 +294,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       [query]="tq"
                       class="r"
                     >
-                      Points
+                      {{ m().points.short }}
                       <sfl-metric-hint metric="points" />
                     </th>
                   </tr>
@@ -333,7 +336,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                       <td class="r">{{ signed(r.lr) }}</td>
                       <td class="r">{{ r.mvp }}</td>
                       <td class="r">
-                        <b>{{ r.pts }}</b>
+                        <b>{{ num(r.pts) }}</b>
                       </td>
                     </tr>
                   }
@@ -348,41 +351,36 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                   [playerId]="r.id"
                   [name]="r.name"
                   [letters]="r.ini"
-                  [value]="r.pts"
+                  [value]="num(r.pts)"
                 >
                   <sfl-place-shift
                     card-badge
                     [shift]="shifts().get(r.id)"
                   />
                   <div class="k-muted k-small">
-                    {{ r.no ? '№ ' + r.no + ' · ' : '' }}{{ r.days }} days · MVP
-                    {{ r.mvp }}
+                    {{ r.no ? '№ ' + r.no + ' · ' : ''
+                    }}{{ l().games(r.days) }} · MVP {{ r.mvp }}
                   </div>
                   <sfl-form-dots
                     [form]="r.form"
                     [injured]="r.formInjured"
                   />
                   <div class="k-small">
-                    Goals {{ r.goals }} · Assist {{ r.assists }} · +/−
-                    {{ signed(r.pm) }} · Balance {{ signed(r.lr) }}
+                    {{ m().goals.short }} {{ r.goals }} ·
+                    {{ m().assists.short }} {{ r.assists }} · +/−
+                    {{ signed(r.pm) }} · {{ m().balance.short }}
+                    {{ signed(r.lr) }}
                   </div>
                 </sfl-rating-card>
               }
             </div>
           }
           <p class="k-hint">
-            The mark next to the place is its change since the previous game: ▲
-            up, ▼ down, – the same, NEW without a place before it. OG is own
-            goals. Balance is the outcome as a number: +1 a win, 0 a draw, −1 a
-            loss. Form: the last five outcomes, W win, D draw, L loss, ✚
-            injured. The place is counted among the players shown: with Active
-            only, among those who played in the last six months. Every number
-            follows the rating system chosen above the table; a season before
-            S26/27 has the ancient system only.
+            {{ t().rankingHint }}
           </p>
           <div class="k-row k-between">
             <span class="k-muted k-small">
-              Showing {{ rows().length }} of {{ total() }}
+              {{ t().showing(rows().length, total()) }}
             </span>
           </div>
         </sfl-card>
@@ -390,17 +388,18 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
 
       <ng-template #scope>
         <sfl-segmented
-          label="Games"
+          [label]="t().games"
+          [labels]="t().scopes"
           [options]="scopeOptions"
-          [value]="query().scope === 'career' ? 'Career' : 'Season'"
-          (changed)="set({ scope: $event === 'Career' ? 'career' : 'season' })"
+          [value]="query().scope"
+          (changed)="set({ scope: $any($event) })"
         />
         @if (query().scope === 'season') {
           <label
             class="k-visually-hidden"
             for="players-season"
           >
-            Season
+            {{ t().season }}
           </label>
           <select
             id="players-season"
@@ -425,7 +424,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             [checked]="query().active"
             (change)="set({ active: $any($event.target).checked })"
           />
-          Active only
+          {{ t().activeOnly }}
         </label>
       </ng-template>
       <ng-template #search>
@@ -434,12 +433,12 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
             class="k-visually-hidden"
             for="q"
           >
-            Search
+            {{ t().search }}
           </label>
           <input
             id="q"
             class="k-input"
-            placeholder="Search by name or number"
+            [placeholder]="t().searchHint"
             [ngModel]="q()"
             (ngModelChange)="q.set($event)"
           />
@@ -449,8 +448,8 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
         @if (failed()) {
           <sfl-state
             kind="error"
-            title="Players are not available"
-            text="The server did not answer."
+            [title]="t().playersFailed"
+            [text]="t().noAnswer"
           >
             <button
               sflBtn
@@ -458,22 +457,24 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
               type="button"
               (click)="attempt.set(attempt() + 1)"
             >
-              Try again
+              {{ t().again }}
             </button>
           </sfl-state>
         } @else if (loading()) {
           <sfl-state
             kind="loading"
-            title="Loading players…"
+            [title]="t().loadingPlayers"
             [rows]="8"
-            [columns]="!peopleOn() && view() === 'Table' ? skeletonColumns : []"
+            [columns]="
+              !peopleOn() && query().view === 'table' ? skeletonColumns() : []
+            "
           />
         } @else if (nobody()) {
           @if (ranking().length) {
             <sfl-state
               icon="search"
-              title="No players match"
-              text="Nobody fits the search and the filters."
+              [title]="t().noMatch"
+              [text]="t().noMatchText"
             >
               <button
                 sflBtn
@@ -481,16 +482,13 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                 type="button"
                 (click)="showEveryone()"
               >
-                Show everyone
+                {{ t().showEveryone }}
               </button>
             </sfl-state>
           } @else {
             <sfl-state
-              title="No players yet"
-              [text]="
-                'The ranking appears here after the first published game. ' +
-                nextSaturday
-              "
+              [title]="t().none"
+              [text]="t().noneText(nextSaturday())"
             >
               @if (query().scope === 'season') {
                 <button
@@ -499,7 +497,7 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
                   type="button"
                   (click)="set({ scope: 'career' })"
                 >
-                  Show all time
+                  {{ t().showAllTime }}
                 </button>
               }
             </sfl-state>
@@ -510,6 +508,10 @@ const PEOPLE_ADDRESS = [...ADDRESS, 'role', 'captains'] as const;
   `,
 })
 export class PlayersBoardPageComponent {
+  protected readonly t = STATS_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly m = METRIC_TEXTS;
+  protected readonly num = numberText;
   private readonly service = inject(PlayersService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -517,23 +519,28 @@ export class PlayersBoardPageComponent {
   private readonly chosen = inject(RatingSystemStore).system;
   private readonly today = new Date();
   /** The head of the table, so its skeleton has the same columns. */
-  protected readonly skeletonColumns = [
-    '#:short',
-    'Player:person',
-    'Form',
-    'Days:num',
-    'Goals:num',
-    'Assists:num',
-    'OG:num',
-    '+/−:num',
-    'Balance:num',
-    'MVP:num',
-    'Points:num',
-  ];
-  protected readonly views = ['Cards', 'Table'];
-  protected readonly scopeOptions = ['Season', 'Career'];
+  protected readonly skeletonColumns = computed(() => {
+    const m = METRIC_TEXTS();
+    return [
+      '#:short',
+      `${STATS_TEXTS().columns.player}:person`,
+      m.form.short,
+      `${m.games.short}:num`,
+      `${m.goals.short}:num`,
+      `${m.assists.short}:num`,
+      `${m.ownGoals.short}:num`,
+      '+/−:num',
+      `${m.balance.short}:num`,
+      'MVP:num',
+      `${m.points.short}:num`,
+    ];
+  });
+  protected readonly views = ['cards', 'table'];
+  protected readonly scopeOptions = ['season', 'career'];
   protected readonly q = signal('');
-  protected readonly nextSaturday = nextSaturdayText(this.today);
+  protected readonly nextSaturday = computed(() =>
+    nextSaturdayText(this.today),
+  );
   protected readonly signed = signed;
   protected readonly label = seasonLabel;
 
@@ -579,15 +586,12 @@ export class PlayersBoardPageComponent {
     this.preferences.opened(season);
   }
 
-  protected readonly view = computed(() =>
-    this.query().view === 'cards' ? 'Cards' : 'Table',
-  );
   protected readonly seasonKey = computed(() =>
     this.query().scope === 'career' ? ALL_TIME : String(this.query().season),
   );
   protected readonly period = computed(() =>
     this.query().scope === 'career'
-      ? 'all time'
+      ? LEAGUE_TEXTS().allTime.inline
       : seasonLabel(this.query().season),
   );
   /** Two systems from S26/27 only (S10.127): an older season is ancient. */
@@ -654,22 +658,26 @@ export class PlayersBoardPageComponent {
   protected readonly lead = computed(() => {
     const d = this.data();
     return d
-      ? `${this.total()} players · ${d.games} games · ${this.period()} · only published games count`
+      ? `${STATS_TEXTS().lead(
+          LEAGUE_TEXTS().players(this.total()),
+          LEAGUE_TEXTS().games(d.games),
+          this.period(),
+        )} · ${STATS_TEXTS().publishedOnly}`
       : this.period();
   });
   protected readonly tq = new TableQuery([
-    { key: 'name', label: 'Player', type: 'text' },
-    { key: 'no', label: 'Number', type: 'number' },
-    { key: 'form', label: 'Form', type: 'text' },
-    { key: 'days', label: 'Days', type: 'number' },
-    { key: 'goals', label: 'Goals', type: 'number' },
-    { key: 'assists', label: 'Assists', type: 'number' },
-    { key: 'og', label: 'Own goals', type: 'number' },
-    { key: 'pm', label: '+/−', type: 'number' },
-    { key: 'lr', label: 'Balance', type: 'number' },
-    { key: 'mvp', label: 'MVP', type: 'number' },
-    { key: 'pts', label: 'Points', type: 'number' },
-    { key: 'rank', label: 'Place', type: 'number' },
+    namedField('name', 'text', () => STATS_TEXTS().columns.player),
+    namedField('no', 'number', () => STATS_TEXTS().columns.number),
+    namedField('form', 'text', () => METRIC_TEXTS().form.name),
+    namedField('days', 'number', () => METRIC_TEXTS().games.short),
+    namedField('goals', 'number', () => METRIC_TEXTS().goals.name),
+    namedField('assists', 'number', () => METRIC_TEXTS().assists.name),
+    namedField('og', 'number', () => METRIC_TEXTS().ownGoals.name),
+    namedField('pm', 'number', () => METRIC_TEXTS().plusMinus.short),
+    namedField('lr', 'number', () => METRIC_TEXTS().balance.name),
+    namedField('mvp', 'number', () => METRIC_TEXTS().mvp.name),
+    namedField('pts', 'number', () => METRIC_TEXTS().points.name),
+    namedField('rank', 'number', () => METRIC_TEXTS().place.name),
   ]);
   protected readonly rows = computed(() =>
     this.tq.apply(

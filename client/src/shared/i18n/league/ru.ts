@@ -13,6 +13,7 @@ export const RU: LeagueTexts = {
     D: { letter: 'Н', name: 'Ничья' },
     L: { letter: 'П', name: 'Поражение' },
   },
+  record: (won, draws, lost) => `${won} В · ${draws} Н · ${lost} П`,
   systems: { Ancient: 'Старая система', Positional: 'Новая система' },
   unknown: 'Неизвестный игрок',
   goals: n => count(n, 'гол', 'гола', 'голов'),
@@ -39,4 +40,7 @@ export const RU: LeagueTexts = {
   medals: { 1: 'Золото', 2: 'Серебро', 3: 'Бронза' },
   mvpMedals: { 1: 'Золото MVP', 2: 'Серебро MVP', 3: 'Бронза MVP' },
   nextSaturday: day => `Ближайшая суббота: ${day}.`,
+  players: n => count(n, 'игрок', 'игрока', 'игроков'),
+  points: n => count(n, 'очко', 'очка', 'очков'),
+  allTime: { name: 'Все сезоны', inline: 'все сезоны' },
 };

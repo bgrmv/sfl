@@ -8,6 +8,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 import type { PeopleSection } from '../model/people';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { STATS_TEXTS } from '../i18n';
 
 /** A section opens with this many people: one row on a wide screen. */
 const FIRST = 6;
@@ -94,12 +96,15 @@ const FIRST = 6;
       font: 600 19px/1.2 var(--sfl-font-head);
       overflow-wrap: anywhere;
     }
+    /* A long word goes to the next line, it is not cut by the edge of the card */
     .sums {
       display: flex;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 6px 14px;
     }
     .sums span {
       display: grid;
+      white-space: nowrap;
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-xs);
     }
@@ -123,7 +128,7 @@ const FIRST = 6;
         padding: 10px;
       }
       .sums {
-        gap: 10px;
+        gap: 6px 10px;
       }
     }
   `,
@@ -131,9 +136,9 @@ const FIRST = 6;
     @for (s of shown(); track s.key) {
       <section [attr.aria-labelledby]="'people-' + s.key">
         <header>
-          <h2 [id]="'people-' + s.key">{{ s.name }}</h2>
+          <h2 [id]="'people-' + s.key">{{ t().sections[s.key].name }}</h2>
           <span class="k-muted k-small">
-            {{ s.total }} {{ s.total === 1 ? 'player' : 'players' }}
+            {{ l().players(s.total) }}
           </span>
         </header>
         <ul>
@@ -152,10 +157,10 @@ const FIRST = 6;
                   @if (p.isCaptain) {
                     <span
                       class="mark captain"
-                      title="Captain"
+                      [title]="t().captain"
                     >
                       C
-                      <span class="k-visually-hidden">Captain</span>
+                      <span class="k-visually-hidden">{{ t().captain }}</span>
                     </span>
                   }
                 </span>
@@ -177,15 +182,15 @@ const FIRST = 6;
                   <span class="sums">
                     <span>
                       <b>{{ p.days }}</b>
-                      {{ p.days === 1 ? 'game' : 'games' }}
+                      {{ t().words.games(p.days) }}
                     </span>
                     <span>
                       <b>{{ p.goals }}</b>
-                      {{ p.goals === 1 ? 'goal' : 'goals' }}
+                      {{ t().words.goals(p.goals) }}
                     </span>
                     <span>
                       <b>{{ p.assists }}</b>
-                      {{ p.assists === 1 ? 'assist' : 'assists' }}
+                      {{ t().words.assists(p.assists) }}
                     </span>
                   </span>
                   <sfl-form-dots
@@ -206,12 +211,7 @@ const FIRST = 6;
               type="button"
               (click)="open.set([...open(), s.key])"
             >
-              All {{ s.total }}
-              {{
-                s.key === 'None'
-                  ? 'players without a position'
-                  : s.name.toLowerCase()
-              }}
+              {{ t().sections[s.key].all(s.total) }}
             </button>
           </p>
         }
@@ -223,6 +223,8 @@ export class PlayersPeopleComponent {
   readonly sections = input.required<readonly PeopleSection[]>();
   /** Everybody at once: the reader looks for someone or chose a position. */
   readonly all = input(false);
+  protected readonly t = STATS_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
   /** The sections opened by the reader. */
   protected readonly open = signal<readonly string[]>([]);
   protected readonly shown = computed(() =>

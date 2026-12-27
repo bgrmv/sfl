@@ -13,6 +13,10 @@ import {
 import type { PlaceShift } from '@sfl/domain';
 import { KIT } from '@shared/ui/kit';
 import { bestOf, podium, sharingLast } from '../model/stats-leaders';
+import { numberText } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { METRIC_TEXTS } from '@shared/i18n/metrics';
+import { STATS_TEXTS } from '../i18n';
 
 /**
  * Who leads (S10.189): the first three of the table and the best by goals, assists, plus-minus
@@ -176,14 +180,14 @@ import { bestOf, podium, sharingLast } from '../model/stats-leaders';
   `,
   template: `
     @if (top().length) {
-      <ol aria-label="Leaders by points">
+      <ol [attr.aria-label]="t().leaders.byPoints">
         @for (r of top(); track r.id; let first = $first) {
           <li
             [class.lead]="first"
             [attr.data-theme]="first ? 'dark' : null"
           >
             <span class="place">
-              <span class="k-visually-hidden">Place</span>
+              <span class="k-visually-hidden">{{ t().leaders.place }}</span>
               {{ r.rank }}
             </span>
             <sfl-avatar
@@ -201,12 +205,14 @@ import { bestOf, podium, sharingLast } from '../model/stats-leaders';
                 [bold]="true"
               >
                 <span class="facts">
-                  {{ games(r) }} ·
+                  {{ l().games(r.days) }} ·
                   <span class="wide">
-                    {{ r.goals }} {{ r.goals === 1 ? 'goal' : 'goals' }} ·
-                    {{ r.assists }} {{ r.assists === 1 ? 'assist' : 'assists' }}
+                    {{ num(r.goals) }} {{ t().words.goals(r.goals) }} ·
+                    {{ num(r.assists) }} {{ t().words.assists(r.assists) }}
                   </span>
-                  <span class="narrow">{{ r.goals }} + {{ r.assists }}</span>
+                  <span class="narrow">
+                    {{ num(r.goals) }} + {{ num(r.assists) }}
+                  </span>
                   @if (trends().get(r.id)) {
                     <sfl-place-shift [shift]="trends().get(r.id)" />
                   }
@@ -218,23 +224,25 @@ import { bestOf, podium, sharingLast } from '../model/stats-leaders';
               />
             </div>
             <span class="points">
-              {{ r.pts }}
-              <small>points</small>
+              {{ num(r.pts) }}
+              <small>{{ t().words.points(r.pts) }}</small>
             </span>
           </li>
         }
       </ol>
       @if (sharing().length) {
         <p class="k-hint">
-          The same place and points: {{ sharing().join(', ') }}
+          {{ t().leaders.sharing(sharing().join(', ')) }}
         </p>
       }
     }
     @if (best().length) {
-      <ul aria-label="Best by one number">
+      <ul [attr.aria-label]="t().leaders.byNumber">
         @for (b of best(); track b.key) {
           <li [attr.data-best]="b.key">
-            <span class="label">{{ b.label }}</span>
+            <span class="label">
+              {{ b.key === 'pm' ? t().leaders.plusMinus : m()[b.key].short }}
+            </span>
             <sfl-avatar
               [text]="b.row.ini"
               [size]="32"
@@ -248,10 +256,12 @@ import { bestOf, podium, sharingLast } from '../model/stats-leaders';
               [deceased]="b.row.deceased"
               [bold]="true"
             >
-              {{ b.others ? 'and ' + b.others + ' more' : games(b.row) }}
+              {{
+                b.others ? t().leaders.more(b.others) : l().games(b.row.days)
+              }}
             </sfl-player-chip>
             <span class="points">
-              {{ b.key === 'pm' ? signed(b.value) : b.value }}
+              {{ b.key === 'pm' ? signed(b.value) : num(b.value) }}
             </span>
           </li>
         }
@@ -267,8 +277,9 @@ export class StatsLeadersComponent {
   protected readonly top = computed(() => podium(this.rows()));
   protected readonly sharing = computed(() => sharingLast(this.rows()));
   protected readonly best = computed(() => bestOf(this.rows()));
+  protected readonly t = STATS_TEXTS;
+  protected readonly l = LEAGUE_TEXTS;
+  protected readonly m = METRIC_TEXTS;
+  protected readonly num = numberText;
   protected readonly signed = signed;
-  protected games(r: RankingRow): string {
-    return `${r.days} ${r.days === 1 ? 'game' : 'games'}`;
-  }
 }

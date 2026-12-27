@@ -48,3 +48,17 @@ test('names of the league and a marked line are the same in every language', () 
     [],
   );
 });
+
+test('a value that is only compared is not a text (S10.211)', () => {
+  assert.deepEqual(
+    untranslated(
+      [
+        "switch (e.key) { case 'Enter': break; }",
+        "if (key !== 'Home' && !['End'].includes(key)) go();",
+        'const columns = `8px repeat(${n}, minmax(52px, auto)) 8px`;',
+        "const word = ok ? 'Open' : '';",
+      ].join('\n'),
+    ),
+    ['string: Open'],
+  );
+});

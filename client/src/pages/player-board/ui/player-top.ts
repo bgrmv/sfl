@@ -7,6 +7,7 @@ import {
 import { initials } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import type { Figure } from '../model/player-summary';
+import { PLAYER_PAGE_TEXTS } from '../i18n';
 
 /**
  * Who he is and how he plays (S10.192): the photo or the shirt with his number, the last games and
@@ -177,7 +178,7 @@ import type { Figure } from '../model/player-summary';
         </div>
         @if (form()) {
           <div class="facts">
-            <span class="k-small">Last {{ form().length }}</span>
+            <span class="k-small">{{ t().last }}</span>
             <sfl-form-dots
               [form]="form()"
               [injured]="formInjured()"
@@ -212,6 +213,7 @@ export class PlayerTopComponent {
   readonly form = input('');
   readonly formInjured = input<readonly number[]>([]);
   readonly figures = input<readonly Figure[]>([]);
+  protected readonly t = PLAYER_PAGE_TEXTS;
   protected readonly ini = computed(
     () => this.letters() || initials(this.name()),
   );

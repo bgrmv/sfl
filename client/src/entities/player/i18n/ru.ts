@@ -25,4 +25,22 @@ export const RU: PlayerTexts = {
     planned: 'первый и второй драфт чередуются до конца регулярного этапа',
     repeats: 'у одного из них драфт будет тот же, что в прошлый раз',
   },
+  shift: {
+    fresh: 'НОВ.',
+    freshName: 'Впервые в таблице',
+    same: 'То же место',
+    up: places => `Вверх на ${places}`,
+    down: places => `Вниз на ${places}`,
+  },
+  traits: { active: 'Активный', recentCaptain: 'Недавний капитан' },
+  groups: { recent: 'Недавние', others: 'Остальные' },
+  cards: {
+    perDay: n => `${n} за матч`,
+    injured: n => `травмы: ${n}`,
+    first: n => `первые: ${n}`,
+    winning: n => `победные: ${n}`,
+    ofGoals: share => `${share} всех голов`,
+    ranking: 'в таблице',
+    streak: n => `лучшая серия: ${n}`,
+  },
 };

@@ -20,11 +20,13 @@ import {
   detailsOf,
   EnumPlayerPosition,
   isValidPosition,
-  positionName,
   roleInfo,
   POSITION_ROLES,
   type EnumPlayerPositionDetail,
 } from '@sfl/schemas';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
+import { positionText } from '@shared/lib/position-text';
 import { BeachPitchComponent } from './beach-pitch';
 import {
   moveCursor,
@@ -32,24 +34,17 @@ import {
   sectorLines,
   type PositionCell,
 } from './position-grid';
-import {
-  chosenPosition,
-  NO_POSITION,
-  positionKey,
-  togglePosition,
-} from './position-choice';
+import { chosenPosition, positionKey, togglePosition } from './position-choice';
 import { PositionTileComponent } from './position-tile';
 
 export interface PositionOption {
   code: string;
-  name: string;
   icon: string;
 }
 
 /** Roles from the catalogue of `@sfl/schemas` (GLOSSARY: Position); drawn as tiles of the board (S10.113). */
 export const POSITIONS: readonly PositionOption[] = POSITION_ROLES.map(r => ({
   code: r.code,
-  name: r.name,
   icon: r.icon,
 }));
 
@@ -367,7 +362,7 @@ let seq = 0;
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-activedescendant]="open() ? uid + '-' + active() : null"
-      [attr.aria-label]="label() + ': ' + (names() || empty())"
+      [attr.aria-label]="heading() + ': ' + (names() || empty())"
       [attr.title]="names() || null"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [disabled]="disabled()"
@@ -384,7 +379,7 @@ let seq = 0;
                 [detail]="c.detail"
               />
             } @else {
-              <span class="name">{{ c.key }}</span>
+              <span class="name">{{ t().position.nobody }}</span>
             }
           }
         </span>
@@ -414,7 +409,7 @@ let seq = 0;
         role="grid"
         [attr.aria-multiselectable]="multiple() ? 'true' : null"
         [id]="uid + '-list'"
-        [attr.aria-label]="label()"
+        [attr.aria-label]="heading()"
         [style.grid-template-columns]="columns"
         (mousedown)="$event.preventDefault()"
       >
@@ -460,8 +455,10 @@ let seq = 0;
                 [class.active]="c.index === active()"
                 [attr.aria-selected]="isChosen(c)"
                 [attr.aria-disabled]="isOff(c) ? 'true' : null"
-                [attr.aria-label]="withCount(c.name, c.role, c.detail)"
-                [attr.title]="c.name"
+                [attr.aria-label]="
+                  withCount(name(c.role, c.detail), c.role, c.detail)
+                "
+                [attr.title]="name(c.role, c.detail)"
                 [attr.data-code]="c.role ? c.role + ':' + c.detail : ''"
                 (click)="pickCell(c)"
                 (keydown.enter)="pickCell(c)"
@@ -495,7 +492,7 @@ let seq = 0;
       [attr.role]="multiple() ? 'group' : 'radiogroup'"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-describedby]="invalid() ? uid + '-err' : null"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="heading()"
     >
       @for (o of positions; track o.code) {
         <button
@@ -503,7 +500,7 @@ let seq = 0;
           class="big"
           [attr.role]="multiple() ? 'checkbox' : 'radio'"
           [attr.aria-checked]="roleState(o.code)"
-          [attr.aria-label]="withCount(o.name, o.code, '')"
+          [attr.aria-label]="withCount(name(o.code), o.code, '')"
           [disabled]="
             disabled() ||
             (roleState(o.code) === 'false' &&
@@ -528,11 +525,11 @@ let seq = 0;
           class="big"
           role="checkbox"
           [attr.aria-checked]="isChosen(nobody) ? 'true' : 'false'"
-          [attr.aria-label]="withCount('No position', '', '')"
+          [attr.aria-label]="withCount(name(''), '', '')"
           [disabled]="disabled() || isOff(nobody)"
           (click)="pick('')"
         >
-          {{ nobodyKey }}
+          {{ t().position.nobody }}
           @if (countOf('', ''); as n) {
             <span
               class="n"
@@ -548,7 +545,7 @@ let seq = 0;
       <div
         class="details"
         [attr.role]="multiple() ? 'group' : 'radiogroup'"
-        aria-label="Direction"
+        [attr.aria-label]="t().position.direction"
       >
         @for (d of detailOptions(); track d.short) {
           <button
@@ -558,8 +555,8 @@ let seq = 0;
             [attr.aria-checked]="
               isChosen({ role: d.role, detail: d.code }) ? 'true' : 'false'
             "
-            [attr.aria-label]="withCount(d.name, d.role, d.code)"
-            [attr.title]="d.name"
+            [attr.aria-label]="withCount(name(d.role, d.code), d.role, d.code)"
+            [attr.title]="name(d.role, d.code)"
             [disabled]="disabled() || isOff({ role: d.role, detail: d.code })"
             (click)="pickDetail(d.role, d.code)"
           >
@@ -585,7 +582,7 @@ let seq = 0;
         class="err"
         role="alert"
       >
-        Choose a direction
+        {{ t().position.chooseDirection }}
       </span>
     }
     @if (invalid()) {
@@ -593,7 +590,7 @@ let seq = 0;
         class="err"
         [id]="uid + '-err'"
       >
-        Choose a position
+        {{ t().position.choosePosition }}
       </span>
     }
   `,
@@ -609,7 +606,8 @@ export class PositionSelectComponent {
   readonly values = model<readonly string[]>([]);
   /** Players of each key: shown in the cells, and a key without players cannot be added. */
   readonly counts = input<Readonly<Record<string, number>> | null>(null);
-  readonly label = input('Position');
+  /** Empty: "Position" in the language of the page. */
+  readonly label = input('');
   /** Text of the button with no position: a filter tells «no filter» from «players without one». */
   readonly placeholder = input('—');
   readonly invalid = input(false);
@@ -628,6 +626,8 @@ export class PositionSelectComponent {
    */
   readonly bottomInset = input(8);
 
+  protected readonly t = KIT_TEXTS;
+  protected readonly name = positionText;
   protected readonly uid = `sfl-pos-${++seq}`;
   protected readonly positions = POSITIONS;
   protected readonly open = signal(false);
@@ -649,10 +649,6 @@ export class PositionSelectComponent {
       .map((c, index) => ({
         ...c,
         index,
-        name: positionName(
-          (c.role || null) as EnumPlayerPosition | null,
-          (c.detail || null) as EnumPlayerPositionDetail | null,
-        ),
         gridRow: `${c.row === 0 ? 1 : c.row + PITCH_LINE} / span ${c.rowSpan}`,
         gridColumn: `${c.col + 2} / span ${c.colSpan}`,
       }))
@@ -681,7 +677,6 @@ export class PositionSelectComponent {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   protected readonly nobody = { role: '', detail: '' };
-  protected readonly nobodyKey = NO_POSITION;
   /** The chosen of several, in the order they were picked. */
   protected readonly chosen = computed(() =>
     this.multiple() ? this.values().map(chosenPosition) : [],
@@ -702,9 +697,12 @@ export class PositionSelectComponent {
     return {
       role: role.code as string,
       detail: detail?.code ?? '',
-      name: detail?.name ?? role.name,
+      name: positionText(role.code, detail?.code),
     };
   });
+  protected readonly heading = computed(
+    () => this.label() || this.t().position.label,
+  );
   protected readonly missingDetail = computed(
     () =>
       !this.multiple() &&
@@ -712,24 +710,19 @@ export class PositionSelectComponent {
       this.detailOptions().length > 0 &&
       !this.detail(),
   );
-  protected readonly title = computed(() =>
-    this.value()
-      ? positionName(
-          this.value() as EnumPlayerPosition,
-          (this.detail() || null) as EnumPlayerPositionDetail | null,
-        )
-      : '',
+  protected readonly chosenName = computed(() =>
+    this.value() ? positionText(this.value(), this.detail()) : '',
   );
   protected readonly names = computed(() =>
     this.multiple()
       ? this.chosen()
           .map(c => c.name)
           .join(', ')
-      : this.title(),
+      : this.chosenName(),
   );
   /** Read out when empty: the placeholder, or «none» when it is only a dash. */
   protected readonly empty = computed(() =>
-    this.placeholder() === '—' ? 'none' : this.placeholder(),
+    this.placeholder() === '—' ? this.t().position.none : this.placeholder(),
   );
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -776,7 +769,7 @@ export class PositionSelectComponent {
   protected withCount(name: string, role: string, detail: string) {
     if (!this.counts()) return name;
     const n = this.countOf(role, detail);
-    return `${name}, ${n} ${n === 1 ? 'player' : 'players'}`;
+    return `${name}, ${LEAGUE_TEXTS().players(n)}`;
   }
 
   /** Nobody has it: it cannot be added, a chosen one can still be taken away. */

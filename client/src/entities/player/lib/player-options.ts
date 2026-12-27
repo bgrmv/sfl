@@ -5,6 +5,7 @@ import {
   pictureOf,
   type PlayerLike as Person,
 } from './player-stats';
+import { PLAYER_TEXTS } from '../i18n';
 import type { ActivityGame, LeagueActivity } from '@sfl/domain';
 import type { SelectFilter, SelectOption, StatChip } from '@shared/ui/kit';
 
@@ -44,8 +45,18 @@ export interface PlayerOptionsConfig {
 
 /** The filter chips of a list of players (S10.83); the keys are the traits of `playerOptions`. */
 export const PLAYER_FILTERS: readonly SelectFilter[] = [
-  { key: 'active', label: 'Active' },
-  { key: 'recentCaptain', label: 'Recent captain' },
+  {
+    key: 'active',
+    get label() {
+      return PLAYER_TEXTS().traits.active;
+    },
+  },
+  {
+    key: 'recentCaptain',
+    get label() {
+      return PLAYER_TEXTS().traits.recentCaptain;
+    },
+  },
 ];
 
 /**
@@ -91,6 +102,7 @@ export function playerOptions(
 ): SelectOption[] {
   const recentSet =
     recent === 'captains' ? activity.recentCaptains : activity.active;
+  const { groups } = PLAYER_TEXTS();
   // The select shows the groups in the order they first appear
   const ordered = [
     ...players.filter(p => recentSet.has(p.id)),
@@ -103,7 +115,7 @@ export function playerOptions(
       id: p.id,
       ...playerFace(p),
       traits: playerTraits(p.id, activity),
-      group: recentSet.has(p.id) ? 'Recent' : 'Others',
+      group: recentSet.has(p.id) ? groups.recent : groups.others,
       ...(reason ? { disabled: reason } : null),
       ...(chips.length ? { stats: chips } : null),
     };

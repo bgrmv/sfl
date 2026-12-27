@@ -1,17 +1,11 @@
 import type { RankingRow } from '@entities/player';
+import { byName } from '@shared/i18n';
 
 /** From the attack to the goal, as the league reads a squad. */
-export const PEOPLE_POSITIONS = [
-  { key: 'FWD', name: 'Forwards' },
-  { key: 'MID', name: 'Midfielders' },
-  { key: 'DEF', name: 'Defenders' },
-  { key: 'GK', name: 'Goalkeepers' },
-  { key: 'None', name: 'Position not set' },
-] as const;
+export const PEOPLE_POSITIONS = ['FWD', 'MID', 'DEF', 'GK', 'None'] as const;
 
 export interface PeopleSection {
-  key: string;
-  name: string;
+  key: (typeof PEOPLE_POSITIONS)[number];
   people: RankingRow[];
 }
 
@@ -26,9 +20,9 @@ export function peopleSections(
 ): PeopleSection[] {
   const placeOf = (r: RankingRow) => usual.get(r.id) ?? r.role ?? 'None';
   const sorted = [...rows].sort(
-    (a, b) => b.days - a.days || a.name.localeCompare(b.name),
+    (a, b) => b.days - a.days || byName(a.name, b.name),
   );
-  return PEOPLE_POSITIONS.filter(p => !only || p.key === only)
-    .map(p => ({ ...p, people: sorted.filter(r => placeOf(r) === p.key) }))
+  return PEOPLE_POSITIONS.filter(key => !only || key === only)
+    .map(key => ({ key, people: sorted.filter(r => placeOf(r) === key) }))
     .filter(s => s.people.length);
 }

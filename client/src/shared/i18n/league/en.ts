@@ -14,6 +14,9 @@ export const EN = {
     D: { letter: 'D', name: 'Draw' },
     L: { letter: 'L', name: 'Lost' },
   },
+  /** The outcomes of some games: "7 W · 2 D · 1 L" */
+  record: (won: number, draws: number, lost: number) =>
+    `${won} W · ${draws} D · ${lost} L`,
   systems: { Ancient: 'Ancient', Positional: 'Positional' },
   unknown: 'Unknown',
   goals: (n: number) => count(n, 'goal', 'goals'),
@@ -42,6 +45,10 @@ export const EN = {
   /** The name of the medal picture: the place and what it is for */
   mvpMedals: { 1: 'Gold MVP', 2: 'Silver MVP', 3: 'Bronze MVP' },
   nextSaturday: (day: string) => `The next Saturday is ${day}.`,
+  players: (n: number) => count(n, 'player', 'players'),
+  points: (n: number) => count(n, 'point', 'points'),
+  /** The whole career in a list of seasons; `inline` stands inside a sentence. */
+  allTime: { name: 'All time', inline: 'all time' },
 };
 
 export type LeagueTexts = typeof EN;
