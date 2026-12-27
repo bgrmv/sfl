@@ -65,6 +65,7 @@ export const LV: KitTexts = {
     course: (a, b, scores) =>
       `${a} – ${b}, rezultāts pēc katriem vārtiem: ${scores}`,
   },
+  date: { day: 'Diena', month: 'Mēnesis', year: 'Gads' },
   month: {
     label: 'Mēneša kalendārs',
     days: ['P', 'O', 'T', 'C', 'P', 'S', 'Sv'],

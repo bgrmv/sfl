@@ -15,19 +15,10 @@ import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
 import { ProfileService } from '../api/profile.service';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { PROFILE_TEXTS } from '../i18n';
 
-const CHOICES: Record<string, BirthdayVisibility> = {
-  Hide: 'hidden',
-  'Day and month': 'day',
-  'With age': 'age',
-};
-
-const WHO_SEES: Record<BirthdayVisibility, string> = {
-  hidden:
-    'Nobody is told. Only you and the staff who keep the list of players see the date.',
-  day: 'Everyone who opens the site sees the day and the month on the home page, from a week before. Your age and the year stay hidden.',
-  age: 'Everyone who opens the site sees the day and how old you turn on the home page, from a week before.',
-};
+const CHOICES: readonly BirthdayVisibility[] = ['hidden', 'day', 'age'];
 
 /** The own birth date and who is told (S10.180): hidden until the person chooses. */
 @Component({
@@ -43,7 +34,7 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
   template: `
     <sfl-card
       flag="FF_PROFILE_BIRTHDAY"
-      title="Birthday"
+      [title]="t().title"
     >
       @if (stored()) {
         <form
@@ -51,10 +42,10 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
           (submit)="$event.preventDefault(); save()"
         >
           <div class="k-field">
-            <label for="birthday-date">Date of birth</label>
+            <label for="birthday-date">{{ t().date }}</label>
             <sfl-date-input
               inputId="birthday-date"
-              label="Date of birth"
+              [label]="t().date"
               describedBy="birthday-date-hint"
               [invalid]="refused()"
               [value]="birthDate()"
@@ -66,19 +57,20 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
               class="k-hint"
             >
               @if (refused()) {
-                The whole date, between 1900 and today
+                {{ t().wrong }}
               } @else {
-                Leave it empty to remove the date.
+                {{ t().empty }}
               }
             </span>
           </div>
           <div class="k-field">
-            <span class="k-label">Show on the site</span>
+            <span class="k-label">{{ t().show }}</span>
             <sfl-segmented
-              label="Show on the site"
+              [label]="t().show"
               aria-describedby="birthday-who"
               [options]="choices"
-              [value]="choice()"
+              [labels]="t().choices"
+              [value]="visibility()"
               (changed)="pick($event)"
             />
             <span
@@ -86,11 +78,7 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
               class="k-hint"
               aria-live="polite"
             >
-              {{
-                needsDate()
-                  ? 'Enter the date of birth to show it.'
-                  : whoSees[visibility()]
-              }}
+              {{ needsDate() ? t().needed : t().whoSees[visibility()] }}
             </span>
           </div>
           <div class="k-row">
@@ -99,13 +87,13 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
               type="submit"
               [disabled]="!ready()"
             >
-              Save
+              {{ words().save }}
             </button>
             <span
               class="k-muted k-small"
               role="status"
             >
-              {{ saved() && !changed() ? 'Saved' : '' }}
+              {{ saved() && !changed() ? words().saved : '' }}
             </span>
           </div>
         </form>
@@ -126,8 +114,9 @@ const WHO_SEES: Record<BirthdayVisibility, string> = {
 export class BirthdayCardComponent {
   private readonly api = inject(ProfileService);
 
-  protected readonly choices = Object.keys(CHOICES);
-  protected readonly whoSees = WHO_SEES;
+  protected readonly t = computed(() => PROFILE_TEXTS().birthday);
+  protected readonly words = ACCOUNT_TEXTS;
+  protected readonly choices = CHOICES;
 
   protected readonly stored = signal<Birthday | null>(null);
   protected readonly birthDate = signal('');
@@ -138,9 +127,6 @@ export class BirthdayCardComponent {
   protected readonly saved = signal(false);
   protected readonly error = signal('');
 
-  protected readonly choice = computed(
-    () => this.choices.find(c => CHOICES[c] === this.visibility()) ?? 'Hide',
-  );
   private readonly input = computed(() => ({
     birthDate: this.birthDate() || null,
     visibility: this.visibility(),
@@ -171,7 +157,7 @@ export class BirthdayCardComponent {
   }
 
   protected pick(choice: string) {
-    this.visibility.set(CHOICES[choice]);
+    this.visibility.set(choice as BirthdayVisibility);
   }
 
   protected save() {

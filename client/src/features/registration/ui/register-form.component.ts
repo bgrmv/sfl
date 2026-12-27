@@ -14,6 +14,8 @@ import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 import { switchMap } from 'rxjs';
 import { RegistrationService } from '../api/registration.service';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { REGISTRATION_TEXTS } from '../i18n';
 
 /**
  * The registration form after Google (S8.20, ADR 0027): name and surname, the
@@ -38,17 +40,17 @@ import { RegistrationService } from '../api/registration.service';
           id="register-title"
           class="k-label"
         >
-          Create your account
+          {{ t().title }}
         </h2>
         <p class="k-small k-muted">
-          Google account:
+          {{ t().google }}
           <b>{{ pending.email }}</b>
-          . Your name is shown next to your comments; the surname is seen only
-          by the administrators.
+          <br />
+          {{ t().whoSees }}
         </p>
         @if (suggestion(); as s) {
           <div class="k-row">
-            <span class="k-small">Google suggests: {{ s }}</span>
+            <span class="k-small">{{ t().suggests(s) }}</span>
             <button
               sflBtn
               size="sm"
@@ -56,12 +58,12 @@ import { RegistrationService } from '../api/registration.service';
               type="button"
               (click)="useSuggestion(pending)"
             >
-              Use it
+              {{ t().use }}
             </button>
           </div>
         }
         <div class="k-field">
-          <label for="register-name">Name</label>
+          <label for="register-name">{{ words().name }}</label>
           <input
             id="register-name"
             class="k-input"
@@ -73,7 +75,7 @@ import { RegistrationService } from '../api/registration.service';
           />
         </div>
         <div class="k-field">
-          <label for="register-surname">Surname</label>
+          <label for="register-surname">{{ words().surname }}</label>
           <input
             id="register-surname"
             class="k-input"
@@ -91,12 +93,12 @@ import { RegistrationService } from '../api/registration.service';
             (change)="consent.set($any($event.target).checked)"
           />
           <span>
-            I agree to the
+            {{ t().agree }}
             <a
               [routerLink]="'/privacy' | sflPage"
               target="_blank"
             >
-              privacy policy
+              {{ t().policy }}
             </a>
           </span>
         </label>
@@ -113,24 +115,20 @@ import { RegistrationService } from '../api/registration.service';
           type="submit"
           [disabled]="sending() || !ready()"
         >
-          {{ sending() ? 'Creating…' : 'Create account' }}
+          {{ sending() ? t().creating : t().create }}
         </button>
       </form>
     } @else {
       <sfl-state
-        title="Nothing to finish here"
-        [text]="
-          status()?.open
-            ? 'The registration has expired or was already used. Start again with Google.'
-            : 'Registration is closed. Ask the administrator for access.'
-        "
+        [title]="t().nothing"
+        [text]="status()?.open ? t().expired : t().closed"
       >
         @if (status()?.open) {
           <a
             sflBtn
             [href]="startUrl"
           >
-            Continue with Google
+            {{ words().google }}
           </a>
         }
       </sfl-state>
@@ -142,6 +140,8 @@ export class RegisterFormComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly t = REGISTRATION_TEXTS;
+  protected readonly words = ACCOUNT_TEXTS;
   protected readonly startUrl = this.auth.googleSignInUrl();
   protected readonly status = signal<RegistrationStatus | null>(null);
   protected readonly loading = signal(true);

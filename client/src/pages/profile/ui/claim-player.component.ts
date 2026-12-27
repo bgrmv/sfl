@@ -20,6 +20,7 @@ import type { PlayerClaim } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
+import { PROFILE_TEXTS } from '../i18n';
 
 /**
  * "This is me" in the profile (S10.91, ADR 0027): a person without a player
@@ -36,9 +37,9 @@ import { KIT } from '@shared/ui/kit';
       <sfl-state kind="loading" />
     } @else if (claim()?.status === 'pending') {
       <p role="status">
-        Your claim for
+        {{ t().waiting.before }}
         <b>{{ label(claim()!.player) }}</b>
-        waits for the staff.
+        {{ t().waiting.after }}
       </p>
       <button
         sflBtn
@@ -47,11 +48,11 @@ import { KIT } from '@shared/ui/kit';
         [disabled]="busy()"
         (click)="cancel()"
       >
-        Cancel claim
+        {{ t().cancel }}
       </button>
     } @else if (claim()?.status === 'approved') {
       <p role="status">
-        You are linked to {{ label(claim()!.player) }}. Sign in again to see it.
+        {{ t().approved(label(claim()!.player)) }}
       </p>
     } @else {
       @if (claim()?.status === 'rejected') {
@@ -59,13 +60,11 @@ import { KIT } from '@shared/ui/kit';
           class="k-callout"
           role="status"
         >
-          Your claim for {{ label(claim()!.player) }} was turned down:
-          {{ claim()!.reason }}
+          {{ t().rejected(label(claim()!.player), claim()!.reason ?? '') }}
         </p>
       }
       <p class="k-muted">
-        Not linked to a player. If you play in the league, find your player and
-        say "This is me"; the staff checks and links your account.
+        {{ t().none }}
       </p>
       <form
         class="k-col"
@@ -73,7 +72,7 @@ import { KIT } from '@shared/ui/kit';
       >
         <div class="k-field">
           <label for="claim-search">
-            Your player: name, nickname or shirt number
+            {{ t().search }}
           </label>
           <input
             id="claim-search"
@@ -85,16 +84,16 @@ import { KIT } from '@shared/ui/kit';
         </div>
         @if (found().length) {
           <sfl-segmented
-            label="Players found"
+            [label]="t().found"
             [options]="names()"
             [value]="chosenName()"
             (changed)="choose($event)"
           />
         } @else if (query().trim()) {
-          <p class="k-hint">No player found.</p>
+          <p class="k-hint">{{ t().nobody }}</p>
         }
         <div class="k-field">
-          <label for="claim-message">Message to the staff (optional)</label>
+          <label for="claim-message">{{ t().message }}</label>
           <textarea
             id="claim-message"
             class="k-textarea"
@@ -116,7 +115,7 @@ import { KIT } from '@shared/ui/kit';
           type="submit"
           [disabled]="!chosen() || busy()"
         >
-          This is me
+          {{ t().send }}
         </button>
       </form>
     }
@@ -126,6 +125,7 @@ export class ClaimPlayerComponent {
   private readonly claims = inject(PlayerClaimsService);
   private readonly playersApi = inject(PlayersService);
 
+  protected readonly t = computed(() => PROFILE_TEXTS().claim);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);

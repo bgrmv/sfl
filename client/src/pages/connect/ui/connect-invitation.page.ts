@@ -9,6 +9,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { InvitationPreview } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { InvitationService } from '../api/invitation.service';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { CONNECT_TEXTS } from '../i18n';
 
 type State = 'loading' | 'ready' | 'unavailable' | 'connected';
 
@@ -33,13 +35,13 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
             class="k-muted"
             role="status"
           >
-            Checking the link…
+            {{ t().checking }}
           </p>
         }
         @case ('ready') {
-          <sfl-card title="Link your account">
+          <sfl-card [title]="t().title">
             <p>
-              <span class="k-eyebrow">This is your player</span>
+              <span class="k-eyebrow">{{ t().yours }}</span>
               <strong class="player">
                 {{ preview()?.player?.displayName }}
               </strong>
@@ -51,25 +53,23 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
               sflBtn
               [href]="startUrl()"
             >
-              Continue with Google
+              {{ words().google }}
             </a>
             <p class="k-hint">
-              The link works for one day and only once. Only your name and an
-              identifier of your Google account are kept. Not you? Do not sign
-              in and tell the admin.
+              {{ t().hint }}
             </p>
           </sfl-card>
         }
         @case ('connected') {
-          <sfl-card title="You are connected">
-            <p>Your Google account is linked to your player.</p>
+          <sfl-card [title]="t().done">
+            <p>{{ t().doneText }}</p>
             <div class="k-row">
               <a
                 *sflPage="'/profile'"
                 sflBtn
                 routerLink="/profile"
               >
-                Open my profile
+                {{ t().profile }}
               </a>
               <a
                 *sflPage="'/players'"
@@ -77,22 +77,21 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
                 variant="ghost"
                 routerLink="/players"
               >
-                Players
+                {{ t().players }}
               </a>
             </div>
           </sfl-card>
         }
         @default {
-          <sfl-card title="This link does not work">
+          <sfl-card [title]="t().failed">
             <p>
-              Links work for one day and only once. Ask the admin for a new one.
-              Nothing was connected.
+              {{ t().failedText }}
             </p>
             <a
               sflBtn
               routerLink="/home"
             >
-              Go to the site
+              {{ t().site }}
             </a>
           </sfl-card>
         }
@@ -107,6 +106,8 @@ type State = 'loading' | 'ready' | 'unavailable' | 'connected';
   `,
 })
 export class ConnectInvitationPageComponent {
+  protected readonly t = CONNECT_TEXTS;
+  protected readonly words = ACCOUNT_TEXTS;
   private readonly route = inject(ActivatedRoute);
   private readonly invitations = inject(InvitationService);
 

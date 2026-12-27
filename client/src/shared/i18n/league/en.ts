@@ -47,6 +47,8 @@ export const EN = {
   nextSaturday: (day: string) => `The next Saturday is ${day}.`,
   players: (n: number) => count(n, 'player', 'players'),
   points: (n: number) => count(n, 'point', 'points'),
+  /** The author whose account is deleted: the server sends the English words */
+  formerUser: 'Former user',
   /** The whole career in a list of seasons; `inline` stands inside a sentence. */
   allTime: { name: 'All time', inline: 'all time' },
 };

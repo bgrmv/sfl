@@ -26,6 +26,8 @@ import { ClaimPlayerComponent } from './claim-player.component';
 import { PreferencesCardComponent } from './preferences-card.component';
 import { ProfileService } from '../api/profile.service';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { PROFILE_TEXTS } from '../i18n';
 
 /**
  * Profile (S10.90, ADR 0027). LIVE: the own fields (edited here), what Google
@@ -52,17 +54,17 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
       class="k-page"
       style="max-width:760px"
     >
-      <sfl-page-head title="My profile" />
+      <sfl-page-head [title]="t().title" />
       @if (!user()) {
         <sfl-state
-          title="You are not signed in"
-          text="Sign in to see your profile."
+          [title]="t().signedOut"
+          [text]="t().signedOutText"
         >
           <a
             sflBtn
             href="/sign-in"
           >
-            Sign in
+            {{ t().signIn }}
           </a>
         </sfl-state>
       } @else if (loading()) {
@@ -79,11 +81,11 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
         <sfl-card
           *sflFeature="'FF_PROFILE_ACCOUNT'"
           flag="FF_PROFILE_ACCOUNT"
-          title="About me"
+          [title]="t().about.title"
         >
           <sfl-avatar-editor
             *sflFeature="'FF_AVATAR_EDIT'"
-            label="My photo"
+            [label]="t().about.photo"
             [text]="initialsOf(p.name || '?')"
             [current]="p.avatar"
             [removable]="!!p.avatar"
@@ -99,13 +101,13 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 [disabled]="savingPhoto()"
                 (click)="photoSaved(api.takeGooglePhoto())"
               >
-                Use my Google photo
+                {{ t().about.googlePhoto }}
               </button>
             }
           </sfl-avatar-editor>
           <form (submit)="$event.preventDefault(); save()">
             <div class="k-field">
-              <label for="profile-name">Name</label>
+              <label for="profile-name">{{ words().name }}</label>
               <input
                 id="profile-name"
                 class="k-input"
@@ -116,7 +118,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
               />
             </div>
             <div class="k-field">
-              <label for="profile-surname">Surname</label>
+              <label for="profile-surname">{{ words().surname }}</label>
               <input
                 id="profile-surname"
                 class="k-input"
@@ -126,7 +128,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
               />
             </div>
             <div class="k-field">
-              <label for="profile-nickname">Nickname</label>
+              <label for="profile-nickname">{{ words().nickname }}</label>
               <input
                 id="profile-nickname"
                 class="k-input"
@@ -135,8 +137,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 (input)="nickname.set($any($event.target).value)"
               />
               <span class="k-hint">
-                Unique in the league. A linked player is shown by the player's
-                nickname.
+                {{ t().about.nicknameHint }}
               </span>
             </div>
             <div class="k-row">
@@ -145,14 +146,14 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 type="submit"
                 [disabled]="saving() || !ready()"
               >
-                Save
+                {{ words().save }}
               </button>
               @if (saved()) {
                 <span
                   class="k-muted k-small"
                   role="status"
                 >
-                  Saved
+                  {{ words().saved }}
                 </span>
               }
             </div>
@@ -170,8 +171,9 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 />
               }
               <span class="k-grow k-small">
-                <b>From {{ provider(i.provider) }}</b>
-                (read-only): {{ i.name || '—' }} · {{ i.email || '—' }}
+                <b>{{ t().about.from(provider(i.provider)) }}</b>
+                {{ t().about.readOnly }} {{ i.name || '—' }} ·
+                {{ i.email || '—' }}
               </span>
             </div>
           }
@@ -188,30 +190,29 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
         <sfl-card
           *sflFeature="'FF_PROFILE_PLAYER'"
           flag="FF_PROFILE_PLAYER"
-          title="My player"
+          [title]="t().player.title"
         >
           @if (p.player; as pl) {
             <p>
-              Linked to the player
-              <b>{{ pl.displayName }}</b>
-              @if (pl.number !== null) {
-                , № {{ pl.number }}
-              }
-              <sfl-badge tone="accent">Linked</sfl-badge>
+              {{ t().player.linkedTo }}
+              <b>
+                {{ pl.displayName
+                }}{{ pl.number === null ? '' : ', № ' + pl.number }}
+              </b>
+              <sfl-badge tone="accent">{{ t().player.linked }}</sfl-badge>
             </p>
             <a
               *sflPage="['/players', pl.id]"
               sflBtn
               [routerLink]="['/players', pl.id]"
             >
-              Open my page
+              {{ t().player.open }}
             </a>
           } @else {
             <sfl-claim-player *sflFeature="'FF_PROFILE_CLAIM'" />
             @if (!features.isOn('FF_PROFILE_CLAIM')) {
               <p class="k-muted">
-                Not linked to a player. An admin links your account to your
-                player.
+                {{ t().player.none }}
               </p>
             }
           }
@@ -222,7 +223,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
         <sfl-card
           *sflFeature="'FF_PROFILE_SIGN_IN'"
           flag="FF_PROFILE_SIGN_IN"
-          title="Sign-in"
+          [title]="t().signInCard.title"
         >
           <ul class="k-list">
             @for (i of p.identities; track i.provider) {
@@ -230,34 +231,33 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 <span class="k-grow">
                   {{ provider(i.provider) }}
                   <div class="k-muted k-small">
-                    linked {{ i.linkedAt | sflDate }}
+                    {{ t().signInCard.linked((i.linkedAt | sflDate) ?? '') }}
                     @if (i.lastSignInAt) {
-                      · last sign-in {{ i.lastSignInAt | sflDate }}
+                      ·
+                      {{
+                        t().signInCard.last((i.lastSignInAt | sflDate) ?? '')
+                      }}
                     }
                   </div>
                 </span>
               </li>
             } @empty {
-              <li class="k-muted">No account of a service is linked yet.</li>
+              <li class="k-muted">{{ t().signInCard.none }}</li>
             }
           </ul>
           <p class="k-hint">
-            The only way in cannot be disconnected. The address is hidden from
-            other people.
+            {{ t().signInCard.hint }}
           </p>
         </sfl-card>
         <sfl-preferences-card *sflFeature="'FF_PROFILE_PREFERENCES'" />
-        <sfl-card title="Delete my account">
+        <sfl-card [title]="t().leave.title">
           @if (isAdmin()) {
             <p class="k-muted">
-              An administrator passes the role on before leaving, so the league
-              is never left without one.
+              {{ t().leave.admin }}
             </p>
           } @else {
             <p class="k-small k-muted">
-              Your name, address and Google account are removed and you are
-              signed out. Games and statistics stay in the league history, your
-              comments stay under "Former user".
+              {{ t().leave.text }}
             </p>
             @if (!confirming()) {
               <button
@@ -266,7 +266,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                 type="button"
                 (click)="confirming.set(true)"
               >
-                Delete my account
+                {{ t().leave.title }}
               </button>
             } @else {
               <div class="k-row">
@@ -277,7 +277,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   [disabled]="leaving()"
                   (click)="leave()"
                 >
-                  {{ leaving() ? 'Deleting…' : 'Yes, delete my account' }}
+                  {{ leaving() ? t().leave.deleting : t().leave.yes }}
                 </button>
                 <button
                   sflBtn
@@ -285,7 +285,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
                   type="button"
                   (click)="confirming.set(false)"
                 >
-                  Cancel
+                  {{ words().cancel }}
                 </button>
               </div>
             }
@@ -295,11 +295,10 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
       <sfl-card
         *sflFeature="'FF_PROFILE_PAGE'"
         flag="FF_PROFILE_PAGE"
-        title="My data"
+        [title]="t().data.title"
       >
         <p class="k-small k-muted">
-          What is stored: name, account id, linked player, language and theme.
-          Your games and statistics belong to the league history.
+          {{ t().data.text }}
         </p>
         <div class="k-row">
           <button
@@ -307,7 +306,7 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
             variant="ghost"
             type="button"
           >
-            Download my data (JSON)
+            {{ t().data.download }}
           </button>
         </div>
       </sfl-card>
@@ -315,6 +314,8 @@ import { DateTextPipe } from '@shared/pipes/date-text.pipe';
   `,
 })
 export class ProfilePageComponent {
+  protected readonly t = PROFILE_TEXTS;
+  protected readonly words = ACCOUNT_TEXTS;
   protected readonly fanText = fanGamesText;
   protected readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);

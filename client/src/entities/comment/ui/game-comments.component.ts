@@ -17,6 +17,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { CommentsService } from '../api/comments.service';
 import { dayText } from '@shared/lib/dates';
 import { COMMENT_TEXTS } from '../i18n';
+import { authorText } from '@shared/i18n/league/author-text';
 
 /**
  * The comments of a game: the approved ones as plain text (the template
@@ -35,7 +36,7 @@ import { COMMENT_TEXTS } from '../i18n';
         @for (c of comments(); track c.id) {
           <li>
             <div>
-              <b>{{ c.name }}</b>
+              <b>{{ authorText(c.name) }}</b>
               @if (c.deceased) {
                 <sfl-memorial-ribbon />
               }
@@ -109,6 +110,7 @@ import { COMMENT_TEXTS } from '../i18n';
   `,
 })
 export class GameCommentsComponent {
+  protected readonly authorText = authorText;
   protected readonly t = COMMENT_TEXTS;
   readonly gameId = input.required<string>();
 

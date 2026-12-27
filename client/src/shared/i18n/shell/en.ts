@@ -114,6 +114,20 @@ export const EN = {
     follow: 'Follow us',
     news: 'What’s new',
   },
+  welcome: {
+    title: 'Welcome to SFL',
+    beta: 'Beta',
+    what: 'This is a beta version of the site of our Saturday football league.',
+    state:
+      'We are still building it, and a lot is being tested. Some features may not work yet or may show errors.',
+    list: 'Available now',
+    close: 'Got it',
+  },
+  notFound: {
+    title: 'Offside. No such page.',
+    text: 'The link is old or the player was removed. Try the list.',
+    players: 'All players',
+  },
   /** By the English title of the route; a title that is not here stays English (the admin area) */
   titles: {
     Home: 'Home',

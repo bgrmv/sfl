@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
@@ -22,6 +23,7 @@ import { RouterLink } from '@angular/router';
 import { PageLinkPipe } from '@shared/ui/kit/feature';
 import { IconComponent } from '@shared/ui/kit/icon';
 import { ButtonDirective } from '@shared/ui/kit/primitives';
+import { SHELL_TEXTS } from '@shared/i18n/shell';
 
 export interface WelcomeLink {
   readonly name: string;
@@ -87,21 +89,20 @@ export interface WelcomeLink {
   template: `
     <ng-template #window>
       <h2 mat-dialog-title>
-        Welcome to SFL
-        <span class="beta">Beta</span>
+        {{ t().title }}
+        <span class="beta">{{ t().beta }}</span>
       </h2>
       <mat-dialog-content>
         <div id="beta-welcome-text">
           <p>
-            This is a beta version of the site of our Saturday football league.
+            {{ t().what }}
           </p>
           <p>
-            We are still building it, and a lot is being tested. Some features
-            may not work yet or may show errors.
+            {{ t().state }}
           </p>
         </div>
         @if (links().length) {
-          <h3 id="beta-welcome-list">Available now</h3>
+          <h3 id="beta-welcome-list">{{ t().list }}</h3>
           <ul
             class="k-list"
             aria-labelledby="beta-welcome-list"
@@ -134,7 +135,7 @@ export interface WelcomeLink {
           cdkFocusInitial
           (click)="close()"
         >
-          Got it
+          {{ t().close }}
         </button>
       </mat-dialog-actions>
     </ng-template>
@@ -145,6 +146,7 @@ export class BetaWelcomeComponent {
   /** The person closed it, whatever the way: the button, a link, Escape, a click outside. */
   readonly closed = output<void>();
 
+  protected readonly t = computed(() => SHELL_TEXTS().welcome);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly template =

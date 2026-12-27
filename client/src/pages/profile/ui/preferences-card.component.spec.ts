@@ -1,10 +1,13 @@
+import { loadTexts } from '@shared/i18n';
+import { showLanguage } from '@shared/i18n/language';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Preferences } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpService } from '@shared/api/http.service';
 import { AuthService } from '@shared/auth/auth.service';
+import { LanguageStore } from '@shared/store/language.store';
 import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
 import { PreferencesCardComponent } from './preferences-card.component';
 
@@ -87,5 +90,23 @@ describe('Preferences in the profile (S10.169)', () => {
     expect(pressed('Season')).toBe('Current season');
     expect(pressed('Numbers in Statistics')).toBe('Total');
     expect(pressed('Scoring system')).toBe('Ancient');
+  });
+
+  describe('in the language of the page (S10.205)', () => {
+    afterEach(() => showLanguage('en'));
+
+    it('a choice is sent by its key, whatever the words', async () => {
+      const { patch, click, pressed } = setup({ view: 'table' });
+      TestBed.inject(LanguageStore).keepInBrowser('lv');
+      TestBed.tick();
+      await loadTexts('lv');
+      TestBed.tick();
+      expect(pressed('Sarakstu skats')).toBe('Tabula');
+      click('Visas sezonas');
+      expect(patch).toHaveBeenCalledWith(expect.any(String), {
+        season: 'career',
+      });
+      expect(pressed('Sezona')).toBe('Visas sezonas');
+    });
   });
 });

@@ -22,6 +22,8 @@ import {
   placeOf,
   ZOOM_MAX,
 } from '../model/crop';
+import { ACCOUNT_TEXTS } from '@shared/i18n/account';
+import { AVATAR_TEXTS } from '../i18n';
 
 export interface NewAvatar {
   file: File;
@@ -82,7 +84,7 @@ let editors = 0;
         (pointermove)="drag($event)"
       >
         <img
-          alt="The square that will be shown"
+          [alt]="t().square"
           [src]="p.url"
           [style.width.px]="place().width"
           [style.height.px]="place().height"
@@ -101,7 +103,7 @@ let editors = 0;
     }
     <div class="side">
       <div class="k-field">
-        <label [for]="id">{{ label() }}</label>
+        <label [for]="id">{{ label() || t().photo }}</label>
         <input
           class="k-input"
           type="file"
@@ -111,7 +113,7 @@ let editors = 0;
           (change)="pick($any($event.target))"
         />
         <span class="k-hint">
-          JPG, PNG or WebP, up to {{ maxMb }} MB. Everybody sees it.
+          {{ t().hint(maxMb) }}
         </span>
       </div>
       @if (error()) {
@@ -125,7 +127,7 @@ let editors = 0;
       @if (picked(); as p) {
         @for (s of sliders; track s.key) {
           <div class="k-field">
-            <label [for]="id + s.key">{{ s.label }}</label>
+            <label [for]="id + s.key">{{ t()[s.key] }}</label>
             <input
               type="range"
               step="0.01"
@@ -144,7 +146,7 @@ let editors = 0;
             [disabled]="busy() || !size()"
             (click)="save(p.file)"
           >
-            {{ busy() ? 'Saving…' : 'Save the photo' }}
+            {{ busy() ? t().saving : t().save }}
           </button>
           <button
             sflBtn
@@ -153,7 +155,7 @@ let editors = 0;
             [disabled]="busy()"
             (click)="reset()"
           >
-            Cancel
+            {{ words().cancel }}
           </button>
         </div>
       } @else {
@@ -166,7 +168,7 @@ let editors = 0;
               [disabled]="busy()"
               (click)="removed.emit()"
             >
-              Remove the photo
+              {{ t().remove }}
             </button>
           }
           <ng-content />
@@ -176,7 +178,8 @@ let editors = 0;
   `,
 })
 export class AvatarEditorComponent {
-  readonly label = input('Photo');
+  /** Empty: "Photo" in the language of the page. */
+  readonly label = input('');
   /** The initials while there is no photo. */
   readonly text = input('');
   readonly current = input<string | null>(null);
@@ -185,13 +188,15 @@ export class AvatarEditorComponent {
   readonly saved = output<NewAvatar>();
   readonly removed = output();
 
+  protected readonly t = AVATAR_TEXTS;
+  protected readonly words = ACCOUNT_TEXTS;
   protected readonly id = `avatar-editor-${++editors}`;
   protected readonly accept = MEDIA_MIME_TYPES.join(',');
   protected readonly maxMb = MEDIA_MAX_BYTES / 1024 / 1024;
   protected readonly sliders = [
-    { key: 'zoom', label: 'Zoom', min: 1, max: ZOOM_MAX },
-    { key: 'x', label: 'Left – right', min: 0, max: 1 },
-    { key: 'y', label: 'Up – down', min: 0, max: 1 },
+    { key: 'zoom', min: 1, max: ZOOM_MAX },
+    { key: 'x', min: 0, max: 1 },
+    { key: 'y', min: 0, max: 1 },
   ] as const;
 
   protected readonly picked = signal<{ file: File; url: string } | null>(null);
@@ -216,7 +221,7 @@ export class AvatarEditorComponent {
     if (!file) return;
     this.reset();
     if (file.size > MEDIA_MAX_BYTES) {
-      return this.error.set(`The photo is over ${this.maxMb} MB`);
+      return this.error.set(this.t().tooBig(this.maxMb));
     }
     this.picked.set({ file, url: URL.createObjectURL(file) });
   }
@@ -227,9 +232,7 @@ export class AvatarEditorComponent {
 
   protected broken() {
     this.reset();
-    this.error.set(
-      'This file cannot be shown as a photo. Save a photo of an iPhone (HEIC) as JPEG',
-    );
+    this.error.set(this.t().broken);
   }
 
   protected set(key: keyof CropChoice, value: string) {

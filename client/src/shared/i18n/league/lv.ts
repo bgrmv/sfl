@@ -48,5 +48,6 @@ export const LV: LeagueTexts = {
   nextSaturday: day => `Nākamā sestdiena: ${day}.`,
   players: n => count(n, 'spēlētāju', 'spēlētājs', 'spēlētāji'),
   points: n => count(n, 'punktu', 'punkts', 'punkti'),
+  formerUser: 'Bijušais dalībnieks',
   allTime: { name: 'Visas sezonas', inline: 'visas sezonas' },
 };

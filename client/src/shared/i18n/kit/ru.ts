@@ -63,6 +63,7 @@ export const RU: KitTexts = {
     end: 'Конец',
     course: (a, b, scores) => `${a} — ${b}, счёт после каждого гола: ${scores}`,
   },
+  date: { day: 'День', month: 'Месяц', year: 'Год' },
   month: {
     label: 'Календарь на месяц',
     days: ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'],
