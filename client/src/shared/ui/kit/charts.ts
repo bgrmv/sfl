@@ -5,7 +5,6 @@ import {
   input,
 } from '@angular/core';
 import {
-  positionName,
   type EnumPlayerPosition,
   type EnumPlayerPositionDetail,
 } from '@sfl/schemas';
@@ -13,6 +12,8 @@ import { FlipDigitsComponent } from './flip';
 import { PositionTileComponent } from './position-tile';
 import { ShirtComponent } from './shirt';
 import { TeamNameComponent } from './team-name';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { positionText } from '@shared/lib/position-text';
 
 /** Every chart is `role="img"` with a text alternative (audit of the canvas, finding 5). */
 
@@ -22,7 +23,7 @@ import { TeamNameComponent } from './team-name';
   template: `
     <svg
       role="img"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="label() || t().charts.trend"
       [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
       [attr.width]="width()"
       [attr.height]="height()"
@@ -42,7 +43,8 @@ export class SparklineComponent {
   readonly values = input.required<readonly number[]>();
   readonly width = input(80);
   readonly height = input(28);
-  readonly label = input('Trend');
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
   readonly path = computed(() => {
     const v = this.values();
     const mx = Math.max(...v);
@@ -111,13 +113,13 @@ export interface Bar {
     <div
       class="scroll"
       role="group"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="label() || t().charts.bars"
       [attr.tabindex]="bars().length > SCROLLS_FROM ? 0 : null"
     >
       <div
         class="wrap"
         role="img"
-        [attr.aria-label]="label()"
+        [attr.aria-label]="label() || t().charts.bars"
         [style.--h.px]="height()"
       >
         @for (b of bars(); track $index) {
@@ -143,7 +145,8 @@ export class BarsComponent {
   protected readonly SCROLLS_FROM = 10;
   readonly bars = input.required<readonly Bar[]>();
   readonly height = input(120);
-  readonly label = input('Bar chart');
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
   readonly max = computed(() => Math.max(1, ...this.bars().map(b => b.v)));
 }
 
@@ -162,7 +165,7 @@ export interface RadarAxis {
       width="100%"
       style="max-width: 320px"
       role="img"
-      [attr.aria-label]="'Style of play: ' + summary()"
+      [attr.aria-label]="t().charts.style(summary())"
     >
       @for (r of rings; track r) {
         <polygon
@@ -199,6 +202,7 @@ export interface RadarAxis {
   `,
 })
 export class RadarComponent {
+  protected readonly t = KIT_TEXTS;
   readonly axes = input.required<readonly RadarAxis[]>();
   protected readonly rings = [0.33, 0.66, 1];
   readonly summary = computed(() =>
@@ -325,13 +329,13 @@ export interface PitchPlayer {
         class="zone"
         style="top: 4px"
       >
-        North · sea
+        {{ t().charts.north }}
       </span>
       <span
         class="zone"
         style="bottom: 4px"
       >
-        South · dunes
+        {{ t().charts.south }}
       </span>
       @for (p of players(); track p.n) {
         <div
@@ -363,16 +367,14 @@ export interface PitchPlayer {
 })
 export class PitchComponent {
   readonly players = input.required<readonly PitchPlayer[]>();
+  protected readonly t = KIT_TEXTS;
   protected readonly summary = computed(() => {
     const names = this.players().map(p =>
       p.position
-        ? `${p.name} (${positionName(
-            p.position as EnumPlayerPosition,
-            p.positionDetail as EnumPlayerPositionDetail | null | undefined,
-          )})`
+        ? `${p.name} (${positionText(p.position, p.positionDetail)})`
         : p.name,
     );
-    return `Line-up map, ${names.length} players: ${names.join(', ')}`;
+    return KIT_TEXTS().charts.lineup(names.length, names.join(', '));
   });
 }
 
@@ -518,8 +520,8 @@ export class PitchComponent {
   `,
 })
 export class ScoreboardComponent {
-  readonly aName = input('Yellow');
-  readonly bName = input('Red');
+  readonly aName = input.required<string>();
+  readonly bName = input.required<string>();
   readonly a = input.required<number>();
   readonly b = input.required<number>();
   readonly aSub = input('');
@@ -591,9 +593,9 @@ export interface CalendarCell {
     <div
       class="g"
       role="img"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="label() || t().month.label"
     >
-      @for (d of dows; track $index) {
+      @for (d of t().month.days; track $index) {
         <span class="h">{{ d }}</span>
       }
       @for (c of cells(); track $index) {
@@ -601,7 +603,7 @@ export interface CalendarCell {
           class="c k-num"
           [class]="c.kind ?? ''"
           [class.today]="c.today"
-          [title]="c.kind ?? ''"
+          [title]="title(c)"
         >
           {{ c.d }}
           @if (c.kind === 'birthday') {
@@ -614,6 +616,9 @@ export interface CalendarCell {
 })
 export class MonthComponent {
   readonly cells = input.required<readonly CalendarCell[]>();
-  readonly label = input('Month calendar');
-  protected readonly dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
+  protected title(cell: CalendarCell): string {
+    return cell.kind ? KIT_TEXTS().month.kinds[cell.kind] : '';
+  }
 }

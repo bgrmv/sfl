@@ -6,6 +6,8 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { KIT_TEXTS } from '@shared/i18n/kit';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { PageLinkPipe } from './feature';
 import { RibbonIconComponent, RibbonLegendComponent } from './ribbon-mark';
 
@@ -40,17 +42,6 @@ export interface RibbonCell {
   /** Played: who won, by the order of the teams (0 is the first team, 1 the second); null is a draw. */
   side?: 0 | 1 | null;
 }
-
-const STATE_TEXT: Record<RibbonState, string> = {
-  played: 'played',
-  draft: 'waiting for others to confirm',
-  next: 'next game',
-  future: 'planned',
-  missed: 'no record',
-  skipped: 'skipped, no game that week',
-  new: 'not finished, anyone can continue',
-  confirm: 'your turn: waits for your confirmation',
-};
 
 /**
  * "Ribbon of Saturdays": the whole season in one strip, a cell per Saturday
@@ -250,7 +241,7 @@ const STATE_TEXT: Record<RibbonState, string> = {
       @for (m of months(); track m.name) {
         <section class="month">
           <h2 class="name">{{ m.name }}</h2>
-          <ol [attr.aria-label]="label() + ', ' + m.name">
+          <ol [attr.aria-label]="(label() || t().ribbon.label) + ', ' + m.name">
             @for (c of m.cells; track c.number) {
               <li>
                 @if (selectable()) {
@@ -265,7 +256,10 @@ const STATE_TEXT: Record<RibbonState, string> = {
                   >
                     <span class="n">{{ c.number }}</span>
                     <span class="s">
-                      {{ c.score ?? (c.state === 'next' ? 'SAT' : '') }}
+                      {{
+                        c.score ??
+                          (c.state === 'next' ? t().ribbon.saturday : '')
+                      }}
                     </span>
                     @if (c.state === 'played') {
                       <span>{{ c.mark }}</span>
@@ -298,7 +292,9 @@ const STATE_TEXT: Record<RibbonState, string> = {
                     [title]="text(c)"
                   >
                     <span class="n">{{ c.number }}</span>
-                    <span class="s">{{ c.state === 'next' ? 'SAT' : '' }}</span>
+                    <span class="s">
+                      {{ c.state === 'next' ? t().ribbon.saturday : '' }}
+                    </span>
                     @if (c.state === 'played') {
                       <span>{{ c.mark }}</span>
                     } @else {
@@ -316,7 +312,9 @@ const STATE_TEXT: Record<RibbonState, string> = {
 })
 export class SeasonRibbonComponent {
   readonly cells = input.required<readonly RibbonCell[]>();
-  readonly label = input('Saturdays of the season');
+  /** Other words than «Saturdays of the season». */
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
   /** The cells are buttons that pick a Saturday instead of links. */
   readonly selectable = input(false);
   readonly selected = input<number | null>(null);
@@ -340,13 +338,13 @@ export class SeasonRibbonComponent {
       ? 'played w0'
       : c.side === 1
         ? 'played w1'
-        : 'played draw';
+        : 'played draw'; /* i18n-same: classes */
   }
   protected text(c: RibbonCell): string {
-    return `Game ${c.number}, ${c.date}: ${
-      c.score
-        ? `${c.score}, ${c.mark === '=' ? 'draw' : (c.winner ?? c.mark) + ' won'}`
-        : STATE_TEXT[c.state]
-    }${c.state === 'draft' ? '' : ''}`;
+    const { ribbon } = KIT_TEXTS();
+    const state = c.score
+      ? `${c.score}, ${c.mark === '=' ? ribbon.draw : ribbon.won(c.winner ?? c.mark)}`
+      : ribbon.states[c.state];
+    return `${LEAGUE_TEXTS().game(c.number)}, ${c.date}: ${state}`;
   }
 }

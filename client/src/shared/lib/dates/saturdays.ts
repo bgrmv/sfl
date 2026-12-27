@@ -6,6 +6,7 @@ import {
   isSameDay,
   startOfMonth,
 } from 'date-fns';
+import { LEAGUE_TEXTS } from '../../i18n/league';
 import { dayText } from './index';
 
 /** The league plays every Saturday (GLOSSARY); there is no separate schedule. */
@@ -17,7 +18,7 @@ export const nextSaturday = (from: Date): Date => {
 
 /** When an empty block may fill up: the league plays on Saturdays (S10.167). */
 export const nextSaturdayText = (today: Date): string =>
-  `The next Saturday is ${dayText(nextSaturday(today))}.`;
+  LEAGUE_TEXTS().nextSaturday(dayText(nextSaturday(today)));
 
 export interface MonthCell {
   d: number | null;

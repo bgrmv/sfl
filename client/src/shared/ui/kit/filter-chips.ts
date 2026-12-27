@@ -5,7 +5,7 @@ import {
   input,
   model,
 } from '@angular/core';
-import { OP_LABEL } from '@shared/lib/table-query';
+import { opLabel } from '@shared/lib/table-query';
 import type {
   SelectFilter,
   SelectFilterChoice,
@@ -103,7 +103,7 @@ export class FilterChipsComponent {
   protected readonly chips = computed(() =>
     this.filters().map(f => {
       const choice = this.state()[f.key] ?? OFF;
-      return { ...f, ...choice, word: OP_LABEL[choice.op] };
+      return { ...f, ...choice, word: opLabel(choice.op) };
     }),
   );
 

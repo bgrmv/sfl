@@ -19,7 +19,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MVP_MEDAL_NAMES, type SkippedWeek } from '@sfl/schemas';
+import type { MvpPlace, SkippedWeek } from '@sfl/schemas';
 import { dayText, utcDay } from '@shared/lib/dates';
 import { GamesFeed } from '../model/games-feed';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -43,7 +43,10 @@ import {
 } from '@entities/game';
 import { PlayersService, PlayersStore, callName } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
+import { byName } from '@shared/i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { FeatureService, KIT } from '@shared/ui/kit';
+import { GAMES_TEXTS } from '../i18n';
 import { GamesCourseComponent } from './games-course';
 import { GamesPostersComponent } from './games-posters';
 import { GamesSeasonComponent } from './games-season';
@@ -128,18 +131,18 @@ import { GamesSeasonComponent } from './games-season';
       [class.k-page--narrow]="!views()"
     >
       <sfl-page-head
-        title="Games"
-        lead="Published games of the season."
+        [title]="t().title"
+        [lead]="t().lead"
       />
 
       <section
         *sflFeature="'FF_GAMES_LIST'"
-        aria-label="Games of the season"
+        [attr.aria-label]="t().list"
       >
         <div class="views">
           <select
             class="k-select"
-            aria-label="Season"
+            [attr.aria-label]="t().season"
             (change)="pickSeason($any($event.target).value)"
           >
             @for (s of seasons; track s) {
@@ -153,9 +156,10 @@ import { GamesSeasonComponent } from './games-season';
           </select>
           @if (views()) {
             <sfl-segmented
-              label="How to show the games"
-              [options]="viewNames"
-              [value]="viewName()"
+              [label]="t().how"
+              [options]="viewKeys"
+              [labels]="t().views"
+              [value]="view()"
               (changed)="choose($event)"
             />
           }
@@ -169,23 +173,23 @@ import { GamesSeasonComponent } from './games-season';
                 [checked]="drafts()"
                 (change)="drafts.set($any($event.target).checked)"
               />
-              Drafts
+              {{ t().drafts }}
             </label>
           }
         </div>
         <sfl-season-ribbon
           *sflFeature="'FF_DESIGN_SEASON_RIBBON'"
           [cells]="ribbon()"
-          [label]="'Saturdays of ' + seasonName()"
+          [label]="t().saturdays(seasonName())"
         />
         @if (skippedLines().length) {
           <ul
             class="skipped k-small k-muted"
-            aria-label="Weeks without a game"
+            [attr.aria-label]="t().weeksOff"
           >
             @for (w of skippedLines(); track w.number) {
               <li>
-                {{ w.date }}: no game{{ w.reason ? '. ' + w.reason : '' }}
+                {{ t().noGameOn(w.date) }}{{ w.reason ? '. ' + w.reason : '' }}
               </li>
             }
           </ul>
@@ -196,23 +200,20 @@ import { GamesSeasonComponent } from './games-season';
         @if (loading() || (shown() === 'season' && wholeLoading())) {
           <sfl-state
             kind="loading"
-            title="Loading games…"
+            [title]="t().loading"
             [rows]="6"
-            [columns]="skeletonColumns"
+            [columns]="skeletonColumns()"
           />
         } @else if (feed.error() && !published().length) {
           <!-- A failed answer is not an empty season: the line with «Try again» is below -->
         } @else if (!published().length) {
           <sfl-state
             icon="games"
-            [title]="current() ? 'No games yet' : 'No games in this season'"
+            [title]="current() ? t().none : t().noneInSeason"
             [text]="
               current()
-                ? 'Games of ' +
-                  seasonName() +
-                  ' appear here once they are published. ' +
-                  nextSaturday
-                : 'No game of ' + seasonName() + ' was published.'
+                ? t().noneSoon(seasonName()) + ' ' + nextSaturday()
+                : t().nonePublished(seasonName())
             "
           >
             <button
@@ -221,7 +222,7 @@ import { GamesSeasonComponent } from './games-season';
               type="button"
               (click)="pickSeason(current() ? seasons[1] : seasons[0])"
             >
-              Show {{ current() ? seasonNames[1] : seasonNames[0] }}
+              {{ t().show(current() ? seasonNames[1] : seasonNames[0]) }}
             </button>
           </sfl-state>
         } @else if (shown() === 'posters') {
@@ -233,8 +234,8 @@ import { GamesSeasonComponent } from './games-season';
         } @else if (!rows().length) {
           <sfl-state
             icon="search"
-            title="No games match"
-            text="No published game of the season fits these filters."
+            [title]="t().noMatch"
+            [text]="t().noMatchText"
           >
             <button
               sflBtn
@@ -243,33 +244,33 @@ import { GamesSeasonComponent } from './games-season';
               type="button"
               (click)="tq().clear()"
             >
-              Clear filters
+              {{ t().clear }}
             </button>
           </sfl-state>
         } @else {
           <div class="k-scroll">
             <table class="k-table">
-              <caption class="k-visually-hidden">Games of the season</caption>
+              <caption class="k-visually-hidden">{{ t().list }}</caption>
               <thead>
                 <tr>
                   <th
                     sflSortKey="number"
                     [query]="tq()"
                   >
-                    Game
+                    {{ t().game }}
                   </th>
                   <th
                     sflSortKey="ts"
                     [query]="tq()"
                   >
-                    Date
+                    {{ t().date }}
                   </th>
                   <th
                     sflSortKey="goals"
                     [query]="tq()"
                     class="r"
                   >
-                    Score
+                    {{ t().score }}
                   </th>
                   <th
                     sflSortKey="mvp"
@@ -289,10 +290,10 @@ import { GamesSeasonComponent } from './games-season';
                           ['/games/details', g.season, g.number] | sflPage
                         "
                       >
-                        Game {{ g.number }}
+                        {{ league().game(g.number) }}
                       </a>
                       @if (g.draft) {
-                        <sfl-badge tone="outline">Draft</sfl-badge>
+                        <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
                       }
                     </td>
                     <td class="k-muted date">{{ g.date }}</td>
@@ -325,7 +326,7 @@ import { GamesSeasonComponent } from './games-season';
           data-feed-end
         >
           @if (feed.error()) {
-            <span class="k-small k-muted">The games did not load.</span>
+            <span class="k-small k-muted">{{ t().failed }}</span>
           }
           @if (!feed.done() && !feed.first()) {
             <button
@@ -338,16 +339,12 @@ import { GamesSeasonComponent } from './games-season';
               (click)="feed.more()"
             >
               {{
-                feed.loading()
-                  ? 'Loading…'
-                  : feed.error()
-                    ? 'Try again'
-                    : 'Show more games'
+                feed.loading() ? t().wait : feed.error() ? t().again : t().more
               }}
             </button>
           } @else if (feed.done() && published().length > portion) {
             <span class="k-small k-muted">
-              All games of the season are here.
+              {{ t().all }}
             </span>
           }
         </div>
@@ -356,6 +353,8 @@ import { GamesSeasonComponent } from './games-season';
   `,
 })
 export class GamesBoardPageComponent {
+  protected readonly t = GAMES_TEXTS;
+  protected readonly league = LEAGUE_TEXTS;
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
   private readonly nicks = computed(
@@ -371,7 +370,9 @@ export class GamesBoardPageComponent {
   protected readonly seasonNames = this.seasons.map(s =>
     seasonLabel(Number(s)),
   );
-  protected readonly nextSaturday = nextSaturdayText(new Date());
+  protected readonly nextSaturday = computed(() =>
+    nextSaturdayText(new Date()),
+  );
   protected readonly current = computed(
     () => this.season() === this.seasons[0],
   );
@@ -409,12 +410,9 @@ export class GamesBoardPageComponent {
   protected readonly shown = computed<GamesView>(() =>
     this.views() ? this.view() : 'table',
   );
-  protected readonly viewNames = Object.values(VIEW_NAMES);
-  protected readonly viewName = computed(() => VIEW_NAMES[this.view()]);
-  protected choose(name: string) {
-    this.view.set(
-      GAMES_VIEWS.find(v => VIEW_NAMES[v] === name) ?? GAMES_VIEWS[0],
-    );
+  protected readonly viewKeys = GAMES_VIEWS;
+  protected choose(view: string) {
+    this.view.set(GAMES_VIEWS.find(v => v === view) ?? GAMES_VIEWS[0]);
   }
   private readonly service = inject(GameService);
   private readonly auth = inject(AuthService);
@@ -435,7 +433,10 @@ export class GamesBoardPageComponent {
   protected readonly loading = steadyLoading(this.feed.first);
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
   /** The head of the table, so its skeleton has the same columns. */
-  protected readonly skeletonColumns = ['Game', 'Date', 'Score:num', 'MVP'];
+  protected readonly skeletonColumns = computed(() => {
+    const { game, date, score } = GAMES_TEXTS();
+    return [game, date, `${score}:num`, 'MVP'];
+  });
 
   constructor() {
     effect(() => {
@@ -527,19 +528,36 @@ export class GamesBoardPageComponent {
 
   /** The filters offer choices: an MVP of the loaded games, a medal from S26/27 (S10.102). */
   private readonly baseFields: FilterField[] = [
-    { key: 'number', label: 'Game', type: 'number' },
-    { key: 'goals', label: 'Total goals', type: 'number' },
+    {
+      key: 'number',
+      get label() {
+        return GAMES_TEXTS().game;
+      },
+      type: 'number',
+    },
+    {
+      key: 'goals',
+      get label() {
+        return GAMES_TEXTS().filters.goals;
+      },
+      type: 'number',
+    },
     {
       key: 'captain',
-      label: 'Captain',
+      get label() {
+        return GAMES_TEXTS().filters.captain;
+      },
       type: 'choice',
       options: () => this.captainOptions(),
     },
     {
       key: 'result',
-      label: 'Result',
+      get label() {
+        return GAMES_TEXTS().filters.result;
+      },
       type: 'choice',
-      options: Object.values(RESULTS),
+      options: RESULTS,
+      nameOf: key => GAMES_TEXTS().results[key as Closeness],
     },
     {
       key: 'mvp',
@@ -557,9 +575,12 @@ export class GamesBoardPageComponent {
       ...this.baseFields,
       {
         key: 'medals',
-        label: 'Medal',
+        get label() {
+          return GAMES_TEXTS().filters.medal;
+        },
         type: 'choice',
-        options: Object.values(MVP_MEDAL_NAMES),
+        options: MEDALS,
+        nameOf: place => LEAGUE_TEXTS().medals[Number(place) as MvpPlace],
       },
     ],
     { key: 'number', dir: 'desc' },
@@ -616,32 +637,23 @@ export class GamesBoardPageComponent {
       result: resultOf(g.score),
       mvps: g.mvps,
       mvp: g.mvps.map(m => m.name),
-      medals: g.mvps.flatMap(m => (m.place ? MVP_MEDAL_NAMES[m.place] : [])),
+      medals: g.mvps.flatMap(m => (m.place ? String(m.place) : [])),
       draft: g.draft,
     })),
   );
   protected readonly rows = computed(() => this.tq().apply(this.list()));
 }
 
-const namesOf = (names: readonly string[]) =>
-  [...new Set(names)].sort((a, b) => a.localeCompare(b));
+const namesOf = (names: readonly string[]) => [...new Set(names)].sort(byName);
 
 /** How close the game was, for the ready filter (S10.189). */
-const RESULTS = {
-  draw: 'draw',
-  one: 'by one goal',
-  more: 'by two or more',
-} as const;
+const RESULTS = ['draw', 'one', 'more'] as const;
+type Closeness = (typeof RESULTS)[number];
 
-const resultOf = ([a, b]: readonly [number, number]) =>
-  a === b ? RESULTS.draw : Math.abs(a - b) === 1 ? RESULTS.one : RESULTS.more;
+const resultOf = ([a, b]: readonly [number, number]): Closeness =>
+  a === b ? 'draw' : Math.abs(a - b) === 1 ? 'one' : 'more';
+
+const MEDALS = ['1', '2', '3'] as const;
 
 /** MVP medals are given from the season S26/27 (S10.101). */
 const MEDALS_SINCE = 2027;
-
-const VIEW_NAMES: Record<GamesView, string> = {
-  posters: 'Posters',
-  season: 'Season',
-  goals: 'Goals',
-  table: 'Table',
-};

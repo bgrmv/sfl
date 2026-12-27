@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { GAME_STAGES } from '@entities/game';
+import { gameStageLook } from '@entities/game';
 import { KIT } from '@shared/ui/kit';
 import {
   wizardActions,
@@ -647,7 +647,7 @@ export class WizardActionsComponent {
   protected readonly w = inject(WizardState);
   private readonly todos = inject(WizardTodos);
   protected readonly save = this.w.saveStatus;
-  protected readonly stage = computed(() => GAME_STAGES[this.w.stage()]);
+  protected readonly stage = computed(() => gameStageLook(this.w.stage()));
   protected readonly reviewOpen = computed(
     () => this.w.open()[this.w.steps.length - 1] ?? false,
   );

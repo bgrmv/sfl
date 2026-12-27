@@ -4,23 +4,24 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import type { RibbonState } from './ribbon';
 
-/** The words of a state in the legend, in its order. */
-export const RIBBON_LEGEND: readonly (readonly [RibbonState, string])[] = [
-  ['played', 'Played'],
-  ['confirm', 'Your turn'],
-  ['draft', 'Waits for others'],
-  ['new', 'To finish'],
-  ['next', 'Next game'],
-  ['future', 'Planned'],
-  ['missed', 'No record'],
-  ['skipped', 'Skipped'],
+/** The states in the order of the legend. */
+const RIBBON_LEGEND: readonly RibbonState[] = [
+  'played',
+  'confirm',
+  'draft',
+  'new',
+  'next',
+  'future',
+  'missed',
+  'skipped',
 ];
 
 /** The short name of a state: `Your turn`. */
 export const ribbonLabel = (state: RibbonState): string =>
-  RIBBON_LEGEND.find(([s]) => s === state)?.[1] ?? state;
+  KIT_TEXTS().ribbon.names[state] ?? state;
 
 /** What a small cell of the legend shows, as the real one does. */
 const SAMPLE: Partial<Record<RibbonState, string>> = {
@@ -213,7 +214,7 @@ export class RibbonMarkComponent {
   template: `
     <ul
       class="legend"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="label() || t().ribbon.legend"
     >
       @for (s of shown(); track s) {
         <li><sfl-ribbon-mark [state]="s" /></li>
@@ -223,9 +224,11 @@ export class RibbonMarkComponent {
 })
 export class RibbonLegendComponent {
   readonly states = input.required<Iterable<RibbonState>>();
-  readonly label = input('What the cells look like');
+  /** Other words than the usual name of the legend. */
+  readonly label = input('');
+  protected readonly t = KIT_TEXTS;
   protected readonly shown = computed(() => {
     const has = new Set(this.states());
-    return RIBBON_LEGEND.map(([s]) => s).filter(s => has.has(s));
+    return RIBBON_LEGEND.filter(s => has.has(s));
   });
 }
