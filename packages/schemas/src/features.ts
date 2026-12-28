@@ -86,6 +86,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_GAMES_VIEWS: live(
     'Posters, the season and the course of each game next to the table (S10.181)',
   ),
+  FF_PUBLIC_GAMES_LADDER: live(
+    'The course of a game as a line of the score of each team (S10.220)',
+  ),
   FF_PUBLIC_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
   ),
@@ -389,6 +392,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_JOIN: false,
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
+  FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,
@@ -541,6 +545,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_JOIN: false,
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
+  FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,

@@ -1,8 +1,19 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PageLinkPipe, TeamNameComponent } from '@shared/ui/kit';
+import {
+  FeatureService,
+  PageLinkPipe,
+  TeamNameComponent,
+} from '@shared/ui/kit';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
 import { CourseChartComponent } from './course-chart';
+import { CourseLadderComponent } from './course-ladder';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
 
@@ -12,6 +23,7 @@ import { GAMES_TEXTS } from '../i18n';
   imports: [
     RouterLink,
     CourseChartComponent,
+    CourseLadderComponent,
     GameMvpsComponent,
     PageLinkPipe,
     TeamNameComponent,
@@ -141,10 +153,17 @@ import { GAMES_TEXTS } from '../i18n';
               />
             </span>
           }
-          <sfl-course-chart
-            [game]="g"
-            [named]="first"
-          />
+          @if (ladder()) {
+            <sfl-course-ladder
+              [game]="g"
+              [named]="first"
+            />
+          } @else {
+            <sfl-course-chart
+              [game]="g"
+              [named]="first"
+            />
+          }
           @if (!first) {
             @for (s of g.sides; track $index) {
               <span
@@ -165,7 +184,7 @@ import { GAMES_TEXTS } from '../i18n';
       </a>
       @if (first) {
         <p class="how">
-          {{ t().course.how }}
+          {{ ladder() ? t().course.ladder : t().course.how }}
         </p>
       }
     }
@@ -174,6 +193,11 @@ import { GAMES_TEXTS } from '../i18n';
 export class GamesCourseComponent {
   protected readonly t = GAMES_TEXTS;
   protected readonly league = LEAGUE_TEXTS;
+  private readonly features = inject(FeatureService);
+  /** The line of each team (S10.220); without the flag, the columns of the lead. */
+  protected readonly ladder = computed(() =>
+    this.features.isOn('FF_PUBLIC_GAMES_LADDER'),
+  );
   /** Newest first. */
   readonly games = input.required<readonly GameCard[]>();
 }

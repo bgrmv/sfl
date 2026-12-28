@@ -29,6 +29,8 @@ export interface GameSide {
 export interface CourseGoal extends GoalStep {
   id: string;
   name: string;
+  /** "header", "pen.", "own goal"; empty for a goal by foot. */
+  mark: string;
   /** Goals ahead of the first draft after this goal; below zero the second is ahead. */
   lead: number;
 }
@@ -147,11 +149,19 @@ export function gameCard(
   const last = steps.at(-1);
   // An old game may have only a part of its goals in order: half a course would lie
   const whole = !!last && last.a === score[0] && last.b === score[1];
+  const words = t.scorers;
+  const markOf = (kind: string) =>
+    kind === 'head'
+      ? `${words.head}, +2`
+      : kind === 'penalty' || kind === 'own'
+        ? words[kind]
+        : '';
   const course = whole
     ? steps.map((step, i) => ({
         ...step,
         id: events[i].authorId,
         name: nameOf(events[i].authorId),
+        mark: markOf(events[i].kind),
         lead: step.a - step.b,
       }))
     : [];
