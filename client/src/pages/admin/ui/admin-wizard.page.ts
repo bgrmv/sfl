@@ -375,10 +375,11 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         [attr.data-state]="w.marks()[w.step()]"
         [title]="w.steps[w.step()]"
       >
-        <!-- While somebody else holds the lease the steps can be read, not changed -->
+        <!-- While somebody else holds the lease the steps can be read, not changed; Media and Review
+             lock what they have to themselves: the photos of a published game stay open (S15.21) -->
         <fieldset
           class="wz-lock"
-          [disabled]="w.locked()"
+          [disabled]="w.locked() && w.step() < 6"
         >
           @switch (w.step()) {
             @case (0) {

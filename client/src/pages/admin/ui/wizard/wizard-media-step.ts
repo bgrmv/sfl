@@ -7,9 +7,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { MediaService, mediaUrl } from '@entities/media';
+import { coverOf, durationText, MediaService, mediaUrl } from '@entities/media';
 import { MediaUploadComponent } from '../media-upload.component';
-import type { MediaDTO } from '@sfl/schemas';
+import { type MediaDTO, VIDEO_GAME_SECONDS } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
@@ -65,7 +65,7 @@ import { WizardState } from '../../model/wizard.state';
         <button
           sflBtn
           type="button"
-          [disabled]="w.locked()"
+          [disabled]="w.mediaLocked()"
           (click)="w.store.updateGame()"
         >
           Save the game
@@ -74,7 +74,7 @@ import { WizardState } from '../../model/wizard.state';
     } @else {
       <sfl-media-upload
         [fields]="fields()"
-        [disabled]="w.locked()"
+        [disabled]="w.mediaLocked()"
         (added)="add($event)"
       />
       @if (error()) {
@@ -88,7 +88,27 @@ import { WizardState } from '../../model/wizard.state';
       @if (loading()) {
         <sfl-state kind="loading" />
       } @else {
-        <h3 class="k-label">In this game · {{ items().length }}</h3>
+        <h3 class="k-label">
+          In this game · {{ items().length }}
+          @if (minutes(); as text) {
+            · {{ text }} of video
+          }
+        </h3>
+        @if (tooLong()) {
+          <p
+            class="k-callout"
+            role="status"
+          >
+            More than {{ allowed }} minutes of video in one game. It is allowed,
+            but the disk was counted for {{ allowed }}.
+          </p>
+        }
+        @if (items().length) {
+          <p class="k-hint">
+            The preview is what Home, Games and the page of the game show first.
+            Until you choose one, it is the first photo.
+          </p>
+        }
         <ul class="k-list">
           @for (m of items(); track m.id; let i = $index) {
             <li class="item">
@@ -110,6 +130,19 @@ import { WizardState } from '../../model/wizard.state';
                     change(m, { caption: $any($event.target).value.trim() })
                   "
                 />
+                @if (m.status !== 'hidden') {
+                  <label class="k-check">
+                    <input
+                      type="radio"
+                      name="wizard-cover"
+                      [attr.aria-label]="'Preview of the game, ' + name(m, i)"
+                      [checked]="cover() === m.id"
+                      [disabled]="!!saving()"
+                      (change)="choose(m)"
+                    />
+                    Preview of the game
+                  </label>
+                }
                 @if (m.playerIds.length) {
                   <div class="k-row">
                     @for (id of m.playerIds; track id) {
@@ -138,7 +171,7 @@ import { WizardState } from '../../model/wizard.state';
                   [label]="'Add a player, ' + name(m, i)"
                   [options]="others(m)"
                   [value]="null"
-                  [disabled]="saving() === m.id || w.locked()"
+                  [disabled]="saving() === m.id || w.mediaLocked()"
                   (valueChange)="mark(m, $event)"
                 />
               </div>
@@ -183,6 +216,21 @@ export class WizardMediaStepComponent {
     })),
   );
   protected readonly url = mediaUrl;
+  protected readonly cover = computed(
+    () => coverOf(this.items().filter(m => m.status !== 'hidden'))?.id,
+  );
+
+  /** The videos that lie on the server; those of YouTube take no place. */
+  private readonly seconds = computed(() =>
+    this.items().reduce((sum, m) => sum + (m.duration ?? 0), 0),
+  );
+  protected readonly minutes = computed(() =>
+    durationText({ duration: this.seconds() }),
+  );
+  protected readonly allowed = VIDEO_GAME_SECONDS / 60;
+  protected readonly tooLong = computed(
+    () => this.seconds() > VIDEO_GAME_SECONDS,
+  );
 
   constructor() {
     effect(onCleanup => {
@@ -238,6 +286,14 @@ export class WizardMediaStepComponent {
     );
   }
 
+  /** One preview in a game: the server takes the mark off the one before. */
+  protected choose(m: MediaDTO) {
+    const before = this.items();
+    // At once, so a refusal puts the mark back where it was
+    this.items.set(before.map(x => ({ ...x, cover: x.id === m.id })));
+    this.change(m, { cover: true }, undefined, () => this.items.set(before));
+  }
+
   protected mark(m: MediaDTO, id: string | null) {
     if (id) this.change(m, { playerIds: [...m.playerIds, id] });
   }
@@ -254,6 +310,7 @@ export class WizardMediaStepComponent {
     input: Parameters<MediaService['update']>[1],
     done: (updated: MediaDTO) => void = updated =>
       this.show(this.items().map(x => (x.id === updated.id ? updated : x))),
+    refused: () => void = () => undefined,
   ) {
     this.saving.set(m.id);
     this.error.set('');
@@ -262,7 +319,10 @@ export class WizardMediaStepComponent {
       .pipe(toResult())
       .subscribe(result => {
         this.saving.set(null);
-        if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+        if (!result.ok) {
+          refused();
+          return this.error.set(apiErrorMessage(result.error));
+        }
         done(result.value);
       });
   }

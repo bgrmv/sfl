@@ -23,16 +23,11 @@ import { duelView, gameView } from '../model/game-view';
 import { GameStoryComponent } from './game-story';
 import { GameCommentsComponent } from '@entities/comment';
 import {
+  GameAlbumComponent,
   type MediaNames,
   MediaService,
-  PhotoGridComponent,
 } from '@entities/media';
-import {
-  callName,
-  isDeceased,
-  PlayersService,
-  PlayersStore,
-} from '@entities/player';
+import { isDeceased, PlayersService, PlayersStore } from '@entities/player';
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
@@ -53,11 +48,11 @@ import { GAME_PAGE_TEXTS } from '../i18n';
   selector: 'sfl-game-board-page',
   imports: [
     CaptainsDuelComponent,
+    GameAlbumComponent,
     GameCommentsComponent,
     GameForecastComponent,
     GameStageComponent,
     GameStoryComponent,
-    PhotoGridComponent,
     RouterLink,
     TagChipsComponent,
     ...KIT,
@@ -484,6 +479,28 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           }
         </sfl-scoreboard>
 
+        <!-- The album of the game right under the score (S15.21) -->
+        @if (photos().length) {
+          <sfl-section
+            *sflFeature="'FF_PUBLIC_GAME_MEDIA'"
+            flag="FF_PUBLIC_GAME_MEDIA"
+            [title]="t().sections.media"
+          >
+            <sfl-game-album
+              [media]="photos()"
+              [people]="people()"
+            />
+            <a
+              *sflPage="'/media'"
+              class="k-link"
+              routerLink="/media"
+              [queryParams]="{ season: photos()[0].season, game: gameId() }"
+            >
+              {{ t().photos }}
+            </a>
+          </sfl-section>
+        }
+
         <!-- The order of the sections: S10.150, S10.149, S10.182 -->
         @if (v.forecast; as f) {
           <sfl-section
@@ -801,27 +818,6 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           </sfl-section>
         }
 
-        @if (photos().length) {
-          <sfl-section
-            *sflFeature="'FF_PUBLIC_GAME_MEDIA'"
-            flag="FF_PUBLIC_GAME_MEDIA"
-            [title]="t().sections.media"
-          >
-            <sfl-photo-grid
-              [photos]="photos().slice(0, 12)"
-              [people]="people()"
-            />
-            <a
-              *sflPage="'/media'"
-              class="k-link"
-              routerLink="/media"
-              [queryParams]="{ season: photos()[0].season, game: gameId() }"
-            >
-              {{ t().photos }}
-            </a>
-          </sfl-section>
-        }
-
         @if (v.published) {
           <sfl-section
             *sflFeature="'FF_PUBLIC_GAME_COMMENTS'"
@@ -912,17 +908,31 @@ export class GameBoardPageComponent {
         .find(g => g.number === Number(this.number()) && g.status !== 'furture')
         ?.id,
   );
-  /** The photos of the game; loaded again when another game is opened. */
+  /**
+   * The photos and videos of the game; loaded again when another game is opened. Those of a game that
+   * is not published come only to who keeps the photos, so its reviewers see the album too (S15.21).
+   */
   protected readonly photos = toSignal(
     toObservable(
-      computed(() =>
-        this.features.isOn('FF_PUBLIC_GAME_MEDIA') ? this.gameId() : undefined,
-      ),
+      computed(() => {
+        const gameId = this.gameId();
+        if (!gameId || !this.features.isOn('FF_PUBLIC_GAME_MEDIA')) return null;
+        const all = this.unpublished() && this.auth.can('media.manage');
+        return JSON.stringify({ gameId, all });
+      }),
     ).pipe(
-      switchMap(gameId =>
-        gameId ? this.mediaService.find({ gameId, sort: 'old' }) : of([]),
-      ),
-      catchError(() => of([])),
+      switchMap(asked => {
+        if (!asked) return of([]);
+        const { gameId, all } = JSON.parse(asked);
+        return this.mediaService
+          .find({
+            gameId,
+            sort: 'old',
+            limit: ALBUM_MAX,
+            ...(all ? { all, status: 'published' } : {}),
+          })
+          .pipe(catchError(() => of([])));
+      }),
     ),
     { initialValue: [] },
   );
@@ -993,9 +1003,6 @@ export class GameBoardPageComponent {
     () =>
       new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
   );
-  private readonly callNames = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
-  );
   private readonly deceased = computed(
     () =>
       new Set(
@@ -1026,7 +1033,6 @@ export class GameBoardPageComponent {
       this.system(),
       this.deceased(),
       this.numbers(),
-      this.callNames(),
     );
   });
 
@@ -1068,9 +1074,7 @@ export class GameBoardPageComponent {
   );
   protected readonly duel = computed(() => {
     const answer = this.duelAnswer();
-    return answer
-      ? duelView(answer, this.names(), this.system(), this.callNames())
-      : null;
+    return answer ? duelView(answer, this.names(), this.system()) : null;
   });
   /** The announcement; a game with goals is already played, even on its own day. */
   protected readonly upcoming = computed(() => {
@@ -1079,6 +1083,9 @@ export class GameBoardPageComponent {
     return played || !this.duel()?.upcoming ? null : this.duel();
   });
 }
+
+/** The whole album of a game; the server gives no more at once. */
+const ALBUM_MAX = 200;
 
 const filled = (game: IGameDTO) => game.statistics.length > 0;
 

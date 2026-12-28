@@ -7,6 +7,12 @@ import type { ScoreSides } from '../lib/team-label';
   selector: 'sfl-score-line',
   imports: [TeamNameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    /* Two whole names: the line breaks between the teams before it breaks inside a name */
+    sfl-team-name {
+      display: inline-block;
+    }
+  `,
   template: `
     <sfl-team-name
       [name]="of().a"

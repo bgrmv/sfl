@@ -514,6 +514,14 @@ export const MEDIA_MIME_TYPES = [
 ] as const;
 /** The largest photo, in bytes: a photo of 48 MP straight from a phone. */
 export const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
+/** Ten minutes compressed by the script take up to 200 MB (S15.20). */
+export const VIDEO_MAX_BYTES = 250 * 1024 * 1024;
+/** The moving preview of a video: the script makes some 400 KB (S15.22). */
+export const MOTION_MAX_BYTES = 2 * 1024 * 1024;
+/** How much video of one game the owner agreed to, in seconds: more is a warning, not a refusal. */
+export const VIDEO_GAME_SECONDS = 600;
+/** From here on it is time to decide on a larger disk (S15.20). */
+export const MEDIA_WARN_BYTES = 20 * 1024 ** 3;
 /** The copies of a photo, by the long side (S15.2). */
 export const MEDIA_SIZES = [320, 640, 1280, 2560] as const;
 /** The squares of an avatar (S15.4). */
@@ -527,7 +535,8 @@ const objectIdText = z.string().check(z.regex(/^[0-9a-f]{24}$/i, 'Not an id'));
 
 /**
  * A photo or a video as the server sends it (S15.3). The copies are at
- * `GET /media/:id/file?size=`; a video has its picture there and `videoId` of YouTube.
+ * `GET /media/:id/file?size=`. A video has its picture there and is itself either `videoId` of YouTube
+ * or, with `source: 'upload'`, the file at `GET /media/:id/video`.
  */
 export const mediaShape = z.object({
   id: z.string(),
@@ -547,7 +556,13 @@ export const mediaShape = z.object({
     z.object({ size: z.number(), width: z.number(), height: z.number() }),
   ),
   videoId: z.nullable(z.string()),
+  /** The length of an uploaded video in seconds (S15.20). */
+  duration: z.optional(z.number()),
+  /** It has a moving preview at `GET /media/:id/motion` (S15.22). */
+  motion: z.optional(z.boolean()),
   createdAt: z.nullable(z.string()),
+  /** Chosen as the preview of its game (S15.21); at most one in a game. */
+  cover: z.optional(z.boolean()),
   /** Opens the file of a photo that is not public; only for who keeps the photos. */
   key: z.optional(z.string()),
   /** The same file was there already: this is the old record, nothing was added. */
@@ -555,6 +570,19 @@ export const mediaShape = z.object({
 });
 export const mediaSchema = z.looseObject(mediaShape.shape);
 export const mediasSchema = z.array(mediaSchema);
+
+/** How many games `GET /media/covers` answers at once: a season has 53 Saturdays at most. */
+export const MEDIA_COVERS_MAX = 60;
+/** `GET /media/covers`: the preview of each game that has photos or videos (S15.21). */
+export const mediaCoversSchema = z.array(
+  z.object({
+    gameId: z.string(),
+    photos: z.int(),
+    videos: z.int(),
+    /** The chosen one, else the first photo, else the first video. */
+    cover: mediaSchema,
+  }),
+);
 
 const captionText = z
   .string()
@@ -568,7 +596,7 @@ const mediaPlayers = z
 
 /**
  * What goes with the file (`POST /media`, multipart: strings, lists by commas, an empty string
- * means "none") and changes it (`PATCH /media/:id`). With a game the season is the game's.
+ * means "none") and, with `cover`, changes it (`PATCH /media/:id`). With a game the season is the game's.
  */
 export const mediaInputSchema = z.object({
   caption: z.optional(captionText),
@@ -576,6 +604,12 @@ export const mediaInputSchema = z.object({
   season: z.optional(z.nullable(mediaSeason)),
   playerIds: z.optional(mediaPlayers),
   status: z.optional(z.enum(['published', 'hidden'])),
+});
+
+/** `PATCH /media/:id`: what a record can be changed to; `cover` makes it the preview of its game. */
+export const mediaPatchSchema = z.object({
+  ...mediaInputSchema.shape,
+  cover: z.optional(z.boolean()),
 });
 
 /** `POST /media/youtube`: a video by its address (S15.6). */
@@ -655,7 +689,7 @@ export const serverStatusSchema = z.object({
     /** The photos as uploaded, and their copies. */
     originals: fileSum,
     copies: fileSum,
-    /** The pictures of YouTube videos with their copies. */
+    /** The videos and their pictures. */
     videos: fileSum,
     avatars: fileSum,
     /** Files no photo of the album knows. */

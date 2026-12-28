@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 import { WizardTodos } from '../../model/wizard-todos';
 import { WizardState } from '../../model/wizard.state';
+import { WizardReviewMediaComponent } from './wizard-review-media';
 import { WizardStatsTableComponent } from './wizard-stats-table';
 
 /**
@@ -13,7 +14,12 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
  */
 @Component({
   selector: 'sfl-wizard-review-step',
-  imports: [RouterLink, WizardStatsTableComponent, ...KIT],
+  imports: [
+    RouterLink,
+    WizardReviewMediaComponent,
+    WizardStatsTableComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -154,6 +160,8 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       <sfl-wizard-stats-table [readonly]="true" />
     </section>
 
+    <sfl-wizard-review-media />
+
     <section
       class="wz-box"
       data-left
@@ -231,7 +239,7 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
           type="button"
           data-confirm
           [class.wz-ready]="!w.confirmBlock()"
-          [disabled]="!!w.confirmBlock() || w.store.saving()"
+          [disabled]="!!w.confirmBlock() || w.store.saving() || w.locked()"
           [title]="
             w.confirmBlock() ?? w.confirmEffect() + ': ' + w.publishEffect()
           "

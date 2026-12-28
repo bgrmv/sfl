@@ -87,6 +87,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Home, Fresh photos; hidden while there are no photos',
     '/home',
   ),
+  FF_PUBLIC_HOME_COVERS: block(
+    'Home, the preview of a game on its card; a game without photos has none',
+    '/home',
+  ),
   FF_PUBLIC_HOME_COMMENTS: block('Home, Latest comments', '/home'),
   FF_PUBLIC_HOME_LATEST_GAMES: block('Home, Latest games', '/home'),
   FF_PUBLIC_HOME_EXPLORE: block('Home, the tiles Explore', '/home'),
@@ -97,6 +101,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PUBLIC_GAMES_LIST: page('Games, the content of the page', '/games'),
   FF_PUBLIC_GAMES_VIEWS: block(
     'Games, posters, season and goals above the table',
+    '/games',
+  ),
+  FF_PUBLIC_GAMES_COVERS: block(
+    'Games, the preview on the posters and in Season; a game without photos has none',
     '/games',
   ),
   FF_PUBLIC_GAME_SCOREBOARD: block(
@@ -135,7 +143,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/games',
   ),
   FF_PUBLIC_GAME_STORY: block('A game, the story', '/games'),
-  FF_PUBLIC_GAME_MEDIA: block('A game, photo and video', '/games'),
+  FF_PUBLIC_GAME_MEDIA: block(
+    'A game, the album of photos and videos under the score',
+    '/games',
+  ),
   FF_PUBLIC_GAME_COMMENTS: block(
     'A game, the comments; FF_ADMIN_PAGE_COMMENTS checks them',
     '/games',
@@ -243,6 +254,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PUBLIC_COMPARE_BARS: block(
     'Compare, the board with shirts, the summary and the bars',
     '/compare',
+  ),
+  FF_PUBLIC_MEDIA_MOTION: element(
+    'The moving preview of a video: Home, Games, the page of a game',
+    '/games',
   ),
   FF_PUBLIC_MEDIA_PAGE: page(
     'Photo and video, the content of the page',
@@ -359,6 +374,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_ADMIN_PAGE_TAGS: page(
     'Admin, Tags; the tags in the card of a player',
     '/admin/tags',
+  ),
+  FF_ADMIN_MEDIA_VIDEO: element(
+    'Videos as files in Photo and video and on the step Media',
+    '/admin/media',
   ),
   FF_ADMIN_WIZARD_MEDIA: element('The wizard, the step Media', '/admin/wizard'),
   FF_PUBLIC_AVATAR_EDIT: element(

@@ -4,18 +4,23 @@ import {
   HttpStatus,
   Injectable,
   NotFoundException,
+  OnModuleInit,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { FIRST_SEASON, seasonOf, youtubeId } from '@sfl/domain';
 import type {
+  GameCover,
   MediaBulkInput,
   MediaDTO,
   MediaFolders,
   MediaInput,
+  MediaPatch,
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
+import { MEDIA_MAX_BYTES, MOTION_MAX_BYTES } from '@sfl/schemas';
 import {
   createHash,
   createHmac,
@@ -23,13 +28,28 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { Model, Types } from 'mongoose';
+import sharp from 'sharp';
 
 import { detectImageType, EXTENSIONS } from 'src/shared/images/image-type';
+import { checkMotion } from 'src/shared/images/motion';
 import { ImagesService } from 'src/shared/images/images.service';
+import { readMp4, VideoRefused } from 'src/shared/video/mp4';
 import { EnumGameStatus, Game } from '../games/game.schema';
+import { incomingDir } from './incoming';
 import type { MediaQuery } from './media.query';
 import { Media } from './media.schema';
 import { youtubePicture } from './youtube';
@@ -38,11 +58,15 @@ import { refusal } from 'src/shared/utils/refusal';
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
 /** What this service writes; anything else in the folder is not ours to touch. */
-const OURS = /^[0-9a-f-]{36}(-\d+)?\.(webp|jpg|png)$/;
+const OURS = /^[0-9a-f-]{36}(-\d+|-motion)?\.(webp|jpg|png|mp4)$/;
 
 type StoredMedia = Media & { _id: Types.ObjectId };
 type Origin = Pick<Media, 'kind' | 'source' | 'videoId'>;
 
+/** A file received to the disk. */
+type Received = { path: string; size: number } | undefined;
+
+const motionOf = (file: string) => `${baseOf(file)}-motion.webp`;
 const oid = (value: string) => new Types.ObjectId(value);
 const baseOf = (file: string) => file.replace(/\.\w+$/, '');
 const exists = (path: string) =>
@@ -54,7 +78,7 @@ const isDuplicate = (error: unknown) =>
   (error as { code?: number })?.code === 11000;
 
 @Injectable()
-export class MediaService {
+export class MediaService implements OnModuleInit {
   private readonly secret: string;
   /** The most the files may take together, in bytes (S15.12). */
   private readonly limit: number;
@@ -69,12 +93,91 @@ export class MediaService {
     this.limit = config.getOrThrow<number>('MEDIA_LIMIT_GB') * 1024 ** 3;
   }
 
+  /** What a stopped server left half received belongs to nobody. */
+  async onModuleInit() {
+    const dir = incomingDir(this.images.dir);
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+  }
+
   async upload(content: Buffer | undefined, input: MediaInput) {
     if (!content?.length) {
       throw new BadRequestException(refusal('PHOTO_REQUIRED'));
     }
     const hash = createHash('sha256').update(content).digest('hex');
     return this.add(content, hash, { kind: 'photo', source: 'upload' }, input);
+  }
+
+  /**
+   * A video compressed at home, with its picture (S15.20) and its moving preview (S15.22). They wait
+   * on the disk, the video is moved
+   * and never read whole: the container has 512 MB. The caller erases what is left of them.
+   */
+  async addVideo(
+    {
+      video: file,
+      picture,
+      motion,
+    }: { video: Received; picture?: Received; motion?: Received },
+    input: MediaInput,
+  ) {
+    if (!file?.size) throw new BadRequestException('There is no video');
+    if (picture && picture.size > MEDIA_MAX_BYTES) {
+      throw new PayloadTooLargeException('The picture of the video is too big');
+    }
+    if (motion && motion.size > MOTION_MAX_BYTES) {
+      throw new PayloadTooLargeException('The moving preview is over 2 MB');
+    }
+    const facts = await this.factsOf(file);
+    const moving = motion && (await readFile(motion.path));
+    if (moving) checkMotion(moving);
+    const sha = createHash('sha256');
+    await pipeline(createReadStream(file.path), sha);
+    const hash = sha.digest('hex');
+    const known = await this.known(hash);
+    if (known) return known;
+    const links = await this.links(input);
+    const size = file.size + (moving?.length ?? 0);
+    await this.needPlace(size);
+
+    const base = randomUUID();
+    const { variants, bytes } = await this.images.storePhoto(
+      picture ? await readFile(picture.path) : await plainPicture(facts),
+      base,
+    );
+    const path = join(this.images.dir, `${base}.mp4`);
+    try {
+      await rename(file.path, path);
+      if (moving) await writeFile(this.motionPath(path), moving);
+      const created = await this.model.create({
+        kind: 'video',
+        source: 'upload',
+        ...links,
+        file: `${base}.mp4`,
+        hash,
+        variants,
+        bytes: bytes + size,
+        duration: facts.duration,
+        ...(moving ? { motion: true } : {}),
+      });
+      return this.forStaff(created);
+    } catch (error) {
+      return this.undo(error, base, path, hash);
+    }
+  }
+
+  private async factsOf({ path, size }: { path: string; size: number }) {
+    const file = await open(path);
+    try {
+      return await readMp4(file, size);
+    } catch (error) {
+      if (error instanceof VideoRefused) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    } finally {
+      await file.close();
+    }
   }
 
   /** A video stays at YouTube; its picture is kept here (S15.6). */
@@ -110,12 +213,7 @@ export class MediaService {
     const known = await this.known(hash);
     if (known) return known;
     const links = await this.links(input);
-    if ((await this.space()) + content.length > this.limit) {
-      throw new HttpException(
-        'The place for photos is full: delete some, or ask the owner for more',
-        HttpStatus.INSUFFICIENT_STORAGE,
-      );
-    }
+    await this.needPlace(content.length);
 
     const base = randomUUID();
     const { variants, bytes, takenAt } = await this.images.storePhoto(
@@ -142,12 +240,30 @@ export class MediaService {
       });
       return this.forStaff(created);
     } catch (error) {
-      await unlink(path).catch(() => undefined);
-      await this.images.removePhoto(base);
-      // The same file came twice at once: the first one won
-      const other = isDuplicate(error) ? await this.known(hash) : null;
-      if (other) return other;
-      throw error;
+      return this.undo(error, base, path, hash);
+    }
+  }
+
+  private motionPath(file: string) {
+    return join(this.images.dir, motionOf(basename(file)));
+  }
+
+  private async undo(error: unknown, base: string, path: string, hash: string) {
+    await unlink(path).catch(() => undefined);
+    await unlink(this.motionPath(path)).catch(() => undefined);
+    await this.images.removePhoto(base);
+    // The same file came twice at once: the first one won
+    const other = isDuplicate(error) ? await this.known(hash) : null;
+    if (other) return other;
+    throw error;
+  }
+
+  private async needPlace(bytes: number) {
+    if ((await this.space()) + bytes > this.limit) {
+      throw new HttpException(
+        'The place for photos and videos is full: delete some, or ask the owner for more',
+        HttpStatus.INSUFFICIENT_STORAGE,
+      );
     }
   }
 
@@ -221,6 +337,52 @@ export class MediaService {
       status: { $ne: 'hidden' },
       gameId: { $nin: closed.map(g => g._id) },
     };
+  }
+
+  /** The preview of each of the games: the chosen one, else the first photo, else a video (S15.21). */
+  async covers(gameIds: readonly string[]): Promise<GameCover[]> {
+    const count = (kind: Media['kind']) => ({
+      $sum: { $cond: [{ $eq: ['$kind', kind] }, 1, 0] },
+    });
+    const games = await this.games
+      .find({
+        _id: { $in: gameIds },
+        status: EnumGameStatus.Published,
+        deletedAt: null,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    const rows = await this.model
+      .aggregate<{
+        _id: Types.ObjectId;
+        photos: number;
+        videos: number;
+        cover: StoredMedia;
+      }>([
+        {
+          $match: {
+            gameId: { $in: games.map(g => g._id) },
+            status: { $ne: 'hidden' },
+          },
+        },
+        // 'photo' goes before 'video'
+        { $sort: { cover: -1, kind: 1, at: 1, _id: 1 } },
+        {
+          $group: {
+            _id: '$gameId',
+            photos: count('photo'),
+            videos: count('video'),
+            cover: { $first: '$$ROOT' },
+          },
+        },
+      ])
+      .exec();
+    return rows.map(({ _id, cover, ...counts }) => ({
+      gameId: String(_id),
+      ...counts,
+      cover: this.model.hydrate(cover).toJSON() as unknown as MediaDTO,
+    }));
   }
 
   async folders(): Promise<MediaFolders> {
@@ -309,12 +471,13 @@ export class MediaService {
   async check({ apply }: { apply: boolean }) {
     const records = await this.model
       .find()
-      .select('file variants')
+      .select('file variants motion')
       .lean<StoredMedia[]>()
       .exec();
     const expected = new Map<string, string>();
     for (const m of records) {
       expected.set(m.file, String(m._id));
+      if (m.motion) expected.set(motionOf(m.file), String(m._id));
       for (const { size } of m.variants ?? []) {
         expected.set(`${baseOf(m.file)}-${size}.webp`, String(m._id));
       }
@@ -345,12 +508,40 @@ export class MediaService {
     };
   }
 
+  /** The record, if the asker may see its files: a public one, or the key is right. */
+  private async opened(id: string, key?: string) {
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    return media && (this.keyFits(id, key) || (await this.isPublic(media)))
+      ? media
+      : null;
+  }
+
+  /** Where an uploaded video is and how long it is in bytes; the caller reads the part asked for. */
+  async videoFile(id: string, key?: string) {
+    const media = await this.opened(id, key);
+    const path = media && join(this.images.dir, media.file);
+    const info =
+      path && isVideoFile(media)
+        ? await stat(path).catch(() => undefined)
+        : undefined;
+    if (!info) throw new NotFoundException('The video is not found');
+    return { path: path!, size: info.size, byKey: !!key };
+  }
+
+  /** The moving preview of a video (S15.22). */
+  async openMotion(id: string, key?: string) {
+    const media = await this.opened(id, key);
+    const path = media?.motion && this.motionPath(media.file);
+    if (!path || !(await exists(path))) {
+      throw new NotFoundException('The moving preview is not found');
+    }
+    return { stream: createReadStream(path), byKey: !!key };
+  }
+
   /** The smallest copy not smaller than asked, else the largest; never the original. */
   async openFile(id: string, size: number, key?: string) {
-    const media = await this.model.findById(id).lean<StoredMedia>().exec();
-    const open =
-      media && (this.keyFits(id, key) || (await this.isPublic(media)));
-    if (!open || !media.variants?.length) {
+    const media = await this.opened(id, key);
+    if (!media?.variants?.length) {
       throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     }
     const copy =
@@ -379,7 +570,9 @@ export class MediaService {
     )?.[0];
     return {
       stream: createReadStream(path),
-      type: type ?? 'application/octet-stream',
+      type: isVideoFile(media)
+        ? 'video/mp4'
+        : (type ?? 'application/octet-stream'),
       name: `sfl-${id}.${extension}`,
     };
   }
@@ -413,8 +606,9 @@ export class MediaService {
     return { ...json, key: this.keyOf(json.id) };
   }
 
-  async update(id: string, input: MediaInput) {
+  async update(id: string, { cover, ...input }: MediaPatch) {
     const set = await this.links(input);
+    if (set.gameId !== undefined) await this.leaveGame([id], set.gameId);
     if (input.gameId === undefined && input.season !== undefined) {
       const stored = await this.model.findById(id).select('gameId').lean();
       if (stored?.gameId) delete set.season;
@@ -423,13 +617,55 @@ export class MediaService {
       .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .exec();
     if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
-    return this.forStaff(media);
+    return cover === undefined
+      ? this.forStaff(media)
+      : this.setCover(media, cover);
+  }
+
+  /** The preview of a game is of that game only: in another one it is a photo like the others. */
+  private async leaveGame(ids: readonly string[], to: Types.ObjectId | null) {
+    await this.model.updateMany(
+      { _id: { $in: ids.map(oid) }, cover: true, gameId: { $ne: to } },
+      { $unset: { cover: 1 } },
+    );
+  }
+
+  private async setCover(media: StoredMedia, cover: boolean) {
+    const { _id, gameId } = media;
+    if (cover && !gameId) {
+      throw new BadRequestException(
+        'Only a photo of a game can be its preview',
+      );
+    }
+    const change = async () => {
+      if (cover) {
+        await this.model.updateMany(
+          { gameId, cover: true, _id: { $ne: _id } },
+          { $unset: { cover: 1 } },
+        );
+      }
+      return this.model
+        .findByIdAndUpdate(
+          _id,
+          cover ? { $set: { cover } } : { $unset: { cover: 1 } },
+          { returnDocument: 'after' },
+        )
+        .exec();
+    };
+    // Somebody chose another one between the two steps: the later choice wins
+    const changed = await change().catch(error => {
+      if (isDuplicate(error)) return change();
+      throw error;
+    });
+    if (!changed) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
+    return this.forStaff(changed);
   }
 
   /** Players are added, nobody marked before is lost; a season does not touch photos of games. */
   async bulk({ ids, addPlayerIds, season, ...rest }: MediaBulkInput) {
     const set = await this.links(rest);
     const filter = { _id: { $in: ids.map(oid) } };
+    if (set.gameId !== undefined) await this.leaveGame(ids, set.gameId);
     await this.model.updateMany(filter, {
       $set: set,
       ...(addPlayerIds?.length
@@ -464,6 +700,9 @@ export class MediaService {
     const media = await this.model.findByIdAndDelete(id).exec();
     if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     await unlink(join(this.images.dir, media.file)).catch(() => undefined);
+    if (media.motion) {
+      await unlink(this.motionPath(media.file)).catch(() => undefined);
+    }
     await this.images.removePhoto(baseOf(media.file));
     return null;
   }
@@ -531,6 +770,15 @@ export class MediaService {
     return report;
   }
 }
+
+const isVideoFile = (media: Pick<Media, 'kind' | 'source'>) =>
+  media.kind === 'video' && media.source === 'upload';
+
+/** A video without a picture: a dark one of its shape, the sign of a video is drawn over it. */
+const plainPicture = ({ width, height }: { width: number; height: number }) =>
+  sharp({ create: { width, height, channels: 3, background: '#1d1d1b' } })
+    .png()
+    .toBuffer();
 
 const UNTAGGED = { 'tagIds.0': { $exists: false } };
 

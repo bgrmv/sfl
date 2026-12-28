@@ -44,6 +44,21 @@ const NO_HISTORY = {
 const ids = (rows: { id: string }[]) => rows.map(r => r.id);
 
 describe('draft pool (S10.84)', () => {
+  it('a player is called by the name and still found by the nickname (S10.95)', () => {
+    const boss = {
+      ...player('z', 'Zane P.'),
+      wholeName: 'Zane Petrov',
+      user: { name: 'Zane', surname: 'Petrov', nickname: 'Boss' },
+    };
+    const rows = draftPool([...PLAYERS, boss], {
+      activity: NO_HISTORY,
+      system: 'Ancient',
+      season: '2026',
+      query: 'boss',
+    });
+    expect(rows.map(r => r.name)).toEqual(['Zane Petrov']);
+  });
+
   it('filters by "is / is not": the active, the rare, the recent captains, both at once', () => {
     const pool = (filters: SelectFilterState) =>
       ids(

@@ -1,4 +1,4 @@
-import { MEDIA_PAGE_MAX } from '@sfl/schemas';
+import { MEDIA_COVERS_MAX, MEDIA_PAGE_MAX } from '@sfl/schemas';
 import { z } from 'zod';
 
 const id = z.string().regex(/^[0-9a-f]{24}$/i, 'Not an id');
@@ -7,6 +7,15 @@ const ids = z
   .transform(text => text.split(',').filter(Boolean))
   .pipe(z.array(id).max(40));
 const flag = z.enum(['true', 'false']).transform(value => value === 'true');
+
+/** `GET /media/covers`: the games on the page (S15.21). */
+export const mediaCoversQuerySchema = z.object({
+  gameIds: z
+    .string()
+    .transform(text => text.split(',').filter(Boolean))
+    .pipe(z.array(id).min(1).max(MEDIA_COVERS_MAX)),
+});
+export type MediaCoversQuery = z.output<typeof mediaCoversQuerySchema>;
 
 /** `GET /media`: the filters of the album. An empty parameter is the same as none. */
 export const mediaQuerySchema = z.preprocess(

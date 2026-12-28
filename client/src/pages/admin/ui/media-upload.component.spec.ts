@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MediaService } from '@entities/media';
 import type { MediaDTO } from '@sfl/schemas';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { MediaUploadComponent } from './media-upload.component';
 
@@ -13,10 +13,15 @@ const file = (name: string, size = 1) => {
 const refused = (message: string) =>
   throwError(() => ({ status: 400, code: 'BAD_REQUEST', message }));
 
-function setup(upload = vi.fn(), addYoutube = vi.fn()) {
+function setup(upload = vi.fn(), addYoutube = vi.fn(), uploadVideo = vi.fn()) {
   TestBed.overrideComponent(MediaUploadComponent, {
     set: {
-      providers: [{ provide: MediaService, useValue: { upload, addYoutube } }],
+      providers: [
+        {
+          provide: MediaService,
+          useValue: { upload, addYoutube, uploadVideo },
+        },
+      ],
     },
   });
   const fixture = TestBed.createComponent(MediaUploadComponent);
@@ -39,7 +44,17 @@ function setup(upload = vi.fn(), addYoutube = vi.fn()) {
     [...el.querySelectorAll('li')].map(li =>
       li.textContent!.replace(/\s+/g, ' ').trim(),
     );
-  return { el, fixture, added, pick, rows, settle, upload, addYoutube };
+  return {
+    el,
+    fixture,
+    added,
+    pick,
+    rows,
+    settle,
+    upload,
+    addYoutube,
+    uploadVideo,
+  };
 }
 
 describe('MediaUploadComponent', () => {
@@ -71,6 +86,63 @@ describe('MediaUploadComponent', () => {
       'IMG_1.HEIC: not added — HEIC of an iPhone cannot be read: save it as JPEG',
     ]);
     expect(w.el.textContent).toContain('Try the failed ones again');
+  });
+
+  it('a video goes with the picture of its name; other pictures are photos (S15.20)', async () => {
+    const answer = new Subject<{ id: string }>();
+    const uploadVideo = vi.fn<(...sent: unknown[]) => typeof answer>(
+      () => answer,
+    );
+    const w = setup(
+      vi.fn(() => of({ id: 'p' })),
+      vi.fn(),
+      uploadVideo,
+    );
+    const [cover, video, photo, motion] = [
+      'Goal.jpg',
+      'goal.mp4',
+      'team.jpg',
+      'goal.webp',
+    ].map(n => file(n));
+    await w.pick([cover, video, photo, motion]);
+    expect(uploadVideo.mock.calls[0].slice(0, 3)).toEqual([
+      video,
+      { cover, motion },
+      { gameId: 'g1' },
+    ]);
+    (uploadVideo.mock.calls[0][3] as (share: number) => void)(0.427);
+    w.fixture.detectChanges();
+    expect(w.rows()[0]).toBe('goal.mp4: uploading… 42%');
+
+    answer.next({ id: 'v' });
+    answer.complete();
+    await vi.waitFor(() => {
+      w.fixture.detectChanges();
+      expect(w.rows()).toEqual(['goal.mp4: added', 'team.jpg: added']);
+    });
+    expect(w.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a video straight from a phone and one over the limit are not sent, a failed one keeps its picture', async () => {
+    const uploadVideo = vi.fn<
+      (...sent: unknown[]) => ReturnType<typeof refused>
+    >(() => refused('No place'));
+    const w = setup(vi.fn(), vi.fn(), uploadVideo);
+    const cover = file('a.jpg');
+    await w.pick([
+      file('IMG_1.MOV'),
+      file('long.mp4', 251 * 1024 * 1024),
+      file('a.mp4'),
+      cover,
+    ]);
+    expect(w.rows()[0]).toContain('compress it with sfl-video.cmd');
+    expect(w.rows()[1]).toContain('over 250 MB');
+    expect(uploadVideo).toHaveBeenCalledTimes(1);
+    [...w.el.querySelectorAll('button')]
+      .find(b => b.textContent!.includes('Try the failed'))!
+      .click();
+    await w.settle();
+    expect(uploadVideo.mock.calls[1][1]).toEqual({ cover, motion: null });
   });
 
   it('a video is sent only with an address of YouTube, a refusal is told', async () => {

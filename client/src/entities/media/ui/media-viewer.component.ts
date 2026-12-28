@@ -15,12 +15,21 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import type { MediaDTO } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
-import { mediaBox, mediaSrcset, mediaUrl } from '../lib/media-url';
+import {
+  isVideoFile,
+  mediaBox,
+  mediaSrcset,
+  mediaUrl,
+  videoUrl,
+} from '../lib/media-url';
 import { MEDIA_TEXTS } from '../i18n';
 
 /** Names by id: the viewer knows neither players nor tags, the page that opens it does. */
 export type MediaNames = ReadonlyMap<string, { label: string; link: string[] }>;
 export const NO_NAMES: MediaNames = new Map();
+
+/** A shorter move of the finger is a press or a scroll, in pixels. */
+const SWIPE = 48;
 
 /**
  * One photo or video over the page (S15.9): the arrows go through the list, Esc closes, the focus
@@ -30,8 +39,8 @@ export const NO_NAMES: MediaNames = new Map();
 @Component({
   selector: 'sfl-media-viewer',
   host: {
-    '(keydown.arrowleft)': 'go(-1)',
-    '(keydown.arrowright)': 'go(1)',
+    '(keydown.arrowleft)': 'arrow($event, -1)',
+    '(keydown.arrowright)': 'arrow($event, 1)',
   },
   imports: [NgTemplateOutlet, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +71,13 @@ export const NO_NAMES: MediaNames = new Map();
       max-width: 100%;
       height: auto;
       max-height: 65dvh;
+    }
+    .stage video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 65dvh;
+      background: #000;
     }
     .stage iframe {
       width: 100%;
@@ -143,8 +159,24 @@ export const NO_NAMES: MediaNames = new Map();
             {{ t().close }}
           </button>
         </div>
-        <div class="stage">
-          @if (m.videoId && playing()) {
+        <div
+          class="stage"
+          (touchstart)="touch($event)"
+          (touchend)="swipe($event)"
+        >
+          @if (isFile(m)) {
+            <!-- Nothing of the video is loaded before a press: only its picture -->
+            <video
+              controls
+              playsinline
+              preload="none"
+              [attr.aria-label]="title(m)"
+              [src]="videoUrl(m)"
+              [poster]="url(m, 1280)"
+              [width]="box(m).width"
+              [height]="box(m).height"
+            ></video>
+          } @else if (m.videoId && playing()) {
             <iframe
               [src]="player()"
               [title]="title(m)"
@@ -232,8 +264,8 @@ export const NO_NAMES: MediaNames = new Map();
             <a
               sflBtn
               variant="ghost"
-              [href]="url(m, 2560)"
-              [attr.download]="'sfl-' + m.id + '.webp'"
+              [href]="isFile(m) ? videoUrl(m) : url(m, 2560)"
+              [attr.download]="'sfl-' + m.id + (isFile(m) ? '.mp4' : '.webp')"
             >
               {{ t().download }}
             </a>
@@ -346,6 +378,8 @@ export class MediaViewerComponent {
 
   protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
+  protected readonly videoUrl = videoUrl;
+  protected readonly isFile = isVideoFile;
   protected readonly srcset = mediaSrcset;
   protected readonly box = mediaBox;
 
@@ -364,6 +398,30 @@ export class MediaViewerComponent {
     this.at.update(i =>
       Math.min(Math.max(i + step, 0), this.items().length - 1),
     );
+  }
+
+  /** In a video the arrows rewind it. */
+  protected arrow({ target }: Event, step: number) {
+    if (!(target instanceof HTMLVideoElement)) this.go(step);
+  }
+
+  private from: { x: number; y: number } | null = null;
+  /** One finger only: two are zooming the photo. On a video the finger moves its slider. */
+  protected touch({ touches, target }: TouchEvent) {
+    if (target instanceof HTMLVideoElement) return;
+    const { clientX: x, clientY: y } = touches[0];
+    this.from = touches.length === 1 ? { x, y } : null;
+  }
+  protected swipe({ changedTouches }: TouchEvent) {
+    const from = this.from;
+    this.from = null;
+    // A zoomed page is moved by the finger, not turned
+    if (!from || (globalThis.visualViewport?.scale ?? 1) > 1.05) return;
+    const x = changedTouches[0].clientX - from.x;
+    const y = changedTouches[0].clientY - from.y;
+    if (Math.abs(x) >= SWIPE && Math.abs(x) > 2 * Math.abs(y)) {
+      this.go(x < 0 ? 1 : -1);
+    }
   }
 
   protected named(ids: readonly string[], names: MediaNames) {

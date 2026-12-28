@@ -42,7 +42,7 @@ describe('API: media', () => {
   });
 
   const auth = () => ({ Authorization: bearer(t) });
-  const files = () => readdirSync(dir).filter(name => name !== 'avatars');
+  const files = () => readdirSync(dir).filter(name => name.includes('.'));
   const upload = async (
     fields: Record<string, string> = {},
     content?: Buffer,
@@ -415,6 +415,133 @@ describe('API: media', () => {
       const stored = await t.model('Media').findById(id);
       expect(stored.toJSON().playerIds).toEqual([stays]);
     });
+  });
+
+  describe('the preview of a game (S15.21)', () => {
+    const covers = async (...gameIds: string[]) => {
+      const res = await t
+        .api()
+        .get('/rest/media/covers')
+        .query({ gameIds: gameIds.join(',') });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return res.body.data as {
+        gameId: string;
+        photos: number;
+        videos: number;
+        cover: { id: string; cover?: boolean };
+      }[];
+    };
+    const patch = (id: string, body: object) =>
+      t.api().patch(`/rest/media/${id}`).set(auth()).send(body);
+
+    it('is the first photo until one is chosen; a new choice replaces the old one', async () => {
+      const gameId = await game('published');
+      const empty = await game('published');
+      const a = await add({ gameId });
+      const b = await add({ gameId });
+      const c = await add({ gameId });
+      expect(await covers(gameId, empty)).toEqual([
+        expect.objectContaining({
+          gameId,
+          photos: 3,
+          videos: 0,
+          cover: expect.objectContaining({ id: a.id }),
+        }),
+      ]);
+
+      for (const { id } of [b, c]) {
+        const res = await patch(id, { cover: true });
+        expect(res.body.data).toMatchObject({ id, cover: true });
+        expect((await covers(gameId))[0].cover.id).toBe(id);
+      }
+      expect(
+        await t.model('Media').countDocuments({
+          gameId: new Types.ObjectId(gameId),
+          cover: true,
+        }),
+      ).toBe(1);
+
+      await patch(c.id, { cover: false });
+      expect((await covers(gameId))[0].cover.id).toBe(a.id);
+    });
+
+    it('a photo is before a video, a video alone is the preview too', async () => {
+      const gameId = await game('published');
+      const video = await add({ gameId });
+      await t
+        .model('Media')
+        .updateOne({ _id: video.id }, { $set: { kind: 'video' } });
+      expect(await covers(gameId)).toMatchObject([
+        { photos: 0, videos: 1, cover: { id: video.id } },
+      ]);
+      const photo = await add({ gameId });
+      expect(await covers(gameId)).toMatchObject([
+        { photos: 1, videos: 1, cover: { id: photo.id } },
+      ]);
+      await t.api().delete(`/rest/media/${video.id}`).set(auth());
+    });
+
+    it('a draft has none, a hidden choice gives way to the next one', async () => {
+      const draft = await game('draft');
+      const inDraft = await add({ gameId: draft });
+      await patch(inDraft.id, { cover: true });
+      expect(await covers(draft)).toEqual([]);
+
+      const gameId = await game('published');
+      const a = await add({ gameId });
+      const b = await add({ gameId });
+      await patch(b.id, { cover: true });
+      await patch(b.id, { status: 'hidden' });
+      expect(await covers(gameId)).toMatchObject([
+        { photos: 1, cover: { id: a.id } },
+      ]);
+    });
+
+    it('needs a game; leaving the game ends it, one by one and in bulk', async () => {
+      expect((await patch((await add()).id, { cover: true })).status).toBe(400);
+      const [from, to] = [await game('published'), await game('published')];
+      const kept = await add({ gameId: to });
+      await patch(kept.id, { cover: true });
+      const one = await add({ gameId: from });
+      const two = await add({ gameId: from });
+
+      await patch(one.id, { cover: true });
+      const moved = await patch(one.id, { gameId: to });
+      expect(moved.status).toBe(200);
+      expect(moved.body.data.cover).toBeUndefined();
+      await patch(two.id, { cover: true });
+      const bulk = await t
+        .api()
+        .patch('/rest/media/bulk')
+        .set(auth())
+        .send({ ids: [two.id], gameId: to });
+      expect(bulk.status).toBe(200);
+      expect((await covers(to))[0].cover.id).toBe(kept.id);
+
+      // Saying the same game again changes nothing
+      await patch(kept.id, { gameId: to });
+      expect((await covers(to))[0].cover.cover).toBe(true);
+    });
+
+    it('two choices at once leave one', async () => {
+      const gameId = await game('published');
+      const list = [await add({ gameId }), await add({ gameId })];
+      await Promise.all(list.map(m => patch(m.id, { cover: true })));
+      expect(
+        await t.model('Media').countDocuments({
+          gameId: new Types.ObjectId(gameId),
+          cover: true,
+        }),
+      ).toBe(1);
+    });
+
+    it.each(['', 'nope', Array(61).fill('64b7f0f0f0f0f0f0f0f0f0f0').join(',')])(
+      'the games %# asked wrongly are a 400',
+      async gameIds => {
+        const res = await t.api().get('/rest/media/covers').query({ gameIds });
+        expect(res.status).toBe(400);
+      },
+    );
   });
 
   describe('a video of YouTube', () => {

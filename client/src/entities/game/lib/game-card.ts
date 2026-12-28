@@ -35,6 +35,7 @@ export interface CourseGoal extends GoalStep {
 
 /** A game as the views of the games page draw it (S10.181): the first draft, then the second. */
 export interface GameCard {
+  id: string;
   number: number;
   season: number;
   link: (string | number)[];
@@ -107,8 +108,6 @@ function scorersOf(
 export function gameCard(
   game: IGameDTO,
   names: ReadonlyMap<string, string>,
-  /** How the captains name the teams (`callName`). */
-  teamNames: ReadonlyMap<string, string> = names,
 ): GameCard {
   const t = GAME_TEXTS();
   const league = LEAGUE_TEXTS();
@@ -119,7 +118,7 @@ export function gameCard(
     statistics.find(s => s.playerId === meta.captainFirstDraft && s.isCaptain)
       ?.teamId ?? game.teams[0]?.id;
   const bId = game.teams.find(t => t.id !== aId)?.id;
-  const labels = teamLabels({ ...game, statistics }, id => teamNames.get(id));
+  const labels = teamLabels({ ...game, statistics }, id => names.get(id));
   const score: [number, number] = [
     meta.scoreFirstDraft ?? 0,
     meta.scoreSecondDraft ?? 0,
@@ -165,6 +164,7 @@ export function gameCard(
   const places = new Map(statistics.map(s => [s.playerId, s.mvpPlace]));
 
   return {
+    id: game.id,
     number: game.number,
     season: game.season,
     link: ['/games/details', game.season, game.number],

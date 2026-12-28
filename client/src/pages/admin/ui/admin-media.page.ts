@@ -9,7 +9,12 @@ import {
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { GameService, GamesStore } from '@entities/game';
-import { type MediaFilter, MediaService, mediaUrl } from '@entities/media';
+import {
+  durationText,
+  type MediaFilter,
+  MediaService,
+  mediaUrl,
+} from '@entities/media';
 import {
   offeredPlayers,
   PlayersService,
@@ -23,6 +28,7 @@ import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
 import {
   type ApiResult,
   MEDIA_BULK_MAX,
+  MEDIA_WARN_BYTES,
   type MediaDTO,
   type MediaInput,
   type MediaSummary,
@@ -105,6 +111,15 @@ type Queue = (typeof QUEUES)[number];
           {{ s.hidden }} hidden · {{ s.untagged }} without tags ·
           {{ space(s.bytes) }} of {{ space(s.limit) }} on the disk
         </p>
+        @if (s.bytes >= warnFrom) {
+          <p
+            class="k-callout"
+            role="status"
+          >
+            Photos and videos take over {{ space(warnFrom) }}. It is time to
+            decide on a larger disk or a storage in the cloud.
+          </p>
+        }
       }
       <sfl-card
         flag="FF_ADMIN_PAGE_MEDIA"
@@ -373,6 +388,18 @@ type Queue = (typeof QUEUES)[number];
                     />
                   </span>
                 </span>
+                @if (m.gameId && m.status !== 'hidden') {
+                  <label class="k-check">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Preview of the game, ' + name(m, i)"
+                      [checked]="!!m.cover"
+                      [disabled]="saving() === m.id"
+                      (change)="preview(m, $any($event.target).checked)"
+                    />
+                    Preview
+                  </label>
+                }
                 @if (m.source === 'upload') {
                   <button
                     sflBtn
@@ -418,6 +445,7 @@ export class AdminMediaPageComponent {
 
   protected readonly url = mediaUrl;
   protected readonly space = space;
+  protected readonly warnFrom = MEDIA_WARN_BYTES;
   protected readonly queues = QUEUES;
   protected readonly seasons = Array.from(
     { length: seasonOf(new Date()) - FIRST_SEASON + 1 },
@@ -519,7 +547,11 @@ export class AdminMediaPageComponent {
   protected about(m: MediaDTO) {
     const byId = new Map(this.tags().map(t => [t.id, t.label]));
     return [
-      m.kind === 'video' ? 'YouTube' : '',
+      m.kind === 'video'
+        ? m.source === 'youtube'
+          ? 'YouTube'
+          : `Video ${durationText(m)}`
+        : '',
       m.season ? seasonLabel(m.season) : 'Year unknown',
       m.gameId ? this.gameName(m.gameId) : 'No game',
       ...m.playerIds.map(id => this.nameOf(id)),
@@ -605,6 +637,37 @@ export class AdminMediaPageComponent {
         if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
         this.replace([result.value]);
         this.notify.success('Caption saved');
+      });
+  }
+
+  /** What Home and Games show for the game (S15.21): one in a game, the first photo without it. */
+  protected preview(m: MediaDTO, cover: boolean) {
+    const before = this.items();
+    // At once, so a refusal puts the box back to what is stored
+    this.items.set(
+      before.map(x =>
+        x.id === m.id
+          ? { ...x, cover }
+          : cover && x.gameId === m.gameId
+            ? { ...x, cover: false }
+            : x,
+      ),
+    );
+    this.saving.set(m.id);
+    this.media
+      .update(m.id, { cover })
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set(null);
+        if (!result.ok) {
+          this.items.set(before);
+          return this.notify.fail(apiErrorMessage(result.error));
+        }
+        this.notify.success(
+          cover
+            ? 'It is the preview of the game now'
+            : 'The preview is the first photo of the game again',
+        );
       });
   }
 

@@ -29,7 +29,6 @@ import {
   captainRecord,
   rankingRows,
   seasonMetadata,
-  callName,
 } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { COMMENTS, PLAYERS, VOTES } from '@shared/dummy';
@@ -119,7 +118,7 @@ export class HomeComponent {
 
   protected readonly ribbon = computed(() =>
     seasonRibbon(this.games.gamesEntities(), this.season, this.today, id =>
-      this.callNames().get(id),
+      this.names().get(id),
     ),
   );
 
@@ -133,10 +132,6 @@ export class HomeComponent {
   private readonly names = computed(
     () =>
       new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
-  );
-  /** The captains in "Team Gromov". */
-  private readonly callNames = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
   );
 
   protected readonly last = computed(() => {

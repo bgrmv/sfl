@@ -69,11 +69,12 @@ const EVERY_MINUTE = 60_000;
 const FIELDS = [
   { key: 'weeks', name: 'Games (weeks)', value: 520, max: 5000 },
   { key: 'photos', name: 'Photos per game', value: 10, max: 500 },
-  { key: 'videos', name: 'Videos per game', value: 1, max: 50 },
+  // What the owner agreed to, and what the script makes at most (S15.20)
+  { key: 'videos', name: 'Minutes of video per game', value: 10, max: 500 },
   // A photo straight from a phone; the copies as S15.12 supposes
   { key: 'originalMb', name: 'One photo, MB', value: 4, max: 100 },
   { key: 'copiesMb', name: 'Its copies, MB', value: 1, max: 100 },
-  { key: 'videoMb', name: 'One video, MB', value: 100, max: 5000 },
+  { key: 'videoMb', name: 'One minute, MB', value: 20, max: 1000 },
 ] as const;
 type Field = (typeof FIELDS)[number]['key'];
 const EMPTY: ServerHistory = { step: 1, points: [] };
@@ -178,7 +179,7 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
         }
         <ul class="tiles">
           <li>
-            <div class="l">Photos</div>
+            <div class="l">Photos and videos</div>
             <div class="v">{{ space(albumBytes()) }}</div>
             <div class="k-small k-muted">
               of {{ space(s.media.limit) }} allowed · folder {{ s.media.dir }}
@@ -374,8 +375,8 @@ const EMPTY: ServerHistory = { step: 1, points: [] };
             </table>
           </div>
           <p class="k-hint">
-            {{ archive().photos }} photos and {{ archive().videos }} videos on
-            top of what is on the disk now.
+            {{ archive().photos }} photos and {{ archive().videos }} minutes of
+            video on top of what is on the disk now.
             @if (size(); as z) {
               The mean photo of the album today: {{ mb(z.original) }} MB and
               {{ mb(z.copies) }} MB of copies.
@@ -447,7 +448,7 @@ export class AdminServerPageComponent {
     [...this.history().points].reverse(),
   );
 
-  /** What the limit of the album counts: the photos, their copies, the pictures of videos. */
+  /** What the limit of the album counts: the photos, their copies, the videos. */
   protected readonly albumBytes = computed(() => {
     const media = this.status()?.media;
     return media
@@ -466,7 +467,7 @@ export class AdminServerPageComponent {
     return [
       { name: 'Photos as uploaded', ...originals },
       { name: 'Copies for the site', ...copies },
-      { name: 'Pictures of YouTube videos', ...videos },
+      { name: 'Videos and their pictures', ...videos },
       { name: 'Avatars', ...avatars },
       { name: 'Files without a photo in the album', ...unknown },
       {

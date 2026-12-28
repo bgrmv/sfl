@@ -158,7 +158,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
       page(
         'Content in the admin',
         'Admin',
-        'PAGE_COMMENTS PAGE_TAGS PAGE_MEDIA',
+        'PAGE_COMMENTS PAGE_TAGS PAGE_MEDIA MEDIA',
       ),
       page('Server and releases', 'Admin', 'PAGE_SERVER PAGE_RELEASES'),
     ],

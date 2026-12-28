@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { mvpTally, seasonRecords } from '@sfl/domain';
 import { KIT } from '@shared/ui/kit';
 import { GameMvpsComponent, type GameCard } from '@entities/game';
+import { GameCoverComponent, type GameCovers } from '@entities/media';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
 
@@ -27,7 +28,7 @@ const MVP_ROWS = 5;
  */
 @Component({
   selector: 'sfl-games-season',
-  imports: [RouterLink, GameMvpsComponent, ...KIT],
+  imports: [RouterLink, GameCoverComponent, GameMvpsComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -110,6 +111,9 @@ const MVP_ROWS = 5;
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
+    }
+    .pick sfl-game-cover {
+      border-radius: var(--sfl-radius);
     }
     .title {
       display: flex;
@@ -274,6 +278,12 @@ const MVP_ROWS = 5;
         aria-live="polite"
         data-picked
       >
+        @if (covers().get(g.id); as c) {
+          <sfl-game-cover
+            sizes="(max-width: 640px) 100vw, 600px"
+            [cover]="c"
+          />
+        }
         <div class="title">
           {{ league().game(g.number) }}, {{ g.date }}
           <span>{{ g.draft ? t().draft : g.note }}</span>
@@ -387,6 +397,7 @@ export class GamesSeasonComponent {
   protected readonly league = LEAGUE_TEXTS;
   /** The whole season, oldest first. */
   readonly games = input.required<readonly GameCard[]>();
+  readonly covers = input<GameCovers>(new Map());
   protected readonly places = [1, 2, 3] as const;
 
   /** The newest game until another one is pressed; a new season starts over. */

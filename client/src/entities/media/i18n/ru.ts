@@ -18,4 +18,7 @@ export const RU: MediaTexts = {
   people: 'На этом фото',
   tags: 'Теги',
   all: 'Все фото из списка',
+  photosCount: n => `${n} фото`,
+  videosCount: n => `${n} видео`,
+  openAll: n => `Открыть весь альбом: ${n}`,
 };

@@ -4636,6 +4636,80 @@
         "security": []
       }
     },
+    "/rest/media/video": {
+      "post": {
+        "operationId": "MediaController_video",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "MP4 of H.264 and AAC, up to 250 MB and 1280 px"
+                  },
+                  "cover": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Animated WebP, up to 2 MB and 640 px (S15.22)"
+                  },
+                  "caption": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "gameId": {
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "integer"
+                  },
+                  "playerIds": {
+                    "type": "string",
+                    "description": "Ids by commas"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["published", "hidden"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
+      }
+    },
     "/rest/media/youtube": {
       "post": {
         "operationId": "MediaController_youtube",
@@ -4686,6 +4760,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MediaFolders"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
+    "/rest/media/covers": {
+      "get": {
+        "operationId": "MediaController_covers",
+        "parameters": [
+          {
+            "name": "gameIds",
+            "required": true,
+            "in": "query",
+            "description": "Up to 60 ids by commas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCovers"
                 }
               }
             }
@@ -4838,6 +4952,104 @@
         "security": []
       }
     },
+    "/rest/media/{id}/motion": {
+      "get": {
+        "operationId": "MediaController_motion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "description": "`key` of the record: opens one that is not public",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Some seconds of the video as an animated picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
+    "/rest/media/{id}/video": {
+      "get": {
+        "operationId": "MediaController_watch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "description": "`key` of the record: opens a video that is not public",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The video; 206 with the part named by `Range`",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
     "/rest/media/{id}/original": {
       "get": {
         "operationId": "MediaController_original",
@@ -4937,7 +5149,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MediaInput"
+                "$ref": "#/components/schemas/MediaPatch"
               }
             }
           }
@@ -8059,9 +8271,18 @@
             "nullable": true,
             "type": "string"
           },
+          "duration": {
+            "type": "number"
+          },
+          "motion": {
+            "type": "boolean"
+          },
           "createdAt": {
             "nullable": true,
             "type": "string"
+          },
+          "cover": {
+            "type": "boolean"
           },
           "key": {
             "type": "string"
@@ -8117,6 +8338,169 @@
             "type": "string",
             "enum": ["published", "hidden"]
           }
+        }
+      },
+      "MediaPatch": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "gameId": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "season": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1990,
+            "maximum": 2100
+          },
+          "playerIds": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["published", "hidden"]
+          },
+          "cover": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaCovers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "gameId": {
+              "type": "string"
+            },
+            "photos": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "videos": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "cover": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["photo", "video"]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": ["upload", "youtube"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["published", "hidden"]
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "season": {
+                  "nullable": true,
+                  "type": "number"
+                },
+                "takenAt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "gameId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "playerIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tagIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "variants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "size": {
+                        "type": "number"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["size", "width", "height"],
+                    "additionalProperties": false
+                  }
+                },
+                "videoId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "duration": {
+                  "type": "number"
+                },
+                "motion": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "cover": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "duplicate": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "source",
+                "status",
+                "caption",
+                "season",
+                "takenAt",
+                "gameId",
+                "playerIds",
+                "tagIds",
+                "variants",
+                "videoId",
+                "createdAt"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "required": ["gameId", "photos", "videos", "cover"],
+          "additionalProperties": false
         }
       },
       "MediaBulk": {
@@ -8774,9 +9158,18 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "duration": {
+                  "type": "number"
+                },
+                "motion": {
+                  "type": "boolean"
+                },
                 "createdAt": {
                   "nullable": true,
                   "type": "string"
+                },
+                "cover": {
+                  "type": "boolean"
                 },
                 "key": {
                   "type": "string"
