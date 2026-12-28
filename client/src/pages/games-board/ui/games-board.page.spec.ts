@@ -33,7 +33,8 @@ const game = (number: number, status: string) => ({
 });
 
 const people = [
-  { id: 'p1', displayName: 'Otter' },
+  // The nickname never stands for the team (the owner, 2026-12-28)
+  { id: 'p1', displayName: 'Otter', user: { nickname: 'Boss' } },
   { id: 'p2', displayName: 'Wolf' },
   { id: 'p3', displayName: 'Lynx' },
 ];

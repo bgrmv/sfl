@@ -20,7 +20,6 @@ import {
 import {
   PlayersService,
   allSeasons,
-  callName,
   captainRows,
   gamesToActivity,
   rankingRows,
@@ -400,9 +399,6 @@ export class HomeLayoutComponent {
     });
   }
 
-  private readonly teamNames = computed(
-    () => new Map(this.players().map(p => [p.id, callName(p)])),
-  );
   private readonly real = computed(() =>
     this.games().filter(g => g.status !== EnumGameStatus.Furture),
   );
@@ -410,7 +406,6 @@ export class HomeLayoutComponent {
     lastGames(
       [...(this.around()?.before ?? []), ...this.real()],
       new Map(this.players().map(p => [p.id, p.displayName])),
-      this.teamNames(),
     ),
   );
   /** The season before answers later: its game must not flash as the last one. */

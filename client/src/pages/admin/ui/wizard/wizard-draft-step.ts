@@ -627,7 +627,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 <b>
                   <sfl-person-name
                     [of]="p.id"
-                    [text]="p.displayName"
+                    [text]="p.name"
                   />
                   &ngsp;
                   @if (p.isNew && w.showsNew()) {
@@ -656,7 +656,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   type="button"
                   [style.--team]="w.teamColor(team.id)"
                   [attr.aria-label]="
-                    'Add ' + p.displayName + ' to ' + w.teamName(team.id)
+                    'Add ' + p.name + ' to ' + w.teamName(team.id)
                   "
                   [attr.title]="'Add to ' + w.teamName(team.id)"
                   (click)="pickTo(p.id, team.id)"
