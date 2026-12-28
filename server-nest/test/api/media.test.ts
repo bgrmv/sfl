@@ -42,7 +42,7 @@ describe('API: media', () => {
   });
 
   const auth = () => ({ Authorization: bearer(t) });
-  const files = () => readdirSync(dir).filter(name => name !== 'avatars');
+  const files = () => readdirSync(dir).filter(name => name.includes('.'));
   const upload = async (
     fields: Record<string, string> = {},
     content?: Buffer,

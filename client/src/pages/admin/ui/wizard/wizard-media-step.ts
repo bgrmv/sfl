@@ -7,9 +7,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { coverOf, MediaService, mediaUrl } from '@entities/media';
+import { coverOf, durationText, MediaService, mediaUrl } from '@entities/media';
 import { MediaUploadComponent } from '../media-upload.component';
-import type { MediaDTO } from '@sfl/schemas';
+import { type MediaDTO, VIDEO_GAME_SECONDS } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { injectNotifier } from '@shared/store/inject-notifier';
@@ -88,7 +88,21 @@ import { WizardState } from '../../model/wizard.state';
       @if (loading()) {
         <sfl-state kind="loading" />
       } @else {
-        <h3 class="k-label">In this game · {{ items().length }}</h3>
+        <h3 class="k-label">
+          In this game · {{ items().length }}
+          @if (minutes(); as text) {
+            · {{ text }} of video
+          }
+        </h3>
+        @if (tooLong()) {
+          <p
+            class="k-callout"
+            role="status"
+          >
+            More than {{ allowed }} minutes of video in one game. It is allowed,
+            but the disk was counted for {{ allowed }}.
+          </p>
+        }
         @if (items().length) {
           <p class="k-hint">
             The preview is what Home, Games and the page of the game show first.
@@ -204,6 +218,18 @@ export class WizardMediaStepComponent {
   protected readonly url = mediaUrl;
   protected readonly cover = computed(
     () => coverOf(this.items().filter(m => m.status !== 'hidden'))?.id,
+  );
+
+  /** The videos that lie on the server; those of YouTube take no place. */
+  private readonly seconds = computed(() =>
+    this.items().reduce((sum, m) => sum + (m.duration ?? 0), 0),
+  );
+  protected readonly minutes = computed(() =>
+    durationText({ duration: this.seconds() }),
+  );
+  protected readonly allowed = VIDEO_GAME_SECONDS / 60;
+  protected readonly tooLong = computed(
+    () => this.seconds() > VIDEO_GAME_SECONDS,
   );
 
   constructor() {

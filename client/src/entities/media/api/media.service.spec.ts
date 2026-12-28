@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -69,6 +69,28 @@ describe('MediaService', () => {
     expect(form.has('gameId')).toBe(false);
     expect((form.get('file') as File).name).toBe('p.png');
     req.flush({ ok: true, data: PHOTO });
+  });
+
+  it('sends a video with its picture and tells how much is sent (S15.20)', () => {
+    const { service, http } = setup();
+    const sent: number[] = [];
+    let added: unknown;
+    service
+      .uploadVideo(
+        new File(['v'], 'goal.mp4'),
+        new File(['p'], 'goal.jpg'),
+        { gameId: 'g1' },
+        share => sent.push(share),
+      )
+      .subscribe(value => (added = value));
+    const req = http.expectOne(r => r.url.endsWith('/media/video'));
+    const form = req.request.body as FormData;
+    expect((form.get('cover') as File).name).toBe('goal.jpg');
+    expect(form.get('gameId')).toBe('g1');
+    req.event({ type: HttpEventType.UploadProgress, loaded: 1, total: 4 });
+    req.flush({ ok: true, data: PHOTO });
+    expect(sent).toEqual([0.25]);
+    expect(added).toEqual(PHOTO);
   });
 
   it('takes the original as a file', () => {

@@ -100,7 +100,11 @@ describe('PhotoGridComponent and the viewer', () => {
 
   it('YouTube is not on the page until the player is opened', () => {
     const { el, click } = setup([
-      photo('v', { kind: 'video', videoId: 'dQw4w9WgXcQ' }),
+      photo('v', {
+        kind: 'video',
+        source: 'youtube',
+        videoId: 'dQw4w9WgXcQ',
+      }),
     ]);
     click('Open Photo v');
     expect(el.querySelector('iframe')).toBeNull();
@@ -112,6 +116,27 @@ describe('PhotoGridComponent and the viewer', () => {
     expect(el.querySelector('iframe')?.src).toContain(
       'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
     );
+  });
+
+  it('a video of this site loads nothing before a press; its slider and arrows do not turn the page (S15.20)', () => {
+    const { el, click, title } = setup([
+      photo('v', { kind: 'video', source: 'upload', duration: 75 }),
+      photo('b'),
+    ]);
+    expect(el.querySelector('.video')?.textContent).toContain('1:15');
+    click('Open Photo v');
+    const video = el.querySelector('video')!;
+    expect(video.getAttribute('preload')).toBe('none');
+    expect(video.hasAttribute('playsinline')).toBe(true);
+    expect(video.getAttribute('src')).toMatch(/\/media\/v\/video$/);
+    expect(video.getAttribute('poster')).toContain('/media/v/file');
+    expect(el.querySelector('[download]')?.getAttribute('download')).toBe(
+      'sfl-v.mp4',
+    );
+    video.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(title()).toBe('Photo v');
   });
 
   it('a link to one photo opens it', () => {

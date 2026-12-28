@@ -25,7 +25,11 @@ const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
   ...over,
 });
 
-function setup(gameId: string | null, locked = false) {
+function setup(
+  gameId: string | null,
+  locked = false,
+  first: Partial<MediaDTO> = {},
+) {
   const mediaCount = signal(0);
   const updateGame = vi.fn();
   const w = {
@@ -36,7 +40,9 @@ function setup(gameId: string | null, locked = false) {
     nameOf: (id: string) => ({ p1: 'Falcon', p2: 'Viper' })[id] ?? '',
   };
   const media = {
-    find: vi.fn(() => of([photo('a', { gameId, playerIds: ['p1'] })])),
+    find: vi.fn(() =>
+      of([photo('a', { gameId, playerIds: ['p1'], ...first })]),
+    ),
     update: vi.fn((id: string, input: object): Observable<MediaDTO> =>
       of(photo(id, { gameId, ...input })),
     ),
@@ -81,6 +87,16 @@ describe('the step Media of the wizard', () => {
       expect.objectContaining({ gameId: 'g1', all: true }),
     );
     expect(w.mediaCount()).toBe(1);
+  });
+
+  it('counts the video of the game; over ten minutes is a warning, not a refusal (S15.20)', () => {
+    const video = (duration: number) =>
+      setup('g1', false, { kind: 'video', duration }).el.textContent!;
+    expect(video(600)).toContain('10:00 of video');
+    TestBed.resetTestingModule();
+    expect(video(600)).not.toContain('More than 10 minutes');
+    TestBed.resetTestingModule();
+    expect(video(601)).toContain('More than 10 minutes');
   });
 
   it('only who played is offered, a mark is saved at once and can be taken off', () => {

@@ -5,7 +5,12 @@ import {
   linkedSignal,
 } from '@angular/core';
 import type { MediaDTO } from '@sfl/schemas';
-import { mediaBox, mediaSrcset, mediaUrl } from '../lib/media-url';
+import {
+  durationText,
+  mediaBox,
+  mediaSrcset,
+  mediaUrl,
+} from '../lib/media-url';
 import {
   type MediaNames,
   MediaViewerComponent,
@@ -92,7 +97,7 @@ import { MEDIA_TEXTS } from '../i18n';
                 [alt]="title(photo)"
               />
               @if (photo.kind === 'video') {
-                <span class="video">▶ {{ t().video }}</span>
+                <span class="video">▶ {{ length(photo) || t().video }}</span>
               }
             </button>
             @if (photo.caption) {
@@ -133,6 +138,7 @@ export class PhotoGridComponent {
   protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
+  protected readonly length = durationText;
   protected readonly box = mediaBox;
 
   protected title(photo: MediaDTO) {

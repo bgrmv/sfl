@@ -26,6 +26,7 @@ const transform = (_doc: unknown, ret: Record<string, any>) => ({
   })),
   videoId: ret.videoId ?? null,
   createdAt: iso(ret.createdAt),
+  ...(ret.duration ? { duration: ret.duration } : {}),
   ...(ret.cover ? { cover: true } : {}),
 });
 
@@ -48,7 +49,8 @@ export class Media {
 
   /**
    * The original in `MEDIA_DIR`: a random id and the extension. No route gives it: it may hold the
-   * place where the photo was taken. The copies are `<the same id>-<size>.webp`.
+   * place where the photo was taken. The copies are `<the same id>-<size>.webp`. A video is given by
+   * `/media/:id/video`: it holds no place, that is checked on the way in.
    */
   @Prop({ type: String, required: true })
   file: string;
@@ -69,6 +71,10 @@ export class Media {
 
   @Prop({ type: String })
   videoId?: string;
+
+  /** The length of an uploaded video in seconds (S15.20). */
+  @Prop({ type: Number })
+  duration?: number;
 
   @Prop({ type: String, default: '' })
   caption: string;

@@ -6,7 +6,9 @@ import {
   Delete,
   ForbiddenException,
   Get,
+  HttpException,
   Header,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Patch,
@@ -16,9 +18,13 @@ import {
   Res,
   StreamableFile,
   UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  FileFieldsInterceptor,
+  FileInterceptor,
+} from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -28,6 +34,7 @@ import {
 } from '@nestjs/swagger';
 import {
   MEDIA_MAX_BYTES,
+  VIDEO_MAX_BYTES,
   mediaBulkSchema,
   mediaInputSchema,
   mediaPatchSchema,
@@ -41,6 +48,7 @@ import type {
   YoutubeInput,
 } from '@sfl/schemas';
 import type { Request, Response } from 'express';
+import { createReadStream } from 'node:fs';
 import { z } from 'zod';
 
 import { Can } from 'src/shared/decorators/can.decorator';
@@ -50,6 +58,7 @@ import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { formFields, list, number, orNull } from 'src/shared/utils/form-fields';
 import { PermissionsService } from '../permissions/permissions.service';
 import { TagsService } from '../tags/tags.service';
+import { EraseIncoming, type IncomingFiles } from './incoming';
 import {
   mediaCoversQuerySchema,
   type MediaCoversQuery,
@@ -69,6 +78,9 @@ const checkBody = z
   .strict()
   .prefault({});
 type CheckBody = z.output<typeof checkBody>;
+/** The file of a record never changes; what a key opened is not for caches on the way. */
+const cacheFor = (byKey: boolean) =>
+  byKey ? 'private, max-age=3600' : 'public, max-age=31536000, immutable';
 const rolesOf = (req: Request): string[] =>
   (req as { user?: { roles?: string[] } }).user?.roles ?? [];
 
@@ -101,6 +113,8 @@ export class MediaController {
   })
   @UseInterceptors(
     FileInterceptor('file', {
+      // A photo is read whole: it stays in memory, the folder is for videos
+      dest: '',
       limits: { fileSize: MEDIA_MAX_BYTES, files: 1 },
     }),
   )
@@ -110,6 +124,51 @@ export class MediaController {
     @Body(new ZodValidationPipe(uploadFields)) input: MediaInput,
   ) {
     return await this.media.upload(file?.buffer, input);
+  }
+
+  // `cover` is the picture of the video: the script makes both (S15.20)
+  @Can('media.manage')
+  @Post('video')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'MP4 of H.264 and AAC, up to 250 MB and 1280 px',
+        },
+        cover: { type: 'string', format: 'binary' },
+        caption: { type: 'string', maxLength: 200 },
+        gameId: { type: 'string' },
+        season: { type: 'integer' },
+        playerIds: { type: 'string', description: 'Ids by commas' },
+        status: { type: 'string', enum: ['published', 'hidden'] },
+      },
+    },
+  })
+  @UseInterceptors(
+    EraseIncoming,
+    FileFieldsInterceptor(
+      [
+        { name: 'file', maxCount: 1 },
+        { name: 'cover', maxCount: 1 },
+      ],
+      { limits: { fileSize: VIDEO_MAX_BYTES } },
+    ),
+  )
+  @Answers('Media')
+  async video(
+    @UploadedFiles() files: IncomingFiles | undefined,
+    @Body(new ZodValidationPipe(uploadFields)) input: MediaInput,
+  ) {
+    return await this.media.addVideo(
+      files?.file?.[0],
+      files?.cover?.[0],
+      input,
+    );
   }
 
   @Can('media.manage')
@@ -245,11 +304,58 @@ export class MediaController {
       size,
       typeof key === 'string' ? key : undefined,
     );
-    res.setHeader(
-      'Cache-Control',
-      byKey ? 'private, max-age=3600' : 'public, max-age=31536000, immutable',
-    );
+    res.setHeader('Cache-Control', cacheFor(byKey));
     return new StreamableFile(stream, { type: 'image/webp' });
+  }
+
+  // By parts: without `Range` an iPhone does not play a video and nothing can be rewound (S15.20)
+  @Public()
+  @Get(':id/video')
+  @ApiQuery({
+    name: 'key',
+    required: false,
+    type: String,
+    description: '`key` of the record: opens a video that is not public',
+  })
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Accept-Ranges', 'bytes')
+  @ApiOkResponse({
+    description: 'The video; 206 with the part named by `Range`',
+    content: { 'video/mp4': { schema: { type: 'string', format: 'binary' } } },
+  })
+  async watch(
+    @Param('id', ObjectIdPipe) id: string,
+    @Query('key') key: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { path, size, byKey } = await this.media.videoFile(
+      id,
+      typeof key === 'string' ? key : undefined,
+    );
+    const asked = req.range(size, { combine: true });
+    if (asked === -1) {
+      res.setHeader('Content-Range', `bytes */${size}`);
+      throw new HttpException(
+        'There is no such part of the video',
+        HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE,
+      );
+    }
+    // Something else than bytes, or many parts at once: the whole file, as RFC 9110 lets
+    const part =
+      Array.isArray(asked) && asked.type === 'bytes' && asked.length === 1
+        ? asked[0]
+        : null;
+    const { start, end } = part ?? { start: 0, end: size - 1 };
+    if (part) {
+      res.status(HttpStatus.PARTIAL_CONTENT);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+    }
+    res.setHeader('Cache-Control', cacheFor(byKey));
+    return new StreamableFile(createReadStream(path, { start, end }), {
+      type: 'video/mp4',
+      length: end - start + 1,
+    });
   }
 
   // Not by the `key` of the address, which can be passed on: only with the right itself (S15.14)
