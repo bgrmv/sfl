@@ -50,7 +50,7 @@ export const LV: GamesTexts = {
     unknown: 'Šīs spēles vārtu secība nav zināma.',
     none: 'Šajā spēlē vārtu nebija.',
     summary: goals => `Rezultāta gaita: ${goals}`,
-    how: 'Krāsa rāda, kura komanda bija vadībā pēc katriem vārtiem, augstums – ar kādu pārsvaru. Punktētā līnija ir pārtraukums.',
+    how: 'Krāsa rāda, kura komanda bija vadībā pēc katriem vārtiem, augstums – ar kādu pārsvaru. Vārtu guvējs ir savas komandas krāsā. Punktētā līnija ir pārtraukums.',
   },
   goals: 'Sezonas vārti',
   legend:
