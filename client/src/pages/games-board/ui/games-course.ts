@@ -67,7 +67,7 @@ import { GAMES_TEXTS } from '../i18n';
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 12px;
-      font: 600 clamp(20px, 3vw, 34px) / 1.1 var(--sfl-font-head);
+      font: 600 clamp(17px, 3vw, 34px) / 1.1 var(--sfl-font-head);
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }

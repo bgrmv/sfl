@@ -59,7 +59,6 @@ import {
   PlayersService,
   PlayersStatsStore,
   seasonMetadata,
-  adminCallName,
   adminNameOf,
   adminNickname,
 } from '@entities/player';
@@ -1816,10 +1815,10 @@ export class WizardState {
     if (this.confirmBlock()) return;
     this.store.confirmGame();
   }
-  /** The team by its captain, "Team Gromov" (GLOSSARY: Команда); its colour until there is one. */
+  /** The team by its captain, "Team Ivan Gromov" (GLOSSARY: Команда); its colour until there is one. */
   teamName(id: string) {
     const captain = this.captainOf(id);
-    const name = captain && this.callNameOf(captain);
+    const name = captain && this.nameOf(captain);
     if (name) return `Team ${name}`;
     const at = this.teams().findIndex(t => t.id === id);
     return at < 0 ? '' : teamColorLabel(this.teams()[at].color, at);
@@ -1833,11 +1832,6 @@ export class WizardState {
   readonly named = computed(() =>
     this.players().map(p => ({ id: p.id, name: adminNameOf(p) })),
   );
-  /** How the league calls the captain in "Team Vanya" (the owner, 2026-12-22). */
-  private callNameOf(playerId: string) {
-    const player = this.players().find(p => p.id === playerId);
-    return player ? adminCallName(player) : '';
-  }
   /** The person of a row for its tooltip (S10.154): the list of the players has the person, the row may not. */
   person(
     row: Pick<TPlayerStatisticFinal, 'playerId'> &

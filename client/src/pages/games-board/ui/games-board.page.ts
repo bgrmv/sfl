@@ -42,7 +42,7 @@ import {
   isUnpublished,
 } from '@entities/game';
 import { injectCovers, MediaService } from '@entities/media';
-import { PlayersService, PlayersStore, callName } from '@entities/player';
+import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { byName } from '@shared/i18n';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
@@ -378,8 +378,9 @@ export class GamesBoardPageComponent {
   protected readonly league = LEAGUE_TEXTS;
   private readonly store = inject(GamesStore);
   private readonly players = inject(PlayersStore);
-  private readonly nicks = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
+  private readonly names = computed(
+    () =>
+      new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
   );
   private readonly thisYear = seasonOf(new Date());
   protected readonly seasons = [
@@ -521,7 +522,7 @@ export class GamesBoardPageComponent {
         ),
       Number(this.season()),
       new Date(),
-      id => this.nicks().get(id),
+      id => this.names().get(id),
       this.skipped().map(w => w.number),
     ),
   );
@@ -637,17 +638,14 @@ export class GamesBoardPageComponent {
   );
 
   private cards(games: readonly IGameDTO[]) {
-    const names = new Map(
-      this.players.playersEntities().map(p => [p.id, p.displayName]),
-    );
-    const teamNames = this.nicks();
+    const names = this.names();
     return games
       .filter(
         g =>
           g.status === EnumGameStatus.Published ||
           (this.showDrafts() && isUnpublished(g.status)),
       )
-      .map(g => gameCard(g, names, teamNames));
+      .map(g => gameCard(g, names));
   }
 
   private readonly mvpOptions = computed(() =>

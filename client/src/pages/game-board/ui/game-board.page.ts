@@ -27,12 +27,7 @@ import {
   type MediaNames,
   MediaService,
 } from '@entities/media';
-import {
-  callName,
-  isDeceased,
-  PlayersService,
-  PlayersStore,
-} from '@entities/player';
+import { isDeceased, PlayersService, PlayersStore } from '@entities/player';
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
@@ -1008,9 +1003,6 @@ export class GameBoardPageComponent {
     () =>
       new Map(this.players.playersEntities().map(p => [p.id, p.displayName])),
   );
-  private readonly callNames = computed(
-    () => new Map(this.players.playersEntities().map(p => [p.id, callName(p)])),
-  );
   private readonly deceased = computed(
     () =>
       new Set(
@@ -1041,7 +1033,6 @@ export class GameBoardPageComponent {
       this.system(),
       this.deceased(),
       this.numbers(),
-      this.callNames(),
     );
   });
 
@@ -1083,9 +1074,7 @@ export class GameBoardPageComponent {
   );
   protected readonly duel = computed(() => {
     const answer = this.duelAnswer();
-    return answer
-      ? duelView(answer, this.names(), this.system(), this.callNames())
-      : null;
+    return answer ? duelView(answer, this.names(), this.system()) : null;
   });
   /** The announcement; a game with goals is already played, even on its own day. */
   protected readonly upcoming = computed(() => {

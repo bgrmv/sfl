@@ -114,9 +114,6 @@ interface MainAction {
       white-space: nowrap;
       color: var(--sfl-muted);
     }
-    .score {
-      white-space: nowrap;
-    }
     .conf {
       display: flex;
       flex-direction: column;
@@ -255,7 +252,6 @@ interface MainAction {
       }
       .score {
         grid-row: 2;
-        white-space: normal;
       }
       .why.done {
         display: none;
@@ -557,7 +553,7 @@ export class AdminGamesListComponent {
 
   readonly items = input.required<readonly GameItem[]>();
   readonly season = input.required<number>();
-  /** Everybody by name; `nickOf` is for the teams. */
+  /** Everybody by name; `nickOf` is for the search only. */
   readonly nameOf = input.required<(id: string) => string | undefined>();
   readonly nickOf = input.required<(id: string) => string | undefined>();
   /** The game that is being saved. */
@@ -679,7 +675,7 @@ export class AdminGamesListComponent {
   }
 
   private sidesOf(g: IGameDTO) {
-    const sides = scoreSides(g, this.nickOf());
+    const sides = scoreSides(g, this.nameOf());
     return g.statistics.length ? sides : { ...sides, score: '– : –' };
   }
 
