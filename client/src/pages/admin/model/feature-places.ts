@@ -103,6 +103,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Games, posters, season and goals above the table',
     '/games',
   ),
+  FF_PUBLIC_GAMES_LADDER: block(
+    'Games, the line of the score of each team; the view Goals, off shows the lead in columns',
+    '/games?view=goals',
+  ),
   FF_PUBLIC_GAMES_COVERS: block(
     'Games, the preview on the posters and in Season; a game without photos has none',
     '/games',

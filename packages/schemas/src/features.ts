@@ -89,6 +89,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_GAMES_VIEWS: live(
     'Posters, the season and the course of each game next to the table (S10.181)',
   ),
+  FF_PUBLIC_GAMES_LADDER: live(
+    'The course of a game as a line of the score of each team (S10.220)',
+  ),
   FF_PUBLIC_GAMES_COVERS: live(
     'GET /media/covers: the preview of each game on its poster (S15.21)',
   ),
@@ -402,6 +405,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_JOIN: false,
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
+  FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
@@ -558,6 +562,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_JOIN: false,
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
+  FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,

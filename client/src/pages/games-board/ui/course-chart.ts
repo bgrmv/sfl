@@ -18,7 +18,8 @@ const OUT = 8;
 
 /**
  * Who was ahead after each goal and by how much (S10.181): a step per goal, up for the first
- * draft, down for the second, a dotted line at half-time. `named` writes the scorer on each step;
+ * draft, down for the second, a dotted line at half-time. `named` writes the scorer on each step
+ * in the colour of his team, also where the other team is still ahead (S10.221);
  * where the names do not fit the steps have numbers and the names stand in a list below.
  */
 @Component({
@@ -72,6 +73,17 @@ const OUT = 8;
     }
     .down {
       transform: translateY(4px);
+    }
+    /* The bar has the colour of the team ahead, so the scorer of the other one brings his own */
+    .t,
+    .n {
+      padding: 1px 4px;
+      border-radius: 2px;
+      background: var(--plate);
+    }
+    li::marker {
+      color: var(--team);
+      font-weight: 600;
     }
     .n,
     ol {
@@ -138,6 +150,7 @@ const OUT = 8;
                   [class.down]="!s.up"
                   [style.top.%]="s.edge"
                   [style.color]="s.ink"
+                  [style.--plate]="s.plate"
                 >
                   <span class="t">
                     <sfl-person-name
@@ -165,7 +178,7 @@ const OUT = 8;
         @if (named()) {
           <ol>
             @for (s of steps(); track $index) {
-              <li>
+              <li [style.--team]="s.team">
                 <sfl-person-name
                   [of]="s.id"
                   [text]="s.name"
@@ -224,7 +237,9 @@ export class CourseChartComponent {
         height: Math.abs(edge - zero),
         fill: sides[s.lead > 0 ? 0 : 1].color,
         up: inside ? !above : above,
-        ink: inside ? sides[s.lead > 0 ? 0 : 1].ink : sides[s.side].color,
+        team: sides[s.side].color,
+        ink: inside ? sides[s.side].ink : sides[s.side].color,
+        plate: inside ? sides[s.side].color : null,
       };
     });
   });
