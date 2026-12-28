@@ -4,6 +4,8 @@ import {
   HttpStatus,
   Injectable,
   NotFoundException,
+  OnModuleInit,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -18,6 +20,7 @@ import type {
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
+import { MEDIA_MAX_BYTES } from '@sfl/schemas';
 import {
   createHash,
   createHmac,
@@ -25,13 +28,27 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { Model, Types } from 'mongoose';
+import sharp from 'sharp';
 
 import { detectImageType, EXTENSIONS } from 'src/shared/images/image-type';
 import { ImagesService } from 'src/shared/images/images.service';
+import { readMp4, VideoRefused } from 'src/shared/video/mp4';
 import { EnumGameStatus, Game } from '../games/game.schema';
+import { incomingDir } from './incoming';
 import type { MediaQuery } from './media.query';
 import { Media } from './media.schema';
 import { youtubePicture } from './youtube';
@@ -40,7 +57,7 @@ import { refusal } from 'src/shared/utils/refusal';
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
 /** What this service writes; anything else in the folder is not ours to touch. */
-const OURS = /^[0-9a-f-]{36}(-\d+)?\.(webp|jpg|png)$/;
+const OURS = /^[0-9a-f-]{36}(-\d+)?\.(webp|jpg|png|mp4)$/;
 
 type StoredMedia = Media & { _id: Types.ObjectId };
 type Origin = Pick<Media, 'kind' | 'source' | 'videoId'>;
@@ -56,7 +73,7 @@ const isDuplicate = (error: unknown) =>
   (error as { code?: number })?.code === 11000;
 
 @Injectable()
-export class MediaService {
+export class MediaService implements OnModuleInit {
   private readonly secret: string;
   /** The most the files may take together, in bytes (S15.12). */
   private readonly limit: number;
@@ -71,12 +88,79 @@ export class MediaService {
     this.limit = config.getOrThrow<number>('MEDIA_LIMIT_GB') * 1024 ** 3;
   }
 
+  /** What a stopped server left half received belongs to nobody. */
+  async onModuleInit() {
+    const dir = incomingDir(this.images.dir);
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+  }
+
   async upload(content: Buffer | undefined, input: MediaInput) {
     if (!content?.length) {
       throw new BadRequestException(refusal('PHOTO_REQUIRED'));
     }
     const hash = createHash('sha256').update(content).digest('hex');
     return this.add(content, hash, { kind: 'photo', source: 'upload' }, input);
+  }
+
+  /**
+   * A video compressed at home, with its picture (S15.20). Both wait on the disk, `file` is moved
+   * and never read whole: the container has 512 MB. The caller erases what is left of them.
+   */
+  async addVideo(
+    file: { path: string; size: number } | undefined,
+    picture: { path: string; size: number } | undefined,
+    input: MediaInput,
+  ) {
+    if (!file?.size) throw new BadRequestException('There is no video');
+    if (picture && picture.size > MEDIA_MAX_BYTES) {
+      throw new PayloadTooLargeException('The picture of the video is too big');
+    }
+    const facts = await this.factsOf(file);
+    const sha = createHash('sha256');
+    await pipeline(createReadStream(file.path), sha);
+    const hash = sha.digest('hex');
+    const known = await this.known(hash);
+    if (known) return known;
+    const links = await this.links(input);
+    await this.needPlace(file.size);
+
+    const base = randomUUID();
+    const { variants, bytes } = await this.images.storePhoto(
+      picture ? await readFile(picture.path) : await plainPicture(facts),
+      base,
+    );
+    const path = join(this.images.dir, `${base}.mp4`);
+    try {
+      await rename(file.path, path);
+      const created = await this.model.create({
+        kind: 'video',
+        source: 'upload',
+        ...links,
+        file: `${base}.mp4`,
+        hash,
+        variants,
+        bytes: bytes + file.size,
+        duration: facts.duration,
+      });
+      return this.forStaff(created);
+    } catch (error) {
+      return this.undo(error, base, path, hash);
+    }
+  }
+
+  private async factsOf({ path, size }: { path: string; size: number }) {
+    const file = await open(path);
+    try {
+      return await readMp4(file, size);
+    } catch (error) {
+      if (error instanceof VideoRefused) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    } finally {
+      await file.close();
+    }
   }
 
   /** A video stays at YouTube; its picture is kept here (S15.6). */
@@ -112,12 +196,7 @@ export class MediaService {
     const known = await this.known(hash);
     if (known) return known;
     const links = await this.links(input);
-    if ((await this.space()) + content.length > this.limit) {
-      throw new HttpException(
-        'The place for photos is full: delete some, or ask the owner for more',
-        HttpStatus.INSUFFICIENT_STORAGE,
-      );
-    }
+    await this.needPlace(content.length);
 
     const base = randomUUID();
     const { variants, bytes, takenAt } = await this.images.storePhoto(
@@ -144,12 +223,25 @@ export class MediaService {
       });
       return this.forStaff(created);
     } catch (error) {
-      await unlink(path).catch(() => undefined);
-      await this.images.removePhoto(base);
-      // The same file came twice at once: the first one won
-      const other = isDuplicate(error) ? await this.known(hash) : null;
-      if (other) return other;
-      throw error;
+      return this.undo(error, base, path, hash);
+    }
+  }
+
+  private async undo(error: unknown, base: string, path: string, hash: string) {
+    await unlink(path).catch(() => undefined);
+    await this.images.removePhoto(base);
+    // The same file came twice at once: the first one won
+    const other = isDuplicate(error) ? await this.known(hash) : null;
+    if (other) return other;
+    throw error;
+  }
+
+  private async needPlace(bytes: number) {
+    if ((await this.space()) + bytes > this.limit) {
+      throw new HttpException(
+        'The place for photos and videos is full: delete some, or ask the owner for more',
+        HttpStatus.INSUFFICIENT_STORAGE,
+      );
     }
   }
 
@@ -393,12 +485,30 @@ export class MediaService {
     };
   }
 
+  /** The record, if the asker may see its files: a public one, or the key is right. */
+  private async opened(id: string, key?: string) {
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    return media && (this.keyFits(id, key) || (await this.isPublic(media)))
+      ? media
+      : null;
+  }
+
+  /** Where an uploaded video is and how long it is in bytes; the caller reads the part asked for. */
+  async videoFile(id: string, key?: string) {
+    const media = await this.opened(id, key);
+    const path = media && join(this.images.dir, media.file);
+    const info =
+      path && isVideoFile(media)
+        ? await stat(path).catch(() => undefined)
+        : undefined;
+    if (!info) throw new NotFoundException('The video is not found');
+    return { path: path!, size: info.size, byKey: !!key };
+  }
+
   /** The smallest copy not smaller than asked, else the largest; never the original. */
   async openFile(id: string, size: number, key?: string) {
-    const media = await this.model.findById(id).lean<StoredMedia>().exec();
-    const open =
-      media && (this.keyFits(id, key) || (await this.isPublic(media)));
-    if (!open || !media.variants?.length) {
+    const media = await this.opened(id, key);
+    if (!media?.variants?.length) {
       throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     }
     const copy =
@@ -427,7 +537,9 @@ export class MediaService {
     )?.[0];
     return {
       stream: createReadStream(path),
-      type: type ?? 'application/octet-stream',
+      type: isVideoFile(media)
+        ? 'video/mp4'
+        : (type ?? 'application/octet-stream'),
       name: `sfl-${id}.${extension}`,
     };
   }
@@ -622,6 +734,15 @@ export class MediaService {
     return report;
   }
 }
+
+const isVideoFile = (media: Pick<Media, 'kind' | 'source'>) =>
+  media.kind === 'video' && media.source === 'upload';
+
+/** A video without a picture: a dark one of its shape, the sign of a video is drawn over it. */
+const plainPicture = ({ width, height }: { width: number; height: number }) =>
+  sharp({ create: { width, height, channels: 3, background: '#1d1d1b' } })
+    .png()
+    .toBuffer();
 
 const UNTAGGED = { 'tagIds.0': { $exists: false } };
 

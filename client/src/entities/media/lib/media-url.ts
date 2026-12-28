@@ -10,6 +10,20 @@ export const mediaUrl = (
 ): string =>
   `${environment.apiUrl}/media/${id}/file?size=${size}${key ? `&key=${key}` : ''}`;
 
+/** A video that is a file of this site, not of YouTube (S15.20). */
+export const isVideoFile = (m: Pick<MediaDTO, 'kind' | 'source'>) =>
+  m.kind === 'video' && m.source === 'upload';
+
+export const videoUrl = ({ id, key }: Pick<MediaDTO, 'id' | 'key'>): string =>
+  `${environment.apiUrl}/media/${id}/video${key ? `?key=${key}` : ''}`;
+
+/** `1:05`; empty for what has no length known: a photo, a video of YouTube. */
+export function durationText({ duration }: Pick<MediaDTO, 'duration'>): string {
+  if (!duration) return '';
+  const minutes = Math.floor(duration / 60);
+  return `${minutes}:${String(duration % 60).padStart(2, '0')}`;
+}
+
 /** Every copy with its real width: the browser takes the one that fits the screen. */
 export const mediaSrcset = (photo: Pictured): string =>
   photo.variants.map(v => `${mediaUrl(photo, v.size)} ${v.width}w`).join(', ');

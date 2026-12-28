@@ -107,10 +107,12 @@ const STORED = [
               <b>Photos.</b>
               Pictures and videos of games and players with a caption, added by
               the staff of the league. The site shows smaller copies without the
-              data of the camera: no place, no device. The original file stays
-              on the server and is not given to visitors. If you are on a photo
-              and do not want it, ask: the mark or the photo is taken off. Your
-              own picture can be set and removed in your profile.
+              data of the camera: no place, no device. The original photo stays
+              on the server and is not given to visitors. A video comes to the
+              site without that data, and your browser loads it only when you
+              press play. If you are on a photo and do not want it, ask: the
+              mark or the photo is taken off. Your own picture can be set and
+              removed in your profile.
             </li>
             <li>
               <b>Pictures from other sites.</b>

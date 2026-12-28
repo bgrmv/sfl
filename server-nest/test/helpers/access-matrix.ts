@@ -11,6 +11,7 @@ import {
   MODERATOR_EMAIL,
   TestApp,
 } from './test-app';
+import { mp4 } from './mp4';
 import { markDeleted } from './deleted-game';
 import {
   bearer,
@@ -63,6 +64,8 @@ export interface Case {
   body?: (t: Target) => object;
   /** A photo goes as multipart: the file and the fields. */
   upload?: boolean;
+  /** Sends an MP4 as `file` (S15.20). */
+  video?: boolean;
   /** Any signed-in user may call it; otherwise only ADMIN. */
   anyRole?: boolean;
   /** The lowest role let in (docs/access-matrix.md, ADR 0030); ADMIN when not given. */
@@ -541,6 +544,13 @@ export const CLOSED: Case[] = [
     path: () => '/media',
     upload: true,
   },
+  {
+    name: 'POST /media/video',
+    min: 'MODERATOR',
+    method: 'post',
+    path: () => '/media/video',
+    video: true,
+  },
   // `useMatrix` answers instead of YouTube and Google
   {
     name: 'POST /media/youtube',
@@ -916,6 +926,7 @@ export const PUBLIC = [
   'GET /features',
   'GET /media',
   'GET /media/:id/file',
+  'GET /media/:id/video',
   'GET /media/folders',
   'GET /media/covers',
   'GET /avatars/:key/:size',
@@ -1186,6 +1197,7 @@ export function useMatrix() {
       [c.method](`/rest${c.path(tg)}`)
       .set(headers);
     if (c.upload) return req.attach('file', PNG, 'a.png');
+    if (c.video) return req.attach('file', mp4(), 'a.mp4');
     return c.body ? req.send(c.body(tg)) : req;
   };
 

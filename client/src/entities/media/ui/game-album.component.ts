@@ -8,7 +8,7 @@ import {
 import type { MediaDTO } from '@sfl/schemas';
 import { MEDIA_TEXTS } from '../i18n';
 import { albumOrder } from '../lib/album-order';
-import { mediaSrcset, mediaUrl } from '../lib/media-url';
+import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
 import {
   type MediaNames,
   MediaViewerComponent,
@@ -86,6 +86,15 @@ const TILES = 5;
       width: 72px;
       height: 72px;
       font-size: 28px;
+    }
+    .length {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 6px;
+      border-radius: var(--sfl-radius);
+      background: rgb(0 0 0 / 72%);
+      font: 600 var(--sfl-fs-xs) / 1.3 var(--sfl-font-body);
     }
     .more {
       position: absolute;
@@ -189,6 +198,9 @@ const TILES = 5;
               >
                 ▶
               </span>
+              @if (length(m); as text) {
+                <span class="length">{{ text }}</span>
+              }
             }
             @if (!i && m.caption) {
               <span
@@ -233,6 +245,7 @@ export class GameAlbumComponent {
   protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
+  protected readonly length = durationText;
 
   protected title(m: MediaDTO) {
     return m.caption || (m.kind === 'video' ? this.t().video : this.t().photo);

@@ -36,6 +36,7 @@ describe('the preview of a game (S15.21)', () => {
     expect(coverOf([])).toBeUndefined();
     expect(coverOf([video])).toBe(video);
     expect(coverOf([video, a, b])).toBe(a);
+    expect(albumOrder([a, b, video]).map(m => m.id)).toEqual([a.id, 'v', b.id]);
     expect(
       albumOrder([a, b, { ...video, cover: true }]).map(m => m.id),
     ).toEqual(['v', '1', '2']);

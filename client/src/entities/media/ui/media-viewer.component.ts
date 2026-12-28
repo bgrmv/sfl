@@ -15,7 +15,13 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import type { MediaDTO } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
-import { mediaBox, mediaSrcset, mediaUrl } from '../lib/media-url';
+import {
+  isVideoFile,
+  mediaBox,
+  mediaSrcset,
+  mediaUrl,
+  videoUrl,
+} from '../lib/media-url';
 import { MEDIA_TEXTS } from '../i18n';
 
 /** Names by id: the viewer knows neither players nor tags, the page that opens it does. */
@@ -33,8 +39,8 @@ const SWIPE = 48;
 @Component({
   selector: 'sfl-media-viewer',
   host: {
-    '(keydown.arrowleft)': 'go(-1)',
-    '(keydown.arrowright)': 'go(1)',
+    '(keydown.arrowleft)': 'arrow($event, -1)',
+    '(keydown.arrowright)': 'arrow($event, 1)',
   },
   imports: [NgTemplateOutlet, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +71,13 @@ const SWIPE = 48;
       max-width: 100%;
       height: auto;
       max-height: 65dvh;
+    }
+    .stage video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 65dvh;
+      background: #000;
     }
     .stage iframe {
       width: 100%;
@@ -151,7 +164,19 @@ const SWIPE = 48;
           (touchstart)="touch($event)"
           (touchend)="swipe($event)"
         >
-          @if (m.videoId && playing()) {
+          @if (isFile(m)) {
+            <!-- Nothing of the video is loaded before a press: only its picture -->
+            <video
+              controls
+              playsinline
+              preload="none"
+              [attr.aria-label]="title(m)"
+              [src]="videoUrl(m)"
+              [poster]="url(m, 1280)"
+              [width]="box(m).width"
+              [height]="box(m).height"
+            ></video>
+          } @else if (m.videoId && playing()) {
             <iframe
               [src]="player()"
               [title]="title(m)"
@@ -239,8 +264,8 @@ const SWIPE = 48;
             <a
               sflBtn
               variant="ghost"
-              [href]="url(m, 2560)"
-              [attr.download]="'sfl-' + m.id + '.webp'"
+              [href]="isFile(m) ? videoUrl(m) : url(m, 2560)"
+              [attr.download]="'sfl-' + m.id + (isFile(m) ? '.mp4' : '.webp')"
             >
               {{ t().download }}
             </a>
@@ -353,6 +378,8 @@ export class MediaViewerComponent {
 
   protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
+  protected readonly videoUrl = videoUrl;
+  protected readonly isFile = isVideoFile;
   protected readonly srcset = mediaSrcset;
   protected readonly box = mediaBox;
 
@@ -373,9 +400,15 @@ export class MediaViewerComponent {
     );
   }
 
+  /** In a video the arrows rewind it. */
+  protected arrow({ target }: Event, step: number) {
+    if (!(target instanceof HTMLVideoElement)) this.go(step);
+  }
+
   private from: { x: number; y: number } | null = null;
-  /** One finger only: two are zooming the photo. */
-  protected touch({ touches }: TouchEvent) {
+  /** One finger only: two are zooming the photo. On a video the finger moves its slider. */
+  protected touch({ touches, target }: TouchEvent) {
+    if (target instanceof HTMLVideoElement) return;
     const { clientX: x, clientY: y } = touches[0];
     this.from = touches.length === 1 ? { x, y } : null;
   }
