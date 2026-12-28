@@ -4,8 +4,14 @@ import type { MediaDTO } from '@sfl/schemas';
 export const coverOf = (media: readonly MediaDTO[]): MediaDTO | undefined =>
   media.find(m => m.cover) ?? media.find(m => m.kind === 'photo') ?? media[0];
 
-/** The preview goes first, the others keep their order. */
+/** The preview goes first, then the videos: a photo can wait behind "+6", a video there is not found. */
 export function albumOrder(media: readonly MediaDTO[]): MediaDTO[] {
   const cover = coverOf(media);
-  return cover ? [cover, ...media.filter(m => m !== cover)] : [];
+  if (!cover) return [];
+  const rest = media.filter(m => m !== cover);
+  return [
+    cover,
+    ...rest.filter(m => m.kind === 'video'),
+    ...rest.filter(m => m.kind === 'photo'),
+  ];
 }

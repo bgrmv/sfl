@@ -1,2 +1,4 @@
 # Line endings: LF in the index and in the working tree, regardless of core.autocrlf
 * text=auto eol=lf
+# A batch file is read by cmd.exe, which wants CRLF
+*.cmd text eol=crlf

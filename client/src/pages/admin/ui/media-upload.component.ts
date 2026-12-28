@@ -14,15 +14,22 @@ import {
   MEDIA_MIME_TYPES,
   type MediaDTO,
   type MediaInput,
+  MOTION_MAX_BYTES,
+  VIDEO_MAX_BYTES,
 } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import { firstValueFrom } from 'rxjs';
 
 type State = 'waiting' | 'sending' | 'added' | 'known' | 'failed';
 interface Sent {
   file: File;
+  /** The picture of a video and its moving preview: files of the same name (S15.20, S15.22). */
+  cover: File | null;
+  motion: File | null;
+  /** The sent part of a video, in percent. */
+  percent: number;
   state: State;
   reason: string;
 }
@@ -36,10 +43,13 @@ const WORDS: Record<State, string> = {
 };
 const MB = 1024 * 1024;
 
+/** Plain words on how to compress a video, in the repository of the site. */
+const HELP = 'https://github.com/bgrmv/sfl/blob/main/docs/runbooks/video.md';
+
 let uploads = 0;
 
 /**
- * Photos from this computer and a video of YouTube (S15.8, S15.10). The files go one by one: the
+ * Photos and videos from this computer and a video of YouTube (S15.8, S15.10, S15.20). The files go one by one: the
  * server reads one at a time, and one bad file does not stop the others.
  */
 @Component({
@@ -98,13 +108,16 @@ let uploads = 0;
       (dragleave)="over.set(false)"
       (drop)="drop($event)"
     >
-      <label [for]="id">Photos from this computer, or drop them here</label>
+      <label [for]="id">
+        {{ withVideo() ? 'Photos and videos' : 'Photos' }} from this computer,
+        or drop them here
+      </label>
       <input
         class="k-input"
         type="file"
         multiple
         [id]="id"
-        [accept]="accept"
+        [accept]="accept()"
         [disabled]="disabled() || busy()"
         (change)="pick($any($event.target))"
       />
@@ -113,6 +126,19 @@ let uploads = 0;
         taken is removed. Photos can show people: publish only what the league
         agreed to.
       </span>
+      @if (withVideo()) {
+        <span class="k-hint">
+          A video must be compressed first: drop it on the script sfl-video.cmd,
+          then add the .mp4, the .jpg and the .webp it made, all at once.
+          <a
+            target="_blank"
+            rel="noopener"
+            [href]="help"
+          >
+            How to do it
+          </a>
+        </span>
+      }
     </div>
     @if (sent().length) {
       <p
@@ -125,6 +151,9 @@ let uploads = 0;
         @for (s of sent(); track $index) {
           <li [class.failed]="s.state === 'failed'">
             {{ s.file.name }}: {{ words[s.state] }}
+            @if (s.state === 'sending' && s.percent) {
+              {{ s.percent }}%
+            }
             @if (s.reason) {
               — {{ s.reason }}
             }
@@ -186,7 +215,14 @@ export class MediaUploadComponent {
   readonly added = output<MediaDTO>();
 
   protected readonly id = `media-upload-${++uploads}`;
-  protected readonly accept = MEDIA_MIME_TYPES.join(',');
+  private readonly features = inject(FeatureService);
+  protected readonly withVideo = computed(() =>
+    this.features.isOn('FF_ADMIN_MEDIA_VIDEO'),
+  );
+  protected readonly accept = computed(() =>
+    [...MEDIA_MIME_TYPES, ...(this.withVideo() ? ['video/mp4'] : [])].join(','),
+  );
+  protected readonly help = HELP;
   protected readonly maxMb = MEDIA_MAX_BYTES / MB;
   protected readonly words = WORDS;
   protected readonly over = signal(false);
@@ -221,26 +257,43 @@ export class MediaUploadComponent {
   }
 
   protected retry() {
-    void this.send(this.failed().map(s => s.file));
+    void this.send(
+      this.failed().flatMap(s =>
+        [s.file, s.cover, s.motion].filter(f => f !== null),
+      ),
+    );
   }
 
   private async send(files: File[]) {
     if (!files.length || this.busy()) return;
     this.busy.set(true);
+    const list = this.withVideo()
+      ? pairs(files)
+      : files.map(file => ({ file, cover: null, motion: null }));
     this.sent.set(
-      files.map(file => ({ file, state: 'waiting' as const, reason: '' })),
+      list.map(one => ({
+        ...one,
+        percent: 0,
+        state: 'waiting' as const,
+        reason: '',
+      })),
     );
     // The choice of the moment they were sent: a change meanwhile is for the next ones
     const fields = this.fields();
-    for (const [i, file] of files.entries()) {
-      const reason = refusal(file);
+    for (const [i, { file, cover, motion }] of list.entries()) {
+      const reason = refusal(file, this.withVideo(), motion);
       if (reason) {
         this.mark(i, 'failed', reason);
         continue;
       }
       this.mark(i, 'sending');
       const result = await firstValueFrom(
-        this.media.upload(file, fields).pipe(toResult()),
+        (isMp4(file)
+          ? this.media.uploadVideo(file, { cover, motion }, fields, share =>
+              this.progress(i, share),
+            )
+          : this.media.upload(file, fields)
+        ).pipe(toResult()),
       );
       if (!result.ok) {
         this.mark(i, 'failed', apiErrorMessage(result.error));
@@ -255,6 +308,14 @@ export class MediaUploadComponent {
   private mark(at: number, state: State, reason = '') {
     this.sent.update(list =>
       list.map((s, i) => (i === at ? { ...s, state, reason } : s)),
+    );
+  }
+
+  private progress(at: number, share: number) {
+    const percent = Math.floor(share * 100);
+    if (this.sent()[at]?.percent === percent) return;
+    this.sent.update(list =>
+      list.map((s, i) => (i === at ? { ...s, percent } : s)),
     );
   }
 
@@ -276,8 +337,45 @@ export class MediaUploadComponent {
   }
 }
 
+const isMp4 = (file: File) => /\.mp4$/i.test(file.name);
+const nameOf = (file: File) => file.name.replace(/\.[^.]*$/, '').toLowerCase();
+
+/** Pictures of the same name as a video are of that video, not photos of the album. */
+function pairs(files: readonly File[]) {
+  const videos = new Set(files.filter(isMp4).map(nameOf));
+  const of = (kind: RegExp) =>
+    new Map(
+      files
+        .filter(f => kind.test(f.name) && videos.has(nameOf(f)))
+        .map(f => [nameOf(f), f]),
+    );
+  const covers = of(/\.jpe?g$/i);
+  const motions = of(/\.webp$/i);
+  return files
+    .filter(f => covers.get(nameOf(f)) !== f && motions.get(nameOf(f)) !== f)
+    .map(file => ({
+      file,
+      cover: (isMp4(file) && covers.get(nameOf(file))) || null,
+      motion: (isMp4(file) && motions.get(nameOf(file))) || null,
+    }));
+}
+
 /** What is known without the server. */
-function refusal(file: File): string {
+function refusal(file: File, withVideo: boolean, motion: File | null): string {
+  if (motion && motion.size > MOTION_MAX_BYTES) {
+    return `${motion.name} is over ${MOTION_MAX_BYTES / MB} MB: add the video without it`;
+  }
+  if (isMp4(file) && withVideo) {
+    return file.size > VIDEO_MAX_BYTES ? `over ${VIDEO_MAX_BYTES / MB} MB` : '';
+  }
+  if (
+    /^video\//.test(file.type) ||
+    /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(file.name)
+  ) {
+    return withVideo
+      ? 'compress it with sfl-video.cmd first'
+      : 'videos as files are switched off';
+  }
   if (/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type)) {
     return 'HEIC of an iPhone cannot be read: save it as JPEG';
   }

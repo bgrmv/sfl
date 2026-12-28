@@ -259,6 +259,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Compare, the board with shirts, the summary and the bars',
     '/compare',
   ),
+  FF_PUBLIC_MEDIA_MOTION: element(
+    'The moving preview of a video: Home, Games, the page of a game',
+    '/games',
+  ),
   FF_PUBLIC_MEDIA_PAGE: page(
     'Photo and video, the content of the page',
     '/media',
@@ -374,6 +378,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_ADMIN_PAGE_TAGS: page(
     'Admin, Tags; the tags in the card of a player',
     '/admin/tags',
+  ),
+  FF_ADMIN_MEDIA_VIDEO: element(
+    'Videos as files in Photo and video and on the step Media',
+    '/admin/media',
   ),
   FF_ADMIN_WIZARD_MEDIA: element('The wizard, the step Media', '/admin/wizard'),
   FF_PUBLIC_AVATAR_EDIT: element(

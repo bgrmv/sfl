@@ -21,6 +21,12 @@ if (process.env.NODE_ENV !== 'production') {
   };
 }
 
+/**
+ * How long a request may arrive: 250 MB of video take some 7 minutes at 5 Mbit/s, Node allows 5
+ * (S15.20). A slow sender of headers is still cut after a minute (`headersTimeout`).
+ */
+const REQUEST_TIMEOUT = 30 * 60_000;
+
 async function bootstrap() {
   const server = express();
 
@@ -54,13 +60,16 @@ async function bootstrap() {
   const PORT = configService.getOrThrow('PORT') || 3001;
 
   if (production) {
+    app.getHttpServer().requestTimeout = REQUEST_TIMEOUT;
     app.listen(PORT, () => {
       new Logger('Bootstrap').log(`Server is running [http][${PORT}]`);
     });
   } else {
     await app.init();
 
-    https.createServer(httpsOptions, server).listen(PORT, () => {
+    const secure = https.createServer(httpsOptions, server);
+    secure.requestTimeout = REQUEST_TIMEOUT;
+    secure.listen(PORT, () => {
       new Logger('Bootstrap').log(`Server is running [https][${PORT}]`);
     });
   }

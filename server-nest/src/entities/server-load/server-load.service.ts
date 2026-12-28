@@ -36,7 +36,7 @@ const RANGES: Record<ServerRange, { days: number; step: number }> = {
 };
 
 /** `<id>.jpg` is an original, `<id>-640.webp` a copy; the id itself has digits and dashes. */
-const ALBUM_FILE = /^([0-9a-f-]{36})(-\d+)?\.\w+$/;
+const ALBUM_FILE = /^([0-9a-f-]{36})(-\d+|-motion)?\.\w+$/;
 
 interface StoredFile {
   name: string;
@@ -180,11 +180,11 @@ export class ServerLoadService implements OnModuleInit, OnModuleDestroy {
   private async media() {
     const records = await this.album
       .find()
-      .select('file source')
-      .lean<Pick<Media, 'file' | 'source'>[]>()
+      .select('file kind')
+      .lean<Pick<Media, 'file' | 'kind'>[]>()
       .exec();
-    const sources = new Map(
-      records.map(({ file, source }) => [file.replace(/\.\w+$/, ''), source]),
+    const known = new Map(
+      records.map(({ file, kind }) => [file.replace(/\.\w+$/, ''), kind]),
     );
     const kinds = {
       originals: [] as StoredFile[],
@@ -194,9 +194,9 @@ export class ServerLoadService implements OnModuleInit, OnModuleDestroy {
     };
     for (const file of await this.filesOf(this.images.dir)) {
       const [, base = '', size] = ALBUM_FILE.exec(file.name) ?? [];
-      const source = sources.get(base);
-      if (!source) kinds.unknown.push(file);
-      else if (source === 'youtube') kinds.videos.push(file);
+      const kind = known.get(base);
+      if (!kind) kinds.unknown.push(file);
+      else if (kind === 'video') kinds.videos.push(file);
       else if (size) kinds.copies.push(file);
       else kinds.originals.push(file);
     }

@@ -4636,6 +4636,80 @@
         "security": []
       }
     },
+    "/rest/media/video": {
+      "post": {
+        "operationId": "MediaController_video",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "MP4 of H.264 and AAC, up to 250 MB and 1280 px"
+                  },
+                  "cover": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Animated WebP, up to 2 MB and 640 px (S15.22)"
+                  },
+                  "caption": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "gameId": {
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "integer"
+                  },
+                  "playerIds": {
+                    "type": "string",
+                    "description": "Ids by commas"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["published", "hidden"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
+      }
+    },
     "/rest/media/youtube": {
       "post": {
         "operationId": "MediaController_youtube",
@@ -4856,6 +4930,104 @@
             "description": "The picture",
             "content": {
               "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
+    "/rest/media/{id}/motion": {
+      "get": {
+        "operationId": "MediaController_motion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "description": "`key` of the record: opens one that is not public",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Some seconds of the video as an animated picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
+    "/rest/media/{id}/video": {
+      "get": {
+        "operationId": "MediaController_watch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "description": "`key` of the record: opens a video that is not public",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The video; 206 with the part named by `Range`",
+            "content": {
+              "video/mp4": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -8099,6 +8271,12 @@
             "nullable": true,
             "type": "string"
           },
+          "duration": {
+            "type": "number"
+          },
+          "motion": {
+            "type": "boolean"
+          },
           "createdAt": {
             "nullable": true,
             "type": "string"
@@ -8282,6 +8460,12 @@
                 "videoId": {
                   "nullable": true,
                   "type": "string"
+                },
+                "duration": {
+                  "type": "number"
+                },
+                "motion": {
+                  "type": "boolean"
                 },
                 "createdAt": {
                   "nullable": true,
@@ -8973,6 +9157,12 @@
                 "videoId": {
                   "nullable": true,
                   "type": "string"
+                },
+                "duration": {
+                  "type": "number"
+                },
+                "motion": {
+                  "type": "boolean"
                 },
                 "createdAt": {
                   "nullable": true,

@@ -1,7 +1,7 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import type { ApiResponse } from '@sfl/schemas';
-import { Observable, map } from 'rxjs';
+import { Observable, filter, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 const API_URL = environment.apiUrl;
@@ -73,6 +73,29 @@ export class HttpService {
     return this.#httpClient
       .post<ApiResponse<V>>(API_URL + '/' + url, form)
       .pipe(unwrap<V>());
+  }
+
+  /** As `upload`, for a large file: tells the sent share, 0..1. */
+  uploadWithProgress<V>(
+    url: string,
+    form: FormData,
+    progress: (share: number) => void,
+  ): Observable<V> {
+    return this.#httpClient
+      .post<ApiResponse<V>>(API_URL + '/' + url, form, {
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        tap(event => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            progress(event.loaded / event.total);
+          }
+        }),
+        filter(event => event.type === HttpEventType.Response),
+        map(event => event.body!),
+        unwrap<V>(),
+      );
   }
 
   /** A file as it is, not `{ ok, data }`. */

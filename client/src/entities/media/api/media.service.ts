@@ -88,15 +88,24 @@ export class MediaService {
 
   /** What is empty stays out of the form: the photo has no such link. */
   upload(file: File, fields: MediaInput = {}): Observable<MediaDTO> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    for (const [key, value] of Object.entries(fields)) {
-      const text = Array.isArray(value) ? value.join(',') : value;
-      if (text) form.append(key, String(text));
-    }
     return this.http
-      .upload<unknown>('media', form)
+      .upload<unknown>('media', formOf(file, fields))
       .pipe(this.one('POST media'));
+  }
+
+  /** A video compressed at home with its picture and moving preview (S15.20); `progress` tells the sent share, 0..1. */
+  uploadVideo(
+    file: File,
+    { cover, motion }: { cover: File | null; motion: File | null },
+    fields: MediaInput = {},
+    progress: (share: number) => void = () => undefined,
+  ): Observable<MediaDTO> {
+    const form = formOf(file, fields);
+    if (cover) form.append('cover', cover, cover.name);
+    if (motion) form.append('motion', motion, motion.name);
+    return this.http
+      .uploadWithProgress<unknown>('media/video', form, progress)
+      .pipe(this.one('POST media/video'));
   }
 
   addYoutube(input: YoutubeInput): Observable<MediaDTO> {
@@ -134,4 +143,14 @@ export class MediaService {
         map(photo => photo as MediaDTO),
       );
   }
+}
+
+function formOf(file: File, fields: MediaInput) {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  for (const [key, value] of Object.entries(fields)) {
+    const text = Array.isArray(value) ? value.join(',') : value;
+    if (text) form.append(key, String(text));
+  }
+  return form;
 }

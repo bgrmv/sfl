@@ -74,8 +74,8 @@ describe('AdminServerPageComponent', () => {
 
   it('ten years: only the copies with the videos on YouTube fit', () => {
     const [all, clips, copies] = setup().rows();
-    expect(all).toContain('VPS EXTRA');
-    expect(clips).toContain('VPS POWER');
+    expect(all).toContain('VPS ULTRA');
+    expect(clips).toContain('VPS SUPER');
     expect(copies).toContain('On the disk of today');
     expect(all).toContain('MEDIA_LIMIT_GB must be raised');
     expect(copies).not.toContain('MEDIA_LIMIT_GB');
