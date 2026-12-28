@@ -20,14 +20,13 @@ import { HOME_TEXTS } from '../i18n';
 export function lastGames(
   games: readonly IGameDTO[],
   names: ReadonlyMap<string, string>,
-  teamNames: ReadonlyMap<string, string> = names,
   count = 5,
 ): GameCard[] {
   return games
     .filter(g => g.status === EnumGameStatus.Published)
     .sort((a, b) => b.playedAt.getTime() - a.playedAt.getTime())
     .slice(0, count)
-    .map(g => gameCard(g, names, teamNames));
+    .map(g => gameCard(g, names));
 }
 
 export interface Run {

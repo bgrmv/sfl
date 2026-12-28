@@ -354,7 +354,7 @@ describe('gameView: the feed of the goals and the MVP (S10.150)', () => {
 });
 
 describe('gameView: the fans of the game (S10.141)', () => {
-  it('the duel names the captains in full and their teams by the nickname', () => {
+  it('the duel names the captains in full and their teams too (S10.95)', () => {
     const v = duelView(
       {
         season: 2026,
@@ -372,11 +372,10 @@ describe('gameView: the fans of the game (S10.141)', () => {
         ['x', 'Xan P.'],
       ]),
       'Ancient',
-      new Map([['a', 'Rocket']]),
     );
 
-    expect([v.a.name, v.a.team]).toEqual(['Anna O.', 'Team Rocket']);
-    expect([v.b.name, v.b.team]).toEqual(['Xan P.', 'Team Unknown']);
+    expect([v.a.name, v.a.team]).toEqual(['Anna O.', 'Team Anna O.']);
+    expect([v.b.name, v.b.team]).toEqual(['Xan P.', 'Team Xan P.']);
   });
 
   it('a player is named by the name the page knows and links to his page, anyone else is text', () => {
