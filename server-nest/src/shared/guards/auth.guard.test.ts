@@ -48,6 +48,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/media/folders',
   'GET /rest/media/:id/file',
   'GET /rest/media/:id/video',
+  'GET /rest/media/:id/motion',
   'GET /rest/comments',
   'POST /rest/access-requests',
 ];

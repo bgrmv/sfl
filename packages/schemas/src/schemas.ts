@@ -516,6 +516,8 @@ export const MEDIA_MIME_TYPES = [
 export const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
 /** Ten minutes compressed by the script take up to 200 MB (S15.20). */
 export const VIDEO_MAX_BYTES = 250 * 1024 * 1024;
+/** The moving preview of a video: the script makes some 400 KB (S15.22). */
+export const MOTION_MAX_BYTES = 2 * 1024 * 1024;
 /** How much video of one game the owner agreed to, in seconds: more is a warning, not a refusal. */
 export const VIDEO_GAME_SECONDS = 600;
 /** From here on it is time to decide on a larger disk (S15.20). */
@@ -556,6 +558,8 @@ export const mediaShape = z.object({
   videoId: z.nullable(z.string()),
   /** The length of an uploaded video in seconds (S15.20). */
   duration: z.optional(z.number()),
+  /** It has a moving preview at `GET /media/:id/motion` (S15.22). */
+  motion: z.optional(z.boolean()),
   createdAt: z.nullable(z.string()),
   /** Chosen as the preview of its game (S15.21); at most one in a game. */
   cover: z.optional(z.boolean()),

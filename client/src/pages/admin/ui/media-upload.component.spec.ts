@@ -98,13 +98,16 @@ describe('MediaUploadComponent', () => {
       vi.fn(),
       uploadVideo,
     );
-    const [cover, video, photo] = ['Goal.jpg', 'goal.mp4', 'team.jpg'].map(n =>
-      file(n),
-    );
-    await w.pick([cover, video, photo]);
+    const [cover, video, photo, motion] = [
+      'Goal.jpg',
+      'goal.mp4',
+      'team.jpg',
+      'goal.webp',
+    ].map(n => file(n));
+    await w.pick([cover, video, photo, motion]);
     expect(uploadVideo.mock.calls[0].slice(0, 3)).toEqual([
       video,
-      cover,
+      { cover, motion },
       { gameId: 'g1' },
     ]);
     (uploadVideo.mock.calls[0][3] as (share: number) => void)(0.427);
@@ -139,7 +142,7 @@ describe('MediaUploadComponent', () => {
       .find(b => b.textContent!.includes('Try the failed'))!
       .click();
     await w.settle();
-    expect(uploadVideo.mock.calls[1][1]).toBe(cover);
+    expect(uploadVideo.mock.calls[1][1]).toEqual({ cover, motion: null });
   });
 
   it('a video is sent only with an address of YouTube, a refusal is told', async () => {

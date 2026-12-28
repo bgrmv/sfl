@@ -93,15 +93,16 @@ export class MediaService {
       .pipe(this.one('POST media'));
   }
 
-  /** A video compressed at home with its picture (S15.20); `progress` tells the sent share, 0..1. */
+  /** A video compressed at home with its picture and moving preview (S15.20); `progress` tells the sent share, 0..1. */
   uploadVideo(
     file: File,
-    cover: File | null,
+    { cover, motion }: { cover: File | null; motion: File | null },
     fields: MediaInput = {},
     progress: (share: number) => void = () => undefined,
   ): Observable<MediaDTO> {
     const form = formOf(file, fields);
     if (cover) form.append('cover', cover, cover.name);
+    if (motion) form.append('motion', motion, motion.name);
     return this.http
       .uploadWithProgress<unknown>('media/video', form, progress)
       .pipe(this.one('POST media/video'));

@@ -8,6 +8,7 @@ import type { GameCover } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { MEDIA_TEXTS } from '../i18n';
 import { mediaSrcset, mediaUrl } from '../lib/media-url';
+import { MovingPreviewComponent } from './moving-preview.component';
 
 /**
  * The preview of a game on its card (S15.21), with how much there is in the album. A picture, not a
@@ -15,7 +16,7 @@ import { mediaSrcset, mediaUrl } from '../lib/media-url';
  */
 @Component({
   selector: 'sfl-game-cover',
-  imports: [...KIT],
+  imports: [MovingPreviewComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -57,6 +58,12 @@ import { mediaSrcset, mediaUrl } from '../lib/media-url';
       [src]="url()"
       [srcset]="srcset()"
     />
+    @if (cover().cover.motion) {
+      <sfl-moving-preview
+        *sflFeature="'FF_PUBLIC_MEDIA_MOTION'"
+        [media]="cover().cover"
+      />
+    }
     <span class="count">
       @if (cover().photos) {
         <span class="k-visually-hidden">

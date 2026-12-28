@@ -27,6 +27,7 @@ const transform = (_doc: unknown, ret: Record<string, any>) => ({
   videoId: ret.videoId ?? null,
   createdAt: iso(ret.createdAt),
   ...(ret.duration ? { duration: ret.duration } : {}),
+  ...(ret.motion ? { motion: true } : {}),
   ...(ret.cover ? { cover: true } : {}),
 });
 
@@ -75,6 +76,10 @@ export class Media {
   /** The length of an uploaded video in seconds (S15.20). */
   @Prop({ type: Number })
   duration?: number;
+
+  /** `<the id of the file>-motion.webp` is on the disk: some seconds of the video (S15.22). */
+  @Prop({ type: Boolean })
+  motion?: boolean;
 
   @Prop({ type: String, default: '' })
   caption: string;

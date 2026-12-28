@@ -14,6 +14,7 @@ import {
   MEDIA_MIME_TYPES,
   type MediaDTO,
   type MediaInput,
+  MOTION_MAX_BYTES,
   VIDEO_MAX_BYTES,
 } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
@@ -24,8 +25,9 @@ import { firstValueFrom } from 'rxjs';
 type State = 'waiting' | 'sending' | 'added' | 'known' | 'failed';
 interface Sent {
   file: File;
-  /** The picture of a video: a file of the same name (S15.20). */
+  /** The picture of a video and its moving preview: files of the same name (S15.20, S15.22). */
   cover: File | null;
+  motion: File | null;
   /** The sent part of a video, in percent. */
   percent: number;
   state: State;
@@ -127,7 +129,7 @@ let uploads = 0;
       @if (withVideo()) {
         <span class="k-hint">
           A video must be compressed first: drop it on the script sfl-video.cmd,
-          then add the .mp4 and the .jpg it made, both at once.
+          then add the .mp4, the .jpg and the .webp it made, all at once.
           <a
             target="_blank"
             rel="noopener"
@@ -256,7 +258,9 @@ export class MediaUploadComponent {
 
   protected retry() {
     void this.send(
-      this.failed().flatMap(s => (s.cover ? [s.file, s.cover] : [s.file])),
+      this.failed().flatMap(s =>
+        [s.file, s.cover, s.motion].filter(f => f !== null),
+      ),
     );
   }
 
@@ -265,7 +269,7 @@ export class MediaUploadComponent {
     this.busy.set(true);
     const list = this.withVideo()
       ? pairs(files)
-      : files.map(file => ({ file, cover: null }));
+      : files.map(file => ({ file, cover: null, motion: null }));
     this.sent.set(
       list.map(one => ({
         ...one,
@@ -276,8 +280,8 @@ export class MediaUploadComponent {
     );
     // The choice of the moment they were sent: a change meanwhile is for the next ones
     const fields = this.fields();
-    for (const [i, { file, cover }] of list.entries()) {
-      const reason = refusal(file, this.withVideo());
+    for (const [i, { file, cover, motion }] of list.entries()) {
+      const reason = refusal(file, this.withVideo(), motion);
       if (reason) {
         this.mark(i, 'failed', reason);
         continue;
@@ -285,7 +289,7 @@ export class MediaUploadComponent {
       this.mark(i, 'sending');
       const result = await firstValueFrom(
         (isMp4(file)
-          ? this.media.uploadVideo(file, cover, fields, share =>
+          ? this.media.uploadVideo(file, { cover, motion }, fields, share =>
               this.progress(i, share),
             )
           : this.media.upload(file, fields)
@@ -336,24 +340,31 @@ export class MediaUploadComponent {
 const isMp4 = (file: File) => /\.mp4$/i.test(file.name);
 const nameOf = (file: File) => file.name.replace(/\.[^.]*$/, '').toLowerCase();
 
-/** A picture of the same name as a video is its picture, not a photo of the album. */
+/** Pictures of the same name as a video are of that video, not photos of the album. */
 function pairs(files: readonly File[]) {
   const videos = new Set(files.filter(isMp4).map(nameOf));
-  const covers = new Map(
-    files
-      .filter(f => /\.jpe?g$/i.test(f.name) && videos.has(nameOf(f)))
-      .map(f => [nameOf(f), f]),
-  );
+  const of = (kind: RegExp) =>
+    new Map(
+      files
+        .filter(f => kind.test(f.name) && videos.has(nameOf(f)))
+        .map(f => [nameOf(f), f]),
+    );
+  const covers = of(/\.jpe?g$/i);
+  const motions = of(/\.webp$/i);
   return files
-    .filter(file => covers.get(nameOf(file)) !== file)
+    .filter(f => covers.get(nameOf(f)) !== f && motions.get(nameOf(f)) !== f)
     .map(file => ({
       file,
-      cover: isMp4(file) ? (covers.get(nameOf(file)) ?? null) : null,
+      cover: (isMp4(file) && covers.get(nameOf(file))) || null,
+      motion: (isMp4(file) && motions.get(nameOf(file))) || null,
     }));
 }
 
 /** What is known without the server. */
-function refusal(file: File, withVideo: boolean): string {
+function refusal(file: File, withVideo: boolean, motion: File | null): string {
+  if (motion && motion.size > MOTION_MAX_BYTES) {
+    return `${motion.name} is over ${MOTION_MAX_BYTES / MB} MB: add the video without it`;
+  }
   if (isMp4(file) && withVideo) {
     return file.size > VIDEO_MAX_BYTES ? `over ${VIDEO_MAX_BYTES / MB} MB` : '';
   }

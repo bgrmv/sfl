@@ -9,6 +9,8 @@ import type { MediaDTO } from '@sfl/schemas';
 import { MEDIA_TEXTS } from '../i18n';
 import { albumOrder } from '../lib/album-order';
 import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
+import { KIT } from '@shared/ui/kit';
+import { MovingPreviewComponent } from './moving-preview.component';
 import {
   type MediaNames,
   MediaViewerComponent,
@@ -24,7 +26,7 @@ const TILES = 5;
  */
 @Component({
   selector: 'sfl-game-album',
-  imports: [MediaViewerComponent],
+  imports: [MediaViewerComponent, MovingPreviewComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -184,6 +186,12 @@ const TILES = 5;
               [src]="url(m, i ? 320 : 640)"
               [srcset]="srcset(m)"
             />
+            @if (!i && m.motion) {
+              <sfl-moving-preview
+                *sflFeature="'FF_PUBLIC_MEDIA_MOTION'"
+                [media]="m"
+              />
+            }
             @if ($last && hidden()) {
               <span
                 class="more"
