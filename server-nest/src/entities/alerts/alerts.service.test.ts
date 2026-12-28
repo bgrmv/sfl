@@ -15,10 +15,16 @@ describe('alerts to Telegram (S13.18)', () => {
   /** What the collection `alerts` holds. */
   let stored: Map<string, unknown>;
   let used: number;
-  let lastDump: Date | null;
+  /** The manifests, the newest first. */
+  let dumps: { at: string; verified: boolean; error?: string }[];
   const send = vi.fn<(text: string) => Promise<void>>();
   let warn: ReturnType<typeof vi.spyOn>;
   let service: AlertsService;
+
+  const checked = (ago: number) => ({
+    at: new Date(NOW.getTime() - ago).toISOString(),
+    verified: true,
+  });
 
   /** A new service with the same database: what a deploy does. */
   const start = (env: Record<string, unknown> = {}) =>
@@ -33,11 +39,9 @@ describe('alerts to Telegram (S13.18)', () => {
       {
         disk: async () => ({ total: 100, used, free: 100 - used }),
       } as unknown as ServerLoadService,
-      { lastDump: async () => lastDump } as unknown as BackupsService,
+      { dumps: async () => dumps } as unknown as BackupsService,
       new ConfigService({
         BACKUP_ENABLED: true,
-        BACKUP_EVERY_DAYS: 7,
-        BACKUP_START_GAP_HOURS: 24,
         ...env,
       }),
     );
@@ -47,7 +51,7 @@ describe('alerts to Telegram (S13.18)', () => {
     vi.useFakeTimers({ now: NOW });
     stored = new Map();
     used = 40;
-    lastDump = new Date(NOW.getTime() - DAY);
+    dumps = [checked(DAY)];
     send.mockReset().mockResolvedValue();
     warn = vi
       .spyOn(Logger.prototype, 'warn')
@@ -108,41 +112,46 @@ describe('alerts to Telegram (S13.18)', () => {
   });
 
   describe('the copy of the database', () => {
-    it('8 days are still fine, more is one message', async () => {
-      lastDump = new Date(NOW.getTime() - 8 * DAY);
+    it('26 hours are still fine, more is one message', async () => {
+      dumps = [checked(26 * HOUR)];
       await service.check();
       expect(send).not.toHaveBeenCalled();
-      lastDump = new Date(NOW.getTime() - 8 * DAY - HOUR);
+      dumps = [checked(8 * DAY)];
       await service.check();
       await service.check();
       expect(texts()).toEqual([
-        expect.stringMatching(/Копия базы.*20 декабря 2026/s),
+        expect.stringMatching(/не сделана вовремя.*20 декабря 2026/s),
       ]);
     });
 
-    it('no copy at all is a message too', async () => {
-      lastDump = null;
+    it('a dump that failed is a message, though the last checked one is fresh', async () => {
+      dumps = [
+        { at: NOW.toISOString(), verified: false, error: 'no database' },
+        checked(HOUR),
+      ];
       await service.check();
-      expect(texts()).toEqual([expect.stringContaining('ни одной')]);
+      expect(texts()).toEqual([expect.stringContaining('не прошла проверку')]);
+    });
+
+    it('no copy at all is a message too', async () => {
+      dumps = [];
+      await service.check();
+      expect(texts()).toEqual([
+        expect.stringContaining('проверенной на сервере нет'),
+      ]);
     });
 
     it('a new copy ends the alert', async () => {
-      lastDump = null;
+      dumps = [];
       await service.check();
-      lastDump = NOW;
+      dumps = [checked(0)];
       await service.check();
       expect(texts()[1]).toContain('Копия базы снова свежая');
     });
 
     it('is not watched while the copies are off', async () => {
-      lastDump = null;
+      dumps = [];
       await start({ BACKUP_ENABLED: false }).check();
-      expect(send).not.toHaveBeenCalled();
-    });
-
-    it('follows the interval of the configuration', async () => {
-      lastDump = new Date(NOW.getTime() - 9 * DAY);
-      await start({ BACKUP_EVERY_DAYS: 14 }).check();
       expect(send).not.toHaveBeenCalled();
     });
   });
@@ -159,7 +168,7 @@ describe('alerts to Telegram (S13.18)', () => {
 
   it('one check that fails does not stop the other', async () => {
     used = 90;
-    lastDump = null;
+    dumps = [];
     send.mockRejectedValueOnce(new Error('no answer'));
     await service.check();
     expect(texts()[1]).toContain('Копия базы');
@@ -187,7 +196,7 @@ describe('alerts to Telegram (S13.18)', () => {
 
   it('tells no address, only where to read what to do', async () => {
     used = 90;
-    lastDump = null;
+    dumps = [];
     await service.check();
     for (const text of texts()) {
       expect(text.match(/https?:\/\/[^/\s]+/g)).toEqual(['https://github.com']);

@@ -61,6 +61,7 @@ export const PAGE_FLAGS = {
   '/admin/tags': ['FF_ADMIN_PAGE_TAGS'],
   '/admin/media': ['FF_ADMIN_PAGE_MEDIA'],
   '/admin/server': ['FF_ADMIN_PAGE_SERVER'],
+  '/admin/backups': ['FF_ADMIN_PAGE_BACKUPS'],
   '/admin/releases': ['FF_ADMIN_PAGE_RELEASES'],
 } as const satisfies Readonly<Record<string, readonly FeatureKey[]>>;
 

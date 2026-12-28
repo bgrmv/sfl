@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { Logger } from '@nestjs/common';
 import { vi } from 'vitest';
 
@@ -129,7 +130,7 @@ describe('configuration: the database outside production (ADR 0023)', () => {
   });
 });
 
-describe('configuration: dumps by schedule (S6.10)', () => {
+describe('configuration: dumps (S6.10, S6.12)', () => {
   const before = { ...process.env };
   afterEach(() => {
     process.env = { ...before };
@@ -140,22 +141,22 @@ describe('configuration: dumps by schedule (S6.10)', () => {
     return configuration();
   };
 
-  it('is off by default: every 7 days, 8 dumps', () => {
-    expect(load()).toMatchObject({
+  it('is off by default: 35 of the schedule and 15 others, to the key of the owner', async () => {
+    const env = load();
+    expect(env).toMatchObject({
       BACKUP_ENABLED: false,
-      BACKUP_EVERY_DAYS: 7,
-      BACKUP_KEEP: 8,
+      BACKUP_KEEP_SCHEDULED: 35,
+      BACKUP_KEEP_OTHER: 15,
+      BACKUP_VERIFY_URL: '',
     });
-  });
-
-  // A timer longer than 24.8 days overflows and fires at once, again and again
-  it.each(['0', '-1', '25'])('refuses an interval of %s days', days => {
-    expect(() => load({ BACKUP_EVERY_DAYS: days })).toThrow(
-      /BACKUP_EVERY_DAYS/,
-    );
+    // The manual backup and the server encrypt to one key (scripts/prod-access.mjs)
+    const access = await readFile('../scripts/prod-access.mjs', 'utf8');
+    expect(access).toContain(env.BACKUP_AGE_RECIPIENT);
   });
 
   it.each(['0', '-1', '1.5'])('refuses to keep %s dumps', keep => {
-    expect(() => load({ BACKUP_KEEP: keep })).toThrow(/BACKUP_KEEP/);
+    expect(() => load({ BACKUP_KEEP_OTHER: keep })).toThrow(
+      /BACKUP_KEEP_OTHER/,
+    );
   });
 });

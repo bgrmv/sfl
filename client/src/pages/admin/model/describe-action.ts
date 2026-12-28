@@ -9,6 +9,7 @@ const NOUNS: [prefix: string, noun: string][] = [
   ['/rest/roles', 'a role'],
   ['/rest/users', 'a user'],
   ['/rest/migrations', 'data'],
+  ['/rest/backups', 'a database dump'],
   ['/rest/seasons', 'a season'],
 ];
 
@@ -24,6 +25,9 @@ export function describeAction(method: string, route: string): string {
     if (route.endsWith('/reopen')) return 'opened a closed season again';
     if (route.endsWith('/closing')) return 'closed a season';
     return 'did a task of the closing of a season';
+  }
+  if (route === '/rest/backups/:name/file') {
+    return 'downloaded a database dump';
   }
   if (route.endsWith('/anonymize')) return `anonymized ${noun}`;
   if (route.includes('/recalculations')) return 'recalculated statistics';

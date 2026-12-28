@@ -17,7 +17,7 @@ function services(text) {
 }
 
 for (const [file, names] of [
-  ['docker-compose.yml', ['app']],
+  ['docker-compose.yml', ['app', 'verify']],
   ['infra/edge/docker-compose.yml', ['caddy']],
 ]) {
   test(`${file}: the logs of every service have a limit`, () => {

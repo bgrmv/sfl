@@ -70,13 +70,29 @@ jobs:
             docker compose up -d --wait --wait-timeout 60 && \
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile'
 
-      - name: Pull and start (waits for the healthcheck)
+      # `.deploy.env` names the new image only after the dump: when the deploy stops before,
+      # everything on the server still points at the version that runs
+      - name: Pull the new version
         run: |
           ssh vps "cd /opt/sfl/${SFL_ENV} && \
-            printf 'SFL_ENV=%s\nSFL_TAG=%s\n' '${SFL_ENV}' '${SFL_TAG}' > .deploy.env && \
+            printf 'SFL_ENV=%s\nSFL_TAG=%s\n' '${SFL_ENV}' '${SFL_TAG}' > .deploy.env.next && \
             docker volume create 'sfl-${SFL_ENV}_media' && \
             docker volume create 'sfl-${SFL_ENV}_backups' && \
-            docker compose --env-file .env --env-file .deploy.env pull && \
+            docker compose --env-file .env --env-file .deploy.env.next pull"
+
+      # A checked dump by the new image before it starts (S6.12). It fails: the job stops here and
+      # the old version keeps running. A rollback neither makes a dump nor depends on one
+      - name: Dump the database before the new version
+        if: ${{ !inputs.rollback }}
+        run: |
+          ssh vps "cd /opt/sfl/${SFL_ENV} && \
+            docker compose --env-file .env --env-file .deploy.env.next up -d --wait --wait-timeout 120 verify && \
+            docker compose --env-file .env --env-file .deploy.env.next run --rm -T --no-deps app node dist/backup-cli predeploy"
+
+      - name: Start (waits for the healthcheck)
+        run: |
+          ssh vps "cd /opt/sfl/${SFL_ENV} && \
+            mv .deploy.env.next .deploy.env && \
             docker compose --env-file .env --env-file .deploy.env up -d --wait --wait-timeout 120"
 
       # Every deploy has its own sha-* tag, so a plain prune (untagged only) keeps them all.

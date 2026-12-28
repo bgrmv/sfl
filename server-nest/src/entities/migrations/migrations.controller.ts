@@ -9,6 +9,7 @@ import {
 } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import { z } from 'zod';
+import { BeforeMigrationInterceptor } from '../backups/before-migration.interceptor';
 import { ClearPublishedGamesInterceptor } from './clear-published-games.interceptor';
 import { MigrationsService } from './migrations.service';
 import { Can } from '../../shared/decorators/can.decorator';
@@ -41,7 +42,8 @@ export const RecalculateGamesBody = RecalculateGamesDTO.prefault({});
 @Answers({ type: 'object', additionalProperties: true })
 @Controller('migrations')
 @Can('migrations.run')
-@UseInterceptors(ClearPublishedGamesInterceptor)
+// The dump comes first (S6.12)
+@UseInterceptors(BeforeMigrationInterceptor, ClearPublishedGamesInterceptor)
 export class MigrationsController {
   constructor(
     private readonly migrationsService: MigrationsService,

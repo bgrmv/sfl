@@ -6,6 +6,9 @@ import {
 } from '../entities/auth/auth.constants';
 import { assertLocalDatabase } from '../shared/utils/local-database';
 
+const BACKUP_AGE_RECIPIENT =
+  'age15x4tdwahdlmvlcd4c4j3aht59v043lztf77df9jv9zxct4v455eqwn36sr';
+
 export default () => {
   const env = cleanEnv(process.env, {
     STAGE: str(),
@@ -30,13 +33,18 @@ export default () => {
     // How often the load of the server is written down (S9.3), in minutes; 0: never
     SERVER_SAMPLE_MIN: num({ default: 1 }),
 
-    // Dumps of the database by schedule (S6.10): at the start and then every few days
+    // Dumps of the database (S6.10, S6.12). Enabled: on its own, every day at 05:00 in Riga,
+    // at a deploy and before a migration; the button of the admin works without it
     BACKUP_ENABLED: bool({ default: false }),
     BACKUP_DIR: str({ default: '../_backups/auto' }),
-    BACKUP_EVERY_DAYS: num({ default: 7 }),
-    BACKUP_KEEP: num({ default: 8 }),
-    // No dump at the start when the last one is younger: a row of restarts would push
-    // the old dumps out. 0: a dump at every start
+    // The public half of the key of the owner, the same as in scripts/prod-access.mjs
+    BACKUP_AGE_RECIPIENT: str({ default: BACKUP_AGE_RECIPIENT }),
+    // A MongoDB of its own, where a dump is restored to check it; empty: no check
+    BACKUP_VERIFY_URL: str({ default: '' }),
+    // How many are kept: of the schedule, and of the button, the deploys and the migrations
+    BACKUP_KEEP_SCHEDULED: num({ default: 35 }),
+    BACKUP_KEEP_OTHER: num({ default: 15 }),
+    // No dump at the start when the last one is younger
     BACKUP_START_GAP_HOURS: num({ default: 24 }),
 
     // Alerts of the server to the owner (S13.18): the disk and the dumps; empty: no alerts
@@ -67,12 +75,10 @@ export default () => {
     STATS_WINDOW_SEC: num({ default: 60 }),
   });
 
-  // setInterval overflows past 24.8 days and fires without a pause
-  if (!(env.BACKUP_EVERY_DAYS > 0 && env.BACKUP_EVERY_DAYS <= 24)) {
-    throw new Error('BACKUP_EVERY_DAYS must be more than 0 and at most 24');
-  }
-  if (!Number.isInteger(env.BACKUP_KEEP) || env.BACKUP_KEEP < 1) {
-    throw new Error('BACKUP_KEEP must be a whole number, at least 1');
+  for (const name of ['BACKUP_KEEP_SCHEDULED', 'BACKUP_KEEP_OTHER'] as const) {
+    if (!Number.isInteger(env[name]) || env[name] < 1) {
+      throw new Error(`${name} must be a whole number, at least 1`);
+    }
   }
 
   // A dev or test run never gets a remote (production) database

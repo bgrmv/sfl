@@ -36,23 +36,24 @@ COPY packages/schemas/package.json packages/schemas/pnpm-lock.yaml packages/sche
 COPY packages/domain/package.json packages/domain/pnpm-lock.yaml packages/domain/
 RUN pnpm install --frozen-lockfile --prod --filter "./server-nest..." --filter "./packages/*"
 
-# mongodump for the dumps by schedule (S6.10): the same version and checksum as in
+# mongodump and mongorestore for the dumps and their check (S6.10, S6.12): the same version and checksum as in
 # .devcontainer/install-backup-tools.sh, change them together
 FROM base AS tools
 ADD --checksum=sha256:a08bec31705dbaefda5bb0830619c450b10e07f4600974ee437b5499cfb2416c \
   https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.10.0.tgz /tmp/tools.tgz
 RUN mkdir /tools \
- && tar -xzf /tmp/tools.tgz -C /tools --strip-components=2 --wildcards '*/bin/mongodump'
+ && tar -xzf /tmp/tools.tgz -C /tools --strip-components=2 --wildcards '*/bin/mongodump' '*/bin/mongorestore'
 
 FROM base
-# mongodump is not Node: it takes the root certificates (Atlas needs TLS) and Kerberos
-# from the system, and the slim image has neither
+# mongodump and mongorestore are not Node: they take the root certificates (Atlas needs TLS)
+# and Kerberos from the system, and the slim image has neither. age encrypts the dumps (S6.12)
 RUN apt-get update -qq \
- && apt-get install -y -qq --no-install-recommends ca-certificates libgssapi-krb5-2 \
+ && apt-get install -y -qq --no-install-recommends age ca-certificates libgssapi-krb5-2 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=tools --chmod=755 /tools/mongodump /usr/local/bin/mongodump
-# The image does not build with a mongodump that cannot start
-RUN mongodump --version
+COPY --from=tools --chmod=755 /tools/mongorestore /usr/local/bin/mongorestore
+# The image does not build with a tool that cannot start
+RUN mongodump --version && mongorestore --version && age --version
 ARG APP_VERSION=unknown
 ENV NODE_ENV=production \
     PORT=3001 \
