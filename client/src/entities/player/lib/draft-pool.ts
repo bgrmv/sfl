@@ -14,7 +14,7 @@ import {
 } from '@shared/ui/kit';
 import {
   ALL_TIME,
-  adminCallName,
+  adminNickname,
   adminNameOf,
   isNew,
   ratingOf,
@@ -36,10 +36,10 @@ export interface DraftStats {
 
 export interface DraftRow {
   id: string;
-  /** How the league calls him, see `adminCallName`. */
+  /** The whole name (`adminNameOf`). */
   name: string;
-  /** The name of the person, searched too. */
-  displayName: string;
+  /** Not shown: the search finds him by it. */
+  nickname: string;
   number: number | null;
   /** The position the player prefers (his profile), null when unknown. */
   position: string | null;
@@ -87,8 +87,8 @@ export function draftPool(
       (p as { positionDetail?: string | null }).positionDetail ?? null;
     return {
       id: p.id,
-      name: adminCallName(p),
-      displayName: adminNameOf(p),
+      name: adminNameOf(p),
+      nickname: adminNickname(p),
       number: p.number ?? null,
       position: pref,
       positionDetail: prefDetail,
@@ -114,7 +114,7 @@ export function draftPool(
         !q ||
         (byNumber
           ? String(r.number ?? '').startsWith(q)
-          : [r.name, r.displayName].some(text =>
+          : [r.name, r.nickname].some(text =>
               text.toLocaleLowerCase().includes(q),
             )),
     )

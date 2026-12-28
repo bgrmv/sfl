@@ -155,8 +155,6 @@ export function gameView(
   deceased: ReadonlySet<string> = new Set(),
   /** What the list of players knows besides the name. */
   people: ReadonlyMap<string, PersonOfGame> = new Map(),
-  /** How the captains name the teams (`callName`): not the names of the lists. */
-  teamNames: ReadonlyMap<string, string> = names,
 ) {
   const t = GAME_PAGE_TEXTS();
   const league = LEAGUE_TEXTS();
@@ -165,7 +163,7 @@ export function gameView(
   const meta = game.metadata ?? {};
   const positions = hasPositions(game.season);
   // "Team <captain>" as the league says it, else its colour
-  const labels = teamLabels(game, id => teamNames.get(id));
+  const labels = teamLabels(game, id => names.get(id));
   const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';
   const colorOf = (id: string | undefined) => {
     const place = game.teams.findIndex(t => t.id === id);
@@ -465,7 +463,6 @@ export function duelView(
   duel: GameDuel,
   names: ReadonlyMap<string, string>,
   system: RatingSystemName,
-  teamNames: ReadonlyMap<string, string> = names,
 ) {
   const key =
     systemOfSeason(system, duel.season) === 'Positional' && duel.positional
@@ -477,7 +474,7 @@ export function duelView(
     return {
       id: playerId,
       name: names.get(playerId) ?? unknown,
-      team: `${teamPrefix}${teamNames.get(playerId) ?? unknown}`,
+      team: `${teamPrefix}${names.get(playerId) ?? unknown}`,
       color: teamColorVar(color, place),
     };
   };
