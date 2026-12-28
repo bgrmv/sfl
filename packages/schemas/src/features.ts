@@ -213,6 +213,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_COMPARE_BARS: live(
     'Board with shirts, a summary and paired bars; off: the table (S10.194)',
   ),
+  FF_PUBLIC_MEDIA_MOTION: live(
+    'Some seconds of a video move on the card of a game (S15.22)',
+  ),
   FF_PUBLIC_MEDIA_PAGE: live('MediaService: photos of the league (S10.23)'),
   FF_PUBLIC_HISTORY_PAGE: dummy('History written by the owner (S10.24)'),
   FF_PUBLIC_PROFILE_ACCOUNT: live(
@@ -447,6 +450,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_COMPARE_PEOPLE: false,
   FF_PUBLIC_COMPARE_TOGETHER: true,
   FF_PUBLIC_COMPARE_BARS: true,
+  FF_PUBLIC_MEDIA_MOTION: true,
   FF_PUBLIC_MEDIA_PAGE: false,
   FF_PUBLIC_HISTORY_PAGE: false,
   FF_PUBLIC_PROFILE_ACCOUNT: true,
@@ -602,6 +606,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_COMPARE_PEOPLE: true,
   FF_PUBLIC_COMPARE_TOGETHER: true,
   FF_PUBLIC_COMPARE_BARS: true,
+  FF_PUBLIC_MEDIA_MOTION: true,
   FF_PUBLIC_MEDIA_PAGE: true,
   FF_PUBLIC_HISTORY_PAGE: false,
   FF_PUBLIC_PROFILE_ACCOUNT: true,

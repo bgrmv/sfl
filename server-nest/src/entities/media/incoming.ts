@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { finalize, type Observable } from 'rxjs';
 
 export type IncomingFiles = Partial<
-  Record<'file' | 'cover', Express.Multer.File[]>
+  Record<'file' | 'cover' | 'motion', Express.Multer.File[]>
 >;
 
 /** Beside the album, on the same disk: a received video is moved, not copied. */

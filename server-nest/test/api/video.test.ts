@@ -213,6 +213,48 @@ describe('API: videos as files (S15.20)', () => {
     await nothingLeft();
   });
 
+  it('the moving preview comes with the video, is given as it came and goes with it (S15.22)', async () => {
+    const files = album();
+    const frames = await sharp(
+      Buffer.alloc(16 * 9 * 2 * 3, 90).fill(200, 432),
+      {
+        raw: { width: 16, height: 18, channels: 3, pageHeight: 9 },
+      },
+    )
+      .webp({ loop: 0 })
+      .toBuffer();
+    const withMotion = (motion: Buffer, fields?: Record<string, string>) =>
+      send(mp4(), undefined, fields).attach('motion', motion, 'goal.webp');
+    const { id, key, motion } = (await withMotion(frames)).body.data;
+    expect(motion).toBe(true);
+    const get = (of: string, query = {}) =>
+      t.api().get(`/rest/media/${of}/motion`).query(query).buffer(true);
+    const res = await get(id);
+    expect(res.headers['content-type']).toBe('image/webp');
+    expect(res.headers['cache-control']).toContain('immutable');
+    expect(frames.equals(res.body)).toBe(true);
+
+    await t
+      .api()
+      .patch(`/rest/media/${id}`)
+      .set(auth())
+      .send({ status: 'hidden' });
+    expect((await get(id)).status).toBe(404);
+    expect((await get(id, { key })).status).toBe(200);
+    const plain = await add(mp4());
+    expect((await get(plain.id)).status).toBe(404);
+
+    expect((await withMotion(await picture())).status).toBe(400);
+    expect((await withMotion(Buffer.alloc(2 ** 21 + 1))).status).toBe(413);
+    const check = await t.api().post('/rest/media/check').set(auth()).send({});
+    expect(check.body.data.filesWithoutRecord).toEqual([]);
+    for (const one of [id, plain.id]) {
+      await t.api().delete(`/rest/media/${one}`).set(auth());
+    }
+    expect(album()).toEqual(files);
+    await nothingLeft();
+  });
+
   it('a delete takes the video and its pictures; the original is the same file', async () => {
     const files = album();
     const content = mp4();

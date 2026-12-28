@@ -17,6 +17,9 @@ export const isVideoFile = (m: Pick<MediaDTO, 'kind' | 'source'>) =>
 export const videoUrl = ({ id, key }: Pick<MediaDTO, 'id' | 'key'>): string =>
   `${environment.apiUrl}/media/${id}/video${key ? `?key=${key}` : ''}`;
 
+export const motionUrl = ({ id, key }: Pick<MediaDTO, 'id' | 'key'>): string =>
+  `${environment.apiUrl}/media/${id}/motion${key ? `?key=${key}` : ''}`;
+
 /** `1:05`; empty for what has no length known: a photo, a video of YouTube. */
 export function durationText({ duration }: Pick<MediaDTO, 'duration'>): string {
   if (!duration) return '';

@@ -20,7 +20,7 @@ import type {
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
-import { MEDIA_MAX_BYTES } from '@sfl/schemas';
+import { MEDIA_MAX_BYTES, MOTION_MAX_BYTES } from '@sfl/schemas';
 import {
   createHash,
   createHmac,
@@ -39,12 +39,13 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Model, Types } from 'mongoose';
 import sharp from 'sharp';
 
 import { detectImageType, EXTENSIONS } from 'src/shared/images/image-type';
+import { checkMotion } from 'src/shared/images/motion';
 import { ImagesService } from 'src/shared/images/images.service';
 import { readMp4, VideoRefused } from 'src/shared/video/mp4';
 import { EnumGameStatus, Game } from '../games/game.schema';
@@ -57,11 +58,15 @@ import { refusal } from 'src/shared/utils/refusal';
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
 /** What this service writes; anything else in the folder is not ours to touch. */
-const OURS = /^[0-9a-f-]{36}(-\d+)?\.(webp|jpg|png|mp4)$/;
+const OURS = /^[0-9a-f-]{36}(-\d+|-motion)?\.(webp|jpg|png|mp4)$/;
 
 type StoredMedia = Media & { _id: Types.ObjectId };
 type Origin = Pick<Media, 'kind' | 'source' | 'videoId'>;
 
+/** A file received to the disk. */
+type Received = { path: string; size: number } | undefined;
+
+const motionOf = (file: string) => `${baseOf(file)}-motion.webp`;
 const oid = (value: string) => new Types.ObjectId(value);
 const baseOf = (file: string) => file.replace(/\.\w+$/, '');
 const exists = (path: string) =>
@@ -104,26 +109,36 @@ export class MediaService implements OnModuleInit {
   }
 
   /**
-   * A video compressed at home, with its picture (S15.20). Both wait on the disk, `file` is moved
+   * A video compressed at home, with its picture (S15.20) and its moving preview (S15.22). They wait
+   * on the disk, the video is moved
    * and never read whole: the container has 512 MB. The caller erases what is left of them.
    */
   async addVideo(
-    file: { path: string; size: number } | undefined,
-    picture: { path: string; size: number } | undefined,
+    {
+      video: file,
+      picture,
+      motion,
+    }: { video: Received; picture?: Received; motion?: Received },
     input: MediaInput,
   ) {
     if (!file?.size) throw new BadRequestException('There is no video');
     if (picture && picture.size > MEDIA_MAX_BYTES) {
       throw new PayloadTooLargeException('The picture of the video is too big');
     }
+    if (motion && motion.size > MOTION_MAX_BYTES) {
+      throw new PayloadTooLargeException('The moving preview is over 2 MB');
+    }
     const facts = await this.factsOf(file);
+    const moving = motion && (await readFile(motion.path));
+    if (moving) checkMotion(moving);
     const sha = createHash('sha256');
     await pipeline(createReadStream(file.path), sha);
     const hash = sha.digest('hex');
     const known = await this.known(hash);
     if (known) return known;
     const links = await this.links(input);
-    await this.needPlace(file.size);
+    const size = file.size + (moving?.length ?? 0);
+    await this.needPlace(size);
 
     const base = randomUUID();
     const { variants, bytes } = await this.images.storePhoto(
@@ -133,6 +148,7 @@ export class MediaService implements OnModuleInit {
     const path = join(this.images.dir, `${base}.mp4`);
     try {
       await rename(file.path, path);
+      if (moving) await writeFile(this.motionPath(path), moving);
       const created = await this.model.create({
         kind: 'video',
         source: 'upload',
@@ -140,8 +156,9 @@ export class MediaService implements OnModuleInit {
         file: `${base}.mp4`,
         hash,
         variants,
-        bytes: bytes + file.size,
+        bytes: bytes + size,
         duration: facts.duration,
+        ...(moving ? { motion: true } : {}),
       });
       return this.forStaff(created);
     } catch (error) {
@@ -227,8 +244,13 @@ export class MediaService implements OnModuleInit {
     }
   }
 
+  private motionPath(file: string) {
+    return join(this.images.dir, motionOf(basename(file)));
+  }
+
   private async undo(error: unknown, base: string, path: string, hash: string) {
     await unlink(path).catch(() => undefined);
+    await unlink(this.motionPath(path)).catch(() => undefined);
     await this.images.removePhoto(base);
     // The same file came twice at once: the first one won
     const other = isDuplicate(error) ? await this.known(hash) : null;
@@ -449,12 +471,13 @@ export class MediaService implements OnModuleInit {
   async check({ apply }: { apply: boolean }) {
     const records = await this.model
       .find()
-      .select('file variants')
+      .select('file variants motion')
       .lean<StoredMedia[]>()
       .exec();
     const expected = new Map<string, string>();
     for (const m of records) {
       expected.set(m.file, String(m._id));
+      if (m.motion) expected.set(motionOf(m.file), String(m._id));
       for (const { size } of m.variants ?? []) {
         expected.set(`${baseOf(m.file)}-${size}.webp`, String(m._id));
       }
@@ -503,6 +526,16 @@ export class MediaService implements OnModuleInit {
         : undefined;
     if (!info) throw new NotFoundException('The video is not found');
     return { path: path!, size: info.size, byKey: !!key };
+  }
+
+  /** The moving preview of a video (S15.22). */
+  async openMotion(id: string, key?: string) {
+    const media = await this.opened(id, key);
+    const path = media?.motion && this.motionPath(media.file);
+    if (!path || !(await exists(path))) {
+      throw new NotFoundException('The moving preview is not found');
+    }
+    return { stream: createReadStream(path), byKey: !!key };
   }
 
   /** The smallest copy not smaller than asked, else the largest; never the original. */
@@ -667,6 +700,9 @@ export class MediaService implements OnModuleInit {
     const media = await this.model.findByIdAndDelete(id).exec();
     if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
     await unlink(join(this.images.dir, media.file)).catch(() => undefined);
+    if (media.motion) {
+      await unlink(this.motionPath(media.file)).catch(() => undefined);
+    }
     await this.images.removePhoto(baseOf(media.file));
     return null;
   }

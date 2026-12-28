@@ -78,7 +78,10 @@ describe('MediaService', () => {
     service
       .uploadVideo(
         new File(['v'], 'goal.mp4'),
-        new File(['p'], 'goal.jpg'),
+        {
+          cover: new File(['p'], 'goal.jpg'),
+          motion: new File(['m'], 'goal.webp'),
+        },
         { gameId: 'g1' },
         share => sent.push(share),
       )
@@ -86,6 +89,7 @@ describe('MediaService', () => {
     const req = http.expectOne(r => r.url.endsWith('/media/video'));
     const form = req.request.body as FormData;
     expect((form.get('cover') as File).name).toBe('goal.jpg');
+    expect((form.get('motion') as File).name).toBe('goal.webp');
     expect(form.get('gameId')).toBe('g1');
     req.event({ type: HttpEventType.UploadProgress, loaded: 1, total: 4 });
     req.flush({ ok: true, data: PHOTO });

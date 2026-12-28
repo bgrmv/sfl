@@ -36,7 +36,7 @@ const RANGES: Record<ServerRange, { days: number; step: number }> = {
 };
 
 /** `<id>.jpg` is an original, `<id>-640.webp` a copy; the id itself has digits and dashes. */
-const ALBUM_FILE = /^([0-9a-f-]{36})(-\d+)?\.\w+$/;
+const ALBUM_FILE = /^([0-9a-f-]{36})(-\d+|-motion)?\.\w+$/;
 
 interface StoredFile {
   name: string;

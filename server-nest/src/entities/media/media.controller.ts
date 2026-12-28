@@ -126,7 +126,7 @@ export class MediaController {
     return await this.media.upload(file?.buffer, input);
   }
 
-  // `cover` is the picture of the video: the script makes both (S15.20)
+  // `cover` is the picture of the video, `motion` its moving preview: the script makes all three
   @Can('media.manage')
   @Post('video')
   @ApiConsumes('multipart/form-data')
@@ -141,6 +141,11 @@ export class MediaController {
           description: 'MP4 of H.264 and AAC, up to 250 MB and 1280 px',
         },
         cover: { type: 'string', format: 'binary' },
+        motion: {
+          type: 'string',
+          format: 'binary',
+          description: 'Animated WebP, up to 2 MB and 640 px (S15.22)',
+        },
         caption: { type: 'string', maxLength: 200 },
         gameId: { type: 'string' },
         season: { type: 'integer' },
@@ -155,6 +160,7 @@ export class MediaController {
       [
         { name: 'file', maxCount: 1 },
         { name: 'cover', maxCount: 1 },
+        { name: 'motion', maxCount: 1 },
       ],
       { limits: { fileSize: VIDEO_MAX_BYTES } },
     ),
@@ -165,8 +171,11 @@ export class MediaController {
     @Body(new ZodValidationPipe(uploadFields)) input: MediaInput,
   ) {
     return await this.media.addVideo(
-      files?.file?.[0],
-      files?.cover?.[0],
+      {
+        video: files?.file?.[0],
+        picture: files?.cover?.[0],
+        motion: files?.motion?.[0],
+      },
       input,
     );
   }
@@ -302,6 +311,33 @@ export class MediaController {
     const { stream, byKey } = await this.media.openFile(
       id,
       size,
+      typeof key === 'string' ? key : undefined,
+    );
+    res.setHeader('Cache-Control', cacheFor(byKey));
+    return new StreamableFile(stream, { type: 'image/webp' });
+  }
+
+  // The moving preview: a picture for <img>, as the copies are (S15.22)
+  @Public()
+  @Get(':id/motion')
+  @ApiQuery({
+    name: 'key',
+    required: false,
+    type: String,
+    description: '`key` of the record: opens one that is not public',
+  })
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOkResponse({
+    description: 'Some seconds of the video as an animated picture',
+    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+  })
+  async motion(
+    @Param('id', ObjectIdPipe) id: string,
+    @Query('key') key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { stream, byKey } = await this.media.openMotion(
+      id,
       typeof key === 'string' ? key : undefined,
     );
     res.setHeader('Cache-Control', cacheFor(byKey));
