@@ -26,6 +26,7 @@ const transform = (_doc: unknown, ret: Record<string, any>) => ({
   })),
   videoId: ret.videoId ?? null,
   createdAt: iso(ret.createdAt),
+  ...(ret.cover ? { cover: true } : {}),
 });
 
 @Schema({
@@ -86,6 +87,10 @@ export class Media {
   @Prop({ type: Types.ObjectId, ref: 'Game', default: null })
   gameId: Types.ObjectId | null;
 
+  /** The preview of its game, chosen by a person (S15.21). */
+  @Prop({ type: Boolean, default: undefined })
+  cover?: boolean;
+
   @Prop({ type: [{ type: Types.ObjectId, ref: 'Player' }], default: [] })
   playerIds: Types.ObjectId[];
 
@@ -100,4 +105,9 @@ MediaSchema.index({ gameId: 1, at: -1 });
 MediaSchema.index({ season: 1, at: -1 });
 MediaSchema.index({ playerIds: 1, at: -1 });
 MediaSchema.index({ tagIds: 1 }, { sparse: true });
+// Two choices at once cannot both stay
+MediaSchema.index(
+  { gameId: 1 },
+  { unique: true, partialFilterExpression: { cover: true }, name: 'one_cover' },
+);
 MediaSchema.index({ hash: 1 }, { unique: true, sparse: true });

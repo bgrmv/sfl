@@ -4705,6 +4705,46 @@
         "security": []
       }
     },
+    "/rest/media/covers": {
+      "get": {
+        "operationId": "MediaController_covers",
+        "parameters": [
+          {
+            "name": "gameIds",
+            "required": true,
+            "in": "query",
+            "description": "Up to 60 ids by commas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCovers"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"],
+        "security": []
+      }
+    },
     "/rest/media/summary": {
       "get": {
         "operationId": "MediaController_summary",
@@ -4937,7 +4977,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MediaInput"
+                "$ref": "#/components/schemas/MediaPatch"
               }
             }
           }
@@ -8063,6 +8103,9 @@
             "nullable": true,
             "type": "string"
           },
+          "cover": {
+            "type": "boolean"
+          },
           "key": {
             "type": "string"
           },
@@ -8117,6 +8160,163 @@
             "type": "string",
             "enum": ["published", "hidden"]
           }
+        }
+      },
+      "MediaPatch": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "gameId": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "season": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1990,
+            "maximum": 2100
+          },
+          "playerIds": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["published", "hidden"]
+          },
+          "cover": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaCovers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "gameId": {
+              "type": "string"
+            },
+            "photos": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "videos": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "cover": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["photo", "video"]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": ["upload", "youtube"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["published", "hidden"]
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "season": {
+                  "nullable": true,
+                  "type": "number"
+                },
+                "takenAt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "gameId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "playerIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tagIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "variants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "size": {
+                        "type": "number"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["size", "width", "height"],
+                    "additionalProperties": false
+                  }
+                },
+                "videoId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "createdAt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "cover": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "duplicate": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "source",
+                "status",
+                "caption",
+                "season",
+                "takenAt",
+                "gameId",
+                "playerIds",
+                "tagIds",
+                "variants",
+                "videoId",
+                "createdAt"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "required": ["gameId", "photos", "videos", "cover"],
+          "additionalProperties": false
         }
       },
       "MediaBulk": {
@@ -8777,6 +8977,9 @@
                 "createdAt": {
                   "nullable": true,
                   "type": "string"
+                },
+                "cover": {
+                  "type": "boolean"
                 },
                 "key": {
                   "type": "string"

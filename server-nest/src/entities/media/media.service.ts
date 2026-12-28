@@ -9,10 +9,12 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { FIRST_SEASON, seasonOf, youtubeId } from '@sfl/domain';
 import type {
+  GameCover,
   MediaBulkInput,
   MediaDTO,
   MediaFolders,
   MediaInput,
+  MediaPatch,
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
@@ -223,6 +225,52 @@ export class MediaService {
     };
   }
 
+  /** The preview of each of the games: the chosen one, else the first photo, else a video (S15.21). */
+  async covers(gameIds: readonly string[]): Promise<GameCover[]> {
+    const count = (kind: Media['kind']) => ({
+      $sum: { $cond: [{ $eq: ['$kind', kind] }, 1, 0] },
+    });
+    const games = await this.games
+      .find({
+        _id: { $in: gameIds },
+        status: EnumGameStatus.Published,
+        deletedAt: null,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    const rows = await this.model
+      .aggregate<{
+        _id: Types.ObjectId;
+        photos: number;
+        videos: number;
+        cover: StoredMedia;
+      }>([
+        {
+          $match: {
+            gameId: { $in: games.map(g => g._id) },
+            status: { $ne: 'hidden' },
+          },
+        },
+        // 'photo' goes before 'video'
+        { $sort: { cover: -1, kind: 1, at: 1, _id: 1 } },
+        {
+          $group: {
+            _id: '$gameId',
+            photos: count('photo'),
+            videos: count('video'),
+            cover: { $first: '$$ROOT' },
+          },
+        },
+      ])
+      .exec();
+    return rows.map(({ _id, cover, ...counts }) => ({
+      gameId: String(_id),
+      ...counts,
+      cover: this.model.hydrate(cover).toJSON() as unknown as MediaDTO,
+    }));
+  }
+
   async folders(): Promise<MediaFolders> {
     const rows = await this.model
       .aggregate<{
@@ -413,8 +461,9 @@ export class MediaService {
     return { ...json, key: this.keyOf(json.id) };
   }
 
-  async update(id: string, input: MediaInput) {
+  async update(id: string, { cover, ...input }: MediaPatch) {
     const set = await this.links(input);
+    if (set.gameId !== undefined) await this.leaveGame([id], set.gameId);
     if (input.gameId === undefined && input.season !== undefined) {
       const stored = await this.model.findById(id).select('gameId').lean();
       if (stored?.gameId) delete set.season;
@@ -423,13 +472,55 @@ export class MediaService {
       .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .exec();
     if (!media) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
-    return this.forStaff(media);
+    return cover === undefined
+      ? this.forStaff(media)
+      : this.setCover(media, cover);
+  }
+
+  /** The preview of a game is of that game only: in another one it is a photo like the others. */
+  private async leaveGame(ids: readonly string[], to: Types.ObjectId | null) {
+    await this.model.updateMany(
+      { _id: { $in: ids.map(oid) }, cover: true, gameId: { $ne: to } },
+      { $unset: { cover: 1 } },
+    );
+  }
+
+  private async setCover(media: StoredMedia, cover: boolean) {
+    const { _id, gameId } = media;
+    if (cover && !gameId) {
+      throw new BadRequestException(
+        'Only a photo of a game can be its preview',
+      );
+    }
+    const change = async () => {
+      if (cover) {
+        await this.model.updateMany(
+          { gameId, cover: true, _id: { $ne: _id } },
+          { $unset: { cover: 1 } },
+        );
+      }
+      return this.model
+        .findByIdAndUpdate(
+          _id,
+          cover ? { $set: { cover } } : { $unset: { cover: 1 } },
+          { returnDocument: 'after' },
+        )
+        .exec();
+    };
+    // Somebody chose another one between the two steps: the later choice wins
+    const changed = await change().catch(error => {
+      if (isDuplicate(error)) return change();
+      throw error;
+    });
+    if (!changed) throw new NotFoundException(refusal('PHOTO_NOT_FOUND'));
+    return this.forStaff(changed);
   }
 
   /** Players are added, nobody marked before is lost; a season does not touch photos of games. */
   async bulk({ ids, addPlayerIds, season, ...rest }: MediaBulkInput) {
     const set = await this.links(rest);
     const filter = { _id: { $in: ids.map(oid) } };
+    if (set.gameId !== undefined) await this.leaveGame(ids, set.gameId);
     await this.model.updateMany(filter, {
       $set: set,
       ...(addPlayerIds?.length

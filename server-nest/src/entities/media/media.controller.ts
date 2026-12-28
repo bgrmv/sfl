@@ -30,10 +30,16 @@ import {
   MEDIA_MAX_BYTES,
   mediaBulkSchema,
   mediaInputSchema,
+  mediaPatchSchema,
   openApiRef,
   youtubeInputSchema,
 } from '@sfl/schemas';
-import type { MediaBulkInput, MediaInput, YoutubeInput } from '@sfl/schemas';
+import type {
+  MediaBulkInput,
+  MediaInput,
+  MediaPatch,
+  YoutubeInput,
+} from '@sfl/schemas';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 
@@ -44,7 +50,12 @@ import { ObjectIdPipe } from 'src/shared/pipes/object-id.pipe';
 import { formFields, list, number, orNull } from 'src/shared/utils/form-fields';
 import { PermissionsService } from '../permissions/permissions.service';
 import { TagsService } from '../tags/tags.service';
-import { mediaQuerySchema, type MediaQuery } from './media.query';
+import {
+  mediaCoversQuerySchema,
+  type MediaCoversQuery,
+  mediaQuerySchema,
+  type MediaQuery,
+} from './media.query';
 import { MediaService } from './media.service';
 
 const uploadFields = formFields(mediaInputSchema, {
@@ -162,6 +173,21 @@ export class MediaController {
     return await this.media.folders();
   }
 
+  @Public()
+  @Get('covers')
+  @ApiQuery({
+    name: 'gameIds',
+    type: String,
+    description: 'Up to 60 ids by commas',
+  })
+  @ApiOkResponse({ schema: openApiRef('MediaCovers') })
+  async covers(
+    @Query(new ZodValidationPipe(mediaCoversQuerySchema))
+    { gameIds }: MediaCoversQuery,
+  ) {
+    return await this.media.covers(gameIds);
+  }
+
   @Can('media.manage')
   @Get('summary')
   @ApiOkResponse({ schema: openApiRef('MediaSummary') })
@@ -265,11 +291,11 @@ export class MediaController {
 
   @Can('media.manage')
   @Patch(':id')
-  @ApiBody({ schema: openApiRef('MediaInput') })
+  @ApiBody({ schema: openApiRef('MediaPatch') })
   @Answers('Media')
   async update(
     @Param('id', ObjectIdPipe) id: string,
-    @Body(new ZodValidationPipe(mediaInputSchema)) input: MediaInput,
+    @Body(new ZodValidationPipe(mediaPatchSchema)) input: MediaPatch,
   ) {
     return await this.media.update(id, input);
   }

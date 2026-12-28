@@ -37,6 +37,7 @@ export interface CourseGoal extends GoalStep {
 
 /** A game as the views of the games page draw it (S10.181): the first draft, then the second. */
 export interface GameCard {
+  id: string;
   number: number;
   season: number;
   link: (string | number)[];
@@ -173,6 +174,7 @@ export function gameCard(
   const places = new Map(statistics.map(s => [s.playerId, s.mvpPlace]));
 
   return {
+    id: game.id,
     number: game.number,
     season: game.season,
     link: ['/games/details', game.season, game.number],

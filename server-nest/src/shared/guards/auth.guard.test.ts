@@ -44,6 +44,7 @@ const PUBLIC_ROUTES = [
   'GET /rest/health',
   'GET /rest/version',
   'GET /rest/media',
+  'GET /rest/media/covers',
   'GET /rest/media/folders',
   'GET /rest/media/:id/file',
   'GET /rest/comments',

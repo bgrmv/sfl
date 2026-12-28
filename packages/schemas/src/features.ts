@@ -74,6 +74,9 @@ export const FEATURE_CATALOG = {
     'Player of the week: biggest rise in the table',
   ),
   FF_PUBLIC_HOME_PHOTOS: live('The newest photos of the album (S15.11)'),
+  FF_PUBLIC_HOME_COVERS: live(
+    'GET /media/covers: the preview of the last games (S15.21)',
+  ),
   FF_PUBLIC_HOME_COMMENTS: dummy('Comments (S10.22)'),
   FF_PUBLIC_HOME_LATEST_GAMES: live('GamesStore'),
   FF_PUBLIC_HOME_EXPLORE: live(),
@@ -88,6 +91,9 @@ export const FEATURE_CATALOG = {
   ),
   FF_PUBLIC_GAMES_LADDER: live(
     'The course of a game as a line of the score of each team (S10.220)',
+  ),
+  FF_PUBLIC_GAMES_COVERS: live(
+    'GET /media/covers: the preview of each game on its poster (S15.21)',
   ),
   FF_PUBLIC_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
@@ -122,7 +128,9 @@ export const FEATURE_CATALOG = {
     'GamesStore: fans, people with the FAN mark (S10.141)',
   ),
   FF_PUBLIC_GAME_STORY: live('GamesStore: description'),
-  FF_PUBLIC_GAME_MEDIA: live('MediaService: photos of the game (S10.19)'),
+  FF_PUBLIC_GAME_MEDIA: live(
+    'MediaService: the album of the game under the score (S10.19, S15.21)',
+  ),
   FF_PUBLIC_GAME_COMMENTS: live(
     'CommentsService: approved comments and the form (S10.22)',
   ),
@@ -386,6 +394,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_CAPTAINS: false,
   FF_PUBLIC_HOME_PLAYER_FOCUS: false,
   FF_PUBLIC_HOME_PHOTOS: false,
+  FF_PUBLIC_HOME_COVERS: true,
   FF_PUBLIC_HOME_COMMENTS: false,
   FF_PUBLIC_HOME_LATEST_GAMES: false,
   FF_PUBLIC_HOME_EXPLORE: false,
@@ -393,6 +402,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
   FF_PUBLIC_GAMES_LADDER: true,
+  FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,
@@ -539,6 +549,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_HOME_CAPTAINS: false,
   FF_PUBLIC_HOME_PLAYER_FOCUS: false,
   FF_PUBLIC_HOME_PHOTOS: true,
+  FF_PUBLIC_HOME_COVERS: true,
   FF_PUBLIC_HOME_COMMENTS: false,
   FF_PUBLIC_HOME_LATEST_GAMES: false,
   FF_PUBLIC_HOME_EXPLORE: false,
@@ -546,6 +557,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_LIST: true,
   FF_PUBLIC_GAMES_VIEWS: true,
   FF_PUBLIC_GAMES_LADDER: true,
+  FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,

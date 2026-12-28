@@ -22,6 +22,9 @@ import { MEDIA_TEXTS } from '../i18n';
 export type MediaNames = ReadonlyMap<string, { label: string; link: string[] }>;
 export const NO_NAMES: MediaNames = new Map();
 
+/** A shorter move of the finger is a press or a scroll, in pixels. */
+const SWIPE = 48;
+
 /**
  * One photo or video over the page (S15.9): the arrows go through the list, Esc closes, the focus
  * stays inside (a native `<dialog>`) and goes back after it. YouTube is asked for nothing until the
@@ -143,7 +146,11 @@ export const NO_NAMES: MediaNames = new Map();
             {{ t().close }}
           </button>
         </div>
-        <div class="stage">
+        <div
+          class="stage"
+          (touchstart)="touch($event)"
+          (touchend)="swipe($event)"
+        >
           @if (m.videoId && playing()) {
             <iframe
               [src]="player()"
@@ -364,6 +371,24 @@ export class MediaViewerComponent {
     this.at.update(i =>
       Math.min(Math.max(i + step, 0), this.items().length - 1),
     );
+  }
+
+  private from: { x: number; y: number } | null = null;
+  /** One finger only: two are zooming the photo. */
+  protected touch({ touches }: TouchEvent) {
+    const { clientX: x, clientY: y } = touches[0];
+    this.from = touches.length === 1 ? { x, y } : null;
+  }
+  protected swipe({ changedTouches }: TouchEvent) {
+    const from = this.from;
+    this.from = null;
+    // A zoomed page is moved by the finger, not turned
+    if (!from || (globalThis.visualViewport?.scale ?? 1) > 1.05) return;
+    const x = changedTouches[0].clientX - from.x;
+    const y = changedTouches[0].clientY - from.y;
+    if (Math.abs(x) >= SWIPE && Math.abs(x) > 2 * Math.abs(y)) {
+      this.go(x < 0 ? 1 : -1);
+    }
   }
 
   protected named(ids: readonly string[], names: MediaNames) {

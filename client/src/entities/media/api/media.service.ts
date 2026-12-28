@@ -1,15 +1,18 @@
 import { inject, Service } from '@angular/core';
 import {
+  mediaCoversSchema,
   mediaFoldersSchema,
   mediasSchema,
   mediaSchema,
   mediaSummarySchema,
 } from '@sfl/schemas';
 import type {
+  GameCover,
   MediaBulkInput,
   MediaDTO,
   MediaFolders,
   MediaInput,
+  MediaPatch,
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
@@ -57,6 +60,16 @@ export class MediaService {
     );
   }
 
+  /** The preview of each of the games; a game without photos is not in the answer (S15.21). */
+  covers(gameIds: readonly string[]): Observable<GameCover[]> {
+    return this.http
+      .get<unknown>('media/covers', { gameIds: gameIds.join(',') })
+      .pipe(
+        checkedResponse(mediaCoversSchema, 'GET media/covers'),
+        map(list => list as GameCover[]),
+      );
+  }
+
   folders(): Observable<MediaFolders> {
     return this.http
       .get<unknown>('media/folders')
@@ -92,9 +105,9 @@ export class MediaService {
       .pipe(this.one('POST media/youtube'));
   }
 
-  update(id: string, input: MediaInput): Observable<MediaDTO> {
+  update(id: string, input: MediaPatch): Observable<MediaDTO> {
     return this.http
-      .patch<MediaInput, unknown>(`media/${id}`, input)
+      .patch<MediaPatch, unknown>(`media/${id}`, input)
       .pipe(this.one('PATCH media/:id'));
   }
 
