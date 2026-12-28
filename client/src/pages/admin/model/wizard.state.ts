@@ -2237,6 +2237,12 @@ export class WizardState {
     () => !this.canEdit || this.lease.state() === 'busy',
   );
 
+  /**
+   * The photos and videos are kept apart from the game, so its publication does not close them
+   * (S15.21); somebody else's editing does.
+   */
+  readonly mediaLocked = computed(() => this.locked() && !this.published());
+
   /** Why the wizard is read only, as the page and the question say it. */
   readonly readOnlyReason = computed(() => {
     if (this.published())
@@ -2250,8 +2256,10 @@ export class WizardState {
   private askBusy() {
     const data: ConfirmDialogData = {
       title: this.published() ? 'Game is published' : 'Game is locked',
-      text: `${this.readOnlyReason()}. Go back to the games, or stay and look through it: nothing can be changed ${
-        this.published() ? 'here' : 'while it is locked'
+      text: `${this.readOnlyReason()}. Go back to the games, or stay and look through it: ${
+        this.published() && this.mediaOn
+          ? 'only the photos and videos can be changed here'
+          : `nothing can be changed ${this.published() ? 'here' : 'while it is locked'}`
       }.`,
       confirmLabel: 'Back to games',
       cancelLabel: 'Stay and look',

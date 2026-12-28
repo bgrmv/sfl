@@ -373,6 +373,18 @@ type Queue = (typeof QUEUES)[number];
                     />
                   </span>
                 </span>
+                @if (m.gameId && m.status !== 'hidden') {
+                  <label class="k-check">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Preview of the game, ' + name(m, i)"
+                      [checked]="!!m.cover"
+                      [disabled]="saving() === m.id"
+                      (change)="preview(m, $any($event.target).checked)"
+                    />
+                    Preview
+                  </label>
+                }
                 @if (m.source === 'upload') {
                   <button
                     sflBtn
@@ -605,6 +617,37 @@ export class AdminMediaPageComponent {
         if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
         this.replace([result.value]);
         this.notify.success('Caption saved');
+      });
+  }
+
+  /** What Home and Games show for the game (S15.21): one in a game, the first photo without it. */
+  protected preview(m: MediaDTO, cover: boolean) {
+    const before = this.items();
+    // At once, so a refusal puts the box back to what is stored
+    this.items.set(
+      before.map(x =>
+        x.id === m.id
+          ? { ...x, cover }
+          : cover && x.gameId === m.gameId
+            ? { ...x, cover: false }
+            : x,
+      ),
+    );
+    this.saving.set(m.id);
+    this.media
+      .update(m.id, { cover })
+      .pipe(toResult())
+      .subscribe(result => {
+        this.saving.set(null);
+        if (!result.ok) {
+          this.items.set(before);
+          return this.notify.fail(apiErrorMessage(result.error));
+        }
+        this.notify.success(
+          cover
+            ? 'It is the preview of the game now'
+            : 'The preview is the first photo of the game again',
+        );
       });
   }
 

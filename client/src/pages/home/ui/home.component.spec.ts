@@ -66,6 +66,7 @@ interface Setup {
   layout?: boolean;
   skipped?: { number: number; reason: string }[];
   offline?: boolean;
+  covers?: (ids: readonly string[]) => unknown;
 }
 
 function render({
@@ -76,6 +77,7 @@ function render({
   layout = true,
   skipped = [],
   offline = false,
+  covers = () => of([]),
 }: Setup = {}) {
   TestBed.configureTestingModule({
     providers: [
@@ -106,7 +108,7 @@ function render({
   TestBed.overrideComponent(HomeComponent, {
     set: {
       providers: [
-        { provide: MediaService, useValue: { find: () => of([]) } },
+        { provide: MediaService, useValue: { find: () => of([]), covers } },
         {
           provide: GameService,
           useValue: {
@@ -161,6 +163,24 @@ describe('Home (S10.199)', () => {
   });
   afterEach(() => showLanguage('en'));
   afterEach(() => vi.useRealTimers());
+
+  it('the last game and those before it show their previews (S15.21)', () => {
+    const page = render({
+      covers: ids =>
+        of(
+          ids.map(gameId => ({
+            gameId,
+            photos: 2,
+            videos: 1,
+            cover: { id: gameId, kind: 'photo', variants: [] },
+          })),
+        ),
+    });
+    const at = (place: string) =>
+      page.querySelector(`${place} sfl-game-cover img`)?.getAttribute('src');
+    expect(at('sfl-home-last-game')).toContain('/media/g2/');
+    expect(at('.before')).toContain('/media/g1/');
+  });
 
   it('opens with the last game: teams, scorers and MVP', () => {
     const board = render().querySelector('sfl-home-last-game');
