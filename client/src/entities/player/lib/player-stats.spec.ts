@@ -2,10 +2,8 @@ import { METRICS } from '@shared/config/metric-catalog';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PlayerSeasonGamesDTO } from '@sfl/schemas';
 import {
-  adminCallName,
   adminNameOf,
   adminNicknameUnder,
-  callName,
   nicknameUnder,
   shownNickname,
   withNumber,
@@ -606,29 +604,16 @@ describe('the names outside the admin area keep a hidden surname hidden (S10.95,
     user: { ...staffSees.user, nickname: 'Petrov' },
   };
 
-  it('a team is called by the nickname, else "Ivan P."', () => {
-    expect(callName(staffSees)).toBe('Vanya');
-    expect(callName({ displayName: 'Ivan P.', user: { name: 'Ivan' } })).toBe(
-      'Ivan P.',
-    );
-    expect(callName({ displayName: 'Ivan P.' })).toBe('Ivan P.');
-  });
-
   it('a nickname equal to the surname is not shown, even when the staff looks', () => {
-    expect(callName(bySurname)).toBe('Ivan P.');
     expect(nicknameUnder(bySurname)).toBe('');
     // Open: the nickname is as the person wrote it
     const open = { ...bySurname.user, surnameHidden: false };
-    expect(callName({ ...bySurname, user: open })).toBe('Petrov');
+    expect(nicknameUnder({ ...bySurname, user: open })).toBe('Petrov');
   });
 
   it('the admin area shows everything', () => {
     expect(adminNameOf(staffSees)).toBe('Ivan Petrov');
     expect(adminNameOf({ displayName: 'Ivan P.' })).toBe('Ivan P.');
-    expect(adminCallName(bySurname)).toBe('Petrov');
-    expect(adminCallName({ ...staffSees, user: { name: 'Ivan' } })).toBe(
-      'Ivan Petrov',
-    );
     expect(adminNicknameUnder(bySurname)).toBe('Petrov');
     expect(
       adminNicknameUnder({
@@ -734,8 +719,6 @@ describe('a hidden nickname outside the admin area (S10.218)', () => {
   it('the staff reads it in the admin area only', () => {
     expect(shownNickname(player)).toBe('');
     expect(nicknameUnder(player)).toBe('');
-    expect(callName(player)).toBe('Ivan Petrov');
     expect(adminNicknameUnder(player)).toBe('Vanya');
-    expect(adminCallName(player)).toBe('Vanya');
   });
 });

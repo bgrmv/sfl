@@ -30,7 +30,7 @@ import {
 import {
   PlayersService,
   PlayersStore,
-  adminCallName,
+  adminNickname,
   adminNameOf,
 } from '@entities/player';
 import { toResult } from '@shared/api/to-result';
@@ -807,10 +807,10 @@ export class AdminGamesPageComponent {
     );
     return (id: string) => names.get(id);
   });
-  /** Names of the captains for "Team <captain>" (S10.97). */
+  /** The nicknames, for the search only. */
   protected readonly nickOf = computed(() => {
     const names = new Map(
-      this.players.playersEntities().map(p => [p.id, adminCallName(p)]),
+      this.players.playersEntities().map(p => [p.id, adminNickname(p)]),
     );
     return (id: string) => names.get(id);
   });
@@ -972,8 +972,8 @@ export class AdminGamesPageComponent {
           iso: i.iso,
           ts: i.game ? new Date(i.game.playedAt).getTime() : Date.parse(i.iso),
           date: this.dateOf(i.game?.playedAt ?? i.iso),
-          score: i.game ? scoreLine(i.game, this.nickOf()) : '—',
-          sides: i.game ? scoreSides(i.game, this.nickOf()) : null,
+          score: i.game ? scoreLine(i.game, this.nameOf()) : '—',
+          sides: i.game ? scoreSides(i.game, this.nameOf()) : null,
           mark: i.mark,
           status: ribbonLabel(i.mark),
           statusKey: i.game?.status ?? 'missing',
@@ -996,7 +996,7 @@ export class AdminGamesPageComponent {
       this.saved(),
       this.season(),
       new Date(),
-      this.nickOf(),
+      this.nameOf(),
     ).map((c): RibbonCell => {
       const item = items.get(c.number);
       const mark = item?.mark;
@@ -1065,7 +1065,7 @@ export class AdminGamesPageComponent {
       statusLabel: STATUS_LABEL[g.status] ?? g.status,
       published: g.status === 'published',
       date: this.dateOf(g.playedAt),
-      sides: scoreSides(g, this.nickOf()),
+      sides: scoreSides(g, this.nameOf()),
       confirmations: g.confirmations?.length ?? 0,
       mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
       slots: slotsOf(g, me),
