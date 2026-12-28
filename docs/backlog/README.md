@@ -115,7 +115,7 @@ flowchart LR
 | Эпик 3 — Улучшение архитектуры                  | [E03-architecture/](E03-architecture/)               |  33 (отменено: 1)  |
 | Эпик 4 — Spike и проектирование переезда        | [E04-migration-design/](E04-migration-design/)       |  4 (отменено: 1)   |
 | Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       |  9 (все отменены)  |
-| Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           |  11 (отменено: 5)  |
+| Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           |  12 (отменено: 5)  |
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3          |
@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  20 (отменено: 1)  |
 
-Всего историй: 426, из них отменено: 45.
+Всего историй: 427, из них отменено: 45.
 
 ---
 
@@ -257,6 +257,7 @@ flowchart LR
 |   ❌   | [S6.9](E06-data-migration/S6.9.md)   | Перенос MongoDB из Atlas в compose на MVPS          |    P4     |   M    | [S6.8](E06-data-migration/S6.8.md), [S7.8](E07-vps-hosting/S7.8.md)                                                                                              |
 |   ✅   | [S6.10](E06-data-migration/S6.10.md) | Автоматический дамп базы по расписанию              |    P2     |   S    | [S6.1](E06-data-migration/S6.1.md)                                                                                                                               |
 |   ✅   | [S6.11](E06-data-migration/S6.11.md) | `pnpm db:pull-prod`: обезличенная копия прода в dev |    P2     |   M    | [S11.2](E11-dx-docs/S11.2.md), [S8.18](E08-security-privacy/S8.18.md)                                                                                            |
+|   ❌   | [S6.12](E06-data-migration/S6.12.md) | Дампы базы в админке: кнопка, список, скачивание    |    P2     |   L    | [S6.10](E06-data-migration/S6.10.md)                                                                                                                             |
 
 ## Эпик 7 — Хостинг на VPS
 
@@ -269,7 +270,7 @@ flowchart LR
 |   ❌   | [S7.5](E07-vps-hosting/S7.5.md)   | Nest рендерит Angular через SSR                             |    P4     |   M    | [S1.4](E01-dependency-upgrades/S1.4.md), [S3.6](E03-architecture/S3.6.md)                           |
 |   ❌   | [S7.6](E07-vps-hosting/S7.6.md)   | Деплой из GitHub Actions                                    |    P4     |   S    | [S7.2](E07-vps-hosting/S7.2.md), [S2.1](E02-tests-ci/S2.1.md)                                       |
 |   ❌   | [S7.7](E07-vps-hosting/S7.7.md)   | Базовая защита VPS                                          |    P4     |   S    | —                                                                                                   |
-|   ❌   | [S7.8](E07-vps-hosting/S7.8.md)   | Бэкапы базы во внешнее хранилище                            |    P4     |   S    | [S7.2](E07-vps-hosting/S7.2.md), [S6.1](E06-data-migration/S6.1.md)                                 |
+|   ❌   | [S7.8](E07-vps-hosting/S7.8.md)   | Бэкапы базы во внешнее хранилище                            |    P2     |   S    | [S7.2](E07-vps-hosting/S7.2.md), [S6.1](E06-data-migration/S6.1.md)                                 |
 |   ❌   | [S7.9](E07-vps-hosting/S7.9.md)   | Общий edge-прокси для нескольких проектов на VPS            |    P4     |   S    | [S7.7](E07-vps-hosting/S7.7.md)                                                                     |
 |   ✅   | [S7.10](E07-vps-hosting/S7.10.md) | Staging закрыт от посторонних, свой пароль администратора   |    P2     |   S    | [S7.6](E07-vps-hosting/S7.6.md)                                                                     |
 |   ⛔   | [S7.11](E07-vps-hosting/S7.11.md) | Наполнить staging данными (отменена, ADR 0023)              |     —     |   —    | —                                                                                                   |
