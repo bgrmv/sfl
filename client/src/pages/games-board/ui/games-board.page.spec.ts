@@ -15,6 +15,7 @@ import { PreferencesStore } from '@shared/store/preferences.store';
 import { seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FeatureService } from '@shared/ui/kit';
 import { GamesBoardPageComponent } from './games-board.page';
 
 const season = seasonOf(new Date());
@@ -482,7 +483,79 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
     expect(text(el.querySelector('[data-tally]'))).toContain('MVP medalsOtter');
   });
 
-  it('the course: a step per goal with its score in words; without the order it says so', () => {
+  /** The look before S10.220, under its flag switched off. */
+  const columnsOfLead = () =>
+    vi
+      .spyOn(FeatureService.prototype, 'isOn')
+      .mockImplementation(key => key !== 'FF_PUBLIC_GAMES_LADDER');
+  afterEach(() => vi.restoreAllMocks());
+
+  it('the course is a line of each team, a goal is a point of the team it counts for (S10.220)', () => {
+    const header = { ...goal(3, 'T1', 'p1'), kind: 'head' };
+    const won = {
+      ...games[1],
+      metadata: { ...games[1].metadata, scoreFirstDraft: 3 },
+      events: [goal(1, 'T2', 'p2'), goal(2, 'T1', 'p1'), header],
+    };
+    const el = render([won, games[1]], false, undefined, 'goals');
+    const [hero, small] = el.querySelectorAll('[data-course]');
+    const colors = (card: Element) =>
+      [...card.querySelectorAll<HTMLElement>('[data-goal]')].map(g =>
+        g.style.getPropertyValue('--team'),
+      );
+    const [red, yellow] = ['var(--sfl-team-red)', 'var(--sfl-team-yellow)'];
+    expect(colors(hero)).toEqual([yellow, red, red]);
+    expect(colors(small)).toEqual([yellow, red, red]);
+    expect([...hero.querySelectorAll('[data-scorer]')].map(text)).toEqual([
+      'Wolf',
+      'Otter',
+      'Otter header, +2',
+    ]);
+    expect(small.querySelector('[data-scorer]')).toBeNull();
+    expect(hero.querySelector('[data-half-time]')).not.toBeNull();
+    expect(
+      hero
+        .querySelector('[role="img"][aria-label]')!
+        .getAttribute('aria-label'),
+    ).toBe(
+      'The course of the score: Wolf 0:1, Otter 1:1, Otter (header, +2) 3:1',
+    );
+    expect(text(el.querySelector('.how'))).toContain('its own line');
+    expect(el.querySelector('sfl-course-chart')).toBeNull();
+  });
+
+  it('names that do not fit give way to numbers with a list of names (S10.220)', () => {
+    let measured: (entries: { contentRect: { width: number } }[]) => void;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(call: typeof measured) {
+          measured = call;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const el = render([games[1]], false, undefined, 'goals');
+      TestBed.tick();
+      const numbered = (width: number) => {
+        measured([{ contentRect: { width } }]);
+        el.fixture.detectChanges();
+        return !!el.querySelector('sfl-course-ladder .many');
+      };
+      expect(numbered(1000)).toBe(false);
+      expect(numbered(120)).toBe(true);
+      expect(
+        [...el.querySelectorAll('sfl-course-ladder li')].map(text),
+      ).toEqual(['1Wolf', '2Otter', '3Otter']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the course as columns: a step per goal with its score in words; without the order it says so', () => {
+    columnsOfLead();
     const el = open('goals');
     const cards = [...el.querySelectorAll('[data-course]')];
     expect(text(cards[0])).toContain(
@@ -509,6 +582,7 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
         { ...goal(5, 'T2', 'p2'), kind: 'head' },
       ],
     };
+    columnsOfLead();
     const el = render([cut], false, undefined, 'goals');
     const step = [...el.querySelectorAll('[data-step]')].at(-1)!;
     // Honda is ahead, so the step is red; Wolf of the yellow team stands on yellow
@@ -564,6 +638,7 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
   });
 
   it('names that do not fit the steps of a phone give way to numbers with a list', () => {
+    columnsOfLead();
     const long = {
       ...games[1],
       events: Array.from({ length: 20 }, (_, i) => goal(i + 1, 'T1', 'p1')),

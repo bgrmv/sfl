@@ -48,6 +48,8 @@ export const EN = {
     none: 'No goals in this game.',
     summary: (goals: string) => `The course of the score: ${goals}`,
     how: 'The colour shows who was ahead after each goal, the height shows by how much. A scorer has the colour of the own team. The dotted line is half-time.',
+    ladder:
+      'Each team has its own line: a goal takes it up, a header by two. The higher line is ahead. The vertical line is half-time.',
   },
   goals: 'The goals of the season',
   legend:

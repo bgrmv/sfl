@@ -51,6 +51,8 @@ export const LV: GamesTexts = {
     none: 'Šajā spēlē vārtu nebija.',
     summary: goals => `Rezultāta gaita: ${goals}`,
     how: 'Krāsa rāda, kura komanda bija vadībā pēc katriem vārtiem, augstums – ar kādu pārsvaru. Vārtu guvējs ir savas komandas krāsā. Punktētā līnija ir pārtraukums.',
+    ladder:
+      'Katrai komandai ir sava līnija: vārti to paceļ, vārti ar galvu – uzreiz par diviem. Vadībā ir komanda, kuras līnija ir augstāk. Vertikālā līnija ir pārtraukums.',
   },
   goals: 'Sezonas vārti',
   legend:
