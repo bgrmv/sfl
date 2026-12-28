@@ -465,6 +465,38 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
     ).toBe('The course of the score: Wolf 0:1, Otter 1:1, Otter 2:1');
   });
 
+  it('the scorer keeps the colour of the own team when the other one is still ahead (S10.221)', () => {
+    const cut = {
+      ...games[1],
+      metadata: {
+        ...games[1].metadata,
+        scoreFirstDraft: 4,
+        scoreSecondDraft: 2,
+      },
+      events: [
+        ...[1, 2, 3, 4].map(n => goal(n, 'T1', 'p1')),
+        { ...goal(5, 'T2', 'p2'), kind: 'head' },
+      ],
+    };
+    const el = render([cut], false, undefined, 'goals');
+    const step = [...el.querySelectorAll('[data-step]')].at(-1)!;
+    // Honda is ahead, so the step is red; Wolf of the yellow team stands on yellow
+    expect(step.querySelector<HTMLElement>('.bar')!.style.background).toBe(
+      'var(--sfl-team-red)',
+    );
+    const who = step.querySelector<HTMLElement>('.who')!;
+    expect(text(who)).toContain('Wolf');
+    expect(who.style.getPropertyValue('--plate')).toBe(
+      'var(--sfl-team-yellow)',
+    );
+    expect(who.style.color).toBe('var(--sfl-on-team-yellow)');
+    const rows = [...el.querySelectorAll<HTMLElement>('.named li')];
+    expect(rows.map(r => r.style.getPropertyValue('--team'))).toEqual([
+      ...Array(4).fill('var(--sfl-team-red)'),
+      'var(--sfl-team-yellow)',
+    ]);
+  });
+
   it.each([
     ['', '[data-poster]'],
     ['season', '[data-column]'],
