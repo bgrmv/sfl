@@ -2,14 +2,23 @@
 // Needs gitleaks, like the secrets:* steps of check.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const config = join(root, '.gitleaks.toml');
+const configs = {
+  dir: join(root, '.gitleaks.toml'),
+  git: join(root, '.gitleaks.history.toml'),
+};
 // Made up and glued together here, so that the scan of this repository does not find it
 const fake = ['ghp', 'x7Kq2mVb9TzR4wLc8NfY1sHd6GjP3aUe5BoQ'].join('_');
 
@@ -17,14 +26,14 @@ const run = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: 'utf8' });
 const scan = (mode, cwd) => {
   const r = run(
     'gitleaks',
-    [mode, '.', '--no-banner', '--redact', '--verbose', '-c', config],
+    [mode, '.', '--no-banner', '--redact', '--verbose', '-c', configs[mode]],
     cwd,
   );
   assert.ifError(r.error);
   return { status: r.status, output: r.stdout + r.stderr };
 };
 
-describe('gitleaks with .gitleaks.toml', () => {
+describe('gitleaks with the configs of the repository', () => {
   let dir;
   const git = (...args) => {
     const r = run(
@@ -42,7 +51,7 @@ describe('gitleaks with .gitleaks.toml', () => {
 
   before(() => {
     dir = mkdtempSync(join(tmpdir(), 'sfl-secrets-'));
-    git('init', '-q');
+    git('init', '-q', '-b', 'main');
   });
   after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -66,6 +75,31 @@ describe('gitleaks with .gitleaks.toml', () => {
     const { status, output } = scan('git', dir);
     assert.equal(status, 1);
     assert.ok(!output.includes(fake));
+  });
+
+  it('excuses no file in the history by its path alone (S13.12)', () => {
+    git('checkout', '-q', '--orphan', 'paths');
+    git('rm', '-rqf', '.');
+    git('branch', '-D', '-q', 'main');
+    commit('export const a = 1;\n');
+    assert.equal(scan('git', dir).status, 0);
+    for (const folder of ['server-nest', 'ssl', '_backups', 'dist'])
+      mkdirSync(join(dir, folder));
+    const paths = [
+      'server-nest/.env',
+      'server-nest/README.md',
+      'ssl/localhost.key',
+      '_backups/test.users.json',
+      'dist/main.js',
+    ];
+    for (const path of paths)
+      writeFileSync(join(dir, path), `token = '${fake}'\n`);
+    git('add', '-f', '.');
+    git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'paths');
+    assert.equal(scan('dir', dir).status, 0);
+    const { status, output } = scan('git', dir);
+    assert.equal(status, 1);
+    for (const path of paths) assert.ok(output.includes(path), path);
   });
 });
 
