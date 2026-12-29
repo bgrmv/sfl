@@ -41,6 +41,7 @@ function setup(items: MediaDTO[], { can = true, locked = false } = {}) {
         useValue: {
           store: { gameId: signal('g1') },
           mediaLocked: signal(locked),
+          everybodyToMark: signal([]),
           squadToMark: signal([]),
           nameOf: () => '',
         },

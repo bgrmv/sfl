@@ -171,13 +171,20 @@ describe('AdminMediaPageComponent', () => {
   });
 
   it('marks many at once: the game, everybody of it, tags, and publishes', () => {
-    const { media, click, change } = setup([photo('a'), photo('b')]);
+    const { el, fixture, media, click, change } = setup([
+      photo('a'),
+      photo('b'),
+    ]);
     click('Choose Photo a');
     click('Choose Photo b');
     change('bulk-season', '2026');
     change('bulk-game', 'g1');
     click('Everybody of the game (2)');
-    change('bulk-tags', 'cold day', 'input');
+    const box = el.querySelector<HTMLInputElement>('sfl-tag-input input')!;
+    box.value = 'cold day';
+    box.dispatchEvent(new Event('input'));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
     click('Apply and publish');
     expect(media.bulk).toHaveBeenCalledWith({
       ids: ['a', 'b'],

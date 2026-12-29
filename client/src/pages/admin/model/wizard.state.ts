@@ -482,6 +482,13 @@ export class WizardState {
       };
     });
   });
+  /** Anybody of the league can be on a photo: a guest, a friend, an injured player (S15.27). */
+  readonly everybodyToMark = computed(() =>
+    playerOptions(offeredPlayers(this.players()), {
+      activity: this.activity(),
+      recent: 'active',
+    }),
+  );
   readonly events = computed<GameEvent[]>(() => this.game().events ?? []);
 
   readonly summary = computed(() =>

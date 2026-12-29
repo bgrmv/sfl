@@ -93,6 +93,7 @@ import { WizardState } from '../../model/wizard.state';
           [gameId]="w.store.gameId()!"
           [items]="items()"
           [squad]="w.squadToMark()"
+          [everybody]="w.everybodyToMark()"
           [nameOf]="nameOf"
           [locked]="w.mediaLocked()"
           (itemsChange)="show($event)"

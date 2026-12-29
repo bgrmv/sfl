@@ -18,7 +18,9 @@ import {
   mediaUrl,
 } from '@entities/media';
 import {
+  gamesToActivity,
   offeredPlayers,
+  playerOptions,
   PlayersService,
   PlayersStore,
   adminNameOf,
@@ -30,9 +32,11 @@ import {
   type MarkedPlayer,
 } from './game-media-strip.component';
 import { MediaUploadComponent } from './media-upload.component';
+import { TagInputComponent } from './tag-input.component';
 import {
   FIRST_SEASON,
   gameTag,
+  leagueActivity,
   parseTagList,
   readGameTag,
   seasonLabel,
@@ -71,7 +75,12 @@ type Queue = (typeof QUEUES)[number];
  */
 @Component({
   selector: 'sfl-admin-media-page',
-  imports: [GameMediaStripComponent, MediaUploadComponent, ...KIT],
+  imports: [
+    GameMediaStripComponent,
+    MediaUploadComponent,
+    TagInputComponent,
+    ...KIT,
+  ],
   providers: [
     MediaService,
     GameService,
@@ -194,6 +203,7 @@ type Queue = (typeof QUEUES)[number];
           <sfl-game-media-strip
             [gameId]="gameId()"
             [squad]="squadToMark()"
+            [everybody]="everybody()"
             [nameOf]="nameOf"
             [items]="album()"
             (itemsChange)="reordered($event)"
@@ -325,28 +335,12 @@ type Queue = (typeof QUEUES)[number];
                 />
               </div>
               <div class="k-field">
-                <label for="bulk-tags">Add tags, by commas</label>
-                <input
-                  id="bulk-tags"
-                  class="k-input"
-                  autocomplete="off"
-                  list="bulk-known-tags"
-                  [value]="bulk().tags"
-                  (input)="choose({ tags: $any($event.target).value })"
+                <sfl-tag-input
+                  label="Add tags"
+                  [known]="tags()"
+                  [labels]="bulkTags()"
+                  (labelsChange)="choose({ tags: $event.join(', ') })"
                 />
-                <datalist id="bulk-known-tags">
-                  @for (t of tags(); track t.id) {
-                    <option [value]="t.label"></option>
-                  }
-                </datalist>
-                @if (badTags()) {
-                  <span
-                    class="k-hint"
-                    role="alert"
-                  >
-                    Not a tag, will be left out: {{ badTags() }}
-                  </span>
-                }
               </div>
             </div>
             @if (squad().length) {
@@ -580,6 +574,19 @@ export class AdminMediaPageComponent {
     );
   });
 
+  /** Active on the day of the last game of the season: photos of old seasons show those who played then. */
+  protected readonly everybody = computed(() => {
+    const games = gamesToActivity(this.gamesStore.gamesEntities());
+    const lastDay = Math.max(...games.map(g => g.playedAt.getTime()));
+    return playerOptions(offeredPlayers(this.playersStore.playersEntities()), {
+      activity: leagueActivity(
+        games,
+        new Date(Math.min(Date.now(), games.length ? lastDay : Infinity)),
+      ),
+      recent: 'active',
+    });
+  });
+
   // ---- the list
   protected readonly queue = signal<Queue>('All');
   /** What is typed, and what is looked for since the last «Find» (S15.26). */
@@ -606,8 +613,8 @@ export class AdminMediaPageComponent {
   protected readonly bulk = signal<BulkChoice>(EMPTY_BULK);
   protected readonly busy = signal(false);
   protected readonly ready = computed(() => hasChoice(this.bulk()));
-  protected readonly badTags = computed(() =>
-    parseTagList(this.bulk().tags).rejected.join(', '),
+  protected readonly bulkTags = computed(
+    () => parseTagList(this.bulk().tags).labels,
   );
   protected readonly bulkGames = computed(() =>
     this.gamesOf(Number(this.bulk().season) || null),
