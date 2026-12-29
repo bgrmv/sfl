@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/worker",
+    // Not "WebWorker": the types of mediabunny also name what only a page has
+    "lib": ["ES2023", "ESNext.Disposable", "DOM", "DOM.AsyncIterable"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}

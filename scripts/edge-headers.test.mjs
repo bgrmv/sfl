@@ -40,6 +40,10 @@ test('the photos of Google may load, other sites are not asked for a picture', (
   assert.ok(!policy['img-src'].some(source => source.includes('gravatar')));
 });
 
+test('a video plays from the site, and from the page before it is sent (S15.25)', () => {
+  assert.deepEqual(policy['media-src'], ["'self'", 'blob:']);
+});
+
 test('a hash of the build may have _ and -', () => {
   const pattern = new RegExp(site.match(/path_regexp hashed (\S+)/)[1]);
   for (const name of [

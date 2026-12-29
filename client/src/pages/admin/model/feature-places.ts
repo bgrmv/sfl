@@ -391,6 +391,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Videos as files in Photo and video and on the step Media',
     '/admin/media',
   ),
+  FF_ADMIN_MEDIA_COMPRESS: element(
+    'Photo and video and the step Media: a video straight from a phone; works with FF_ADMIN_MEDIA_VIDEO',
+    '/admin/media',
+  ),
   FF_ADMIN_WIZARD_MEDIA: element('The wizard, the step Media', '/admin/wizard'),
   FF_PUBLIC_AVATAR_EDIT: element(
     'The photo in My profile and in the card of a player',
