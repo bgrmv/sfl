@@ -16,10 +16,10 @@ export interface SelectOption {
   icon?: string;
   /** Small text on the right, e.g. `10/5/6`. */
   meta?: string;
-  /** Numbers under the label, each with the icon of its metric (S10.127). */
+  /** Numbers in the line of the label, the main ones first: a narrow list shows only those (S10.83). */
   stats?: readonly StatChip[];
   group?: string;
-  /** The reason the option cannot be chosen; shown instead of `meta`. */
+  /** The reason the option cannot be chosen; shown instead of `stats` and `meta`. */
   disabled?: string;
   /** What the option is, by the keys of the filter chips: `active` (S10.83). */
   traits?: readonly string[];
