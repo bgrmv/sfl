@@ -82,6 +82,12 @@ import {
       max-height: 320px;
       overflow: auto;
     }
+    /* On a phone the whole time does not fit; it is the first two columns multiplied */
+    @media (max-width: 600px) {
+      .wide {
+        display: none;
+      }
+    }
     .share {
       height: 4px;
       margin-top: 4px;
@@ -163,8 +169,8 @@ import {
                   <tr>
                     <th>Section</th>
                     <th>Opened</th>
-                    <th>Time for one</th>
-                    <th>Time in all</th>
+                    <th>Average time</th>
+                    <th class="wide">Total time</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -179,7 +185,7 @@ import {
                       </td>
                       <td>{{ s.opens }}</td>
                       <td>{{ duration(s.mean) }}</td>
-                      <td>{{ duration(s.seconds) }}</td>
+                      <td class="wide">{{ duration(s.seconds) }}</td>
                     </tr>
                   }
                 </tbody>

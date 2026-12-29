@@ -131,7 +131,7 @@ describe('API: visit statistics', () => {
     expect(await opens('')).toBe(1);
     expect(await opens('?range=month')).toBe(3);
     expect(await opens('?range=quarter')).toBe(7);
-    expect((await report('?range=year')).days).toHaveLength(365);
+    expect((await report('?range=year')).days).toHaveLength(364);
     const res = await t
       .api()
       .get('/rest/visits?range=ever')

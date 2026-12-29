@@ -16,7 +16,8 @@ const RANGE_DAYS: Record<VisitRange, number> = {
   week: 7,
   month: 30,
   quarter: 90,
-  year: 365,
+  // Whole weeks: the page draws a bar for each
+  year: 52 * 7,
 };
 
 /** Search engines and previews of chats run the page too; those that say so are not people. */
