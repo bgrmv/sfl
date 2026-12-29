@@ -49,3 +49,4 @@ export * from './newcomer.js';
 export * from './similar-people.js';
 export * from './calendar-texts.js';
 export * from './games-calendar.js';
+export * from './visits.js';
