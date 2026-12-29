@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { FromWorker, ToWorker } from './messages';
+import type { FromWorker, ToWorker, Transcode } from './messages';
 
 /**
  * Compresses a video beside the page, in a thread of its own (S15.25). Unsubscribing stops it.
@@ -8,7 +8,7 @@ import type { FromWorker, ToWorker } from './messages';
  */
 @Injectable({ providedIn: 'root' })
 export class VideoCompressor {
-  run(file: File, force = false): Observable<FromWorker> {
+  run(file: Blob, transcode: Transcode = 'auto'): Observable<FromWorker> {
     return new Observable(to => {
       if (!('VideoEncoder' in globalThis)) {
         to.next({ problem: 'absent' });
@@ -27,7 +27,7 @@ export class VideoCompressor {
         to.next({ problem: 'broken' });
         to.complete();
       };
-      worker.postMessage({ file, force } satisfies ToWorker);
+      worker.postMessage({ file, transcode } satisfies ToWorker);
       return () => worker.terminate();
     });
   }

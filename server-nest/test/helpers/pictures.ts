@@ -10,3 +10,11 @@ export function picture(width = 40, height = 30): Promise<Buffer> {
     .png()
     .toBuffer();
 }
+
+/** An animated WebP of two frames, as a moving preview of a video is. */
+export const movingPicture = () =>
+  sharp(Buffer.alloc(16 * 9 * 2 * 3, 90).fill(200, 432), {
+    raw: { width: 16, height: 18, channels: 3, pageHeight: 9 },
+  })
+    .webp({ loop: 0 })
+    .toBuffer();

@@ -111,6 +111,15 @@ export class MediaService {
       .pipe(this.one('POST media/video'));
   }
 
+  /** The moving preview of a video that came without one (S15.28). */
+  addMotion(id: string, motion: Blob): Observable<MediaDTO> {
+    const form = new FormData();
+    form.append('motion', motion, 'preview.webp');
+    return this.http
+      .upload<unknown>(`media/${id}/motion`, form)
+      .pipe(this.one('POST media/:id/motion'));
+  }
+
   addYoutube(input: YoutubeInput): Observable<MediaDTO> {
     return this.http
       .post<YoutubeInput, unknown>('media/youtube', input)

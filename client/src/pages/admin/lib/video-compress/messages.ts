@@ -25,9 +25,11 @@ export type CompressProblem =
   /** The browser has no WebCodecs. */
   | 'absent'
   | 'broken';
+/** `auto`: a light one goes as it is; `never`: only its pictures are wanted. */
+export type Transcode = 'auto' | 'always' | 'never';
 export interface ToWorker {
   file: Blob;
-  force: boolean;
+  transcode: Transcode;
 }
 export type FromWorker =
   { share: number } | { done: Compressed } | { problem: CompressProblem };

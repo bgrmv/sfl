@@ -5,8 +5,8 @@ const post = (message: FromWorker) => postMessage(message);
 
 addEventListener(
   'message',
-  ({ data: { file, force } }: MessageEvent<ToWorker>) => {
-    compress(file, share => post({ share }), force).then(
+  ({ data: { file, transcode } }: MessageEvent<ToWorker>) => {
+    compress(file, share => post({ share }), transcode).then(
       done => post({ done }),
       (error: unknown) => {
         if (error instanceof CompressError) {

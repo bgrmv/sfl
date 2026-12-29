@@ -11,7 +11,7 @@ import { MediaService } from '../../src/entities/media/media.service';
 import { bearer, createPlayers, gameBody } from '../helpers/fixtures';
 import { mp4 } from '../helpers/mp4';
 import { webm } from '../helpers/webm';
-import { picture } from '../helpers/pictures';
+import { movingPicture, picture } from '../helpers/pictures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
 describe('API: videos as files (S15.20)', () => {
@@ -216,14 +216,7 @@ describe('API: videos as files (S15.20)', () => {
 
   it('the moving preview comes with the video, is given as it came and goes with it (S15.22)', async () => {
     const files = album();
-    const frames = await sharp(
-      Buffer.alloc(16 * 9 * 2 * 3, 90).fill(200, 432),
-      {
-        raw: { width: 16, height: 18, channels: 3, pageHeight: 9 },
-      },
-    )
-      .webp({ loop: 0 })
-      .toBuffer();
+    const frames = await movingPicture();
     const withMotion = (motion: Buffer, fields?: Record<string, string>) =>
       send(mp4(), undefined, fields).attach('motion', motion, 'goal.webp');
     const { id, key, motion } = (await withMotion(frames)).body.data;
@@ -256,14 +249,49 @@ describe('API: videos as files (S15.20)', () => {
     await nothingLeft();
   });
 
+  it('a video without a moving preview gets one later, once (S15.28)', async () => {
+    const files = album();
+    const frames = await movingPicture();
+    const put = (id: string, motion?: Buffer) => {
+      const req = t.api().post(`/rest/media/${id}/motion`).set(auth());
+      return motion ? req.attach('motion', motion, 'p.webp') : req;
+    };
+    const bytes = async () =>
+      (await t.api().get('/rest/media/summary').set(auth())).body.data.bytes;
+    const { id } = await add(mp4());
+    const before = await bytes();
+
+    expect((await put(id)).status).toBe(400);
+    expect((await put(id, await picture())).status).toBe(400);
+    expect((await put(id, Buffer.alloc(2 ** 21 + 1))).status).toBe(413);
+    const both = await Promise.all([put(id, frames), put(id, frames)]);
+    expect(both.map(r => r.status).sort()).toEqual([201, 409]);
+    expect(both.find(r => r.status === 201)!.body.data).toMatchObject({
+      id,
+      motion: true,
+    });
+    expect((await put(id, frames)).status).toBe(409);
+    expect(await bytes()).toBe(before + frames.length);
+    const res = await t.api().get(`/rest/media/${id}/motion`).buffer(true);
+    expect(frames.equals(res.body)).toBe(true);
+
+    const photo = await t
+      .api()
+      .post('/rest/media')
+      .set(auth())
+      .attach('file', await picture(), 'a.png');
+    expect((await put(photo.body.data.id, frames)).status).toBe(404);
+    expect((await put('0'.repeat(24), frames)).status).toBe(404);
+    for (const one of [id, photo.body.data.id]) {
+      await t.api().delete(`/rest/media/${one}`).set(auth());
+    }
+    expect(album()).toEqual(files);
+    await nothingLeft();
+  });
+
   it('a WebM is given as a WebM; its day and its picture come from the files (S15.23)', async () => {
     const files = album();
-    const frames = await sharp(
-      Buffer.alloc(16 * 9 * 2 * 3, 90).fill(200, 432),
-      { raw: { width: 16, height: 18, channels: 3, pageHeight: 9 } },
-    )
-      .webp({ loop: 0 })
-      .toBuffer();
+    const frames = await movingPicture();
     const post = (video: Buffer, name: string) =>
       t.api().post('/rest/media/video').set(auth()).attach('file', video, name);
 

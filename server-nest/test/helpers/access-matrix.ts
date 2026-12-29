@@ -15,6 +15,7 @@ import {
   TestApp,
 } from './test-app';
 import { mp4 } from './mp4';
+import { movingPicture } from './pictures';
 import { markDeleted } from './deleted-game';
 import {
   bearer,
@@ -35,6 +36,9 @@ export interface Target {
   /** A draft with an open item: it would stop the confirmation of the game of the matrix. */
   asked: { gameId: string; todoId: string };
   mediaId: string;
+  /** A video without a moving preview, and the preview for it. */
+  stillVideoId: string;
+  moving: Buffer;
   /** The only photo of the game: an order needs it (S15.24). */
   gameMediaId: string;
   /** A tag nobody uses, and another to merge it into (S14.2). */
@@ -71,6 +75,7 @@ export interface Case {
   upload?: boolean;
   /** Sends an MP4 as `file` (S15.20). */
   video?: boolean;
+  motion?: boolean;
   /** Any signed-in user may call it; otherwise only ADMIN. */
   anyRole?: boolean;
   /** The lowest role let in (docs/access-matrix.md, ADR 0030); ADMIN when not given. */
@@ -555,6 +560,13 @@ export const CLOSED: Case[] = [
     method: 'post',
     path: () => '/media/video',
     video: true,
+  },
+  {
+    name: 'POST /media/:id/motion',
+    min: 'MODERATOR',
+    method: 'post',
+    path: t => `/media/${t.stillVideoId}/motion`,
+    motion: true,
   },
   // `useMatrix` answers instead of YouTube and Google
   {
@@ -1216,6 +1228,10 @@ export function useMatrix() {
       .model('Media')
       .create({ file: 'none.png', gameId: new Types.ObjectId(made.gameId) });
 
+    const still = await t
+      .model('Media')
+      .create({ kind: 'video', source: 'upload', file: 'none.mp4' });
+
     return {
       ...made,
       ...claimed,
@@ -1224,6 +1240,8 @@ export function useMatrix() {
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,
+      stillVideoId: String(still._id),
+      moving: await movingPicture(),
       gameMediaId: String(ofGame._id),
       tagId,
       otherTagId,
@@ -1252,6 +1270,7 @@ export function useMatrix() {
       .set(headers);
     if (c.upload) return req.attach('file', PNG, 'a.png');
     if (c.video) return req.attach('file', mp4(), 'a.mp4');
+    if (c.motion) return req.attach('motion', tg.moving, 'a.webp');
     return c.body ? req.send(c.body(tg)) : req;
   };
 

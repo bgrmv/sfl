@@ -11,7 +11,7 @@ import {
   throwError,
 } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { FromWorker } from '../lib/video-compress/messages';
+import type { FromWorker, Transcode } from '../lib/video-compress/messages';
 import { VideoCompressor } from '../lib/video-compress/video-compressor';
 import { MediaUploadComponent } from './media-upload.component';
 
@@ -27,7 +27,7 @@ function setup(
   upload = vi.fn(),
   addYoutube = vi.fn(),
   uploadVideo = vi.fn(),
-  run?: (file: File, force?: boolean) => Observable<FromWorker>,
+  run?: (file: File, transcode?: Transcode) => Observable<FromWorker>,
 ) {
   TestBed.configureTestingModule({
     providers: [
@@ -289,8 +289,8 @@ describe('MediaUploadComponent', () => {
     });
 
     it('what the script made is not touched; a light file goes as it is, and compressed if the site refuses it', async () => {
-      const run = vi.fn((_: File, force?: boolean) =>
-        of(done(force ? webm : null)),
+      const run = vi.fn((_: File, transcode?: Transcode) =>
+        of(done(transcode === 'always' ? webm : null)),
       );
       const uploadVideo = vi
         .fn()
@@ -301,8 +301,8 @@ describe('MediaUploadComponent', () => {
       const chat = file('chat.mp4');
       await w.pick([file('goal.webm'), file('goal.webp'), chat]);
       expect(run.mock.calls.map(c => [c[0].name, c[1]])).toEqual([
-        ['chat.mp4', false],
-        ['chat.mp4', true],
+        ['chat.mp4', 'auto'],
+        ['chat.mp4', 'always'],
       ]);
       expect(uploadVideo.mock.calls[1][0]).toBe(chat);
       expect(uploadVideo.mock.calls[2][0].name).toBe('chat.webm');

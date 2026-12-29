@@ -10,6 +10,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -17,9 +18,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { coverOf, MediaService, mediaUrl } from '@entities/media';
+import {
+  coverOf,
+  isVideoFile,
+  MediaService,
+  mediaUrl,
+  MovingPreviewComponent,
+} from '@entities/media';
 import { PLAYER_FILTERS } from '@entities/player';
 import { TagsService } from '@entities/tag';
+import { MOTION_MAX_BYTES } from '@sfl/schemas';
 import type { MediaDTO, MediaPatch, TagDTO } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -31,7 +39,9 @@ import {
   type SelectFilterState,
   type SelectOption,
 } from '@shared/ui/kit';
-import { concatMap, map, Subject } from 'rxjs';
+import { concatMap, lastValueFrom, map, type Observable, Subject } from 'rxjs';
+import { PROBLEMS } from '../lib/video-compress/problems';
+import { VideoCompressor } from '../lib/video-compress/video-compressor';
 import { TagInputComponent } from './tag-input.component';
 
 /** A player of the game as a button under a photo. */
@@ -51,7 +61,14 @@ let strips = 0;
  */
 @Component({
   selector: 'sfl-game-media-strip',
-  imports: [CdkDrag, CdkDragHandle, CdkDropList, TagInputComponent, ...KIT],
+  imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
+    MovingPreviewComponent,
+    TagInputComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -149,6 +166,10 @@ let strips = 0;
     .hidden img {
       opacity: 0.45;
     }
+    sfl-moving-preview {
+      overflow: hidden;
+      border-radius: var(--sfl-radius);
+    }
     .cdk-drag-preview {
       border-radius: var(--sfl-radius);
       box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
@@ -212,6 +233,9 @@ let strips = 0;
                 draggable="false"
                 [src]="url(m, 320)"
               />
+              @if (m.motion) {
+                <sfl-moving-preview [media]="m" />
+              }
               <span class="number">{{ i + 1 }}</span>
               @if (m.id === cover()) {
                 <span class="is-cover">★</span>
@@ -297,6 +321,36 @@ let strips = 0;
             Take out of the game
           </button>
         </div>
+        @if (isFile(m)) {
+          <div
+            class="k-row"
+            data-motion
+          >
+            @if (m.motion) {
+              <span class="k-hint">
+                It has a moving preview: point at the picture above, or tap it,
+                to see it again. Visitors see it move when the video is the
+                preview of the game.
+              </span>
+            } @else {
+              <span class="k-hint">
+                No moving preview: visitors see a still picture.
+              </span>
+              @if (canMake()) {
+                <button
+                  sflBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="locked() || !!making()"
+                  (click)="makeMotion(m)"
+                >
+                  {{ making() === m.id ? 'Making…' : 'Make a moving preview' }}
+                </button>
+              }
+            }
+          </div>
+        }
         <div
           role="group"
           [attr.aria-labelledby]="id + '-who'"
@@ -394,6 +448,7 @@ export class GameMediaStripComponent {
   protected readonly TOUCH =
     !!globalThis.matchMedia?.('(pointer: coarse)').matches;
   protected readonly url = mediaUrl;
+  protected readonly isFile = isVideoFile;
   protected readonly error = signal('');
   protected readonly chosenId = signal<string | null>(null);
   protected readonly at = computed(() =>
@@ -574,6 +629,56 @@ export class GameMediaStripComponent {
       list.map(x => (x.id === m.id ? { ...x, caption } : x)),
     );
     this.changes.next([m.id, { caption }]);
+  }
+
+  // ---- the moving preview of a video that came without one (S15.28)
+  private readonly compressor = inject(VideoCompressor);
+  private readonly destroyed = inject(DestroyRef);
+  protected readonly canMake = computed(() =>
+    this.features.isOn('FF_ADMIN_MEDIA_COMPRESS'),
+  );
+  /** The id of the video whose preview is being made. */
+  protected readonly making = signal<string | null>(null);
+
+  protected async makeMotion({ id }: MediaDTO) {
+    if (this.making()) return;
+    this.making.set(id);
+    this.error.set('');
+    const problem = await this.motionProblem(id);
+    this.making.set(null);
+    if (problem) this.error.set(`No moving preview: ${problem}`);
+  }
+
+  /** The file comes back from the site and this browser cuts the preview: the server has no ffmpeg. */
+  private async motionProblem(id: string): Promise<string | null> {
+    const file = await this.last(this.media.original(id).pipe(toResult()));
+    if (!file) return null;
+    if (!file.ok) return apiErrorMessage(file.error);
+    const made = await this.last(this.compressor.run(file.value, 'never'));
+    if (!made || 'share' in made) return null;
+    if ('problem' in made) return PROBLEMS[made.problem];
+    const { motion } = made.done;
+    if (!motion) return 'this browser cannot write it: try Chrome or Edge';
+    if (motion.size > MOTION_MAX_BYTES) {
+      return `it came out over ${MOTION_MAX_BYTES / 1024 / 1024} MB`;
+    }
+    const saved = await this.last(
+      this.media.addMotion(id, motion).pipe(toResult()),
+    );
+    if (!saved) return null;
+    if (!saved.ok) return apiErrorMessage(saved.error);
+    this.items.update(list =>
+      list.map(x => (x.id === id ? { ...x, motion: true } : x)),
+    );
+    this.notify.success('The moving preview is ready');
+    return null;
+  }
+
+  /** `null`: the page was left meanwhile. */
+  private last<T>(steps: Observable<T>): Promise<T | null> {
+    return lastValueFrom(steps.pipe(takeUntilDestroyed(this.destroyed)), {
+      defaultValue: null,
+    });
   }
 
   protected takeOut(m: MediaDTO) {
