@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -37,6 +38,7 @@ import {
   captainFormOf,
   captainRows,
   meetingRows,
+  pairAxes,
   pickPair,
   playerRows,
   recordTiles,
@@ -57,7 +59,8 @@ type Load =
  * Compare two players or two captains. FF_PUBLIC_COMPARE_PEOPLE: numbers and form from
  * PlayersStatsStore. FF_PUBLIC_COMPARE_TOGETHER: their games together and against each other and the
  * captains mode from `GET /stats/compare` (S10.59). FF_PUBLIC_COMPARE_BARS: the board with the outcome
- * in words and the paired bars (S10.194); off, the table of numbers.
+ * in words and the paired bars (S10.194); off, the table of numbers. FF_PUBLIC_COMPARE_RADAR: the
+ * style of play of two players on one radar, from the same answer (S10.223).
  */
 @Component({
   selector: 'sfl-compare-people-page',
@@ -78,6 +81,37 @@ type Load =
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: end;
       gap: 12px;
+    }
+    .radar {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+    }
+    .radar sfl-radar {
+      display: block;
+      width: 100%;
+      max-width: 320px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 20px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .legend li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .line {
+      width: 28px;
+      border-top: 3px solid var(--sfl-accent);
+    }
+    .line.b {
+      border-top: 3px dashed var(--sfl-team-red);
     }
     @media (max-width: 720px) {
       .pick {
@@ -112,6 +146,30 @@ type Load =
             ⇄ {{ t().swap }}
           </button>
         }
+        @if (a() && b()) {
+          <button
+            sflBtn
+            variant="ghost"
+            type="button"
+            (click)="copyLink()"
+          >
+            {{ t().copy }}
+          </button>
+        }
+        <span
+          class="k-small"
+          role="status"
+          data-copied
+        >
+          @switch (copied()) {
+            @case ('yes') {
+              {{ t().copied }}
+            }
+            @case ('no') {
+              {{ t().notCopied }}
+            }
+          }
+        </span>
       </sfl-page-head>
       @if (loading()) {
         <sfl-state kind="loading" />
@@ -282,6 +340,37 @@ type Load =
                     />
                   </div>
                 }
+              </sfl-card>
+            }
+            @if (radar().length) {
+              <sfl-card
+                flag="FF_PUBLIC_COMPARE_RADAR"
+                [title]="t().style"
+              >
+                <div class="radar">
+                  <sfl-radar
+                    [axes]="radar()"
+                    [names]="[a()!.name, b()!.name]"
+                  />
+                  <ul
+                    class="legend"
+                    data-radar-legend
+                  >
+                    @for (side of sides(); track side.key) {
+                      <li>
+                        <span
+                          class="line"
+                          [class.b]="side.key === 'b'"
+                        ></span>
+                        <sfl-person-name
+                          [of]="side.row!.id"
+                          [text]="side.row!.name"
+                        />
+                      </li>
+                    }
+                  </ul>
+                </div>
+                <p class="k-hint">{{ t().styleHint }}</p>
               </sfl-card>
             }
             <sfl-card
@@ -472,6 +561,12 @@ export class ComparePeoplePageComponent {
       .join(', '),
   );
 
+  /** What the button says; another choice is another link. */
+  protected readonly copied = linkedSignal<unknown, 'yes' | 'no' | null>({
+    source: this.params,
+    computation: () => null,
+  });
+
   protected readonly attempt = signal(0);
   private readonly request = computed(
     () => {
@@ -559,6 +654,14 @@ export class ComparePeoplePageComponent {
     const both = this.comparison()?.captains;
     return both ? captainsSummary([a.name, b.name], both) : '';
   });
+  protected readonly radar = computed(() => {
+    const c = this.comparison();
+    return c &&
+      !this.captains() &&
+      this.features.isOn('FF_PUBLIC_COMPARE_RADAR')
+      ? pairAxes(c.style)
+      : [];
+  });
   protected readonly meetings = computed(() => {
     const [a, b] = this.pair();
     const c = this.comparison();
@@ -623,6 +726,16 @@ export class ComparePeoplePageComponent {
   protected swap() {
     const [a, b] = this.pair();
     if (a && b) this.go({ a: b.id, b: a.id });
+  }
+
+  /** The address keeps the whole choice, see `params`. */
+  protected async copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      this.copied.set('yes');
+    } catch {
+      this.copied.set('no');
+    }
   }
 
   private go(queryParams: Params, replaceUrl = false) {

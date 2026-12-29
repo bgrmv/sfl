@@ -111,14 +111,6 @@ export const EN = {
   style: 'Style of play',
   styleHint:
     'The edge is the best of the league, the dashed line is the league average. Per game; presence is the share of the league games.',
-  axes: {
-    goals: 'Goals',
-    assists: 'Assists',
-    headers: 'Headers',
-    wins: 'Wins',
-    mvp: 'MVP',
-    presence: 'Presence',
-  },
   teams: 'Positions and teams',
   positionHint: 'Position: share of the games started in it, from S26/27.',
   colorHint: 'Team colour: wins–draws–losses and the win rate.',

@@ -39,7 +39,7 @@ export function pointsInGame(
   role: EnumPlayerPosition,
   result: TeamResult,
   stat: { assists?: number } = {},
-): SystemsPoints {
+): SystemsPoints & { own: SystemsPoints; bonus: SystemsPoints } {
   const half = { position: role, positionDetail: null };
   const { ancient, positional } = playerPointsBreakdown(
     {
@@ -61,10 +61,25 @@ export function pointsInGame(
     },
     'player',
   );
-  return { ancient: ancient.totalPoints, positional: positional.totalPoints };
+  const own = ({ lines }: typeof ancient) =>
+    lines.reduce((sum, l) => sum + (l.kind === 'goals' ? l.points : 0), 0);
+  const total = {
+    ancient: ancient.totalPoints,
+    positional: positional.totalPoints,
+  };
+  const actions = { ancient: own(ancient), positional: own(positional) };
+  return {
+    ...total,
+    own: actions,
+    bonus: {
+      ancient: total.ancient - actions.ancient,
+      positional: total.positional - actions.positional,
+    },
+  };
 }
 
-const ROLES = [
+/** The four roles and the names of their words. */
+export const ROLES = [
   [EnumPlayerPosition.Goalkeeper, 'GK'],
   [EnumPlayerPosition.Defender, 'DEF'],
   [EnumPlayerPosition.Midfielder, 'MID'],

@@ -9987,6 +9987,67 @@
           "ancient": {
             "type": "object",
             "properties": {
+              "style": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "axis": {
+                          "type": "string",
+                          "enum": [
+                            "goals",
+                            "assists",
+                            "headers",
+                            "wins",
+                            "mvp",
+                            "presence"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "average": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["axis", "value", "average"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "b": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "axis": {
+                          "type": "string",
+                          "enum": [
+                            "goals",
+                            "assists",
+                            "headers",
+                            "wins",
+                            "mvp",
+                            "presence"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "average": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["axis", "value", "average"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["a", "b"],
+                "additionalProperties": false
+              },
               "against": {
                 "type": "object",
                 "properties": {
@@ -10232,13 +10293,74 @@
                 "additionalProperties": false
               }
             },
-            "required": ["against", "together", "last", "captains"],
+            "required": ["style", "against", "together", "last", "captains"],
             "additionalProperties": false
           },
           "positional": {
             "nullable": true,
             "type": "object",
             "properties": {
+              "style": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "axis": {
+                          "type": "string",
+                          "enum": [
+                            "goals",
+                            "assists",
+                            "headers",
+                            "wins",
+                            "mvp",
+                            "presence"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "average": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["axis", "value", "average"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "b": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "axis": {
+                          "type": "string",
+                          "enum": [
+                            "goals",
+                            "assists",
+                            "headers",
+                            "wins",
+                            "mvp",
+                            "presence"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        },
+                        "average": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["axis", "value", "average"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["a", "b"],
+                "additionalProperties": false
+              },
               "against": {
                 "type": "object",
                 "properties": {
@@ -10484,7 +10606,7 @@
                 "additionalProperties": false
               }
             },
-            "required": ["against", "together", "last", "captains"],
+            "required": ["style", "against", "together", "last", "captains"],
             "additionalProperties": false
           }
         },

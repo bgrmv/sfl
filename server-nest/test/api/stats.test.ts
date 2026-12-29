@@ -434,6 +434,28 @@ describe('GET /stats/players', { timeout: 180_000 }, () => {
       expect(met).toBeGreaterThan(0);
     });
 
+    it('the style of both is the one on their own pages (S10.223)', async () => {
+      const [a, b] = [...stored]
+        .filter(([, m]) => m?.bySeason?.['2027'])
+        .map(([id]) => id);
+      const { ancient, positional } = (await compare({ a, b, season: '2027' }))
+        .body.data;
+      for (const [side, id] of [
+        ['a', a],
+        ['b', b],
+      ]) {
+        const own = (
+          await t
+            .api()
+            .get(`/rest/stats/players/${id}/profile`)
+            .query({ season: '2027' })
+        ).body.data;
+        expect(own.ancient.style).toHaveLength(6);
+        expect(ancient.style[side]).toEqual(own.ancient.style);
+        expect(positional.style[side]).toEqual(own.positional.style);
+      }
+    });
+
     it('the positional system is of S26/27 only', async () => {
       const [a, b] = [...stored]
         .filter(([, m]) => m?.bySeason?.['2026'] && m?.bySeason?.['2027'])

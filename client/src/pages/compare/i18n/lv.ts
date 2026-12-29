@@ -4,6 +4,12 @@ export const LV: CompareTexts = {
   title: 'Salīdzinājums',
   lead: 'Divi spēlētāji blakus: skaitļi, forma un spēles, kurās viņi bija vienā komandā vai viens pret otru.',
   swap: 'Samainīt vietām',
+  copy: 'Kopēt saiti',
+  copied: 'Nokopēts',
+  notCopied: 'Pārlūks neļāva nokopēt: paņemiet saiti no adreses joslas.',
+  style: 'Spēles stils',
+  styleHint:
+    'Mala ir līgas labākais rādītājs. Rādītāji ir vidēji spēlē; dalība – cik lielā daļā līgas spēļu spēlētājs piedalījies.',
   who: 'Ko salīdzināt',
   modes: { players: 'Spēlētāji', captains: 'Kapteiņi' },
   side: {
@@ -107,9 +113,17 @@ export const LV: CompareTexts = {
     same: 'vienādi',
     differs: 'atšķiras',
     tryIt: 'Piemērs: viena un tā pati spēle abās sistēmās',
-    game: 'Aizsargam ir 1 rezultatīva piespēle, bet vārtu nav. Viņa komanda uzvarēja.',
-    outcome: (ancient, positional, lost) =>
-      `Aizsargs, kuram ir tikai viena rezultatīva piespēle, vecajā sistēmā saņem ${ancient}, bet jaunajā pēc uzvaras ${positional}. Pēc zaudējuma būtu ${lost}.`,
+    position: 'Pozīcija',
+    resultOfGame: 'Spēles iznākums',
+    results: { won: 'Uzvara', draw: 'Neizšķirts', lost: 'Zaudējums' },
+    game: {
+      won: '1 rezultatīva piespēle, vārtu nav. Komanda uzvarēja.',
+      draw: '1 rezultatīva piespēle, vārtu nav. Neizšķirts.',
+      lost: '1 rezultatīva piespēle, vārtu nav. Komanda zaudēja.',
+    },
+    own: 'Spēlētāja punkti',
+    bonus: 'Iznākums',
+    total: 'Kopā',
     rows: {
       foot: 'Vārti ar kāju',
       head: 'Vārti ar galvu',

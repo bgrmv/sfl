@@ -41,6 +41,15 @@ export const EN = {
     FC: 'Centre-forward',
     FD: 'Dune forward',
   },
+  /** The axes of the radar (GLOSSARY «Стиль игры») */
+  styleAxes: {
+    goals: 'Goals',
+    assists: 'Assists',
+    headers: 'Headers',
+    wins: 'Wins',
+    mvp: 'MVP',
+    presence: 'Presence',
+  },
   medals: { 1: 'Gold', 2: 'Silver', 3: 'Bronze' },
   /** The name of the medal picture: the place and what it is for */
   mvpMedals: { 1: 'Gold MVP', 2: 'Silver MVP', 3: 'Bronze MVP' },

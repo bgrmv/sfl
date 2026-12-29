@@ -216,6 +216,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_COMPARE_BARS: live(
     'Board with shirts, a summary and paired bars; off: the table (S10.194)',
   ),
+  FF_PUBLIC_COMPARE_RADAR: live(
+    'The style of play of both on one radar, from GET /stats/compare (S10.223)',
+  ),
   FF_PUBLIC_MEDIA_MOTION: live(
     'Some seconds of a video move on the card of a game (S15.22)',
   ),
@@ -457,6 +460,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_COMPARE_PEOPLE: false,
   FF_PUBLIC_COMPARE_TOGETHER: true,
   FF_PUBLIC_COMPARE_BARS: true,
+  FF_PUBLIC_COMPARE_RADAR: true,
   FF_PUBLIC_MEDIA_MOTION: true,
   FF_PUBLIC_MEDIA_PAGE: false,
   FF_PUBLIC_HISTORY_PAGE: false,
@@ -615,6 +619,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_COMPARE_PEOPLE: true,
   FF_PUBLIC_COMPARE_TOGETHER: true,
   FF_PUBLIC_COMPARE_BARS: true,
+  FF_PUBLIC_COMPARE_RADAR: true,
   FF_PUBLIC_MEDIA_MOTION: true,
   FF_PUBLIC_MEDIA_PAGE: true,
   FF_PUBLIC_HISTORY_PAGE: false,

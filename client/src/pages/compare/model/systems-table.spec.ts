@@ -46,8 +46,16 @@ describe('table of the two systems (S10.70)', () => {
   it('a defender with one assist: 1 in the ancient system, 4 after a win and −2 after a loss', () => {
     const of = (result: 'won' | 'lost') =>
       pointsInGame(EnumPlayerPosition.Defender, result, { assists: 1 });
-    expect(of('won')).toEqual({ ancient: 1, positional: 4 });
-    expect(of('lost')).toEqual({ ancient: 1, positional: -2 });
+    expect(of('won')).toMatchObject({ ancient: 1, positional: 4 });
+    expect(of('lost')).toMatchObject({ ancient: 1, positional: -2 });
+  });
+
+  it('the total is the points of the player and the bonus of the result (S10.223)', () => {
+    const { own, bonus } = pointsInGame(EnumPlayerPosition.Forward, 'draw', {
+      assists: 1,
+    });
+    expect(own).toEqual({ ancient: 1, positional: 1 });
+    expect(bonus).toEqual({ ancient: 0, positional: 0.5 });
   });
 
   it('writes points with a sign and a real minus', () => {
