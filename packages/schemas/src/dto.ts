@@ -27,11 +27,15 @@ import type {
   mediaCoversSchema,
   mediaFoldersSchema,
   mediaInputSchema,
+  mediaOrderSchema,
   mediaPatchSchema,
   mediaSummarySchema,
   SERVER_RANGES,
   serverHistorySchema,
   serverStatusSchema,
+  VISIT_RANGES,
+  visitInputSchema,
+  visitsReportSchema,
   youtubeInputSchema,
   mediaShape,
   gameInputSchema,
@@ -82,11 +86,15 @@ export type GameCover = Omit<
   'cover'
 > & { cover: MediaDTO };
 export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
+export type MediaOrderInput = z.input<typeof mediaOrderSchema>;
 export type YoutubeInput = z.input<typeof youtubeInputSchema>;
 export type MediaFolders = z.infer<typeof mediaFoldersSchema>;
 export type MediaSummary = z.infer<typeof mediaSummarySchema>;
 export type ServerStatus = z.infer<typeof serverStatusSchema>;
 export type ServerHistory = z.infer<typeof serverHistorySchema>;
+export type VisitInput = z.infer<typeof visitInputSchema>;
+export type VisitsReport = z.infer<typeof visitsReportSchema>;
+export type VisitRange = (typeof VISIT_RANGES)[number];
 
 export type TagDTO = z.infer<typeof tagShape>;
 export type TagPageDTO = z.infer<typeof tagPageSchema>;

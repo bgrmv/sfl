@@ -10,9 +10,11 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { GameService, GamesStore } from '@entities/game';
 import {
+  byPlace,
   durationText,
   type MediaFilter,
   MediaService,
+  mediaTag,
   mediaUrl,
 } from '@entities/media';
 import {
@@ -23,8 +25,19 @@ import {
   adminNickname,
 } from '@entities/player';
 import { TagsService } from '@entities/tag';
+import {
+  GameMediaStripComponent,
+  type MarkedPlayer,
+} from './game-media-strip.component';
 import { MediaUploadComponent } from './media-upload.component';
-import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
+import {
+  FIRST_SEASON,
+  gameTag,
+  parseTagList,
+  readGameTag,
+  seasonLabel,
+  seasonOf,
+} from '@sfl/domain';
 import {
   type ApiResult,
   MEDIA_BULK_MAX,
@@ -58,7 +71,7 @@ type Queue = (typeof QUEUES)[number];
  */
 @Component({
   selector: 'sfl-admin-media-page',
-  imports: [MediaUploadComponent, ...KIT],
+  imports: [GameMediaStripComponent, MediaUploadComponent, ...KIT],
   providers: [
     MediaService,
     GameService,
@@ -79,6 +92,10 @@ type Queue = (typeof QUEUES)[number];
       display: grid;
       gap: var(--sfl-gap);
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    }
+    .find {
+      align-items: end;
+      max-width: 560px;
     }
     .bulk {
       display: flex;
@@ -145,7 +162,7 @@ type Queue = (typeof QUEUES)[number];
               id="media-game"
               class="k-select"
               [disabled]="!season()"
-              (change)="gameId.set($any($event.target).value)"
+              (change)="pickGame($any($event.target).value)"
             >
               <option value="">No game</option>
               @for (g of games(); track g.id) {
@@ -169,8 +186,19 @@ type Queue = (typeof QUEUES)[number];
         </div>
         <sfl-media-upload
           [fields]="fields()"
+          [tag]="tag()"
           (added)="onAdded($event)"
         />
+        @if (gameId() && album().length) {
+          <h3 class="k-label">In this game · {{ album().length }}</h3>
+          <sfl-game-media-strip
+            [gameId]="gameId()"
+            [squad]="squadToMark()"
+            [nameOf]="nameOf"
+            [items]="album()"
+            (itemsChange)="reordered($event)"
+          />
+        }
       </sfl-card>
 
       <sfl-card
@@ -183,6 +211,53 @@ type Queue = (typeof QUEUES)[number];
           [value]="queue()"
           (changed)="pickQueue($event)"
         />
+        <form
+          class="k-row find"
+          role="search"
+          (submit)="$event.preventDefault(); findByTag()"
+        >
+          <div class="k-field k-grow">
+            <label for="media-find">Find by season and game</label>
+            <input
+              id="media-find"
+              class="k-input"
+              type="text"
+              autocomplete="off"
+              placeholder="26-27 43, 26-27 or 43"
+              aria-describedby="media-find-hint"
+              [attr.aria-invalid]="notTag()"
+              [value]="wanted()"
+              (input)="wanted.set($any($event.target).value); notTag.set(false)"
+            />
+          </div>
+          <button
+            sflBtn
+            type="submit"
+          >
+            Find
+          </button>
+          @if (sought()) {
+            <button
+              sflBtn
+              variant="ghost"
+              type="button"
+              (click)="wanted.set(''); findByTag()"
+            >
+              Show all
+            </button>
+          }
+        </form>
+        <p
+          id="media-find-hint"
+          class="k-hint"
+          role="status"
+        >
+          @if (notTag()) {
+            Write a season, a game or both: 26-27 43.
+          } @else if (sought()) {
+            Shown: {{ soughtName() }}
+          }
+        </p>
         @if (chosen().size) {
           <section
             class="bulk"
@@ -343,8 +418,18 @@ type Queue = (typeof QUEUES)[number];
           <sfl-state kind="loading" />
         } @else if (!items().length) {
           <sfl-state
-            [title]="queue() === 'All' ? 'No photos yet' : 'Nothing waits here'"
-            text="Add the first files with the form above."
+            [title]="
+              sought()
+                ? 'Nothing found'
+                : queue() === 'All'
+                  ? 'No photos yet'
+                  : 'Nothing waits here'
+            "
+            [text]="
+              sought()
+                ? 'No file has this season and game.'
+                : 'Add the first files with the form above.'
+            "
           />
         } @else {
           <label class="k-row">
@@ -467,8 +552,46 @@ export class AdminMediaPageComponent {
       .filter(g => g.season === season && g.status !== 'furture');
   protected readonly games = computed(() => this.gamesOf(this.season()));
 
+  protected readonly tag = computed(() =>
+    gameTag(
+      this.season(),
+      this.games().find(g => g.id === this.gameId())?.number,
+    ),
+  );
+
+  // ---- the album of the chosen game (S15.24)
+  protected readonly album = signal<readonly MediaDTO[]>([]);
+  /** The list below changed something: the album is read again. */
+  private readonly touched = signal(0);
+  protected readonly squadToMark = computed<MarkedPlayer[]>(() => {
+    const game = this.games().find(g => g.id === this.gameId());
+    const players = new Map(
+      this.playersStore.playersEntities().map(p => [p.id, p]),
+    );
+    return [...new Set((game?.statistics ?? []).map(s => s.playerId))].map(
+      id => {
+        const player = players.get(id);
+        return {
+          id,
+          label: this.nameOf(id),
+          nickname: player ? adminNickname(player) : '',
+        };
+      },
+    );
+  });
+
   // ---- the list
   protected readonly queue = signal<Queue>('All');
+  /** What is typed, and what is looked for since the last «Find» (S15.26). */
+  protected readonly wanted = signal('');
+  protected readonly sought = signal<ReturnType<typeof readGameTag>>(null);
+  protected readonly notTag = signal(false);
+  protected readonly soughtName = computed(() => {
+    const { season, number } = this.sought() ?? {};
+    return season
+      ? `#${gameTag(season, number)}`
+      : `game ${number} of every season`;
+  });
   protected readonly items = signal<readonly MediaDTO[]>([]);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -526,6 +649,19 @@ export class AdminMediaPageComponent {
         untracked(() => this.gamesStore.initGamesStore({ season }));
       }
     });
+    effect(onCleanup => {
+      const gameId = this.gameId();
+      this.touched();
+      if (!gameId) return untracked(() => this.album.set([]));
+      const sub = this.media
+        .find({ gameId, all: true, sort: 'old', limit: 200 })
+        .pipe(toResult())
+        .subscribe(result => {
+          if (result.ok) this.album.set(result.value);
+          else this.notify.fail(apiErrorMessage(result.error));
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
   }
 
   protected seasonName(year: number) {
@@ -536,9 +672,7 @@ export class AdminMediaPageComponent {
     [...this.names()].map(([id, name]) => ({ id, name })),
   );
 
-  protected nameOf(id: string) {
-    return this.names().get(id) ?? 'Player';
-  }
+  protected readonly nameOf = (id: string) => this.names().get(id) ?? 'Player';
 
   protected name(m: MediaDTO, i: number) {
     return m.caption || `${m.kind} ${i + 1}`;
@@ -552,8 +686,8 @@ export class AdminMediaPageComponent {
           ? 'YouTube'
           : `Video ${durationText(m)}`
         : '',
-      m.season ? seasonLabel(m.season) : 'Year unknown',
-      m.gameId ? this.gameName(m.gameId) : 'No game',
+      m.season ? `#${mediaTag(m)}` : 'Year unknown',
+      m.gameId ? '' : 'No game',
       ...m.playerIds.map(id => this.nameOf(id)),
       ...m.tagIds.map(id => `#${byId.get(id) ?? '…'}`),
     ]
@@ -561,18 +695,27 @@ export class AdminMediaPageComponent {
       .join(' · ');
   }
 
-  private gameName(id: string) {
-    const game = this.gamesStore.gamesEntities().find(g => g.id === id);
-    return game ? `Game ${game.number}` : 'With a game';
-  }
-
   protected pickSeason(value: string) {
     this.season.set(Number(value) || null);
-    this.gameId.set('');
+    this.pickGame('');
+  }
+
+  protected pickGame(id: string) {
+    this.gameId.set(id);
+    this.album.set([]);
   }
 
   protected pickQueue(name: string) {
     this.queue.set(QUEUES.find(q => q === name) ?? 'All');
+    this.clear();
+    this.load(true);
+  }
+
+  protected findByTag() {
+    const sought = readGameTag(this.wanted());
+    this.notTag.set(!sought && !!this.wanted().trim());
+    if (this.notTag()) return;
+    this.sought.set(sought);
     this.clear();
     this.load(true);
   }
@@ -584,6 +727,8 @@ export class AdminMediaPageComponent {
       all: true,
       ...(queue === 'Untagged' ? { untagged: true } : {}),
       ...(queue === 'Hidden' ? { status: 'hidden' } : {}),
+      season: this.sought()?.season,
+      gameNumber: this.sought()?.number,
       limit: PAGE + 1,
       offset: reset ? 0 : this.items().length,
     };
@@ -623,7 +768,21 @@ export class AdminMediaPageComponent {
 
   protected onAdded(m: MediaDTO) {
     this.items.update(list => [m, ...list.filter(x => x.id !== m.id)]);
+    if (this.gameId() && m.gameId === this.gameId()) {
+      this.album.update(list =>
+        byPlace([...list.filter(x => x.id !== m.id), m]),
+      );
+    }
     this.loadSummary();
+  }
+
+  /** The list below shows the same photos. */
+  protected reordered(album: readonly MediaDTO[]) {
+    const left = this.album()
+      .filter(m => !album.some(x => x.id === m.id))
+      .map(m => ({ ...m, gameId: null, cover: false }));
+    this.album.set(album);
+    this.replace([...album, ...left]);
   }
 
   protected rename(m: MediaDTO, caption: string) {
@@ -636,6 +795,7 @@ export class AdminMediaPageComponent {
         this.saving.set(null);
         if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
         this.replace([result.value]);
+        this.touched.update(n => n + 1);
         this.notify.success('Caption saved');
       });
   }
@@ -663,6 +823,7 @@ export class AdminMediaPageComponent {
           this.items.set(before);
           return this.notify.fail(apiErrorMessage(result.error));
         }
+        this.touched.update(n => n + 1);
         this.notify.success(
           cover
             ? 'It is the preview of the game now'
@@ -773,5 +934,6 @@ export class AdminMediaPageComponent {
     }
     // Some of the files may be done even after a failure
     this.load(true);
+    this.touched.update(n => n + 1);
   }
 }

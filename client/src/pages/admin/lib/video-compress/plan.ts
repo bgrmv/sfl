@@ -43,7 +43,10 @@ export const isLight = (
   Math.max(video.width, video.height) <= VIDEO_SIDE &&
   video.bitrate <= LIGHT;
 
-/** The moments of the preview: five clips of a second, spread over the video; a short one goes whole. */
+/**
+ * The moments of the preview: a second from the middle of every fifth of the video, because at both
+ * ends the phone often looks at the ground; a short one goes whole.
+ */
 export function previewPlan(source: Size, seconds: number) {
   const step = 1 / PREVIEW_FPS;
   const length = Math.min(CLIPS, seconds);
@@ -51,7 +54,7 @@ export function previewPlan(source: Size, seconds: number) {
   const clip = length / clips;
   const frames = Math.max(2, Math.floor(clip / step + 1e-6));
   const times = Array.from({ length: clips }, (_, c) => {
-    const start = clips > 1 ? ((seconds - clip) * c) / (clips - 1) : 0;
+    const start = (seconds / clips) * (c + 0.5) - clip / 2;
     return Array.from({ length: frames }, (_, f) => start + f * step);
   }).flat();
   return {

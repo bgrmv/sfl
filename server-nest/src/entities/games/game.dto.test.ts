@@ -39,6 +39,7 @@ const clientGame = {
   season: 2025,
   playedAt: new Date('2025-05-10T17:00:00.000Z').toISOString(),
   status: EnumGameStatus.Published,
+  halfTimeAfter: 0,
   teams: [team(1), team(2)],
   kornatovskyLink: '',
   kornatovskyNote: '',
@@ -132,14 +133,15 @@ describe('game rules checked by the DTO', () => {
     const dual = { position: 'DEF', isDual: true };
 
     expect(
-      messagesOf(
-        stats(
+      messagesOf({
+        ...stats(
           captain1,
           captain2,
           playerStat('p3', 'team1', dual),
           playerStat('p3', 'team2', dual),
         ),
-      ),
+        halfTimeAfter: null,
+      }),
     ).toEqual(
       expect.arrayContaining(['Mark the half-time in the order of the goals']),
     );

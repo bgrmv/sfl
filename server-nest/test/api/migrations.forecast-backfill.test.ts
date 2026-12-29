@@ -1,7 +1,13 @@
 // S10.148: the published games of before get the forecast they would have got at the publication
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { bearer, createPlayers, gameBody, postGame } from '../helpers/fixtures';
+import {
+  bearer,
+  createPlayers,
+  gameBody,
+  postGame,
+  withOrder,
+} from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
 describe('API: POST /migrations/forecast-backfill', () => {
@@ -37,7 +43,7 @@ describe('API: POST /migrations/forecast-backfill', () => {
       const goals = number * 4 + (season - 2024) * 6;
       const body = gameBody(ids, { season, number });
       body.statistics[0].goalsByFoot = goals;
-      const res = await postGame(t, body);
+      const res = await postGame(t, withOrder(body));
       expect(res.body.data.status).toBe('published');
     }
     await postGame(t, gameBody([a, b], { number: 9, status: 'draft' }));

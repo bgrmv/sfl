@@ -151,6 +151,34 @@ describe('the album', () => {
     expect(w.params()).toMatchObject({ players: 'p1', tags: null });
   });
 
+  it('the season and the game are one chip: the game goes first, then the season (S15.26)', () => {
+    const w = setup({ season: '2026', game: 'g1' });
+    const chip = () =>
+      w.el.querySelector<HTMLElement>('[aria-label^="Remove "]')!;
+    expect(chip().getAttribute('aria-label')).toBe('Remove #S25/26-3');
+    chip().click();
+    expect(w.params()).toMatchObject({ season: '2026', game: null });
+    w.fixture.componentRef.setInput('game', undefined);
+    w.fixture.detectChanges();
+    expect(chip().getAttribute('aria-label')).toBe('Remove #S25/26');
+    chip().click();
+    expect(w.params()).toMatchObject({ season: null });
+  });
+
+  it('finds a game by its tag however it is written (S15.26)', () => {
+    const w = setup();
+    const box = w.el.querySelector<HTMLInputElement>('[role=combobox]')!;
+    for (const text of ['S25/26-3', '25-26 3', '2026-3']) {
+      box.dispatchEvent(new Event('focus'));
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      w.fixture.detectChanges();
+      const found = [...w.el.querySelectorAll('[role=option]')];
+      expect(found, text).toHaveLength(1);
+      expect(found[0].textContent).toContain('Game 3, S25/26');
+    }
+  });
+
   it('offers who else is on the photos found', () => {
     const w = setup(
       { players: 'p1' },

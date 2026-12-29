@@ -35,6 +35,8 @@ export interface Target {
   /** A draft with an open item: it would stop the confirmation of the game of the matrix. */
   asked: { gameId: string; todoId: string };
   mediaId: string;
+  /** The only photo of the game: an order needs it (S15.24). */
+  gameMediaId: string;
   /** A tag nobody uses, and another to merge it into (S14.2). */
   tagId: string;
   otherTagId: string;
@@ -582,6 +584,17 @@ export const CLOSED: Case[] = [
     body: t => ({ ids: [t.mediaId], season: 2026 }),
   },
   {
+    name: 'PUT /media/order',
+    min: 'MODERATOR',
+    method: 'put',
+    path: () => '/media/order',
+    body: t => ({
+      gameId: t.gameId,
+      was: [t.gameMediaId],
+      ids: [t.gameMediaId],
+    }),
+  },
+  {
     name: 'POST /players/:id/photo',
     min: 'EDITOR',
     method: 'post',
@@ -625,6 +638,11 @@ export const CLOSED: Case[] = [
     name: 'GET /server/status',
     method: 'get',
     path: () => '/server/status',
+  },
+  {
+    name: 'GET /visits',
+    method: 'get',
+    path: () => '/visits',
   },
   {
     name: 'GET /server/history',
@@ -948,6 +966,7 @@ export const PUBLIC = [
   'GET /tags',
   'GET /tags/:slug',
   'POST /access-requests',
+  'POST /visits',
   'GET /auth/registration',
   'POST /auth/registration',
 ];
@@ -1193,6 +1212,9 @@ export function useMatrix() {
       seasons(),
     ]);
     const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
+    const ofGame = await t
+      .model('Media')
+      .create({ file: 'none.png', gameId: new Types.ObjectId(made.gameId) });
 
     return {
       ...made,
@@ -1202,6 +1224,7 @@ export function useMatrix() {
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,
+      gameMediaId: String(ofGame._id),
       tagId,
       otherTagId,
       playerId: a.id,

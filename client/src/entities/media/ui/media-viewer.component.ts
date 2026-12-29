@@ -24,10 +24,8 @@ import {
   videoUrl,
 } from '../lib/media-url';
 import { MEDIA_TEXTS } from '../i18n';
-
-/** Names by id: the viewer knows neither players nor tags, the page that opens it does. */
-export type MediaNames = ReadonlyMap<string, { label: string; link: string[] }>;
-export const NO_NAMES: MediaNames = new Map();
+import { mediaTag } from '../lib/media-tag';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
 
 /** A shorter move of the finger is a press or a scroll, in pixels. */
 const SWIPE = 48;
@@ -172,7 +170,7 @@ const SWIPE = 48;
               controls
               playsinline
               preload="none"
-              [attr.aria-label]="title(m)"
+              [attr.aria-label]="alt(at())"
               [src]="videoUrl(m)"
               [poster]="url(m, 1280)"
               [width]="box(m).width"
@@ -185,12 +183,12 @@ const SWIPE = 48;
               [style.width.px]="box(m).width"
               [width]="box(m).width"
               [height]="box(m).height"
-              [alt]="title(m)"
+              [alt]="alt(at())"
             />
           } @else if (m.videoId && playing()) {
             <iframe
               [src]="player()"
-              [title]="title(m)"
+              [title]="alt(at())"
               allow="autoplay; encrypted-media; picture-in-picture"
               allowfullscreen
               referrerpolicy="strict-origin-when-cross-origin"
@@ -200,7 +198,7 @@ const SWIPE = 48;
               <button
                 class="cover"
                 type="button"
-                [attr.aria-label]="t().playIt(title(m))"
+                [attr.aria-label]="t().playIt(alt(at()))"
                 (click)="playing.set(true)"
               >
                 <ng-container [ngTemplateOutlet]="picture" />
@@ -221,7 +219,7 @@ const SWIPE = 48;
                 [srcset]="srcset(m)"
                 [width]="box(m).width"
                 [height]="box(m).height"
-                [alt]="title(m)"
+                [alt]="alt(at())"
               />
             </ng-template>
           }
@@ -324,9 +322,20 @@ const SWIPE = 48;
           }
         }
         @if (named(m.tagIds, tags()); as list) {
-          @if (list.length) {
+          @if (list.length || tag(m)) {
             <h3 class="k-label">{{ t().tags }}</h3>
             <ul data-viewer-tags>
+              @if (tag(m); as own) {
+                <li>
+                  <a
+                    [routerLink]="['/media'] | sflPage"
+                    [queryParams]="{ season: m.season, game: m.gameId }"
+                    (click)="dialog.close()"
+                  >
+                    #{{ own }}
+                  </a>
+                </li>
+              }
               @for (x of list; track x.label) {
                 <li>
                   <a
@@ -349,7 +358,7 @@ const SWIPE = 48;
             @for (x of items(); track x.id; let i = $index) {
               <button
                 type="button"
-                [attr.aria-label]="title(x) + ', ' + (i + 1)"
+                [attr.aria-label]="alt(i)"
                 [attr.aria-current]="i === at()"
                 (click)="at.set(i)"
               >
@@ -405,6 +414,7 @@ export class MediaViewerComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
+  protected readonly tag = mediaTag;
   protected readonly url = mediaUrl;
   protected readonly videoUrl = videoUrl;
   protected readonly motionUrl = motionUrl;
@@ -416,6 +426,13 @@ export class MediaViewerComponent {
     effect(() => {
       const { nativeElement } = this.dialog();
       if (!nativeElement.open) nativeElement.showModal?.();
+    });
+  }
+
+  protected alt(i: number) {
+    return mediaAlt(this.t(), this.items(), i, {
+      people: this.people(),
+      tags: this.tags(),
     });
   }
 

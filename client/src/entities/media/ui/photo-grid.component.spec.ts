@@ -33,7 +33,7 @@ function setup(photos: MediaDTO[], inputs: Record<string, unknown> = {}) {
     [...el.querySelectorAll('button')]
       .find(
         b =>
-          b.getAttribute('aria-label') === name ||
+          `${b.getAttribute('aria-label')},`.startsWith(`${name},`) ||
           b.textContent?.trim() === name,
       )!
       .click();
@@ -93,9 +93,28 @@ describe('PhotoGridComponent and the viewer', () => {
     const people = el.querySelectorAll('[data-viewer-people] a');
     expect(people).toHaveLength(1);
     expect(people[0].getAttribute('href')).toBe('/players/p1');
-    expect(el.querySelector('[data-viewer-tags] a')?.textContent?.trim()).toBe(
-      '#rain',
+    expect(
+      [...el.querySelectorAll('[data-viewer-tags] a')].map(a =>
+        a.textContent?.trim(),
+      ),
+    ).toEqual(['#S25/26', '#rain']);
+  });
+
+  it('every file has the tag of its season and game, a link to all of them (S15.26)', () => {
+    const { el, click } = setup([
+      photo('a', { gameId: 'g1', gameNumber: 43 }),
+      photo('b', { season: null, caption: '' }),
+    ]);
+    const words = [...el.querySelectorAll('figure')].map(
+      f =>
+        f.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ') ?? '',
     );
+    expect(words[0]).toContain('#S25/26-43');
+    expect(words[1]).toBe('');
+    click('Open Photo a');
+    const link = el.querySelector('[data-viewer-tags] a')!;
+    expect(link.textContent?.trim()).toBe('#S25/26-43');
+    expect(link.getAttribute('href')).toBe('/media?season=2026&game=g1');
   });
 
   it('YouTube is not on the page until the player is opened', () => {

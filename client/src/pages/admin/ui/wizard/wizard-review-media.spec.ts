@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { MediaService } from '@entities/media';
 import type { MediaDTO } from '@sfl/schemas';
 import { AuthService } from '@shared/auth/auth.service';
-import { type Observable, of, Subject } from 'rxjs';
+import { type Observable, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { WizardState } from '../../model/wizard.state';
 import { WizardReviewMediaComponent } from './wizard-review-media';
@@ -41,6 +41,8 @@ function setup(items: MediaDTO[], { can = true, locked = false } = {}) {
         useValue: {
           store: { gameId: signal('g1') },
           mediaLocked: signal(locked),
+          squadToMark: signal([]),
+          nameOf: () => '',
         },
       },
       { provide: AuthService, useValue: { can: () => can } },
@@ -52,56 +54,46 @@ function setup(items: MediaDTO[], { can = true, locked = false } = {}) {
   const fixture = TestBed.createComponent(WizardReviewMediaComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  const radios = () => [
-    ...el.querySelectorAll<HTMLInputElement>('[type=radio]'),
-  ];
-  return { el, fixture, media, radios };
+  const press = (name: string) => {
+    [...el.querySelectorAll('button')]
+      .find(b => b.ariaLabel === name || b.textContent!.trim() === name)!
+      .click();
+    fixture.detectChanges();
+  };
+  const album = () =>
+    [...el.querySelectorAll('.album button')].map(b => b.ariaLabel);
+  return { el, fixture, media, press, album };
 }
 
 describe('the photos on the step Review (S15.21)', () => {
-  it('shows the album of a draft too, and the choice of the preview', () => {
-    const { el, fixture, media, radios } = setup([photo('a'), photo('b')]);
-    expect(media.find).toHaveBeenCalledWith(
-      expect.objectContaining({ gameId: 'g1', all: true, status: 'published' }),
-    );
-    expect(el.querySelectorAll('.album button')).toHaveLength(2);
-    expect(radios().map(r => r.checked)).toEqual([true, false]);
-
-    radios()[1].click();
-    fixture.detectChanges();
-    expect(media.update).toHaveBeenCalledWith('b', { cover: true });
-    expect(radios().map(r => r.checked)).toEqual([false, true]);
+  it('shows the album of a draft as visitors will see it, and the strip with the hidden ones too', () => {
+    const w = setup([photo('a'), photo('b'), photo('c', { status: 'hidden' })]);
+    expect(w.media.find).toHaveBeenCalledWith({
+      gameId: 'g1',
+      all: true,
+      sort: 'old',
+      limit: 200,
+    });
+    expect(w.album()).toHaveLength(2);
+    expect(w.el.querySelectorAll('.tile')).toHaveLength(3);
+    w.press('Photo 2, Photo b');
+    w.press('★ Preview of the game');
+    expect(w.media.update).toHaveBeenCalledWith('b', { cover: true });
     // The album has the new preview first
-    expect(el.querySelector('.album button')?.getAttribute('aria-label')).toBe(
-      'Open Photo b',
-    );
+    expect(w.album()[0]).toContain('Photo b');
   });
 
-  it('a refusal is told and the mark goes back', () => {
-    const { el, fixture, media, radios } = setup([photo('a'), photo('b')]);
-    const answer = new Subject<MediaDTO>();
-    media.update.mockReturnValueOnce(answer);
-    radios()[1].click();
-    fixture.detectChanges();
-    answer.error(new Error('offline'));
-    fixture.detectChanges();
-    expect(el.querySelector('[role=alert]')).not.toBeNull();
-    expect(radios().map(r => r.checked)).toEqual([true, false]);
-  });
-
-  it('nothing without photos or without the right, one photo needs no choice', () => {
+  it('nothing without photos or without the right', () => {
     expect(setup([]).el.querySelector('section')).toBeNull();
     TestBed.resetTestingModule();
     const other = setup([photo('a')], { can: false });
     expect(other.media.find).not.toHaveBeenCalled();
-    TestBed.resetTestingModule();
-    const one = setup([photo('a')]);
-    expect(one.el.querySelector('.album')).not.toBeNull();
-    expect(one.radios()).toHaveLength(0);
   });
 
   it('while somebody else edits the game the choice waits', () => {
     const { el } = setup([photo('a'), photo('b')], { locked: true });
-    expect(el.querySelector('fieldset')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('.edit button')!.disabled).toBe(
+      true,
+    );
   });
 });

@@ -22,6 +22,8 @@
 | `sfl.adminSidebar`      | `localStorage`   | настройка   | персоналу       | меню админки свёрнуто                                     | пока меню не развернут                                  |
 | `sfl.gameNote`          | `sessionStorage` | необходимая | персоналу       | заметка старого матча, который сейчас вносят              | до конца работы с матчем, выхода или закрытия вкладки   |
 
+Счёт посещений ([S9.4](backlog/E09-observability/S9.4.md)) в браузер ничего не пишет: сайт отправляет своему серверу раздел и секунды, без cookies и метки посетителя ([ADR 0046](adr/0046-count-sections-not-people.md)).
+
 IndexedDB, кеш service worker и сам service worker не используются.
 
 **Больше не пишем, только стираем:** ключ accessToken в `localStorage` остался от версий до [S8.12](backlog/E08-security-privacy/S8.12.md). Сейчас access-токен живёт только в памяти страницы.

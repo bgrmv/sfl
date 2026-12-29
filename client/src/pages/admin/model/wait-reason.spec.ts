@@ -8,6 +8,7 @@ const game = (over: Record<string, unknown> = {}) =>
     number: 3,
     season: 2026,
     status: 'draft',
+    halfTimeAfter: 0,
     createdBy: 'ann',
     teams: [{ id: 't1' }, { id: 't2' }],
     statistics: [

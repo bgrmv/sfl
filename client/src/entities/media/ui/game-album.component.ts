@@ -11,11 +11,8 @@ import { albumOrder } from '../lib/album-order';
 import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
 import { KIT } from '@shared/ui/kit';
 import { MovingPreviewComponent } from './moving-preview.component';
-import {
-  type MediaNames,
-  MediaViewerComponent,
-  NO_NAMES,
-} from './media-viewer.component';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
+import { MediaViewerComponent } from './media-viewer.component';
 
 /** The preview and four more; the rest is behind the last tile. */
 const TILES = 5;
@@ -168,15 +165,13 @@ const TILES = 5;
           <button
             type="button"
             [attr.aria-label]="
-              $last && hidden()
-                ? t().openAll(items().length)
-                : t().open(title(m))
+              $last && hidden() ? t().openAll(items().length) : t().open(alt(i))
             "
             (click)="opened.set(i)"
           >
             <img
               decoding="async"
-              alt=""
+              [alt]="alt(i)"
               [attr.loading]="i ? 'lazy' : 'eager'"
               [sizes]="
                 i
@@ -257,7 +252,10 @@ export class GameAlbumComponent {
   protected readonly srcset = mediaSrcset;
   protected readonly length = durationText;
 
-  protected title(m: MediaDTO) {
-    return m.caption || (m.kind === 'video' ? this.t().video : this.t().photo);
+  protected alt(i: number) {
+    return mediaAlt(this.t(), this.items(), i, {
+      people: this.people(),
+      tags: this.tags(),
+    });
   }
 }

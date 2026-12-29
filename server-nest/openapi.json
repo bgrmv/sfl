@@ -466,6 +466,116 @@
         "tags": ["auth"]
       }
     },
+    "/rest/features": {
+      "get": {
+        "operationId": "FeaturesController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Features"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"],
+        "security": []
+      }
+    },
+    "/rest/features/audiences": {
+      "get": {
+        "operationId": "FeaturesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureAudience"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"]
+      }
+    },
+    "/rest/features/{key}": {
+      "patch": {
+        "operationId": "FeaturesController_set",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureAudienceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureAudience"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["features"]
+      }
+    },
     "/rest/users/{id}/player": {
       "post": {
         "operationId": "UsersController_linkPlayer",
@@ -3809,116 +3919,6 @@
         "tags": ["games"]
       }
     },
-    "/rest/features": {
-      "get": {
-        "operationId": "FeaturesController_mine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Features"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["features"],
-        "security": []
-      }
-    },
-    "/rest/features/audiences": {
-      "get": {
-        "operationId": "FeaturesController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FeatureAudience"
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["features"]
-      }
-    },
-    "/rest/features/{key}": {
-      "patch": {
-        "operationId": "FeaturesController_set",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeatureAudienceInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeatureAudience"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "The error: `ok: false`, a stable `code`, a message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "tags": ["features"]
-      }
-    },
     "/rest/notifications": {
       "get": {
         "operationId": "NotificationsController_list",
@@ -4599,6 +4599,15 @@
             }
           },
           {
+            "name": "gameNumber",
+            "required": false,
+            "in": "query",
+            "description": "The number of a game: of `season`, or of any season",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "gameId",
             "required": false,
             "in": "query",
@@ -5105,6 +5114,48 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MediaBulk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Media"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
+      }
+    },
+    "/rest/media/order": {
+      "put": {
+        "operationId": "MediaController_order",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaOrder"
               }
             }
           }
@@ -5879,6 +5930,93 @@
           }
         },
         "tags": ["server"]
+      }
+    },
+    "/rest/visits": {
+      "post": {
+        "operationId": "VisitsController_count",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "nullable": true,
+                  "enum": [null]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["visits"],
+        "security": []
+      },
+      "get": {
+        "operationId": "VisitsController_report",
+        "parameters": [
+          {
+            "name": "range",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["week", "month", "quarter", "year"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["visits"]
       }
     },
     "/rest/backups": {
@@ -8470,6 +8608,12 @@
             "nullable": true,
             "type": "string"
           },
+          "gameNumber": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "playerIds": {
             "type": "array",
             "items": {
@@ -8517,6 +8661,11 @@
           },
           "cover": {
             "type": "boolean"
+          },
+          "place": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "key": {
             "type": "string"
@@ -8660,6 +8809,12 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "gameNumber": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "playerIds": {
                   "type": "array",
                   "items": {
@@ -8707,6 +8862,11 @@
                 },
                 "cover": {
                   "type": "boolean"
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "key": {
                   "type": "string"
@@ -8783,6 +8943,35 @@
           }
         },
         "required": ["ids"]
+      },
+      "MediaOrder": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "was": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          "ids": {
+            "nullable": true,
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          }
+        },
+        "required": ["gameId", "was", "ids"]
       },
       "MediaFolders": {
         "type": "array",
@@ -9225,6 +9414,135 @@
         "required": ["step", "points"],
         "additionalProperties": false
       },
+      "VisitInput": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "home",
+              "games",
+              "game",
+              "players",
+              "player",
+              "stats",
+              "captains",
+              "compare",
+              "seasons",
+              "calendar",
+              "history",
+              "media",
+              "tags",
+              "rules",
+              "scoring",
+              "vote",
+              "suggest",
+              "releases",
+              "privacy",
+              "profile",
+              "notifications"
+            ]
+          },
+          "opened": {
+            "type": "boolean"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1800
+          }
+        },
+        "required": ["section", "opened", "seconds"],
+        "additionalProperties": false
+      },
+      "VisitsReport": {
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "games",
+                    "game",
+                    "players",
+                    "player",
+                    "stats",
+                    "captains",
+                    "compare",
+                    "seasons",
+                    "calendar",
+                    "history",
+                    "media",
+                    "tags",
+                    "rules",
+                    "scoring",
+                    "vote",
+                    "suggest",
+                    "releases",
+                    "privacy",
+                    "profile",
+                    "notifications"
+                  ]
+                },
+                "opens": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "seconds": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["section", "opens", "seconds"],
+              "additionalProperties": false
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "opens": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["day", "opens"],
+              "additionalProperties": false
+            }
+          },
+          "people": {
+            "type": "object",
+            "properties": {
+              "week": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "month": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["week", "month"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["sections", "days", "people"],
+        "additionalProperties": false
+      },
       "YoutubeInput": {
         "type": "object",
         "properties": {
@@ -9459,6 +9777,12 @@
                   "nullable": true,
                   "type": "string"
                 },
+                "gameNumber": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "playerIds": {
                   "type": "array",
                   "items": {
@@ -9506,6 +9830,11 @@
                 },
                 "cover": {
                   "type": "boolean"
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "key": {
                   "type": "string"

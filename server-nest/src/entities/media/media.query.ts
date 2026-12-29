@@ -27,6 +27,8 @@ export const mediaQuerySchema = z.preprocess(
     /** One photo: a link to it opens it wherever it stands in the album. */
     id: id.optional(),
     gameId: id.optional(),
+    /** The number of a game: of one season with `season`, else of any (S15.26). */
+    gameNumber: z.coerce.number().int().min(1).optional(),
     /** Photos without a game. */
     noGame: flag.optional(),
     season: z

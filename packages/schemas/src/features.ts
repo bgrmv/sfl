@@ -31,6 +31,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_SHELL_MENU_MORE: live(
     'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
   ),
+  FF_PUBLIC_SHELL_VISITS: live(
+    'POST /visits: counts the opened sections and the time in them, without people (S9.4)',
+  ),
   FF_PUBLIC_SHELL_RELEASE_LINK: live('Link to the release notes (S10.51)'),
   FF_PUBLIC_SHELL_BETA_WELCOME: live(
     'The window of the first visit: the site is a beta, the pages that are on (S10.173)',
@@ -323,6 +326,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_PAGE_SERVER: live(
     'Disk, memory and processor of the server, the space for the archive (S9.3)',
   ),
+  FF_ADMIN_PAGE_VISITS: live(
+    'GET /visits: which sections are opened and for how long (S9.4)',
+  ),
   FF_ADMIN_PAGE_BACKUPS: live(
     'Dumps of the database: make, check and download (S6.12)',
   ),
@@ -391,6 +397,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_SHELL_LANGUAGE: false,
   FF_PUBLIC_SHELL_FOOTER: true,
   FF_PUBLIC_SHELL_MENU_MORE: true,
+  FF_PUBLIC_SHELL_VISITS: false,
   FF_PUBLIC_SHELL_RELEASE_LINK: false,
   FF_PUBLIC_SHELL_BETA_WELCOME: true,
   FF_PUBLIC_DESIGN_FLIP_BOARD: false,
@@ -511,6 +518,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_LIVE_SCORER: false,
   FF_ADMIN_WIZARD_SCORE_CHECK: false,
   FF_ADMIN_PAGE_SERVER: true,
+  FF_ADMIN_PAGE_VISITS: true,
   FF_ADMIN_PAGE_BACKUPS: true,
   FF_ADMIN_PAGE_MEDIA: true,
   FF_PUBLIC_PAGE_GAMES: true,
@@ -552,6 +560,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_SHELL_LANGUAGE: false,
   FF_PUBLIC_SHELL_FOOTER: true,
   FF_PUBLIC_SHELL_MENU_MORE: true,
+  FF_PUBLIC_SHELL_VISITS: true,
   FF_PUBLIC_SHELL_RELEASE_LINK: false,
   FF_PUBLIC_SHELL_BETA_WELCOME: true,
   FF_PUBLIC_DESIGN_FLIP_BOARD: false,
@@ -672,6 +681,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_LIVE_SCORER: false,
   FF_ADMIN_WIZARD_SCORE_CHECK: true,
   FF_ADMIN_PAGE_SERVER: true,
+  FF_ADMIN_PAGE_VISITS: true,
   FF_ADMIN_PAGE_BACKUPS: true,
   FF_ADMIN_PAGE_MEDIA: true,
   FF_PUBLIC_PAGE_GAMES: true,

@@ -17,7 +17,7 @@ import {
 } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
-import { seasonLabel } from '@sfl/domain';
+import { gameTag, gameTagSpellings, seasonLabel } from '@sfl/domain';
 import type { MediaDTO, MediaFolders, TagDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { FeatureService, KIT, type SelectOption } from '@shared/ui/kit';
@@ -394,6 +394,9 @@ export class MediaPageComponent {
         x.games.map(g => ({
           id: `game:${x.season}:${g.gameId}`,
           label: `Game ${g.number}, ${this.seasonName(x.season ?? 'unknown')}`,
+          also: x.season
+            ? gameTagSpellings(x.season, g.number).join(', ')
+            : undefined,
           meta: String(g.total),
           group: 'Games',
         })),
@@ -401,6 +404,7 @@ export class MediaPageComponent {
       ...this.folders().map(x => ({
         id: `season:${x.season ?? 'unknown'}`,
         label: this.seasonName(x.season ?? 'unknown'),
+        also: x.season ? gameTagSpellings(x.season).join(', ') : undefined,
         meta: String(x.total),
         group: 'Seasons',
       })),
@@ -419,6 +423,7 @@ export class MediaPageComponent {
     const label = (slug: string) =>
       this.allTags()?.find(t => t.slug === slug)?.label ?? slug;
     return [
+      ...this.ownTag(),
       ...players.map(id => ({
         id: `player:${id}`,
         person: id,
@@ -430,6 +435,19 @@ export class MediaPageComponent {
         label: `#${label(slug)}`,
         off: () => this.set({ tags: tags.filter(x => x !== slug) }),
       })),
+    ];
+  });
+  /** The season and the game are one tag (S15.26): off goes the game first, then the season. */
+  private readonly ownTag = computed<Chip[]>(() => {
+    const { season, game } = this.f();
+    if (typeof season !== 'number') return [];
+    const number = this.folder()?.games.find(g => g.gameId === game)?.number;
+    return [
+      {
+        id: 'own',
+        label: `#${gameTag(season, number)}`,
+        off: () => this.set(game ? { game: null } : { season: null }),
+      },
     ];
   });
   protected readonly quickTitle = computed(() =>

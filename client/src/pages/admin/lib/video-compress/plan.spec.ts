@@ -43,13 +43,13 @@ describe('isLight', () => {
 
 describe('previewPlan', () => {
   const size = { width: 1920, height: 1080 };
-  it('five clips of a second, from the beginning to the end', () => {
+  it('five clips of a second, none from the very beginning or end', () => {
     const { times, width, height, ms, cover } = previewPlan(size, 60);
     expect([width, height, ms, cover]).toEqual([480, 270, 100, 30]);
     expect(times).toHaveLength(50);
-    expect(times[0]).toBe(0);
-    expect(times[10]).toBeCloseTo(14.75);
-    expect(times.at(-1)).toBeCloseTo(59.9);
+    expect(times[0]).toBeCloseTo(5.5);
+    expect(times[10]).toBeCloseTo(17.5);
+    expect(times.at(-1)).toBeCloseTo(54.4);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });
 

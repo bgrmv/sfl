@@ -11,11 +11,9 @@ import {
   mediaSrcset,
   mediaUrl,
 } from '../lib/media-url';
-import {
-  type MediaNames,
-  MediaViewerComponent,
-  NO_NAMES,
-} from './media-viewer.component';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
+import { mediaTag } from '../lib/media-tag';
+import { MediaViewerComponent } from './media-viewer.component';
 import { MEDIA_TEXTS } from '../i18n';
 
 /**
@@ -75,6 +73,9 @@ import { MEDIA_TEXTS } from '../i18n';
       font-size: var(--sfl-fs-sm);
       overflow-wrap: anywhere;
     }
+    .own {
+      display: block;
+    }
   `,
   template: `
     @if (photos().length) {
@@ -83,7 +84,7 @@ import { MEDIA_TEXTS } from '../i18n';
           <figure>
             <button
               type="button"
-              [attr.aria-label]="t().open(title(photo))"
+              [attr.aria-label]="t().open(alt(i))"
               (click)="opened.set(i)"
             >
               <img
@@ -94,7 +95,7 @@ import { MEDIA_TEXTS } from '../i18n';
                 [srcset]="srcset(photo)"
                 [width]="box(photo).width"
                 [height]="box(photo).height"
-                [alt]="title(photo)"
+                [alt]="alt(i)"
               />
               @if (photo.kind === 'video') {
                 <span class="video">▶ {{ length(photo) || t().video }}</span>
@@ -102,8 +103,13 @@ import { MEDIA_TEXTS } from '../i18n';
                 <span class="video">{{ t().moving }}</span>
               }
             </button>
-            @if (photo.caption) {
-              <figcaption>{{ photo.caption }}</figcaption>
+            @if (photo.caption || tag(photo)) {
+              <figcaption>
+                {{ photo.caption }}
+                @if (tag(photo); as text) {
+                  <span class="own">#{{ text }}</span>
+                }
+              </figcaption>
             }
           </figure>
         }
@@ -138,15 +144,16 @@ export class PhotoGridComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
+  protected readonly tag = mediaTag;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
   protected readonly length = durationText;
   protected readonly box = mediaBox;
 
-  protected title(photo: MediaDTO) {
-    return (
-      photo.caption ||
-      (photo.kind === 'video' ? this.t().video : this.t().photo)
-    );
+  protected alt(i: number) {
+    return mediaAlt(this.t(), this.photos(), i, {
+      people: this.people(),
+      tags: this.tags(),
+    });
   }
 }

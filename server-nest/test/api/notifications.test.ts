@@ -11,6 +11,7 @@ import {
   gameBody,
   moderator,
   revokeGame,
+  withOrder,
 } from '../helpers/fixtures';
 import { createTestApp, EDITOR_EMAIL, TestApp } from '../helpers/test-app';
 
@@ -48,7 +49,7 @@ describe('API: notifications', () => {
   const bodyWith = (goals: number) => {
     const body = gameBody(ids, { number: counter, status: 'draft' });
     body.statistics[0].goalsByFoot = goals;
-    return body;
+    return withOrder(body);
   };
   /** A draft of the editor. */
   const draft = async () => {

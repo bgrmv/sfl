@@ -70,8 +70,9 @@ describe('API: the order of the goals', () => {
               assistIds: [p[2]],
             },
           ],
+          halfTimeAfter: 1,
         }
-      : {}),
+      : { events: undefined, halfTimeAfter: null }),
     ...over,
   });
   const create = async (b: ReturnType<typeof body>) => {
@@ -98,7 +99,10 @@ describe('API: the order of the goals', () => {
 
   it('an assist before a goal by head is worth 2: the points of the assister and of the game', async () => {
     const withEvents = await published(body());
-    const without = await published(body({}, false));
+    // Only a draft has no order (S10.225): its metadata are counted all the same
+    const without = (
+      await t.api().post('/rest/games').set(admin()).send(body({}, false))
+    ).body.data;
 
     const points = (game: any, id: string) =>
       game.metadata.players[id].totalPoints;
@@ -117,7 +121,7 @@ describe('API: the order of the goals', () => {
     const res = await t.api().get(`/rest/players/${p[1]}`).set(admin());
     const season = res.body.data.metadata.bySeason['2024'];
 
-    expect(season.ancientRatingSystem.totalPoints).toBe(3); // 2 + 1
+    expect(season.ancientRatingSystem.totalPoints).toBe(2);
     const report = await t
       .api()
       .post('/rest/players/recalculations/full')
@@ -129,6 +133,7 @@ describe('API: the order of the goals', () => {
   /** Red puts one into its own net after a header of b, c passed; red scores a penalty (S10.222). */
   const attacked = (attack: Record<string, unknown>, assists = 1) => ({
     ...body(),
+    halfTimeAfter: 0,
     statistics: [
       stat(p[0], TEAM_WHITE.id, { isCaptain: true, position: 'GK' }),
       stat(p[1], TEAM_WHITE.id, { assists, position: 'MID' }),
@@ -236,10 +241,16 @@ describe('API: the order of the goals', () => {
       .set(admin())
       .send({ reason: 'The order was wrong' });
     await lockGame(t, id);
-    const edited = body(
-      { number: game.number, playedAt: gameDay(game.season, game.number) },
-      false,
-    );
+    const edited = body({
+      number: game.number,
+      playedAt: gameDay(game.season, game.number),
+    });
+    // The two assists change places: b passed before the goal by foot
+    const events = edited.events as { assistIds: string[] }[];
+    [events[0].assistIds, events[2].assistIds] = [
+      events[2].assistIds,
+      events[0].assistIds,
+    ];
     const put = await t
       .api()
       .put(`/rest/games/${id}`)

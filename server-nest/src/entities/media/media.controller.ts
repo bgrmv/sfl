@@ -13,6 +13,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -37,6 +38,7 @@ import {
   VIDEO_MAX_BYTES,
   mediaBulkSchema,
   mediaInputSchema,
+  mediaOrderSchema,
   mediaPatchSchema,
   openApiRef,
   youtubeInputSchema,
@@ -44,6 +46,7 @@ import {
 import type {
   MediaBulkInput,
   MediaInput,
+  MediaOrderInput,
   MediaPatch,
   YoutubeInput,
 } from '@sfl/schemas';
@@ -194,6 +197,12 @@ export class MediaController {
   @Public()
   @Get()
   @ApiQuery({ name: 'gameId', required: false, type: String })
+  @ApiQuery({
+    name: 'gameNumber',
+    required: false,
+    type: Number,
+    description: 'The number of a game: of `season`, or of any season',
+  })
   @ApiQuery({ name: 'noGame', required: false, type: Boolean })
   @ApiQuery({
     name: 'season',
@@ -435,6 +444,16 @@ export class MediaController {
     }
     await this.media.bulk(rest);
     return await this.media.byIds(input.ids);
+  }
+
+  @Can('media.manage')
+  @Put('order')
+  @ApiBody({ schema: openApiRef('MediaOrder') })
+  @ApiOkResponse({ schema: { type: 'array', items: openApiRef('Media') } })
+  async order(
+    @Body(new ZodValidationPipe(mediaOrderSchema)) input: MediaOrderInput,
+  ) {
+    return await this.media.order(input);
   }
 
   @Can('media.manage')

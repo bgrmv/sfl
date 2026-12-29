@@ -33,6 +33,7 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
     expect(
       validateGameRules({
         status: EnumGameStatus.Published,
+        halfTimeAfter: 0,
         teams,
         statistics: good,
       }).size,
@@ -77,6 +78,7 @@ describe('validateGameRules (the rules of the server, as form messages)', () => 
     const errors = validateGameRules({
       status: EnumGameStatus.Published,
       season: 2026,
+      halfTimeAfter: 0,
       teams,
       statistics: [
         ...good,

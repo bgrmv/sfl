@@ -489,6 +489,7 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <sfl-game-album
               [media]="photos()"
               [people]="people()"
+              [tags]="tagNames()"
             />
             <a
               *sflPage="'/media'"
@@ -991,6 +992,15 @@ export class GameBoardPageComponent {
           text: t.notFoundText,
         };
   });
+  protected readonly tagNames = computed<MediaNames>(
+    () =>
+      new Map(
+        this.allTags().map(t => [
+          t.id,
+          { label: t.label, link: ['/tags', t.slug] },
+        ]),
+      ),
+  );
   protected readonly people = computed<MediaNames>(
     () =>
       new Map(
