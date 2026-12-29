@@ -1,0 +1,27 @@
+# Secret scanner config for the history and for staged changes (S13.12): `pnpm check` (secrets:history)
+# and the pre-commit hook. .gitleaks.toml leaves whole folders out, which is right for files that
+# git does not track; what is in a commit is public, so here a path alone excuses nothing.
+title = "SFL history"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Old commits with password hashes of fake users and the key of a self-signed dev certificate. Each is excused in its own commit only. Reviewed in docs/audits/secrets-2026-11-13.md, again on 2026-12-29"
+condition = "AND"
+commits = [
+  "d9f395040e17b7bac728feea2c1caa20de794ca2",
+  "e1c7690cff51b8e4399ff3271c647111a568dc2c",
+  "f8fc741c68f6c34c5e09480bbccd0e2618710383",
+  "0b64ba023a49d419b5cbfc0250430446d06748fc",
+  "8264aa8d539351776f3851462d33ea03acefec8b",
+  "1ab22f14705c3d3b13db8ab6ec418eb62799ecb2",
+]
+paths = [
+  '''^_backups/test\.users\.json$''',
+  '''^client/public/mock/list\.json$''',
+  '''^client/src/entities/players/services/players\.mock\.ts$''',
+  '''^server-nest/README\.md$''',
+  '''^server/src/app/db/entities/user\.json$''',
+  '''^ssl/localhost\.key$''',
+]

@@ -319,7 +319,7 @@ flowchart LR
 |   ✅   | [S8.32](E08-security-privacy/S8.32.md) | Без удаления пользователя: состояния «умер», «заблокирован», «в архиве» |    P2     |   L    | [S8.20](E08-security-privacy/S8.20.md), [S8.21](E08-security-privacy/S8.21.md)                                           |
 |   ✅   | [S8.33](E08-security-privacy/S8.33.md) | Предупреждение Dependabot само заводит историю                          |    P2     |   S    | [S8.3](E08-security-privacy/S8.3.md)                                                                                     |
 |   ⏸    | [S8.34](E08-security-privacy/S8.34.md) | Баннер согласия, когда появится необязательное                          |    P3     |   M    | [S8.16](E08-security-privacy/S8.16.md)                                                                                   |
-|   ❌   | [S8.35](E08-security-privacy/S8.35.md) | Обновить пакет webpack                                                  |    P2     |   S    | —                                                                                                                        |
+|   ✅   | [S8.35](E08-security-privacy/S8.35.md) | Обновить пакет webpack                                                  |    P2     |   S    | —                                                                                                                        |
 
 ## Эпик 9 — Наблюдаемость
 
@@ -605,7 +605,7 @@ flowchart LR
 |   ✅   | [S13.9](E13-security-review/S13.9.md)   | Фото без EXIF и GPS                                            |    P2     |   M    | [S1.1](E01-dependency-upgrades/S1.1.md) |
 |   ✅   | [S13.10](E13-security-review/S13.10.md) | Gravatar в публичной карточке                                  |    P3     |   S    | —                                       |
 |   ❌   | [S13.11](E13-security-review/S13.11.md) | Чек-лист безопасности для владельца                            |    P1     |   S    | —                                       |
-|   ❌   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
+|   ✅   | [S13.12](E13-security-review/S13.12.md) | CI и деплой: строже                                            |    P4     |   M    | —                                       |
 |   ✅   | [S13.13](E13-security-review/S13.13.md) | Контейнеры и сеть: меньше прав, доверие только Caddy           |    P4     |   S    | —                                       |
 |   ✅   | [S13.14](E13-security-review/S13.14.md) | Учётные записи: второй проход                                  |    P1     |   S    | —                                       |
 |   ✅   | [S13.15](E13-security-review/S13.15.md) | Сохранение матча при одновременных запросах                    |    P2     |   S    | [S13.6](E13-security-review/S13.6.md)   |
