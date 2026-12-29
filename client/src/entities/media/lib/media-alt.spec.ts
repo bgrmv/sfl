@@ -4,7 +4,7 @@ import { EN } from '../i18n/en';
 import { LV } from '../i18n/lv';
 import { RU } from '../i18n/ru';
 import { albumOrder, byPlace } from './album-order';
-import { mediaAlt, NO_GAMES, NO_NAMES } from './media-alt';
+import { mediaAlt, NO_NAMES } from './media-alt';
 
 const item = (over: Partial<MediaDTO> = {}) =>
   ({
@@ -20,13 +20,13 @@ const item = (over: Partial<MediaDTO> = {}) =>
 const known = {
   people: new Map([['p', { label: 'Ivan', link: [] }]]),
   tags: new Map([['t', { label: 'goal', link: [] }]]),
-  games: new Map([['g', 9]]),
 };
-const nothing = { people: NO_NAMES, tags: NO_NAMES, games: NO_GAMES };
+const nothing = { people: NO_NAMES, tags: NO_NAMES };
 
 describe('mediaAlt (S15.24)', () => {
   const full = item({
     gameId: 'g',
+    gameNumber: 9,
     // Half to midnight in Riga: still that day
     takenAt: '2026-12-27T23:30:00.000Z',
     tagIds: ['t', 'unknown'],

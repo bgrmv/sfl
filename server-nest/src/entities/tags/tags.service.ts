@@ -6,10 +6,17 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { normalizeTagLabel, tagSlug } from '@sfl/domain';
-import type { TagDTO, TagInput, TagPageDTO, TagPatch } from '@sfl/schemas';
+import type {
+  MediaDTO,
+  TagDTO,
+  TagInput,
+  TagPageDTO,
+  TagPatch,
+} from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 
 import { EnumGameStatus, Game } from '../games/game.schema';
+import { withGameNumbers } from '../media/game-numbers';
 import { Media } from '../media/media.schema';
 import { Player } from '../players/players.schema';
 import { playerNames, type PlayerNames } from '../players/utils/player-names';
@@ -126,7 +133,10 @@ export class TagsService {
           ...(p.number ? { number: p.number } : {}),
         }))
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-      media: shownMedia.map(m => m.toJSON() as any),
+      media: await withGameNumbers(
+        this.games,
+        shownMedia.map(m => m.toJSON() as unknown as MediaDTO),
+      ),
     };
   }
 

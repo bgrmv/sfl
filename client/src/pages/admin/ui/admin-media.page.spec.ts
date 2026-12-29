@@ -115,16 +115,51 @@ function setup(initial: MediaDTO[] = [], yes = true) {
 describe('AdminMediaPageComponent', () => {
   it('lists every file, hidden too, with its links and the summary', () => {
     const { el, media } = setup([
-      photo('a', { gameId: 'g1', playerIds: ['p1'] }),
+      photo('a', { gameId: 'g1', gameNumber: 3, playerIds: ['p1'] }),
       photo('b', { status: 'hidden', season: null }),
     ]);
     expect(media.find).toHaveBeenCalledWith(
       expect.objectContaining({ all: true }),
     );
-    expect(el.textContent).toContain('S25/26 · Game 3 · Falcon');
+    expect(el.textContent).toContain('#S25/26-3 · Falcon');
     expect(el.textContent).toContain('Year unknown · No game');
     expect(el.textContent).toContain('3 without tags');
     expect(el.querySelectorAll('sfl-badge')).toHaveLength(1);
+  });
+
+  it('finds the files of a season and a game as people write them (S15.26)', () => {
+    const { el, media, click, change } = setup([photo('a')]);
+    const find = (text: string) => {
+      change('media-find', text, 'input');
+      click('Find');
+    };
+    find('25-26 3');
+    expect(media.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ all: true, season: 2026, gameNumber: 3 }),
+    );
+    expect(el.textContent).toContain('Shown: #S25/26-3');
+    find('3');
+    expect(media.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ season: undefined, gameNumber: 3 }),
+    );
+    expect(el.textContent).toContain('game 3 of every season');
+    const asked = media.find.mock.calls.length;
+    find('rain');
+    expect(media.find).toHaveBeenCalledTimes(asked);
+    expect(el.textContent).toContain('Write a season, a game or both');
+    click('Show all');
+    expect(media.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ season: undefined, gameNumber: undefined }),
+    );
+  });
+
+  it('tells the tag new files will get (S15.26)', () => {
+    const { el, change } = setup();
+    expect(el.textContent).not.toContain('gets the tag');
+    change('media-season', '2026');
+    expect(el.textContent).toContain('gets the tag #S25/26 by itself');
+    change('media-game', 'g1');
+    expect(el.textContent).toContain('gets the tag #S25/26-3 by itself');
   });
 
   it('the queue of what has no tags', () => {

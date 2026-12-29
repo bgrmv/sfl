@@ -34,6 +34,7 @@ function setup(
   const updateGame = vi.fn();
   const w = {
     store: { gameId: signal(gameId), updateGame },
+    game: signal({ season: 2026, number: 3 }),
     mediaLocked: signal(locked),
     mediaCount,
     squadToMark: signal([
@@ -82,6 +83,10 @@ describe('the step Media of the wizard', () => {
     expect(w.el.querySelector('sfl-media-upload')).toBeNull();
     w.click('Save the game');
     expect(w.updateGame).toHaveBeenCalled();
+  });
+
+  it('tells the tag the files get by themselves (S15.26)', () => {
+    expect(setup('g1').el.textContent).toContain('the tag #S25/26-3 by itself');
   });
 
   it('reads the photos of the game, those of a draft too, and tells their number', () => {

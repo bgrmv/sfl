@@ -4599,6 +4599,15 @@
             }
           },
           {
+            "name": "gameNumber",
+            "required": false,
+            "in": "query",
+            "description": "The number of a game: of `season`, or of any season",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "gameId",
             "required": false,
             "in": "query",
@@ -8599,6 +8608,12 @@
             "nullable": true,
             "type": "string"
           },
+          "gameNumber": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "playerIds": {
             "type": "array",
             "items": {
@@ -8793,6 +8808,12 @@
                 "gameId": {
                   "nullable": true,
                   "type": "string"
+                },
+                "gameNumber": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "playerIds": {
                   "type": "array",
@@ -9755,6 +9776,12 @@
                 "gameId": {
                   "nullable": true,
                   "type": "string"
+                },
+                "gameNumber": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "playerIds": {
                   "type": "array",

@@ -10,6 +10,7 @@ export * from './players-compare.js';
 export * from './metadata-compare.js';
 export * from './forecast.js';
 export * from './season-calendar.js';
+export * from './game-tag.js';
 export * from './game-status.js';
 export * from './game-confirmation.js';
 export * from './game-todos.js';

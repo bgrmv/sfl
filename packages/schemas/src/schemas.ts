@@ -556,6 +556,8 @@ export const mediaShape = z.object({
   season: z.nullable(z.number()),
   takenAt: z.nullable(z.string()),
   gameId: z.nullable(z.string()),
+  /** The number of that game now, read with the file: with the season it is its tag (S15.26). */
+  gameNumber: z.optional(z.nullable(z.int())),
   playerIds: z.array(z.string()),
   /** The tags of the photo (S14.2). */
   tagIds: z.array(z.string()),

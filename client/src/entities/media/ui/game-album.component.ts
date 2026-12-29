@@ -11,13 +11,7 @@ import { albumOrder } from '../lib/album-order';
 import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
 import { KIT } from '@shared/ui/kit';
 import { MovingPreviewComponent } from './moving-preview.component';
-import {
-  type GameNumbers,
-  mediaAlt,
-  type MediaNames,
-  NO_GAMES,
-  NO_NAMES,
-} from '../lib/media-alt';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
 import { MediaViewerComponent } from './media-viewer.component';
 
 /** The preview and four more; the rest is behind the last tile. */
@@ -230,7 +224,6 @@ const TILES = 5;
           [start]="opened()!"
           [people]="people()"
           [tags]="tags()"
-          [games]="games()"
           (closed)="opened.set(null)"
         />
       }
@@ -242,8 +235,6 @@ export class GameAlbumComponent {
   readonly media = input.required<readonly MediaDTO[]>();
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
-  /** The numbers of the games, for the words that tell a photo. */
-  readonly games = input<GameNumbers>(NO_GAMES);
 
   protected readonly opened = signal<number | null>(null);
   protected readonly items = computed(() => albumOrder(this.media()));
@@ -265,7 +256,6 @@ export class GameAlbumComponent {
     return mediaAlt(this.t(), this.items(), i, {
       people: this.people(),
       tags: this.tags(),
-      games: this.games(),
     });
   }
 }

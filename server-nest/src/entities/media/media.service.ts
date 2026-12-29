@@ -62,6 +62,7 @@ import {
   VideoRefused,
 } from 'src/shared/video/video';
 import { EnumGameStatus, Game } from '../games/game.schema';
+import { withGameNumbers } from './game-numbers';
 import { incomingDir } from './incoming';
 import type { MediaQuery } from './media.query';
 import { Media } from './media.schema';
@@ -201,7 +202,7 @@ export class MediaService implements OnModuleInit {
         duration: facts.duration,
         ...(moving ? { motion: true } : {}),
       });
-      return this.forStaff(created);
+      return await this.forStaff(created);
     } catch (error) {
       return this.undo(error, base, path, hash);
     }
@@ -242,7 +243,7 @@ export class MediaService implements OnModuleInit {
 
   private async known(hash: string) {
     const media = await this.model.findOne({ hash }).exec();
-    return media ? { ...this.forStaff(media), duplicate: true } : null;
+    return media ? { ...(await this.forStaff(media)), duplicate: true } : null;
   }
 
   private async add(
@@ -284,7 +285,7 @@ export class MediaService implements OnModuleInit {
         takenAt: taken,
         at: taken ?? new Date(),
       });
-      return this.forStaff(created);
+      return await this.forStaff(created);
     } catch (error) {
       return this.undo(error, base, path, hash);
     }
@@ -346,6 +347,9 @@ export class MediaService implements OnModuleInit {
       ...(staff ? [] : [await this.visible()]),
       ...(query.id ? [{ _id: oid(query.id) }] : []),
       ...(query.gameId ? [{ gameId: oid(query.gameId) }] : []),
+      ...(query.gameNumber
+        ? [{ gameId: { $in: await this.gamesOf(query) } }]
+        : []),
       ...(query.noGame ? [{ gameId: null }] : []),
       ...(query.kind ? [{ kind: query.kind }] : []),
       ...(query.status ? [{ status: query.status }] : []),
@@ -376,9 +380,21 @@ export class MediaService implements OnModuleInit {
             .skip(offset)
             .limit(limit)
             .exec();
-    return media.map(item =>
-      staff ? this.forStaff(item) : (item.toJSON() as unknown as MediaDTO),
-    );
+    return this.told(media, staff);
+  }
+
+  /** Every game with this number: one of a season, or one of each. */
+  private async gamesOf({ gameNumber, season }: MediaQuery) {
+    const games = await this.games
+      .find({
+        number: gameNumber,
+        deletedAt: null,
+        ...(typeof season === 'number' ? { season } : {}),
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    return games.map(g => g._id);
   }
 
   /** What a visitor may see: not hidden, and not of a game that is not published. */
@@ -410,9 +426,10 @@ export class MediaService implements OnModuleInit {
         status: EnumGameStatus.Published,
         deletedAt: null,
       })
-      .select('_id')
+      .select('number')
       .lean()
       .exec();
+    const numbers = new Map(games.map(g => [String(g._id), g.number]));
     const rows = await this.model
       .aggregate<{
         _id: Types.ObjectId;
@@ -442,7 +459,10 @@ export class MediaService implements OnModuleInit {
     return rows.map(({ _id, cover, ...counts }) => ({
       gameId: String(_id),
       ...counts,
-      cover: this.model.hydrate(cover).toJSON() as unknown as MediaDTO,
+      cover: {
+        ...(this.model.hydrate(cover).toJSON() as unknown as MediaDTO),
+        gameNumber: numbers.get(String(_id)) ?? null,
+      },
     }));
   }
 
@@ -667,9 +687,20 @@ export class MediaService implements OnModuleInit {
     return given.length === right.length && timingSafeEqual(given, right);
   }
 
-  private forStaff(media: { toJSON(): unknown }): MediaDTO {
-    const json = media.toJSON() as MediaDTO;
-    return { ...json, key: this.keyOf(json.id) };
+  private async forStaff(media: { toJSON(): unknown }): Promise<MediaDTO> {
+    return (await this.told([media], true))[0];
+  }
+
+  /** The records as they leave the server: with the numbers of their games, for the staff with keys. */
+  private async told(
+    media: readonly { toJSON(): unknown }[],
+    staff: boolean,
+  ): Promise<MediaDTO[]> {
+    const list = await withGameNumbers(
+      this.games,
+      media.map(item => item.toJSON() as MediaDTO),
+    );
+    return staff ? list.map(m => ({ ...m, key: this.keyOf(m.id) })) : list;
   }
 
   async update(id: string, { cover, ...input }: MediaPatch) {
@@ -793,7 +824,7 @@ export class MediaService implements OnModuleInit {
       .find({ _id: { $in: ids } })
       .sort({ at: -1, _id: -1 })
       .exec();
-    return media.map(item => this.forStaff(item));
+    return this.told(media, true);
   }
 
   /** The bytes of the largest copy: an avatar is cut from a photo of the album (S15.4). */

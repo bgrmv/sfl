@@ -24,6 +24,8 @@ import { map, Observable } from 'rxjs';
 export type MediaFilter = {
   id?: string;
   gameId?: string;
+  /** The number of a game: of `season`, or of any season (S15.26). */
+  gameNumber?: number;
   /** Photos without a game. */
   noGame?: boolean;
   season?: number | 'unknown';
