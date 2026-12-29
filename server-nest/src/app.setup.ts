@@ -3,6 +3,8 @@ import { SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
+import { pages } from './entities/previews/pages.middleware';
+import { PreviewsService } from './entities/previews/previews.service';
 import { buildOpenApiDocument } from './openapi';
 
 /**
@@ -25,6 +27,8 @@ export function configureApp(
     }),
   );
   app.use(cookieParser());
+  // Before the static files, which would give every page the same head (S10.78)
+  app.use(pages(app.get(PreviewsService, { strict: false })));
 
   if (!production) {
     SwaggerModule.setup('rest', app, buildOpenApiDocument(app));

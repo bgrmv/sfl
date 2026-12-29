@@ -30,6 +30,7 @@ import { MigrationsModule } from './entities/migrations/migrations.module';
 import { NotificationsModule } from './entities/notifications/notifications.module';
 import { PlayersController } from './entities/players/players.controller';
 import { PlayersModule } from './entities/players/players.module';
+import { PreviewsModule } from './entities/previews/previews.module';
 import { RolesModule } from './entities/roles/roles.module';
 import { SeasonsModule } from './entities/seasons/seasons.module';
 import { ServerLoadModule } from './entities/server-load/server-load.module';
@@ -179,6 +180,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     MigrationsModule,
     PermissionsModule,
     FeaturesModule,
+    PreviewsModule,
   ],
   providers: [
     // First of all: a flood is rejected before anything else runs

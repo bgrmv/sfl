@@ -27,6 +27,14 @@ describe('configuration: JWT secrets (S8.12, S13.3)', () => {
     expect(load().ACCESS_TOKEN_SECRET).toBe(ENV.ACCESS_TOKEN_SECRET);
   });
 
+  it('takes an address of the site, not a page or a bare name (S10.78)', () => {
+    const PUBLIC_URL = 'https://sfl.example';
+    expect(load({ PUBLIC_URL }).PUBLIC_URL).toBe(PUBLIC_URL);
+    for (const wrong of ['sfl.example', `${PUBLIC_URL}/home`, 'ftp://x']) {
+      expect(() => load({ PUBLIC_URL: wrong })).toThrow(/PUBLIC_URL/);
+    }
+  });
+
   it('refuses a short access secret', () => {
     expect(() => load({ ACCESS_TOKEN_SECRET: 'a'.repeat(63) })).toThrow(
       /at least 64/,
