@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { PlayersStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import type { TagDTO, TagPageDTO } from '@sfl/schemas';
 import { of, throwError } from 'rxjs';
@@ -30,7 +31,17 @@ const failure = (status: number) =>
 
 function setup<T>(component: new () => T, api: object, inputs: object = {}) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: TagsService, useValue: api }],
+    providers: [
+      provideRouter([]),
+      { provide: TagsService, useValue: { list: () => of([]), ...api } },
+    ],
+  });
+  TestBed.overrideComponent(TagPageComponent, {
+    set: {
+      providers: [
+        { provide: PlayersStore, useValue: { playersEntities: () => [] } },
+      ],
+    },
   });
   const navigate = vi
     .spyOn(TestBed.inject(Router), 'navigate')

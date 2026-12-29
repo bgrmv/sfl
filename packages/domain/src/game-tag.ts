@@ -15,6 +15,10 @@ export function gameTag(
   return number ? `${seasonLabel(season)}-${number}` : seasonLabel(season);
 }
 
+/** The address of the same tag: `/tags/s26-27-43` (S15.29). */
+export const gameTagSlug = (season: number, number?: number | null): string =>
+  gameTag(season, number).toLowerCase().replace('/', '-');
+
 /** How people write the same tag: a list that is searched by a part of the text finds it by any. */
 export function gameTagSpellings(season: number, number?: number): string[] {
   const years = seasonLabel(season).slice(1);

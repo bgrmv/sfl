@@ -15,7 +15,7 @@ import {
   MediaService,
   PhotoGridComponent,
 } from '@entities/media';
-import { PlayersService, PlayersStore } from '@entities/player';
+import { PlayersService, PlayersStore, playerLinks } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import { gameTag, gameTagSpellings, seasonLabel } from '@sfl/domain';
 import type { MediaDTO, MediaFolders, TagDTO } from '@sfl/schemas';
@@ -357,17 +357,8 @@ export class MediaPageComponent {
       .filter(t => t.counts.media > 0)
       .sort((a, b) => b.counts.media - a.counts.media),
   );
-  protected readonly people = computed<MediaNames>(
-    () =>
-      new Map(
-        [...this.names()].map(([id, label]) => [
-          id,
-          {
-            label,
-            link: ['/players', id],
-          },
-        ]),
-      ),
+  protected readonly people = computed<MediaNames>(() =>
+    playerLinks(this.playersStore.playersEntities()),
   );
   protected readonly tagNames = computed<MediaNames>(() =>
     this.features.isOn('FF_PUBLIC_PAGE_TAGS')

@@ -36,6 +36,7 @@ export * from './layout';
 export * from './keep-place';
 export * from './info-tip';
 export * from './name-tip';
+export * from './top-layer';
 export * from './person-directory';
 export * from './person-name';
 export * from './people-text';

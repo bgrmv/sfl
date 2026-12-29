@@ -1,13 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-} from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GameCover } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { MEDIA_TEXTS } from '../i18n';
-import { mediaSrcset, mediaUrl } from '../lib/media-url';
+import { MEDIA_IMAGES, mediaSrc, mediaWidths } from '../lib/media-image';
 import { MovingPreviewComponent } from './moving-preview.component';
 
 /**
@@ -16,7 +12,8 @@ import { MovingPreviewComponent } from './moving-preview.component';
  */
 @Component({
   selector: 'sfl-game-cover',
-  imports: [MovingPreviewComponent, ...KIT],
+  imports: [MovingPreviewComponent, NgOptimizedImage, ...KIT],
+  providers: [MEDIA_IMAGES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -27,9 +24,6 @@ import { MovingPreviewComponent } from './moving-preview.component';
       background: var(--sfl-surface-2);
     }
     img {
-      display: block;
-      width: 100%;
-      height: 100%;
       /* People stand in the upper part of a tall photo */
       object-fit: cover;
       object-position: 50% 35%;
@@ -49,15 +43,17 @@ import { MovingPreviewComponent } from './moving-preview.component';
     }
   `,
   template: `
-    <img
-      decoding="async"
-      alt=""
-      [attr.loading]="eager() ? 'eager' : 'lazy'"
-      [attr.fetchpriority]="eager() ? 'high' : null"
-      [sizes]="sizes()"
-      [src]="url()"
-      [srcset]="srcset()"
-    />
+    <!-- Another photo is another <img>: the directive takes its copies once -->
+    @for (m of [cover().cover]; track m.id + eager() + sizes()) {
+      <img
+        fill
+        alt=""
+        [ngSrc]="src(m)"
+        [ngSrcset]="widths(m)"
+        [priority]="eager()"
+        [sizes]="sizes()"
+      />
+    }
     @if (cover().cover.motion) {
       <sfl-moving-preview
         *sflFeature="'FF_PUBLIC_MEDIA_MOTION'"
@@ -93,6 +89,6 @@ export class GameCoverComponent {
   readonly eager = input(false);
 
   protected readonly t = MEDIA_TEXTS;
-  protected readonly url = computed(() => mediaUrl(this.cover().cover, 640));
-  protected readonly srcset = computed(() => mediaSrcset(this.cover().cover));
+  protected readonly src = mediaSrc;
+  protected readonly widths = mediaWidths;
 }

@@ -21,6 +21,8 @@ export const RU: MediaTexts = {
   copy: 'Скопировать ссылку',
   copied: 'Скопировано',
   people: 'На этом фото',
+  peopleOfVideo: 'На этом видео',
+  nobody: 'Никто не отмечен',
   tags: 'Теги',
   all: 'Все фото из списка',
   photosCount: n => `${n} фото`,

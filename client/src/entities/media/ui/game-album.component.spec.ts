@@ -62,7 +62,7 @@ describe('GameAlbumComponent', () => {
     const tiles = () => [
       ...el.querySelectorAll<HTMLButtonElement>('.album button'),
     ];
-    const title = () => el.querySelector('dialog h2')?.textContent;
+    const title = () => el.querySelector('dialog')?.ariaLabel?.split(',')[0];
     return { el, fixture, tiles, title };
   }
 
@@ -81,6 +81,35 @@ describe('GameAlbumComponent', () => {
     fixture.detectChanges();
     expect(title()).toBe('Photo 5');
     expect(el.querySelector('dialog')?.textContent).toContain('5 of 9');
+  });
+
+  it('a mark says how many players are on a photo; the mouse shows who (S15.29)', () => {
+    const { el, fixture, tiles } = setup([
+      { ...photo('a'), playerIds: ['p1', 'gone', 'p2'] },
+      photo('b'),
+    ]);
+    fixture.componentRef.setInput(
+      'people',
+      new Map([
+        ['p1', { label: 'Falcon', link: ['/players', 'p1'], letters: 'FA' }],
+        ['p2', { label: 'Viper', link: ['/players', 'p2'], letters: 'VI' }],
+      ]),
+    );
+    fixture.detectChanges();
+    const marks = tiles().map(t => t.querySelector('.mark')?.textContent);
+    expect(marks.map(m => m?.trim())).toEqual(['2', undefined]);
+    const host = el.querySelector('sfl-marked-people')!;
+    const point = (type: string, pointerType: string) => {
+      host.dispatchEvent(Object.assign(new Event(type), { pointerType }));
+      fixture.detectChanges();
+      return [...host.querySelectorAll('.person')].map(p =>
+        p.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    };
+    // A finger opens the photo itself
+    expect(point('pointerenter', 'touch')).toEqual([]);
+    expect(point('pointerenter', 'mouse')).toEqual(['FA Falcon', 'VI Viper']);
+    expect(point('pointerleave', 'mouse')).toEqual([]);
   });
 
   it('exactly five need no number', () => {

@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { normalizeTagLabel, tagSlug } from '@sfl/domain';
+import {
+  gameTag,
+  gameTagSlug,
+  normalizeTagLabel,
+  readGameTag,
+  tagSlug,
+} from '@sfl/domain';
 import type {
   MediaDTO,
   TagDTO,
@@ -41,6 +47,22 @@ const PUBLIC_GAME = { status: EnumGameStatus.Published, deletedAt: null };
 const isDuplicate = (error: unknown) =>
   (error as { code?: number })?.code === 11000;
 
+function ownTag(name: string) {
+  const { season, number } = readGameTag(name) ?? {};
+  if (!season) return null;
+  const slug = gameTagSlug(season, number);
+  return {
+    of: { season, ...(number ? { number } : {}) },
+    shown: {
+      id: slug,
+      label: gameTag(season, number),
+      slug,
+      aliases: [],
+      description: '',
+    },
+  };
+}
+
 @Injectable()
 export class TagsService {
   private readonly models: Record<Tagged, Model<any>>;
@@ -67,28 +89,39 @@ export class TagsService {
       .sort((a, b) => a.slug.localeCompare(b.slug));
   }
 
-  /** What a visitor finds by a tag, by its name or an alias. */
+  /**
+   * What a visitor finds by a tag, by its name or an alias. The own tag of a season or a game
+   * (S15.26) is not stored: its games and photos are found by the season and the number (S15.29).
+   */
   async page(name: string): Promise<TagPageDTO> {
     const tag = await this.model
       .findOne({ names: tagSlug(name) })
       .lean<StoredTag>()
       .exec();
-    if (!tag) throw new NotFoundException(refusal('TAG_NOT_FOUND'));
+    const own = tag ? null : ownTag(name);
+    if (!tag && !own) throw new NotFoundException(refusal('TAG_NOT_FOUND'));
+    const carried = tag ? { tagIds: tag._id } : own!.of;
+    // A photo has no number of the game, only its id
+    const ofMedia = own?.of.number
+      ? { gameId: { $in: await this.games.distinct('_id', own.of) } }
+      : carried;
 
     const [games, players, media] = await Promise.all([
       this.games
-        .find({ tagIds: tag._id, ...PUBLIC_GAME })
+        .find({ ...carried, ...PUBLIC_GAME })
         .select('number season playedAt teams metadata.score')
         .sort({ playedAt: -1 })
         .lean<any[]>()
         .exec(),
-      this.players
-        .find({ tagIds: tag._id })
-        .select('number')
-        .lean<any[]>()
-        .exec(),
+      tag
+        ? this.players
+            .find({ tagIds: tag._id })
+            .select('number')
+            .lean<any[]>()
+            .exec()
+        : [],
       this.media
-        .find({ tagIds: tag._id, ...PUBLIC_MEDIA })
+        .find({ ...ofMedia, ...PUBLIC_MEDIA })
         .sort({ at: -1 })
         .exec(),
     ]);
@@ -106,7 +139,7 @@ export class TagsService {
       : new Map<string, PlayerNames>();
     return {
       tag: {
-        ...this.base(tag),
+        ...(tag ? this.base(tag) : own!.shown),
         counts: {
           games: games.length,
           players: players.length,
@@ -138,6 +171,14 @@ export class TagsService {
         shownMedia.map(m => m.toJSON() as unknown as MediaDTO),
       ),
     };
+  }
+
+  /** Of a published game or season: the head of its page may tell its name. */
+  async ownTag(name: string) {
+    const own = ownTag(name);
+    const open =
+      own && (await this.games.exists({ ...own.of, ...PUBLIC_GAME }).exec());
+    return open ? own.shown : null;
   }
 
   async create(input: TagInput): Promise<TagDTO> {

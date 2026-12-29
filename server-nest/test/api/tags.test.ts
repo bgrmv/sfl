@@ -55,6 +55,49 @@ describe('API: tags', () => {
       confirmations: unknown[];
     };
 
+  it('the own tag of a game and of a season has a page without being stored (S15.29)', async () => {
+    const shown = await game();
+    const draft = await game('draft');
+    const send = async (gameId: string) =>
+      (
+        await t
+          .api()
+          .post('/rest/media')
+          .set(mod())
+          .field('gameId', gameId)
+          .attach('file', await picture(), 'a.png')
+      ).body.data as { id: string; season: number };
+    const photo = await send(shown.id);
+    const secret = await send(draft.id);
+    const { season, number } = (await t
+      .model('Game')
+      .findById(shown.id)
+      .lean<any>()) as { season: number; number: number };
+    const years = `s${String(season - 1).slice(-2)}-${String(season).slice(-2)}`;
+    const open = async (slug: string) =>
+      (await t.api().get(`/rest/tags/${slug}`)).body.data;
+
+    const one = await open(`${years}-${number}`);
+    expect(one.tag).toMatchObject({
+      label: `${years.toUpperCase().replace('-', '/')}-${number}`,
+      slug: `${years}-${number}`,
+      counts: { games: 1, players: 0, media: 1 },
+    });
+    expect(one.games.map((g: Tag) => g.id)).toEqual([shown.id]);
+    expect(one.media.map((m: Tag) => m.id)).toEqual([photo.id]);
+
+    const whole = await open(years);
+    expect(whole.games.map((g: Tag) => g.id)).toContain(shown.id);
+    const photos = whole.media.map((m: Tag) => m.id);
+    expect(photos).toContain(photo.id);
+    expect(photos).not.toContain(secret.id);
+    // A draft: even that it exists is not told
+    expect(
+      (await t.api().get(`/rest/tags/${years}-${number + 1}`)).status,
+    ).toBe(404);
+    expect((await list()).map(x => x.slug)).not.toContain(years);
+  });
+
   it('a new name makes a tag, another spelling of it is the same tag', async () => {
     const a = await game();
     const b = await game();

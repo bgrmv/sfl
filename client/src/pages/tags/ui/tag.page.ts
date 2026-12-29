@@ -8,13 +8,16 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { PhotoGridComponent } from '@entities/media';
+import { type MediaNames, PhotoGridComponent } from '@entities/media';
+import { playerLinks, PlayersService, PlayersStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
 import { seasonLabel } from '@sfl/domain';
-import type { MediaDTO, TagPageDTO } from '@sfl/schemas';
+import type { MediaDTO, TagDTO, TagPageDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { KIT } from '@shared/ui/kit';
+import { catchError, of } from 'rxjs';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
 
 /** The rows of a group before "Show all". */
@@ -23,6 +26,7 @@ const FIRST = 12;
 /** Everything with one tag (S14.5, board TagPage): the games, the players, the photos. */
 @Component({
   selector: 'sfl-tag-page',
+  providers: [PlayersService, PlayersStore],
   imports: [DateTextPipe, PhotoGridComponent, RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -156,7 +160,11 @@ const FIRST = 12;
 
         @if (p.media.length) {
           <sfl-section [title]="'Photos · ' + p.media.length">
-            <sfl-photo-grid [photos]="photos()" />
+            <sfl-photo-grid
+              [photos]="photos()"
+              [people]="people()"
+              [tags]="tagNames()"
+            />
             @if (p.media.length > photos().length) {
               <button
                 sflBtn
@@ -177,6 +185,25 @@ export class TagPageComponent {
   private readonly api = inject(TagsService);
   private readonly router = inject(Router);
   readonly slug = input('');
+
+  private readonly players = inject(PlayersStore);
+  /** Who is on the photos and what else they are tagged with (S15.29). */
+  protected readonly people = computed<MediaNames>(() =>
+    playerLinks(this.players.playersEntities()),
+  );
+  private readonly all = toSignal(
+    this.api.list().pipe(catchError(() => of<TagDTO[]>([]))),
+    { initialValue: [] },
+  );
+  protected readonly tagNames = computed<MediaNames>(
+    () =>
+      new Map(
+        this.all().map(t => [
+          t.id,
+          { label: t.label, link: ['/tags', t.slug] },
+        ]),
+      ),
+  );
 
   protected readonly season = seasonLabel;
   protected readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>(

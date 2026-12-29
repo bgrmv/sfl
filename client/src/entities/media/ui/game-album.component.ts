@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,10 +9,12 @@ import {
 import type { MediaDTO } from '@sfl/schemas';
 import { MEDIA_TEXTS } from '../i18n';
 import { albumOrder } from '../lib/album-order';
-import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
+import { MEDIA_IMAGES, mediaSrc, mediaWidths } from '../lib/media-image';
+import { durationText } from '../lib/media-url';
 import { KIT } from '@shared/ui/kit';
 import { MovingPreviewComponent } from './moving-preview.component';
-import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
+import { mediaAlt, type MediaNames, named, NO_NAMES } from '../lib/media-alt';
+import { MarkedPeopleComponent } from './marked-people.component';
 import { MediaViewerComponent } from './media-viewer.component';
 
 /** The preview and four more; the rest is behind the last tile. */
@@ -23,7 +26,14 @@ const TILES = 5;
  */
 @Component({
   selector: 'sfl-game-album',
-  imports: [MediaViewerComponent, MovingPreviewComponent, ...KIT],
+  imports: [
+    MarkedPeopleComponent,
+    MediaViewerComponent,
+    MovingPreviewComponent,
+    NgOptimizedImage,
+    ...KIT,
+  ],
+  providers: [MEDIA_IMAGES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -59,9 +69,6 @@ const TILES = 5;
       outline-offset: -3px;
     }
     img {
-      display: block;
-      width: 100%;
-      height: 100%;
       object-fit: cover;
       object-position: 50% 35%;
       transition: transform 0.3s;
@@ -103,14 +110,10 @@ const TILES = 5;
       background: rgb(0 0 0 / 60%);
       font: 700 var(--sfl-fs-h2) var(--sfl-font-head);
     }
-    .words {
+    sfl-marked-people {
       position: absolute;
-      inset: auto 0 0;
-      padding: 28px 12px 10px;
-      background: linear-gradient(transparent, rgb(0 0 0 / 75%));
-      font: 600 var(--sfl-fs-sm) / 1.35 var(--sfl-font-body);
-      text-align: left;
-      overflow-wrap: anywhere;
+      left: 8px;
+      bottom: 8px;
     }
     .one button:first-child {
       aspect-ratio: 16 / 10;
@@ -169,18 +172,25 @@ const TILES = 5;
             "
             (click)="opened.set(i)"
           >
-            <img
-              decoding="async"
-              [alt]="alt(i)"
-              [attr.loading]="i ? 'lazy' : 'eager'"
-              [sizes]="
-                i
-                  ? '(max-width: 700px) 33vw, 300px'
-                  : '(max-width: 700px) 100vw, 620px'
-              "
-              [src]="url(m, i ? 320 : 640)"
-              [srcset]="srcset(m)"
-            />
+            <!-- Apart: how it loads is settled once for an <img>, and the order may change -->
+            @if (i) {
+              <img
+                fill
+                sizes="(max-width: 700px) 33vw, 300px"
+                [ngSrc]="src(m)"
+                [ngSrcset]="widths(m)"
+                [alt]="alt(i)"
+              />
+            } @else {
+              <img
+                fill
+                priority
+                sizes="(max-width: 700px) 100vw, 620px"
+                [ngSrc]="src(m)"
+                [ngSrcset]="widths(m)"
+                [alt]="alt(i)"
+              />
+            }
             @if (!i && m.motion) {
               <sfl-moving-preview
                 *sflFeature="'FF_PUBLIC_MEDIA_MOTION'"
@@ -207,13 +217,8 @@ const TILES = 5;
             } @else if (m.motion) {
               <span class="length">{{ t().moving }}</span>
             }
-            @if (!i && m.caption) {
-              <span
-                class="words"
-                aria-hidden="true"
-              >
-                {{ m.caption }}
-              </span>
+            @if (!($last && hidden())) {
+              <sfl-marked-people [people]="named(m.playerIds, people())" />
             }
           </button>
         }
@@ -248,8 +253,9 @@ export class GameAlbumComponent {
   );
 
   protected readonly t = MEDIA_TEXTS;
-  protected readonly url = mediaUrl;
-  protected readonly srcset = mediaSrcset;
+  protected readonly src = mediaSrc;
+  protected readonly widths = mediaWidths;
+  protected readonly named = named;
   protected readonly length = durationText;
 
   protected alt(i: number) {
