@@ -773,6 +773,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'UserInviteInput',
       'UserRolesInput',
       'UserUpdateInput',
+      'VisitInput',
+      'VisitsReport',
       'YoutubeInput',
     ]);
   });

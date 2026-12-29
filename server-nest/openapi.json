@@ -7501,6 +7501,125 @@
         },
         "tags": ["migrations"]
       }
+    },
+    "/rest/previews/default": {
+      "get": {
+        "operationId": "PreviewsController_league",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The picture of a link in a messenger, 1200 × 630: the league",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["previews"],
+        "security": []
+      }
+    },
+    "/rest/previews/games/{season}/{number}": {
+      "get": {
+        "operationId": "PreviewsController_game",
+        "parameters": [
+          {
+            "name": "season",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture of a link in a messenger, 1200 × 630: the score of a published game",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["previews"],
+        "security": []
+      }
+    },
+    "/rest/previews/players/{id}": {
+      "get": {
+        "operationId": "PreviewsController_player",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture of a link in a messenger, 1200 × 630: a player and the numbers of the career",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["previews"],
+        "security": []
+      }
     }
   },
   "info": {
