@@ -627,6 +627,11 @@ export const CLOSED: Case[] = [
     path: () => '/server/status',
   },
   {
+    name: 'GET /visits',
+    method: 'get',
+    path: () => '/visits',
+  },
+  {
     name: 'GET /server/history',
     method: 'get',
     path: () => '/server/history',
@@ -945,6 +950,7 @@ export const PUBLIC = [
   'GET /tags',
   'GET /tags/:slug',
   'POST /access-requests',
+  'POST /visits',
   'GET /auth/registration',
   'POST /auth/registration',
 ];

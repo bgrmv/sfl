@@ -58,6 +58,7 @@ const transform = (_doc, ret: Record<string, any>) => {
   if (ret.archivedAt) ret.archived = true;
   delete ret.deceasedAt;
   delete ret.archivedAt;
+  delete ret.lastVisitOn; // only counted, shown to nobody (S9.4)
   return ret;
 };
 
@@ -184,6 +185,13 @@ export class User implements IUser {
 
   @Prop({ type: Date })
   deceasedAt?: Date;
+
+  /**
+   * The day of the last visit, without the hour (S9.4): only for the number of active people,
+   * no page and no answer shows it. Not written while the counting of visits is off.
+   */
+  @Prop({ type: Date })
+  lastVisitOn?: Date;
 
   /** Raised on a change of roles and when the Google account is detached: every refresh token issued before is void (S8.12). */
   @Prop({ type: Number, default: 0 })

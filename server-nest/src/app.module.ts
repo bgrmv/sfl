@@ -44,6 +44,7 @@ import { AuthGuard } from './shared/guards/auth.guard';
 import { RolesGuard } from './shared/guards/roles.guard';
 import { describeDatabaseTarget } from './shared/utils/database-target';
 import { ResponseInterceptor } from './shared/interceptors/response.interceptor';
+import { VisitsModule } from './entities/visits/visits.module';
 import { AppThrottlerGuard } from './shared/guards/throttler.guard';
 import { FileLoggerService } from './shared/services/logger.service';
 
@@ -169,6 +170,7 @@ import { FileLoggerService } from './shared/services/logger.service';
     TagsModule,
     SeasonsModule,
     ServerLoadModule,
+    VisitsModule,
     BackupsModule,
     AlertsModule,
     AuditModule,

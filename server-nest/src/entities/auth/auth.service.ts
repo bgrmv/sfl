@@ -8,8 +8,14 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'node:crypto';
-import { accountStateOf, maySignIn, type AccountState } from '@sfl/domain';
+import {
+  accountStateOf,
+  leagueDay,
+  maySignIn,
+  type AccountState,
+} from '@sfl/domain';
 import { Model, Types } from 'mongoose';
+import { FeaturesService } from '../features/features.service';
 import { Role } from '../roles';
 import { User } from '../users';
 import { preferencesOf } from '../users/preferences.schema';
@@ -55,6 +61,12 @@ export interface RefreshClaims extends TokenClaims {
   jti: string;
 }
 
+interface Account {
+  claims: TokenClaims;
+  state: AccountState;
+  lastVisitOn?: Date;
+}
+
 /** The user as the API shows it (`whoami`, `req.user` after a refresh). */
 export type SessionUser = Awaited<ReturnType<AuthService['getUser']>>;
 
@@ -78,6 +90,7 @@ export class AuthService {
     private roleModel: Model<Role>,
     private configService: ConfigService,
     private jwtService: JwtService,
+    private features: FeaturesService,
   ) {}
 
   /**
@@ -128,6 +141,7 @@ export class AuthService {
       rotatedAt: now,
       expiresAt,
     });
+    await this.noteVisit(account);
 
     return {
       accessToken: await this.generateAccessToken(claims),
@@ -276,12 +290,35 @@ export class AuthService {
       );
       return null;
     }
+    await this.noteVisit(account);
 
     return {
       user: await this.getUser({ _id: claims._id }),
       accessToken: await this.generateAccessToken(account.claims),
       refreshToken: newRefreshToken,
     };
+  }
+
+  /**
+   * The day of the visit for the number of active people (S9.4): every opening of the site
+   * comes here, one write a day. A failure never stops the person at the door.
+   */
+  private async noteVisit({ claims, lastVisitOn }: Account): Promise<void> {
+    const today = leagueDay(new Date());
+    if (lastVisitOn?.getTime() === today.getTime()) return;
+    try {
+      const { on } = await this.features.seenBy(claims.roles);
+      if (!on.includes('FF_PUBLIC_SHELL_VISITS')) return;
+      await this.userModel
+        .updateOne(
+          { _id: uuid(claims._id) },
+          { $set: { lastVisitOn: today } },
+          { timestamps: false },
+        )
+        .exec();
+    } catch (error) {
+      this.logger.warn(`The day of a visit is not noted: ${String(error)}`);
+    }
   }
 
   /** Sign-out: the session of this device is deleted, its refresh token stops working at once. */
@@ -339,9 +376,7 @@ export class AuthService {
   }
 
   /** What the tokens of the account say, and its state: only an active one is let in (S8.21, S8.32). */
-  private async accountOf(
-    id: string,
-  ): Promise<{ claims: TokenClaims; state: AccountState } | null> {
+  private async accountOf(id: string): Promise<Account | null> {
     const user = await this.userModel
       .findById(uuid(id))
       .populate(['roles'])
@@ -355,6 +390,7 @@ export class AuthService {
         tv: user.tokenVersion ?? 0,
       },
       state: accountStateOf(user),
+      lastVisitOn: user.lastVisitOn,
     };
   }
 
