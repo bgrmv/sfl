@@ -120,7 +120,13 @@ const lineup = [
 }));
 const saved = { id: 'g1', number: 3, season: 2026, playedAt: '2026-11-21' };
 
-const stored = { ...saved, status: 'draft', teams, statistics: lineup };
+const stored = {
+  ...saved,
+  status: 'draft',
+  teams,
+  statistics: lineup,
+  halfTimeAfter: 0,
+};
 /** A saved game with every step done (a is the MVP): all its steps open. */
 const complete = {
   ...stored,
@@ -1291,87 +1297,35 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       const w = setup();
       totals(w);
       w.click('Place P-c · goal');
-      const modes = w.state.orderModes();
-      expect(modes).toEqual(['From totals', 'Skip, order unknown']);
       expect(w.el.textContent).not.toContain('Live scorer');
       expect(order(w)).toHaveLength(1);
 
-      // From S26/27 one way is left: there is nothing to choose
-      w.store.updateGameFields({ season: 2027 });
-      w.fixture.detectChanges();
+      // One way is left: there is nothing to choose
       expect(w.state.orderModes()).toEqual(['From totals']);
       expect(w.el.querySelector('sfl-segmented[data-order-mode]')).toBeNull();
       vi.restoreAllMocks();
     });
 
-    it('"Skip, order unknown" clears the order and hides the list', () => {
+    it('before S26/27 the half-time and the order are needed too, with no transfer in the game (S10.225)', () => {
       const w = setup();
       totals(w);
-      w.click('Place P-c · goal');
-      w.click('Skip, order unknown');
-      expect(order(w)).toEqual([]);
-      expect(w.el.querySelector('[aria-labelledby="wz-pool-h"]')).toBeNull();
-      w.click('From totals');
-      expect(pool(w)).toContain('Goals to place · 3');
-    });
-
-    it('before S26/27 without a transfer the half-time is optional: marked, moved and removed by hand (S10.225)', () => {
-      const w = setup();
-      totals(w);
-      const half = () => w.store.game().halfTimeAfter ?? null;
-      const line = () => w.el.querySelector('[data-halftime]');
-      const mark = () =>
-        [...w.el.querySelectorAll('button')].find(
-          b => b.textContent?.trim() === 'Mark the half-time',
-        );
-      // Without goals there is nothing to divide
-      expect(mark()).toBeUndefined();
-
-      w.click('Place P-a · header');
-      expect(half()).toBeNull();
-      expect(line()).toBeNull();
-
-      w.click('Mark the half-time');
-      expect(half()).toBe(1);
-      expect(line()).not.toBeNull();
-      expect(mark()).toBeUndefined();
-      // Nothing more is asked of the game: the order may still be skipped
-      expect(w.state.halvesProblems()).toEqual([]);
-      expect(w.state.orderModes()).toContain('Skip, order unknown');
-
-      w.click('Move the half-time up');
-      expect(half()).toBe(0);
-      w.click('Move goal 1 up');
-      expect(half()).toBe(1);
-
-      w.click('Remove the half-time');
-      expect(half()).toBeNull();
-      expect(line()).toBeNull();
-
-      // Without the order there are no halves either
-      w.click('Mark the half-time');
-      w.click('Skip, order unknown');
-      expect(half()).toBeNull();
-    });
-
-    it('the half-time that is needed cannot be removed (S10.225)', () => {
-      const w = setup();
-      totals(w);
-      w.store.updateGameFields({ season: 2027 });
-      w.fixture.detectChanges();
-      expect(w.el.querySelector('[data-halftime]')).not.toBeNull();
-      expect(
-        w.el.querySelector('[aria-label="Remove the half-time"]'),
-      ).toBeNull();
-
-      // Not needed any more (as after an undone transfer): it stays in sight and can go
       beforeMedals(w);
+      const rules = () => w.state.halvesProblems().map(v => v.rule);
+      expect(w.el.textContent).not.toContain('Skip, order unknown');
+      expect(rules()).toEqual(['P-09']);
+
+      // The line is there at once, as in a new game, and moves
+      w.click('Place P-a · header');
       expect(w.el.querySelector('[data-halftime]')).not.toBeNull();
-      w.click('Remove the half-time');
-      expect(w.store.game().halfTimeAfter).toBeNull();
+      expect(w.store.game().halfTimeAfter).toBe(0);
+      w.click('Move the half-time down');
+      expect(w.store.game().halfTimeAfter).toBe(1);
+
+      w.store.updateGameFields({ halfTimeAfter: null });
+      expect(rules()).toEqual(['P-01', 'P-09']);
     });
 
-    it('from S26/27 the order cannot be skipped; the half-time is a line of the list that moves (S10.114)', () => {
+    it('the order cannot be skipped; the half-time is a line of the list that moves (S10.114)', () => {
       const w = setup();
       totals(w);
       w.store.updateGameFields({ season: 2027 });
@@ -1477,12 +1431,10 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         '[data-menu-panel="todos"]',
       )!.textContent;
       expect(checks).toContain(
-        'Required from S26/27 and with a transfer: the score of each half comes from the goal order',
+        'Required: the score of each half comes from the goal order',
       );
       // Said once: the halves do not count the missing order again (S10.157)
-      expect(checks).not.toContain(
-        'Enter the order of the goals: from S26/27 it is required',
-      );
+      expect(checks).not.toContain('Enter the order of all the goals');
     });
   });
 
@@ -1631,7 +1583,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       draft(w);
       beforeMedals(w);
       const state = w.fixture.debugElement.injector.get(WizardState);
-      expect(state.halvesNeeded()).toBe(false);
 
       w.click('Add P-b to Team P-c too');
       const halves = w.store
@@ -1642,8 +1593,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         [true, false],
         [false, true],
       ]);
-      expect(state.halvesNeeded()).toBe(true);
-      expect(state.orderModes()).not.toContain('Skip, order unknown');
       expect(state.halvesProblems().map(v => v.rule)).toContain('P-01');
     });
 

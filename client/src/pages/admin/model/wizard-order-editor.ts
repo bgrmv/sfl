@@ -469,14 +469,10 @@ export class WizardOrderEditor {
     return `${who}${first}${others} · ${count} ${count === 1 ? 'person' : 'people'}`;
   });
 
-  /** "Skip, order unknown" drops the order and its half-time; the other modes keep it. */
+  /** The order stays, only the way to enter it changes. */
   setOrderMode(mode: OrderMode) {
     this.w.orderMode.set(mode);
     this.closeGoal();
-    if (mode === 'Skip, order unknown') {
-      this.w.store.setEvents(null);
-      this.w.removeHalfTime();
-    }
   }
   private face(playerId: string) {
     return playerFace(
@@ -723,7 +719,7 @@ export class WizardOrderEditor {
       return true;
     });
   }
-  /** The lines of the order: the goals and, when it is marked, the half-time between them. */
+  /** The lines of the order: the goals and the half-time between them. */
   readonly sequence = computed(() =>
     sequenceOf(this.w.events().length, this.w.halfTimeAfter()),
   );

@@ -11,6 +11,7 @@ import {
   postGame,
   revokeGame,
   withGoalkeepers,
+  withOrder,
 } from '../helpers/fixtures';
 
 describe('API: games', () => {
@@ -276,27 +277,41 @@ describe('API: games', () => {
       expect(stored.body.data).toHaveLength(0);
     });
 
-    it('before S26/27 the half-time is optional: saved and taken back (S10.225)', async () => {
-      const body = gameBody(playerIds, {
-        number: 45,
-        status: 'draft',
-        season: 2024,
+    it('before S26/27 a game without the half-time and the order is not published (S10.225)', async () => {
+      const save = (number: number, extra: object) =>
+        post(
+          gameBody(playerIds, {
+            number,
+            status: 'draft',
+            season: 2024,
+            halfTimeAfter: null,
+            events: undefined,
+            ...extra,
+          }),
+        );
+      const confirm = async (id: string) =>
+        await t
+          .api()
+          .post(`/rest/games/${id}/confirm`)
+          .set('Authorization', bearer(t));
+
+      // The draft is saved, the confirmation answers 400
+      const bare = await save(45, {});
+      expect(bare.status, JSON.stringify(bare.body)).toBe(201);
+      const refused = await confirm(bare.body.data.id);
+      expect(refused.status).toBe(400);
+      expect(refused.body.error.message).toBe(
+        'Mark the half-time in the order of the goals; Enter the order of all the goals',
+      );
+
+      const whole = await save(46, {
         halfTimeAfter: 1,
         events: gameOrder(playerIds),
       });
-      const created = await post(body);
-      expect(created.status, JSON.stringify(created.body)).toBe(201);
-      expect(created.body.data.halfTimeAfter).toBe(1);
-
-      const { id } = created.body.data;
-      await lockGame(t, id);
-      const removed = await t
-        .api()
-        .patch(`/rest/games/${id}`)
-        .set('Authorization', bearer(t))
-        .send({ ...body, id, halfTimeAfter: null });
-      expect(removed.status, JSON.stringify(removed.body)).toBe(200);
-      expect(removed.body.data.halfTimeAfter).toBeNull();
+      const confirmed = await confirm(whole.body.data.id);
+      expect(confirmed.status, JSON.stringify(confirmed.body)).toBeLessThan(
+        300,
+      );
     });
 
     it('from S26/27 a draft with a player without a position is not published: the confirmation answers 400', async () => {
@@ -404,9 +419,11 @@ describe('API: games', () => {
         .patch(`/rest/games/${id}`)
         .set('Authorization', bearer(t))
         .send({
-          ...gameBody(playerIds, { number: 25, status: 'draft' }),
+          ...withOrder({
+            ...gameBody(playerIds, { number: 25, status: 'draft' }),
+            statistics: stats,
+          }),
           id,
-          statistics: stats,
         });
 
       expect(res.body.data.metadata.score).toEqual([2, 5]);

@@ -52,16 +52,6 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       padding: 4px 0;
       color: var(--sfl-accent);
     }
-    .wz-mark-half {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px var(--sfl-gap);
-    }
-    .wz-mark-half p {
-      flex: 1 1 240px;
-      margin: 0;
-    }
     .wz-tear {
       flex: 1 1 0;
       min-width: 16px;
@@ -572,481 +562,438 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       }
     </div>
 
-    @if (w.orderMode() === 'Skip, order unknown' && !w.halvesNeeded()) {
-      <p class="k-callout">
-        The order is unknown: the game page lists the goals without numbers.
-        Choose "From totals" to place them.
-      </p>
-    } @else {
-      <ul
-        class="wz-verify"
-        aria-label="Checks of the order"
-      >
-        @for (c of ed.verify(); track c.key) {
-          <li
-            [class.ok]="c.ok"
-            [class.todo]="!c.ok && c.key !== 'people'"
-            [class.bad]="!c.ok && c.key === 'people'"
-            [attr.data-check]="c.key"
-          >
-            <sfl-icon
-              [name]="ed.checkIcon[c.key]"
-              [size]="18"
-            />
-            <span class="k-grow">{{ c.text }}</span>
-            <span class="k-visually-hidden">
-              {{ c.ok ? ', done' : ', not yet' }}
-            </span>
-          </li>
-        }
-      </ul>
-
-      <div class="wz-layout">
-        <section
-          class="wz-seq"
-          aria-labelledby="wz-seq-h"
+    <ul
+      class="wz-verify"
+      aria-label="Checks of the order"
+    >
+      @for (c of ed.verify(); track c.key) {
+        <li
+          [class.ok]="c.ok"
+          [class.todo]="!c.ok && c.key !== 'people'"
+          [class.bad]="!c.ok && c.key === 'people'"
+          [attr.data-check]="c.key"
         >
-          <h3 id="wz-seq-h">
-            Sequence · {{ w.events().length }} of
-            {{ w.events().length + ed.goalsLeft() }} placed
-          </h3>
-          <ol
-            class="wz-goals"
-            aria-label="Goals in order"
-            aria-live="polite"
-            cdkDropList
-            [cdkDropListDisabled]="w.locked() || ed.editing() !== null"
-            (cdkDropListDropped)="
-              ed.moveLine($event.previousIndex, $event.currentIndex)
-            "
-          >
-            @for (
-              line of ed.sequence();
-              track trackLine(line);
-              let k = $index
-            ) {
-              @if (line.kind === 'half') {
-                <!-- The half-time (S10.114): a line of the list that moves where it stands -->
-                <li
-                  class="wz-line wz-halftime"
-                  data-halftime
-                  cdkDrag
-                  cdkDragLockAxis="y"
+          <sfl-icon
+            [name]="ed.checkIcon[c.key]"
+            [size]="18"
+          />
+          <span class="k-grow">{{ c.text }}</span>
+          <span class="k-visually-hidden">
+            {{ c.ok ? ', done' : ', not yet' }}
+          </span>
+        </li>
+      }
+    </ul>
+
+    <div class="wz-layout">
+      <section
+        class="wz-seq"
+        aria-labelledby="wz-seq-h"
+      >
+        <h3 id="wz-seq-h">
+          Sequence · {{ w.events().length }} of
+          {{ w.events().length + ed.goalsLeft() }} placed
+        </h3>
+        <ol
+          class="wz-goals"
+          aria-label="Goals in order"
+          aria-live="polite"
+          cdkDropList
+          [cdkDropListDisabled]="w.locked() || ed.editing() !== null"
+          (cdkDropListDropped)="
+            ed.moveLine($event.previousIndex, $event.currentIndex)
+          "
+        >
+          @for (line of ed.sequence(); track trackLine(line); let k = $index) {
+            @if (line.kind === 'half') {
+              <!-- The half-time (S10.114): a line of the list that moves where it stands -->
+              <li
+                class="wz-line wz-halftime"
+                data-halftime
+                cdkDrag
+                cdkDragLockAxis="y"
+              >
+                <span
+                  class="wz-grip"
+                  cdkDragHandle
+                  title="Drag the half-time"
                 >
+                  <sfl-icon
+                    name="grip"
+                    [size]="18"
+                  />
+                </span>
+                <span
+                  class="wz-tear"
+                  aria-hidden="true"
+                ></span>
+                <span class="wz-ht-label">
+                  Half-time
+                  @if (w.halfScores(); as hs) {
+                    <span
+                      class="wz-ht-score"
+                      [attr.title]="
+                        '1st half ' + hs[0] + ' · 2nd half ' + hs[1]
+                      "
+                    >
+                      {{ hs[0] }}
+                    </span>
+                  }
+                </span>
+                <span
+                  class="wz-tear"
+                  aria-hidden="true"
+                ></span>
+                <ng-container
+                  *ngTemplateOutlet="
+                    arrows;
+                    context: { $implicit: k, name: 'the half-time' }
+                  "
+                />
+              </li>
+            } @else {
+              @let i = line.goal;
+              @let e = w.events()[i];
+              <li
+                class="wz-line wz-goal"
+                cdkDrag
+                cdkDragLockAxis="y"
+                [class.open]="ed.editing() === i"
+                [style.--team]="w.teamColor(e.teamId)"
+              >
+                <div class="wz-goal-row">
                   <span
                     class="wz-grip"
                     cdkDragHandle
-                    title="Drag the half-time"
+                    [attr.title]="'Drag goal ' + e.n"
                   >
                     <sfl-icon
                       name="grip"
                       [size]="18"
                     />
                   </span>
+                  <span class="wz-n">{{ e.n }}</span>
                   <span
-                    class="wz-tear"
-                    aria-hidden="true"
-                  ></span>
-                  <span class="wz-ht-label">
-                    Half-time
-                    @if (w.halfScores(); as hs) {
-                      <span
-                        class="wz-ht-score"
-                        [attr.title]="
-                          '1st half ' + hs[0] + ' · 2nd half ' + hs[1]
-                        "
-                      >
-                        {{ hs[0] }}
-                      </span>
-                    }
-                  </span>
-                  <span
-                    class="wz-tear"
-                    aria-hidden="true"
-                  ></span>
-                  <ng-container
-                    *ngTemplateOutlet="
-                      arrows;
-                      context: { $implicit: k, name: 'the half-time' }
+                    class="wz-score"
+                    [attr.aria-label]="
+                      'Score changes from ' +
+                      w.scoreText(i, false) +
+                      ' to ' +
+                      w.scoreText(i, true)
                     "
-                  />
-                  @if (!w.halvesNeeded()) {
+                  >
+                    <span class="before">{{ w.scoreText(i, false) }}</span>
+                    <span aria-hidden="true">→</span>
+                    <span>{{ w.scoreText(i, true) }}</span>
+                  </span>
+                  <span class="wz-chip">
+                    <sfl-team-name
+                      [name]="w.teamName(e.teamId)"
+                      [person]="w.captainOf(e.teamId)"
+                    />
+                  </span>
+                  @for (moment of w.momentsOf(i); track moment) {
+                    <span class="wz-moment">{{ moment }}</span>
+                  }
+                  <span class="wz-tools">
+                    <sfl-wizard-todo-flag
+                      [goal]="e.n"
+                      [name]="'goal ' + e.n"
+                    />
+                    <ng-container
+                      *ngTemplateOutlet="
+                        arrows;
+                        context: { $implicit: k, name: 'goal ' + e.n }
+                      "
+                    />
+                    <button
+                      sflBtn
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                      [attr.aria-label]="
+                        (ed.editing() === i
+                          ? 'Done with goal '
+                          : 'Edit goal ') + e.n
+                      "
+                      [attr.aria-expanded]="ed.editing() === i"
+                      [attr.aria-controls]="
+                        ed.editing() === i ? 'wz-editor-' + e.n : null
+                      "
+                      (click)="ed.openGoal(i)"
+                    >
+                      {{ ed.editing() === i ? 'Done' : 'Edit' }}
+                    </button>
                     <button
                       sflBtn
                       size="sm"
                       variant="ghost"
                       type="button"
-                      aria-label="Remove the half-time"
-                      [disabled]="w.locked()"
-                      (click)="w.removeHalfTime()"
+                      [attr.aria-label]="'Return goal ' + e.n + ' to the list'"
+                      (click)="ed.removeGoal(i)"
                     >
                       ×
                     </button>
-                  }
-                </li>
-              } @else {
-                @let i = line.goal;
-                @let e = w.events()[i];
-                <li
-                  class="wz-line wz-goal"
-                  cdkDrag
-                  cdkDragLockAxis="y"
-                  [class.open]="ed.editing() === i"
-                  [style.--team]="w.teamColor(e.teamId)"
-                >
-                  <div class="wz-goal-row">
-                    <span
-                      class="wz-grip"
-                      cdkDragHandle
-                      [attr.title]="'Drag goal ' + e.n"
-                    >
-                      <sfl-icon
-                        name="grip"
-                        [size]="18"
+                  </span>
+                </div>
+                @if (ed.editing() !== i) {
+                  <div class="wz-who">
+                    <b>
+                      <sfl-person-name
+                        [of]="e.authorId"
+                        [text]="w.nameOf(e.authorId)"
                       />
+                    </b>
+                    &ngsp;
+                    <span [class.own]="e.kind === 'own'">
+                      {{ w.kindLabel[e.kind].toLowerCase() }}
+                      @if (weightOf(e) === 2) {
+                        ×2
+                      }
                     </span>
-                    <span class="wz-n">{{ e.n }}</span>
-                    <span
-                      class="wz-score"
-                      [attr.aria-label]="
-                        'Score changes from ' +
-                        w.scoreText(i, false) +
-                        ' to ' +
-                        w.scoreText(i, true)
-                      "
-                    >
-                      <span class="before">{{ w.scoreText(i, false) }}</span>
-                      <span aria-hidden="true">→</span>
-                      <span>{{ w.scoreText(i, true) }}</span>
-                    </span>
-                    <span class="wz-chip">
-                      <sfl-team-name
-                        [name]="w.teamName(e.teamId)"
-                        [person]="w.captainOf(e.teamId)"
-                      />
-                    </span>
-                    @for (moment of w.momentsOf(i); track moment) {
-                      <span class="wz-moment">{{ moment }}</span>
-                    }
-                    <span class="wz-tools">
-                      <sfl-wizard-todo-flag
-                        [goal]="e.n"
-                        [name]="'goal ' + e.n"
-                      />
-                      <ng-container
-                        *ngTemplateOutlet="
-                          arrows;
-                          context: { $implicit: k, name: 'goal ' + e.n }
-                        "
-                      />
-                      <button
-                        sflBtn
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                        [attr.aria-label]="
-                          (ed.editing() === i
-                            ? 'Done with goal '
-                            : 'Edit goal ') + e.n
-                        "
-                        [attr.aria-expanded]="ed.editing() === i"
-                        [attr.aria-controls]="
-                          ed.editing() === i ? 'wz-editor-' + e.n : null
-                        "
-                        (click)="ed.openGoal(i)"
-                      >
-                        {{ ed.editing() === i ? 'Done' : 'Edit' }}
-                      </button>
-                      <button
-                        sflBtn
-                        size="sm"
-                        variant="ghost"
-                        type="button"
-                        [attr.aria-label]="
-                          'Return goal ' + e.n + ' to the list'
-                        "
-                        (click)="ed.removeGoal(i)"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  </div>
-                  @if (ed.editing() !== i) {
-                    <div class="wz-who">
-                      <b>
-                        <sfl-person-name
-                          [of]="e.authorId"
-                          [text]="w.nameOf(e.authorId)"
-                        />
-                      </b>
-                      &ngsp;
-                      <span [class.own]="e.kind === 'own'">
-                        {{ w.kindLabel[e.kind].toLowerCase() }}
-                        @if (weightOf(e) === 2) {
-                          ×2
-                        }
+                    @if (e.attackerId; as id) {
+                      <span class="k-muted">
+                        {{ e.kind === 'own' ? 'last touch:' : 'fouled:' }}
                       </span>
-                      @if (e.attackerId; as id) {
-                        <span class="k-muted">
-                          {{ e.kind === 'own' ? 'last touch:' : 'fouled:' }}
-                        </span>
+                      <span class="wz-assist">
+                        <sfl-person-name
+                          [of]="id"
+                          [text]="w.nameOf(id)"
+                        />
+                      </span>
+                    }
+                    @if (e.assistIds.length) {
+                      <span class="k-muted">
+                        {{
+                          e.kind === 'own' && !e.attack
+                            ? 'involved:'
+                            : 'assists:'
+                        }}
+                      </span>
+                      @for (id of e.assistIds; track id) {
                         <span class="wz-assist">
+                          <sfl-icon
+                            name="assist"
+                            [size]="14"
+                          />
                           <sfl-person-name
                             [of]="id"
                             [text]="w.nameOf(id)"
                           />
                         </span>
                       }
-                      @if (e.assistIds.length) {
-                        <span class="k-muted">
-                          {{
-                            e.kind === 'own' && !e.attack
-                              ? 'involved:'
-                              : 'assists:'
-                          }}
-                        </span>
-                        @for (id of e.assistIds; track id) {
-                          <span class="wz-assist">
-                            <sfl-icon
-                              name="assist"
-                              [size]="14"
-                            />
-                            <sfl-person-name
-                              [of]="id"
-                              [text]="w.nameOf(id)"
-                            />
-                          </span>
-                        }
-                      }
-                    </div>
-                  } @else {
-                    <ng-container
-                      *ngTemplateOutlet="editor; context: { $implicit: i }"
-                    />
-                  }
-                </li>
-              }
-            }
-            @if (ed.adding()) {
-              <li class="wz-goal open">
-                <div class="wz-goal-row">
-                  <span class="wz-n">{{ w.events().length + 1 }}</span>
-                  <b>New goal</b>
-                  <span class="wz-tools">
-                    <button
-                      sflBtn
-                      size="sm"
-                      variant="ghost"
-                      type="button"
-                      (click)="ed.closeGoal()"
-                    >
-                      Cancel
-                    </button>
-                  </span>
-                </div>
-                <ng-container
-                  *ngTemplateOutlet="
-                    editor;
-                    context: { $implicit: w.events().length }
-                  "
-                />
-              </li>
-            }
-            @if (!ed.live() && w.toPlace().length) {
-              <li class="wz-next">
-                <b>Next goal.</b>
-                Press a goal of the list: the team and the scorer come from the
-                totals, then choose the assists.
-              </li>
-            }
-          </ol>
-          @if (w.canMarkHalfTime()) {
-            <div class="wz-mark-half">
-              <button
-                sflBtn
-                size="sm"
-                variant="ghost"
-                type="button"
-                (click)="w.markHalfTime()"
-              >
-                Mark the half-time
-              </button>
-              <p class="k-hint">
-                Not required before S26/27 without a transfer. It shows the
-                score of each half and does not change the points.
-              </p>
-            </div>
-          }
-          @if (w.orderErrors().length) {
-            <ul
-              class="wz-errors"
-              aria-live="polite"
-              aria-label="Problems of the order"
-            >
-              @for (v of w.orderErrors(); track v.path) {
-                <li>! {{ v.message }}</li>
-              }
-            </ul>
-          }
-        </section>
-
-        <aside class="wz-aside">
-          @if (ed.live()) {
-            <section aria-labelledby="wz-live-h">
-              <h3 id="wz-live-h">Live scorer</h3>
-              <button
-                sflBtn
-                type="button"
-                [disabled]="ed.adding()"
-                (click)="ed.startNew()"
-              >
-                Add a goal
-              </button>
-              <p class="k-hint">
-                Each goal adds to the totals of its scorer and assisters; a goal
-                returned to the list takes them back.
-              </p>
-            </section>
-          } @else {
-            <section aria-labelledby="wz-pool-h">
-              <h3 id="wz-pool-h">Goals to place · {{ ed.goalsLeft() }}</h3>
-              @for (g of w.toPlace(); track g.authorId + g.kind + g.teamId) {
-                <button
-                  class="wz-place"
-                  type="button"
-                  [attr.aria-label]="
-                    'Place ' +
-                    w.nameOf(g.authorId) +
-                    ' · ' +
-                    w.kindLabel[g.kind].toLowerCase()
-                  "
-                  (click)="ed.placeNext(g)"
-                >
-                  <sfl-icon
-                    [name]="g.kind === 'own' ? 'own-goal' : 'goal'"
-                    [size]="20"
-                  />
-                  <span>
-                    <b>
-                      <sfl-person-name
-                        [of]="g.authorId"
-                        [text]="w.nameOf(g.authorId)"
-                      />
-                    </b>
-                    · {{ w.kindLabel[g.kind].toLowerCase() }}
-                    @if (g.left > 1) {
-                      ×{{ g.left }}
                     }
-                    <small>
-                      <sfl-team-name
-                        [name]="w.teamName(g.teamId)"
-                        [person]="w.captainOf(g.teamId)"
-                      />
-                      ·
-                      {{
-                        g.kind === 'head'
-                          ? '+2'
-                          : g.kind === 'goal'
-                            ? '+1'
-                            : '+1, or +2 after a header,'
-                      }}
-                      on the score
-                    </small>
-                  </span>
-                  <span class="go">Place next</span>
-                </button>
-              } @empty {
-                <p class="k-hint">
-                  Every goal of the totals is placed. Change the totals on the
-                  statistics step.
-                </p>
-              }
-            </section>
-          }
-          <section aria-labelledby="wz-assists-h">
-            <h3 id="wz-assists-h">
-              Assists · {{ ed.assistsUsed().length }} of
-              {{ ed.assistsTotal() }} used
-            </h3>
-            @if (ed.assistsLeft().length) {
-              <div
-                class="wz-left"
-                role="status"
-              >
-                <span class="wz-left-title">
-                  <sfl-icon
-                    name="assist"
-                    [size]="16"
+                  </div>
+                } @else {
+                  <ng-container
+                    *ngTemplateOutlet="editor; context: { $implicit: i }"
                   />
-                  Assists left to place
-                </span>
-                <ul>
-                  @for (p of ed.assistsLeft(); track p.id) {
-                    <li>
-                      <b>
-                        <sfl-person-name
-                          [of]="p.id"
-                          [text]="p.name"
-                        />
-                      </b>
-                      &ngsp;
-                      <span class="wz-left-n">×{{ p.left }}</span>
-                    </li>
-                  }
-                </ul>
-              </div>
+                }
+              </li>
             }
-            <ul class="wz-list">
-              @for (u of ed.assistsUsed(); track $index) {
-                <li>
-                  <span
-                    class="tick"
-                    aria-hidden="true"
+          }
+          @if (ed.adding()) {
+            <li class="wz-goal open">
+              <div class="wz-goal-row">
+                <span class="wz-n">{{ w.events().length + 1 }}</span>
+                <b>New goal</b>
+                <span class="wz-tools">
+                  <button
+                    sflBtn
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    (click)="ed.closeGoal()"
                   >
-                    ✓
-                  </span>
+                    Cancel
+                  </button>
+                </span>
+              </div>
+              <ng-container
+                *ngTemplateOutlet="
+                  editor;
+                  context: { $implicit: w.events().length }
+                "
+              />
+            </li>
+          }
+          @if (!ed.live() && w.toPlace().length) {
+            <li class="wz-next">
+              <b>Next goal.</b>
+              Press a goal of the list: the team and the scorer come from the
+              totals, then choose the assists.
+            </li>
+          }
+        </ol>
+        @if (w.orderErrors().length) {
+          <ul
+            class="wz-errors"
+            aria-live="polite"
+            aria-label="Problems of the order"
+          >
+            @for (v of w.orderErrors(); track v.path) {
+              <li>! {{ v.message }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <aside class="wz-aside">
+        @if (ed.live()) {
+          <section aria-labelledby="wz-live-h">
+            <h3 id="wz-live-h">Live scorer</h3>
+            <button
+              sflBtn
+              type="button"
+              [disabled]="ed.adding()"
+              (click)="ed.startNew()"
+            >
+              Add a goal
+            </button>
+            <p class="k-hint">
+              Each goal adds to the totals of its scorer and assisters; a goal
+              returned to the list takes them back.
+            </p>
+          </section>
+        } @else {
+          <section aria-labelledby="wz-pool-h">
+            <h3 id="wz-pool-h">Goals to place · {{ ed.goalsLeft() }}</h3>
+            @for (g of w.toPlace(); track g.authorId + g.kind + g.teamId) {
+              <button
+                class="wz-place"
+                type="button"
+                [attr.aria-label]="
+                  'Place ' +
+                  w.nameOf(g.authorId) +
+                  ' · ' +
+                  w.kindLabel[g.kind].toLowerCase()
+                "
+                (click)="ed.placeNext(g)"
+              >
+                <sfl-icon
+                  [name]="g.kind === 'own' ? 'own-goal' : 'goal'"
+                  [size]="20"
+                />
+                <span>
                   <b>
                     <sfl-person-name
-                      [of]="u.id"
-                      [text]="u.name"
+                      [of]="g.authorId"
+                      [text]="w.nameOf(g.authorId)"
                     />
                   </b>
-                  &ngsp;
-                  <span class="goal-no">→ goal {{ u.goal }}</span>
-                </li>
-              }
-            </ul>
+                  · {{ w.kindLabel[g.kind].toLowerCase() }}
+                  @if (g.left > 1) {
+                    ×{{ g.left }}
+                  }
+                  <small>
+                    <sfl-team-name
+                      [name]="w.teamName(g.teamId)"
+                      [person]="w.captainOf(g.teamId)"
+                    />
+                    ·
+                    {{
+                      g.kind === 'head'
+                        ? '+2'
+                        : g.kind === 'goal'
+                          ? '+1'
+                          : '+1, or +2 after a header,'
+                    }}
+                    on the score
+                  </small>
+                </span>
+                <span class="go">Place next</span>
+              </button>
+            } @empty {
+              <p class="k-hint">
+                Every goal of the totals is placed. Change the totals on the
+                statistics step.
+              </p>
+            }
           </section>
-          <section aria-labelledby="wz-rules-h">
-            <h3 id="wz-rules-h">Rules the form checks</h3>
-            <ul class="wz-rules">
-              <li>Scorers come only from the goals left in the totals.</li>
+        }
+        <section aria-labelledby="wz-assists-h">
+          <h3 id="wz-assists-h">
+            Assists · {{ ed.assistsUsed().length }} of
+            {{ ed.assistsTotal() }} used
+          </h3>
+          @if (ed.assistsLeft().length) {
+            <div
+              class="wz-left"
+              role="status"
+            >
+              <span class="wz-left-title">
+                <sfl-icon
+                  name="assist"
+                  [size]="16"
+                />
+                Assists left to place
+              </span>
+              <ul>
+                @for (p of ed.assistsLeft(); track p.id) {
+                  <li>
+                    <b>
+                      <sfl-person-name
+                        [of]="p.id"
+                        [text]="p.name"
+                      />
+                    </b>
+                    &ngsp;
+                    <span class="wz-left-n">×{{ p.left }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          <ul class="wz-list">
+            @for (u of ed.assistsUsed(); track $index) {
               <li>
-                Up to 3 assists per goal, all from the scoring team, none of
-                them the scorer.
+                <span
+                  class="tick"
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <b>
+                  <sfl-person-name
+                    [of]="u.id"
+                    [text]="u.name"
+                  />
+                </b>
+                &ngsp;
+                <span class="goal-no">→ goal {{ u.goal }}</span>
               </li>
-              <li>
-                Own goal: its author plays for the other team; the last touch
-                and the passers get an assist each.
-              </li>
-              <li>
-                Penalty: the fouled player gets an assist, unless he takes it
-                himself.
-              </li>
-              <li>Each assist of the totals belongs to exactly one goal.</li>
-              <li>
-                A header moves the score by 2, and so does a penalty or an own
-                goal after one; an own goal counts for the opponent.
-              </li>
-              <li>
-                The order is saved when every goal and assist is placed, or not
-                at all.
-              </li>
-            </ul>
-          </section>
-        </aside>
-      </div>
-    }
+            }
+          </ul>
+        </section>
+        <section aria-labelledby="wz-rules-h">
+          <h3 id="wz-rules-h">Rules the form checks</h3>
+          <ul class="wz-rules">
+            <li>Scorers come only from the goals left in the totals.</li>
+            <li>
+              Up to 3 assists per goal, all from the scoring team, none of them
+              the scorer.
+            </li>
+            <li>
+              Own goal: its author plays for the other team; the last touch and
+              the passers get an assist each.
+            </li>
+            <li>
+              Penalty: the fouled player gets an assist, unless he takes it
+              himself.
+            </li>
+            <li>Each assist of the totals belongs to exactly one goal.</li>
+            <li>
+              A header moves the score by 2, and so does a penalty or an own
+              goal after one; an own goal counts for the opponent.
+            </li>
+            <li>
+              The order is saved when every goal and assist is placed, or not at
+              all.
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
 
     <!-- Up and down for every line of the order: the keyboard way of the drag -->
     <ng-template
@@ -1312,7 +1259,7 @@ export class WizardOrderStepComponent {
   constructor() {
     // The half-time is there at once, no button to add it (owner 2026-12-21)
     effect(() => {
-      if (this.w.halvesNeeded() && this.w.halfTimeAfter() === null)
+      if (this.w.halfTimeAfter() === null)
         untracked(() => this.w.ensureHalfTime());
     });
   }

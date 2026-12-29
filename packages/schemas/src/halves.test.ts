@@ -201,12 +201,12 @@ describe('Halves: in the rules of a game', () => {
         status: EnumGameStatus.Draft,
       }).map(v => v.rule),
     ).toEqual([]);
-    // Before S26/27 the order stays optional
+    // Before S26/27 too, the half-time with it (S10.225)
     expect(
       gameRuleViolations({ ...game(2026, goals), events: undefined }).map(
         v => v.rule,
       ),
-    ).toEqual([]);
+    ).toEqual(['P-01', 'P-09']);
   });
 
   it('a captain is never a transfer player, in every season and status (S10.117)', () => {
@@ -243,17 +243,21 @@ describe('Halves: in the rules of a game', () => {
       stat('t', 'blue', [null, half(MID)]),
     ];
     expect(rulesOf(done, { halfTimeAfter: 1, events: [{}] })).toEqual([]);
-    // Without a transfer an old game is checked as before: no halves, no order
-    expect(rulesOf(old.slice(0, 2))).toEqual([]);
+    // Without a transfer: the divider and the order all the same (S10.225)
+    expect(rulesOf(old.slice(0, 2))).toEqual(['P-01', 'P-09']);
+    expect(
+      rulesOf(old.slice(0, 2), { halfTimeAfter: 0, events: [{}] }),
+    ).toEqual([]);
   });
 
-  it('a game before S26/27 is not, and it has no positions to check (S10.127)', () => {
-    const rules = gameRuleViolations(
-      game(2026, [
+  it('a game before S26/27 has no positions nor halves of ordinary players to check (S10.127)', () => {
+    const rules = gameRuleViolations({
+      ...game(2026, [
         stat('a', 'red', [half(DEF), null]),
         stat('b', 'blue', undefined, { position: null }),
       ]),
-    ).map(v => v.rule);
+      halfTimeAfter: 0,
+    }).map(v => v.rule);
     expect(rules).toEqual([]);
   });
 });

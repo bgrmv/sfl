@@ -22,6 +22,7 @@ const game = (over: Record<string, unknown>) => ({
   number: 7,
   season: 2026,
   status: 'draft',
+  halfTimeAfter: 0,
   playedAt: new Date(2026, 10, 14),
   metadata: { scoreFirstDraft: 4, scoreSecondDraft: 2 },
   teams: [{ id: 't1' }, { id: 't2' }],

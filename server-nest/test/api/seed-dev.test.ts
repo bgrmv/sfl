@@ -264,7 +264,10 @@ describe('seed:dev', { timeout: 180_000 }, () => {
           statistics: stats,
           halfTimeAfter: game.halfTimeAfter,
           events: game.events,
-        }),
+        }).filter(
+          // Published before the half-time and the order were needed (S10.225)
+          v => game.events || !['P-01', 'P-09'].includes(v.rule),
+        ),
         label,
       ).toEqual([]);
       if (game.events) {

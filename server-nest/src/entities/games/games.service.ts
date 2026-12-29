@@ -1062,7 +1062,7 @@ export class GamesService {
       }
 
       // The rules of a published game: one captain per team, a position for everybody,
-      // from S26/27 the checks of the halves and the order of the goals (P-01…P-09,
+      // the half-time and the order of the goals, from S26/27 the halves too (P-01…P-10,
       // docs/specs/halves.md)
       // Plain JSON: the ids of the teams and of the players are strings, as the rules expect
       const plain = JSON.parse(JSON.stringify(game.toJSON()));

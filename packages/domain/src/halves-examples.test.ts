@@ -424,7 +424,7 @@ describe('Halves: the metrics as the code counts them now', () => {
   });
 });
 
-describe('The optional half-time before S26/27 (S10.225)', () => {
+describe('The half-time before S26/27 (S10.225)', () => {
   it('changes nothing in a game without a transfer, wherever it stands', () => {
     const example = { ...EXAMPLES['H-04'], season: 2026 };
     const game = gameOf(example);
