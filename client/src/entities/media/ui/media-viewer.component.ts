@@ -24,13 +24,8 @@ import {
   videoUrl,
 } from '../lib/media-url';
 import { MEDIA_TEXTS } from '../i18n';
-import {
-  type GameNumbers,
-  mediaAlt,
-  type MediaNames,
-  NO_GAMES,
-  NO_NAMES,
-} from '../lib/media-alt';
+import { mediaTag } from '../lib/media-tag';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
 
 /** A shorter move of the finger is a press or a scroll, in pixels. */
 const SWIPE = 48;
@@ -327,9 +322,20 @@ const SWIPE = 48;
           }
         }
         @if (named(m.tagIds, tags()); as list) {
-          @if (list.length) {
+          @if (list.length || tag(m)) {
             <h3 class="k-label">{{ t().tags }}</h3>
             <ul data-viewer-tags>
+              @if (tag(m); as own) {
+                <li>
+                  <a
+                    [routerLink]="['/media'] | sflPage"
+                    [queryParams]="{ season: m.season, game: m.gameId }"
+                    (click)="dialog.close()"
+                  >
+                    #{{ own }}
+                  </a>
+                </li>
+              }
               @for (x of list; track x.label) {
                 <li>
                   <a
@@ -375,7 +381,6 @@ export class MediaViewerComponent {
   readonly start = input(0);
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
-  readonly games = input<GameNumbers>(NO_GAMES);
   readonly closed = output();
 
   private readonly sanitizer = inject(DomSanitizer);
@@ -409,6 +414,7 @@ export class MediaViewerComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
+  protected readonly tag = mediaTag;
   protected readonly url = mediaUrl;
   protected readonly videoUrl = videoUrl;
   protected readonly motionUrl = motionUrl;
@@ -427,7 +433,6 @@ export class MediaViewerComponent {
     return mediaAlt(this.t(), this.items(), i, {
       people: this.people(),
       tags: this.tags(),
-      games: this.games(),
     });
   }
 

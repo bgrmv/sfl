@@ -363,6 +363,63 @@ describe('API: media', () => {
     });
   });
 
+  describe('the tag of the season and the game (S15.26)', () => {
+    const numberOf = async (gameId: string) =>
+      (await t.model('Game').findById(gameId).lean<{ number: number }>())!
+        .number;
+    const one = async (id: string) =>
+      (await t.api().get('/rest/media').query({ id })).body.data[0];
+
+    it('the number comes with the file by itself, a file without a game has none', async () => {
+      const gameId = await game('published', 2024);
+      const gameNumber = await numberOf(gameId);
+      const res = await upload({ gameId });
+      expect(res.body.data).toMatchObject({ season: 2024, gameNumber });
+      const { id } = res.body.data;
+      expect(await one(id)).toMatchObject({ season: 2024, gameNumber });
+      const covers = await t.api().get(`/rest/media/covers?gameIds=${gameId}`);
+      expect(covers.body.data[0].cover).toMatchObject({ gameNumber });
+
+      const free = await add({ season: '2024' });
+      expect(await one(free.id)).toMatchObject({ gameNumber: null });
+    });
+
+    it('follows the file to another game and the game to another number', async () => {
+      const [from, to] = [await game('published'), await game('published')];
+      const { id } = await add({ gameId: from });
+      const moved = await t
+        .api()
+        .patch(`/rest/media/${id}`)
+        .set(auth())
+        .send({ gameId: to });
+      expect(moved.body.data.gameNumber).toBe(await numberOf(to));
+      await t.model('Game').updateOne({ _id: to }, { $set: { number: 999 } });
+      expect((await one(id)).gameNumber).toBe(999);
+    });
+
+    it('finds by the number: in one season, in all of them, nothing of a draft for a visitor', async () => {
+      const made = async (season: number, status = 'published') => {
+        const gameId = await game(status, season);
+        await t
+          .model('Game')
+          .updateOne({ _id: gameId }, { $set: { number: 7 } });
+        return (await add({ gameId })).id;
+      };
+      const a = await made(2021);
+      const b = await made(2022);
+      const draft = await made(2023, 'draft');
+      expect(await ids({ gameNumber: 7, season: 2021 })).toEqual([a]);
+      expect((await ids({ gameNumber: 7 })).sort()).toEqual([a, b].sort());
+      expect(await ids({ gameNumber: 7, season: 2023 })).toEqual([]);
+      expect(
+        await ids({ gameNumber: 7, season: 2023, all: true }, auth()),
+      ).toEqual([draft]);
+      expect(await ids({ gameNumber: 8, season: 2021 })).toEqual([]);
+      const bad = await t.api().get('/rest/media?gameNumber=x');
+      expect(bad.status).toBe(400);
+    });
+  });
+
   describe('changes', () => {
     it('one photo: the caption and the links; a delete takes the original and the copies', async () => {
       const before = files().length;

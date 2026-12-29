@@ -11,13 +11,8 @@ import {
   mediaSrcset,
   mediaUrl,
 } from '../lib/media-url';
-import {
-  type GameNumbers,
-  mediaAlt,
-  type MediaNames,
-  NO_GAMES,
-  NO_NAMES,
-} from '../lib/media-alt';
+import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
+import { mediaTag } from '../lib/media-tag';
 import { MediaViewerComponent } from './media-viewer.component';
 import { MEDIA_TEXTS } from '../i18n';
 
@@ -78,6 +73,9 @@ import { MEDIA_TEXTS } from '../i18n';
       font-size: var(--sfl-fs-sm);
       overflow-wrap: anywhere;
     }
+    .own {
+      display: block;
+    }
   `,
   template: `
     @if (photos().length) {
@@ -105,8 +103,13 @@ import { MEDIA_TEXTS } from '../i18n';
                 <span class="video">{{ t().moving }}</span>
               }
             </button>
-            @if (photo.caption) {
-              <figcaption>{{ photo.caption }}</figcaption>
+            @if (photo.caption || tag(photo)) {
+              <figcaption>
+                {{ photo.caption }}
+                @if (tag(photo); as text) {
+                  <span class="own">#{{ text }}</span>
+                }
+              </figcaption>
             }
           </figure>
         }
@@ -117,7 +120,6 @@ import { MEDIA_TEXTS } from '../i18n';
           [start]="opened()!"
           [people]="people()"
           [tags]="tags()"
-          [games]="games()"
           (closed)="opened.set(null)"
         />
       }
@@ -132,8 +134,6 @@ export class PhotoGridComponent {
   readonly empty = input('');
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
-  /** The numbers of the games, for the words that tell a photo. */
-  readonly games = input<GameNumbers>(NO_GAMES);
   /** The id of the photo to open at once: a link to one photo. */
   readonly open = input<string | null>(null);
 
@@ -144,6 +144,7 @@ export class PhotoGridComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
+  protected readonly tag = mediaTag;
   protected readonly url = mediaUrl;
   protected readonly srcset = mediaSrcset;
   protected readonly length = durationText;
@@ -153,7 +154,6 @@ export class PhotoGridComponent {
     return mediaAlt(this.t(), this.photos(), i, {
       people: this.people(),
       tags: this.tags(),
-      games: this.games(),
     });
   }
 }

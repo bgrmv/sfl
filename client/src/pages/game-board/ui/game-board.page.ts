@@ -24,7 +24,6 @@ import { GameStoryComponent } from './game-story';
 import { GameCommentsComponent } from '@entities/comment';
 import {
   GameAlbumComponent,
-  type GameNumbers,
   type MediaNames,
   MediaService,
 } from '@entities/media';
@@ -491,7 +490,6 @@ import { GAME_PAGE_TEXTS } from '../i18n';
               [media]="photos()"
               [people]="people()"
               [tags]="tagNames()"
-              [games]="gameNumbers()"
             />
             <a
               *sflPage="'/media'"
@@ -993,10 +991,6 @@ export class GameBoardPageComponent {
           title: t.notFound,
           text: t.notFoundText,
         };
-  });
-  protected readonly gameNumbers = computed<GameNumbers>(() => {
-    const game = this.game();
-    return new Map(game ? [[game.id, game.number]] : []);
   });
   protected readonly tagNames = computed<MediaNames>(
     () =>

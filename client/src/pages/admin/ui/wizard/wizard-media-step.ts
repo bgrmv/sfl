@@ -10,6 +10,7 @@ import {
 import { byPlace, durationText, MediaService } from '@entities/media';
 import { GameMediaStripComponent } from '../game-media-strip.component';
 import { MediaUploadComponent } from '../media-upload.component';
+import { gameTag } from '@sfl/domain';
 import { type MediaDTO, VIDEO_GAME_SECONDS } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -58,6 +59,7 @@ import { WizardState } from '../../model/wizard.state';
     } @else {
       <sfl-media-upload
         [fields]="fields()"
+        [tag]="tag()"
         [disabled]="w.mediaLocked()"
         (added)="add($event)"
       />
@@ -109,6 +111,10 @@ export class WizardMediaStepComponent {
   protected readonly fields = computed(() => ({
     gameId: this.w.store.gameId() ?? undefined,
   }));
+  protected readonly tag = computed(() => {
+    const { season, number } = this.w.game();
+    return gameTag(season, number);
+  });
   protected readonly nameOf = (id: string) => this.w.nameOf(id);
 
   /** The videos that lie on the server; those of YouTube take no place. */

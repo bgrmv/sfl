@@ -197,6 +197,12 @@ export class MediaController {
   @Public()
   @Get()
   @ApiQuery({ name: 'gameId', required: false, type: String })
+  @ApiQuery({
+    name: 'gameNumber',
+    required: false,
+    type: Number,
+    description: 'The number of a game: of `season`, or of any season',
+  })
   @ApiQuery({ name: 'noGame', required: false, type: Boolean })
   @ApiQuery({
     name: 'season',
