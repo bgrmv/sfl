@@ -590,6 +590,100 @@ describe('API: media', () => {
     );
   });
 
+  describe('the order of an album (S15.24)', () => {
+    const order = (gameId: string, was: string[], ids: string[] | null) =>
+      t.api().put('/rest/media/order').set(auth()).send({ gameId, was, ids });
+    const album = (gameId: string) => ids({ gameId, sort: 'old' });
+    const three = async (gameId: string) => {
+      const made: string[] = [];
+      for (let i = 0; i < 3; i++) made.push((await add({ gameId })).id);
+      return made as [string, string, string];
+    };
+
+    it('is kept whole, told as numbers; a new photo goes to the end, the first photo is the preview', async () => {
+      const gameId = await game('published');
+      const [a, b, c] = await three(gameId);
+      expect(await album(gameId)).toEqual([a, b, c]);
+
+      const res = await order(gameId, [a, b, c], [c, a, b]);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(
+        res.body.data.map((m: { id: string; place: number }) => [
+          m.id,
+          m.place,
+        ]),
+      ).toEqual([
+        [c, 1],
+        [a, 2],
+        [b, 3],
+      ]);
+      const late = (await add({ gameId })).id;
+      expect(await album(gameId)).toEqual([c, a, b, late]);
+      expect(await ids({ gameId, sort: 'old', limit: 2, offset: 1 })).toEqual([
+        a,
+        b,
+      ]);
+      const covers = await t.api().get(`/rest/media/covers?gameIds=${gameId}`);
+      expect(covers.body.data[0].cover.id).toBe(c);
+
+      const back = await order(gameId, [c, a, b, late], null);
+      expect(back.status).toBe(200);
+      expect(back.body.data[0].place).toBeUndefined();
+      expect(await album(gameId)).toEqual([a, b, c, late]);
+    });
+
+    it('of somebody else is not wiped: the second one gets a 409', async () => {
+      const gameId = await game('published');
+      const [a, b, c] = await three(gameId);
+      expect((await order(gameId, [a, b, c], [b, a, c])).status).toBe(200);
+      expect((await order(gameId, [a, b, c], [c, b, a])).status).toBe(409);
+      expect((await order(gameId, [a, b, c], null)).status).toBe(409);
+      expect(await album(gameId)).toEqual([b, a, c]);
+
+      // A photo came or went meanwhile
+      await t.api().delete(`/rest/media/${c}`).set(auth());
+      expect((await order(gameId, [b, a, c], [a, b, c])).status).toBe(409);
+      expect((await order(gameId, [b, a], [a, b])).status).toBe(200);
+    });
+
+    it('takes every photo of the game once and no other', async () => {
+      const gameId = await game('published');
+      const [a, b, c] = await three(gameId);
+      const other = (await add()).id;
+      for (const wrong of [
+        [a, b],
+        [a, b, b],
+        [a, b, other],
+        [a, b, c, other],
+      ]) {
+        expect((await order(gameId, [a, b, c], wrong)).status).toBe(400);
+      }
+      expect(
+        (await order(gameId, [a, b, c, other], [other, a, b, c])).status,
+      ).toBe(409);
+    });
+
+    it('is of one game: a photo moved to another one loses its number, a caption does not take it', async () => {
+      const [from, to] = [await game('published'), await game('published')];
+      const [a, b, c] = await three(from);
+      const [x, y, z] = await three(to);
+      await order(from, [a, b, c], [c, b, a]);
+      await order(to, [x, y, z], [z, y, x]);
+      const patch = (id: string, input: object) =>
+        t.api().patch(`/rest/media/${id}`).set(auth()).send(input);
+      await patch(c, { caption: 'Goal', gameId: from });
+      expect(await album(from)).toEqual([c, b, a]);
+      await patch(c, { gameId: to });
+      await t
+        .api()
+        .patch('/rest/media/bulk')
+        .set(auth())
+        .send({ ids: [b], gameId: to });
+      expect(await album(to)).toEqual([z, y, x, b, c]);
+      expect(await album(from)).toEqual([a]);
+    });
+  });
+
   describe('a video of YouTube', () => {
     const send = (url: string) =>
       t

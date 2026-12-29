@@ -27,6 +27,7 @@ import type {
   mediaCoversSchema,
   mediaFoldersSchema,
   mediaInputSchema,
+  mediaOrderSchema,
   mediaPatchSchema,
   mediaSummarySchema,
   SERVER_RANGES,
@@ -82,6 +83,7 @@ export type GameCover = Omit<
   'cover'
 > & { cover: MediaDTO };
 export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
+export type MediaOrderInput = z.input<typeof mediaOrderSchema>;
 export type YoutubeInput = z.input<typeof youtubeInputSchema>;
 export type MediaFolders = z.infer<typeof mediaFoldersSchema>;
 export type MediaSummary = z.infer<typeof mediaSummarySchema>;

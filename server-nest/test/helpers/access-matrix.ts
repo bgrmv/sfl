@@ -582,6 +582,14 @@ export const CLOSED: Case[] = [
     body: t => ({ ids: [t.mediaId], season: 2026 }),
   },
   {
+    name: 'PUT /media/order',
+    min: 'MODERATOR',
+    method: 'put',
+    path: () => '/media/order',
+    // The photo is not of this game: who may come in gets a 409
+    body: t => ({ gameId: t.gameId, was: [t.mediaId], ids: [t.mediaId] }),
+  },
+  {
     name: 'POST /players/:id/photo',
     min: 'EDITOR',
     method: 'post',
