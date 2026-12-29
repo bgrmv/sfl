@@ -63,6 +63,7 @@ const game = (overrides: Record<string, unknown> = {}) => ({
   season: 2025,
   playedAt: '2025-05-10T17:00:00.000Z',
   status: EnumGameStatus.Published,
+  halfTimeAfter: 0,
   teams: [team(1), team(2)],
   kornatovskyLink: '',
   kornatovskyNote: '',
@@ -773,6 +774,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'UserInviteInput',
       'UserRolesInput',
       'UserUpdateInput',
+      'VisitInput',
+      'VisitsReport',
       'YoutubeInput',
     ]);
   });

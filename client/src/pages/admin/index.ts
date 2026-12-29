@@ -20,4 +20,5 @@ export { AdminUserProfilePageComponent } from './ui/admin-user-profile.page';
 export { AdminFeaturesPageComponent } from './ui/admin-features.page';
 export { AdminPermissionsPageComponent } from './ui/admin-permissions.page';
 export { AdminServerPageComponent } from './ui/admin-server.page';
+export { AdminVisitsPageComponent } from './ui/admin-visits.page';
 export { AdminBackupsPageComponent } from './ui/admin-backups.page';

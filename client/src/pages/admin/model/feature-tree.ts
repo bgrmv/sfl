@@ -160,7 +160,11 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = [
         'Admin',
         'PAGE_COMMENTS PAGE_TAGS PAGE_MEDIA MEDIA',
       ),
-      page('Server and releases', 'Admin', 'PAGE_SERVER PAGE_RELEASES'),
+      page(
+        'Server and releases',
+        'Admin',
+        'PAGE_SERVER PAGE_VISITS PAGE_RELEASES',
+      ),
       page('Backups', 'Backups', 'PAGE_BACKUPS', '/admin/backups'),
     ],
   },

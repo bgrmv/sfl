@@ -75,6 +75,23 @@ const STORED = [
               the pages open for you (the preferences of your profile) is kept
               with the account and seen by you alone.
             </li>
+            <li
+              data-visits
+              *sflFeature="'FF_PUBLIC_SHELL_VISITS'"
+            >
+              <b>Visits.</b>
+              The site counts how many times each section was opened in a day
+              (the captains, the statistics, a player's page) and how long it
+              was looked at. Only these sums are stored, for two years: not who
+              it was, not which player or game was opened, no network address.
+              Nothing is written into your browser for it and no other company
+              takes part. If you sign in, the day of your last visit is kept
+              with your account, without the hour, to count how many people are
+              active; no page shows it, and it is erased with the account. The
+              league needs this to know which sections are worth the work. If
+              your browser asks sites not to track you (Global Privacy Control
+              or Do Not Track), the sections you open are not counted.
+            </li>
             <li>
               <b>Request for access.</b>
               If you ask for access on the sign-in page, your name, nickname and
@@ -133,9 +150,9 @@ const STORED = [
         <div class="k-prose">
           <p>
             Only what the site needs to work and the choices you made. All of it
-            belongs to this site: there is no analytics and no advertising, and
-            the fonts are served from here. That is why the site does not ask
-            for consent with a banner.
+            belongs to this site: there is no advertising and nothing that
+            follows you, and the fonts are served from here. That is why the
+            site does not ask for consent with a banner.
           </p>
           @for (group of stored; track group.title) {
             <h3>{{ group.title }}</h3>

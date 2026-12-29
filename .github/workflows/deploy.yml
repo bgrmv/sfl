@@ -30,11 +30,8 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-permissions:
-  contents: read
-  packages: write
-  # To see whether a newer deploy has been started (S10.183)
-  actions: read
+# Every job asks for what it needs (S13.12)
+permissions: {}
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
@@ -43,61 +40,102 @@ jobs:
   # The same check as on a PR (ci.yml)
   check:
     if: ${{ !inputs.tag && inputs.commit }}
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ inputs.commit }}
 
   # Built in parallel with check, it saves a few minutes; nothing is deployed until both
-  # are green. An image of a failed check stays in GHCR as sha-* and main, no server pulls it
+  # are green. An image of a failed check stays in GHCR as sha-*, no server pulls it
   image:
     if: ${{ !inputs.tag && inputs.commit }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      # To sign where the image comes from
+      id-token: write
+      attestations: write
     outputs:
       tag: sha-${{ inputs.commit }}
+      digest: ${{ steps.build.outputs.digest }}
       version: ${{ steps.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.commit }}
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with:
           # BuildKit and the base image from Google's mirror of Docker Hub: Docker Hub
           # refused the runners ("authentication required") on 2026-12-16
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
           buildkitd-config: .github/buildkitd.toml
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: version
         run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           push: true
+          # What is inside the image and how it was built, kept beside it in the registry
+          sbom: true
+          provenance: mode=max
           build-args: |
             APP_VERSION=${{ steps.version.outputs.value }}
             SITE_URL=${{ vars.SITE_URL }}
             GIT_COMMIT=${{ inputs.commit }}
-          tags: |
-            ${{ env.IMAGE }}:sha-${{ inputs.commit }}
-            ${{ env.IMAGE }}:main
+          tags: ${{ env.IMAGE }}:sha-${{ inputs.commit }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The signature the deploy asks for: this workflow built exactly this image (S13.12)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+
+  # `main` names the last image whose check is green
+  tag-main:
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: docker buildx imagetools create --tag "$IMAGE:main" "$IMAGE@$DIGEST"
 
   deploy-release:
     needs: [check, image]
     if: ${{ !inputs.tag && inputs.commit }}
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
     uses: ./.github/workflows/deploy-env.yml
     with:
       tag: ${{ needs.image.outputs.tag }}
+      digest: ${{ needs.image.outputs.digest }}
       label: v${{ needs.image.outputs.version }}
       ref: ${{ inputs.commit }}
     secrets: inherit
 
   rollback:
     if: ${{ inputs.tag }}
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
     uses: ./.github/workflows/deploy-env.yml
     with:
       tag: ${{ inputs.tag }}

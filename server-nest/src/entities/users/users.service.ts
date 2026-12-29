@@ -875,6 +875,7 @@ export class UsersService {
               surnameHidden: '',
               nicknameHidden: '',
               preferences: '',
+              lastVisitOn: '',
               googleSub: '',
               password: '',
               passwordAlgorithm: '',

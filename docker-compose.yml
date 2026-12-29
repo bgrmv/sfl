@@ -2,7 +2,7 @@
 # Started by the deploy workflow:
 #   docker compose --env-file .env --env-file .deploy.env up -d --wait
 # .env holds the secrets of the app (see server-nest/.env.example), .deploy.env is
-# written by the workflow: SFL_ENV (prod) and SFL_TAG (image tag).
+# written by the workflow: SFL_ENV (prod) and SFL_TAG (the image: `sha-<commit>@sha256:<digest>`).
 # No ports are published: the edge proxy (infra/edge) reaches the app by its alias, in a
 # network of these two only (S13.13).
 name: sfl-${SFL_ENV:-prod}

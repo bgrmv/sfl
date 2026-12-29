@@ -25,6 +25,7 @@
 | Comments                       | `/admin/comments`                                                 | `FF_ADMIN_PAGE_COMMENTS`   |  ✅  |           ✅            |  ✅   |          ✅          |
 | Photo and video                | `/admin/media`                                                    | `FF_ADMIN_PAGE_MEDIA`      |  ✅  |            —            |  ✅   |          ❓          |
 | Server (S9.3)                  | `/admin/server`                                                   | `FF_ADMIN_PAGE_SERVER`     |  ✅  |            —            |  ✅   |          —           |
+| Visits (S9.4)                  | `/admin/visits`                                                   | `FF_ADMIN_PAGE_VISITS`     |  ✅  |            —            |  ✅   |          —           |
 | Releases (технические заметки) | `/admin/releases`                                                 | `FF_ADMIN_PAGE_RELEASES`   |  —   |            —            |  ✅   |          ❓          |
 
 `GUEST` и `USER` в админку не попадают: гость уходит на вход, `USER` — на список матчей.
@@ -77,6 +78,7 @@
 | Теги: создать, изменить, слить, удалить, поставить (S14.2)              | `POST`/`PATCH`/`DELETE /tags`, `PUT /games/:id/tags`, `PUT /players/:id/tags`                      |     —     |  ✅   |               ✅                |
 | Проверка файлов фото (S15.12)                                           | `POST /media/check`                                                                                |     —     |  ✅   |                —                |
 | Загрузка сервера (S9.3)                                                 | `GET /server/status`, `GET /server/history`                                                        |     —     |  ✅   |                —                |
+| Статистика посещений (S9.4); само посещение отправляет и гость          | `GET /visits`; `POST /visits`                                                                      |     —     |  ✅   |                —                |
 | Фото игрока (S15.4)                                                     | `POST`/`DELETE /players/:id/photo`                                                                 |     —     |  ✅   |               🎯                |
 | Свой аватар (S15.4)                                                     | `POST`/`DELETE /me/avatar`, `POST /me/avatar/google`                                               | ✅ (свой) |  ✅   |               ✅                |
 | Свой день рождения и кому его показать (S10.180)                        | `GET`/`PUT /me/birthday`                                                                           | ✅ (свой) |  ✅   |               ✅                |

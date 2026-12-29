@@ -18,7 +18,7 @@ import {
   startingPosition,
   goalkeeperViolations,
   halvesViolations,
-  transferHalvesViolations,
+  earlierHalvesViolations,
   transferPlayerIds,
   HALVES_RULE_MESSAGES,
   type HalvesRule,
@@ -770,6 +770,63 @@ export const serverHistorySchema = z.object({
       diskWrite: z.number(),
     }),
   ),
+});
+
+// ---- Visit statistics (S9.4, ADR 0046) ------------------------------------------
+
+/** What is counted: a section, never which player, game or tag was opened in it. */
+export const VISIT_SECTIONS = [
+  'home',
+  'games',
+  'game',
+  'players',
+  'player',
+  'stats',
+  'captains',
+  'compare',
+  'seasons',
+  'calendar',
+  'history',
+  'media',
+  'tags',
+  'rules',
+  'scoring',
+  'vote',
+  'suggest',
+  'releases',
+  'privacy',
+  'profile',
+  'notifications',
+] as const;
+export type VisitSection = (typeof VISIT_SECTIONS)[number];
+
+/** The longest time one message may add: a forged one cannot spoil a month. */
+export const VISIT_MAX_SECONDS = 30 * 60;
+
+/** `POST /visits`: nothing here tells who it was. Unknown fields are refused. */
+export const visitInputSchema = z.strictObject({
+  section: z.enum(VISIT_SECTIONS),
+  /** `false`: more time of an opening that is already counted. */
+  opened: z.boolean(),
+  seconds: z.int().check(z.gte(0), z.lte(VISIT_MAX_SECONDS)),
+});
+
+export const VISIT_RANGES = ['week', 'month', 'quarter', 'year'] as const;
+
+/** `GET /visits`: only sums. */
+export const visitsReportSchema = z.object({
+  /** Sections somebody opened in the range, the most opened first. */
+  sections: z.array(
+    z.object({
+      section: z.enum(VISIT_SECTIONS),
+      opens: z.int(),
+      seconds: z.int(),
+    }),
+  ),
+  /** Every day of the range, the oldest first, `YYYY-MM-DD` by the clock of the league. */
+  days: z.array(z.object({ day: z.string(), opens: z.int() })),
+  /** Signed-in people by the date of their last visit; it does not depend on the range. */
+  people: z.object({ week: z.int(), month: z.int() }),
 });
 
 /** The square cut from a photo for an avatar: shares of its width, height and short side (S15.4). */
@@ -1566,7 +1623,7 @@ const gameInputFields = {
   fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
-  /** The half-time divider (S10.104): goals before the break; required to publish from S26/27. */
+  /** The half-time divider (S10.104): goals before the break; required to publish (S10.225). */
   halfTimeAfter: z.pipe(
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
@@ -1586,9 +1643,9 @@ export type GameToCheck = {
   /** The medals of MVP are checked only when the season is known. */
   season?: number;
   teams: { id: string }[];
-  /** The half-time divider: goals before the break (S10.104); checked from S26/27. */
+  /** The half-time divider: goals before the break (S10.104). */
   halfTimeAfter?: number | null;
-  /** The order of the goals; from S26/27 a published game with goals needs all of it (P-09). */
+  /** The order of the goals; a published game with goals needs all of it (P-09). */
   events?: readonly unknown[] | null;
   /** The fans (S10.141): not in the squads, each once. */
   fanIds?: readonly string[] | null;
@@ -1737,11 +1794,9 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
         ),
       );
     } else {
-      // Before S26/27 there are no positions (S10.127); only a transfer player is checked
-      // by halves (S10.118)
-      violations.push(
-        ...transferHalvesViolations(halvesGame).filter(v => v.rule !== 'P-03'),
-      );
+      // Before S26/27 the half-time and the order (S10.225), and the halves of a transfer
+      // player (S10.118); there are no positions (S10.127)
+      violations.push(...earlierHalvesViolations(halvesGame));
     }
   }
 
@@ -2671,6 +2726,11 @@ export const PERMISSIONS = {
   'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
   'server.read': {
     label: 'The server: disk, memory, processor',
+    area: 'System',
+    min: 'ADMIN',
+  },
+  'visits.read': {
+    label: 'Visit statistics: which sections are opened and for how long',
     area: 'System',
     min: 'ADMIN',
   },
