@@ -55,6 +55,7 @@ import { GameMediaStripComponent } from '../game-media-strip.component';
         <sfl-game-media-strip
           [gameId]="w.store.gameId()!"
           [squad]="w.squadToMark()"
+          [everybody]="w.everybodyToMark()"
           [nameOf]="nameOf"
           [locked]="w.mediaLocked()"
           [(items)]="items"

@@ -4,7 +4,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
 import { CdkDropList } from '@angular/cdk/drag-drop';
 import { MediaService } from '@entities/media';
-import type { MediaDTO, MediaOrderInput } from '@sfl/schemas';
+import { TagsService } from '@entities/tag';
+import type { MediaDTO, MediaOrderInput, TagDTO } from '@sfl/schemas';
+import { AuthService } from '@shared/auth/auth.service';
+import { FeatureService, SelectComponent } from '@shared/ui/kit';
 import { type Observable, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GameMediaStripComponent } from './game-media-strip.component';
@@ -25,6 +28,14 @@ const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
   createdAt: null,
   ...over,
 });
+const tag = (label: string) =>
+  ({
+    id: `t-${label}`,
+    label,
+    slug: label.toLowerCase(),
+    aliases: [],
+    counts: { games: 0, players: 0, media: 1 },
+  }) as unknown as TagDTO;
 const numbered = (...ids: string[]) =>
   ids.map((id, i) => photo(id, { place: i + 1 }));
 
@@ -34,6 +45,7 @@ const numbered = (...ids: string[]) =>
     <sfl-game-media-strip
       gameId="g1"
       [squad]="squad"
+      [everybody]="everybody"
       [nameOf]="nameOf"
       [locked]="locked()"
       [(items)]="items"
@@ -52,10 +64,15 @@ class HostComponent {
     { id: 'p2', label: 'Janis', nickname: 'Viper' },
     { id: 'p3', label: 'Oleg', nickname: 'Bear' },
   ];
+  readonly everybody = [
+    { id: 'p3', label: 'Oleg' },
+    { id: 'p9', label: 'Peter', traits: ['active'] },
+    { id: 'p8', label: 'Rare Paul' },
+  ];
   readonly nameOf = () => 'Guest';
 }
 
-function setup() {
+function setup(canTag = true) {
   const media = {
     order: vi.fn((input: MediaOrderInput): Observable<MediaDTO[]> =>
       of(
@@ -69,8 +86,18 @@ function setup() {
     ),
     find: vi.fn((): Observable<MediaDTO[]> => of(numbered('c', 'a', 'b'))),
   };
+  const tags = {
+    list: vi.fn(() => of([tag('rain')])),
+    put: vi.fn(
+      (_kind: string, _id: string, labels: string[]): Observable<TagDTO[]> =>
+        of(labels.map(tag)),
+    ),
+  };
   TestBed.configureTestingModule({
     providers: [
+      { provide: TagsService, useValue: tags },
+      { provide: AuthService, useValue: { can: () => canTag } },
+      { provide: FeatureService, useValue: { isOn: () => true } },
       { provide: MediaService, useValue: media },
       { provide: MatSnackBar, useValue: { open: vi.fn() } },
     ],
@@ -90,7 +117,17 @@ function setup() {
   const tiles = () =>
     [...el.querySelectorAll('.tile')].map(t => t.getAttribute('aria-label'));
   const alert = () => el.querySelector('[role=alert]')?.textContent?.trim();
-  return { el, fixture, media, find, press, order, tiles, alert };
+  return {
+    tags,
+    el,
+    fixture,
+    media,
+    find,
+    press,
+    order,
+    tiles,
+    alert,
+  };
 }
 
 describe('the strip of the photos of a game (S15.24)', () => {
@@ -110,22 +147,14 @@ describe('the strip of the photos of a game (S15.24)', () => {
     });
   });
 
-  it('the buttons do the same; the ends stay where they are; by time again', () => {
+  it('the buttons do the same; the ends stay where they are', () => {
     const w = setup();
-    expect(w.find('Order by time again')).toBeUndefined();
     w.press('← Earlier');
     expect(w.media.order).not.toHaveBeenCalled();
     w.press('Later →');
     w.press('Later →');
     expect(w.order()).toEqual(['b', 'c', 'a']);
     expect(w.find('Photo 3').getAttribute('aria-pressed')).toBe('true');
-    w.press('Order by time again');
-    expect(w.media.order).toHaveBeenLastCalledWith({
-      gameId: 'g1',
-      was: ['b', 'c', 'a'],
-      ids: null,
-    });
-    expect(w.order()).toEqual(['a', 'b', 'c']);
   });
 
   it('moves made while a request is on the way go with the next one', () => {
@@ -174,11 +203,81 @@ describe('the strip of the photos of a game (S15.24)', () => {
     ]);
     w.press('Oleg');
     expect(w.media.update).toHaveBeenLastCalledWith('a', { playerIds: ['p2'] });
-    // Somebody marked before who did not play can be taken off
+  });
+
+  it('anybody of the league is found by name; who played stays a button (S15.27)', () => {
+    const w = setup();
+    w.press('Oleg');
+    const select = w.fixture.debugElement.query(By.directive(SelectComponent))
+      .componentInstance as SelectComponent;
+    // Only who played lately, until the chip is off
+    const shown = () => {
+      w.fixture.detectChanges();
+      return [...w.el.querySelectorAll('.others [role=option] .label')].map(o =>
+        o.textContent!.trim(),
+      );
+    };
+    const search = w.el.querySelector<HTMLInputElement>('.others input')!;
+    search.dispatchEvent(new Event('focus'));
+    expect(shown()).toEqual(['Peter']);
+    w.press('Active');
+    expect(shown()).toEqual(['Peter', 'Rare Paul']);
+    select.values.set(['p9']);
+    w.fixture.detectChanges();
+    expect(w.media.update).toHaveBeenLastCalledWith('a', {
+      playerIds: ['p3', 'p9'],
+    });
+    expect(select.values()).toEqual(['p9']);
+    // Marked before and not in the lists: can still be taken off
     w.press('Photo 3');
-    expect(names()).toContain('Guest');
-    w.press('Guest');
+    expect(select.options().map(o => o.label)).toEqual([
+      'Peter',
+      'Rare Paul',
+      'Guest',
+    ]);
+    select.values.set([]);
     expect(w.media.update).toHaveBeenLastCalledWith('c', { playerIds: [] });
+  });
+
+  it('tags are put on the photo one list after another, a refusal takes them back (S15.27)', () => {
+    const w = setup();
+    const chips = () =>
+      [...w.el.querySelectorAll('sfl-tag-input .chip')].map(c =>
+        c.firstChild!.textContent!.trim(),
+      );
+    const put = (text: string) => {
+      const box = w.el.querySelector<HTMLInputElement>('sfl-tag-input input')!;
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      w.fixture.detectChanges();
+    };
+    const first = new Subject<TagDTO[]>();
+    w.tags.put.mockReturnValueOnce(first);
+    put('Rain');
+    put('fog');
+    expect(chips()).toEqual(['#rain', '#fog']);
+    expect(w.tags.put).toHaveBeenCalledTimes(1);
+    first.next([tag('rain')]);
+    first.complete();
+    w.fixture.detectChanges();
+    expect(w.tags.put).toHaveBeenLastCalledWith('media', 'a', ['rain', 'fog']);
+    expect(chips()).toEqual(['#rain', '#fog']);
+    expect(w.fixture.componentInstance.items()[0].tagIds).toEqual([
+      't-rain',
+      't-fog',
+    ]);
+
+    w.tags.put.mockReturnValueOnce(throwError(() => new Error('offline')));
+    put('snow');
+    expect(chips()).toEqual(['#rain', '#fog']);
+    expect(w.alert()).toBeTruthy();
+  });
+
+  it('who may not keep tags does not see the field', () => {
+    const w = setup(false);
+    expect(w.el.querySelector('sfl-tag-input')).toBeNull();
+    expect(w.tags.list).not.toHaveBeenCalled();
   });
 
   it('the preview is chosen among all kinds and keeps its number; a refusal shows what is stored', () => {
@@ -206,7 +305,7 @@ describe('the strip of the photos of a game (S15.24)', () => {
 
   it('a caption is saved, a photo taken out leaves the strip; nothing works while the game is taken', () => {
     const w = setup();
-    const box = w.el.querySelector<HTMLInputElement>('input')!;
+    const box = w.el.querySelector<HTMLInputElement>('[id$=-caption]')!;
     box.value = ' Goal ';
     box.dispatchEvent(new Event('change'));
     expect(w.media.update).toHaveBeenCalledWith('a', { caption: 'Goal' });

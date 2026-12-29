@@ -37,6 +37,7 @@ function setup(
     game: signal({ season: 2026, number: 3 }),
     mediaLocked: signal(locked),
     mediaCount,
+    everybodyToMark: signal([]),
     squadToMark: signal([
       { id: 'p1', label: 'Falcon', nickname: '' },
       { id: 'p2', label: 'Viper', nickname: '' },

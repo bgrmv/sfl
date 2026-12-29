@@ -2,6 +2,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   type CdkDragDrop,
   CdkDrag,
+  CdkDragHandle,
   CdkDropList,
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
@@ -9,6 +10,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   model,
@@ -16,12 +18,21 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { coverOf, MediaService, mediaUrl } from '@entities/media';
-import type { MediaDTO, MediaPatch } from '@sfl/schemas';
+import { PLAYER_FILTERS } from '@entities/player';
+import { TagsService } from '@entities/tag';
+import type { MediaDTO, MediaPatch, TagDTO } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
+import { AuthService } from '@shared/auth/auth.service';
 import { injectNotifier } from '@shared/store/inject-notifier';
-import { KIT } from '@shared/ui/kit';
+import {
+  FeatureService,
+  KIT,
+  type SelectFilterState,
+  type SelectOption,
+} from '@shared/ui/kit';
 import { concatMap, map, Subject } from 'rxjs';
+import { TagInputComponent } from './tag-input.component';
 
 /** A player of the game as a button under a photo. */
 export interface MarkedPlayer {
@@ -33,13 +44,14 @@ export interface MarkedPlayer {
 let strips = 0;
 
 /**
- * The photos and videos of one game with their numbers (S15.24): dragged by the mouse or, after a
- * short hold, by a finger; the buttons do the same without dragging (WCAG 2.5.7). The chosen one is
- * edited under the strip: the preview, who is on it, the caption. Every change is saved at once.
+ * The photos and videos of one game with their numbers (S15.24): dragged by the three lines under
+ * them, by the mouse also by the photo itself; the buttons do the same without dragging (WCAG 2.5.7).
+ * The chosen one is edited under the strip: the preview, who is on it, the tags, the text under it.
+ * Every change is saved at once.
  */
 @Component({
   selector: 'sfl-game-media-strip',
-  imports: [CdkDrag, CdkDropList, ...KIT],
+  imports: [CdkDrag, CdkDragHandle, CdkDropList, TagInputComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -60,9 +72,27 @@ let strips = 0;
     }
     li {
       min-width: 0;
-      /* A long press drags, it does not open the menu of the picture */
-      -webkit-touch-callout: none;
       user-select: none;
+    }
+    .grip {
+      display: grid;
+      place-items: center;
+      height: 28px;
+      margin-top: 2px;
+      border-radius: var(--sfl-radius);
+      background: var(--sfl-surface-2);
+      color: var(--sfl-muted);
+      cursor: grab;
+    }
+    @media (hover: hover) {
+      .grip:hover {
+        color: var(--sfl-text);
+      }
+    }
+    @media (pointer: coarse) {
+      .grip {
+        height: 40px;
+      }
     }
     .tile {
       position: relative;
@@ -145,13 +175,16 @@ let strips = 0;
     h4 {
       margin: 0;
     }
+    .others {
+      margin-top: 8px;
+    }
   `,
   template: `
     @if (items().length) {
       <p class="k-hint">
-        Drag a photo to its place, on a phone hold it first. Press it to mark
-        who is on it. The one with a star is what Home, Games and the page of
-        the game show first.
+        They stand by time until you move them: take a photo by the three lines
+        and drag it. Press it to mark who is on it and to put tags. The one with
+        a star is what Home, Games and the page of the game show first.
       </p>
       <ol
         cdkDropList
@@ -162,12 +195,13 @@ let strips = 0;
         @for (m of items(); track m.id; let i = $index) {
           <li
             cdkDrag
-            [cdkDragStartDelay]="HOLD"
             [class.hidden]="m.status === 'hidden'"
           >
             <button
               class="tile"
               type="button"
+              cdkDragHandle
+              [cdkDragHandleDisabled]="TOUCH"
               [attr.aria-label]="name(m, i)"
               [attr.aria-pressed]="m === chosen()"
               (click)="chosenId.set(m.id)"
@@ -189,23 +223,16 @@ let strips = 0;
                 <span class="who">👤 {{ m.playerIds.length }}</span>
               }
             </button>
+            <span
+              cdkDragHandle
+              class="grip"
+              aria-hidden="true"
+            >
+              <sfl-icon name="menu" />
+            </span>
           </li>
         }
       </ol>
-      @if (ordered()) {
-        <div class="k-row">
-          <button
-            sflBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            [disabled]="locked() || saving()"
-            (click)="byTime()"
-          >
-            Order by time again
-          </button>
-        </div>
-      }
     }
     @if (error()) {
       <p
@@ -294,13 +321,37 @@ let strips = 0;
               >
                 {{ p.label }}
               </button>
-            } @empty {
-              <span class="k-muted k-small">The game has no players yet.</span>
             }
           </div>
+          <sfl-select
+            class="others"
+            [label]="squad().length ? 'Somebody else' : 'Who is on it'"
+            [placeholder]="
+              squad().length
+                ? 'Somebody who did not play: find by name'
+                : 'Find by name'
+            "
+            [options]="others()"
+            [filters]="FILTERS"
+            [(filterState)]="whoFilter"
+            [multiple]="true"
+            [values]="guests()"
+            [disabled]="locked()"
+            (valuesChange)="setGuests(m, $event)"
+          />
         </div>
+        @if (canTag()) {
+          <sfl-tag-input
+            [known]="known()"
+            [labels]="tagsOf(m)"
+            [disabled]="locked() || !tagsLoaded()"
+            (labelsChange)="tag(m, $event)"
+          />
+        }
         <div class="k-field">
-          <label [for]="id + '-caption'">Caption, if it needs one</label>
+          <label [for]="id + '-caption'">
+            Text under the photo, if it needs one
+          </label>
           <input
             class="k-input"
             type="text"
@@ -311,6 +362,7 @@ let strips = 0;
             [disabled]="locked()"
             (change)="caption(m, $any($event.target).value.trim())"
           />
+          <span class="k-hint">Visitors read it under the open photo.</span>
         </div>
       </section>
     }
@@ -324,15 +376,23 @@ export class GameMediaStripComponent {
   readonly gameId = input.required<string>();
   /** The album of the game as the server gives it. */
   readonly items = model.required<readonly MediaDTO[]>();
-  /** Who played the game: nobody else is offered. */
+  /** Who played the game: a button for each. */
   readonly squad = input<readonly MarkedPlayer[]>([]);
-  /** The name of a marked person who is not in the squad. */
+  /** Everybody of the league: found by name. */
+  readonly everybody = input<readonly SelectOption[]>([]);
+  /** The name of a marked person who is not in the lists. */
   readonly nameOf = input<(id: string) => string>(() => 'Player');
   readonly locked = input(false);
 
   protected readonly id = `media-strip-${++strips}`;
-  /** Without the hold a finger could not scroll the page over the photos. */
-  protected readonly HOLD = { touch: 250, mouse: 0 };
+  protected readonly FILTERS = PLAYER_FILTERS;
+  /** Who played lately; everybody of the league when the chip is off, as in the draft. */
+  protected readonly whoFilter = signal<SelectFilterState>({
+    active: { on: true, op: 'is' },
+  });
+  /** A finger on a photo scrolls the page, so it drags only by the three lines. */
+  protected readonly TOUCH =
+    !!globalThis.matchMedia?.('(pointer: coarse)').matches;
   protected readonly url = mediaUrl;
   protected readonly error = signal('');
   protected readonly chosenId = signal<string | null>(null);
@@ -346,15 +406,10 @@ export class GameMediaStripComponent {
   protected readonly cover = computed(
     () => coverOf(this.items().filter(m => m.status !== 'hidden'))?.id,
   );
-  protected readonly ordered = computed(() => this.items().some(m => m.place));
 
   /** Two of one name are told apart by the nickname; a mark keeps the person, not the name. */
   protected readonly offered = computed(() => {
-    const squad = this.squad();
-    const guests = (this.chosen()?.playerIds ?? [])
-      .filter(id => !squad.some(p => p.id === id))
-      .map(id => ({ id, label: this.nameOf()(id), nickname: '' }));
-    const all = [...squad, ...guests];
+    const all = this.squad();
     return all.map(p => ({
       id: p.id,
       label:
@@ -363,6 +418,58 @@ export class GameMediaStripComponent {
           : p.label,
     }));
   });
+
+  private readonly squadIds = computed(
+    () => new Set(this.squad().map(p => p.id)),
+  );
+  protected readonly guests = computed(() =>
+    (this.chosen()?.playerIds ?? []).filter(id => !this.squadIds().has(id)),
+  );
+  protected readonly others = computed<SelectOption[]>(() => {
+    const others = this.everybody().filter(o => !this.squadIds().has(o.id));
+    const known = new Set(others.map(o => o.id));
+    const lost = this.guests().filter(id => !known.has(id));
+    return [...others, ...lost.map(id => ({ id, label: this.nameOf()(id) }))];
+  });
+
+  // ---- the tags
+  private readonly tagsApi = inject(TagsService);
+  private readonly features = inject(FeatureService);
+  private readonly auth = inject(AuthService);
+  protected readonly canTag = computed(
+    () =>
+      this.features.isOn('FF_ADMIN_PAGE_TAGS') && this.auth.can('tags.manage'),
+  );
+  protected readonly known = signal<readonly TagDTO[]>([]);
+  /** Without the list the tags put would look removed: nothing is saved then. */
+  protected readonly tagsLoaded = signal(false);
+  /** What is on the screen and not saved yet, by the id of the photo. */
+  private readonly drafts = signal<Record<string, string[] | undefined>>({});
+
+  protected tagsOf(m: MediaDTO): string[] {
+    const byId = new Map(this.known().map(t => [t.id, t.label]));
+    return this.drafts()[m.id] ?? m.tagIds.flatMap(id => byId.get(id) ?? []);
+  }
+
+  protected tag(m: MediaDTO, labels: string[]) {
+    this.drafts.update(old => ({ ...old, [m.id]: labels }));
+    this.tagging.next([m.id, labels]);
+  }
+
+  private tagged(id: string, labels: string[], tags: TagDTO[]) {
+    const fresh = new Set(tags.map(t => t.id));
+    this.known.update(list => [...list.filter(t => !fresh.has(t.id)), ...tags]);
+    this.items.update(list =>
+      list.map(x => (x.id === id ? { ...x, tagIds: [...fresh] } : x)),
+    );
+    this.saved(id, labels);
+  }
+
+  /** A newer list of the same photo stays on the screen until its own answer. */
+  private saved(id: string, labels: string[]) {
+    if (this.drafts()[id] !== labels) return;
+    this.drafts.update(old => ({ ...old, [id]: undefined }));
+  }
 
   protected name(m: MediaDTO, i: number) {
     const kind = m.kind === 'video' ? 'Video' : 'Photo';
@@ -385,20 +492,14 @@ export class GameMediaStripComponent {
     this.saveOrder();
   }
 
-  protected byTime() {
-    this.saving.set(true);
-    const was = this.items().map(m => m.id);
-    this.send(was, null);
-  }
-
   /** The order the server has, while the one on the screen is not saved yet. */
   private was: string[] | null = null;
-  protected readonly saving = signal(false);
+  private saving = false;
 
   /** One request at a time: what was moved meanwhile goes with the next one. */
   private saveOrder() {
-    if (this.saving() || !this.was) return;
-    this.saving.set(true);
+    if (this.saving || !this.was) return;
+    this.saving = true;
     const was = this.was;
     this.was = null;
     this.send(
@@ -407,14 +508,14 @@ export class GameMediaStripComponent {
     );
   }
 
-  private send(was: string[], ids: string[] | null) {
+  private send(was: string[], ids: string[]) {
     const gameId = this.gameId();
     this.error.set('');
     this.media
       .order({ gameId, was, ids })
       .pipe(toResult())
       .subscribe(result => {
-        this.saving.set(false);
+        this.saving = false;
         if (gameId !== this.gameId()) return;
         if (!result.ok) {
           this.was = null;
@@ -453,6 +554,15 @@ export class GameMediaStripComponent {
     const playerIds = m.playerIds.includes(id)
       ? m.playerIds.filter(x => x !== id)
       : [...m.playerIds, id];
+    this.setPlayers(m, playerIds);
+  }
+
+  protected setGuests(m: MediaDTO, guests: readonly string[]) {
+    const played = m.playerIds.filter(id => this.squadIds().has(id));
+    this.setPlayers(m, [...played, ...guests]);
+  }
+
+  private setPlayers(m: MediaDTO, playerIds: string[]) {
     this.items.update(list =>
       list.map(x => (x.id === m.id ? { ...x, playerIds } : x)),
     );
@@ -473,6 +583,7 @@ export class GameMediaStripComponent {
 
   /** Shown at once and sent one after another, so quick marks do not overtake each other. */
   private readonly changes = new Subject<[id: string, input: MediaPatch]>();
+  private readonly tagging = new Subject<[id: string, labels: string[]]>();
 
   constructor() {
     this.changes
@@ -491,5 +602,32 @@ export class GameMediaStripComponent {
           this.notify.success('Taken out: it stays in the album of the season');
         }
       });
+    this.tagging
+      .pipe(
+        concatMap(([id, labels]) =>
+          this.tagsApi.put('media', id, labels).pipe(
+            toResult(),
+            map(result => ({ id, labels, result })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ id, labels, result }) => {
+        if (result.ok) return this.tagged(id, labels, result.value);
+        this.error.set(apiErrorMessage(result.error));
+        this.saved(id, labels);
+      });
+    effect(onCleanup => {
+      if (!this.canTag()) return;
+      const sub = this.tagsApi
+        .list()
+        .pipe(toResult())
+        .subscribe(result => {
+          if (!result.ok) return this.error.set(apiErrorMessage(result.error));
+          this.known.set(result.value);
+          this.tagsLoaded.set(true);
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
   }
 }
