@@ -67,7 +67,7 @@ function setup(
     await settle();
   };
   const rows = () =>
-    [...el.querySelectorAll('li')].map(li =>
+    [...el.querySelectorAll('li .line')].map(li =>
       li.textContent!.replace(/\s+/g, ' ').trim(),
     );
   return {
@@ -82,6 +82,14 @@ function setup(
     uploadVideo,
   };
 }
+
+const urls = { made: 0, open: new Set<string>() };
+URL.createObjectURL = () => {
+  const url = `blob:${++urls.made}`;
+  urls.open.add(url);
+  return url;
+};
+URL.revokeObjectURL = url => void urls.open.delete(url);
 
 describe('MediaUploadComponent', () => {
   it('sends the files one by one with the same links; a bad one does not stop the rest', async () => {
@@ -206,7 +214,7 @@ describe('MediaUploadComponent', () => {
           video,
           cover: blob('image/jpeg'),
           motion: blob('image/webp'),
-          about: { sound },
+          about: { sound, seconds: 36.3, to: '1280x720', hdr: false },
         },
       }) as FromWorker;
     const webm = blob('video/webm');
@@ -248,6 +256,36 @@ describe('MediaUploadComponent', () => {
         'IMG_1.webp',
       ]);
       expect(sentNames(calls[1])[0]).toBe('VID_20261220_203000.webm');
+    });
+
+    it('shows the picture and what became of the video; both can be watched, and nothing is left in memory', async () => {
+      const w = setup(
+        vi.fn(),
+        vi.fn(),
+        vi.fn(() => of({ id: 'v' })) as never,
+        () => of(done(webm)),
+      );
+      await w.pick([file('a.mov', 14.9 * 1024 * 1024)]);
+      await w.settle();
+      expect(w.el.querySelector('.facts')!.textContent).toBe(
+        '14.9 MB → 0.0 MB · 0:36 · 1280×720 · with sound',
+      );
+      expect(w.el.querySelector<HTMLImageElement>('li img')!.src).toMatch(
+        /^blob:/,
+      );
+      expect(w.el.querySelector('video')).toBeNull();
+      button(w.el, 'Before and after: a.mov')!.click();
+      await w.settle();
+      expect(
+        [...w.el.querySelectorAll('figcaption')].map(c => c.textContent),
+      ).toEqual(['Before', 'After', 'Moving preview']);
+      expect(urls.open.size).toBe(4);
+      button(w.el, 'Before and after: a.mov')!.click();
+      await w.settle();
+      expect(w.el.querySelector('video')).toBeNull();
+      expect(urls.open.size).toBe(1);
+      w.fixture.destroy();
+      expect(urls.open.size).toBe(0);
     });
 
     it('what the script made is not touched; a light file goes as it is, and compressed if the site refuses it', async () => {

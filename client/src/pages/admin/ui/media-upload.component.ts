@@ -36,39 +36,14 @@ import type {
   FromWorker,
 } from '../lib/video-compress/messages';
 import { VideoCompressor } from '../lib/video-compress/video-compressor';
+import {
+  type Files,
+  isOpen,
+  MediaUploadItemComponent,
+  type Sent,
+  type State,
+} from './media-upload-item.component';
 
-type State =
-  | 'waiting'
-  | 'compressing'
-  | 'sending'
-  | 'added'
-  | 'known'
-  | 'cancelled'
-  | 'failed';
-/** Not over yet: can be cancelled. */
-const OPEN: readonly State[] = ['waiting', 'compressing', 'sending'];
-interface Files {
-  file: File;
-  /** The picture of a video and its moving preview: files of the same name (S15.20, S15.22). */
-  cover: File | null;
-  motion: File | null;
-}
-interface Sent extends Files {
-  /** The compressed, then the sent part of a video, in percent. */
-  percent: number;
-  state: State;
-  reason: string;
-}
-
-const WORDS: Record<State, string> = {
-  waiting: 'waits',
-  compressing: 'compressing…',
-  sending: 'uploading…',
-  added: 'added',
-  known: 'already in the album',
-  cancelled: 'cancelled',
-  failed: 'not added',
-};
 const PROBLEMS: Record<CompressProblem, string> = {
   unreadable: 'it is damaged or not a video',
   codec:
@@ -90,7 +65,7 @@ let uploads = 0;
  */
 @Component({
   selector: 'sfl-media-upload',
-  imports: [...KIT],
+  imports: [MediaUploadItemComponent, ...KIT],
   providers: [MediaService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'busy() && $event.preventDefault()' },
@@ -111,15 +86,26 @@ let uploads = 0;
     .drop.over {
       border-color: var(--sfl-accent);
     }
+    .choose {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    .choose sfl-icon {
+      color: var(--sfl-accent);
+    }
+    .choose label {
+      flex: 1 1 200px;
+      font-weight: 600;
+    }
     ul {
-      max-height: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       margin: 0;
       padding: 0;
-      overflow-y: auto;
       list-style: none;
-    }
-    li {
-      overflow-wrap: anywhere;
     }
     .failed {
       color: var(--sfl-neg);
@@ -145,12 +131,27 @@ let uploads = 0;
       (dragleave)="over.set(false)"
       (drop)="drop($event)"
     >
-      <label [for]="id">
-        {{ withVideo() ? 'Photos and videos' : 'Photos' }} from this computer,
-        or drop them here
-      </label>
+      <div class="choose">
+        <sfl-icon
+          name="camera"
+          [size]="28"
+        />
+        <label [for]="id">
+          {{ withVideo() ? 'Photos and videos' : 'Photos' }} from this computer:
+          drop them here or
+        </label>
+        <button
+          sflBtn
+          type="button"
+          [disabled]="disabled() || busy()"
+          (click)="box.click()"
+        >
+          Choose files
+        </button>
+      </div>
       <input
-        class="k-input"
+        #box
+        hidden
         type="file"
         multiple
         [id]="id"
@@ -197,25 +198,11 @@ let uploads = 0;
       </p>
       <ul class="k-small">
         @for (s of sent(); track $index) {
-          <li [class.failed]="s.state === 'failed'">
-            {{ s.file.name }}: {{ words[s.state] }}
-            @if (isOpen(s) && s.percent) {
-              {{ s.percent }}%
-            }
-            @if (s.reason) {
-              — {{ s.reason }}
-            }
-            @if (isOpen(s)) {
-              <button
-                sflBtn
-                variant="ghost"
-                type="button"
-                [attr.aria-label]="'Cancel ' + s.file.name"
-                (click)="cancel($index)"
-              >
-                Cancel
-              </button>
-            }
+          <li>
+            <sfl-media-upload-item
+              [item]="s"
+              (cancelled)="cancel($index)"
+            />
           </li>
         }
       </ul>
@@ -297,7 +284,6 @@ export class MediaUploadComponent {
   protected readonly help = HELP;
   protected readonly maxMb = MEDIA_MAX_BYTES / MB;
   protected readonly maxGif = GIF_MAX_BYTES / MB;
-  protected readonly words = WORDS;
   protected readonly over = signal(false);
   protected readonly busy = signal(false);
   protected readonly sent = signal<readonly Sent[]>([]);
@@ -305,7 +291,7 @@ export class MediaUploadComponent {
     this.sent().filter(s => s.state === 'failed'),
   );
   protected readonly finished = computed(
-    () => this.sent().filter(s => !this.isOpen(s)).length,
+    () => this.sent().filter(s => !isOpen(s.state)).length,
   );
 
   protected readonly link = signal('');
@@ -316,12 +302,8 @@ export class MediaUploadComponent {
   constructor() {
     // Without the page nobody waits for a video: the computer is not kept busy
     inject(DestroyRef).onDestroy(() =>
-      this.sent().forEach((s, i) => this.isOpen(s) && this.cancel(i)),
+      this.sent().forEach((s, i) => isOpen(s.state) && this.cancel(i)),
     );
-  }
-
-  protected isOpen(sent: Sent): boolean {
-    return OPEN.includes(sent.state);
   }
 
   protected cancel(at: number) {
@@ -363,6 +345,8 @@ export class MediaUploadComponent {
         percent: 0,
         state: 'waiting' as const,
         reason: '',
+        ready: null,
+        media: null,
       })),
     );
     // The choice of the moment they were sent: a change meanwhile is for the next ones
@@ -428,6 +412,7 @@ export class MediaUploadComponent {
       this.mark(at, 'failed', `over ${VIDEO_MAX_BYTES / MB} MB: cut it first`);
       return null;
     }
+    this.change(at, { ready: { files, about: last.done.about } });
     return { files, compressed: !!last.done.video };
   }
 
@@ -459,6 +444,7 @@ export class MediaUploadComponent {
       this.mark(at, 'failed', apiErrorMessage(result.error));
       return result.error.status;
     }
+    this.change(at, { media: result.value });
     this.mark(at, result.value.duplicate ? 'known' : 'added');
     this.added.emit(result.value);
     return null;
@@ -474,16 +460,18 @@ export class MediaUploadComponent {
   }
 
   private mark(at: number, state: State, reason = '') {
-    this.sent.update(list =>
-      list.map((s, i) => (i === at ? { ...s, state, reason } : s)),
-    );
+    this.change(at, { state, reason });
   }
 
   private progress(at: number, share: number) {
     const percent = Math.floor(share * 100);
     if (this.sent()[at]?.percent === percent) return;
+    this.change(at, { percent });
+  }
+
+  private change(at: number, what: Partial<Sent>) {
     this.sent.update(list =>
-      list.map((s, i) => (i === at ? { ...s, percent } : s)),
+      list.map((s, i) => (i === at ? { ...s, ...what } : s)),
     );
   }
 
