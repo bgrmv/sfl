@@ -7,7 +7,7 @@ import {
 import { EnumTeamColor, teamColorLabel, teamColorVar } from '@entities/team';
 import type { RadarAxis } from '@shared/ui/kit';
 import { positionText } from '@shared/lib/position-text';
-import { PLAYER_PAGE_TEXTS } from '../i18n';
+import { LEAGUE_TEXTS } from '@shared/i18n/league';
 
 const percent = (part: number, whole: number) =>
   Math.round((part / whole) * 100);
@@ -20,7 +20,7 @@ const recordOf = (r: PlayerRecord) => ({
 
 export const radarAxes = (style: readonly PlayerStyleAxis[]): RadarAxis[] =>
   style.map(s => ({
-    t: PLAYER_PAGE_TEXTS().axes[s.axis],
+    t: LEAGUE_TEXTS().styleAxes[s.axis],
     a: s.value,
     b: s.average,
   }));

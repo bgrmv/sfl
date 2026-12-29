@@ -445,6 +445,11 @@ export const captainResultsSchema = z.object({
 
 /** The records are from the side of the first player, by the score of the game. */
 export const systemComparisonSchema = z.object({
+  /** The radar of both, as on their own pages; empty for one who has no games. */
+  style: z.object({
+    a: z.array(playerStyleAxisSchema),
+    b: z.array(playerStyleAxisSchema),
+  }),
   against: playerRecordSchema,
   together: playerRecordSchema,
   /** The last five, the newest first. */

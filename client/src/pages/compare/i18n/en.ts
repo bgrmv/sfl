@@ -4,6 +4,13 @@ export const EN = {
   title: 'Compare',
   lead: 'Two players side by side: numbers, form, and the games they played with and against each other.',
   swap: 'Swap',
+  copy: 'Copy link',
+  copied: 'Copied',
+  notCopied:
+    'The browser did not let it be copied: take the link from the address bar.',
+  style: 'Style of play',
+  styleHint:
+    'The edge is the best of the league. Per game; presence is the share of the league games.',
   who: 'Who to compare',
   modes: { players: 'Players', captains: 'Captains' },
   /** Over the two lists of names */
@@ -115,9 +122,17 @@ export const EN = {
     same: 'same',
     differs: 'differs',
     tryIt: 'Try it: the same game in both systems',
-    game: 'A defender gave 1 assist, no goals. The team won.',
-    outcome: (ancient: string, positional: string, lost: string) =>
-      `A defender who only gave one assist earns ${ancient} in the ancient system, and ${positional} in the positional one after a win. After a loss it would be ${lost}.`,
+    position: 'Position',
+    resultOfGame: 'Result of the game',
+    results: { won: 'Win', draw: 'Draw', lost: 'Loss' },
+    game: {
+      won: '1 assist, no goals. The team won.',
+      draw: '1 assist, no goals. The game was a draw.',
+      lost: '1 assist, no goals. The team lost.',
+    },
+    own: 'Points of the player',
+    bonus: 'Result',
+    total: 'Total',
     rows: {
       foot: 'Goal by foot',
       head: 'Goal by head',

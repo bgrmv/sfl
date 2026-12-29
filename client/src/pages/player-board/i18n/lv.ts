@@ -105,14 +105,6 @@ export const LV: PlayerPageTexts = {
   style: 'Spēles stils',
   styleHint:
     'Mala ir līgas labākais rādītājs, pārtrauktā līnija – līgas vidējais. Rādītāji ir vidēji spēlē; dalība – cik lielā daļā līgas spēļu spēlētājs piedalījies.',
-  axes: {
-    goals: 'Vārti',
-    assists: 'Rez. piespēles',
-    headers: 'Ar galvu',
-    wins: 'Uzvaras',
-    mvp: 'MVP',
-    presence: 'Dalība',
-  },
   teams: 'Pozīcijas un komandas',
   positionHint: 'Pozīcija: kāda daļa spēļu sākta tajā, no S26/27 sezonas.',
   colorHint: 'Komandas krāsa: uzvaras–neizšķirti–zaudējumi un uzvaru procents.',

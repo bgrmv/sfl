@@ -42,10 +42,33 @@ describe('CompareSystemsPageComponent (S10.70)', () => {
     expect(el.querySelector('[data-row="result-GK"]')).not.toBeNull();
   });
 
-  it('counts the example, the loss too', () => {
-    const example = text(render().el.querySelector('[data-testid="try-it"]'));
-    expect(example).toContain('4 in the positional one after a win');
-    expect(example).toContain('After a loss it would be −2');
+  it('counts the example for the chosen position and result (S10.223)', () => {
+    const { fixture, el } = render();
+    const example = el.querySelector('[data-testid="try-it"]')!;
+    const press = (name: string) => {
+      [...example.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+        .find(b => text(b) === name)!
+        .click();
+      fixture.detectChanges();
+    };
+    const counted = (system: string) =>
+      [...example.querySelectorAll(`[data-system="${system}"] dd`)].map(text);
+
+    expect([...example.querySelectorAll('[role="radio"]')].map(text)).toEqual([
+      ...['Goalkeeper', 'Defender', 'Midfielder', 'Forward'],
+      ...['Win', 'Draw', 'Loss'],
+    ]);
+    expect(counted('Ancient')).toEqual(['+1', '0', '1']);
+    expect(counted('Positional')).toEqual(['+1', '+3', '4']);
+
+    press('Loss');
+    press('Goalkeeper');
+    expect(counted('Ancient')).toEqual(['+1', '0', '1']);
+    expect(counted('Positional')).toEqual(['+1', '−4', '−3']);
+    expect(text(example)).toContain('The team lost.');
+
+    press('Draw');
+    expect(counted('Positional')).toEqual(['+1', '+0.5', '1.5']);
   });
 
   it('chooses either system with the switch of the tables, also back to the ancient one', () => {
