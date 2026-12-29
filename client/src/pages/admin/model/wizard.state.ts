@@ -789,12 +789,16 @@ export class WizardState {
    * "From totals" places the goals of the statistics; "Live scorer" adds each goal as it
    * happens and the totals follow; "Skip" leaves the order unknown.
    */
-  readonly orderModes = computed<readonly OrderMode[]>(() =>
+  readonly orderModes = computed<readonly OrderMode[]>(() => {
+    const modes: OrderMode[] = ['From totals'];
+    // Kept for later: goals are entered after the game (S10.224)
+    if (this.features.isOn('FF_ADMIN_WIZARD_LIVE_SCORER')) {
+      modes.push('Live scorer');
+    }
     // From S26/27, and with a transfer, the order is required (P-09, S10.114): no skipping
-    this.halvesNeeded()
-      ? ['From totals', 'Live scorer']
-      : ['From totals', 'Live scorer', 'Skip, order unknown'],
-  );
+    if (!this.halvesNeeded()) modes.push('Skip, order unknown');
+    return modes;
+  });
   readonly orderMode = signal<OrderMode>('From totals');
   readonly toPlace = computed(() =>
     goalsToPlace(this.rows(), this.events(), this.teamIds()),

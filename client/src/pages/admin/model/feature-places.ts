@@ -392,6 +392,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'The wizard, the tags on the step Story',
     '/admin/wizard',
   ),
+  FF_ADMIN_WIZARD_LIVE_SCORER: element(
+    'The wizard, "Live scorer" on the step Goal order',
+    '/admin/wizard',
+  ),
   FF_ADMIN_WIZARD_SCORE_CHECK: element(
     'The wizard, the score check on the step Statistics',
     '/admin/wizard',
