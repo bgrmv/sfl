@@ -314,6 +314,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_PAGE_SERVER: live(
     'Disk, memory and processor of the server, the space for the archive (S9.3)',
   ),
+  FF_ADMIN_PAGE_BACKUPS: live(
+    'Dumps of the database: make, check and download (S6.12)',
+  ),
   FF_ADMIN_PAGE_MEDIA: live(
     'Upload, caption, links to a game and a player (S10.19)',
   ),
@@ -496,6 +499,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_TAGS: true,
   FF_ADMIN_WIZARD_SCORE_CHECK: false,
   FF_ADMIN_PAGE_SERVER: true,
+  FF_ADMIN_PAGE_BACKUPS: true,
   FF_ADMIN_PAGE_MEDIA: true,
   FF_PUBLIC_PAGE_GAMES: true,
   FF_PUBLIC_PAGE_GAME: true,
@@ -653,6 +657,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_TAGS: true,
   FF_ADMIN_WIZARD_SCORE_CHECK: true,
   FF_ADMIN_PAGE_SERVER: true,
+  FF_ADMIN_PAGE_BACKUPS: true,
   FF_ADMIN_PAGE_MEDIA: true,
   FF_PUBLIC_PAGE_GAMES: true,
   FF_PUBLIC_PAGE_GAME: true,

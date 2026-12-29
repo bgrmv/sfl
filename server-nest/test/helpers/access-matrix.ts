@@ -2,9 +2,12 @@
 // must be added to CLOSED, otherwise the completeness test of access.test.ts fails.
 // The checks are split over three files so that the workers run them at once (S2.9).
 import { SEASON_CLOSE_TASK_KEYS } from '@sfl/schemas';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Types } from 'mongoose';
 import { afterAll, beforeAll, vi } from 'vitest';
 
+import { writeManifest } from '../../src/entities/backups/backup-files';
 import {
   createTestApp,
   EDITOR_EMAIL,
@@ -611,6 +614,13 @@ export const CLOSED: Case[] = [
     path: () => '/me/avatar',
   },
   { name: 'GET /audit', method: 'get', path: () => '/audit' },
+  { name: 'GET /backups', method: 'get', path: () => '/backups' },
+  { name: 'POST /backups', method: 'post', path: () => '/backups' },
+  {
+    name: 'GET /backups/:name/file',
+    method: 'get',
+    path: () => `/backups/${seededDump()}/file`,
+  },
   {
     name: 'GET /server/status',
     method: 'get',
@@ -939,6 +949,10 @@ export const PUBLIC = [
   'POST /auth/registration',
 ];
 
+/** The files of dumps carry the name of the database, and every app has its own. */
+const seededDump = () =>
+  `${process.env.DATABASE_DB}-2026-01-01-000000.archive.gz.age`;
+
 /** An app of its own and the means to build the records a case works on. */
 export function useMatrix() {
   let t: TestApp;
@@ -946,6 +960,19 @@ export function useMatrix() {
 
   beforeAll(async () => {
     t = await createTestApp();
+    // The dump `GET /backups/:name/file` asks for (S6.12)
+    const dump = seededDump();
+    const dir = process.env.BACKUP_DIR!;
+    await writeFile(join(dir, dump), 'age');
+    await writeManifest(dir, {
+      name: dump,
+      at: '2026-01-01T00:00:00.000Z',
+      reason: 'manual',
+      size: 3,
+      sha256: 'x',
+      collections: {},
+      verified: true,
+    });
     vi.stubGlobal('fetch', async () => new Response(new Uint8Array(PNG)));
     // Everybody has a Google account with a photo: `POST /me/avatar/google`
     for (const user of await t.model('User').find()) {

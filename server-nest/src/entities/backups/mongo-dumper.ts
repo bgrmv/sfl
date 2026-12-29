@@ -1,16 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { spawn } from 'node:child_process';
 import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** A dump that hangs would block every next one. */
-const TIMEOUT = 30 * 60_000;
-/** The reason of a failure is in the last lines. */
-const STDERR_TAIL = 2_000;
+import { runProgram } from './run-program';
 
-/** `mongodump` as a child process: one gzip archive of the database of the app. */
+/** `mongodump` and `mongorestore` as child processes: one gzip archive of the database. */
 @Injectable()
 export class MongoDumper {
   constructor(private readonly config: ConfigService) {}
@@ -22,13 +18,9 @@ export class MongoDumper {
     // Personal data: mongodump writes into the file it finds and keeps its mode
     await (await open(file, 'w', 0o600)).close();
 
-    // The URL has the password, and arguments are seen in the list of processes
-    const dir = await mkdtemp(join(tmpdir(), 'sfl-dump-'));
-    try {
-      const config = join(dir, 'config.yaml');
-      // A string of JSON is a string of YAML
-      await writeFile(config, `uri: ${JSON.stringify(url)}\n`, { mode: 0o600 });
-      await run(
+    await withUrl(url, config =>
+      runProgram(
+        'mongodump',
         [
           `--config=${config}`,
           `--db=${db}`,
@@ -39,38 +31,47 @@ export class MongoDumper {
           '--numParallelCollections=1',
         ],
         text => withoutSecrets(text, url),
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+      ),
+    );
+  }
+
+  /** The archive into the database `to` of the check, never into the one it came from. */
+  async restore(file: string, url: string, to: string): Promise<void> {
+    const from = this.config.getOrThrow<string>('DATABASE_DB');
+    await withUrl(url, config =>
+      runProgram(
+        'mongorestore',
+        [
+          `--config=${config}`,
+          `--archive=${file}`,
+          '--gzip',
+          '--quiet',
+          '--drop',
+          `--nsInclude=${from}.*`,
+          `--nsFrom=${from}.*`,
+          `--nsTo=${to}.*`,
+          '--stopOnError',
+          '--numParallelCollections=1',
+          '--numInsertionWorkersPerCollection=1',
+        ],
+        // A complaint may quote a document, and a document has names and emails
+        text => withoutSecrets(text, url).replace(/\{.*\}/gs, '{…}'),
+      ),
+    );
   }
 }
 
-function run(args: string[], clean: (text: string) => string): Promise<void> {
-  return new Promise((done, reject) => {
-    const child = spawn('mongodump', args, {
-      stdio: ['ignore', 'ignore', 'pipe'],
-      timeout: TIMEOUT,
-      // Not the secrets of the app
-      env: { PATH: process.env.PATH, GOMEMLIMIT: '96MiB' },
-    });
-    let stderr = '';
-    child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
-      stderr = (stderr + chunk).slice(-STDERR_TAIL);
-    });
-    child.on('error', (error: NodeJS.ErrnoException) =>
-      reject(
-        error.code === 'ENOENT'
-          ? new Error('mongodump is not installed')
-          : error,
-      ),
-    );
-    child.on('close', (code, signal) => {
-      if (code === 0) return done();
-      const end = signal ? `stopped by ${signal}` : `exited with code ${code}`;
-      reject(new Error(`mongodump ${end}: ${clean(stderr).trim()}`));
-    });
-  });
+/** The URL has the password, and arguments are seen in the list of processes. */
+async function withUrl(url: string, use: (config: string) => Promise<void>) {
+  const dir = await mkdtemp(join(tmpdir(), 'sfl-dump-'));
+  try {
+    const config = join(dir, 'config.yaml');
+    // A string of JSON is a string of YAML
+    await writeFile(config, `uri: ${JSON.stringify(url)}\n`, { mode: 0o600 });
+    await use(config);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
 /** The program may repeat the URL in its complaint. */

@@ -18,6 +18,10 @@ services:
       # Wins over .env: another path there would write the photos past the volume, and a deploy erases them
       MEDIA_DIR: /data/media
       BACKUP_DIR: /data/backups
+      # The dumps are on in production (S6.12); `BACKUP_ENABLED=false` in .env turns them off
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      # Where a dump is restored to check it: the service `verify` below
+      BACKUP_VERIFY_URL: mongodb://verify:27017/?directConnection=true
     volumes:
       - media:/data/media
       - backups:/data/backups
@@ -31,6 +35,7 @@ services:
       - no-new-privileges:true
     networks:
       default: {}
+      verify: {}
       proxy:
         aliases:
           - sfl-${SFL_ENV:-prod}-app
@@ -46,18 +51,57 @@ services:
         max-size: 10m
         max-file: '3'
 
+  # A MongoDB only to restore a dump into and count it (S6.12): no ports, a network with the app
+  # alone and no way out. It holds the data for the minute of a check and drops it
+  verify:
+    image: mongo:8.0
+    restart: unless-stopped
+    # Not root: the entrypoint then needs no rights to change the owner of the files
+    user: mongodb
+    command: ['--wiredTigerCacheSizeGB', '0.25', '--quiet']
+    volumes:
+      - verify:/data/db
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [verify]
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: '1.0'
+          pids: 256
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 })']
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
 volumes:
+  # Only the copy under check: nothing to keep
+  verify: {}
   # The photos. External: `docker compose down -v` leaves it alone. The name is the one compose
   # gave it before, so the files stay; the deploy workflow creates it on a new server
   media:
     external: true
     name: sfl-${SFL_ENV:-prod}_media
-  # The dumps of the database by schedule (S6.10), external for the same reason
+  # The dumps of the database (S6.10, S6.12), external for the same reason
   backups:
     external: true
     name: sfl-${SFL_ENV:-prod}_backups
 
 networks:
+  verify:
+    internal: true
   proxy:
     external: true
     name: sfl-${SFL_ENV:-prod}-proxy

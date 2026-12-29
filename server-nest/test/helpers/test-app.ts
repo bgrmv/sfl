@@ -69,8 +69,11 @@ export async function createTestApp(
 ): Promise<TestApp> {
   // Photos of a test never land in the folder of the dev server
   const mediaDir = await mkdtemp(join(tmpdir(), 'sfl-media-'));
+  const backupDir = await mkdtemp(join(tmpdir(), 'sfl-dumps-'));
   Object.assign(process.env, {
     MEDIA_DIR: mediaDir,
+    BACKUP_DIR: backupDir,
+    BACKUP_VERIFY_URL: '',
     STAGE: 'test',
     DATABASE_URL: inject('mongoUri'),
     DATABASE_DB: ownDatabase(),
@@ -176,6 +179,7 @@ export async function createTestApp(
       await app.get<Connection>(getConnectionToken()).dropDatabase();
       await app.close();
       await rm(mediaDir, { recursive: true, force: true });
+      await rm(backupDir, { recursive: true, force: true });
     },
   };
 }

@@ -1,35 +1,56 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ScheduleModule } from '@nestjs/schedule';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 
-import { BackupsService } from './backups.service';
+import { AgeEncryptor } from './age-encryptor';
+import { writeManifest } from './backup-files';
+import { BackupsScheduler } from './backups.scheduler';
+import { BackupsService, DumpRunningError } from './backups.service';
 import { MongoDumper } from './mongo-dumper';
+import { RestoreCheck } from './restore-check';
 
-const DAY = 24 * 60 * 60 * 1000;
-const NOW = new Date('2026-12-25T12:00:00Z');
+const HOUR = 60 * 60 * 1000;
+// 12:00 in Riga, the next 05:00 is at 03:00 UTC
+const NOW = new Date('2026-12-28T10:00:00Z');
+const NAME = 'sfl-2026-12-28-100000.archive.gz.age';
+const manifestOf = (day: string, extra: object = {}) => ({
+  name: `sfl-2026-12-${day}-000000.archive.gz.age`,
+  at: `2026-12-${day}T00:00:00.000Z`,
+  reason: 'schedule' as const,
+  size: 3,
+  sha256: 'x',
+  collections: {},
+  verified: true,
+  ...extra,
+});
 
-describe('dumps by schedule (S6.10)', () => {
+describe('dumps (S6.10, S6.12)', () => {
   let dir: string;
   let module: TestingModule | undefined;
-  let log: ReturnType<typeof vi.spyOn>;
-  let error: ReturnType<typeof vi.spyOn>;
   const dump = vi.fn<(file: string) => Promise<void>>();
+  const encrypt = vi.fn<(plain: string, file: string) => Promise<void>>();
+  const count = vi.fn<() => Promise<Record<string, number>>>();
+  const restore = vi.fn<(file: string) => Promise<Record<string, number>>>();
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'sfl-backups-'));
-    // Only the clock and the interval: the files are real
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    // Only the clock and the timers: the files are real
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(NOW);
-    dump.mockReset().mockImplementation(file => writeFile(file, 'dump'));
-    log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    error = vi
-      .spyOn(Logger.prototype, 'error')
-      .mockImplementation(() => undefined);
+    dump.mockReset().mockImplementation(file => writeFile(file, 'plain'));
+    encrypt
+      .mockReset()
+      .mockImplementation(async (plain, file) =>
+        writeFile(file, `age:${await readFile(plain, 'utf8')}`),
+      );
+    count.mockReset().mockResolvedValue({ games: 2 });
+    restore.mockReset().mockResolvedValue({ games: 2 });
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
   afterEach(async () => {
     await module?.close();
@@ -41,17 +62,19 @@ describe('dumps by schedule (S6.10)', () => {
 
   const start = async (env: Record<string, unknown> = {}) => {
     module = await Test.createTestingModule({
-      imports: [ScheduleModule.forRoot()],
       providers: [
         BackupsService,
+        BackupsScheduler,
         { provide: MongoDumper, useValue: { dump } },
+        { provide: AgeEncryptor, useValue: { encrypt } },
+        { provide: RestoreCheck, useValue: { count, restore } },
         {
           provide: ConfigService,
           useValue: new ConfigService({
             BACKUP_ENABLED: true,
             BACKUP_DIR: dir,
-            BACKUP_EVERY_DAYS: 7,
-            BACKUP_KEEP: 8,
+            BACKUP_KEEP_SCHEDULED: 35,
+            BACKUP_KEEP_OTHER: 15,
             BACKUP_START_GAP_HOURS: 24,
             DATABASE_DB: 'sfl',
             ...env,
@@ -62,149 +85,202 @@ describe('dumps by schedule (S6.10)', () => {
     await module.init();
     return module.get(BackupsService);
   };
-  const files = async () => (await readdir(dir)).sort();
-  const logged = (count = 1) =>
-    vi.waitFor(() =>
-      // Nest writes its own lines with the same logger
-      expect(
-        log.mock.calls.filter(([text]) =>
-          /^(Dump|No dump) /.test(String(text)),
-        ),
-      ).toHaveLength(count),
+  const off = () => start({ BACKUP_ENABLED: false });
+  const names = async () =>
+    (await readdir(dir)).filter(name => name.endsWith('.age')).sort();
+  const made = (count: number) =>
+    vi.waitFor(async () => expect(await names()).toHaveLength(count));
+  const idle = () =>
+    vi.waitFor(async () =>
+      expect(await readdir(dir)).not.toContain('dump.lock'),
     );
 
-  it('does nothing while it is off', async () => {
-    await start({ BACKUP_ENABLED: false });
-    await vi.advanceTimersByTimeAsync(30 * DAY);
-    expect(dump).not.toHaveBeenCalled();
-    expect(await files()).toEqual([]);
+  it('keeps the encrypted archive and a manifest, and no plain file', async () => {
+    const service = await off();
+    const result = await service.create('manual');
+
+    expect(result).toMatchObject({
+      name: NAME,
+      reason: 'manual',
+      verified: true,
+      collections: { games: 2 },
+      size: 'age:plain'.length,
+    });
+    expect(result.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect((await readdir(dir)).sort()).toEqual([NAME, `${NAME}.json`]);
+    expect(await service.dumps()).toEqual([result]);
   });
 
-  it('makes a dump at the start and then every 7 days', async () => {
-    await start();
-    await logged();
-    expect(await files()).toEqual(['sfl-2026-12-25-120000.archive.gz']);
-
-    await vi.advanceTimersByTimeAsync(7 * DAY - 1000);
-    expect(dump).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1000);
-    await logged(2);
-    expect(await files()).toEqual([
-      'sfl-2026-12-25-120000.archive.gz',
-      'sfl-2027-01-01-120000.archive.gz',
-    ]);
+  it('a copy with other counts is kept, not verified', async () => {
+    restore.mockResolvedValue({ games: 1 });
+    const result = await (await off()).create('manual');
+    expect(result.verified).toBe(false);
+    expect(result.error).toBe('games: 1 restored, 2 in the database');
+    expect(await names()).toEqual([NAME]);
   });
 
-  it('takes the interval from the configuration', async () => {
-    await start({ BACKUP_EVERY_DAYS: 1 });
-    await logged();
-    await vi.advanceTimersByTimeAsync(DAY);
-    await logged(2);
-    expect(dump).toHaveBeenCalledTimes(2);
+  it('without the database of the check the dump is kept, not verified', async () => {
+    restore.mockRejectedValue(new Error('connect ECONNREFUSED'));
+    const result = await (await off()).create('manual');
+    expect(result.verified).toBe(false);
+    expect(result.error).toContain('ECONNREFUSED');
+    expect(await names()).toEqual([NAME]);
   });
 
-  it('does not wait for the dump to start the server', async () => {
-    dump.mockReturnValue(new Promise(() => undefined));
-    await expect(start()).resolves.toBeDefined();
-    await vi.waitFor(() => expect(dump).toHaveBeenCalledTimes(1));
-  });
+  it.each([
+    ['mongodump', dump],
+    ['age', encrypt],
+  ] as const)(
+    'a failure of %s leaves only the manifest that tells it',
+    async (program, step) => {
+      step.mockRejectedValue(new Error(`${program} exited with code 1`));
+      const service = await off();
+      const result = await service.create('manual');
 
-  it('skips the dump at the start when there is a fresh one: restarts do not push the old dumps out', async () => {
-    await writeFile(join(dir, 'sfl-2026-12-25-000000.archive.gz'), 'fresh');
-    await start();
-    await logged();
-    expect(dump).not.toHaveBeenCalled();
-    // The schedule goes on
-    await vi.advanceTimersByTimeAsync(7 * DAY);
-    await logged(2);
-    expect(dump).toHaveBeenCalledTimes(1);
-  });
-
-  it('makes a dump at every start when the gap is 0', async () => {
-    await writeFile(join(dir, 'sfl-2026-12-25-115959.archive.gz'), 'fresh');
-    await start({ BACKUP_START_GAP_HOURS: 0 });
-    await logged();
-    expect(dump).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the last dumps only', async () => {
-    for (const day of ['01', '08', '15'])
-      await writeFile(join(dir, `sfl-2026-12-${day}-000000.archive.gz`), 'old');
-    await writeFile(join(dir, 'notes.txt'), 'mine');
-    await start({ BACKUP_KEEP: 2 });
-    await logged();
-    expect(await files()).toEqual([
-      'notes.txt',
-      'sfl-2026-12-15-000000.archive.gz',
-      'sfl-2026-12-25-120000.archive.gz',
-    ]);
-  });
+      expect(result).toMatchObject({ verified: false, size: 0 });
+      expect(result.error).toContain(program);
+      expect(await readdir(dir)).toEqual([`${NAME}.json`]);
+      expect(await service.file(NAME)).toBeNull();
+    },
+  );
 
   it('does not run twice at the same time', async () => {
     let finish = () => undefined as void;
     dump.mockImplementation(
       file =>
         new Promise(done => {
-          finish = () => void writeFile(file, 'dump').then(done);
+          finish = () => void writeFile(file, 'plain').then(done);
         }),
     );
-    const service = await start();
+    const service = await off();
+    const { done } = await service.start('manual');
+    await expect(service.start('manual')).rejects.toBeInstanceOf(
+      DumpRunningError,
+    );
+    expect((await service.status()).running).toBe(true);
+
     await vi.waitFor(() => expect(dump).toHaveBeenCalledTimes(1));
-    await service.run();
-    expect(dump).toHaveBeenCalledTimes(1);
-
     finish();
-    await vi.waitFor(async () =>
-      expect(await files()).toEqual(['sfl-2026-12-25-120000.archive.gz']),
-    );
+    await done;
+    expect((await service.status()).running).toBe(false);
   });
 
-  it('writes a failure to the log, keeps the old dumps and tries again next time', async () => {
-    await writeFile(join(dir, 'sfl-2026-12-01-000000.archive.gz'), 'old');
-    dump.mockImplementationOnce(async file => {
-      await writeFile(file, 'half');
-      throw new Error('mongodump exited with code 1');
+  it('gives a file of the list only, a name never becomes a path', async () => {
+    const service = await off();
+    await service.create('manual');
+    expect(await service.file(NAME)).toMatchObject({ size: 9 });
+    for (const name of ['../x', `${NAME}.json`, 'dump.lock']) {
+      expect(await service.file(name)).toBeNull();
+    }
+  });
+
+  it('removes what is over the limits, with the manifests', async () => {
+    for (const day of ['01', '02', '03']) {
+      const manifest = manifestOf(day);
+      await writeFile(join(dir, manifest.name), 'old');
+      await writeManifest(dir, manifest);
+    }
+    await (
+      await start({ BACKUP_ENABLED: false, BACKUP_KEEP_SCHEDULED: 2 })
+    ).create('schedule');
+    expect(await names()).toEqual([
+      'sfl-2026-12-03-000000.archive.gz.age',
+      NAME,
+    ]);
+    expect(await readdir(dir)).toHaveLength(4);
+  });
+
+  it('tells the state', async () => {
+    const failed = manifestOf('27', { verified: false, error: 'no', size: 0 });
+    await writeManifest(dir, manifestOf('26'));
+    await writeManifest(dir, failed);
+
+    const status = await (await off()).status();
+
+    expect(status).toMatchObject({
+      enabled: false,
+      running: false,
+      nextAt: null,
+      verifiedAt: '2026-12-26T00:00:00.000Z',
+      stale: true,
+      lastError: { at: failed.at, text: 'no' },
+      used: 3,
     });
-    await start({ BACKUP_KEEP: 1 });
-    await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1));
-    expect(String(error.mock.calls[0][0])).toContain('exited with code 1');
-    expect(await files()).toEqual(['sfl-2026-12-01-000000.archive.gz']);
-
-    await vi.advanceTimersByTimeAsync(7 * DAY);
-    await logged();
-    expect(await files()).toEqual(['sfl-2027-01-01-120000.archive.gz']);
+    expect(status.free).toBeGreaterThan(0);
+    expect(status.dumps.map(d => d.name)).toEqual([
+      failed.name,
+      manifestOf('26').name,
+    ]);
   });
 
-  it('removes the half of a dump left by a server that was stopped', async () => {
-    await writeFile(
-      join(dir, 'sfl-2026-12-20-000000.archive.gz.partial'),
-      'half',
-    );
-    await start();
-    await logged();
-    expect(await files()).toEqual(['sfl-2026-12-25-120000.archive.gz']);
-  });
-
-  it('a folder that cannot be made is an error in the log, not a crash', async () => {
-    await writeFile(join(dir, 'file'), '');
-    await start({ BACKUP_DIR: join(dir, 'file', 'inside') });
-    await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1));
-    expect(dump).not.toHaveBeenCalled();
-  });
-
-  it('knows when the last dump was made, or that there is none (S13.18)', async () => {
-    const service = await start({ BACKUP_ENABLED: false });
-    expect(await service.lastDump()).toBeNull();
-    for (const day of ['08', '15'])
-      await writeFile(join(dir, `sfl-2026-12-${day}-000000.archive.gz`), 'old');
-    expect(await service.lastDump()).toEqual(new Date('2026-12-15T00:00:00Z'));
-  });
-
-  it('a folder that is not there yet holds no dump (S13.18)', async () => {
-    const service = await start({
-      BACKUP_ENABLED: false,
-      BACKUP_DIR: join(dir, 'none'),
+  describe('the schedule', () => {
+    it('does nothing while it is off', async () => {
+      await off();
+      await vi.advanceTimersByTimeAsync(72 * HOUR);
+      expect(dump).not.toHaveBeenCalled();
     });
-    expect(await service.lastDump()).toBeNull();
+
+    it('makes a dump at the start and then at 05:00 in Riga', async () => {
+      const service = await start();
+      await made(1);
+      await idle();
+      expect((await service.status()).nextAt).toBe('2026-12-29T03:00:00.000Z');
+
+      await vi.advanceTimersByTimeAsync(17 * HOUR - 1000);
+      expect(dump).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1000);
+      await made(2);
+      await idle();
+      expect((await service.dumps())[0]).toMatchObject({
+        reason: 'schedule',
+        at: expect.stringMatching(/^2026-12-29T03:00:0/),
+      });
+
+      await vi.advanceTimersByTimeAsync(24 * HOUR);
+      await made(3);
+    });
+
+    it('skips the dump at the start when the last one is under 24 hours old', async () => {
+      await writeFile(join(dir, manifestOf('28').name), 'old');
+      await writeManifest(dir, manifestOf('28'));
+      await start();
+      await vi.waitFor(() =>
+        expect(Logger.prototype.log).toHaveBeenCalledWith(
+          expect.stringContaining('No dump at the start'),
+        ),
+      );
+      expect(dump).not.toHaveBeenCalled();
+    });
+
+    it('a dump that failed does not count as fresh', async () => {
+      await writeManifest(
+        dir,
+        manifestOf('28', { size: 0, verified: false, error: 'no' }),
+      );
+      await start();
+      await vi.waitFor(() => expect(dump).toHaveBeenCalledTimes(1));
+    });
+
+    it('encrypts the dumps made before the encryption', async () => {
+      await writeFile(join(dir, 'sfl-2026-12-28-090000.archive.gz'), 'old');
+      const service = await start();
+      await vi.waitFor(async () =>
+        expect(await service.dumps()).toHaveLength(1),
+      );
+      await vi.waitFor(async () =>
+        expect((await readdir(dir)).sort()).toEqual([
+          'sfl-2026-12-28-090000.archive.gz.age',
+          'sfl-2026-12-28-090000.archive.gz.age.json',
+        ]),
+      );
+      expect((await service.dumps())[0].verified).toBe(false);
+    });
+
+    it('a folder that cannot be made is an error in the log, not a crash', async () => {
+      await writeFile(join(dir, 'file'), '');
+      await start({ BACKUP_DIR: join(dir, 'file', 'inside') });
+      await vi.waitFor(() => expect(Logger.prototype.error).toHaveBeenCalled());
+      expect(dump).not.toHaveBeenCalled();
+    });
   });
 });

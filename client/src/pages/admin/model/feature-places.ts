@@ -397,6 +397,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/admin/wizard',
   ),
   FF_ADMIN_PAGE_SERVER: page('Admin, Server', '/admin/server'),
+  FF_ADMIN_PAGE_BACKUPS: page('Admin, Backups', '/admin/backups'),
   FF_ADMIN_PAGE_MEDIA: page('Admin, Photo and video', '/admin/media'),
   FF_PUBLIC_PAGE_GAMES: page('Games, the page and the menu item', '/games'),
   FF_PUBLIC_PAGE_GAME: page(

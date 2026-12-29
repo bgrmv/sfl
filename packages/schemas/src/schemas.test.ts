@@ -688,6 +688,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'AccountStateInput',
       'AdminUser',
       'ApiError',
+      'BackupStatus',
       'Birthday',
       'BirthdayInput',
       'Comment',

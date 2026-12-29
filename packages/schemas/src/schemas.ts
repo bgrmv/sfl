@@ -657,6 +657,48 @@ export const mediaSummarySchema = z.object({
   limit: z.number(),
 });
 
+// ---- Dumps of the database (S6.12) ---------------------------------------------
+
+export const BACKUP_REASONS = [
+  'schedule',
+  'manual',
+  'predeploy',
+  'premigration',
+] as const;
+export type BackupReason = (typeof BACKUP_REASONS)[number];
+
+/** The manifest beside an archive; no value of the database is in it. */
+export const backupDumpSchema = z.object({
+  name: z.string(),
+  at: z.string(),
+  reason: z.enum(BACKUP_REASONS),
+  /** Bytes of the encrypted archive; 0: there is no file. */
+  size: z.number(),
+  sha256: z.string(),
+  /** Documents by collection: of the restored copy, of the database when the check did not run. */
+  collections: z.record(z.string(), z.int()),
+  /** The copy was restored and its counts match the database. */
+  verified: z.boolean(),
+  error: z.optional(z.string()),
+});
+export type BackupDump = z.infer<typeof backupDumpSchema>;
+
+/** `GET /backups`: the state and the dumps, the newest first. */
+export const backupStatusSchema = z.object({
+  enabled: z.boolean(),
+  running: z.boolean(),
+  nextAt: z.nullable(z.string()),
+  verifiedAt: z.nullable(z.string()),
+  /** No checked dump in the last 26 hours. */
+  stale: z.boolean(),
+  lastError: z.nullable(z.object({ at: z.string(), text: z.string() })),
+  /** Bytes the dumps take, and what is free on their disk. */
+  used: z.number(),
+  free: z.number(),
+  dumps: z.array(backupDumpSchema),
+});
+export type BackupStatus = z.infer<typeof backupStatusSchema>;
+
 // ---- The server (S9.3) ---------------------------------------------------------
 
 const fileSum = z.object({ files: z.int(), bytes: z.number() });
@@ -2561,6 +2603,11 @@ export const PERMISSIONS = {
   'audit.read': { label: 'The log of actions', area: 'System', min: 'ADMIN' },
   'server.read': {
     label: 'The server: disk, memory, processor',
+    area: 'System',
+    min: 'ADMIN',
+  },
+  'backups.manage': {
+    label: 'Dumps of the database: make, check, download',
     area: 'System',
     min: 'ADMIN',
   },

@@ -307,7 +307,7 @@ describe('AdminLayoutComponent', () => {
       [...settings.querySelectorAll('a .label')].map(l =>
         l.textContent?.trim(),
       ),
-    ).toEqual(['Roles and permissions', 'Feature flags', 'Server']);
+    ).toEqual(['Roles and permissions', 'Feature flags', 'Server', 'Backups']);
     const people = el.querySelectorAll('[role="group"]')[2];
     expect(
       [...people.querySelectorAll('a .label')].map(l => l.textContent?.trim()),

@@ -10,12 +10,12 @@ import { DISK_SAFE_SHARE, diskShare } from '@sfl/domain';
 import { Model } from 'mongoose';
 
 import { BackupsService } from '../backups/backups.service';
+import { isStale } from '../backups/rules';
 import { ServerLoadService } from '../server-load/server-load.service';
 import { Alert } from './alert.schema';
 import { Telegram } from './telegram';
 
 const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 /** The first dump after a start needs time to be made. */
 const FIRST_CHECK = 10 * 60_000;
 /** The disk is fine again below this share: at the very edge messages would go back and forth. */
@@ -40,7 +40,6 @@ const dateText = (at: Date) =>
 export class AlertsService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(AlertsService.name);
   private readonly backups: boolean;
-  private readonly dumpLimit: number;
   private timer?: NodeJS.Timeout;
 
   constructor(
@@ -51,10 +50,6 @@ export class AlertsService implements OnApplicationBootstrap, OnModuleDestroy {
     config: ConfigService,
   ) {
     this.backups = config.getOrThrow<boolean>('BACKUP_ENABLED');
-    // A restart may put a dump off by the gap at the start (S6.10)
-    this.dumpLimit =
-      config.getOrThrow<number>('BACKUP_EVERY_DAYS') * DAY +
-      Math.max(DAY, config.getOrThrow<number>('BACKUP_START_GAP_HOURS') * HOUR);
   }
 
   onApplicationBootstrap() {
@@ -113,15 +108,22 @@ export class AlertsService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  /** A checked dump of the last 26 hours, and nothing failed after it (S6.12). */
   private async checkDump() {
-    const last = await this.dumps.lastDump();
-    if (last && Date.now() - last.getTime() <= this.dumpLimit) {
-      await this.settle('dump', 'Копия базы снова свежая.');
+    const dumps = await this.dumps.dumps();
+    const [last] = dumps;
+    const checked = dumps.find(dump => dump.verified);
+    const at = checked ? new Date(checked.at) : null;
+    if (!last?.error && !isStale(at, new Date())) {
+      await this.settle('dump', 'Копия базы снова свежая и проверенная.');
       return;
     }
+    const trouble = last?.error
+      ? 'Копия базы не сделана или не прошла проверку'
+      : 'Копия базы не сделана вовремя';
     await this.raise(
       'dump',
-      `Копия базы не сделана вовремя: ${last ? `последняя от ${dateText(last)}` : 'на сервере нет ни одной'}.\n${HELP}`,
+      `${trouble}: ${at ? `последняя проверенная от ${dateText(at)}` : 'проверенной на сервере нет'}.\n${HELP}`,
     );
   }
 
